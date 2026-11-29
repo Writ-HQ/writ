@@ -19,7 +19,7 @@ export interface paths {
         put?: never;
         /**
          * Create a tenant
-         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant.
+         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards.
          */
         post: operations["createTenant"];
         delete?: never;
@@ -50,7 +50,7 @@ export interface paths {
         head?: never;
         /**
          * Change a tenant's name or default language
-         * @description Owners and admins only. Send only the fields to change; at least one is required. The slug does not change.
+         * @description Owners and admins only. Send only the fields to change; at least one is required. The kind and the slug do not change.
          */
         patch: operations["updateTenant"];
         trace?: never;
@@ -173,11 +173,17 @@ export interface components {
          */
         Locale: "en" | "fr";
         /**
+         * @description What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+         * @enum {string}
+         */
+        TenantKind: "office" | "campaign" | "advocacy";
+        /**
          * @description A tenant, as seen by one of its members.
          * @example {
          *       "id": "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f",
          *       "name": "Example Riding Association",
          *       "slug": "example-riding-association-k3x9w2ab",
+         *       "kind": "campaign",
          *       "default_locale": "fr",
          *       "role": "owner",
          *       "created_at": "2026-11-13T15:04:05Z",
@@ -188,6 +194,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            kind: components["schemas"]["TenantKind"];
             /** @description A short, unique, URL-safe identifier generated from the name when the tenant was created. It does not change when the name does. */
             slug: string;
             default_locale: components["schemas"]["Locale"];
@@ -204,6 +211,7 @@ export interface components {
         CreateTenantRequest: {
             /** @description 1 to 200 characters after trimming spaces. */
             name: string;
+            kind: components["schemas"]["TenantKind"];
             default_locale?: components["schemas"]["Locale"];
         };
         /** @description At least one field is required. */
@@ -436,6 +444,7 @@ export interface operations {
                 /**
                  * @example {
                  *       "name": "Example Riding Association",
+                 *       "kind": "campaign",
                  *       "default_locale": "fr"
                  *     }
                  */

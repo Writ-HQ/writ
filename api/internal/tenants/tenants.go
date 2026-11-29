@@ -55,6 +55,7 @@ type Tenant struct {
 	ID            uuid.UUID
 	Name          string
 	Slug          string
+	Kind          Kind
 	DefaultLocale string
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -135,13 +136,17 @@ func (s *Service) CanCreate(user auth.User) bool {
 // Create makes a tenant with the user as its owner. The tenant, the
 // owner's membership and the audit event are written in one transaction.
 //
-// defaultLocale may be empty, meaning English.
-func (s *Service) Create(ctx context.Context, user auth.User, name, defaultLocale string) (Membership, error) {
+// kind is required and can never be changed afterwards. defaultLocale may
+// be empty, meaning English.
+func (s *Service) Create(ctx context.Context, user auth.User, name string, kind Kind, defaultLocale string) (Membership, error) {
 	if !s.CanCreate(user) {
 		return Membership{}, ErrForbidden
 	}
 	name, err := validName(name)
 	if err != nil {
+		return Membership{}, err
+	}
+	if err := validKind(kind); err != nil {
 		return Membership{}, err
 	}
 	if defaultLocale == "" {
@@ -164,7 +169,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, name, defaultLocal
 			q := tenantsdb.New(tx)
 			var err error
 			created, err = q.CreateTenant(ctx, tenantsdb.CreateTenantParams{
-				ID: id, Name: name, Slug: s.opts.NewSlug(name), DefaultLocale: defaultLocale,
+				ID: id, Name: name, Slug: s.opts.NewSlug(name), Kind: string(kind), DefaultLocale: defaultLocale,
 			})
 			if err != nil {
 				return err
@@ -177,6 +182,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, name, defaultLocal
 			return audit.Record(ctx, tx, audit.Event{
 				TenantID: id, ActorUserID: user.ID,
 				Action: "tenant.created", EntityType: "tenant", EntityID: id,
+				Metadata: map[string]any{"kind": kind},
 			})
 		})
 		if isSlugCollision(err) {
@@ -329,7 +335,7 @@ func validLocale(locale string) error {
 
 func fromRow(t tenantsdb.Tenant) Tenant {
 	return Tenant{
-		ID: t.ID, Name: t.Name, Slug: t.Slug, DefaultLocale: t.DefaultLocale,
+		ID: t.ID, Name: t.Name, Slug: t.Slug, Kind: Kind(t.Kind), DefaultLocale: t.DefaultLocale,
 		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
 	}
 }

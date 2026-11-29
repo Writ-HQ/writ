@@ -130,7 +130,7 @@ paths:
         deployment allows self-service, only platform administrators may do
         this; anyone else gets `403`. The slug is generated and always
         unique, so this request never reports a conflict with another
-        tenant.
+        tenant. The kind is required and can never be changed afterwards.
       tags: [tenants]
       requestBody:
         required: true
@@ -140,6 +140,7 @@ paths:
               $ref: "#/components/schemas/CreateTenantRequest"
             example:
               name: Example Riding Association
+              kind: campaign
               default_locale: fr
       responses:
         "201":
@@ -188,7 +189,7 @@ paths:
       summary: Change a tenant's name or default language
       description: >-
         Owners and admins only. Send only the fields to change; at least one
-        is required. The slug does not change.
+        is required. The kind and the slug do not change.
       tags: [tenants]
       requestBody:
         required: true
@@ -546,16 +547,28 @@ components:
       type: string
       description: A language the interface supports.
       enum: [en, fr]
+    TenantKind:
+      type: string
+      description: >-
+        What kind of organisation a tenant is. It is set when the tenant is
+        created and never changes. `office` is the constituency office of an
+        elected member, at any level of government; `campaign` is a
+        candidate's campaign, a riding association or another partisan
+        organisation; `advocacy` is an advocacy group or a nonprofit. Data
+        never moves from an `office` tenant to a `campaign` tenant.
+      enum: [office, campaign, advocacy]
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, default_locale, role, created_at, updated_at]
+      required: [id, name, slug, kind, default_locale, role, created_at, updated_at]
       properties:
         id:
           type: string
           format: uuid
         name:
           type: string
+        kind:
+          $ref: "#/components/schemas/TenantKind"
         slug:
           type: string
           description: >-
@@ -575,6 +588,7 @@ components:
         id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
         name: Example Riding Association
         slug: example-riding-association-k3x9w2ab
+        kind: campaign
         default_locale: fr
         role: owner
         created_at: "2026-11-13T15:04:05Z"
@@ -591,11 +605,13 @@ components:
           $ref: "#/components/schemas/PageInfo"
     CreateTenantRequest:
       type: object
-      required: [name]
+      required: [name, kind]
       properties:
         name:
           type: string
           description: 1 to 200 characters after trimming spaces.
+        kind:
+          $ref: "#/components/schemas/TenantKind"
         default_locale:
           $ref: "#/components/schemas/Locale"
     UpdateTenantRequest:

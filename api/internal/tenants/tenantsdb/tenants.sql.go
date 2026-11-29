@@ -13,15 +13,16 @@ import (
 
 const createTenant = `-- name: CreateTenant :one
 
-INSERT INTO tenants (id, name, slug, default_locale)
-VALUES ($1, $2, $3, $4)
-RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at
+INSERT INTO tenants (id, name, slug, kind, default_locale)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind
 `
 
 type CreateTenantParams struct {
 	ID            uuid.UUID
 	Name          string
 	Slug          string
+	Kind          string
 	DefaultLocale string
 }
 
@@ -30,12 +31,14 @@ type CreateTenantParams struct {
 // here works around that; each query says which helper it runs inside.
 // CreateTenant must run inside database.WithTenant with the new tenant's
 // id, chosen by the caller, as the tenant. Otherwise the new row is not
-// visible to RETURNING and the first membership cannot be added.
+// visible to RETURNING and the first membership cannot be added. The kind
+// is set here and never changes (migration 00011).
 func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Tenant, error) {
 	row := q.db.QueryRow(ctx, createTenant,
 		arg.ID,
 		arg.Name,
 		arg.Slug,
+		arg.Kind,
 		arg.DefaultLocale,
 	)
 	var i Tenant
@@ -47,12 +50,13 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.Kind,
 	)
 	return i, err
 }
 
 const getTenant = `-- name: GetTenant :one
-SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at FROM tenants
+SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind FROM tenants
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -67,12 +71,13 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.Kind,
 	)
 	return i, err
 }
 
 const listTenantsForCurrentUser = `-- name: ListTenantsForCurrentUser :many
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE m.user_id = current_user_id()
@@ -114,6 +119,7 @@ func (q *Queries) ListTenantsForCurrentUser(ctx context.Context, arg ListTenants
 			&i.Tenant.CreatedAt,
 			&i.Tenant.UpdatedAt,
 			&i.Tenant.DeletedAt,
+			&i.Tenant.Kind,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -127,7 +133,7 @@ func (q *Queries) ListTenantsForCurrentUser(ctx context.Context, arg ListTenants
 }
 
 const resolveTenantForCurrentUser = `-- name: ResolveTenantForCurrentUser :one
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE t.id = $1
@@ -165,6 +171,7 @@ func (q *Queries) ResolveTenantForCurrentUser(ctx context.Context, id uuid.UUID)
 		&i.Tenant.CreatedAt,
 		&i.Tenant.UpdatedAt,
 		&i.Tenant.DeletedAt,
+		&i.Tenant.Kind,
 		&i.Role,
 	)
 	return i, err
@@ -175,7 +182,7 @@ UPDATE tenants
 SET name           = COALESCE($1, name),
     default_locale = COALESCE($2, default_locale)
 WHERE id = current_tenant_id() AND deleted_at IS NULL
-RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at
+RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind
 `
 
 type UpdateTenantParams struct {
@@ -196,6 +203,7 @@ func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Ten
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.Kind,
 	)
 	return i, err
 }

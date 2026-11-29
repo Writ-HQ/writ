@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/oapi"
 )
 
 // The whole permission table, written out. Changing who may do what means
@@ -179,5 +180,38 @@ func TestRolesMatchTheDatabaseAndTheContract(t *testing.T) {
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
 		t.Errorf("roles = %v, want %v", got, want)
+	}
+}
+
+func TestKindsMatchTheDatabaseAndTheContract(t *testing.T) {
+	// tenants.kind CHECK (kind IN ('office', 'campaign', 'advocacy'))
+	want := []string{"advocacy", "campaign", "office"}
+	got := make([]string, len(Kinds))
+	for i, kind := range Kinds {
+		got[i] = string(kind)
+		if !oapi.TenantKind(kind).Valid() {
+			t.Errorf("kind %q is not in the TenantKind enum of the contract", kind)
+		}
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("kinds = %v, want %v", got, want)
+	}
+}
+
+func TestKindValidation(t *testing.T) {
+	var invalid *InvalidError
+	for _, kind := range Kinds {
+		if err := validKind(kind); err != nil {
+			t.Errorf("validKind(%q) = %v", kind, err)
+		}
+	}
+	if err := validKind(""); !errors.As(err, &invalid) || !invalid.Required || invalid.Field != "kind" {
+		t.Errorf("validKind(\"\") error = %v, want kind required", err)
+	}
+	for _, kind := range []Kind{"party", "Office", " office", "constituency"} {
+		if err := validKind(kind); !errors.As(err, &invalid) || invalid.Required || invalid.Field != "kind" {
+			t.Errorf("validKind(%q) error = %v, want kind invalid", kind, err)
+		}
 	}
 }

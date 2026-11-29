@@ -101,9 +101,16 @@ func requireError(t *testing.T, rec *httptest.ResponseRecorder, status int, code
 	return body
 }
 
+// createTenant creates a campaign tenant. Use createTenantOfKind for
+// another kind.
 func createTenant(t *testing.T, api http.Handler, p person, name string) oapi.Tenant {
 	t.Helper()
-	rec := call(t, api, p, http.MethodPost, "/v1/tenants", map[string]any{"name": name})
+	return createTenantOfKind(t, api, p, name, oapi.Campaign)
+}
+
+func createTenantOfKind(t *testing.T, api http.Handler, p person, name string, kind oapi.TenantKind) oapi.Tenant {
+	t.Helper()
+	rec := call(t, api, p, http.MethodPost, "/v1/tenants", map[string]any{"name": name, "kind": kind})
 	requireStatus(t, rec, http.StatusCreated)
 	return decode[oapi.Tenant](t, rec)
 }
@@ -195,13 +202,13 @@ func TestTenantCreationIsRestrictedToPlatformAdmins(t *testing.T) {
 	})
 
 	t.Run("a platform admin creates a tenant and owns it", func(t *testing.T) {
-		rec := call(t, api, admin, http.MethodPost, "/v1/tenants", map[string]any{"name": "  Comité de Montréal  ", "default_locale": "fr"})
+		rec := call(t, api, admin, http.MethodPost, "/v1/tenants", map[string]any{"name": "  Comité de Montréal  ", "kind": "office", "default_locale": "fr"})
 		requireStatus(t, rec, http.StatusCreated)
 		raw := rec.Body.String()
 		tenant := decode[oapi.Tenant](t, rec)
 
-		if tenant.Name != "Comité de Montréal" || tenant.DefaultLocale != "fr" || tenant.Role != "owner" {
-			t.Errorf("tenant = %+v, want the trimmed name, fr, and role owner", tenant)
+		if tenant.Name != "Comité de Montréal" || tenant.Kind != oapi.Office || tenant.DefaultLocale != "fr" || tenant.Role != "owner" {
+			t.Errorf("tenant = %+v, want the trimmed name, office, fr, and role owner", tenant)
 		}
 		if !generatedSlug.MatchString(tenant.Slug) || !strings.HasPrefix(tenant.Slug, "comite-de-montreal-") {
 			t.Errorf("slug = %q, want comite-de-montreal- and a random suffix", tenant.Slug)
@@ -219,8 +226,8 @@ func TestTenantCreationIsRestrictedToPlatformAdmins(t *testing.T) {
 		if got != tenant {
 			t.Errorf("GET returned %+v, want %+v", got, tenant)
 		}
-		if actions := auditActions(t, tenant.Id, admin); !slices.Equal(actions, []string{"tenant.created by " + admin.id.String()}) {
-			t.Errorf("audit log = %v, want one tenant.created by the creator", actions)
+		if actions := auditActions(t, tenant.Id, admin); !slices.Equal(actions, []string{"tenant.created by " + admin.id.String() + ` {"kind": "office"}`}) {
+			t.Errorf("audit log = %v, want one tenant.created by the creator, with the kind", actions)
 		}
 	})
 
@@ -253,7 +260,11 @@ func TestTenantCreationValidates(t *testing.T) {
 		{"no name", map[string]any{}, "name", apierror.DetailRequired, http.StatusUnprocessableEntity},
 		{"a blank name", map[string]any{"name": "   "}, "name", apierror.DetailRequired, http.StatusUnprocessableEntity},
 		{"a name that is too long", map[string]any{"name": strings.Repeat("x", 201)}, "name", apierror.DetailInvalid, http.StatusUnprocessableEntity},
-		{"an unsupported language", map[string]any{"name": "Example Campaign", "default_locale": "de"}, "default_locale", apierror.DetailInvalid, http.StatusUnprocessableEntity},
+		{"no kind", map[string]any{"name": "Example Campaign"}, "kind", apierror.DetailRequired, http.StatusUnprocessableEntity},
+		{"an empty kind", map[string]any{"name": "Example Campaign", "kind": ""}, "kind", apierror.DetailRequired, http.StatusUnprocessableEntity},
+		{"an unknown kind", map[string]any{"name": "Example Campaign", "kind": "party"}, "kind", apierror.DetailInvalid, http.StatusUnprocessableEntity},
+		{"a kind in capitals", map[string]any{"name": "Example Campaign", "kind": "Office"}, "kind", apierror.DetailInvalid, http.StatusUnprocessableEntity},
+		{"an unsupported language", map[string]any{"name": "Example Campaign", "kind": "campaign", "default_locale": "de"}, "default_locale", apierror.DetailInvalid, http.StatusUnprocessableEntity},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -569,7 +580,7 @@ func TestUpdateTenantByRole(t *testing.T) {
 
 	t.Run("each change is audited with who and which fields, not the values", func(t *testing.T) {
 		want := []string{
-			"tenant.created by " + owner.id.String(),
+			"tenant.created by " + owner.id.String() + ` {"kind": "campaign"}`,
 			"tenant.updated by " + members["admin"].id.String() + ` {"fields": ["name"]}`,
 			"tenant.updated by " + owner.id.String() + ` {"fields": ["default_locale"]}`,
 			"tenant.updated by " + owner.id.String() + ` {"fields": ["name", "default_locale"]}`,
@@ -646,4 +657,43 @@ func TestTenantsAreIsolatedFromEachOther(t *testing.T) {
 	if got := decode[oapi.Tenant](t, call(t, api, ownerB, http.MethodGet, "/v1/tenants/"+b.Id.String(), nil)); got.Name != "Campaign B" {
 		t.Errorf("tenant B was renamed to %q by a volunteer", got.Name)
 	}
+}
+
+// A tenant's kind tells office data from campaign data. It is chosen when
+// the tenant is created, comes back on every read, and cannot be changed
+// through the API (or at all: see the database tests).
+func TestTenantKind(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	admin := newPlatformAdmin(t, api)
+
+	created := map[oapi.TenantKind]oapi.Tenant{}
+	for _, kind := range []oapi.TenantKind{oapi.Office, oapi.Campaign, oapi.Advocacy} {
+		tenant := createTenantOfKind(t, api, admin, "Example "+string(kind), kind)
+		if tenant.Kind != kind {
+			t.Errorf("created a %s tenant, got kind %q", kind, tenant.Kind)
+		}
+		if got := decode[oapi.Tenant](t, call(t, api, admin, http.MethodGet, "/v1/tenants/"+tenant.Id.String(), nil)); got.Kind != kind {
+			t.Errorf("GET says the %s tenant is %q", kind, got.Kind)
+		}
+		created[kind] = tenant
+	}
+
+	list := decode[oapi.TenantList](t, call(t, api, admin, http.MethodGet, "/v1/tenants", nil)).Data
+	if len(list) != len(created) {
+		t.Fatalf("listed %d tenants, want %d", len(list), len(created))
+	}
+	for _, tenant := range list {
+		if created[tenant.Kind].Id != tenant.Id {
+			t.Errorf("the list says tenant %s is %q", tenant.Id, tenant.Kind)
+		}
+	}
+
+	t.Run("an update that sends a kind changes everything else but not the kind", func(t *testing.T) {
+		office := created[oapi.Office]
+		rec := call(t, api, admin, http.MethodPatch, "/v1/tenants/"+office.Id.String(), map[string]any{"name": "Renamed Office", "kind": "campaign"})
+		requireStatus(t, rec, http.StatusOK)
+		if got := decode[oapi.Tenant](t, rec); got.Kind != oapi.Office || got.Name != "Renamed Office" {
+			t.Errorf("after the update: %+v, want it renamed and still an office", got)
+		}
+	})
 }
