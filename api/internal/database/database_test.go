@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/Writ-HQ/writ/api/internal/audit/auditdb"
+	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
@@ -850,6 +851,41 @@ func TestTenantKindIsRequiredAndNeverChanges(t *testing.T) {
 			requireSQLState(t, err, checkViolation)
 		}
 	})
+}
+
+// auth.People is how other modules show users. Inside a tenant it shows
+// that tenant's members and nobody else; with no context, nobody.
+func TestPeopleShowsOnlyTheCurrentTenantsMembers(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	ids := []uuid.UUID{f.a.user.ID, f.b.user.ID, uuid.New()}
+
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		people, err := auth.People(ctx, tx, ids)
+		if err != nil {
+			return err
+		}
+		if _, ok := people[f.a.user.ID]; !ok || len(people) != 1 {
+			t.Errorf("tenant A sees %d people, want only its own member", len(people))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tx, err := db.App.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	people, err := auth.People(ctx, tx, ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(people) != 0 {
+		t.Errorf("with no context, %d people are visible, want none", len(people))
+	}
 }
 
 func TestProvisionUser(t *testing.T) {

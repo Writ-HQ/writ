@@ -55,6 +55,58 @@ export interface paths {
         patch: operations["updateTenant"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's team
+         * @description Lists the tenant's active members, in the order they joined, with their name, email address and role. Owners, admins and staff only; volunteers get `403`.
+         */
+        get: operations["listMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A member's `id` from the team list: the membership, not the user. `404` unless it is an active member of this tenant. */
+                member_id: components["parameters"]["MemberId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member, or leave
+         * @description Removes the member from the tenant. Their next request to it is `404`. Any member may remove themselves, which is how they leave. Removing anyone else takes an owner or an admin, and only an owner may remove an owner. The tenant's last owner cannot leave or be removed: that is `409` with code `last_owner`.
+         */
+        delete: operations["removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a member's role
+         * @description Owners and admins only. Admins cannot change an owner's role or make anyone an owner. The tenant's last owner cannot be given another role: that is `409` with code `last_owner`. Setting the role a member already has changes nothing.
+         */
+        patch: operations["updateMember"];
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -156,7 +208,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "validation_failed" | "rate_limited" | "internal_error" | "service_unavailable";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "validation_failed" | "rate_limited" | "internal_error" | "service_unavailable";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -219,6 +271,46 @@ export interface components {
             /** @description 1 to 200 characters after trimming spaces. */
             name?: string;
             default_locale?: components["schemas"]["Locale"];
+        };
+        /**
+         * @description One person on a tenant's team.
+         * @example {
+         *       "id": "0192f0c4-8a11-7c2d-8e3f-4a5b6c7d8e9f",
+         *       "user_id": "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f",
+         *       "display_name": "Sam Example",
+         *       "email": "sam.example@example.test",
+         *       "role": "staff",
+         *       "created_at": "2026-11-30T15:04:05Z",
+         *       "updated_at": "2026-11-30T15:04:05Z"
+         *     }
+         */
+        Member: {
+            /**
+             * Format: uuid
+             * @description The membership's ID. Use it to change the member's role or to remove them.
+             */
+            id: string;
+            /** Format: uuid */
+            user_id: string;
+            /** @description May be empty. */
+            display_name: string;
+            /** @description `null` until the identity provider has supplied a verified address. */
+            email: string | null;
+            role: components["schemas"]["Role"];
+            /**
+             * Format: date-time
+             * @description When they joined the tenant.
+             */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        MemberList: {
+            data: components["schemas"]["Member"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        UpdateMemberRequest: {
+            role: components["schemas"]["Role"];
         };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
@@ -392,6 +484,8 @@ export interface components {
     parameters: {
         /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
         TenantId: string;
+        /** @description A member's `id` from the team list: the membership, not the user. `404` unless it is an active member of this tenant. */
+        MemberId: string;
         /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
         Cursor: string;
         /** @description Maximum number of items to return. */
@@ -530,6 +624,112 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMembers: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of members. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A member's `id` from the team list: the membership, not the user. `404` unless it is an active member of this tenant. */
+                member_id: components["parameters"]["MemberId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The member was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A member's `id` from the team list: the membership, not the user. `404` unless it is an active member of this tenant. */
+                member_id: components["parameters"]["MemberId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "role": "admin"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description The member after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

@@ -28,7 +28,7 @@ WHERE id = $1 AND deleted_at IS NULL;
 -- The deleted-tenant condition is not in any policy and is enforced here
 -- only.
 -- name: ResolveTenantForCurrentUser :one
-SELECT sqlc.embed(t), m.role
+SELECT sqlc.embed(t), m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE t.id = $1
@@ -41,7 +41,7 @@ WHERE t.id = $1
 -- is chosen. Oldest first: ids are UUIDv7, so id order is creation order,
 -- and the id is the cursor. Pass the zero UUID for the first page.
 -- name: ListTenantsForCurrentUser :many
-SELECT sqlc.embed(t), m.role
+SELECT sqlc.embed(t), m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE m.user_id = current_user_id()
@@ -65,3 +65,13 @@ RETURNING *;
 UPDATE tenants
 SET name = $2
 WHERE id = $1 AND deleted_at IS NULL;
+
+-- LockCurrentTenant runs inside database.WithTenant and locks the current
+-- tenant's row until the transaction ends. Every change to the team takes
+-- this lock first, so changes in one tenant run one after another: two
+-- owners demoting each other at the same moment cannot leave the tenant
+-- with no owner. No row means the tenant has been deleted.
+-- name: LockCurrentTenant :one
+SELECT id FROM tenants
+WHERE id = current_tenant_id() AND deleted_at IS NULL
+FOR UPDATE;

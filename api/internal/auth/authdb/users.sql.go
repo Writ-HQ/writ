@@ -36,6 +36,42 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 	return i, err
 }
 
+const listPeopleByID = `-- name: ListPeopleByID :many
+SELECT id, email, display_name FROM users
+WHERE id = ANY($1::uuid[])
+`
+
+type ListPeopleByIDRow struct {
+	ID          uuid.UUID
+	Email       *string
+	DisplayName string
+}
+
+// ListPeopleByID returns who the given users are, for other modules to
+// show: a team list, say. Run it inside database.WithTenant, where
+// row-level security shows the caller themselves and the members of the
+// current tenant (users_tenant_member_select). Ids it may not see are
+// simply left out. Only the columns another member may see are read.
+func (q *Queries) ListPeopleByID(ctx context.Context, ids []uuid.UUID) ([]ListPeopleByIDRow, error) {
+	rows, err := q.db.Query(ctx, listPeopleByID, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPeopleByIDRow{}
+	for rows.Next() {
+		var i ListPeopleByIDRow
+		if err := rows.Scan(&i.ID, &i.Email, &i.DisplayName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const provisionUser = `-- name: ProvisionUser :one
 
 SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin FROM provision_user(

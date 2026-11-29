@@ -18,10 +18,10 @@ import (
 // changing this test, on purpose.
 func TestPermissionTable(t *testing.T) {
 	want := map[Role]map[Permission]bool{
-		RoleOwner:     {TenantRead: true, TenantUpdate: true},
-		RoleAdmin:     {TenantRead: true, TenantUpdate: true},
-		RoleStaff:     {TenantRead: true, TenantUpdate: false},
-		RoleVolunteer: {TenantRead: true, TenantUpdate: false},
+		RoleOwner:     {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true},
+		RoleAdmin:     {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true},
+		RoleStaff:     {TenantRead: true, TenantUpdate: false, MemberRead: true, MemberManage: false},
+		RoleVolunteer: {TenantRead: true, TenantUpdate: false, MemberRead: false, MemberManage: false},
 	}
 	if len(rolePermissions) != len(want) {
 		t.Errorf("the table has %d roles, want %d", len(rolePermissions), len(want))
@@ -30,6 +30,14 @@ func TestPermissionTable(t *testing.T) {
 		for permission, allowed := range permissions {
 			if got := role.Can(permission); got != allowed {
 				t.Errorf("%s.Can(%s) = %v, want %v", role, permission, got, allowed)
+			}
+		}
+	}
+	// Nothing is granted that is not written out above.
+	for role, granted := range rolePermissions {
+		for _, permission := range granted {
+			if !want[role][permission] {
+				t.Errorf("%s holds %s, which this test does not grant", role, permission)
 			}
 		}
 	}
@@ -213,5 +221,52 @@ func TestKindValidation(t *testing.T) {
 		if err := validKind(kind); !errors.As(err, &invalid) || invalid.Required || invalid.Field != "kind" {
 			t.Errorf("validKind(%q) error = %v, want kind invalid", kind, err)
 		}
+	}
+}
+
+func TestRoleValidation(t *testing.T) {
+	var invalid *InvalidError
+	for role := range rolePermissions {
+		if err := validRole(role); err != nil {
+			t.Errorf("validRole(%q) = %v", role, err)
+		}
+	}
+	if err := validRole(""); !errors.As(err, &invalid) || !invalid.Required || invalid.Field != "role" {
+		t.Errorf("validRole(\"\") error = %v, want role required", err)
+	}
+	for _, role := range []Role{"superuser", "Owner", "member", " admin"} {
+		if err := validRole(role); !errors.As(err, &invalid) || invalid.Required || invalid.Field != "role" {
+			t.Errorf("validRole(%q) error = %v, want role invalid", role, err)
+		}
+	}
+}
+
+func TestPageParams(t *testing.T) {
+	limit := func(n int32) *oapi.Limit { return &n }
+	cursor := "abc"
+	tests := []struct {
+		name     string
+		cursor   *oapi.Cursor
+		limit    *oapi.Limit
+		wantSize int
+		wantOK   bool
+	}{
+		{"nothing given means the default", nil, nil, 0, true},
+		{"a limit in range", &cursor, limit(10), 10, true},
+		{"the largest limit", nil, limit(MaxPageSize), MaxPageSize, true},
+		{"zero is out of range", nil, limit(0), 0, false},
+		{"negative is out of range", nil, limit(-1), 0, false},
+		{"too large", nil, limit(MaxPageSize + 1), 0, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			after, size, ok := pageParams(tt.cursor, tt.limit)
+			if size != tt.wantSize || ok != tt.wantOK {
+				t.Errorf("size, ok = %d, %v, want %d, %v", size, ok, tt.wantSize, tt.wantOK)
+			}
+			if ok && tt.cursor != nil && after != *tt.cursor {
+				t.Errorf("cursor = %q, want %q", after, *tt.cursor)
+			}
+		})
 	}
 }

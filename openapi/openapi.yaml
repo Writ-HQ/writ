@@ -220,6 +220,110 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/members:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listMembers
+      summary: The tenant's team
+      description: >-
+        Lists the tenant's active members, in the order they joined, with
+        their name, email address and role. Owners, admins and staff only;
+        volunteers get `403`.
+      tags: [members]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of members.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/members/{member_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MemberId"
+    patch:
+      operationId: updateMember
+      summary: Change a member's role
+      description: >-
+        Owners and admins only. Admins cannot change an owner's role or make
+        anyone an owner. The tenant's last owner cannot be given another
+        role: that is `409` with code `last_owner`. Setting the role a
+        member already has changes nothing.
+      tags: [members]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMemberRequest"
+            example:
+              role: admin
+      responses:
+        "200":
+          description: The member after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: removeMember
+      summary: Remove a member, or leave
+      description: >-
+        Removes the member from the tenant. Their next request to it is
+        `404`. Any member may remove themselves, which is how they leave.
+        Removing anyone else takes an owner or an admin, and only an owner
+        may remove an owner. The tenant's last owner cannot leave or be
+        removed: that is `409` with code `last_owner`.
+      tags: [members]
+      responses:
+        "204":
+          description: The member was removed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/me:
     get:
       operationId: getMe
@@ -309,6 +413,16 @@ components:
         has been deleted, one the caller was never in, one where their
         membership is suspended, invited or removed, and for a value that is
         not a UUID. The response is the same in every case.
+      schema:
+        type: string
+        format: uuid
+    MemberId:
+      name: member_id
+      in: path
+      required: true
+      description: >-
+        A member's `id` from the team list: the membership, not the user.
+        `404` unless it is an active member of this tenant.
       schema:
         type: string
         format: uuid
@@ -524,6 +638,7 @@ components:
         - not_found
         - method_not_allowed
         - conflict
+        - last_owner
         - validation_failed
         - rate_limited
         - internal_error
@@ -623,6 +738,61 @@ components:
           description: 1 to 200 characters after trimming spaces.
         default_locale:
           $ref: "#/components/schemas/Locale"
+    Member:
+      type: object
+      description: One person on a tenant's team.
+      required: [id, user_id, display_name, email, role, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: >-
+            The membership's ID. Use it to change the member's role or to
+            remove them.
+        user_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          description: May be empty.
+        email:
+          type: [string, "null"]
+          description: >-
+            `null` until the identity provider has supplied a verified
+            address.
+        role:
+          $ref: "#/components/schemas/Role"
+        created_at:
+          type: string
+          format: date-time
+          description: When they joined the tenant.
+        updated_at:
+          type: string
+          format: date-time
+      example:
+        id: 0192f0c4-8a11-7c2d-8e3f-4a5b6c7d8e9f
+        user_id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
+        display_name: Sam Example
+        email: sam.example@example.test
+        role: staff
+        created_at: "2026-11-30T15:04:05Z"
+        updated_at: "2026-11-30T15:04:05Z"
+    MemberList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    UpdateMemberRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          $ref: "#/components/schemas/Role"
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

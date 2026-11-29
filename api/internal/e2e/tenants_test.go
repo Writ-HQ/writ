@@ -157,7 +157,7 @@ func auditActions(t *testing.T, tenantID uuid.UUID, p person) []string {
 	err := database.WithTenant(t.Context(), db.App, tenantID, p.id, func(tx pgx.Tx) error {
 		events, err := auditdb.New(tx).ListAuditEvents(t.Context(), 100)
 		for _, e := range events {
-			if e.TenantID != tenantID || e.EntityType != "tenant" || e.EntityID.UUID != tenantID {
+			if e.TenantID != tenantID || (e.EntityType == "tenant" && e.EntityID.UUID != tenantID) {
 				t.Errorf("unexpected audit event %+v", e)
 			}
 			entry := e.Action + " by " + e.ActorUserID.UUID.String()
