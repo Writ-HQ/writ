@@ -270,3 +270,47 @@ func TestPageParams(t *testing.T) {
 		})
 	}
 }
+
+func TestEmailValidation(t *testing.T) {
+	var invalid *InvalidError
+	for in, want := range map[string]string{
+		"sam.example@example.test":     "sam.example@example.test",
+		"  Sam.Example@Example.test  ": "Sam.Example@Example.test",
+		"a@b":                          "a@b",
+		"élise@exemple.test":           "élise@exemple.test",
+	} {
+		if got, err := validEmail(in); err != nil || got != want {
+			t.Errorf("validEmail(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	if _, err := validEmail("   "); !errors.As(err, &invalid) || !invalid.Required || invalid.Field != "email" {
+		t.Errorf("a blank address: error = %v, want email required", err)
+	}
+	for _, in := range []string{
+		"no-at-sign", "@example.test", "sam@", "sam@two@example.test", "sam example@example.test",
+		"sam@exam\nple.test", "sam\x00@example.test", strings.Repeat("a", 310) + "@example.test", "bad \xff@example.test",
+	} {
+		if _, err := validEmail(in); !errors.As(err, &invalid) || invalid.Required || invalid.Field != "email" {
+			t.Errorf("validEmail(%q) error = %v, want email invalid", in, err)
+		}
+	}
+}
+
+func TestInvitationTokens(t *testing.T) {
+	token, hash := newInvitationToken()
+	if len(token) != 43 || len(hash) != 32 {
+		t.Fatalf("token of %d characters and hash of %d bytes, want 43 and 32", len(token), len(hash))
+	}
+	if again, ok := hashInvitationToken(token); !ok || !slices.Equal(again, hash) {
+		t.Error("the token does not hash to what was stored")
+	}
+	if other, _ := newInvitationToken(); other == token {
+		t.Error("two tokens are the same")
+	}
+	// What a caller might send that this service never issued.
+	for _, bad := range []string{"", "abc", token[:42], token + "A", strings.Repeat("A", 42), "not base64 at all!"} {
+		if _, ok := hashInvitationToken(bad); ok {
+			t.Errorf("hashInvitationToken(%q) accepted it", bad)
+		}
+	}
+}

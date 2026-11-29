@@ -39,6 +39,12 @@ const (
 	// LastOwner: the change would leave the tenant with no owner, so it is
 	// refused (409).
 	LastOwner Code = oapi.ErrorCodeLastOwner
+	// AlreadyMember: the person invited, or accepting, is already on the
+	// team (409).
+	AlreadyMember Code = oapi.ErrorCodeAlreadyMember
+	// TooManyInvitations: the tenant has as many pending invitations as it
+	// may (409).
+	TooManyInvitations Code = oapi.ErrorCodeTooManyInvitations
 	// ValidationFailed: the request body failed validation (422).
 	ValidationFailed Code = oapi.ErrorCodeValidationFailed
 	// RateLimited: the caller has sent too many requests (429).
@@ -62,6 +68,8 @@ var Codes = []Code{
 	MethodNotAllowed,
 	Conflict,
 	LastOwner,
+	AlreadyMember,
+	TooManyInvitations,
 	ValidationFailed,
 	RateLimited,
 	InternalError,

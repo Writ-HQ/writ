@@ -49,3 +49,11 @@ RETURNING *;
 -- name: ListPeopleByID :many
 SELECT id, email, display_name FROM users
 WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+
+-- ListUserIDsByEmail returns the users the transaction may see with the
+-- given address, whatever its case. Inside database.WithTenant that is
+-- the caller and the current tenant's members, so it can tell whether an
+-- address is on the team but never whether it is anywhere else in Writ.
+-- name: ListUserIDsByEmail :many
+SELECT id FROM users
+WHERE lower(email) = lower(sqlc.arg(email));
