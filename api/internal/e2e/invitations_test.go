@@ -430,9 +430,13 @@ func TestExpiredAndRevokedInvitations(t *testing.T) {
 func TestInvitationsAreThisTenantsOnly(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	tm, other := newTeam(t, api), newTeam(t, api)
-	admin := tm.people["admin"]
+	// An admin of tm with an address of their own: every newTeam has an
+	// admin@example.test, so the other team would see that one as its
+	// own member and refuse to invite it.
+	admin := newNamedPerson(t, api, "Example Crosser", "crosser@example.test")
+	addMember(t, tm.tenant.Id, tm.people["owner"], admin, "admin", "active")
 
-	theirs := invite(t, api, other.people["owner"], other.tenant.Id, "admin@example.test", "staff")
+	theirs := invite(t, api, other.people["owner"], other.tenant.Id, "crosser@example.test", "staff")
 	ours := invite(t, api, admin, tm.tenant.Id, "ours@example.test", "staff")
 
 	if list := pendingInvitations(t, api, tm.tenant.Id, admin); len(list) != 1 || list[0].Id != ours.Invitation.Id {
