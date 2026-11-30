@@ -9,7 +9,7 @@ RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/migrate
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker
 
 # Amazon RDS certificates are signed by Amazon's own RDS authorities, which
 # are not in the public trust store. The bundle lets the API verify the
@@ -24,6 +24,8 @@ FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/server /server
 # Applies database migrations; a deploy runs it before starting the server.
 COPY --from=build /out/migrate /migrate
+# Works background jobs; run as its own service with ENTRYPOINT ["/worker"].
+COPY --from=build /out/worker /worker
 COPY --from=rds-ca /global-bundle.pem /etc/ssl/rds/global-bundle.pem
 ENV PORT=8080
 EXPOSE 8080

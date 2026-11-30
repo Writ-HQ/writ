@@ -7,12 +7,9 @@
 GOLANGCI_LINT_VERSION := v2.15.0
 GOVULNCHECK_VERSION := v1.9.0
 SQLC_VERSION := v1.31.1
-# Keep in step with github.com/pressly/goose/v3 in go.mod.
-GOOSE_VERSION := v3.30.1
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
 SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
-GOOSE := go run github.com/pressly/goose/v3/cmd/goose@$(GOOSE_VERSION)
 
 # Defaults for the local database started by `make db-up` (see
 # ../docker-compose.yml). The API connects as writ_app; migrations run as
@@ -34,11 +31,15 @@ OIDC_AUDIENCE ?= writ-local
 ENVIRONMENT ?= local
 export OIDC_REQUIRE_MFA OIDC_MFA_CLAIM OIDC_MFA_METHODS OIDC_JWKS_URL TENANT_SELF_SERVE
 
-.PHONY: run test lint vuln generate migrate migrate-status devtoken
+.PHONY: run worker test lint vuln generate migrate migrate-status devtoken
 
 run:
 	DATABASE_URL="$(DATABASE_URL)" OIDC_ISSUER="$(OIDC_ISSUER)" OIDC_AUDIENCE="$(OIDC_AUDIENCE)" \
 		ENVIRONMENT="$(ENVIRONMENT)" go run ./cmd/server
+
+# Work background jobs (CSV imports) against the local database.
+worker:
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/worker
 
 # Sign in through the browser and print an access token. Needs OIDC_ISSUER
 # and OIDC_DEVTOKEN_CLIENT_ID. Use as: TOKEN=$$(make -s devtoken)
@@ -63,9 +64,10 @@ generate:
 	go generate ./...
 	$(SQLC) generate
 
-# Apply migrations to the local database. Never point this at production.
+# Apply migrations to the local database: Writ's, then River's. Never
+# point this at production.
 migrate:
-	GOOSE_DRIVER=postgres GOOSE_DBSTRING="$(MIGRATE_DATABASE_URL)" GOOSE_MIGRATION_DIR=db/migrations $(GOOSE) up
+	DATABASE_URL="$(MIGRATE_DATABASE_URL)" go run ./cmd/migrate up
 
 migrate-status:
-	GOOSE_DRIVER=postgres GOOSE_DBSTRING="$(MIGRATE_DATABASE_URL)" GOOSE_MIGRATION_DIR=db/migrations $(GOOSE) status
+	DATABASE_URL="$(MIGRATE_DATABASE_URL)" go run ./cmd/migrate status
