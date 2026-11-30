@@ -107,7 +107,10 @@ needs users.platform_admin (set only by an operator, recorded as a
 security event, grants no access to any tenant) unless TENANT_SELF_SERVE is
 true. Slugs are generated with a random suffix. Modules record audit
 events with audit.Record in their own transaction, and build error bodies
-with apierror.New. See /docs/decisions/0005. Not yet done: member
+with apierror.New. See /docs/decisions/0005. Every tenant has a kind
+(office, campaign or advocacy): required at creation, returned on every
+tenant, and never changed (a trigger refuses it from every role). See
+/docs/decisions/0008. Not yet done: member
 management and invitations, /api/cmd/worker, the Next.js app.
 
 ## Stack
@@ -161,6 +164,10 @@ management and invitations, /api/cmd/worker, the Next.js app.
   for every sensitive action: logins, exports, role changes, deletions,
   imports, sends.
 - Track consent and opt-out per contact per channel.
+- Office and campaign data never mix. Any feature that moves people,
+  cases or lists between tenants (copy, sync, export then import) refuses
+  an office tenant as the source and a campaign tenant as the
+  destination. A tenant's kind never changes. See /docs/decisions/0008.
 
 ## Security rules
 - Never log personal data (names, emails, phones, addresses, notes).

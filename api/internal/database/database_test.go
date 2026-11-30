@@ -74,6 +74,7 @@ func seedTenant(t *testing.T) tenantData {
 			ID:            tenantID,
 			Name:          "Example Campaign " + suffix,
 			Slug:          "example-" + suffix,
+			Kind:          "campaign",
 			DefaultLocale: "en",
 		})
 		if err != nil {
@@ -402,7 +403,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		requireSQLState(t, err, insufficientPrivilege)
 
 		_, err = tenantsdb.New(db.App).CreateTenant(ctx, tenantsdb.CreateTenantParams{
-			ID: uuid.New(), Name: "Example Campaign", Slug: "example-" + randomSuffix(), DefaultLocale: "en",
+			ID: uuid.New(), Name: "Example Campaign", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "en",
 		})
 		requireSQLState(t, err, insufficientPrivilege)
 
@@ -735,7 +736,7 @@ func TestCreateTenantWithFirstOwnerInOneTransaction(t *testing.T) {
 	user := provisionUser(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	params := tenantsdb.CreateTenantParams{
-		ID: tenantID, Name: "Example Riding Association", Slug: "example-" + randomSuffix(), DefaultLocale: "fr",
+		ID: tenantID, Name: "Example Riding Association", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "fr",
 	}
 
 	err := inUserAndTenant(t, tenantID, user.ID, func(tx pgx.Tx) error {
@@ -788,6 +789,66 @@ func TestCreateTenantWithFirstOwnerInOneTransaction(t *testing.T) {
 			return err
 		})
 		requireSQLState(t, err, insufficientPrivilege)
+	})
+}
+
+// The kind tells office data from campaign data (migration 00011). Every
+// tenant must name it, and nobody can change it afterwards, not even a
+// superuser.
+func TestTenantKindIsRequiredAndNeverChanges(t *testing.T) {
+	const (
+		notNullViolation = "23502"
+		checkViolation   = "23514"
+	)
+	ctx := t.Context()
+	d := seedTenant(t)
+
+	t.Run("the application role cannot change it", func(t *testing.T) {
+		err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "UPDATE tenants SET kind = 'office' WHERE id = $1", d.tenant.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("the owner role cannot change it", func(t *testing.T) {
+		err := database.WithTenant(ctx, db.Owner, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "UPDATE tenants SET kind = 'office' WHERE id = $1", d.tenant.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("a superuser cannot change it", func(t *testing.T) {
+		_, err := db.Superuser.Exec(ctx, "UPDATE tenants SET kind = 'advocacy' WHERE id = $1", d.tenant.ID)
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("other changes still work and leave it as it was", func(t *testing.T) {
+		var kind string
+		err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx,
+				"UPDATE tenants SET name = 'Renamed Campaign', kind = kind WHERE id = $1 RETURNING kind",
+				d.tenant.ID).Scan(&kind)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if kind != "campaign" {
+			t.Errorf("kind = %q after renaming, want campaign", kind)
+		}
+	})
+
+	t.Run("it is required and must be one of the three", func(t *testing.T) {
+		_, err := db.Superuser.Exec(ctx,
+			"INSERT INTO tenants (name, slug) VALUES ('Example Campaign', $1)", "example-"+randomSuffix())
+		requireSQLState(t, err, notNullViolation)
+
+		for _, kind := range []string{"", "party", "Office"} {
+			_, err := db.Superuser.Exec(ctx,
+				"INSERT INTO tenants (name, slug, kind) VALUES ('Example Campaign', $1, $2)", "example-"+randomSuffix(), kind)
+			requireSQLState(t, err, checkViolation)
+		}
 	})
 }
 

@@ -58,6 +58,13 @@ and verified, with the date.
       See decisions/0002.
 - [ ] **Production uses one NAT gateway per zone and a multi-AZ
       database.** See decisions/0003.
+- [ ] **Office data cannot reach a campaign through a spreadsheet.**
+      Exports from office tenants carry a marker, and imports into
+      campaign tenants refuse a file that has it. Build both with exports
+      and CSV import. See decisions/0008.
+- [ ] **An election lawyer has said which tenant kinds may share data.**
+      Decision 0008 blocks office to campaign only; ask whether office to
+      advocacy, or advocacy to campaign, need limits too.
 - [ ] **Google and Facebook sign-in are connected or removed.** The
       buttons on /login and /signup are not wired. Connecting them means
       adding Google and Facebook as identity providers in Zitadel,

@@ -4,10 +4,11 @@
 
 -- CreateTenant must run inside database.WithTenant with the new tenant's
 -- id, chosen by the caller, as the tenant. Otherwise the new row is not
--- visible to RETURNING and the first membership cannot be added.
+-- visible to RETURNING and the first membership cannot be added. The kind
+-- is set here and never changes (migration 00011).
 -- name: CreateTenant :one
-INSERT INTO tenants (id, name, slug, default_locale)
-VALUES ($1, $2, $3, $4)
+INSERT INTO tenants (id, name, slug, kind, default_locale)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
 -- name: GetTenant :one

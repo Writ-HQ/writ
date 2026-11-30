@@ -92,7 +92,7 @@ func (h *Handler) CreateTenant(ctx context.Context, req oapi.CreateTenantRequest
 		locale = string(*req.Body.DefaultLocale)
 	}
 
-	m, err := h.service.Create(ctx, user, req.Body.Name, locale)
+	m, err := h.service.Create(ctx, user, req.Body.Name, Kind(req.Body.Kind), locale)
 	var invalid *InvalidError
 	switch {
 	case errors.As(err, &invalid):
@@ -164,6 +164,7 @@ func toAPI(m Membership) oapi.Tenant {
 		Id:            openapi_types.UUID(m.Tenant.ID),
 		Name:          m.Tenant.Name,
 		Slug:          m.Tenant.Slug,
+		Kind:          oapi.TenantKind(m.Tenant.Kind),
 		DefaultLocale: oapi.Locale(m.Tenant.DefaultLocale),
 		Role:          oapi.Role(m.Role),
 		// The contract says timestamps are in UTC; the database driver

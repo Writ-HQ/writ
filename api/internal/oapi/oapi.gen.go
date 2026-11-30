@@ -182,10 +182,34 @@ func (e Role) Valid() bool {
 	}
 }
 
+// Defines values for TenantKind.
+const (
+	Advocacy TenantKind = "advocacy"
+	Campaign TenantKind = "campaign"
+	Office   TenantKind = "office"
+)
+
+// Valid indicates whether the value is a known member of the TenantKind enum.
+func (e TenantKind) Valid() bool {
+	switch e {
+	case Advocacy:
+		return true
+	case Campaign:
+		return true
+	case Office:
+		return true
+	default:
+		return false
+	}
+}
+
 // CreateTenantRequest defines model for CreateTenantRequest.
 type CreateTenantRequest struct {
 	// DefaultLocale A language the interface supports.
 	DefaultLocale *Locale `json:"default_locale,omitempty"`
+
+	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+	Kind TenantKind `json:"kind"`
 
 	// Name 1 to 200 characters after trimming spaces.
 	Name string `json:"name"`
@@ -275,7 +299,10 @@ type Tenant struct {
 	// DefaultLocale A language the interface supports.
 	DefaultLocale Locale             `json:"default_locale"`
 	Id            openapi_types.UUID `json:"id"`
-	Name          string             `json:"name"`
+
+	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+	Kind TenantKind `json:"kind"`
+	Name string     `json:"name"`
 
 	// Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 	Role Role `json:"role"`
@@ -284,6 +311,9 @@ type Tenant struct {
 	Slug      string    `json:"slug"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
+
+// TenantKind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+type TenantKind string
 
 // TenantList defines model for TenantList.
 type TenantList struct {
