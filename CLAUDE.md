@@ -118,9 +118,31 @@ needs users.platform_admin (set only by an operator, recorded as a
 security event, grants no access to any tenant) unless TENANT_SELF_SERVE is
 true. Slugs are generated with a random suffix. Modules record audit
 events with audit.Record in their own transaction, and build error bodies
-with apierror.New. See /docs/decisions/0005. Not yet done: member
-management and invitations, /api/cmd/worker, the app's pages beyond
-sign-in and the account row (they show fictional data).
+with apierror.New. See /docs/decisions/0005. Every tenant has a kind
+(office, campaign or advocacy): required at creation, returned on every
+tenant, and never changed (a trigger refuses it from every role). See
+/docs/decisions/0008. Team management is in: list members, change a
+role, remove a member or leave (/v1/tenants/{tenant_id}/members).
+Admins cannot act on owners or make anyone an owner, the last owner
+stays (error code last_owner), and every team change locks the tenant
+row and decides with roles re-read under the lock. Other modules show
+users through auth.People, never by reading users. See
+/docs/decisions/0009. Invitations are in: an owner or admin invites an
+address with a role and gets a one-time token (only its hash is stored)
+to send as a link; the invitee accepts signed in, only with that address
+verified by Zitadel (POST /v1/invitations/preview and /accept, token in
+the body). Until SES is set up the inviter sends the link themselves.
+See /docs/decisions/0010. People are in (module contacts; API under
+/v1/tenants/{tenant_id}/people, /households and /tags): names,
+language (en, fr, unknown), up to five emails and phones (E.164),
+households (one per normalised address; move one person or everyone),
+and tags. Delete is undo-able (POST .../restore). Search text goes in a
+POST body, never a URL, and cursors carry ids only. Owners, admins and
+staff work with people; renaming or deleting tags is owners and admins;
+volunteers see none until lists exist. See /docs/decisions/0012. Not yet
+done: consent per channel, custom fields, lists, CSV import,
+/api/cmd/worker, and the app's pages beyond sign-in and the account row
+(they show fictional data), People included.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -166,6 +188,11 @@ sign-in and the account row (they show fictional data).
   current_setting('app.user_id').
 - All tenant queries run through the tenant transaction helper, which sets
   app.tenant_id with SET LOCAL. Never query tenant tables outside it.
+- Inside a tenant, memberships and invitations also show the caller's
+  own rows from every other tenant (memberships_own_select,
+  invitations_invitee_select). Queries about a tenant's team or its
+  invitations filter by current_tenant_id() themselves. See
+  /docs/decisions/0009 and 0010.
 - The application database role has no superuser or BYPASSRLS rights.
 - Every table has created_at and updated_at. No hard deletes: use deleted_at.
 - Primary keys are UUIDs.
@@ -173,6 +200,10 @@ sign-in and the account row (they show fictional data).
   for every sensitive action: logins, exports, role changes, deletions,
   imports, sends.
 - Track consent and opt-out per contact per channel.
+- Office and campaign data never mix. Any feature that moves people,
+  cases or lists between tenants (copy, sync, export then import) refuses
+  an office tenant as the source and a campaign tenant as the
+  destination. A tenant's kind never changes. See /docs/decisions/0008.
 
 ## Security rules
 - Never log personal data (names, emails, phones, addresses, notes).

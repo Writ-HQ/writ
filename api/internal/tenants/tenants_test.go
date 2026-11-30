@@ -11,16 +11,21 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/oapi"
 )
 
 // The whole permission table, written out. Changing who may do what means
 // changing this test, on purpose.
 func TestPermissionTable(t *testing.T) {
 	want := map[Role]map[Permission]bool{
-		RoleOwner:     {TenantRead: true, TenantUpdate: true},
-		RoleAdmin:     {TenantRead: true, TenantUpdate: true},
-		RoleStaff:     {TenantRead: true, TenantUpdate: false},
-		RoleVolunteer: {TenantRead: true, TenantUpdate: false},
+		RoleOwner: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
+			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: true},
+		RoleAdmin: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
+			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: true},
+		RoleStaff: {TenantRead: true, TenantUpdate: false, MemberRead: true, MemberManage: false,
+			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: false},
+		RoleVolunteer: {TenantRead: true, TenantUpdate: false, MemberRead: false, MemberManage: false,
+			PersonRead: false, PersonWrite: false, PersonDelete: false, TagManage: false},
 	}
 	if len(rolePermissions) != len(want) {
 		t.Errorf("the table has %d roles, want %d", len(rolePermissions), len(want))
@@ -29,6 +34,14 @@ func TestPermissionTable(t *testing.T) {
 		for permission, allowed := range permissions {
 			if got := role.Can(permission); got != allowed {
 				t.Errorf("%s.Can(%s) = %v, want %v", role, permission, got, allowed)
+			}
+		}
+	}
+	// Nothing is granted that is not written out above.
+	for role, granted := range rolePermissions {
+		for _, permission := range granted {
+			if !want[role][permission] {
+				t.Errorf("%s holds %s, which this test does not grant", role, permission)
 			}
 		}
 	}
@@ -179,5 +192,129 @@ func TestRolesMatchTheDatabaseAndTheContract(t *testing.T) {
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
 		t.Errorf("roles = %v, want %v", got, want)
+	}
+}
+
+func TestKindsMatchTheDatabaseAndTheContract(t *testing.T) {
+	// tenants.kind CHECK (kind IN ('office', 'campaign', 'advocacy'))
+	want := []string{"advocacy", "campaign", "office"}
+	got := make([]string, len(Kinds))
+	for i, kind := range Kinds {
+		got[i] = string(kind)
+		if !oapi.TenantKind(kind).Valid() {
+			t.Errorf("kind %q is not in the TenantKind enum of the contract", kind)
+		}
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("kinds = %v, want %v", got, want)
+	}
+}
+
+func TestKindValidation(t *testing.T) {
+	var invalid *InvalidError
+	for _, kind := range Kinds {
+		if err := validKind(kind); err != nil {
+			t.Errorf("validKind(%q) = %v", kind, err)
+		}
+	}
+	if err := validKind(""); !errors.As(err, &invalid) || !invalid.Required || invalid.Field != "kind" {
+		t.Errorf("validKind(\"\") error = %v, want kind required", err)
+	}
+	for _, kind := range []Kind{"party", "Office", " office", "constituency"} {
+		if err := validKind(kind); !errors.As(err, &invalid) || invalid.Required || invalid.Field != "kind" {
+			t.Errorf("validKind(%q) error = %v, want kind invalid", kind, err)
+		}
+	}
+}
+
+func TestRoleValidation(t *testing.T) {
+	var invalid *InvalidError
+	for role := range rolePermissions {
+		if err := validRole(role); err != nil {
+			t.Errorf("validRole(%q) = %v", role, err)
+		}
+	}
+	if err := validRole(""); !errors.As(err, &invalid) || !invalid.Required || invalid.Field != "role" {
+		t.Errorf("validRole(\"\") error = %v, want role required", err)
+	}
+	for _, role := range []Role{"superuser", "Owner", "member", " admin"} {
+		if err := validRole(role); !errors.As(err, &invalid) || invalid.Required || invalid.Field != "role" {
+			t.Errorf("validRole(%q) error = %v, want role invalid", role, err)
+		}
+	}
+}
+
+func TestPageParams(t *testing.T) {
+	limit := func(n int32) *oapi.Limit { return &n }
+	cursor := "abc"
+	tests := []struct {
+		name     string
+		cursor   *oapi.Cursor
+		limit    *oapi.Limit
+		wantSize int
+		wantOK   bool
+	}{
+		{"nothing given means the default", nil, nil, 0, true},
+		{"a limit in range", &cursor, limit(10), 10, true},
+		{"the largest limit", nil, limit(MaxPageSize), MaxPageSize, true},
+		{"zero is out of range", nil, limit(0), 0, false},
+		{"negative is out of range", nil, limit(-1), 0, false},
+		{"too large", nil, limit(MaxPageSize + 1), 0, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			after, size, ok := pageParams(tt.cursor, tt.limit)
+			if size != tt.wantSize || ok != tt.wantOK {
+				t.Errorf("size, ok = %d, %v, want %d, %v", size, ok, tt.wantSize, tt.wantOK)
+			}
+			if ok && tt.cursor != nil && after != *tt.cursor {
+				t.Errorf("cursor = %q, want %q", after, *tt.cursor)
+			}
+		})
+	}
+}
+
+func TestEmailValidation(t *testing.T) {
+	var invalid *InvalidError
+	for in, want := range map[string]string{
+		"sam.example@example.test":     "sam.example@example.test",
+		"  Sam.Example@Example.test  ": "Sam.Example@Example.test",
+		"a@b":                          "a@b",
+		"élise@exemple.test":           "élise@exemple.test",
+	} {
+		if got, err := validEmail(in); err != nil || got != want {
+			t.Errorf("validEmail(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	if _, err := validEmail("   "); !errors.As(err, &invalid) || !invalid.Required || invalid.Field != "email" {
+		t.Errorf("a blank address: error = %v, want email required", err)
+	}
+	for _, in := range []string{
+		"no-at-sign", "@example.test", "sam@", "sam@two@example.test", "sam example@example.test",
+		"sam@exam\nple.test", "sam\x00@example.test", strings.Repeat("a", 310) + "@example.test", "bad \xff@example.test",
+	} {
+		if _, err := validEmail(in); !errors.As(err, &invalid) || invalid.Required || invalid.Field != "email" {
+			t.Errorf("validEmail(%q) error = %v, want email invalid", in, err)
+		}
+	}
+}
+
+func TestInvitationTokens(t *testing.T) {
+	token, hash := newInvitationToken()
+	if len(token) != 43 || len(hash) != 32 {
+		t.Fatalf("token of %d characters and hash of %d bytes, want 43 and 32", len(token), len(hash))
+	}
+	if again, ok := hashInvitationToken(token); !ok || !slices.Equal(again, hash) {
+		t.Error("the token does not hash to what was stored")
+	}
+	if other, _ := newInvitationToken(); other == token {
+		t.Error("two tokens are the same")
+	}
+	// What a caller might send that this service never issued.
+	for _, bad := range []string{"", "abc", token[:42], token + "A", strings.Repeat("A", 42), "not base64 at all!"} {
+		if _, ok := hashInvitationToken(bad); ok {
+			t.Errorf("hashInvitationToken(%q) accepted it", bad)
+		}
 	}
 }

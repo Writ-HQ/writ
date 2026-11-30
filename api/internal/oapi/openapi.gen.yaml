@@ -130,7 +130,7 @@ paths:
         deployment allows self-service, only platform administrators may do
         this; anyone else gets `403`. The slug is generated and always
         unique, so this request never reports a conflict with another
-        tenant.
+        tenant. The kind is required and can never be changed afterwards.
       tags: [tenants]
       requestBody:
         required: true
@@ -140,6 +140,7 @@ paths:
               $ref: "#/components/schemas/CreateTenantRequest"
             example:
               name: Example Riding Association
+              kind: campaign
               default_locale: fr
       responses:
         "201":
@@ -188,7 +189,7 @@ paths:
       summary: Change a tenant's name or default language
       description: >-
         Owners and admins only. Send only the fields to change; at least one
-        is required. The slug does not change.
+        is required. The kind and the slug do not change.
       tags: [tenants]
       requestBody:
         required: true
@@ -215,6 +216,806 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/members:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listMembers
+      summary: The tenant's team
+      description: >-
+        Lists the tenant's active members, in the order they joined, with
+        their name, email address and role. Owners, admins and staff only;
+        volunteers get `403`.
+      tags: [members]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of members.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/members/{member_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MemberId"
+    patch:
+      operationId: updateMember
+      summary: Change a member's role
+      description: >-
+        Owners and admins only. Admins cannot change an owner's role or make
+        anyone an owner. The tenant's last owner cannot be given another
+        role: that is `409` with code `last_owner`. Setting the role a
+        member already has changes nothing.
+      tags: [members]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMemberRequest"
+            example:
+              role: admin
+      responses:
+        "200":
+          description: The member after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: removeMember
+      summary: Remove a member, or leave
+      description: >-
+        Removes the member from the tenant. Their next request to it is
+        `404`. Any member may remove themselves, which is how they leave.
+        Removing anyone else takes an owner or an admin, and only an owner
+        may remove an owner. The tenant's last owner cannot leave or be
+        removed: that is `409` with code `last_owner`.
+      tags: [members]
+      responses:
+        "204":
+          description: The member was removed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/invitations:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listInvitations
+      summary: Invitations not yet accepted
+      description: >-
+        Lists the tenant's pending invitations, oldest first: not yet
+        accepted, revoked or expired. Owners and admins only.
+      tags: [invitations]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of pending invitations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createInvitation
+      summary: Invite someone to the team
+      description: >-
+        Owners and admins only; only an owner may invite an owner. The
+        response carries the invitation's token, once: it is not stored and
+        cannot be shown again. Send the person a link with it, such as
+        `https://<app>/<locale>/invite#<token>`, so the token stays out of
+        server logs. The invitation lasts 7 days. Inviting an address that
+        already has a pending invitation replaces it, and the old token
+        stops working. Inviting someone already on the team is `409` with
+        code `already_member`; a tenant may have at most 100 pending
+        invitations (`409`, `too_many_invitations`).
+      tags: [invitations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvitationRequest"
+            example:
+              email: sam.example@example.test
+              role: staff
+      responses:
+        "201":
+          description: The invitation and its token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewInvitation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/invitations/{invitation_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/InvitationId"
+    delete:
+      operationId: revokeInvitation
+      summary: Revoke an invitation
+      description: >-
+        Owners and admins only; only an owner may revoke an invitation to
+        be an owner. The token stops working at once. `404` unless the
+        invitation is pending.
+      tags: [invitations]
+      responses:
+        "204":
+          description: The invitation was revoked.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/invitations/preview:
+    post:
+      operationId: previewInvitation
+      summary: What an invitation is for
+      description: >-
+        For the invited person, signed in, before they accept: the tenant's
+        name and kind and the role offered. The token goes in the body, not
+        the URL, so it never reaches access logs. `404`, always the same,
+        unless the token belongs to a pending invitation sent to the
+        caller's own verified email address: a token that is unknown,
+        expired, revoked or used, an invitation for someone else, and a
+        caller with no verified address are not told apart. A client can
+        check `GET /v1/me` for an email address to explain the last case.
+      tags: [invitations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationToken"
+      responses:
+        "200":
+          description: The invitation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationPreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Accept an invitation
+      description: >-
+        Joins the caller to the tenant with the role the invitation offers,
+        and uses the invitation up. The same rules as for the preview decide
+        between this and `404`. Someone removed from the team earlier comes
+        back with the new role. Someone already on it gets `409` with code
+        `already_member`, and the invitation stays pending.
+      tags: [invitations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationToken"
+      responses:
+        "200":
+          description: The tenant joined, with the caller's role in it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listPeople
+      summary: The tenant's people
+      description: >-
+        Lists the tenant's people by last name, then first name, with people
+        who have no last name at the end. Owners, admins and staff only;
+        volunteers get `403`. To search by name, email address or phone
+        number, use `POST /v1/tenants/{tenant_id}/people/search`, which
+        keeps the search text out of the URL.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: tag_id
+          in: query
+          required: false
+          description: Only people with this tag.
+          schema:
+            type: string
+            format: uuid
+        - name: language
+          in: query
+          required: false
+          description: Only people written to in this language, or whose language is not known.
+          schema:
+            $ref: "#/components/schemas/PersonLanguage"
+      responses:
+        "200":
+          description: One page of people.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createPerson
+      summary: Add a person
+      description: >-
+        Owners, admins and staff. A person needs at least one of a first
+        name, a last name, an email address or a phone number. Give
+        `address` to put them in the household at that address, which is
+        created if the tenant has none there yet, or `household_id` to put
+        them in an existing household; not both.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePersonRequest"
+            example:
+              first_name: Alex
+              last_name: Moreau
+              language: fr
+              emails: [alex.moreau@example.test]
+              phones:
+                - number: 613-555-0142
+                  kind: mobile
+              address:
+                line1: 100 Example Street
+                city: St. John's
+                region: NL
+                postal_code: A1A 1A1
+      responses:
+        "201":
+          description: The person added.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/search:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: searchPeople
+      summary: Search the tenant's people
+      description: >-
+        Finds people whose name or email address contains the search text,
+        ignoring case, or whose phone number contains its digits when it
+        looks like part of one. Results are in the same order as
+        `GET /v1/tenants/{tenant_id}/people`, and pages work the same way.
+        The search text is sent in the body, never in the URL, because
+        URLs are kept in logs and browser history. It changes nothing.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchPeopleRequest"
+            example:
+              query: moreau
+      responses:
+        "200":
+          description: One page of matching people.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: getPerson
+      summary: One person
+      description: Owners, admins and staff only.
+      tags: [people]
+      responses:
+        "200":
+          description: The person.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updatePerson
+      summary: Change a person's details
+      description: >-
+        Owners, admins and staff. Only the fields given change. `emails`,
+        `phones` and `tag_ids` replace the whole list; an empty list
+        removes them all. The person must still have a name, an email
+        address or a phone number afterwards. To change where they live,
+        use `PUT /v1/tenants/{tenant_id}/people/{person_id}/household`.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePersonRequest"
+            example:
+              language: en
+              tag_ids: [0192f0c4-9b22-7d3e-8f4a-5b6c7d8e9f0a]
+      responses:
+        "200":
+          description: The person after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deletePerson
+      summary: Delete a person
+      description: >-
+        Owners, admins and staff. The person disappears from lists,
+        searches and their household, and `GET` returns `404`. Nothing is
+        erased: `POST .../restore` brings them back as they were, which is
+        how a client offers undo. The deletion is recorded in the audit
+        log.
+      tags: [people]
+      responses:
+        "204":
+          description: The person was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/restore:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: restorePerson
+      summary: Undo deleting a person
+      description: >-
+        Owners, admins and staff. Brings back a deleted person with their
+        details, tags and household. `404` unless the person is deleted.
+        Recorded in the audit log.
+      tags: [people]
+      responses:
+        "200":
+          description: The person, restored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/household:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    put:
+      operationId: movePerson
+      summary: Change where one person lives
+      description: >-
+        Owners, admins and staff. Moves this person only; the others in
+        their household stay. Give `address` to move them to the household
+        at that address (created if there is none), `household_id` to move
+        them into an existing household, or neither to take them out of
+        any household. When everyone in a household has moved, or its
+        address was wrong, use `PATCH /v1/tenants/{tenant_id}/households/{household_id}`
+        instead.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MovePersonRequest"
+            example:
+              address:
+                line1: 200 Example Avenue
+                line2: Apt 4
+                city: Montréal
+                region: QC
+                postal_code: H0H 0H0
+      responses:
+        "200":
+          description: The person after the move.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/households/{household_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/HouseholdId"
+    get:
+      operationId: getHousehold
+      summary: A household and who lives there
+      description: Owners, admins and staff only.
+      tags: [people]
+      responses:
+        "200":
+          description: The household.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateHousehold
+      summary: Change a household's address
+      description: >-
+        Owners, admins and staff. Changes the address for everyone who
+        lives there: they all moved, or it was written wrongly. If the
+        tenant already has a household at the new address, everyone moves
+        into that one and it is returned, so its `id` may differ from the
+        one in the path. To move one person, use
+        `PUT /v1/tenants/{tenant_id}/people/{person_id}/household`.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHouseholdRequest"
+      responses:
+        "200":
+          description: The household everyone now lives in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/tags:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listTags
+      summary: The tenant's tags
+      description: Lists the tenant's tags by name. Owners, admins and staff only.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of tags.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createTag
+      summary: Make a tag
+      description: >-
+        Owners, admins and staff. Tag names are unique in a tenant, ignoring
+        case: a name already in use is `409` with code `conflict`.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagRequest"
+            example:
+              name: Housing
+      responses:
+        "201":
+          description: The tag.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/tags/{tag_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/TagId"
+    patch:
+      operationId: updateTag
+      summary: Rename a tag
+      description: >-
+        Owners and admins only, because it changes the tag on everyone who
+        has it. A name already in use is `409` with code `conflict`.
+        Recorded in the audit log.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagRequest"
+      responses:
+        "200":
+          description: The tag after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteTag
+      summary: Delete a tag
+      description: >-
+        Owners and admins only. Takes the tag off everyone who has it.
+        Recorded in the audit log.
+      tags: [people]
+      responses:
+        "204":
+          description: The tag was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -308,6 +1109,48 @@ components:
         has been deleted, one the caller was never in, one where their
         membership is suspended, invited or removed, and for a value that is
         not a UUID. The response is the same in every case.
+      schema:
+        type: string
+        format: uuid
+    MemberId:
+      name: member_id
+      in: path
+      required: true
+      description: >-
+        A member's `id` from the team list: the membership, not the user.
+        `404` unless it is an active member of this tenant.
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitation_id
+      in: path
+      required: true
+      description: An invitation's `id`. `404` unless it is pending in this tenant.
+      schema:
+        type: string
+        format: uuid
+    PersonId:
+      name: person_id
+      in: path
+      required: true
+      description: A person's `id`. `404` unless it is a person of this tenant.
+      schema:
+        type: string
+        format: uuid
+    HouseholdId:
+      name: household_id
+      in: path
+      required: true
+      description: A household's `id`. `404` unless it is a household of this tenant.
+      schema:
+        type: string
+        format: uuid
+    TagId:
+      name: tag_id
+      in: path
+      required: true
+      description: A tag's `id`. `404` unless it is a tag of this tenant.
       schema:
         type: string
         format: uuid
@@ -523,6 +1366,9 @@ components:
         - not_found
         - method_not_allowed
         - conflict
+        - last_owner
+        - already_member
+        - too_many_invitations
         - validation_failed
         - rate_limited
         - internal_error
@@ -546,16 +1392,28 @@ components:
       type: string
       description: A language the interface supports.
       enum: [en, fr]
+    TenantKind:
+      type: string
+      description: >-
+        What kind of organisation a tenant is. It is set when the tenant is
+        created and never changes. `office` is the constituency office of an
+        elected member, at any level of government; `campaign` is a
+        candidate's campaign, a riding association or another partisan
+        organisation; `advocacy` is an advocacy group or a nonprofit. Data
+        never moves from an `office` tenant to a `campaign` tenant.
+      enum: [office, campaign, advocacy]
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, default_locale, role, created_at, updated_at]
+      required: [id, name, slug, kind, default_locale, role, created_at, updated_at]
       properties:
         id:
           type: string
           format: uuid
         name:
           type: string
+        kind:
+          $ref: "#/components/schemas/TenantKind"
         slug:
           type: string
           description: >-
@@ -575,6 +1433,7 @@ components:
         id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
         name: Example Riding Association
         slug: example-riding-association-k3x9w2ab
+        kind: campaign
         default_locale: fr
         role: owner
         created_at: "2026-11-13T15:04:05Z"
@@ -591,11 +1450,13 @@ components:
           $ref: "#/components/schemas/PageInfo"
     CreateTenantRequest:
       type: object
-      required: [name]
+      required: [name, kind]
       properties:
         name:
           type: string
           description: 1 to 200 characters after trimming spaces.
+        kind:
+          $ref: "#/components/schemas/TenantKind"
         default_locale:
           $ref: "#/components/schemas/Locale"
     UpdateTenantRequest:
@@ -607,6 +1468,502 @@ components:
           description: 1 to 200 characters after trimming spaces.
         default_locale:
           $ref: "#/components/schemas/Locale"
+    Member:
+      type: object
+      description: One person on a tenant's team.
+      required: [id, user_id, display_name, email, role, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: >-
+            The membership's ID. Use it to change the member's role or to
+            remove them.
+        user_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          description: May be empty.
+        email:
+          type: [string, "null"]
+          description: >-
+            `null` until the identity provider has supplied a verified
+            address.
+        role:
+          $ref: "#/components/schemas/Role"
+        created_at:
+          type: string
+          format: date-time
+          description: When they joined the tenant.
+        updated_at:
+          type: string
+          format: date-time
+      example:
+        id: 0192f0c4-8a11-7c2d-8e3f-4a5b6c7d8e9f
+        user_id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
+        display_name: Sam Example
+        email: sam.example@example.test
+        role: staff
+        created_at: "2026-11-30T15:04:05Z"
+        updated_at: "2026-11-30T15:04:05Z"
+    MemberList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    UpdateMemberRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          $ref: "#/components/schemas/Role"
+    Invitation:
+      type: object
+      description: An invitation to join a tenant's team.
+      required: [id, email, role, invited_by, expires_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          description: The address invited, as it was typed.
+        role:
+          $ref: "#/components/schemas/Role"
+        invited_by:
+          type: string
+          format: uuid
+          description: The user who sent it.
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      example:
+        id: 0192f0c4-9b22-7d3e-9f40-5b6c7d8e9fa0
+        email: sam.example@example.test
+        role: staff
+        invited_by: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
+        expires_at: "2026-12-07T15:04:05Z"
+        created_at: "2026-11-30T15:04:05Z"
+    InvitationList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invitation"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateInvitationRequest:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          description: >-
+            The address to invite: at most 320 characters, with one `@`.
+            The person must sign in with this address, verified by the
+            identity provider, to accept.
+        role:
+          $ref: "#/components/schemas/Role"
+    NewInvitation:
+      type: object
+      required: [invitation, token]
+      properties:
+        invitation:
+          $ref: "#/components/schemas/Invitation"
+        token:
+          type: string
+          description: >-
+            The secret that accepts the invitation. Shown this once; only
+            a hash of it is stored.
+    InvitationToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: The token from the invitation link.
+    InvitationPreview:
+      type: object
+      description: What a pending invitation offers, as its invitee sees it.
+      required: [tenant_name, tenant_kind, role, expires_at]
+      properties:
+        tenant_name:
+          type: string
+        tenant_kind:
+          $ref: "#/components/schemas/TenantKind"
+        role:
+          $ref: "#/components/schemas/Role"
+        expires_at:
+          type: string
+          format: date-time
+    PersonLanguage:
+      type: string
+      description: >-
+        The language a person is written to in: `en`, `fr`, or `unknown`
+        when the tenant does not know.
+      enum: [en, fr, unknown]
+    PhoneKind:
+      type: string
+      enum: [mobile, home, work, other]
+    Phone:
+      type: object
+      required: [number, kind]
+      properties:
+        number:
+          type: string
+          description: In E.164 form, such as `+16135550142`.
+        kind:
+          $ref: "#/components/schemas/PhoneKind"
+    PhoneInput:
+      type: object
+      required: [number]
+      properties:
+        number:
+          type: string
+          description: >-
+            As typed. Canadian numbers may leave out the country code;
+            others start with `+` and the country code. Stored in E.164
+            form.
+        kind:
+          $ref: "#/components/schemas/PhoneKind"
+    Address:
+      type: object
+      description: A postal address.
+      required: [line1, line2, city, region, postal_code, country]
+      properties:
+        line1:
+          type: string
+        line2:
+          type: [string, "null"]
+        city:
+          type: string
+        region:
+          type: [string, "null"]
+          description: >-
+            In Canada, the province or territory code (`ON`, `QC` and so
+            on). Elsewhere, the state or region, if any.
+        postal_code:
+          type: [string, "null"]
+          description: In Canada, in the form `A1A 1A1`.
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 country code.
+    AddressInput:
+      type: object
+      description: >-
+        A postal address as typed. Spaces at either end are removed. In
+        Canada (the default country), `region` must be a province or
+        territory code, and `postal_code`, if given, a Canadian postal
+        code in any case and spacing.
+      required: [line1, city]
+      properties:
+        line1:
+          type: string
+          description: 1 to 200 characters.
+        line2:
+          type: string
+          description: Up to 200 characters, such as an apartment number.
+        city:
+          type: string
+          description: 1 to 100 characters.
+        region:
+          type: string
+          description: Required in Canada. Up to 100 characters elsewhere.
+        postal_code:
+          type: string
+          description: Up to 20 characters.
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 country code. `CA` when left out.
+    Household:
+      type: object
+      description: >-
+        One postal address and the people who live there. The same address
+        always gives the same household.
+      required: [id, address, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        address:
+          $ref: "#/components/schemas/Address"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    HouseholdMember:
+      type: object
+      required: [id, first_name, last_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The person's ID.
+        first_name:
+          type: string
+        last_name:
+          type: string
+    HouseholdDetail:
+      type: object
+      description: A household with the people who live there, in list order.
+      required: [id, address, members, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        address:
+          $ref: "#/components/schemas/Address"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/HouseholdMember"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Tag:
+      type: object
+      required: [id, name, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      example:
+        id: 0192f0c4-9b22-7d3e-8f4a-5b6c7d8e9f0a
+        name: Housing
+        created_at: "2026-11-30T15:04:05Z"
+        updated_at: "2026-11-30T15:04:05Z"
+    TagSummary:
+      type: object
+      description: A tag as shown on a person.
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    TagList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    TagRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 1 to 50 characters after trimming spaces.
+    Person:
+      type: object
+      description: >-
+        Someone the tenant hears from or writes to. Everything here is
+        personal data.
+      required: [id, first_name, last_name, language, emails, phones, household, tags, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+          description: May be empty.
+        last_name:
+          type: string
+          description: May be empty.
+        language:
+          $ref: "#/components/schemas/PersonLanguage"
+        emails:
+          type: array
+          description: Email addresses, the main one first.
+          items:
+            type: string
+        phones:
+          type: array
+          description: Phone numbers, the main one first.
+          items:
+            $ref: "#/components/schemas/Phone"
+        household:
+          description: Where they live, or `null` when not known.
+          oneOf:
+            - $ref: "#/components/schemas/Household"
+            - type: "null"
+        tags:
+          type: array
+          description: In name order.
+          items:
+            $ref: "#/components/schemas/TagSummary"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      example:
+        id: 0192f0c4-a1b2-7c3d-8e4f-5a6b7c8d9e0f
+        first_name: Alex
+        last_name: Moreau
+        language: fr
+        emails: [alex.moreau@example.test]
+        phones:
+          - number: "+17095550142"
+            kind: mobile
+        household:
+          id: 0192f0c4-b2c3-7d4e-8f5a-6b7c8d9e0f1a
+          address:
+            line1: 100 Example Street
+            line2: null
+            city: St. John's
+            region: NL
+            postal_code: A1A 1A1
+            country: CA
+          created_at: "2026-11-30T15:04:05Z"
+          updated_at: "2026-11-30T15:04:05Z"
+        tags:
+          - id: 0192f0c4-9b22-7d3e-8f4a-5b6c7d8e9f0a
+            name: Housing
+        created_at: "2026-11-30T15:04:05Z"
+        updated_at: "2026-11-30T15:04:05Z"
+    PersonList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Person"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreatePersonRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          description: Up to 100 characters after trimming spaces.
+        last_name:
+          type: string
+          description: Up to 100 characters after trimming spaces.
+        language:
+          $ref: "#/components/schemas/PersonLanguage"
+        emails:
+          type: array
+          description: Up to 5, the main one first, each different.
+          items:
+            type: string
+        phones:
+          type: array
+          description: Up to 5, the main one first, each different.
+          items:
+            $ref: "#/components/schemas/PhoneInput"
+        tag_ids:
+          type: array
+          description: Up to 50 of the tenant's tags.
+          items:
+            type: string
+            format: uuid
+        address:
+          $ref: "#/components/schemas/AddressInput"
+        household_id:
+          type: string
+          format: uuid
+          description: An existing household of this tenant. Not with `address`.
+    UpdatePersonRequest:
+      type: object
+      description: At least one field is required.
+      properties:
+        first_name:
+          type: string
+          description: Up to 100 characters after trimming spaces; empty clears it.
+        last_name:
+          type: string
+          description: Up to 100 characters after trimming spaces; empty clears it.
+        language:
+          $ref: "#/components/schemas/PersonLanguage"
+        emails:
+          type: array
+          description: Replaces the list. Up to 5, the main one first.
+          items:
+            type: string
+        phones:
+          type: array
+          description: Replaces the list. Up to 5, the main one first.
+          items:
+            $ref: "#/components/schemas/PhoneInput"
+        tag_ids:
+          type: array
+          description: Replaces the person's tags. Up to 50.
+          items:
+            type: string
+            format: uuid
+    MovePersonRequest:
+      type: object
+      description: >-
+        `address` or `household_id`, not both. Neither takes the person out
+        of any household.
+      properties:
+        address:
+          $ref: "#/components/schemas/AddressInput"
+        household_id:
+          type: string
+          format: uuid
+    UpdateHouseholdRequest:
+      type: object
+      required: [address]
+      properties:
+        address:
+          $ref: "#/components/schemas/AddressInput"
+    SearchPeopleRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          description: 1 to 200 characters after trimming spaces.
+        tag_id:
+          type: string
+          format: uuid
+          description: Only people with this tag.
+        language:
+          $ref: "#/components/schemas/PersonLanguage"
+        cursor:
+          type: string
+          description: "`page.next_cursor` from the previous page; see the `Cursor` parameter."
+          minLength: 1
+          maxLength: 1024
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          description: Maximum number of people to return. 25 when left out.
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

@@ -23,6 +23,25 @@ const (
 	TenantRead Permission = "tenant.read"
 	// TenantUpdate: change the tenant's name and default language.
 	TenantUpdate Permission = "tenant.update"
+	// MemberRead: see the team, with each member's name, email address
+	// and role.
+	MemberRead Permission = "member.read"
+	// MemberManage: invite people, change members' roles and remove
+	// members. Admins holding it still cannot act on owners, or on
+	// invitations to be an owner, or make anyone an owner (members.go,
+	// invitations.go). Leaving needs no permission.
+	MemberManage Permission = "member.manage"
+	// PersonRead: see the tenant's people, their households and the
+	// tenant's tags.
+	PersonRead Permission = "person.read"
+	// PersonWrite: add people, change their details and where they live,
+	// tag them, and make new tags.
+	PersonWrite Permission = "person.write"
+	// PersonDelete: delete a person, and undo that. Nothing is erased.
+	PersonDelete Permission = "person.delete"
+	// TagManage: rename or delete a tag, which changes it for everyone
+	// who has it.
+	TagManage Permission = "tag.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -30,9 +49,14 @@ const (
 // that reading a role's line tells you everything it can do. A test pins
 // the table; changing who can do what means changing that test too.
 var rolePermissions = map[Role][]Permission{
-	RoleOwner:     {TenantRead, TenantUpdate},
-	RoleAdmin:     {TenantRead, TenantUpdate},
-	RoleStaff:     {TenantRead},
+	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
+		PersonRead, PersonWrite, PersonDelete, TagManage},
+	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
+		PersonRead, PersonWrite, PersonDelete, TagManage},
+	RoleStaff: {TenantRead, MemberRead,
+		PersonRead, PersonWrite, PersonDelete},
+	// Volunteers will see the lists they are assigned, once there are
+	// lists. Until then, no people at all.
 	RoleVolunteer: {TenantRead},
 }
 

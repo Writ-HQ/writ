@@ -102,4 +102,5 @@ list a user's tenants before a tenant was chosen.
   updates the user's own row in `WithUser` after provisioning.
 - **Invitations.** An invited user can see their membership but not the
   tenant's name. The invitation flow will need a deliberate way to show
-  it.
+  it. Resolved by 0010: invitations have their own table, and
+  `tenants_invitee_select` shows the invitee the tenant's name.

@@ -55,6 +55,7 @@ type Tenant struct {
 	ID            uuid.UUID
 	Name          string
 	Slug          string
+	Kind          Kind
 	DefaultLocale string
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -64,7 +65,10 @@ type Tenant struct {
 // membership check for a request.
 type Membership struct {
 	Tenant Tenant
-	Role   Role
+	// MemberID is the id of the caller's own membership: the Member.ID
+	// they appear under in the team list.
+	MemberID uuid.UUID
+	Role     Role
 }
 
 type membershipKey struct{}
@@ -135,13 +139,17 @@ func (s *Service) CanCreate(user auth.User) bool {
 // Create makes a tenant with the user as its owner. The tenant, the
 // owner's membership and the audit event are written in one transaction.
 //
-// defaultLocale may be empty, meaning English.
-func (s *Service) Create(ctx context.Context, user auth.User, name, defaultLocale string) (Membership, error) {
+// kind is required and can never be changed afterwards. defaultLocale may
+// be empty, meaning English.
+func (s *Service) Create(ctx context.Context, user auth.User, name string, kind Kind, defaultLocale string) (Membership, error) {
 	if !s.CanCreate(user) {
 		return Membership{}, ErrForbidden
 	}
 	name, err := validName(name)
 	if err != nil {
+		return Membership{}, err
+	}
+	if err := validKind(kind); err != nil {
 		return Membership{}, err
 	}
 	if defaultLocale == "" {
@@ -159,24 +167,29 @@ func (s *Service) Create(ctx context.Context, user auth.User, name, defaultLocal
 		if err != nil {
 			return Membership{}, fmt.Errorf("tenants: generating an id: %w", err)
 		}
-		var created tenantsdb.Tenant
+		var (
+			created tenantsdb.Tenant
+			owner   tenantsdb.Membership
+		)
 		err = database.WithTenant(ctx, s.db, id, user.ID, func(tx pgx.Tx) error {
 			q := tenantsdb.New(tx)
 			var err error
 			created, err = q.CreateTenant(ctx, tenantsdb.CreateTenantParams{
-				ID: id, Name: name, Slug: s.opts.NewSlug(name), DefaultLocale: defaultLocale,
+				ID: id, Name: name, Slug: s.opts.NewSlug(name), Kind: string(kind), DefaultLocale: defaultLocale,
 			})
 			if err != nil {
 				return err
 			}
-			if _, err := q.CreateMembership(ctx, tenantsdb.CreateMembershipParams{
+			owner, err = q.CreateMembership(ctx, tenantsdb.CreateMembershipParams{
 				TenantID: id, UserID: user.ID, Role: string(RoleOwner), Status: "active",
-			}); err != nil {
+			})
+			if err != nil {
 				return err
 			}
 			return audit.Record(ctx, tx, audit.Event{
 				TenantID: id, ActorUserID: user.ID,
 				Action: "tenant.created", EntityType: "tenant", EntityID: id,
+				Metadata: map[string]any{"kind": kind},
 			})
 		})
 		if isSlugCollision(err) {
@@ -186,7 +199,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, name, defaultLocal
 		if err != nil {
 			return Membership{}, fmt.Errorf("tenants: creating the tenant: %w", err)
 		}
-		return Membership{Tenant: fromRow(created), Role: RoleOwner}, nil
+		return Membership{Tenant: fromRow(created), MemberID: owner.ID, Role: RoleOwner}, nil
 	}
 	return Membership{}, errors.New("tenants: could not generate a unique slug")
 }
@@ -215,7 +228,7 @@ func (s *Service) Resolve(ctx context.Context, user auth.User, tenantID uuid.UUI
 	if err != nil {
 		return Membership{}, fmt.Errorf("tenants: resolving the tenant: %w", err)
 	}
-	return Membership{Tenant: fromRow(row.Tenant), Role: Role(row.Role)}, nil
+	return Membership{Tenant: fromRow(row.Tenant), MemberID: row.MemberID, Role: Role(row.Role)}, nil
 }
 
 // List returns one page of the tenants the user is an active member of,
@@ -251,7 +264,7 @@ func (s *Service) List(ctx context.Context, user auth.User, cursor string, limit
 	}
 	out := make([]Membership, len(rows))
 	for i, row := range rows {
-		out[i] = Membership{Tenant: fromRow(row.Tenant), Role: Role(row.Role)}
+		out[i] = Membership{Tenant: fromRow(row.Tenant), MemberID: row.MemberID, Role: Role(row.Role)}
 	}
 	return out, next, nil
 }
@@ -306,7 +319,7 @@ func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name
 	if err != nil {
 		return Membership{}, fmt.Errorf("tenants: updating the tenant: %w", err)
 	}
-	return Membership{Tenant: fromRow(updated), Role: m.Role}, nil
+	return Membership{Tenant: fromRow(updated), MemberID: m.MemberID, Role: m.Role}, nil
 }
 
 func validName(name string) (string, error) {
@@ -329,7 +342,7 @@ func validLocale(locale string) error {
 
 func fromRow(t tenantsdb.Tenant) Tenant {
 	return Tenant{
-		ID: t.ID, Name: t.Name, Slug: t.Slug, DefaultLocale: t.DefaultLocale,
+		ID: t.ID, Name: t.Name, Slug: t.Slug, Kind: Kind(t.Kind), DefaultLocale: t.DefaultLocale,
 		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
 	}
 }

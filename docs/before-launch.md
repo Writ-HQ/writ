@@ -36,11 +36,11 @@ and verified, with the date.
 - [ ] **Platform admins must hand over ownership and remove their own
       membership after onboarding a campaign.** Creating a tenant makes
       the creator its owner, so whoever onboards a campaign can read
-      everything in it until they leave. There is no way to do the
-      hand-over through the API yet; it comes with member management.
-      Until then, keep a list of tenants a platform admin still owns and
-      clear it before any real campaign data goes in.
-      See decisions/0005.
+      everything in it until they leave. The API can now do the whole
+      hand-over: invite the office's own person as owner, and leave once
+      they have joined (decisions/0009 and 0010). Keep a list of tenants
+      a platform admin still belongs to, and clear it before any real
+      campaign data goes in. See decisions/0005.
 - [ ] **Access token lifetime is an hour or less** in the production
       Zitadel, and the kill switch (`users.disabled_at`) has admin
       tooling, so that shutting an account out does not need database
@@ -68,6 +68,17 @@ and verified, with the date.
       development application allows http and patterns, for localhost
       and Vercel previews. Each environment has its own SESSION_SECRET.
       See runbooks/zitadel-web-app.md.
+- [ ] **Invitations are sent by email,** in English and French,
+      through SES and the background worker, queued in the same
+      transaction as the invitation. Until then the person who invites
+      copies the link and sends it themselves. See decisions/0010.
+- [ ] **Office data cannot reach a campaign through a spreadsheet.**
+      Exports from office tenants carry a marker, and imports into
+      campaign tenants refuse a file that has it. Build both with exports
+      and CSV import. See decisions/0008.
+- [ ] **An election lawyer has said which tenant kinds may share data.**
+      Decision 0008 blocks office to campaign only; ask whether office to
+      advocacy, or advocacy to campaign, need limits too.
 - [ ] **Google and Facebook sign-in are connected or removed.** The
       buttons on /login and /signup are not wired. Connecting them means
       adding Google and Facebook as identity providers in Zitadel,
