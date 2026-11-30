@@ -197,6 +197,39 @@ func (q *Queries) ListEmailsOf(ctx context.Context, personIds []uuid.UUID) ([]Li
 	return items, nil
 }
 
+const listNamesOf = `-- name: ListNamesOf :many
+SELECT id, first_name, last_name FROM people
+WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL
+`
+
+type ListNamesOfRow struct {
+	ID        uuid.UUID
+	FirstName string
+	LastName  string
+}
+
+// ListNamesOf returns the names of the people among the ids who have not
+// been deleted. Other modules show people through it.
+func (q *Queries) ListNamesOf(ctx context.Context, ids []uuid.UUID) ([]ListNamesOfRow, error) {
+	rows, err := q.db.Query(ctx, listNamesOf, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNamesOfRow{}
+	for rows.Next() {
+		var i ListNamesOfRow
+		if err := rows.Scan(&i.ID, &i.FirstName, &i.LastName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPeople = `-- name: ListPeople :many
 
 SELECT p.id, p.tenant_id, p.household_id, p.first_name, p.last_name, p.language, p.deleted_at, p.created_at, p.updated_at

@@ -23,6 +23,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
 	"github.com/Writ-HQ/writ/api/internal/auth/authtest"
+	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
@@ -82,6 +83,7 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 		Account:  auth.NewHandler(),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contacts.NewService(db.App)),
+		Cases:    cases.NewHandler(cases.NewService(db.App)),
 	}, httpserver.Options{})
 	return api
 }

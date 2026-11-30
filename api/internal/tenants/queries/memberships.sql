@@ -105,3 +105,12 @@ WHERE id = sqlc.arg(id)
   AND tenant_id = current_tenant_id()
   AND deleted_at IS NOT NULL
 RETURNING *;
+
+-- ActiveRolesOf returns the roles of those of the users who are active
+-- members of the current tenant.
+-- name: ActiveRolesOf :many
+SELECT user_id, role FROM memberships
+WHERE tenant_id = current_tenant_id()
+  AND status = 'active'
+  AND deleted_at IS NULL
+  AND user_id = ANY(sqlc.arg(user_ids)::uuid[]);
