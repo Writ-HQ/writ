@@ -60,6 +60,9 @@ const (
 	ListRead Permission = "list.read"
 	// ListManage: make, change and delete lists, and assign them.
 	ListManage Permission = "list.manage"
+	// ImportManage: bring people in from a spreadsheet, and undo an
+	// import. Bulk changes to the tenant's data are for owners and admins.
+	ImportManage Permission = "import.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -69,10 +72,10 @@ const (
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage},

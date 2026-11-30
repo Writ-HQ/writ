@@ -50,10 +50,27 @@ func (q *Queries) AddPhone(ctx context.Context, arg AddPhoneParams) error {
 	return err
 }
 
+const countKeptFromImport = `-- name: CountKeptFromImport :one
+SELECT count(*) FROM people p
+WHERE p.import_id = $1::uuid AND p.deleted_at IS NULL
+`
+
+// CountKeptFromImport counts the live people an import created that
+// DeleteImported leaves.
+func (q *Queries) CountKeptFromImport(ctx context.Context, importID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countKeptFromImport, importID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createPerson = `-- name: CreatePerson :one
-INSERT INTO people (tenant_id, household_id, first_name, last_name, language)
-VALUES (current_tenant_id(), $1, $2, $3, $4)
-RETURNING id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into
+INSERT INTO people (tenant_id, household_id, first_name, last_name, language, import_id)
+VALUES (
+	current_tenant_id(), $1, $2, $3, $4,
+	$5
+)
+RETURNING id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id
 `
 
 type CreatePersonParams struct {
@@ -61,6 +78,7 @@ type CreatePersonParams struct {
 	FirstName   string
 	LastName    string
 	Language    *string
+	ImportID    uuid.NullUUID
 }
 
 func (q *Queries) CreatePerson(ctx context.Context, arg CreatePersonParams) (Person, error) {
@@ -69,6 +87,7 @@ func (q *Queries) CreatePerson(ctx context.Context, arg CreatePersonParams) (Per
 		arg.FirstName,
 		arg.LastName,
 		arg.Language,
+		arg.ImportID,
 	)
 	var i Person
 	err := row.Scan(
@@ -82,8 +101,25 @@ func (q *Queries) CreatePerson(ctx context.Context, arg CreatePersonParams) (Per
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergedInto,
+		&i.ImportID,
 	)
 	return i, err
+}
+
+const deleteImported = `-- name: DeleteImported :execrows
+UPDATE people p SET deleted_at = now()
+WHERE p.import_id = $1::uuid AND p.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM people m WHERE m.merged_into = p.id)
+`
+
+// DeleteImported deletes the live people an import created, except those
+// other records were merged into, who now hold more than the import gave.
+func (q *Queries) DeleteImported(ctx context.Context, importID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteImported, importID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deletePerson = `-- name: DeletePerson :execrows
@@ -99,7 +135,7 @@ func (q *Queries) DeletePerson(ctx context.Context, id uuid.UUID) (int64, error)
 }
 
 const getDeletedPersonForUpdate = `-- name: GetDeletedPersonForUpdate :one
-SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into FROM people WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE
+SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id FROM people WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE
 `
 
 // GetDeletedPersonForUpdate finds a deleted person, to restore them.
@@ -117,12 +153,13 @@ func (q *Queries) GetDeletedPersonForUpdate(ctx context.Context, id uuid.UUID) (
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergedInto,
+		&i.ImportID,
 	)
 	return i, err
 }
 
 const getPerson = `-- name: GetPerson :one
-SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into FROM people WHERE id = $1 AND deleted_at IS NULL
+SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id FROM people WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetPerson(ctx context.Context, id uuid.UUID) (Person, error) {
@@ -139,12 +176,13 @@ func (q *Queries) GetPerson(ctx context.Context, id uuid.UUID) (Person, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergedInto,
+		&i.ImportID,
 	)
 	return i, err
 }
 
 const getPersonForUpdate = `-- name: GetPersonForUpdate :one
-SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into FROM people WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id FROM people WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 // GetPersonForUpdate locks a person for a change. Every change to a
@@ -164,6 +202,7 @@ func (q *Queries) GetPersonForUpdate(ctx context.Context, id uuid.UUID) (Person,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergedInto,
+		&i.ImportID,
 	)
 	return i, err
 }
@@ -237,7 +276,7 @@ func (q *Queries) ListNamesOf(ctx context.Context, ids []uuid.UUID) ([]ListNames
 
 const listPeople = `-- name: ListPeople :many
 
-SELECT p.id, p.tenant_id, p.household_id, p.first_name, p.last_name, p.language, p.deleted_at, p.created_at, p.updated_at, p.merged_into
+SELECT p.id, p.tenant_id, p.household_id, p.first_name, p.last_name, p.language, p.deleted_at, p.created_at, p.updated_at, p.merged_into, p.import_id
 FROM people p
 WHERE p.deleted_at IS NULL
   AND ($1::uuid IS NULL OR EXISTS (
@@ -378,6 +417,7 @@ func (q *Queries) ListPeople(ctx context.Context, arg ListPeopleParams) ([]Perso
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.MergedInto,
+			&i.ImportID,
 		); err != nil {
 			return nil, err
 		}
@@ -421,6 +461,73 @@ func (q *Queries) ListPhonesOf(ctx context.Context, personIds []uuid.UUID) ([]Li
 	return items, nil
 }
 
+const matchEmails = `-- name: MatchEmails :many
+SELECT lower(e.email)::text AS email, e.person_id
+FROM person_emails e
+JOIN people p ON p.id = e.person_id AND p.deleted_at IS NULL
+WHERE e.deleted_at IS NULL AND lower(e.email) = ANY($1::text[])
+`
+
+type MatchEmailsRow struct {
+	Email    string
+	PersonID uuid.UUID
+}
+
+// MatchEmails returns the live people with any of these addresses,
+// compared in lower case.
+func (q *Queries) MatchEmails(ctx context.Context, emails []string) ([]MatchEmailsRow, error) {
+	rows, err := q.db.Query(ctx, matchEmails, emails)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MatchEmailsRow{}
+	for rows.Next() {
+		var i MatchEmailsRow
+		if err := rows.Scan(&i.Email, &i.PersonID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const matchPhones = `-- name: MatchPhones :many
+SELECT ph.number, ph.person_id
+FROM person_phones ph
+JOIN people p ON p.id = ph.person_id AND p.deleted_at IS NULL
+WHERE ph.deleted_at IS NULL AND ph.number = ANY($1::text[])
+`
+
+type MatchPhonesRow struct {
+	Number   string
+	PersonID uuid.UUID
+}
+
+// MatchPhones returns the live people with any of these numbers.
+func (q *Queries) MatchPhones(ctx context.Context, numbers []string) ([]MatchPhonesRow, error) {
+	rows, err := q.db.Query(ctx, matchPhones, numbers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MatchPhonesRow{}
+	for rows.Next() {
+		var i MatchPhonesRow
+		if err := rows.Scan(&i.Number, &i.PersonID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const removeEmailsOf = `-- name: RemoveEmailsOf :exec
 UPDATE person_emails SET deleted_at = now() WHERE person_id = $1 AND deleted_at IS NULL
 `
@@ -441,7 +548,7 @@ func (q *Queries) RemovePhonesOf(ctx context.Context, personID uuid.UUID) error 
 
 const restorePerson = `-- name: RestorePerson :one
 UPDATE people SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL
-RETURNING id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into
+RETURNING id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id
 `
 
 func (q *Queries) RestorePerson(ctx context.Context, id uuid.UUID) (Person, error) {
@@ -458,6 +565,7 @@ func (q *Queries) RestorePerson(ctx context.Context, id uuid.UUID) (Person, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergedInto,
+		&i.ImportID,
 	)
 	return i, err
 }
@@ -465,7 +573,7 @@ func (q *Queries) RestorePerson(ctx context.Context, id uuid.UUID) (Person, erro
 const setPersonHousehold = `-- name: SetPersonHousehold :one
 UPDATE people SET household_id = $1
 WHERE id = $2 AND deleted_at IS NULL
-RETURNING id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into
+RETURNING id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id
 `
 
 type SetPersonHouseholdParams struct {
@@ -487,6 +595,7 @@ func (q *Queries) SetPersonHousehold(ctx context.Context, arg SetPersonHousehold
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergedInto,
+		&i.ImportID,
 	)
 	return i, err
 }
@@ -495,7 +604,7 @@ const updatePerson = `-- name: UpdatePerson :one
 UPDATE people
 SET first_name = $1, last_name = $2, language = $3
 WHERE id = $4 AND deleted_at IS NULL
-RETURNING id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into
+RETURNING id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id
 `
 
 type UpdatePersonParams struct {
@@ -524,6 +633,7 @@ func (q *Queries) UpdatePerson(ctx context.Context, arg UpdatePersonParams) (Per
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergedInto,
+		&i.ImportID,
 	)
 	return i, err
 }

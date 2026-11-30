@@ -20,6 +20,8 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
+	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
@@ -69,6 +71,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// A merge of two people moves the duplicate's cases, in the same
 	// transaction.
 	contactService.OnMerge(cases.MovePersonCases)
+	// The API only enqueues jobs; cmd/worker works them.
+	inserter, err := jobs.NewInserter(pool, logger)
+	if err != nil {
+		return err
+	}
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(),
@@ -76,6 +83,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
+		Imports:  imports.NewHandler(imports.NewService(pool, inserter)),
 	}, httpserver.Options{Docs: cfg.DocsEnabled()})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 

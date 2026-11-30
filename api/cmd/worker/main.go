@@ -1,0 +1,98 @@
+// Command worker works the background jobs the API enqueues (decision
+// 0019): today, writing CSV imports. It connects as the application role,
+// like the API, and runs until it is told to stop, finishing the jobs in
+// hand first.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/riverqueue/river"
+
+	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	err := run(ctx, os.Getenv, os.Stdout)
+	stop()
+	if err != nil {
+		slog.New(slog.NewJSONHandler(os.Stdout, nil)).Error("worker exited", "error", err)
+		os.Exit(1)
+	}
+}
+
+// Settings, from the environment.
+const (
+	defaultConcurrency     = 10
+	defaultShutdownTimeout = 60 * time.Second
+)
+
+// run works jobs until ctx is cancelled, then stops gracefully.
+func run(ctx context.Context, getenv func(string) string, logOut io.Writer) error {
+	url := strings.TrimSpace(getenv("DATABASE_URL"))
+	if url == "" {
+		return errors.New("DATABASE_URL is required")
+	}
+	concurrency, err := positive(getenv("WORKER_CONCURRENCY"), defaultConcurrency)
+	if err != nil {
+		return fmt.Errorf("WORKER_CONCURRENCY: %w", err)
+	}
+
+	logger := slog.New(slog.NewJSONHandler(logOut, nil))
+	slog.SetDefault(logger)
+
+	// database.Open never puts the URL, which holds the password, in an
+	// error.
+	pool, err := database.Open(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	workers := river.NewWorkers()
+	river.AddWorker(workers, &imports.CommitWorker{DB: pool})
+
+	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
+	if err != nil {
+		return err
+	}
+	if err := client.Start(ctx); err != nil {
+		return fmt.Errorf("starting: %w", err)
+	}
+	logger.Info("worker started", "concurrency", concurrency)
+
+	<-ctx.Done()
+	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())
+	stopCtx, cancel := context.WithTimeout(context.Background(), defaultShutdownTimeout)
+	defer cancel()
+	if err := client.Stop(stopCtx); err != nil {
+		return fmt.Errorf("stopping: %w", err)
+	}
+	logger.Info("shutdown complete")
+	return nil
+}
+
+func positive(s string, fallback int) (int, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 1 {
+		return 0, errors.New("must be a whole number above zero")
+	}
+	return n, nil
+}

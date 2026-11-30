@@ -71,6 +71,7 @@ type Person struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	MergedInto  uuid.NullUUID
+	ImportID    uuid.NullUUID
 }
 
 type Tag struct {
