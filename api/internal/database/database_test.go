@@ -22,6 +22,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts/contactsdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
+	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
 
@@ -76,6 +77,8 @@ type tenantData struct {
 	topic   casesdb.CaseTopic
 	caseRow casesdb.Case
 	note    casesdb.CaseNote
+	// imported is an uploaded import.
+	imported importsdb.Import
 }
 
 func newFixture(t *testing.T) fixture {
@@ -123,6 +126,17 @@ func seedTenant(t *testing.T) tenantData {
 	d.invitation, _ = addInvitation(t, d, "invitee-"+randomSuffix()+"@example.test", "staff")
 	seedPerson(t, &d)
 	seedCase(t, &d)
+	err = inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+		var err error
+		d.imported, err = importsdb.New(tx).CreateImport(ctx, importsdb.CreateImportParams{
+			File: []byte("first\nAlex\n"), Delimiter: ",", Columns: []byte(`[{"index":0,"name":"first"}]`),
+			RowCount: 1, CreatedBy: d.user.ID,
+		})
+		return err
+	})
+	if err != nil {
+		t.Fatalf("seeding an import: %v", err)
+	}
 	return d
 }
 
@@ -313,7 +327,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "households", "invitations", "list_assignments", "lists", "memberships", "people", "person_emails",
+	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "households", "imports", "invitations", "list_assignments", "lists", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
 	"person_tags", "security_events", "tags", "tenants", "users",
 }
@@ -2072,6 +2086,40 @@ func TestTenantCannotReadOrWriteAnotherTenantsCases(t *testing.T) {
 		requireSQLState(t, inA(t, "UPDATE cases SET consent_to_act = 'verbal' WHERE id = $1", a.caseRow.ID), "23514")
 		requireSQLState(t, inA(t, "UPDATE cases SET summary = '' WHERE id = $1", a.caseRow.ID), "23514")
 	})
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsImports(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		if _, err := importsdb.New(tx).GetImport(ctx, f.b.imported.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's import: err = %v", err)
+		}
+		tag, err := tx.Exec(ctx, "UPDATE imports SET status = 'failed' WHERE tenant_id = $1", f.b.tenant.ID)
+		if err == nil && tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d of tenant B's imports", tag.RowsAffected())
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	insert := "INSERT INTO imports (tenant_id, status, file, delimiter, columns, row_count, created_by) VALUES ($1, 'uploaded', 'x', ',', '[]', 1, $2)"
+	requireSQLState(t, inA(t, insert, f.b.tenant.ID, f.a.user.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "UPDATE imports SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "DELETE FROM imports WHERE tenant_id = $1", f.a.tenant.ID), insufficientPrivilege)
+	// A person cannot claim to come from another tenant's import.
+	requireSQLState(t, inA(t, "UPDATE people SET import_id = $1 WHERE id = $2", f.b.imported.ID, f.a.person.ID), "23503")
+	// Limits the database keeps.
+	requireSQLState(t, inA(t, "UPDATE imports SET status = 'lost' WHERE id = $1", f.a.imported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE imports SET row_count = 10001 WHERE id = $1", f.a.imported.ID), "23514")
 }
 
 func TestPeopleConstraints(t *testing.T) {

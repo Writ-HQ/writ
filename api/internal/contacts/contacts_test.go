@@ -558,3 +558,65 @@ func TestMergeHelpers(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckPersonForImport(t *testing.T) {
+	c, err := CheckPerson(PersonInput{
+		FirstName: " Élise ", Emails: []string{"e@example.test"}, Phones: []PhoneInput{{Number: "613-555-0101"}},
+		Language: LanguageFrench, Address: &Address{Line1: "1 Example St", City: "Gatineau", Region: "qc"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, _ := c.Names()
+	if first != "Élise" || c.Emails()[0] != "e@example.test" || c.Phones()[0].Number != "+16135550101" ||
+		c.Language() != LanguageFrench || c.City() != "Gatineau" {
+		t.Errorf("checked = %+v", c)
+	}
+	for _, in := range []PersonInput{
+		{},
+		{FirstName: "Sam", Emails: []string{"nope"}},
+		{FirstName: "Sam", Address: &Address{Line1: "1 Example St", City: "Ottawa"}},
+	} {
+		if _, err := CheckPerson(in); err == nil {
+			t.Errorf("CheckPerson(%+v) passed", in)
+		}
+	}
+}
+
+func TestParseFieldText(t *testing.T) {
+	choice := FieldDef{Kind: FieldChoice, Options: []string{"Ward 7", "Ward 8"}}
+	ok := []struct {
+		def  FieldDef
+		in   string
+		want string
+	}{
+		{FieldDef{Kind: FieldText}, "  hello ", `"hello"`},
+		{FieldDef{Kind: FieldNumber}, "3,5", `3.5`},
+		{FieldDef{Kind: FieldNumber}, "42", `42`},
+		{FieldDef{Kind: FieldYesNo}, "Oui", `true`},
+		{FieldDef{Kind: FieldYesNo}, "no", `false`},
+		{FieldDef{Kind: FieldDate}, "1950-02-28", `"1950-02-28"`},
+		{choice, "ward 8", `"Ward 8"`},
+		{choice, "", ""},
+	}
+	for _, tt := range ok {
+		got, err := ParseFieldText(tt.def, "Column 3", tt.in)
+		if err != nil || string(got) != tt.want {
+			t.Errorf("ParseFieldText(%s, %q) = %s, %v; want %s", tt.def.Kind, tt.in, got, err, tt.want)
+		}
+	}
+	for _, tt := range []struct {
+		def FieldDef
+		in  string
+	}{{FieldDef{Kind: FieldNumber}, "three"}, {FieldDef{Kind: FieldYesNo}, "maybe"}, {FieldDef{Kind: FieldDate}, "28/02/1950"}, {choice, "Ward 9"}} {
+		_, err := ParseFieldText(tt.def, "Column 3", tt.in)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != "Column 3" || strings.Contains(invalidErr.Message, tt.in) {
+			t.Errorf("ParseFieldText(%s, %q) = %v", tt.def.Kind, tt.in, err)
+		}
+	}
+	if ValidConsentCondition(ConsentCondition{Channel: ChannelEmail, Status: OptedIn}) != nil ||
+		ValidConsentCondition(ConsentCondition{Channel: "fax", Status: OptedIn}) == nil {
+		t.Error("ValidConsentCondition")
+	}
+}

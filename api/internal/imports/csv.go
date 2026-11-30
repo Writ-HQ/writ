@@ -152,7 +152,7 @@ var headerTargets = map[string]Target{
 	"email": TargetEmail, "emailaddress": TargetEmail, "mail": TargetEmail, "courriel": TargetEmail,
 	"adressecourriel": TargetEmail, "adressedecourriel": TargetEmail,
 	"phone": TargetPhone, "phonenumber": TargetPhone, "telephone": TargetPhone, "tel": TargetPhone,
-	"mobile": TargetPhone, "cell": TargetPhone, "cellphone": TargetPhone, "cellulaire": TargetPhone,
+	"mobile": TargetPhone, "cell": TargetPhone, "cellphone": TargetPhone, "cellulaire": TargetPhone, //nolint:misspell // French
 	"language": TargetLanguage, "langue": TargetLanguage, "lang": TargetLanguage,
 	"address": TargetLine1, "address1": TargetLine1, "addressline1": TargetLine1, "street": TargetLine1,
 	"streetaddress": TargetLine1, "adresse": TargetLine1, "rue": TargetLine1,
@@ -163,7 +163,7 @@ var headerTargets = map[string]Target{
 	"provinceterritory": TargetRegion, "provinceouterritoire": TargetRegion,
 	"postalcode": TargetPostalCode, "postcode": TargetPostalCode, "zip": TargetPostalCode, "zipcode": TargetPostalCode,
 	"codepostal": TargetPostalCode,
-	"country": TargetCountry, "pays": TargetCountry,
+	"country":    TargetCountry, "pays": TargetCountry,
 }
 
 // suggest guesses what a column holds from its header, or "" for nothing.
