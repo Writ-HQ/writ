@@ -37,26 +37,14 @@ func (h *Handler) ListTenants(ctx context.Context, req oapi.ListTenantsRequestOb
 	if !ok {
 		return nil, errNoUser
 	}
-	cursor, limit := "", 0
-	if req.Params.Cursor != nil {
-		cursor = *req.Params.Cursor
-	}
-	if req.Params.Limit != nil {
-		limit = int(*req.Params.Limit)
-		// An explicit limit must be in range; only an absent one means
-		// the default.
-		if limit < 1 {
-			limit = -1
-		}
-	}
-	if limit < 0 || limit > MaxPageSize {
+	cursor, limit, ok := pageParams(req.Params.Cursor, req.Params.Limit)
+	if !ok {
 		return oapi.ListTenants400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "limit"))}, nil
 	}
 
 	page, next, err := h.service.List(ctx, user, cursor, limit)
 	if errors.Is(err, ErrInvalidCursor) {
-		return oapi.ListTenants400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
-			apierror.New(ctx, apierror.InvalidCursor, "The cursor is not valid for this request."))}, nil
+		return oapi.ListTenants400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidCursor(ctx))}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -185,6 +173,26 @@ func forbidden(ctx context.Context) oapi.Error {
 func invalidParam(ctx context.Context, name string) oapi.Error {
 	return apierror.New(ctx, apierror.BadRequest, "The request is malformed.",
 		apierror.Detail(name, apierror.DetailInvalid, "The parameter is missing or invalid."))
+}
+
+func invalidCursor(ctx context.Context) oapi.Error {
+	return apierror.New(ctx, apierror.InvalidCursor, "The cursor is not valid for this request.")
+}
+
+// pageParams reads a list request's cursor and limit. ok is false when the
+// limit is out of range: an explicit limit must be between 1 and
+// MaxPageSize, and only an absent one means the default (0).
+func pageParams(cursor *oapi.Cursor, limit *oapi.Limit) (after string, size int, ok bool) {
+	if cursor != nil {
+		after = *cursor
+	}
+	if limit != nil {
+		size = int(*limit)
+		if size < 1 || size > MaxPageSize {
+			return "", 0, false
+		}
+	}
+	return after, size, true
 }
 
 func validationFailed(ctx context.Context, e *InvalidError) oapi.Error {

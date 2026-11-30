@@ -110,8 +110,14 @@ events with audit.Record in their own transaction, and build error bodies
 with apierror.New. See /docs/decisions/0005. Every tenant has a kind
 (office, campaign or advocacy): required at creation, returned on every
 tenant, and never changed (a trigger refuses it from every role). See
-/docs/decisions/0008. Not yet done: member
-management and invitations, /api/cmd/worker, the Next.js app.
+/docs/decisions/0008. Team management is in: list members, change a
+role, remove a member or leave (/v1/tenants/{tenant_id}/members).
+Admins cannot act on owners or make anyone an owner, the last owner
+stays (error code last_owner), and every team change locks the tenant
+row and decides with roles re-read under the lock. Other modules show
+users through auth.People, never by reading users. See
+/docs/decisions/0009. Not yet done: invitations, /api/cmd/worker, the
+Next.js app.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -157,6 +163,10 @@ management and invitations, /api/cmd/worker, the Next.js app.
   current_setting('app.user_id').
 - All tenant queries run through the tenant transaction helper, which sets
   app.tenant_id with SET LOCAL. Never query tenant tables outside it.
+- Inside a tenant, memberships also shows the caller's own memberships in
+  every other tenant (memberships_own_select). Queries about a tenant's
+  team filter by current_tenant_id() themselves. See
+  /docs/decisions/0009.
 - The application database role has no superuser or BYPASSRLS rights.
 - Every table has created_at and updated_at. No hard deletes: use deleted_at.
 - Primary keys are UUIDs.

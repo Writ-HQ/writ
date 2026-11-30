@@ -77,7 +77,7 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 }
 
 const listTenantsForCurrentUser = `-- name: ListTenantsForCurrentUser :many
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE m.user_id = current_user_id()
@@ -95,8 +95,9 @@ type ListTenantsForCurrentUserParams struct {
 }
 
 type ListTenantsForCurrentUserRow struct {
-	Tenant Tenant
-	Role   string
+	Tenant   Tenant
+	MemberID uuid.UUID
+	Role     string
 }
 
 // ListTenantsForCurrentUser runs inside database.WithUser, before a tenant
@@ -120,6 +121,7 @@ func (q *Queries) ListTenantsForCurrentUser(ctx context.Context, arg ListTenants
 			&i.Tenant.UpdatedAt,
 			&i.Tenant.DeletedAt,
 			&i.Tenant.Kind,
+			&i.MemberID,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -132,8 +134,26 @@ func (q *Queries) ListTenantsForCurrentUser(ctx context.Context, arg ListTenants
 	return items, nil
 }
 
+const lockCurrentTenant = `-- name: LockCurrentTenant :one
+SELECT id FROM tenants
+WHERE id = current_tenant_id() AND deleted_at IS NULL
+FOR UPDATE
+`
+
+// LockCurrentTenant runs inside database.WithTenant and locks the current
+// tenant's row until the transaction ends. Every change to the team takes
+// this lock first, so changes in one tenant run one after another: two
+// owners demoting each other at the same moment cannot leave the tenant
+// with no owner. No row means the tenant has been deleted.
+func (q *Queries) LockCurrentTenant(ctx context.Context) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockCurrentTenant)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const resolveTenantForCurrentUser = `-- name: ResolveTenantForCurrentUser :one
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE t.id = $1
@@ -144,8 +164,9 @@ WHERE t.id = $1
 `
 
 type ResolveTenantForCurrentUserRow struct {
-	Tenant Tenant
-	Role   string
+	Tenant   Tenant
+	MemberID uuid.UUID
+	Role     string
 }
 
 // ResolveTenantForCurrentUser is the membership check behind every
@@ -172,6 +193,7 @@ func (q *Queries) ResolveTenantForCurrentUser(ctx context.Context, id uuid.UUID)
 		&i.Tenant.UpdatedAt,
 		&i.Tenant.DeletedAt,
 		&i.Tenant.Kind,
+		&i.MemberID,
 		&i.Role,
 	)
 	return i, err

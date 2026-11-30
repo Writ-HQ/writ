@@ -40,3 +40,12 @@ SET email             = COALESCE(sqlc.narg(email), email),
     profile_synced_at = sqlc.arg(synced_at)::timestamptz
 WHERE id = current_user_id()
 RETURNING *;
+
+-- ListPeopleByID returns who the given users are, for other modules to
+-- show: a team list, say. Run it inside database.WithTenant, where
+-- row-level security shows the caller themselves and the members of the
+-- current tenant (users_tenant_member_select). Ids it may not see are
+-- simply left out. Only the columns another member may see are read.
+-- name: ListPeopleByID :many
+SELECT id, email, display_name FROM users
+WHERE id = ANY(sqlc.arg(ids)::uuid[]);

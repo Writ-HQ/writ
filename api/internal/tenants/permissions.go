@@ -23,6 +23,13 @@ const (
 	TenantRead Permission = "tenant.read"
 	// TenantUpdate: change the tenant's name and default language.
 	TenantUpdate Permission = "tenant.update"
+	// MemberRead: see the team, with each member's name, email address
+	// and role.
+	MemberRead Permission = "member.read"
+	// MemberManage: change members' roles and remove members. Admins
+	// holding it still cannot act on owners or make anyone an owner
+	// (members.go). Leaving needs no permission.
+	MemberManage Permission = "member.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -30,9 +37,9 @@ const (
 // that reading a role's line tells you everything it can do. A test pins
 // the table; changing who can do what means changing that test too.
 var rolePermissions = map[Role][]Permission{
-	RoleOwner:     {TenantRead, TenantUpdate},
-	RoleAdmin:     {TenantRead, TenantUpdate},
-	RoleStaff:     {TenantRead},
+	RoleOwner:     {TenantRead, TenantUpdate, MemberRead, MemberManage},
+	RoleAdmin:     {TenantRead, TenantUpdate, MemberRead, MemberManage},
+	RoleStaff:     {TenantRead, MemberRead},
 	RoleVolunteer: {TenantRead},
 }
 
