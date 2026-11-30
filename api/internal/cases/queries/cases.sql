@@ -127,3 +127,11 @@ SELECT
 FROM cases
 WHERE deleted_at IS NULL
   AND (created_at >= sqlc.arg(last_start)::timestamptz OR closed_at >= sqlc.arg(last_start)::timestamptz);
+
+-- MovePersonCases moves every case of one person to another, deleted
+-- cases included, when the two records are merged. It returns the cases
+-- moved.
+-- name: MovePersonCases :many
+UPDATE cases SET person_id = sqlc.arg(to_person)::uuid
+WHERE person_id = sqlc.arg(from_person)::uuid
+RETURNING id;

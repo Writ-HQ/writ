@@ -453,3 +453,8 @@ func toField(row contactsdb.CustomField) Field {
 		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
 }
+
+// jsonValue encodes a decoded field value back to JSON, as stored.
+func jsonValue(v any) ([]byte, error) {
+	return json.Marshal(v)
+}

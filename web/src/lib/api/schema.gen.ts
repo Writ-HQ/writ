@@ -327,9 +327,59 @@ export interface paths {
         put?: never;
         /**
          * Undo deleting a person
-         * @description Owners, admins and staff. Brings back a deleted person with their details, tags and household. `404` unless the person is deleted. Recorded in the audit log.
+         * @description Owners, admins and staff. Brings back a deleted person with their details, tags and household. `404` unless the person is deleted; `409` with code `conflict` for a person merged into another. Recorded in the audit log.
          */
         post: operations["restorePerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * People who may be the same as this one
+         * @description Up to 20 suggestions: people who share an email address (ignoring case) or a phone number with this one, or have the same first and last name (ignoring case). Each says why, and whether they share a household. Nothing is merged until a person confirms it. Owners, admins and staff only.
+         */
+        get: operations["listDuplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a duplicate into this person
+         * @description Owners, admins and staff, once a person has confirmed the two are the same. This person is kept and gains what only the duplicate had: email addresses and phone numbers (refused if that would make more than five of either), tags, custom field values, a name or language where theirs is empty, a household if they have none, the duplicate's consent history, and their cases. The duplicate is deleted and can never be restored on its own. Recorded in the audit log.
+         */
+        post: operations["mergePerson"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1375,6 +1425,25 @@ export interface components {
         /** @description Values to set, keyed by field `id`; `null` clears a value. Fields not given keep their values. Each value must suit its field's kind: a string, a number, a boolean, or `null`. */
         FieldValuesInput: {
             [key: string]: unknown;
+        };
+        /**
+         * @description `email`, `phone` and `name` say why they may be the same; `household` that they also share a household.
+         * @enum {string}
+         */
+        DuplicateReason: "email" | "phone" | "name" | "household";
+        Duplicate: {
+            person: components["schemas"]["Person"];
+            reasons: components["schemas"]["DuplicateReason"][];
+        };
+        DuplicateList: {
+            data: components["schemas"]["Duplicate"][];
+        };
+        MergePersonRequest: {
+            /**
+             * Format: uuid
+             * @description The person to merge into this one. They are deleted.
+             */
+            duplicate_id: string;
         };
         PersonList: {
             data: components["schemas"]["Person"][];
@@ -2657,6 +2726,74 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    mergePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergePersonRequest"];
+            };
+        };
+        responses: {
+            /** @description The person kept, after the merge. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

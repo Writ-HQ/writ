@@ -381,8 +381,12 @@ func (s *Service) RestorePerson(ctx context.Context, user auth.User, m tenants.M
 	var out Person
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := contactsdb.New(tx)
-		if _, err := q.GetDeletedPersonForUpdate(ctx, id); err != nil {
+		deleted, err := q.GetDeletedPersonForUpdate(ctx, id)
+		if err != nil {
 			return notFoundIfNoRows(err)
+		}
+		if deleted.MergedInto.Valid {
+			return ErrMerged
 		}
 		row, err := q.RestorePerson(ctx, id)
 		if err != nil {
@@ -665,7 +669,7 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrTagNameTaken), errors.Is(err, ErrConflict), errors.As(err, &invalidErr),
 		errors.Is(err, ErrFieldLabelTaken), errors.Is(err, ErrTooManyFields), errors.Is(err, ErrOptionInUse),
-		errors.Is(err, ErrListNameTaken):
+		errors.Is(err, ErrListNameTaken), errors.Is(err, ErrMerged):
 		return err
 	default:
 		return fmt.Errorf("contacts: %s: %w", what, err)

@@ -170,7 +170,8 @@ type DB interface {
 
 // Service implements the contacts module.
 type Service struct {
-	db DB
+	db         DB
+	mergeHooks []MergeHook
 }
 
 // NewService returns a Service. db is the application pool.

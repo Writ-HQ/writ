@@ -152,8 +152,14 @@ a name and a saved filter (tags, language, consent, city, postal prefix,
 field values, has email or phone) evaluated by the same ListPeople query
 as /people; volunteers read only the lists assigned to them (list.read
 for all roles, list.manage for owners, admins and staff). See
-/docs/decisions/0017. Not yet done: duplicates, CSV import,
-/api/cmd/worker, the People, Cases and Today screens.
+/docs/decisions/0017. Duplicates are in: GET /people/{id}/duplicates
+suggests matches (email, phone, name; household), and POST
+/people/{id}/merge keeps one record, carries the other's details and
+consent history over, and deletes it (people.merged_into; never
+restored). Other modules move their data in the same transaction
+through contacts.Service.OnMerge hooks (cases.MovePersonCases). See
+/docs/decisions/0018. Not yet done: CSV import, /api/cmd/worker, the
+People, Cases and Today screens.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

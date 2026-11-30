@@ -825,7 +825,8 @@ paths:
       summary: Undo deleting a person
       description: >-
         Owners, admins and staff. Brings back a deleted person with their
-        details, tags and household. `404` unless the person is deleted.
+        details, tags and household. `404` unless the person is deleted;
+        `409` with code `conflict` for a person merged into another.
         Recorded in the audit log.
       tags: [people]
       responses:
@@ -843,6 +844,85 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/duplicates:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listDuplicates
+      summary: People who may be the same as this one
+      description: >-
+        Up to 20 suggestions: people who share an email address (ignoring
+        case) or a phone number with this one, or have the same first and
+        last name (ignoring case). Each says why, and whether they share a
+        household. Nothing is merged until a person confirms it. Owners,
+        admins and staff only.
+      tags: [people]
+      responses:
+        "200":
+          description: The suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuplicateList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/merge:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: mergePerson
+      summary: Merge a duplicate into this person
+      description: >-
+        Owners, admins and staff, once a person has confirmed the two are
+        the same. This person is kept and gains what only the duplicate
+        had: email addresses and phone numbers (refused if that would make
+        more than five of either), tags, custom field values, a name or
+        language where theirs is empty, a household if they have none, the
+        duplicate's consent history, and their cases. The duplicate is
+        deleted and can never be restored on its own. Recorded in the
+        audit log.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergePersonRequest"
+      responses:
+        "200":
+          description: The person kept, after the merge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -3028,6 +3108,36 @@ components:
         not given keep their values. Each value must suit its field's
         kind: a string, a number, a boolean, or `null`.
       additionalProperties: true
+    DuplicateReason:
+      type: string
+      description: "`email`, `phone` and `name` say why they may be the same; `household` that they also share a household."
+      enum: [email, phone, name, household]
+    Duplicate:
+      type: object
+      required: [person, reasons]
+      properties:
+        person:
+          $ref: "#/components/schemas/Person"
+        reasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/DuplicateReason"
+    DuplicateList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Duplicate"
+    MergePersonRequest:
+      type: object
+      required: [duplicate_id]
+      properties:
+        duplicate_id:
+          type: string
+          format: uuid
+          description: The person to merge into this one. They are deleted.
     PersonList:
       type: object
       required: [data, page]
