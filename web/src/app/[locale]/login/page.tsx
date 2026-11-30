@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
-import { AuthForm, PasswordField, SocialLogin, TextField } from "@/components/auth/fields";
+import { SocialLogin } from "@/components/auth/fields";
+import { primaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
+import { signInPath } from "@/lib/auth/paths";
 import { authPagesEnabled } from "@/lib/flags";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,11 +16,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("metaTitle")} — Writ` };
 }
 
-// Log in. The layout is in place; signing in goes through Zitadel and is
-// not connected yet.
+// Log in. The email, password and second step are asked for by Zitadel's
+// hosted sign-in page, in the visitor's language, so Writ never sees a
+// password: the button starts that (src/app/api/auth/login).
 export default function LoginPage() {
   const t = useTranslations("Auth.login");
-  const auth = useTranslations("Auth");
+  const locale = useLocale() as Locale;
   // Hidden while Writ takes waitlist signups (src/lib/flags.ts).
   if (!authPagesEnabled) notFound();
 
@@ -36,21 +40,10 @@ export default function LoginPage() {
       }
     >
       <SocialLogin />
-      <AuthForm submit={t("submit")}>
-        <TextField label={auth("email")} name="email" type="email" autoComplete="username" placeholder={auth("emailPlaceholder")} required />
-        <PasswordField
-          label={auth("password")}
-          name="password"
-          autoComplete="current-password"
-          required
-          aside={
-            <button type="button" className="text-[13px] text-muted hover:text-ink">
-              {t("forgot")}
-            </button>
-          }
-        />
-      </AuthForm>
-      <p className="mt-2 text-[13px] text-muted">{t("mfaNote")}</p>
+      <a href={signInPath({ locale })} className={primaryButton}>
+        {t("continue")}
+      </a>
+      <p className="mt-4 text-[13px] leading-5 text-muted">{t("note")}</p>
     </AuthShell>
   );
 }

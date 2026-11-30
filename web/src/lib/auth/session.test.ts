@@ -44,7 +44,8 @@ describe("session cookie", () => {
   });
 
   it("keeps a session without a refresh token", async () => {
-    const { refreshToken: _, ...withoutRefresh } = session;
+    const withoutRefresh: Session = { ...session };
+    delete withoutRefresh.refreshToken;
     const sealed = await sealSession(withoutRefresh, { keys }, NOW);
     expect(await openSession(sealed, { keys }, NOW)).toEqual(withoutRefresh);
   });

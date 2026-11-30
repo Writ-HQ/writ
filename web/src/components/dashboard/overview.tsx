@@ -6,8 +6,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/landing/brand-logos";
 import { Link } from "@/i18n/navigation";
 
+import { firstName } from "./account";
 import {
-  account,
   channels,
   dms,
   issues,
@@ -24,6 +24,7 @@ import {
 import { FlowChart } from "./flow-chart";
 import { Card, CardLink, Delta, Glyph, Initials, Segmented } from "./kit";
 import { bucket, periods, type Grain } from "./range";
+import { useAccount } from "./shell";
 
 // The overview, laid out around the day's work: a banner with the numbers,
 // then a queue of what needs doing and the casework trend, with a rail for
@@ -68,6 +69,7 @@ function PlatformBadge({ platform, size = "md" }: { platform: Platform; size?: "
 
 function Banner({ range, onRange }: { range: Range; onRange: (r: Range) => void }) {
   const t = useTranslations("Dashboard");
+  const name = firstName(useAccount());
   const format = useFormatter();
   const per = useMemo(() => periods(range), [range]);
   const s = useMemo(() => summarize(per.cur), [per]);
@@ -102,7 +104,7 @@ function Banner({ range, onRange }: { range: Range; onRange: (r: Range) => void 
             })}
           </p>
           <h1 className="mt-2 text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[34px]">
-            {t("overview.title", { name: account.name.split(" ")[0]! })}
+            {name ? t("overview.title", { name }) : t("overview.titleNoName")}
           </h1>
           <p className="mt-2 text-[14.5px] leading-[1.55] text-ink/70">{t("overview.summary", counts)}</p>
         </div>

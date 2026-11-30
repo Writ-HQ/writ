@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
-import { AuthForm, PasswordField, SocialLogin, TextField } from "@/components/auth/fields";
+import { SocialLogin } from "@/components/auth/fields";
+import { primaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
+import { signInPath } from "@/lib/auth/paths";
 import { authPagesEnabled } from "@/lib/flags";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,11 +16,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("metaTitle")} — Writ` };
 }
 
-// Create an account. The layout is in place; accounts are created in
-// Zitadel and this form is not connected yet.
+const linkStyle = "font-medium text-ink underline underline-offset-4";
+
+// Create an account. Zitadel's registration form asks for the details and
+// sets the password and second step; the button opens it
+// (src/app/api/auth/login with screen=signup).
 export default function SignupPage() {
   const t = useTranslations("Auth.signup");
-  const auth = useTranslations("Auth");
+  const locale = useLocale() as Locale;
   // Hidden while Writ takes waitlist signups (src/lib/flags.ts).
   if (!authPagesEnabled) notFound();
 
@@ -36,16 +42,24 @@ export default function SignupPage() {
       }
     >
       <SocialLogin />
-      <AuthForm submit={t("submit")}>
-        <TextField label={t("name")} name="name" autoComplete="name" required />
-        <TextField label={t("email")} name="email" type="email" autoComplete="email" placeholder={auth("emailPlaceholder")} required />
-        <TextField label={t("organisation")} name="organisation" autoComplete="organization" hint={t("organisationHint")} required />
-        <PasswordField label={auth("password")} name="password" autoComplete="new-password" minLength={12} hint={t("passwordHint")} required />
-        <label className="flex items-start gap-2.5 text-[13px] leading-5 text-muted">
-          <input type="checkbox" name="terms" required className="mt-0.5 size-4 shrink-0 accent-ink" />
-          {t("terms")}
-        </label>
-      </AuthForm>
+      <a href={signInPath({ locale, screen: "signup" })} className={primaryButton}>
+        {t("continue")}
+      </a>
+      <p className="mt-4 text-[13px] leading-5 text-muted">{t("note")}</p>
+      <p className="mt-3 text-[13px] leading-5 text-muted">
+        {t.rich("terms", {
+          terms: (chunks) => (
+            <Link href="/terms" className={linkStyle}>
+              {chunks}
+            </Link>
+          ),
+          privacy: (chunks) => (
+            <Link href="/privacy" className={linkStyle}>
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
     </AuthShell>
   );
 }

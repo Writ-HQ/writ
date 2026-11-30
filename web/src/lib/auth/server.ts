@@ -17,9 +17,12 @@ import { cookieNames, openSession, type Session } from "./session";
 
 /** The signed-in user's session, or null. */
 export async function getSession(): Promise<Session | null> {
+  // Cookies first, settings second: reading cookies is what makes the
+  // page render per request. Checking settings first would let a build
+  // without them prerender a page that never reads the session.
+  const jar = await cookies();
   const result = readAuthConfig();
   if (!result.ok) return null;
-  const jar = await cookies();
   return openSession(jar.get(cookieNames(result.config).session.name)?.value, result.config, nowSeconds());
 }
 

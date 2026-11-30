@@ -122,6 +122,7 @@ export const offices = [
   { id: "hillcrest", name: "Hillcrest community office" },
 ] as const;
 
+/** The fictional account shown in the public preview (/[locale]/preview). */
 export const account = { name: "Jordan Lee", email: "jordan@example.ca", initials: "JL" };
 
 /** Social accounts connected to the office. Handles and numbers are made up. */

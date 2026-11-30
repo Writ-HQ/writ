@@ -57,7 +57,7 @@ describe("readAuthConfig", () => {
   });
 
   it("uses the branch URL on a Vercel preview without APP_URL", () => {
-    const { APP_URL: _, ...rest } = valid;
+    const rest = { ...valid, APP_URL: undefined };
     const preview = readAuthConfig({ ...rest, VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "writ-git-feature-team.vercel.app" });
     expect(preview.ok && preview.config.appUrl.origin).toBe("https://writ-git-feature-team.vercel.app");
     expect(readAuthConfig({ ...rest, VERCEL_ENV: "production", VERCEL_BRANCH_URL: "writ-git-main-team.vercel.app" }).ok).toBe(false);
