@@ -158,8 +158,17 @@ suggests matches (email, phone, name; household), and POST
 consent history over, and deletes it (people.merged_into; never
 restored). Other modules move their data in the same transaction
 through contacts.Service.OnMerge hooks (cases.MovePersonCases). See
-/docs/decisions/0018. Not yet done: CSV import, /api/cmd/worker, the
-People, Cases and Today screens.
+/docs/decisions/0018. The background worker is in: River in its own
+schema `river` (writ_app may DELETE there only), River's migrations run
+by cmd/migrate, jobs enqueued with InsertTx in the change's own
+transaction (args: tenant, user and ids only, never personal data), and
+/api/cmd/worker works them (`make worker`). CSV import is in (module
+imports, /v1/tenants/{tenant_id}/imports): upload (text/csv, 5 MB,
+10,000 rows, semicolons and Windows-1252 understood), check with a
+mapping and preview, commit as a River job written whole or not at all,
+and undo; import.manage is owners and admins; a campaign refuses a file
+marked as an office export. See /docs/decisions/0019. Not yet done: the
+People, Cases and Today screens, exports, mailings.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -268,8 +277,9 @@ Run from the repo root:
 - make vuln — run govulncheck
 - make db-up / make db-down — start or stop local PostgreSQL (Docker,
   host port 54320)
-- make migrate / make migrate-status — apply goose migrations to the local
-  database, or list them
+- make migrate / make migrate-status — apply the goose migrations, then
+  River's, to the local database (through /api/cmd/migrate), or list them
+- make worker — work background jobs (CSV imports) locally
 - make generate — regenerate code from OpenAPI (Go into
   /api/internal/oapi, TypeScript into /web/src/lib/api) and from SQL
   queries with sqlc (into /api/internal/<module>/<module>db)

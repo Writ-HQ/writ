@@ -58,6 +58,14 @@ and verified, with the date.
       See decisions/0002.
 - [ ] **Production uses one NAT gateway per zone and a multi-AZ
       database.** See decisions/0003.
+- [ ] **The worker runs in staging and production** as its own ECS
+      service, from the same image with `/worker` as the command, with
+      `DATABASE_URL` for writ_app and alarms on failed jobs. It is not in
+      the Terraform yet; until it is, imports stay `committing`. See
+      decisions/0019.
+- [ ] **Imported files move to S3,** under a tenant-prefixed key with
+      presigned uploads, as CLAUDE.md asks. They are kept in the database
+      for now. See decisions/0019.
 - [ ] **Invitations are sent by email,** in English and French,
       through SES and the background worker, queued in the same
       transaction as the invitation. Until then the person who invites
