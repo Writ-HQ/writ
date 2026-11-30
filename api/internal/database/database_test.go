@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -63,6 +64,8 @@ type tenantData struct {
 	household contactsdb.Household
 	person    contactsdb.Person
 	tag       contactsdb.Tag
+	// consent is the person's one change of consent: opted in to email.
+	consent contactsdb.ConsentEvent
 }
 
 func newFixture(t *testing.T) fixture {
@@ -150,7 +153,14 @@ func seedPerson(t *testing.T, d *tenantData) {
 		if d.tag, err = q.CreateTag(ctx, fixtureTagName); err != nil {
 			return fmt.Errorf("tag: %w", err)
 		}
-		return q.AddPersonTag(ctx, contactsdb.AddPersonTagParams{PersonID: d.person.ID, TagID: d.tag.ID})
+		if err := q.AddPersonTag(ctx, contactsdb.AddPersonTagParams{PersonID: d.person.ID, TagID: d.tag.ID}); err != nil {
+			return fmt.Errorf("person tag: %w", err)
+		}
+		d.consent, err = q.RecordConsent(ctx, contactsdb.RecordConsentParams{
+			PersonID: d.person.ID, Channel: "email", Status: "opted_in", Source: "signup_form",
+			OccurredAt: time.Now(), RecordedBy: uuid.NullUUID{UUID: d.user.ID, Valid: true},
+		})
+		return err
 	})
 	if err != nil {
 		t.Fatalf("seeding a person: %v", err)
@@ -244,7 +254,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "households", "invitations", "memberships", "people", "person_emails", "person_phones",
+	"audit_log", "consent_events", "households", "invitations", "memberships", "people", "person_emails", "person_phones",
 	"person_tags", "security_events", "tags", "tenants", "users",
 }
 
@@ -1765,6 +1775,90 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 				err := inA(t, "DELETE FROM "+pgx.Identifier{table}.Sanitize()+" WHERE tenant_id = $1", f.a.tenant.ID)
 				requireSQLState(t, err, insufficientPrivilege)
 			})
+		}
+	})
+}
+
+// Consent history is append-only, like audit_log, and per tenant.
+func TestConsentHistoryIsAppendOnlyAndPerTenant(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := contactsdb.New(tx)
+		current, err := q.CurrentConsentOf(ctx, []uuid.UUID{f.a.person.ID, f.b.person.ID})
+		if err != nil {
+			return err
+		}
+		if len(current) != 1 || current[0].PersonID != f.a.person.ID || current[0].Status != "opted_in" {
+			t.Errorf("tenant A sees consent %+v, want only its own person's", current)
+		}
+		history, err := q.ListConsentHistory(ctx, contactsdb.ListConsentHistoryParams{PersonID: f.b.person.ID, PageSize: 10})
+		if err != nil {
+			return err
+		}
+		if len(history) != 0 {
+			t.Errorf("tenant A sees %d of tenant B's consent changes", len(history))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	insert := "INSERT INTO consent_events (tenant_id, person_id, channel, status, source, occurred_at) VALUES ($1, $2, 'sms', 'opted_in', 'other', now())"
+	t.Run("insert into tenant B", func(t *testing.T) {
+		requireSQLState(t, inA(t, insert, f.b.tenant.ID, f.b.person.ID), insufficientPrivilege)
+	})
+	t.Run("point at tenant B's person", func(t *testing.T) {
+		requireSQLState(t, inA(t, insert, f.a.tenant.ID, f.b.person.ID), "23503")
+	})
+	t.Run("no updates", func(t *testing.T) {
+		requireSQLState(t, inA(t, "UPDATE consent_events SET status = 'opted_out' WHERE id = $1", f.a.consent.ID), insufficientPrivilege)
+	})
+	t.Run("no deletes", func(t *testing.T) {
+		requireSQLState(t, inA(t, "DELETE FROM consent_events WHERE id = $1", f.a.consent.ID), insufficientPrivilege)
+	})
+	t.Run("not in the future", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO consent_events (tenant_id, person_id, channel, status, source, occurred_at) VALUES ($1, $2, 'sms', 'opted_in', 'other', now() + interval '1 day')",
+			f.a.tenant.ID, f.a.person.ID), "23514")
+	})
+	t.Run("the latest by when it happened wins", func(t *testing.T) {
+		// Opted out yesterday, then a paper form from last week is typed
+		// in: the person is still opted out.
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			q := contactsdb.New(tx)
+			for _, c := range []struct {
+				status string
+				ago    time.Duration
+			}{{"opted_out", 24 * time.Hour}, {"opted_in", 7 * 24 * time.Hour}} {
+				if _, err := q.RecordConsent(ctx, contactsdb.RecordConsentParams{
+					PersonID: f.a.person.ID, Channel: "mail", Status: c.status, Source: "letter",
+					OccurredAt: time.Now().Add(-c.ago),
+				}); err != nil {
+					return err
+				}
+			}
+			current, err := q.CurrentConsentOf(ctx, []uuid.UUID{f.a.person.ID})
+			if err != nil {
+				return err
+			}
+			for _, row := range current {
+				if row.Channel == "mail" && row.Status != "opted_out" {
+					t.Errorf("mail = %s, want opted_out", row.Status)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
 	})
 }

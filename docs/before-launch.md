@@ -69,6 +69,12 @@ and verified, with the date.
 - [ ] **An election lawyer has said which tenant kinds may share data.**
       Decision 0008 blocks office to campaign only; ask whether office to
       advocacy, or advocacy to campaign, need limits too.
+- [ ] **An election lawyer has said how CASL applies to each tenant
+      kind:** whether an office's, a campaign's or an advocacy group's
+      messages are commercial electronic messages, and whether implied
+      consent (which expires) must be told apart from express consent.
+      The consent history records how consent was given, so either answer
+      can be applied to it. See decisions/0013.
 - [ ] **Google and Facebook sign-in are connected or removed.** The
       buttons on /login and /signup are not wired. Connecting them means
       adding Google and Facebook as identity providers in Zitadel,

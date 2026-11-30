@@ -128,8 +128,11 @@ households (one per normalised address; move one person or everyone),
 and tags. Delete is undo-able (POST .../restore). Search text goes in a
 POST body, never a URL, and cursors carry ids only. Owners, admins and
 staff work with people; renaming or deleting tags is owners and admins;
-volunteers see none until lists exist. See /docs/decisions/0012. Not yet
-done: consent per channel, custom fields, lists, CSV import,
+volunteers see none until lists exist. See /docs/decisions/0012.
+Consent is in: an append-only history per person and channel (email,
+sms, phone, mail) in consent_events; a person's consent now is their
+latest change by occurred_at, shown as `consent` on every person. See
+/docs/decisions/0013. Not yet done: custom fields, lists, CSV import,
 /api/cmd/worker, the People screens.
 
 ## Stack

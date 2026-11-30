@@ -553,6 +553,10 @@ func load(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) 
 	for _, t := range tagRows {
 		tags[t.PersonID] = append(tags[t.PersonID], TagRef{ID: t.ID, Name: t.Name})
 	}
+	consent, err := consentOf(ctx, q, ids)
+	if err != nil {
+		return nil, err
+	}
 	households := map[uuid.UUID]Household{}
 	if len(householdIDs) > 0 {
 		householdRows, err := q.ListHouseholds(ctx, householdIDs)
@@ -569,7 +573,7 @@ func load(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) 
 		p := Person{
 			ID: row.ID, FirstName: row.FirstName, LastName: row.LastName, Language: languageOf(row.Language),
 			Emails: orEmpty(emails[row.ID]), Phones: orEmpty(phones[row.ID]), Tags: orEmpty(tags[row.ID]),
-			CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+			Consent: consent[row.ID], CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		}
 		if row.HouseholdID.Valid {
 			h, ok := households[row.HouseholdID.UUID]

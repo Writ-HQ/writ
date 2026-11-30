@@ -740,6 +740,82 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/consent:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listConsentHistory
+      summary: A person's consent history
+      description: >-
+        Every change of the person's consent, on every channel, newest
+        first by when it happened. Owners, admins and staff only. Their
+        consent now is `consent` on the person.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of changes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsentChangeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: recordConsent
+      summary: Record a change of consent
+      description: >-
+        Owners, admins and staff. Records that the person opted in, opted
+        out, or was set back to not asked, on one channel, with how they
+        said so and when. The history is append-only: a mistake is put
+        right by recording another change, never by editing one.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordConsentRequest"
+            example:
+              channel: email
+              status: opted_in
+              source: signup_form
+              note: Paper form from the open house
+              occurred_at: "2026-11-28T15:00:00Z"
+      responses:
+        "201":
+          description: The change, recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsentChange"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/people/{person_id}/restore:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -1788,7 +1864,7 @@ components:
       description: >-
         Someone the tenant hears from or writes to. Everything here is
         personal data.
-      required: [id, first_name, last_name, language, emails, phones, household, tags, created_at, updated_at]
+      required: [id, first_name, last_name, language, emails, phones, household, tags, consent, created_at, updated_at]
       properties:
         id:
           type: string
@@ -1821,6 +1897,8 @@ components:
           description: In name order.
           items:
             $ref: "#/components/schemas/TagSummary"
+        consent:
+          $ref: "#/components/schemas/Consent"
         created_at:
           type: string
           format: date-time
@@ -1850,8 +1928,113 @@ components:
         tags:
           - id: 0192f0c4-9b22-7d3e-8f4a-5b6c7d8e9f0a
             name: Housing
+        consent:
+          email: opted_in
+          sms: not_asked
+          phone: not_asked
+          mail: opted_out
         created_at: "2026-11-30T15:04:05Z"
         updated_at: "2026-11-30T15:04:05Z"
+    ConsentChannel:
+      type: string
+      description: >-
+        A way of reaching a person: `email`, `sms` (texts), `phone` (calls)
+        or `mail` (letters and printed newsletters).
+      enum: [email, sms, phone, mail]
+    ConsentStatus:
+      type: string
+      description: >-
+        `opted_in`, `opted_out`, or `not_asked`, which is also what a person
+        has on a channel with no history.
+      enum: [opted_in, opted_out, not_asked]
+    ConsentSource:
+      type: string
+      description: >-
+        How the person gave or withdrew consent. `import` and
+        `unsubscribe_link` are recorded by Writ itself, never sent by a
+        client.
+      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, other]
+    Consent:
+      type: object
+      description: A person's consent now, on every channel.
+      required: [email, sms, phone, mail]
+      properties:
+        email:
+          $ref: "#/components/schemas/ConsentStatus"
+        sms:
+          $ref: "#/components/schemas/ConsentStatus"
+        phone:
+          $ref: "#/components/schemas/ConsentStatus"
+        mail:
+          $ref: "#/components/schemas/ConsentStatus"
+    Recorder:
+      type: object
+      description: The member of the team who recorded something.
+      required: [id, display_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The user's ID.
+        display_name:
+          type: string
+          description: Empty for someone no longer on the team.
+    ConsentChange:
+      type: object
+      description: One change of a person's consent on one channel.
+      required: [id, channel, status, source, note, occurred_at, recorded_by, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel:
+          $ref: "#/components/schemas/ConsentChannel"
+        status:
+          $ref: "#/components/schemas/ConsentStatus"
+        source:
+          $ref: "#/components/schemas/ConsentSource"
+        note:
+          type: [string, "null"]
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the person gave or withdrew consent.
+        recorded_by:
+          description: Who recorded it, or `null` when the person did it themselves.
+          oneOf:
+            - $ref: "#/components/schemas/Recorder"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+          description: When it was recorded.
+    ConsentChangeList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsentChange"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    RecordConsentRequest:
+      type: object
+      required: [channel, status, source]
+      properties:
+        channel:
+          $ref: "#/components/schemas/ConsentChannel"
+        status:
+          $ref: "#/components/schemas/ConsentStatus"
+        source:
+          $ref: "#/components/schemas/ConsentSource"
+        note:
+          type: string
+          description: Up to 500 characters, such as what the person said or where the form is filed.
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the person gave or withdrew consent. Now when left out; never in the future.
     PersonList:
       type: object
       required: [data, page]

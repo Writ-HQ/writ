@@ -17,6 +17,87 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for ConsentChannel.
+const (
+	ConsentChannelEmail ConsentChannel = "email"
+	ConsentChannelMail  ConsentChannel = "mail"
+	ConsentChannelPhone ConsentChannel = "phone"
+	ConsentChannelSms   ConsentChannel = "sms"
+)
+
+// Valid indicates whether the value is a known member of the ConsentChannel enum.
+func (e ConsentChannel) Valid() bool {
+	switch e {
+	case ConsentChannelEmail:
+		return true
+	case ConsentChannelMail:
+		return true
+	case ConsentChannelPhone:
+		return true
+	case ConsentChannelSms:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConsentSource.
+const (
+	ConsentSourceEmail           ConsentSource = "email"
+	ConsentSourceImport          ConsentSource = "import"
+	ConsentSourceInPerson        ConsentSource = "in_person"
+	ConsentSourceLetter          ConsentSource = "letter"
+	ConsentSourceOther           ConsentSource = "other"
+	ConsentSourcePhoneCall       ConsentSource = "phone_call"
+	ConsentSourceSignupForm      ConsentSource = "signup_form"
+	ConsentSourceUnsubscribeLink ConsentSource = "unsubscribe_link"
+)
+
+// Valid indicates whether the value is a known member of the ConsentSource enum.
+func (e ConsentSource) Valid() bool {
+	switch e {
+	case ConsentSourceEmail:
+		return true
+	case ConsentSourceImport:
+		return true
+	case ConsentSourceInPerson:
+		return true
+	case ConsentSourceLetter:
+		return true
+	case ConsentSourceOther:
+		return true
+	case ConsentSourcePhoneCall:
+		return true
+	case ConsentSourceSignupForm:
+		return true
+	case ConsentSourceUnsubscribeLink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConsentStatus.
+const (
+	NotAsked ConsentStatus = "not_asked"
+	OptedIn  ConsentStatus = "opted_in"
+	OptedOut ConsentStatus = "opted_out"
+)
+
+// Valid indicates whether the value is a known member of the ConsentStatus enum.
+func (e ConsentStatus) Valid() bool {
+	switch e {
+	case NotAsked:
+		return true
+	case OptedIn:
+		return true
+	case OptedOut:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CurrentUserLocale.
 const (
 	CurrentUserLocaleEn CurrentUserLocale = "en"
@@ -190,22 +271,22 @@ func (e PersonLanguage) Valid() bool {
 
 // Defines values for PhoneKind.
 const (
-	Home   PhoneKind = "home"
-	Mobile PhoneKind = "mobile"
-	Other  PhoneKind = "other"
-	Work   PhoneKind = "work"
+	PhoneKindHome   PhoneKind = "home"
+	PhoneKindMobile PhoneKind = "mobile"
+	PhoneKindOther  PhoneKind = "other"
+	PhoneKindWork   PhoneKind = "work"
 )
 
 // Valid indicates whether the value is a known member of the PhoneKind enum.
 func (e PhoneKind) Valid() bool {
 	switch e {
-	case Home:
+	case PhoneKindHome:
 		return true
-	case Mobile:
+	case PhoneKindMobile:
 		return true
-	case Other:
+	case PhoneKindOther:
 		return true
-	case Work:
+	case PhoneKindWork:
 		return true
 	default:
 		return false
@@ -293,6 +374,61 @@ type AddressInput struct {
 	// Region Required in Canada. Up to 100 characters elsewhere.
 	Region *string `json:"region,omitempty"`
 }
+
+// Consent A person's consent now, on every channel.
+type Consent struct {
+	// Email `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+	Email ConsentStatus `json:"email"`
+
+	// Mail `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+	Mail ConsentStatus `json:"mail"`
+
+	// Phone `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+	Phone ConsentStatus `json:"phone"`
+
+	// Sms `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+	Sms ConsentStatus `json:"sms"`
+}
+
+// ConsentChange One change of a person's consent on one channel.
+type ConsentChange struct {
+	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
+	Channel ConsentChannel `json:"channel"`
+
+	// CreatedAt When it was recorded.
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Note      *string            `json:"note"`
+
+	// OccurredAt When the person gave or withdrew consent.
+	OccurredAt time.Time `json:"occurred_at"`
+
+	// RecordedBy Who recorded it, or `null` when the person did it themselves.
+	RecordedBy *Recorder `json:"recorded_by"`
+
+	// Source How the person gave or withdrew consent. `import` and `unsubscribe_link` are recorded by Writ itself, never sent by a client.
+	Source ConsentSource `json:"source"`
+
+	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+	Status ConsentStatus `json:"status"`
+}
+
+// ConsentChangeList defines model for ConsentChangeList.
+type ConsentChangeList struct {
+	Data []ConsentChange `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// ConsentChannel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
+type ConsentChannel string
+
+// ConsentSource How the person gave or withdrew consent. `import` and `unsubscribe_link` are recorded by Writ itself, never sent by a client.
+type ConsentSource string
+
+// ConsentStatus `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+type ConsentStatus string
 
 // CreateInvitationRequest defines model for CreateInvitationRequest.
 type CreateInvitationRequest struct {
@@ -532,6 +668,8 @@ type PageInfo struct {
 
 // Person Someone the tenant hears from or writes to. Everything here is personal data.
 type Person struct {
+	// Consent A person's consent now, on every channel.
+	Consent   Consent   `json:"consent"`
 	CreatedAt time.Time `json:"created_at"`
 
 	// Emails Email addresses, the main one first.
@@ -587,6 +725,33 @@ type PhoneInput struct {
 
 // PhoneKind defines model for PhoneKind.
 type PhoneKind string
+
+// RecordConsentRequest defines model for RecordConsentRequest.
+type RecordConsentRequest struct {
+	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
+	Channel ConsentChannel `json:"channel"`
+
+	// Note Up to 500 characters, such as what the person said or where the form is filed.
+	Note *string `json:"note,omitempty"`
+
+	// OccurredAt When the person gave or withdrew consent. Now when left out; never in the future.
+	OccurredAt *time.Time `json:"occurred_at,omitempty"`
+
+	// Source How the person gave or withdrew consent. `import` and `unsubscribe_link` are recorded by Writ itself, never sent by a client.
+	Source ConsentSource `json:"source"`
+
+	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+	Status ConsentStatus `json:"status"`
+}
+
+// Recorder The member of the team who recorded something.
+type Recorder struct {
+	// DisplayName Empty for someone no longer on the team.
+	DisplayName string `json:"display_name"`
+
+	// Id The user's ID.
+	Id openapi_types.UUID `json:"id"`
+}
 
 // Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 type Role string
@@ -803,6 +968,15 @@ type ListPeopleParams struct {
 	Language *PersonLanguage `form:"language,omitempty" json:"language,omitempty"`
 }
 
+// ListConsentHistoryParams defines parameters for ListConsentHistory.
+type ListConsentHistoryParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListTagsParams defines parameters for ListTags.
 type ListTagsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -841,6 +1015,9 @@ type SearchPeopleJSONRequestBody = SearchPeopleRequest
 
 // UpdatePersonJSONRequestBody defines body for UpdatePerson for application/json ContentType.
 type UpdatePersonJSONRequestBody = UpdatePersonRequest
+
+// RecordConsentJSONRequestBody defines body for RecordConsent for application/json ContentType.
+type RecordConsentJSONRequestBody = RecordConsentRequest
 
 // MovePersonJSONRequestBody defines body for MovePerson for application/json ContentType.
 type MovePersonJSONRequestBody = MovePersonRequest
@@ -922,6 +1099,12 @@ type ServerInterface interface {
 	// UpdatePerson Change a person's details
 	// (PATCH /v1/tenants/{tenant_id}/people/{person_id})
 	UpdatePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListConsentHistory A person's consent history
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
+	ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams)
+	// RecordConsent Record a change of consent
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/consent)
+	RecordConsent(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
 	// MovePerson Change where one person lives
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 	MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
@@ -1081,6 +1264,18 @@ func (_ Unimplemented) GetPerson(w http.ResponseWriter, r *http.Request, tenantI
 // UpdatePerson Change a person's details
 // (PATCH /v1/tenants/{tenant_id}/people/{person_id})
 func (_ Unimplemented) UpdatePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListConsentHistory A person's consent history
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
+func (_ Unimplemented) ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RecordConsent Record a change of consent
+// (POST /v1/tenants/{tenant_id}/people/{person_id}/consent)
+func (_ Unimplemented) RecordConsent(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1860,6 +2055,105 @@ func (siw *ServerInterfaceWrapper) UpdatePerson(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListConsentHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListConsentHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListConsentHistoryParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListConsentHistory(w, r, tenantId, personId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordConsent operation middleware
+func (siw *ServerInterfaceWrapper) RecordConsent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordConsent(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MovePerson operation middleware
 func (siw *ServerInterfaceWrapper) MovePerson(w http.ResponseWriter, r *http.Request) {
 
@@ -2247,6 +2541,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}", wrapper.UpdatePerson)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/consent", wrapper.ListConsentHistory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/consent", wrapper.RecordConsent)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/restore", wrapper.RestorePerson)
@@ -4661,6 +4961,236 @@ func (response UpdatePerson503JSONResponse) VisitUpdatePersonResponse(w http.Res
 	return err
 }
 
+type ListConsentHistoryRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Params   ListConsentHistoryParams
+}
+
+type ListConsentHistoryResponseObject interface {
+	VisitListConsentHistoryResponse(w http.ResponseWriter) error
+}
+
+type ListConsentHistory200JSONResponse ConsentChangeList
+
+func (response ListConsentHistory200JSONResponse) VisitListConsentHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConsentHistory400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListConsentHistory400JSONResponse) VisitListConsentHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConsentHistory401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListConsentHistory401JSONResponse) VisitListConsentHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConsentHistory403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListConsentHistory403JSONResponse) VisitListConsentHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConsentHistory404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListConsentHistory404JSONResponse) VisitListConsentHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConsentHistory500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListConsentHistory500JSONResponse) VisitListConsentHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConsentHistory503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListConsentHistory503JSONResponse) VisitListConsentHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordConsentRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Body     *RecordConsentJSONRequestBody
+}
+
+type RecordConsentResponseObject interface {
+	VisitRecordConsentResponse(w http.ResponseWriter) error
+}
+
+type RecordConsent201JSONResponse ConsentChange
+
+func (response RecordConsent201JSONResponse) VisitRecordConsentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordConsent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RecordConsent400JSONResponse) VisitRecordConsentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordConsent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RecordConsent401JSONResponse) VisitRecordConsentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordConsent403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RecordConsent403JSONResponse) VisitRecordConsentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordConsent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RecordConsent404JSONResponse) VisitRecordConsentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordConsent422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response RecordConsent422JSONResponse) VisitRecordConsentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordConsent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RecordConsent500JSONResponse) VisitRecordConsentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordConsent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RecordConsent503JSONResponse) VisitRecordConsentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type MovePersonRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	PersonId PersonId `json:"person_id"`
@@ -5440,6 +5970,12 @@ type StrictServerInterface interface {
 	// UpdatePerson Change a person's details
 	// (PATCH /v1/tenants/{tenant_id}/people/{person_id})
 	UpdatePerson(ctx context.Context, request UpdatePersonRequestObject) (UpdatePersonResponseObject, error)
+	// ListConsentHistory A person's consent history
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
+	ListConsentHistory(ctx context.Context, request ListConsentHistoryRequestObject) (ListConsentHistoryResponseObject, error)
+	// RecordConsent Record a change of consent
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/consent)
+	RecordConsent(ctx context.Context, request RecordConsentRequestObject) (RecordConsentResponseObject, error)
 	// MovePerson Change where one person lives
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 	MovePerson(ctx context.Context, request MovePersonRequestObject) (MovePersonResponseObject, error)
@@ -6159,6 +6695,68 @@ func (sh *strictHandler) UpdatePerson(w http.ResponseWriter, r *http.Request, te
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdatePersonResponseObject); ok {
 		if err := validResponse.VisitUpdatePersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListConsentHistory operation middleware
+func (sh *strictHandler) ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams) {
+	var request ListConsentHistoryRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListConsentHistory(ctx, request.(ListConsentHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListConsentHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListConsentHistoryResponseObject); ok {
+		if err := validResponse.VisitListConsentHistoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordConsent operation middleware
+func (sh *strictHandler) RecordConsent(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request RecordConsentRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	var body RecordConsentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RecordConsent(ctx, request.(RecordConsentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordConsent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordConsentResponseObject); ok {
+		if err := validResponse.VisitRecordConsentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -282,6 +282,35 @@ export interface paths {
         patch: operations["updatePerson"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/people/{person_id}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A person's consent history
+         * @description Every change of the person's consent, on every channel, newest first by when it happened. Owners, admins and staff only. Their consent now is `consent` on the person.
+         */
+        get: operations["listConsentHistory"];
+        put?: never;
+        /**
+         * Record a change of consent
+         * @description Owners, admins and staff. Records that the person opted in, opted out, or was set back to not asked, on one channel, with how they said so and when. The history is append-only: a mistake is put right by recording another change, never by editing one.
+         */
+        post: operations["recordConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/people/{person_id}/restore": {
         parameters: {
             query?: never;
@@ -815,6 +844,12 @@ export interface components {
          *           "name": "Housing"
          *         }
          *       ],
+         *       "consent": {
+         *         "email": "opted_in",
+         *         "sms": "not_asked",
+         *         "phone": "not_asked",
+         *         "mail": "opted_out"
+         *       },
          *       "created_at": "2026-11-30T15:04:05Z",
          *       "updated_at": "2026-11-30T15:04:05Z"
          *     }
@@ -835,10 +870,80 @@ export interface components {
             household: components["schemas"]["Household"] | null;
             /** @description In name order. */
             tags: components["schemas"]["TagSummary"][];
+            consent: components["schemas"]["Consent"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * @description A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
+         * @enum {string}
+         */
+        ConsentChannel: "email" | "sms" | "phone" | "mail";
+        /**
+         * @description `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+         * @enum {string}
+         */
+        ConsentStatus: "opted_in" | "opted_out" | "not_asked";
+        /**
+         * @description How the person gave or withdrew consent. `import` and `unsubscribe_link` are recorded by Writ itself, never sent by a client.
+         * @enum {string}
+         */
+        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "other";
+        /** @description A person's consent now, on every channel. */
+        Consent: {
+            email: components["schemas"]["ConsentStatus"];
+            sms: components["schemas"]["ConsentStatus"];
+            phone: components["schemas"]["ConsentStatus"];
+            mail: components["schemas"]["ConsentStatus"];
+        };
+        /** @description The member of the team who recorded something. */
+        Recorder: {
+            /**
+             * Format: uuid
+             * @description The user's ID.
+             */
+            id: string;
+            /** @description Empty for someone no longer on the team. */
+            display_name: string;
+        };
+        /** @description One change of a person's consent on one channel. */
+        ConsentChange: {
+            /** Format: uuid */
+            id: string;
+            channel: components["schemas"]["ConsentChannel"];
+            status: components["schemas"]["ConsentStatus"];
+            source: components["schemas"]["ConsentSource"];
+            note: string | null;
+            /**
+             * Format: date-time
+             * @description When the person gave or withdrew consent.
+             */
+            occurred_at: string;
+            /** @description Who recorded it, or `null` when the person did it themselves. */
+            recorded_by: components["schemas"]["Recorder"] | null;
+            /**
+             * Format: date-time
+             * @description When it was recorded.
+             */
+            created_at: string;
+        };
+        ConsentChangeList: {
+            data: components["schemas"]["ConsentChange"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        RecordConsentRequest: {
+            channel: components["schemas"]["ConsentChannel"];
+            status: components["schemas"]["ConsentStatus"];
+            source: components["schemas"]["ConsentSource"];
+            /** @description Up to 500 characters, such as what the person said or where the form is filed. */
+            note?: string;
+            /**
+             * Format: date-time
+             * @description When the person gave or withdrew consent. Now when left out; never in the future.
+             */
+            occurred_at?: string;
         };
         PersonList: {
             data: components["schemas"]["Person"][];
@@ -1725,6 +1830,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listConsentHistory: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of changes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentChangeList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    recordConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "channel": "email",
+                 *       "status": "opted_in",
+                 *       "source": "signup_form",
+                 *       "note": "Paper form from the open house",
+                 *       "occurred_at": "2026-11-28T15:00:00Z"
+                 *     }
+                 */
+                "application/json": components["schemas"]["RecordConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description The change, recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentChange"];
                 };
             };
             400: components["responses"]["BadRequest"];

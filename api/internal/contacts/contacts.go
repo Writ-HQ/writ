@@ -129,7 +129,9 @@ type Person struct {
 	// Household is nil when not known. Its Members are not filled in.
 	Household *Household
 	// Tags are in name order.
-	Tags      []TagRef
+	Tags []TagRef
+	// Consent is their consent now, on every channel.
+	Consent   Consent
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
