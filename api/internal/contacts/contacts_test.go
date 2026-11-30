@@ -465,3 +465,78 @@ func TestFieldValuesFromTheAPI(t *testing.T) {
 		t.Errorf("nil = %v, %v", got, err)
 	}
 }
+
+func TestListFilterValidation(t *testing.T) {
+	ctx := t.Context()
+	// Parts that need no tags or fields are checked without the database.
+	yes := true
+	encoded, err := validListFilter(ctx, nil, ListFilter{
+		Language: "fr", City: "  Lakeview ", PostalPrefix: " k1a ", HasEmail: &yes,
+		Consent: &ConsentCondition{Channel: ChannelEmail, Status: OptedIn},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f ListFilter
+	if err := json.Unmarshal(encoded, &f); err != nil {
+		t.Fatal(err)
+	}
+	if f.City != "Lakeview" || f.PostalPrefix != "K1A" || f.Language != "fr" || f.HasEmail == nil || !*f.HasEmail ||
+		f.TagIDs != nil || f.Fields != nil {
+		t.Errorf("normalised = %+v", f)
+	}
+	if empty, err := validListFilter(ctx, nil, ListFilter{}); err != nil || string(empty) != "{}" {
+		t.Errorf("empty filter = %s, %v", empty, err)
+	}
+
+	for _, tt := range []struct {
+		f     ListFilter
+		field string
+	}{
+		{ListFilter{Language: "de"}, "filter.language"},
+		{ListFilter{Consent: &ConsentCondition{Channel: "fax", Status: OptedIn}}, "filter.consent.channel"},
+		{ListFilter{Consent: &ConsentCondition{Channel: ChannelSMS, Status: "maybe"}}, "filter.consent.status"},
+		{ListFilter{PostalPrefix: "K1A%"}, "filter.postal_prefix"},
+		{ListFilter{PostalPrefix: "K1A0B1X"}, "filter.postal_prefix"},
+		{ListFilter{City: strings.Repeat("x", 101)}, "filter.city"},
+		{ListFilter{TagIDs: make([]uuid.UUID, maxFilterTags+1)}, "filter.tag_ids"},
+		{ListFilter{Fields: make([]FieldCondition, maxFilterFields+1)}, "filter.fields"},
+	} {
+		_, err := validListFilter(ctx, nil, tt.f)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != tt.field {
+			t.Errorf("validListFilter(%+v) = %v, want an error on %s", tt.f, err, tt.field)
+		}
+	}
+	id := uuid.New()
+	if _, err := validListFilter(ctx, nil, ListFilter{TagIDs: []uuid.UUID{id, id}}); err == nil {
+		t.Error("a repeated tag passed")
+	}
+}
+
+func TestFilterParams(t *testing.T) {
+	no := false
+	tag := uuid.New()
+	p, err := filterParams(ListFilter{
+		TagIDs: []uuid.UUID{tag}, Language: "unknown", City: "Lakeview", PostalPrefix: "K1A", HasPhone: &no,
+		Consent: &ConsentCondition{Channel: ChannelMail, Status: NotAsked},
+		Fields:  []FieldCondition{{FieldID: tag, Value: json.RawMessage(`"Ward 7"`)}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.TagIds) != 1 || !p.FilterLanguage || p.Language != nil || *p.City != "Lakeview" || *p.PostalPrefix != "K1A" ||
+		*p.ConsentChannel != "mail" || *p.ConsentStatus != "not_asked" || !p.HasPhone.Valid || p.HasPhone.Bool ||
+		p.HasEmail.Valid || !strings.Contains(string(p.FieldConditions), `"Ward 7"`) {
+		t.Errorf("params = %+v", p)
+	}
+	fr, _ := filterParams(ListFilter{Language: "fr"})
+	if !fr.FilterLanguage || fr.Language == nil || *fr.Language != "fr" {
+		t.Errorf("fr = %+v", fr)
+	}
+	// The empty filter sets nothing.
+	if none, _ := filterParams(ListFilter{}); none.TagIds != nil || none.FilterLanguage || none.City != nil ||
+		none.FieldConditions != nil || none.HasEmail.Valid || none.ConsentChannel != nil {
+		t.Errorf("empty = %+v", none)
+	}
+}

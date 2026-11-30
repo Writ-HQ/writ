@@ -55,6 +55,11 @@ const (
 	// TopicManage: rename or delete a case topic, which changes it for
 	// every case filed under it.
 	TopicManage Permission = "topic.manage"
+	// ListRead: see lists and the people in them. A role without
+	// ListManage sees only the lists assigned to the member.
+	ListRead Permission = "list.read"
+	// ListManage: make, change and delete lists, and assign them.
+	ListManage Permission = "list.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -64,16 +69,16 @@ const (
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
-		CaseRead, CaseWrite},
-	// Volunteers will see the lists they are assigned, once there are
-	// lists. Until then, no people at all.
-	RoleVolunteer: {TenantRead},
+		CaseRead, CaseWrite, ListRead, ListManage},
+	// Volunteers see the people in the lists they are assigned, and no
+	// one else.
+	RoleVolunteer: {TenantRead, ListRead},
 }
 
 // Can reports whether the role holds the permission. An unknown role

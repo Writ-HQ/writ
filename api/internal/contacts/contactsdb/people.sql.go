@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const addEmail = `-- name: AddEmail :exec
@@ -241,41 +242,89 @@ WHERE p.deleted_at IS NULL
 	WHERE pt.person_id = p.id AND pt.tag_id = $1::uuid AND pt.deleted_at IS NULL
   ))
   AND (NOT $2::boolean OR p.language IS NOT DISTINCT FROM $3::text)
+  -- The filters lists add. Each is ignored when NULL.
+  -- tag_ids: people with at least one of these tags.
+  AND ($4::uuid[] IS NULL OR EXISTS (
+	SELECT 1 FROM person_tags pt
+	JOIN tags t ON t.id = pt.tag_id AND t.deleted_at IS NULL
+	WHERE pt.person_id = p.id AND pt.deleted_at IS NULL AND pt.tag_id = ANY($4::uuid[])
+  ))
+  -- consent_channel and consent_status: people whose consent now on the
+  -- channel is the status (consent.sql).
+  AND ($5::text IS NULL OR coalesce((
+	SELECT ce.status FROM consent_events ce
+	WHERE ce.person_id = p.id AND ce.channel = $5::text
+	ORDER BY ce.occurred_at DESC, ce.id DESC
+	LIMIT 1
+  ), 'not_asked') = $6::text)
+  -- city: people whose household is in the city, ignoring case.
+  AND ($7::text IS NULL OR EXISTS (
+	SELECT 1 FROM households h WHERE h.id = p.household_id AND lower(h.city) = lower($7::text)
+  ))
+  -- postal_prefix: letters and digits only, upper case, so it has no
+  -- LIKE wildcards; matched against the postal code without spaces.
+  AND ($8::text IS NULL OR EXISTS (
+	SELECT 1 FROM households h
+	WHERE h.id = p.household_id
+	  AND replace(upper(coalesce(h.postal_code, '')), ' ', '') LIKE $8::text || '%'
+  ))
+  -- field_conditions: a JSON array of {field_id, value}; people with
+  -- every one of those values, in live fields.
+  AND ($9::jsonb IS NULL OR NOT EXISTS (
+	SELECT 1 FROM jsonb_to_recordset($9::jsonb) AS c(field_id uuid, value jsonb)
+	WHERE NOT EXISTS (
+		SELECT 1 FROM person_field_values v
+		JOIN custom_fields f ON f.id = v.field_id AND f.deleted_at IS NULL
+		WHERE v.person_id = p.id AND v.field_id = c.field_id AND v.value = c.value
+	)
+  ))
+  AND ($10::boolean IS NULL
+	OR EXISTS (SELECT 1 FROM person_emails e WHERE e.person_id = p.id AND e.deleted_at IS NULL) = $10::boolean)
+  AND ($11::boolean IS NULL
+	OR EXISTS (SELECT 1 FROM person_phones ph WHERE ph.person_id = p.id AND ph.deleted_at IS NULL) = $11::boolean)
   -- pattern is a LIKE pattern for names and email addresses, lowercase,
   -- with the wildcards in the search text escaped. phone_pattern is a
   -- LIKE pattern of digits, set when the search text looks like part of
   -- a phone number.
-  AND ($4::text IS NULL
-	OR lower(p.first_name || ' ' || p.last_name) LIKE $4::text
-	OR lower(p.last_name || ' ' || p.first_name) LIKE $4::text
+  AND ($12::text IS NULL
+	OR lower(p.first_name || ' ' || p.last_name) LIKE $12::text
+	OR lower(p.last_name || ' ' || p.first_name) LIKE $12::text
 	OR EXISTS (
 		SELECT 1 FROM person_emails e
 		WHERE e.person_id = p.id AND e.deleted_at IS NULL
-		  AND lower(e.email) LIKE $4::text
+		  AND lower(e.email) LIKE $12::text
 	)
-	OR ($5::text IS NOT NULL AND EXISTS (
+	OR ($13::text IS NOT NULL AND EXISTS (
 		SELECT 1 FROM person_phones ph
 		WHERE ph.person_id = p.id AND ph.deleted_at IS NULL
-		  AND ph.number LIKE $5::text
+		  AND ph.number LIKE $13::text
 	))
   )
-  AND ($6::uuid = '00000000-0000-0000-0000-000000000000'::uuid
+  AND ($14::uuid = '00000000-0000-0000-0000-000000000000'::uuid
 	OR ((p.last_name = ''), lower(p.last_name), lower(p.first_name), p.id) > (
 		SELECT (a.last_name = ''), lower(a.last_name), lower(a.first_name), a.id
-		FROM people a WHERE a.id = $6::uuid
+		FROM people a WHERE a.id = $14::uuid
 	))
 ORDER BY (p.last_name = ''), lower(p.last_name), lower(p.first_name), p.id
-LIMIT $7
+LIMIT $15
 `
 
 type ListPeopleParams struct {
-	TagID          uuid.NullUUID
-	FilterLanguage bool
-	Language       *string
-	Pattern        *string
-	PhonePattern   *string
-	After          uuid.UUID
-	PageSize       int32
+	TagID           uuid.NullUUID
+	FilterLanguage  bool
+	Language        *string
+	TagIds          []uuid.UUID
+	ConsentChannel  *string
+	ConsentStatus   *string
+	City            *string
+	PostalPrefix    *string
+	FieldConditions []byte
+	HasEmail        pgtype.Bool
+	HasPhone        pgtype.Bool
+	Pattern         *string
+	PhonePattern    *string
+	After           uuid.UUID
+	PageSize        int32
 }
 
 // The contacts module's tables are under row-level security with one
@@ -294,6 +343,14 @@ func (q *Queries) ListPeople(ctx context.Context, arg ListPeopleParams) ([]Perso
 		arg.TagID,
 		arg.FilterLanguage,
 		arg.Language,
+		arg.TagIds,
+		arg.ConsentChannel,
+		arg.ConsentStatus,
+		arg.City,
+		arg.PostalPrefix,
+		arg.FieldConditions,
+		arg.HasEmail,
+		arg.HasPhone,
 		arg.Pattern,
 		arg.PhonePattern,
 		arg.After,

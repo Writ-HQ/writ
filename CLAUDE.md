@@ -147,7 +147,12 @@ contacts.Names and roles through tenants.ActiveRoles. See
 /docs/decisions/0015. Today is in (GET /v1/tenants/{tenant_id}/today,
 package today, no tables): up to five tasks as kinds and counts, which
 the web app words, and cases opened and closed this week against last.
-See /docs/decisions/0016. Not yet done: lists, CSV import,
+See /docs/decisions/0016. Lists are in (/v1/tenants/{tenant_id}/lists):
+a name and a saved filter (tags, language, consent, city, postal prefix,
+field values, has email or phone) evaluated by the same ListPeople query
+as /people; volunteers read only the lists assigned to them (list.read
+for all roles, list.manage for owners, admins and staff). See
+/docs/decisions/0017. Not yet done: duplicates, CSV import,
 /api/cmd/worker, the People, Cases and Today screens.
 
 ## Stack

@@ -1101,6 +1101,239 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/lists:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listLists
+      summary: The tenant's lists
+      description: >-
+        Lists that update themselves, in name order. Owners, admins and
+        staff see every list; a volunteer sees only the lists assigned to
+        them.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of lists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createList
+      summary: Make a list
+      description: >-
+        Owners, admins and staff. A list is a name and a saved filter; its
+        people are whoever the filter matches when it is read. Names are
+        unique in a tenant, ignoring case (`409 conflict`).
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateListRequest"
+            example:
+              name: French speakers in Lakeview
+              filter:
+                language: fr
+                city: Lakeview
+                consent: {channel: email, status: opted_in}
+      responses:
+        "201":
+          description: The list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/List"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/lists/{list_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ListId"
+    get:
+      operationId: getList
+      summary: One list
+      description: A volunteer gets `404` for a list not assigned to them.
+      tags: [people]
+      responses:
+        "200":
+          description: The list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/List"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateList
+      summary: Rename a list or change its filter
+      description: Owners, admins and staff. A new filter replaces the old one whole.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateListRequest"
+      responses:
+        "200":
+          description: The list after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/List"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteList
+      summary: Delete a list
+      description: >-
+        Owners, admins and staff. Nobody's details change; volunteers
+        assigned to it lose access through it. Recorded in the audit log.
+      tags: [people]
+      responses:
+        "204":
+          description: The list was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/lists/{list_id}/people:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ListId"
+    get:
+      operationId: listPeopleInList
+      summary: The people a list matches now
+      description: >-
+        In the same order as the tenant's people. A volunteer may read
+        only the lists assigned to them, and gets `404` for any other.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of people.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/lists/{list_id}/assignees:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ListId"
+    put:
+      operationId: setListAssignees
+      summary: Choose who a list is assigned to
+      description: >-
+        Owners, admins and staff. Replaces the assignees with these
+        members, each an active member of the team. Assigning a list to a
+        volunteer lets them read the people in it, so every change is
+        recorded in the audit log.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetListAssigneesRequest"
+      responses:
+        "200":
+          description: The list with its assignees.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/List"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/tags:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -1871,6 +2104,14 @@ components:
       in: path
       required: true
       description: A custom field's `id`. `404` unless it is a live field of this tenant.
+      schema:
+        type: string
+        format: uuid
+    ListId:
+      name: list_id
+      in: path
+      required: true
+      description: A list's `id`. `404` unless it is a live list of this tenant the caller may read.
       schema:
         type: string
         format: uuid
@@ -3260,6 +3501,116 @@ components:
           oneOf:
             - $ref: "#/components/schemas/CaseFigures"
             - type: "null"
+    ListFieldCondition:
+      type: object
+      required: [field_id, value]
+      properties:
+        field_id:
+          type: string
+          format: uuid
+        value:
+          description: A value that suits the field's kind, as on a person.
+    ListConsentCondition:
+      type: object
+      required: [channel, status]
+      properties:
+        channel:
+          $ref: "#/components/schemas/ConsentChannel"
+        status:
+          $ref: "#/components/schemas/ConsentStatus"
+    ListFilter:
+      type: object
+      description: >-
+        Who a list matches. Every part is optional and the parts combine;
+        an empty filter matches everyone.
+      properties:
+        tag_ids:
+          type: array
+          description: People with at least one of these tags. Up to 50.
+          items:
+            type: string
+            format: uuid
+        language:
+          $ref: "#/components/schemas/PersonLanguage"
+        consent:
+          $ref: "#/components/schemas/ListConsentCondition"
+        city:
+          type: string
+          description: People whose household is in this city, ignoring case.
+        postal_prefix:
+          type: string
+          description: >-
+            People whose household's postal code starts with this, such as
+            the three characters of a Canadian area (`K1A`). Up to 6 letters
+            and digits; spaces are ignored.
+        fields:
+          type: array
+          description: People with every one of these values. Up to 10.
+          items:
+            $ref: "#/components/schemas/ListFieldCondition"
+        has_email:
+          type: boolean
+        has_phone:
+          type: boolean
+    List:
+      type: object
+      description: A list that updates itself.
+      required: [id, name, filter, assignees, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        filter:
+          $ref: "#/components/schemas/ListFilter"
+        assignees:
+          type: array
+          items:
+            $ref: "#/components/schemas/Teammate"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ListPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/List"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateListRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 1 to 80 characters after trimming spaces.
+        filter:
+          $ref: "#/components/schemas/ListFilter"
+    UpdateListRequest:
+      type: object
+      description: At least one field is required.
+      properties:
+        name:
+          type: string
+        filter:
+          $ref: "#/components/schemas/ListFilter"
+    SetListAssigneesRequest:
+      type: object
+      required: [user_ids]
+      properties:
+        user_ids:
+          type: array
+          description: Up to 100 members, by user ID.
+          items:
+            type: string
+            format: uuid
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.
