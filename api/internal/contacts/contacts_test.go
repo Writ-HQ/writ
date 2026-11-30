@@ -1,0 +1,318 @@
+package contacts
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/Writ-HQ/writ/api/internal/oapi"
+)
+
+func TestNameValidation(t *testing.T) {
+	tests := []struct {
+		in, want string
+		ok       bool
+	}{
+		{"Alex", "Alex", true},
+		{"  Alex  ", "Alex", true},
+		{"", "", true}, // a name may be empty
+		{"   ", "", true},
+		{"Élise-Marie", "Élise-Marie", true},
+		{strings.Repeat("é", 100), strings.Repeat("é", 100), true},
+		{strings.Repeat("é", 101), "", false},
+		{"Al\x00ex", "", false},
+		{"Al\nex", "", false},
+		{"\xff", "", false},
+	}
+	for _, tt := range tests {
+		got, err := validName("first_name", tt.in)
+		if (err == nil) != tt.ok || got != tt.want {
+			t.Errorf("validName(%q) = %q, %v; want %q, ok=%v", tt.in, got, err, tt.want, tt.ok)
+		}
+		var invalidErr *InvalidError
+		if err != nil && (!errors.As(err, &invalidErr) || invalidErr.Field != "first_name") {
+			t.Errorf("validName(%q) error %v does not name the field", tt.in, err)
+		}
+	}
+}
+
+func TestEmailValidation(t *testing.T) {
+	got, err := validEmails([]string{" alex@example.test ", "ALEX.WORK@example.test"})
+	if err != nil || len(got) != 2 || got[0] != "alex@example.test" || got[1] != "ALEX.WORK@example.test" {
+		t.Errorf("valid list = %q, %v", got, err)
+	}
+	if got, err := validEmails(nil); err != nil || len(got) != 0 {
+		t.Errorf("empty list = %q, %v", got, err)
+	}
+
+	bad := map[string][]string{
+		"emails[0]": {""},
+		"emails[1]": {"alex@example.test", "no-at-sign"},
+		"emails[2]": {"a@example.test", "b@example.test", "two@@example.test"},
+		"emails":    {"1@example.test", "2@example.test", "3@example.test", "4@example.test", "5@example.test", "6@example.test"},
+	}
+	for field, list := range bad {
+		_, err := validEmails(list)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != field {
+			t.Errorf("validEmails(%q) = %v, want an error on %s", list, err, field)
+		}
+	}
+	for _, email := range []string{"@example.test", "alex@", "al ex@example.test", "alex@exa\tmple.test", strings.Repeat("a", 315) + "@x.test"} {
+		if _, err := validEmails([]string{email}); err == nil {
+			t.Errorf("validEmails(%q) passed", email)
+		}
+	}
+	// The same address twice, whatever the case, is refused, and the
+	// message does not repeat it.
+	_, err = validEmails([]string{"alex@example.test", "Alex@Example.test"})
+	var invalidErr *InvalidError
+	if !errors.As(err, &invalidErr) || invalidErr.Field != "emails[1]" || strings.Contains(invalidErr.Message, "alex") {
+		t.Errorf("duplicate = %v", err)
+	}
+}
+
+func TestPhoneValidation(t *testing.T) {
+	got, err := validPhones([]PhoneInput{
+		{Number: "613-555-0142", Kind: PhoneMobile},
+		{Number: "(709) 555 0199"},
+		{Number: "+44 20 7946 0958", Kind: PhoneWork},
+		{Number: "1 416 555 0123", Kind: PhoneHome},
+	})
+	want := []Phone{
+		{Number: "+16135550142", Kind: PhoneMobile},
+		{Number: "+17095550199", Kind: PhoneOther},
+		{Number: "+442079460958", Kind: PhoneWork},
+		{Number: "+14165550123", Kind: PhoneHome},
+	}
+	if err != nil || len(got) != len(want) {
+		t.Fatalf("validPhones = %v, %v", got, err)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("phone %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+
+	bad := []struct {
+		list  []PhoneInput
+		field string
+	}{
+		{[]PhoneInput{{Number: ""}}, "phones[0].number"},
+		{[]PhoneInput{{Number: "not a number"}}, "phones[0].number"},
+		{[]PhoneInput{{Number: "123"}}, "phones[0].number"},
+		{[]PhoneInput{{Number: "613-555-0142"}, {Number: "+1 (613) 555-0142"}}, "phones[1].number"},
+		{[]PhoneInput{{Number: "613-555-0142", Kind: "pager"}}, "phones[0].kind"},
+		{make([]PhoneInput, MaxPhones+1), "phones"},
+	}
+	for _, tt := range bad {
+		_, err := validPhones(tt.list)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != tt.field {
+			t.Errorf("validPhones(%+v) = %v, want an error on %s", tt.list, err, tt.field)
+		}
+	}
+}
+
+func TestAddressValidation(t *testing.T) {
+	got, err := validAddress("address", Address{
+		Line1: " 100 Example Street ", Line2: "Apt 4", City: "St. John's", Region: "nl", PostalCode: "a1a1a1",
+	})
+	want := Address{Line1: "100 Example Street", Line2: "Apt 4", City: "St. John's", Region: "NL", PostalCode: "A1A 1A1", Country: "CA"}
+	if err != nil || got != want {
+		t.Errorf("Canadian address = %+v, %v; want %+v", got, err, want)
+	}
+	// Elsewhere, region and postal code are kept as written.
+	got, err = validAddress("address", Address{Line1: "1 Example Road", City: "London", PostalCode: "SW1A 1AA", Country: "gb"})
+	if err != nil || got.Country != "GB" || got.PostalCode != "SW1A 1AA" || got.Region != "" {
+		t.Errorf("foreign address = %+v, %v", got, err)
+	}
+
+	bad := []struct {
+		a     Address
+		field string
+	}{
+		{Address{City: "Ottawa", Region: "ON"}, "address.line1"},
+		{Address{Line1: "1 Example St", Region: "ON"}, "address.city"},
+		{Address{Line1: "1 Example St", City: "Ottawa"}, "address.region"},
+		{Address{Line1: "1 Example St", City: "Ottawa", Region: "XX"}, "address.region"},
+		{Address{Line1: "1 Example St", City: "Ottawa", Region: "ON", PostalCode: "12345"}, "address.postal_code"},
+		// D is never used in a Canadian postal code.
+		{Address{Line1: "1 Example St", City: "Ottawa", Region: "ON", PostalCode: "D1A 1A1"}, "address.postal_code"},
+		{Address{Line1: "1 Example St", City: "Ottawa", Country: "Canada"}, "address.country"},
+		{Address{Line1: strings.Repeat("x", 201), City: "Ottawa", Region: "ON"}, "address.line1"},
+	}
+	for _, tt := range bad {
+		_, err := validAddress("address", tt.a)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != tt.field {
+			t.Errorf("validAddress(%+v) = %v, want an error on %s", tt.a, err, tt.field)
+		}
+	}
+}
+
+func TestAddressKey(t *testing.T) {
+	a := Address{Line1: "100 Example St.", Line2: "Apt. 4", City: "St. John's", Region: "NL", PostalCode: "A1A 1A1", Country: "CA"}
+	same := Address{Line1: "100  EXAMPLE st", Line2: "apt 4", City: "St Johns", Region: "NL", PostalCode: "A1A 1A1", Country: "CA"}
+	if addressKey(a) != addressKey(same) {
+		t.Errorf("%q and %q differ", addressKey(a), addressKey(same))
+	}
+	different := []Address{
+		{Line1: "100 Example St", Line2: "Apt 5", City: "St Johns", Region: "NL", PostalCode: "A1A 1A1", Country: "CA"},
+		{Line1: "100 Example St", Line2: "Apt 4", City: "St Johns", Region: "NL", Country: "CA"},
+		{Line1: "100 Example St", Line2: "Apt 4", City: "Gander", Region: "NL", PostalCode: "A1A 1A1", Country: "CA"},
+		// Accents count: not the same spelling.
+		{Line1: "100 Exámple St", Line2: "Apt 4", City: "St Johns", Region: "NL", PostalCode: "A1A 1A1", Country: "CA"},
+	}
+	for _, d := range different {
+		if addressKey(d) == addressKey(a) {
+			t.Errorf("%+v has the same key as %+v", d, a)
+		}
+	}
+	if got, want := addressKey(a), "ca|nl|a1a 1a1|100 example st|apt 4|st johns"; got != want {
+		t.Errorf("addressKey = %q, want %q", got, want)
+	}
+}
+
+func TestSearchPatterns(t *testing.T) {
+	tests := []struct {
+		query, pattern, phone string
+	}{
+		{"Moreau", "%moreau%", ""},
+		{"  alex moreau ", "%alex moreau%", ""},
+		{"50%_off\\", `%50\%\_off\\%`, ""},
+		{"613-555", "%613-555%", "%613555%"},
+		{"(613) 555 01", "%(613) 555 01%", "%61355501%"},
+		{"+1 613", "%+1 613%", "%1613%"},
+		{"12", "%12%", ""},           // too few digits for a phone
+		{"apt 405", "%apt 405%", ""}, // letters: not a phone
+	}
+	for _, tt := range tests {
+		pattern, phone, err := searchPatterns(tt.query)
+		if err != nil || pattern != tt.pattern || phone != tt.phone {
+			t.Errorf("searchPatterns(%q) = %q, %q, %v; want %q, %q", tt.query, pattern, phone, err, tt.pattern, tt.phone)
+		}
+	}
+	for _, query := range []string{"", "   ", strings.Repeat("x", 201)} {
+		if _, _, err := searchPatterns(query); err == nil {
+			t.Errorf("searchPatterns(%q) passed", query)
+		}
+	}
+}
+
+func TestTagValidation(t *testing.T) {
+	if got, err := validTagName("  Housing "); err != nil || got != "Housing" {
+		t.Errorf("validTagName = %q, %v", got, err)
+	}
+	for _, name := range []string{"", "  ", strings.Repeat("x", 51), "a\tb"} {
+		if _, err := validTagName(name); err == nil {
+			t.Errorf("validTagName(%q) passed", name)
+		}
+	}
+
+	id := uuid.New()
+	if err := validTagIDs([]uuid.UUID{id, uuid.New()}); err != nil {
+		t.Error(err)
+	}
+	var invalidErr *InvalidError
+	if err := validTagIDs([]uuid.UUID{id, id}); !errors.As(err, &invalidErr) || invalidErr.Field != "tag_ids[1]" {
+		t.Errorf("repeated tag = %v", err)
+	}
+	if err := validTagIDs(make([]uuid.UUID, MaxTags+1)); err == nil {
+		t.Error("too many tags passed")
+	}
+}
+
+func TestIdentifiable(t *testing.T) {
+	if identifiable("", "", nil, nil) == nil {
+		t.Error("a person with nothing passed")
+	}
+	for _, ok := range [][4]bool{{true}, {false, true}, {false, false, true}, {false, false, false, true}} {
+		var first, last string
+		var emails []string
+		var phones []Phone
+		if ok[0] {
+			first = "Alex"
+		}
+		if ok[1] {
+			last = "Moreau"
+		}
+		if ok[2] {
+			emails = []string{"alex@example.test"}
+		}
+		if ok[3] {
+			phones = []Phone{{Number: "+16135550142", Kind: PhoneMobile}}
+		}
+		if err := identifiable(first, last, emails, phones); err != nil {
+			t.Errorf("identifiable(%v) = %v", ok, err)
+		}
+	}
+}
+
+func TestWhere(t *testing.T) {
+	a := &Address{Line1: "1 Example St", City: "Ottawa", Region: "ON"}
+	if _, err := validWhere(Where{Address: a, HouseholdID: uuid.New()}); err == nil {
+		t.Error("address and household together passed")
+	}
+	w, err := validWhere(Where{Address: a})
+	if err != nil || w.Address.Country != "CA" {
+		t.Errorf("validWhere = %+v, %v", w, err)
+	}
+	if _, err := validWhere(Where{}); err != nil {
+		t.Errorf("no household = %v", err)
+	}
+}
+
+func TestCursor(t *testing.T) {
+	id := uuid.New()
+	got, err := decodeCursor(encodeCursor(id))
+	if err != nil || got != id {
+		t.Errorf("round trip = %v, %v", got, err)
+	}
+	if got, err := decodeCursor(""); err != nil || got != uuid.Nil {
+		t.Errorf("first page = %v, %v", got, err)
+	}
+	for _, bad := range []string{"not base64!", "AAAA", encodeCursor(uuid.Nil)} {
+		if _, err := decodeCursor(bad); !errors.Is(err, ErrInvalidCursor) {
+			t.Errorf("decodeCursor(%q) = %v", bad, err)
+		}
+	}
+}
+
+func TestPageParams(t *testing.T) {
+	cursor, limit := "abc", int32(10)
+	if after, size, ok := pageParams(&cursor, &limit); !ok || after != "abc" || size != 10 {
+		t.Errorf("pageParams = %q, %d, %v", after, size, ok)
+	}
+	if _, size, ok := pageParams(nil, nil); !ok || size != 0 {
+		t.Errorf("defaults = %d, %v", size, ok)
+	}
+	for _, l := range []int32{0, -1, MaxPageSize + 1} {
+		if _, _, ok := pageParams(nil, &l); ok {
+			t.Errorf("limit %d passed", l)
+		}
+	}
+	if pageSize(0) != DefaultPageSize || pageSize(1000) != MaxPageSize || pageSize(7) != 7 {
+		t.Error("pageSize")
+	}
+}
+
+// The contract's enums and this package's values agree.
+func TestEnumsMatchTheContract(t *testing.T) {
+	for _, l := range []oapi.PersonLanguage{oapi.PersonLanguageEn, oapi.PersonLanguageFr, oapi.PersonLanguageUnknown} {
+		got, ok := fromAPILanguage(l)
+		if !ok || toAPILanguage(got) != l {
+			t.Errorf("language %q does not round-trip", l)
+		}
+	}
+	if _, ok := fromAPILanguage("de"); ok {
+		t.Error("an unknown language was accepted")
+	}
+	for _, k := range []oapi.PhoneKind{oapi.Mobile, oapi.Home, oapi.Work, oapi.Other} {
+		if _, err := validPhones([]PhoneInput{{Number: "613-555-0142", Kind: PhoneKind(k)}}); err != nil {
+			t.Errorf("phone kind %q refused: %v", k, err)
+		}
+	}
+}
