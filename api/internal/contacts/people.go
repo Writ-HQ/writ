@@ -41,6 +41,7 @@ type PersonInput struct {
 	TagIDs      []uuid.UUID
 	Address     *Address
 	HouseholdID uuid.UUID
+	Fields      FieldValues
 }
 
 // PersonChange is a change to a person: nil fields stay as they are. The
@@ -52,6 +53,9 @@ type PersonChange struct {
 	Emails    *[]string
 	Phones    *[]PhoneInput
 	TagIDs    *[]uuid.UUID
+	// Fields sets the values given and leaves the others; nil changes
+	// none.
+	Fields FieldValues
 }
 
 // Where says where a person lives: the household at Address, or the
@@ -202,6 +206,9 @@ func (s *Service) CreatePerson(ctx context.Context, user auth.User, m tenants.Me
 		if err := setTags(ctx, q, row.ID, in.TagIDs); err != nil {
 			return err
 		}
+		if err := setFieldValues(ctx, q, row.ID, in.Fields); err != nil {
+			return err
+		}
 		out, err = loadOne(ctx, q, row)
 		return err
 	})
@@ -217,9 +224,10 @@ func (s *Service) UpdatePerson(ctx context.Context, user auth.User, m tenants.Me
 	if err := allowed(m, tenants.PersonWrite); err != nil {
 		return Person{}, err
 	}
-	if c == (PersonChange{}) {
+	if c.FirstName == nil && c.LastName == nil && c.Language == nil && c.Emails == nil && c.Phones == nil &&
+		c.TagIDs == nil && c.Fields == nil {
 		return Person{}, &InvalidError{Field: "first_name", Required: true,
-			Message: "Send at least one of first_name, last_name, language, emails, phones or tag_ids."}
+			Message: "Send at least one of first_name, last_name, language, emails, phones, tag_ids or fields."}
 	}
 	if c.FirstName != nil {
 		name, err := validName("first_name", *c.FirstName)
@@ -321,6 +329,9 @@ func (s *Service) UpdatePerson(ctx context.Context, user auth.User, m tenants.Me
 			if err := setTags(ctx, q, id, *c.TagIDs); err != nil {
 				return err
 			}
+		}
+		if err := setFieldValues(ctx, q, id, c.Fields); err != nil {
+			return err
 		}
 		out, err = loadOne(ctx, q, row)
 		return err
@@ -557,6 +568,10 @@ func load(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) 
 	if err != nil {
 		return nil, err
 	}
+	fields, err := fieldValuesOf(ctx, q, ids)
+	if err != nil {
+		return nil, err
+	}
 	households := map[uuid.UUID]Household{}
 	if len(householdIDs) > 0 {
 		householdRows, err := q.ListHouseholds(ctx, householdIDs)
@@ -573,7 +588,8 @@ func load(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) 
 		p := Person{
 			ID: row.ID, FirstName: row.FirstName, LastName: row.LastName, Language: languageOf(row.Language),
 			Emails: orEmpty(emails[row.ID]), Phones: orEmpty(phones[row.ID]), Tags: orEmpty(tags[row.ID]),
-			Consent: consent[row.ID], CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+			Consent: consent[row.ID], Fields: orEmptyMap(fields[row.ID]),
+			CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		}
 		if row.HouseholdID.Valid {
 			h, ok := households[row.HouseholdID.UUID]
@@ -585,6 +601,13 @@ func load(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) 
 		out[i] = p
 	}
 	return out, nil
+}
+
+func orEmptyMap[K comparable, V any](m map[K]V) map[K]V {
+	if m == nil {
+		return map[K]V{}
+	}
+	return m
 }
 
 func orEmpty[T any](s []T) []T {
@@ -633,7 +656,8 @@ func wrap(what string, err error) error {
 	switch {
 	case err == nil,
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
-		errors.Is(err, ErrTagNameTaken), errors.Is(err, ErrConflict), errors.As(err, &invalidErr):
+		errors.Is(err, ErrTagNameTaken), errors.Is(err, ErrConflict), errors.As(err, &invalidErr),
+		errors.Is(err, ErrFieldLabelTaken), errors.Is(err, ErrTooManyFields), errors.Is(err, ErrOptionInUse):
 		return err
 	default:
 		return fmt.Errorf("contacts: %s: %w", what, err)

@@ -42,6 +42,9 @@ const (
 	// TagManage: rename or delete a tag, which changes it for everyone
 	// who has it.
 	TagManage Permission = "tag.manage"
+	// FieldManage: add, change and delete the custom fields people have.
+	// Setting a person's values is PersonWrite.
+	FieldManage Permission = "field.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -50,9 +53,9 @@ const (
 // the table; changing who can do what means changing that test too.
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage},
+		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage},
+		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete},
 	// Volunteers will see the lists they are assigned, once there are

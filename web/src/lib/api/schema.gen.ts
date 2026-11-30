@@ -390,6 +390,62 @@ export interface paths {
         patch: operations["updateHousehold"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's custom fields
+         * @description The fields the tenant has added to its people, in the order they were made. Owners, admins and staff only.
+         */
+        get: operations["listCustomFields"];
+        put?: never;
+        /**
+         * Add a custom field
+         * @description Owners and admins only. Labels are unique in a tenant, ignoring case; a label in use is `409` with code `conflict`, as is a tenant that already has 50 fields. A field's kind never changes.
+         */
+        post: operations["createCustomField"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/custom-fields/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A custom field's `id`. `404` unless it is a live field of this tenant. */
+                field_id: components["parameters"]["FieldId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a custom field
+         * @description Owners and admins only. The field and everyone's values in it stop being shown; nothing is erased. Recorded in the audit log.
+         */
+        delete: operations["deleteCustomField"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a custom field or change its options
+         * @description Owners and admins only. Options may be added, reordered, or removed if nobody has them; removing an option someone has is `409` with code `conflict`. A label in use is `409` too.
+         */
+        patch: operations["updateCustomField"];
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/tags": {
         parameters: {
             query?: never;
@@ -850,6 +906,9 @@ export interface components {
          *         "phone": "not_asked",
          *         "mail": "opted_out"
          *       },
+         *       "fields": {
+         *         "0192f0c4-c3d4-7e5f-8a6b-7c8d9e0f1a2b": "Morning"
+         *       },
          *       "created_at": "2026-11-30T15:04:05Z",
          *       "updated_at": "2026-11-30T15:04:05Z"
          *     }
@@ -871,6 +930,7 @@ export interface components {
             /** @description In name order. */
             tags: components["schemas"]["TagSummary"][];
             consent: components["schemas"]["Consent"];
+            fields: components["schemas"]["FieldValues"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -945,6 +1005,49 @@ export interface components {
              */
             occurred_at?: string;
         };
+        /**
+         * @description What a field's values are: `text` (up to 1,000 characters), `number`, `date` (a string, `YYYY-MM-DD`), `yes_no` (`true` or `false`) or `choice` (one of the field's options).
+         * @enum {string}
+         */
+        CustomFieldKind: "text" | "number" | "date" | "yes_no" | "choice";
+        /** @description A field the tenant has added to its people. */
+        CustomField: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            kind: components["schemas"]["CustomFieldKind"];
+            /** @description The choices of a `choice` field, in order; empty for any other kind. */
+            options: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CustomFieldList: {
+            data: components["schemas"]["CustomField"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreateCustomFieldRequest: {
+            /** @description 1 to 60 characters after trimming spaces. */
+            label: string;
+            kind: components["schemas"]["CustomFieldKind"];
+            /** @description For a `choice` field, 1 to 50 options of 1 to 60 characters, each different. Not for other kinds. */
+            options?: string[];
+        };
+        /** @description At least one field is required. */
+        UpdateCustomFieldRequest: {
+            label?: string;
+            /** @description Replaces the options of a `choice` field. */
+            options?: string[];
+        };
+        /** @description A person's values in the tenant's custom fields, keyed by field `id`. Fields with no value are left out. Each value is a string (text, a date, or a choice), a number, or a boolean, as its field's kind says. */
+        FieldValues: {
+            [key: string]: unknown;
+        };
+        /** @description Values to set, keyed by field `id`; `null` clears a value. Fields not given keep their values. Each value must suit its field's kind: a string, a number, a boolean, or `null`. */
+        FieldValuesInput: {
+            [key: string]: unknown;
+        };
         PersonList: {
             data: components["schemas"]["Person"][];
             page: components["schemas"]["PageInfo"];
@@ -967,6 +1070,7 @@ export interface components {
              * @description An existing household of this tenant. Not with `address`.
              */
             household_id?: string;
+            fields?: components["schemas"]["FieldValuesInput"];
         };
         /** @description At least one field is required. */
         UpdatePersonRequest: {
@@ -981,6 +1085,7 @@ export interface components {
             phones?: components["schemas"]["PhoneInput"][];
             /** @description Replaces the person's tags. Up to 50. */
             tag_ids?: string[];
+            fields?: components["schemas"]["FieldValuesInput"];
         };
         /** @description `address` or `household_id`, not both. Neither takes the person out of any household. */
         MovePersonRequest: {
@@ -1188,6 +1293,8 @@ export interface components {
         PersonId: string;
         /** @description A household's `id`. `404` unless it is a household of this tenant. */
         HouseholdId: string;
+        /** @description A custom field's `id`. `404` unless it is a live field of this tenant. */
+        FieldId: string;
         /** @description A tag's `id`. `404` unless it is a tag of this tenant. */
         TagId: string;
         /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
@@ -2056,6 +2163,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HouseholdDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCustomFields: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of fields. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "label": "Preferred contact time",
+                 *       "kind": "choice",
+                 *       "options": [
+                 *         "Morning",
+                 *         "Afternoon",
+                 *         "Evening"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateCustomFieldRequest"];
+            };
+        };
+        responses: {
+            /** @description The field. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomField"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A custom field's `id`. `404` unless it is a live field of this tenant. */
+                field_id: components["parameters"]["FieldId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The field was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A custom field's `id`. `404` unless it is a live field of this tenant. */
+                field_id: components["parameters"]["FieldId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomFieldRequest"];
+            };
+        };
+        responses: {
+            /** @description The field after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomField"];
                 };
             };
             400: components["responses"]["BadRequest"];

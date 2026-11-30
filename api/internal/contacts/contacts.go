@@ -36,6 +36,14 @@ var (
 	// ErrConflict means a concurrent change got there first; trying again
 	// may succeed.
 	ErrConflict = errors.New("contacts: conflicting change")
+	// ErrFieldLabelTaken means the tenant already has a field with that
+	// label, ignoring case.
+	ErrFieldLabelTaken = errors.New("contacts: a field with that label exists")
+	// ErrTooManyFields means the tenant has MaxFields fields already.
+	ErrTooManyFields = errors.New("contacts: too many fields")
+	// ErrOptionInUse means a choice being removed from a field is some
+	// person's value.
+	ErrOptionInUse = errors.New("contacts: the option is in use")
 )
 
 // InvalidError reports input that failed validation. Field is the name of
@@ -131,7 +139,10 @@ type Person struct {
 	// Tags are in name order.
 	Tags []TagRef
 	// Consent is their consent now, on every channel.
-	Consent   Consent
+	Consent Consent
+	// Fields are their values in the tenant's custom fields, by field;
+	// fields with no value are left out.
+	Fields    map[uuid.UUID]any
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

@@ -132,7 +132,10 @@ volunteers see none until lists exist. See /docs/decisions/0012.
 Consent is in: an append-only history per person and channel (email,
 sms, phone, mail) in consent_events; a person's consent now is their
 latest change by occurred_at, shown as `consent` on every person. See
-/docs/decisions/0013. Not yet done: custom fields, lists, CSV import,
+/docs/decisions/0013. Custom fields are in: a tenant defines up to 50
+(text, number, date, yes_no, choice; kind never changes; field.manage is
+owners and admins), and values are `fields` on every person, keyed by
+field id. See /docs/decisions/0014. Not yet done: lists, CSV import,
 /api/cmd/worker, the People screens.
 
 ## Stack
