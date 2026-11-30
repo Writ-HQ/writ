@@ -21,6 +21,7 @@ CREATE TABLE custom_fields (
 
 CREATE UNIQUE INDEX custom_fields_label_key ON custom_fields (tenant_id, lower(label)) WHERE deleted_at IS NULL;
 
+-- +goose StatementBegin
 CREATE FUNCTION custom_fields_reject_kind_change() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -28,6 +29,7 @@ BEGIN
 		USING ERRCODE = 'insufficient_privilege';
 END
 $$;
+-- +goose StatementEnd
 
 CREATE TRIGGER custom_fields_kind_is_fixed
 	BEFORE UPDATE ON custom_fields
