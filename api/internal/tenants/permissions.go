@@ -26,9 +26,10 @@ const (
 	// MemberRead: see the team, with each member's name, email address
 	// and role.
 	MemberRead Permission = "member.read"
-	// MemberManage: change members' roles and remove members. Admins
-	// holding it still cannot act on owners or make anyone an owner
-	// (members.go). Leaving needs no permission.
+	// MemberManage: invite people, change members' roles and remove
+	// members. Admins holding it still cannot act on owners, or on
+	// invitations to be an owner, or make anyone an owner (members.go,
+	// invitations.go). Leaving needs no permission.
 	MemberManage Permission = "member.manage"
 )
 

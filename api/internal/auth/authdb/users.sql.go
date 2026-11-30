@@ -72,6 +72,35 @@ func (q *Queries) ListPeopleByID(ctx context.Context, ids []uuid.UUID) ([]ListPe
 	return items, nil
 }
 
+const listUserIDsByEmail = `-- name: ListUserIDsByEmail :many
+SELECT id FROM users
+WHERE lower(email) = lower($1)
+`
+
+// ListUserIDsByEmail returns the users the transaction may see with the
+// given address, whatever its case. Inside database.WithTenant that is
+// the caller and the current tenant's members, so it can tell whether an
+// address is on the team but never whether it is anywhere else in Writ.
+func (q *Queries) ListUserIDsByEmail(ctx context.Context, email string) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listUserIDsByEmail, email)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const provisionUser = `-- name: ProvisionUser :one
 
 SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin FROM provision_user(

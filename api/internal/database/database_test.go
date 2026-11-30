@@ -2,6 +2,7 @@ package database_test
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"os"
@@ -52,6 +53,8 @@ type tenantData struct {
 	user       authdb.User
 	membership tenantsdb.Membership
 	event      auditdb.AuditLog
+	// invitation is to an address no user has.
+	invitation tenantsdb.Invitation
 }
 
 func newFixture(t *testing.T) fixture {
@@ -96,7 +99,28 @@ func seedTenant(t *testing.T) tenantData {
 	if err != nil {
 		t.Fatalf("seeding tenant data: %v", err)
 	}
+	d.invitation, _ = addInvitation(t, d, "invitee-"+randomSuffix()+"@example.test", "staff")
 	return d
+}
+
+// addInvitation has d's member invite an address, and returns the
+// invitation and its token hash.
+func addInvitation(t *testing.T, d tenantData, email, role string) (tenantsdb.Invitation, []byte) {
+	t.Helper()
+	hash := make([]byte, 32)
+	_, _ = rand.Read(hash)
+	var inv tenantsdb.Invitation
+	err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+		var err error
+		inv, err = tenantsdb.New(tx).CreateInvitation(t.Context(), tenantsdb.CreateInvitationParams{
+			TenantID: d.tenant.ID, Email: email, Role: role, TokenHash: hash, InvitedBy: d.user.ID, LifetimeDays: 7,
+		})
+		return err
+	})
+	if err != nil {
+		t.Fatalf("adding an invitation: %v", err)
+	}
+	return inv, hash
 }
 
 func randomSuffix() string {
@@ -165,7 +189,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
-var allTables = []string{"audit_log", "memberships", "security_events", "tenants", "users"}
+var allTables = []string{"audit_log", "invitations", "memberships", "security_events", "tenants", "users"}
 
 // visibleRows counts the rows each table shows to q.
 func visibleRows(t *testing.T, q interface {
@@ -885,6 +909,186 @@ func TestPeopleShowsOnlyTheCurrentTenantsMembers(t *testing.T) {
 	}
 	if len(people) != 0 {
 		t.Errorf("with no context, %d people are visible, want none", len(people))
+	}
+}
+
+// invitations is tenant-scoped: one tenant can neither read nor write
+// another's invitations.
+func TestTenantCannotReadOrWriteAnotherTenantsInvitations(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := tenantsdb.New(tx)
+		list, err := q.ListPendingInvitations(ctx, tenantsdb.ListPendingInvitationsParams{PageSize: 100})
+		if err != nil {
+			return err
+		}
+		if len(list) != 1 || list[0].ID != f.a.invitation.ID {
+			t.Errorf("tenant A lists %d invitations, want only its own", len(list))
+		}
+		// Row-level security alone, with no filter in the query.
+		var n int
+		if err := tx.QueryRow(ctx, "SELECT count(*) FROM invitations WHERE id = $1", f.b.invitation.ID).Scan(&n); err != nil {
+			return err
+		}
+		if n != 0 {
+			t.Error("tenant A can see tenant B's invitation")
+		}
+		if _, err := q.GetPendingInvitationForUpdate(ctx, f.b.invitation.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's invitation: err = %v, want pgx.ErrNoRows", err)
+		}
+		revoked, err := q.RevokeInvitation(ctx, f.b.invitation.ID)
+		if err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, "UPDATE invitations SET role = 'owner' WHERE id = $1", f.b.invitation.ID)
+		if err != nil {
+			return err
+		}
+		if revoked != 0 || tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d and %d of tenant B's invitations", revoked, tag.RowsAffected())
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("insert an invitation into tenant B", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tenantsdb.New(tx).CreateInvitation(ctx, tenantsdb.CreateInvitationParams{
+				TenantID: f.b.tenant.ID, Email: "taken-over@example.test", Role: "owner",
+				TokenHash: make([]byte, 32), InvitedBy: f.a.user.ID, LifetimeDays: 7,
+			})
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("move tenant A's invitation into tenant B", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "UPDATE invitations SET tenant_id = $1 WHERE id = $2", f.b.tenant.ID, f.a.invitation.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("no hard deletes", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "DELETE FROM invitations WHERE id = $1", f.a.invitation.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("one open invitation per address, whatever its case", func(t *testing.T) {
+		hash := make([]byte, 32)
+		_, _ = rand.Read(hash)
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tenantsdb.New(tx).CreateInvitation(ctx, tenantsdb.CreateInvitationParams{
+				TenantID: f.a.tenant.ID, Email: strings.ToUpper(f.a.invitation.Email), Role: "staff",
+				TokenHash: hash, InvitedBy: f.a.user.ID, LifetimeDays: 7,
+			})
+			return err
+		})
+		requireSQLState(t, err, "23505")
+	})
+}
+
+// Before they are a member, the invited person sees their own pending
+// invitations, and the names of the tenants that sent them, and nothing
+// else.
+func TestInviteeSeesOnlyTheirOwnPendingInvitations(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	invitee := provisionUser(t)
+
+	seen := func(t *testing.T, userID uuid.UUID) map[string]int {
+		t.Helper()
+		var counts map[string]int
+		if err := inUser(t, userID, func(tx pgx.Tx) error {
+			counts = visibleRows(t, tx)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return counts
+	}
+
+	// The address in other case, as someone might type it.
+	inv, hash := addInvitation(t, f.a, strings.ToUpper(*invitee.Email), "admin")
+
+	err := inUser(t, invitee.ID, func(tx pgx.Tx) error {
+		counts := visibleRows(t, tx)
+		if counts["invitations"] != 1 || counts["tenants"] != 1 || counts["memberships"] != 0 || counts["audit_log"] != 0 {
+			t.Errorf("the invitee sees %v, want one invitation and its tenant", counts)
+		}
+		row, err := tenantsdb.New(tx).FindInvitationForInvitee(ctx, tenantsdb.FindInvitationForInviteeParams{
+			TokenHash: hash, Email: *invitee.Email,
+		})
+		if err != nil {
+			return err
+		}
+		if row.Invitation.ID != inv.ID || row.TenantName != f.a.tenant.Name || row.TenantKind != "campaign" {
+			t.Errorf("found %+v, want the invitation from tenant A", row)
+		}
+		// Read only.
+		tag, err := tx.Exec(ctx, "UPDATE invitations SET role = 'owner' WHERE id = $1", inv.ID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 0 {
+			t.Error("the invitee changed their own invitation")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("someone else sees none of it", func(t *testing.T) {
+		if counts := seen(t, provisionUser(t).ID); counts["invitations"] != 0 || counts["tenants"] != 0 {
+			t.Errorf("another user sees %v", counts)
+		}
+	})
+
+	t.Run("a user with no address sees no invitation", func(t *testing.T) {
+		nobody, err := authdb.New(db.App).ProvisionUser(ctx, authdb.ProvisionUserParams{
+			ExternalAuthID: "idp|" + randomSuffix(), DisplayName: "", Locale: "en",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if counts := seen(t, nobody.ID); counts["invitations"] != 0 || counts["tenants"] != 0 {
+			t.Errorf("a user with no address sees %v", counts)
+		}
+	})
+
+	for name, change := range map[string]string{
+		"revoked":  "UPDATE invitations SET revoked_at = now() WHERE id = $1",
+		"expired":  "UPDATE invitations SET expires_at = now() - interval '1 minute' WHERE id = $1",
+		"accepted": "UPDATE invitations SET accepted_at = now(), accepted_by = $2 WHERE id = $1",
+	} {
+		t.Run("an invitation "+name+" is gone", func(t *testing.T) {
+			d := seedTenant(t)
+			someone := provisionUser(t)
+			inv, _ := addInvitation(t, d, *someone.Email, "staff")
+			err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+				args := []any{inv.ID}
+				if name == "accepted" {
+					args = append(args, someone.ID)
+				}
+				_, err := tx.Exec(ctx, change, args...)
+				return err
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if counts := seen(t, someone.ID); counts["invitations"] != 0 || counts["tenants"] != 0 {
+				t.Errorf("after the invitation was %s the invitee sees %v", name, counts)
+			}
+		})
 	}
 }
 

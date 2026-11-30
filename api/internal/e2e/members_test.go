@@ -100,11 +100,18 @@ type memberEvent struct {
 // oldest first.
 func memberEvents(t *testing.T, tenantID uuid.UUID, p person) []memberEvent {
 	t.Helper()
+	return eventsAbout(t, tenantID, p, "membership")
+}
+
+// eventsAbout returns the tenant's audit events about one type of entity,
+// oldest first.
+func eventsAbout(t *testing.T, tenantID uuid.UUID, p person, entityType string) []memberEvent {
+	t.Helper()
 	var out []memberEvent
 	err := database.WithTenant(t.Context(), db.App, tenantID, p.id, func(tx pgx.Tx) error {
-		events, err := auditdb.New(tx).ListAuditEvents(t.Context(), 100)
+		events, err := auditdb.New(tx).ListAuditEvents(t.Context(), 200)
 		for _, e := range events {
-			if e.EntityType != "membership" {
+			if e.EntityType != entityType {
 				continue
 			}
 			ev := memberEvent{action: e.Action, actor: e.ActorUserID.UUID, entity: e.EntityID.UUID}

@@ -324,6 +324,188 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/invitations:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listInvitations
+      summary: Invitations not yet accepted
+      description: >-
+        Lists the tenant's pending invitations, oldest first: not yet
+        accepted, revoked or expired. Owners and admins only.
+      tags: [invitations]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of pending invitations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createInvitation
+      summary: Invite someone to the team
+      description: >-
+        Owners and admins only; only an owner may invite an owner. The
+        response carries the invitation's token, once: it is not stored and
+        cannot be shown again. Send the person a link with it, such as
+        `https://<app>/<locale>/invite#<token>`, so the token stays out of
+        server logs. The invitation lasts 7 days. Inviting an address that
+        already has a pending invitation replaces it, and the old token
+        stops working. Inviting someone already on the team is `409` with
+        code `already_member`; a tenant may have at most 100 pending
+        invitations (`409`, `too_many_invitations`).
+      tags: [invitations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvitationRequest"
+            example:
+              email: sam.example@example.test
+              role: staff
+      responses:
+        "201":
+          description: The invitation and its token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewInvitation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/invitations/{invitation_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/InvitationId"
+    delete:
+      operationId: revokeInvitation
+      summary: Revoke an invitation
+      description: >-
+        Owners and admins only; only an owner may revoke an invitation to
+        be an owner. The token stops working at once. `404` unless the
+        invitation is pending.
+      tags: [invitations]
+      responses:
+        "204":
+          description: The invitation was revoked.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/invitations/preview:
+    post:
+      operationId: previewInvitation
+      summary: What an invitation is for
+      description: >-
+        For the invited person, signed in, before they accept: the tenant's
+        name and kind and the role offered. The token goes in the body, not
+        the URL, so it never reaches access logs. `404`, always the same,
+        unless the token belongs to a pending invitation sent to the
+        caller's own verified email address: a token that is unknown,
+        expired, revoked or used, an invitation for someone else, and a
+        caller with no verified address are not told apart. A client can
+        check `GET /v1/me` for an email address to explain the last case.
+      tags: [invitations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationToken"
+      responses:
+        "200":
+          description: The invitation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationPreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Accept an invitation
+      description: >-
+        Joins the caller to the tenant with the role the invitation offers,
+        and uses the invitation up. The same rules as for the preview decide
+        between this and `404`. Someone removed from the team earlier comes
+        back with the new role. Someone already on it gets `409` with code
+        `already_member`, and the invitation stays pending.
+      tags: [invitations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationToken"
+      responses:
+        "200":
+          description: The tenant joined, with the caller's role in it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/me:
     get:
       operationId: getMe
@@ -423,6 +605,14 @@ components:
       description: >-
         A member's `id` from the team list: the membership, not the user.
         `404` unless it is an active member of this tenant.
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitation_id
+      in: path
+      required: true
+      description: An invitation's `id`. `404` unless it is pending in this tenant.
       schema:
         type: string
         format: uuid
@@ -639,6 +829,8 @@ components:
         - method_not_allowed
         - conflict
         - last_owner
+        - already_member
+        - too_many_invitations
         - validation_failed
         - rate_limited
         - internal_error
@@ -793,6 +985,90 @@ components:
       properties:
         role:
           $ref: "#/components/schemas/Role"
+    Invitation:
+      type: object
+      description: An invitation to join a tenant's team.
+      required: [id, email, role, invited_by, expires_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          description: The address invited, as it was typed.
+        role:
+          $ref: "#/components/schemas/Role"
+        invited_by:
+          type: string
+          format: uuid
+          description: The user who sent it.
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      example:
+        id: 0192f0c4-9b22-7d3e-9f40-5b6c7d8e9fa0
+        email: sam.example@example.test
+        role: staff
+        invited_by: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
+        expires_at: "2026-12-07T15:04:05Z"
+        created_at: "2026-11-30T15:04:05Z"
+    InvitationList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invitation"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateInvitationRequest:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          description: >-
+            The address to invite: at most 320 characters, with one `@`.
+            The person must sign in with this address, verified by the
+            identity provider, to accept.
+        role:
+          $ref: "#/components/schemas/Role"
+    NewInvitation:
+      type: object
+      required: [invitation, token]
+      properties:
+        invitation:
+          $ref: "#/components/schemas/Invitation"
+        token:
+          type: string
+          description: >-
+            The secret that accepts the invitation. Shown this once; only
+            a hash of it is stored.
+    InvitationToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: The token from the invitation link.
+    InvitationPreview:
+      type: object
+      description: What a pending invitation offers, as its invitee sees it.
+      required: [tenant_name, tenant_kind, role, expires_at]
+      properties:
+        tenant_name:
+          type: string
+        tenant_kind:
+          $ref: "#/components/schemas/TenantKind"
+        role:
+          $ref: "#/components/schemas/Role"
+        expires_at:
+          type: string
+          format: date-time
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

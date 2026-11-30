@@ -116,8 +116,13 @@ Admins cannot act on owners or make anyone an owner, the last owner
 stays (error code last_owner), and every team change locks the tenant
 row and decides with roles re-read under the lock. Other modules show
 users through auth.People, never by reading users. See
-/docs/decisions/0009. Not yet done: invitations, /api/cmd/worker, the
-Next.js app.
+/docs/decisions/0009. Invitations are in: an owner or admin invites an
+address with a role and gets a one-time token (only its hash is stored)
+to send as a link; the invitee accepts signed in, only with that address
+verified by Zitadel (POST /v1/invitations/preview and /accept, token in
+the body). Until SES is set up the inviter sends the link themselves.
+See /docs/decisions/0010. Not yet done: /api/cmd/worker, the Next.js
+app.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -163,10 +168,11 @@ Next.js app.
   current_setting('app.user_id').
 - All tenant queries run through the tenant transaction helper, which sets
   app.tenant_id with SET LOCAL. Never query tenant tables outside it.
-- Inside a tenant, memberships also shows the caller's own memberships in
-  every other tenant (memberships_own_select). Queries about a tenant's
-  team filter by current_tenant_id() themselves. See
-  /docs/decisions/0009.
+- Inside a tenant, memberships and invitations also show the caller's
+  own rows from every other tenant (memberships_own_select,
+  invitations_invitee_select). Queries about a tenant's team or its
+  invitations filter by current_tenant_id() themselves. See
+  /docs/decisions/0009 and 0010.
 - The application database role has no superuser or BYPASSRLS rights.
 - Every table has created_at and updated_at. No hard deletes: use deleted_at.
 - Primary keys are UUIDs.

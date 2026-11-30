@@ -196,12 +196,9 @@ func (s *Service) changeTeam(ctx context.Context, user auth.User, m Membership, 
 	fn func(tx pgx.Tx, q *tenantsdb.Queries, actor, target tenantsdb.Membership) error) error {
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := tenantsdb.New(tx)
-		if _, err := q.LockCurrentTenant(ctx); err != nil {
-			return notFoundIfNoRows(err)
-		}
-		actor, err := q.GetActiveMemberForUpdate(ctx, m.MemberID)
+		actor, err := lockTeam(ctx, q, m)
 		if err != nil {
-			return notFoundIfNoRows(err)
+			return err
 		}
 		target := actor
 		if memberID != actor.ID {
@@ -211,11 +208,34 @@ func (s *Service) changeTeam(ctx context.Context, user auth.User, m Membership, 
 		}
 		return fn(tx, q, actor, target)
 	})
+	return teamError("changing the team", err)
+}
+
+// lockTeam takes the tenant's lock and returns the caller's membership,
+// read and locked under it. Every change to a team, invitations included,
+// starts here and decides with the role it returns. A tenant that has been
+// deleted, or a caller who is no longer an active member, is ErrNotFound.
+func lockTeam(ctx context.Context, q *tenantsdb.Queries, m Membership) (tenantsdb.Membership, error) {
+	if _, err := q.LockCurrentTenant(ctx); err != nil {
+		return tenantsdb.Membership{}, notFoundIfNoRows(err)
+	}
+	actor, err := q.GetActiveMemberForUpdate(ctx, m.MemberID)
+	if err != nil {
+		return tenantsdb.Membership{}, notFoundIfNoRows(err)
+	}
+	return actor, nil
+}
+
+// teamError passes the errors callers act on through unchanged and wraps
+// anything else as a failure while doing what.
+func teamError(what string, err error) error {
 	switch {
-	case err == nil, errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrLastOwner):
+	case err == nil,
+		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrLastOwner),
+		errors.Is(err, ErrAlreadyMember), errors.Is(err, ErrTooManyInvitations):
 		return err
 	default:
-		return fmt.Errorf("tenants: changing the team: %w", err)
+		return fmt.Errorf("tenants: %s: %w", what, err)
 	}
 }
 

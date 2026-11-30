@@ -42,3 +42,16 @@ func People(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (map[uuid.UUID]Pers
 	}
 	return out, nil
 }
+
+// UsersWithEmail returns the ids of the users tx may see whose verified
+// address is email, whatever its case. Inside database.WithTenant those
+// are the caller and the members of that tenant, so it can say whether an
+// address belongs to someone on the team, never whether it is anywhere
+// else in Writ.
+func UsersWithEmail(ctx context.Context, tx pgx.Tx, email string) ([]uuid.UUID, error) {
+	ids, err := authdb.New(tx).ListUserIDsByEmail(ctx, email)
+	if err != nil {
+		return nil, fmt.Errorf("auth: looking up an address: %w", err)
+	}
+	return ids, nil
+}

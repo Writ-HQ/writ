@@ -11,6 +11,23 @@ import (
 	"github.com/google/uuid"
 )
 
+const countActiveMembersAmong = `-- name: CountActiveMembersAmong :one
+SELECT count(*) FROM memberships
+WHERE tenant_id = current_tenant_id()
+  AND user_id = ANY($1::uuid[])
+  AND status = 'active'
+  AND deleted_at IS NULL
+`
+
+// CountActiveMembersAmong counts how many of the given users are active
+// members of the current tenant.
+func (q *Queries) CountActiveMembersAmong(ctx context.Context, userIds []uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveMembersAmong, userIds)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countActiveOwners = `-- name: CountActiveOwners :one
 SELECT count(*) FROM memberships
 WHERE tenant_id = current_tenant_id()
@@ -116,6 +133,31 @@ func (q *Queries) GetMembership(ctx context.Context, id uuid.UUID) (Membership, 
 	return i, err
 }
 
+const getMembershipOfUserForUpdate = `-- name: GetMembershipOfUserForUpdate :one
+SELECT id, tenant_id, user_id, role, status, created_at, updated_at, deleted_at FROM memberships
+WHERE tenant_id = current_tenant_id()
+  AND user_id = $1
+FOR UPDATE
+`
+
+// GetMembershipOfUserForUpdate returns the user's membership of the
+// current tenant in whatever state, removed included, and locks it.
+func (q *Queries) GetMembershipOfUserForUpdate(ctx context.Context, userID uuid.UUID) (Membership, error) {
+	row := q.db.QueryRow(ctx, getMembershipOfUserForUpdate, userID)
+	var i Membership
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.UserID,
+		&i.Role,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const listActiveMembers = `-- name: ListActiveMembers :many
 
 SELECT id, tenant_id, user_id, role, status, created_at, updated_at, deleted_at FROM memberships
@@ -202,6 +244,37 @@ func (q *Queries) ListMemberships(ctx context.Context) ([]Membership, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const rejoinMember = `-- name: RejoinMember :one
+UPDATE memberships
+SET role = $1, status = 'active', deleted_at = NULL
+WHERE id = $2
+  AND tenant_id = current_tenant_id()
+  AND deleted_at IS NOT NULL
+RETURNING id, tenant_id, user_id, role, status, created_at, updated_at, deleted_at
+`
+
+type RejoinMemberParams struct {
+	Role string
+	ID   uuid.UUID
+}
+
+// RejoinMember brings back a removed member with a new role.
+func (q *Queries) RejoinMember(ctx context.Context, arg RejoinMemberParams) (Membership, error) {
+	row := q.db.QueryRow(ctx, rejoinMember, arg.Role, arg.ID)
+	var i Membership
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.UserID,
+		&i.Role,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
 }
 
 const removeMember = `-- name: RemoveMember :execrows
