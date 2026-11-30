@@ -17,6 +17,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/audit/auditdb"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
+	"github.com/Writ-HQ/writ/api/internal/contacts/contactsdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
@@ -55,6 +56,13 @@ type tenantData struct {
 	event      auditdb.AuditLog
 	// invitation is to an address no user has.
 	invitation tenantsdb.Invitation
+	// person lives in household, has one email address and one phone
+	// number, and carries tag. Every tenant's household is at the same
+	// address and every tenant's tag has the same name: they are still
+	// separate.
+	household contactsdb.Household
+	person    contactsdb.Person
+	tag       contactsdb.Tag
 }
 
 func newFixture(t *testing.T) fixture {
@@ -100,7 +108,53 @@ func seedTenant(t *testing.T) tenantData {
 		t.Fatalf("seeding tenant data: %v", err)
 	}
 	d.invitation, _ = addInvitation(t, d, "invitee-"+randomSuffix()+"@example.test", "staff")
+	seedPerson(t, &d)
 	return d
+}
+
+// The fixture's address and tag name, the same in every tenant.
+const (
+	fixtureAddressKey = "ca|nl|a1a 1a1|100 example st||st johns"
+	fixtureTagName    = "Housing"
+)
+
+// seedPerson adds d's person, household and tag, all fictional.
+func seedPerson(t *testing.T, d *tenantData) {
+	t.Helper()
+	ctx := t.Context()
+	err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+		q := contactsdb.New(tx)
+		var err error
+		region, postal := "NL", "A1A 1A1"
+		d.household, err = q.CreateHousehold(ctx, contactsdb.CreateHouseholdParams{
+			Line1: "100 Example St", City: "St. John's", Region: &region, PostalCode: &postal,
+			Country: "CA", AddressKey: fixtureAddressKey,
+		})
+		if err != nil {
+			return fmt.Errorf("household: %w", err)
+		}
+		language := "fr"
+		d.person, err = q.CreatePerson(ctx, contactsdb.CreatePersonParams{
+			HouseholdID: uuid.NullUUID{UUID: d.household.ID, Valid: true},
+			FirstName:   "Alex", LastName: "Example", Language: &language,
+		})
+		if err != nil {
+			return fmt.Errorf("person: %w", err)
+		}
+		if err := q.AddEmail(ctx, contactsdb.AddEmailParams{PersonID: d.person.ID, Email: "alex@example.test"}); err != nil {
+			return fmt.Errorf("email: %w", err)
+		}
+		if err := q.AddPhone(ctx, contactsdb.AddPhoneParams{PersonID: d.person.ID, Number: "+17095550142", Kind: "mobile"}); err != nil {
+			return fmt.Errorf("phone: %w", err)
+		}
+		if d.tag, err = q.CreateTag(ctx, fixtureTagName); err != nil {
+			return fmt.Errorf("tag: %w", err)
+		}
+		return q.AddPersonTag(ctx, contactsdb.AddPersonTagParams{PersonID: d.person.ID, TagID: d.tag.ID})
+	})
+	if err != nil {
+		t.Fatalf("seeding a person: %v", err)
+	}
 }
 
 // addInvitation has d's member invite an address, and returns the
@@ -189,7 +243,10 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
-var allTables = []string{"audit_log", "invitations", "memberships", "security_events", "tenants", "users"}
+var allTables = []string{
+	"audit_log", "households", "invitations", "memberships", "people", "person_emails", "person_phones",
+	"person_tags", "security_events", "tags", "tenants", "users",
+}
 
 // visibleRows counts the rows each table shows to q.
 func visibleRows(t *testing.T, q interface {
@@ -1534,6 +1591,248 @@ func TestPlatformAdminFlag(t *testing.T) {
 		})
 		if err != nil {
 			t.Fatal(err)
+		}
+	})
+}
+
+// contactsTables are the contacts module's tables (migration 00013).
+var contactsTables = []string{"households", "people", "person_emails", "person_phones", "person_tags", "tags"}
+
+func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+
+	t.Run("reads", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			q := contactsdb.New(tx)
+			people, err := q.ListPeople(ctx, contactsdb.ListPeopleParams{PageSize: 100})
+			if err != nil {
+				return err
+			}
+			if len(people) != 1 || people[0].ID != f.a.person.ID {
+				t.Errorf("tenant A lists %d people, want only its own", len(people))
+			}
+			tags, err := q.ListTags(ctx, contactsdb.ListTagsParams{PageSize: 100})
+			if err != nil {
+				return err
+			}
+			if len(tags) != 1 || tags[0].ID != f.a.tag.ID {
+				t.Errorf("tenant A lists %d tags, want only its own", len(tags))
+			}
+			if _, err := q.GetPerson(ctx, f.b.person.ID); !errors.Is(err, pgx.ErrNoRows) {
+				t.Errorf("tenant A reading tenant B's person: err = %v, want pgx.ErrNoRows", err)
+			}
+			if _, err := q.GetHousehold(ctx, f.b.household.ID); !errors.Is(err, pgx.ErrNoRows) {
+				t.Errorf("tenant A reading tenant B's household: err = %v, want pgx.ErrNoRows", err)
+			}
+			emails, err := q.ListEmailsOf(ctx, []uuid.UUID{f.b.person.ID})
+			if err != nil {
+				return err
+			}
+			phones, err := q.ListPhonesOf(ctx, []uuid.UUID{f.b.person.ID})
+			if err != nil {
+				return err
+			}
+			personTags, err := q.ListTagsOf(ctx, []uuid.UUID{f.b.person.ID})
+			if err != nil {
+				return err
+			}
+			if len(emails)+len(phones)+len(personTags) != 0 {
+				t.Errorf("tenant A sees %d emails, %d phones and %d tags of tenant B's person", len(emails), len(phones), len(personTags))
+			}
+			// The same address finds tenant A's own household, never B's.
+			h, err := q.FindHouseholdByKey(ctx, fixtureAddressKey)
+			if err != nil || h.ID != f.a.household.ID {
+				t.Errorf("finding the address = %v, %v; want tenant A's household", h.ID, err)
+			}
+			// Row-level security alone, with no filter in the queries.
+			for _, table := range contactsTables {
+				var n int
+				err := tx.QueryRow(ctx, "SELECT count(*) FROM "+pgx.Identifier{table}.Sanitize()+" WHERE tenant_id = $1", f.b.tenant.ID).Scan(&n)
+				if err != nil {
+					return err
+				}
+				if n != 0 {
+					t.Errorf("tenant A sees %d of tenant B's rows in %s", n, table)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("updates", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			q := contactsdb.New(tx)
+			if _, err := q.UpdatePerson(ctx, contactsdb.UpdatePersonParams{ID: f.b.person.ID, FirstName: "Changed"}); !errors.Is(err, pgx.ErrNoRows) {
+				t.Errorf("tenant A changing tenant B's person: err = %v, want pgx.ErrNoRows", err)
+			}
+			if n, err := q.DeletePerson(ctx, f.b.person.ID); err != nil || n != 0 {
+				t.Errorf("tenant A deleting tenant B's person: %d rows, err = %v", n, err)
+			}
+			if n, err := q.DeleteTag(ctx, f.b.tag.ID); err != nil || n != 0 {
+				t.Errorf("tenant A deleting tenant B's tag: %d rows, err = %v", n, err)
+			}
+			for _, table := range contactsTables {
+				tag, err := tx.Exec(ctx, "UPDATE "+pgx.Identifier{table}.Sanitize()+" SET updated_at = now() WHERE tenant_id = $1", f.b.tenant.ID)
+				if err != nil {
+					return err
+				}
+				if tag.RowsAffected() != 0 {
+					t.Errorf("tenant A changed %d of tenant B's rows in %s", tag.RowsAffected(), table)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	b := f.b
+
+	t.Run("inserts into tenant B", func(t *testing.T) {
+		inserts := map[string]struct {
+			sql  string
+			args []any
+		}{
+			"households": {"INSERT INTO households (tenant_id, line1, city, region, country, address_key) VALUES ($1, '1 Example St', 'Ottawa', 'ON', 'CA', 'other')", []any{b.tenant.ID}},
+			"people":     {"INSERT INTO people (tenant_id, first_name) VALUES ($1, 'Sam')", []any{b.tenant.ID}},
+			"person_emails": {"INSERT INTO person_emails (tenant_id, person_id, email, ordinal) VALUES ($1, $2, 'sam@example.test', 1)",
+				[]any{b.tenant.ID, b.person.ID}},
+			"person_phones": {"INSERT INTO person_phones (tenant_id, person_id, number, kind, ordinal) VALUES ($1, $2, '+16135550199', 'home', 1)",
+				[]any{b.tenant.ID, b.person.ID}},
+			"tags":        {"INSERT INTO tags (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
+			"person_tags": {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)", []any{b.tenant.ID, b.person.ID, b.tag.ID}},
+		}
+		for _, table := range contactsTables {
+			insert := inserts[table]
+			t.Run(table, func(t *testing.T) {
+				requireSQLState(t, inA(t, insert.sql, insert.args...), insufficientPrivilege)
+			})
+		}
+	})
+
+	t.Run("moving tenant A's rows into tenant B", func(t *testing.T) {
+		for _, table := range contactsTables {
+			t.Run(table, func(t *testing.T) {
+				err := inA(t, "UPDATE "+pgx.Identifier{table}.Sanitize()+" SET tenant_id = $1", b.tenant.ID)
+				requireSQLState(t, err, insufficientPrivilege)
+			})
+		}
+	})
+
+	// Rows of tenant A that point at tenant B's rows: the foreign keys
+	// carry tenant_id, so there is no such row to point at.
+	t.Run("links to tenant B's rows", func(t *testing.T) {
+		const foreignKeyViolation = "23503"
+		links := map[string]struct {
+			sql  string
+			args []any
+		}{
+			"a person in tenant B's household": {"INSERT INTO people (tenant_id, household_id, first_name) VALUES ($1, $2, 'Sam')",
+				[]any{f.a.tenant.ID, b.household.ID}},
+			"moving a person into tenant B's household": {"UPDATE people SET household_id = $1 WHERE id = $2",
+				[]any{b.household.ID, f.a.person.ID}},
+			"an email address on tenant B's person": {"INSERT INTO person_emails (tenant_id, person_id, email, ordinal) VALUES ($1, $2, 'sam@example.test', 1)",
+				[]any{f.a.tenant.ID, b.person.ID}},
+			"a phone number on tenant B's person": {"INSERT INTO person_phones (tenant_id, person_id, number, kind, ordinal) VALUES ($1, $2, '+16135550199', 'home', 1)",
+				[]any{f.a.tenant.ID, b.person.ID}},
+			"tenant B's tag on tenant A's person": {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)",
+				[]any{f.a.tenant.ID, f.a.person.ID, b.tag.ID}},
+			"tenant A's tag on tenant B's person": {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)",
+				[]any{f.a.tenant.ID, b.person.ID, f.a.tag.ID}},
+		}
+		for name, link := range links {
+			t.Run(name, func(t *testing.T) {
+				requireSQLState(t, inA(t, link.sql, link.args...), foreignKeyViolation)
+			})
+		}
+	})
+
+	t.Run("no hard deletes", func(t *testing.T) {
+		for _, table := range contactsTables {
+			t.Run(table, func(t *testing.T) {
+				err := inA(t, "DELETE FROM "+pgx.Identifier{table}.Sanitize()+" WHERE tenant_id = $1", f.a.tenant.ID)
+				requireSQLState(t, err, insufficientPrivilege)
+			})
+		}
+	})
+}
+
+func TestPeopleConstraints(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	const (
+		uniqueViolation = "23505"
+		checkViolation  = "23514"
+	)
+
+	t.Run("one household per address in a tenant", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := contactsdb.New(tx).CreateHousehold(ctx, contactsdb.CreateHouseholdParams{
+				Line1: "100 EXAMPLE ST", City: "St Johns", Country: "CA", AddressKey: fixtureAddressKey,
+				Region: &[]string{"NL"}[0],
+			})
+			return err
+		})
+		if !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("a second household at the address: err = %v, want no row (the existing one is used)", err)
+		}
+	})
+
+	t.Run("tag names are unique in a tenant, ignoring case", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO tags (tenant_id, name) VALUES ($1, $2)", f.a.tenant.ID, strings.ToUpper(fixtureTagName)), uniqueViolation)
+	})
+
+	t.Run("one live row per address, number and tag on a person", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO person_emails (tenant_id, person_id, email, ordinal) VALUES ($1, $2, 'ALEX@example.test', 1)",
+			f.a.tenant.ID, f.a.person.ID), uniqueViolation)
+		requireSQLState(t, inA(t, "INSERT INTO person_phones (tenant_id, person_id, number, kind, ordinal) VALUES ($1, $2, '+17095550142', 'home', 1)",
+			f.a.tenant.ID, f.a.person.ID), uniqueViolation)
+		requireSQLState(t, inA(t, "INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)",
+			f.a.tenant.ID, f.a.person.ID, f.a.tag.ID), uniqueViolation)
+		// Two rows in the same place in a list.
+		requireSQLState(t, inA(t, "INSERT INTO person_emails (tenant_id, person_id, email, ordinal) VALUES ($1, $2, 'other@example.test', 0)",
+			f.a.tenant.ID, f.a.person.ID), uniqueViolation)
+	})
+
+	t.Run("checks", func(t *testing.T) {
+		checks := map[string]struct {
+			sql  string
+			args []any
+		}{
+			"a phone number not in E.164 form": {"INSERT INTO person_phones (tenant_id, person_id, number, kind, ordinal) VALUES ($1, $2, '613-555-0199', 'home', 1)",
+				[]any{f.a.tenant.ID, f.a.person.ID}},
+			"a sixth email address": {"INSERT INTO person_emails (tenant_id, person_id, email, ordinal) VALUES ($1, $2, 'sixth@example.test', 5)",
+				[]any{f.a.tenant.ID, f.a.person.ID}},
+			"an unknown language":          {"UPDATE people SET language = 'de' WHERE id = $1", []any{f.a.person.ID}},
+			"a name with spaces around it": {"UPDATE people SET first_name = ' Alex' WHERE id = $1", []any{f.a.person.ID}},
+			"a Canadian address with no province": {"INSERT INTO households (tenant_id, line1, city, country, address_key) VALUES ($1, '1 Example St', 'Ottawa', 'CA', 'k1')",
+				[]any{f.a.tenant.ID}},
+			"a Canadian postal code in the wrong form": {"INSERT INTO households (tenant_id, line1, city, region, postal_code, country, address_key) VALUES ($1, '1 Example St', 'Ottawa', 'ON', 'k1a0b1', 'CA', 'k2')",
+				[]any{f.a.tenant.ID}},
+		}
+		for name, check := range checks {
+			t.Run(name, func(t *testing.T) {
+				requireSQLState(t, inA(t, check.sql, check.args...), checkViolation)
+			})
 		}
 	})
 }

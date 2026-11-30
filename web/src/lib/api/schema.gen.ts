@@ -199,6 +199,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's people
+         * @description Lists the tenant's people by last name, then first name, with people who have no last name at the end. Owners, admins and staff only; volunteers get `403`. To search by name, email address or phone number, use `POST /v1/tenants/{tenant_id}/people/search`, which keeps the search text out of the URL.
+         */
+        get: operations["listPeople"];
+        put?: never;
+        /**
+         * Add a person
+         * @description Owners, admins and staff. A person needs at least one of a first name, a last name, an email address or a phone number. Give `address` to put them in the household at that address, which is created if the tenant has none there yet, or `household_id` to put them in an existing household; not both.
+         */
+        post: operations["createPerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search the tenant's people
+         * @description Finds people whose name or email address contains the search text, ignoring case, or whose phone number contains its digits when it looks like part of one. Results are in the same order as `GET /v1/tenants/{tenant_id}/people`, and pages work the same way. The search text is sent in the body, never in the URL, because URLs are kept in logs and browser history. It changes nothing.
+         */
+        post: operations["searchPeople"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One person
+         * @description Owners, admins and staff only.
+         */
+        get: operations["getPerson"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a person
+         * @description Owners, admins and staff. The person disappears from lists, searches and their household, and `GET` returns `404`. Nothing is erased: `POST .../restore` brings them back as they were, which is how a client offers undo. The deletion is recorded in the audit log.
+         */
+        delete: operations["deletePerson"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a person's details
+         * @description Owners, admins and staff. Only the fields given change. `emails`, `phones` and `tag_ids` replace the whole list; an empty list removes them all. The person must still have a name, an email address or a phone number afterwards. To change where they live, use `PUT /v1/tenants/{tenant_id}/people/{person_id}/household`.
+         */
+        patch: operations["updatePerson"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo deleting a person
+         * @description Owners, admins and staff. Brings back a deleted person with their details, tags and household. `404` unless the person is deleted. Recorded in the audit log.
+         */
+        post: operations["restorePerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/household": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change where one person lives
+         * @description Owners, admins and staff. Moves this person only; the others in their household stay. Give `address` to move them to the household at that address (created if there is none), `household_id` to move them into an existing household, or neither to take them out of any household. When everyone in a household has moved, or its address was wrong, use `PATCH /v1/tenants/{tenant_id}/households/{household_id}` instead.
+         */
+        put: operations["movePerson"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/households/{household_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A household's `id`. `404` unless it is a household of this tenant. */
+                household_id: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A household and who lives there
+         * @description Owners, admins and staff only.
+         */
+        get: operations["getHousehold"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a household's address
+         * @description Owners, admins and staff. Changes the address for everyone who lives there: they all moved, or it was written wrongly. If the tenant already has a household at the new address, everyone moves into that one and it is returned, so its `id` may differ from the one in the path. To move one person, use `PUT /v1/tenants/{tenant_id}/people/{person_id}/household`.
+         */
+        patch: operations["updateHousehold"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's tags
+         * @description Lists the tenant's tags by name. Owners, admins and staff only.
+         */
+        get: operations["listTags"];
+        put?: never;
+        /**
+         * Make a tag
+         * @description Owners, admins and staff. Tag names are unique in a tenant, ignoring case: a name already in use is `409` with code `conflict`.
+         */
+        post: operations["createTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A tag's `id`. `404` unless it is a tag of this tenant. */
+                tag_id: components["parameters"]["TagId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a tag
+         * @description Owners and admins only. Takes the tag off everyone who has it. Recorded in the audit log.
+         */
+        delete: operations["deleteTag"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a tag
+         * @description Owners and admins only, because it changes the tag on everyone who has it. A name already in use is `409` with code `conflict`. Recorded in the audit log.
+         */
+        patch: operations["updateTag"];
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -457,6 +675,234 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /**
+         * @description The language a person is written to in: `en`, `fr`, or `unknown` when the tenant does not know.
+         * @enum {string}
+         */
+        PersonLanguage: "en" | "fr" | "unknown";
+        /** @enum {string} */
+        PhoneKind: "mobile" | "home" | "work" | "other";
+        Phone: {
+            /** @description In E.164 form, such as `+16135550142`. */
+            number: string;
+            kind: components["schemas"]["PhoneKind"];
+        };
+        PhoneInput: {
+            /** @description As typed. Canadian numbers may leave out the country code; others start with `+` and the country code. Stored in E.164 form. */
+            number: string;
+            kind?: components["schemas"]["PhoneKind"];
+        };
+        /** @description A postal address. */
+        Address: {
+            line1: string;
+            line2: string | null;
+            city: string;
+            /** @description In Canada, the province or territory code (`ON`, `QC` and so on). Elsewhere, the state or region, if any. */
+            region: string | null;
+            /** @description In Canada, in the form `A1A 1A1`. */
+            postal_code: string | null;
+            /** @description ISO 3166-1 alpha-2 country code. */
+            country: string;
+        };
+        /** @description A postal address as typed. Spaces at either end are removed. In Canada (the default country), `region` must be a province or territory code, and `postal_code`, if given, a Canadian postal code in any case and spacing. */
+        AddressInput: {
+            /** @description 1 to 200 characters. */
+            line1: string;
+            /** @description Up to 200 characters, such as an apartment number. */
+            line2?: string;
+            /** @description 1 to 100 characters. */
+            city: string;
+            /** @description Required in Canada. Up to 100 characters elsewhere. */
+            region?: string;
+            /** @description Up to 20 characters. */
+            postal_code?: string;
+            /** @description ISO 3166-1 alpha-2 country code. `CA` when left out. */
+            country?: string;
+        };
+        /** @description One postal address and the people who live there. The same address always gives the same household. */
+        Household: {
+            /** Format: uuid */
+            id: string;
+            address: components["schemas"]["Address"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        HouseholdMember: {
+            /**
+             * Format: uuid
+             * @description The person's ID.
+             */
+            id: string;
+            first_name: string;
+            last_name: string;
+        };
+        /** @description A household with the people who live there, in list order. */
+        HouseholdDetail: {
+            /** Format: uuid */
+            id: string;
+            address: components["schemas"]["Address"];
+            members: components["schemas"]["HouseholdMember"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @example {
+         *       "id": "0192f0c4-9b22-7d3e-8f4a-5b6c7d8e9f0a",
+         *       "name": "Housing",
+         *       "created_at": "2026-11-30T15:04:05Z",
+         *       "updated_at": "2026-11-30T15:04:05Z"
+         *     }
+         */
+        Tag: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A tag as shown on a person. */
+        TagSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        TagList: {
+            data: components["schemas"]["Tag"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        TagRequest: {
+            /** @description 1 to 50 characters after trimming spaces. */
+            name: string;
+        };
+        /**
+         * @description Someone the tenant hears from or writes to. Everything here is personal data.
+         * @example {
+         *       "id": "0192f0c4-a1b2-7c3d-8e4f-5a6b7c8d9e0f",
+         *       "first_name": "Alex",
+         *       "last_name": "Moreau",
+         *       "language": "fr",
+         *       "emails": [
+         *         "alex.moreau@example.test"
+         *       ],
+         *       "phones": [
+         *         {
+         *           "number": "+17095550142",
+         *           "kind": "mobile"
+         *         }
+         *       ],
+         *       "household": {
+         *         "id": "0192f0c4-b2c3-7d4e-8f5a-6b7c8d9e0f1a",
+         *         "address": {
+         *           "line1": "100 Example Street",
+         *           "line2": null,
+         *           "city": "St. John's",
+         *           "region": "NL",
+         *           "postal_code": "A1A 1A1",
+         *           "country": "CA"
+         *         },
+         *         "created_at": "2026-11-30T15:04:05Z",
+         *         "updated_at": "2026-11-30T15:04:05Z"
+         *       },
+         *       "tags": [
+         *         {
+         *           "id": "0192f0c4-9b22-7d3e-8f4a-5b6c7d8e9f0a",
+         *           "name": "Housing"
+         *         }
+         *       ],
+         *       "created_at": "2026-11-30T15:04:05Z",
+         *       "updated_at": "2026-11-30T15:04:05Z"
+         *     }
+         */
+        Person: {
+            /** Format: uuid */
+            id: string;
+            /** @description May be empty. */
+            first_name: string;
+            /** @description May be empty. */
+            last_name: string;
+            language: components["schemas"]["PersonLanguage"];
+            /** @description Email addresses, the main one first. */
+            emails: string[];
+            /** @description Phone numbers, the main one first. */
+            phones: components["schemas"]["Phone"][];
+            /** @description Where they live, or `null` when not known. */
+            household: components["schemas"]["Household"] | null;
+            /** @description In name order. */
+            tags: components["schemas"]["TagSummary"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PersonList: {
+            data: components["schemas"]["Person"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreatePersonRequest: {
+            /** @description Up to 100 characters after trimming spaces. */
+            first_name?: string;
+            /** @description Up to 100 characters after trimming spaces. */
+            last_name?: string;
+            language?: components["schemas"]["PersonLanguage"];
+            /** @description Up to 5, the main one first, each different. */
+            emails?: string[];
+            /** @description Up to 5, the main one first, each different. */
+            phones?: components["schemas"]["PhoneInput"][];
+            /** @description Up to 50 of the tenant's tags. */
+            tag_ids?: string[];
+            address?: components["schemas"]["AddressInput"];
+            /**
+             * Format: uuid
+             * @description An existing household of this tenant. Not with `address`.
+             */
+            household_id?: string;
+        };
+        /** @description At least one field is required. */
+        UpdatePersonRequest: {
+            /** @description Up to 100 characters after trimming spaces; empty clears it. */
+            first_name?: string;
+            /** @description Up to 100 characters after trimming spaces; empty clears it. */
+            last_name?: string;
+            language?: components["schemas"]["PersonLanguage"];
+            /** @description Replaces the list. Up to 5, the main one first. */
+            emails?: string[];
+            /** @description Replaces the list. Up to 5, the main one first. */
+            phones?: components["schemas"]["PhoneInput"][];
+            /** @description Replaces the person's tags. Up to 50. */
+            tag_ids?: string[];
+        };
+        /** @description `address` or `household_id`, not both. Neither takes the person out of any household. */
+        MovePersonRequest: {
+            address?: components["schemas"]["AddressInput"];
+            /** Format: uuid */
+            household_id?: string;
+        };
+        UpdateHouseholdRequest: {
+            address: components["schemas"]["AddressInput"];
+        };
+        SearchPeopleRequest: {
+            /** @description 1 to 200 characters after trimming spaces. */
+            query: string;
+            /**
+             * Format: uuid
+             * @description Only people with this tag.
+             */
+            tag_id?: string;
+            language?: components["schemas"]["PersonLanguage"];
+            /** @description `page.next_cursor` from the previous page; see the `Cursor` parameter. */
+            cursor?: string;
+            /**
+             * Format: int32
+             * @description Maximum number of people to return. 25 when left out.
+             */
+            limit?: number;
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -633,6 +1079,12 @@ export interface components {
         MemberId: string;
         /** @description An invitation's `id`. `404` unless it is pending in this tenant. */
         InvitationId: string;
+        /** @description A person's `id`. `404` unless it is a person of this tenant. */
+        PersonId: string;
+        /** @description A household's `id`. `404` unless it is a household of this tenant. */
+        HouseholdId: string;
+        /** @description A tag's `id`. `404` unless it is a tag of this tenant. */
+        TagId: string;
         /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
         Cursor: string;
         /** @description Maximum number of items to return. */
@@ -1040,6 +1492,529 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPeople: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Only people with this tag. */
+                tag_id?: string;
+                /** @description Only people written to in this language, or whose language is not known. */
+                language?: components["schemas"]["PersonLanguage"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of people. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "first_name": "Alex",
+                 *       "last_name": "Moreau",
+                 *       "language": "fr",
+                 *       "emails": [
+                 *         "alex.moreau@example.test"
+                 *       ],
+                 *       "phones": [
+                 *         {
+                 *           "number": "613-555-0142",
+                 *           "kind": "mobile"
+                 *         }
+                 *       ],
+                 *       "address": {
+                 *         "line1": "100 Example Street",
+                 *         "city": "St. John's",
+                 *         "region": "NL",
+                 *         "postal_code": "A1A 1A1"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreatePersonRequest"];
+            };
+        };
+        responses: {
+            /** @description The person added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    searchPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "query": "moreau"
+                 *     }
+                 */
+                "application/json": components["schemas"]["SearchPeopleRequest"];
+            };
+        };
+        responses: {
+            /** @description One page of matching people. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The person. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deletePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The person was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updatePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "language": "en",
+                 *       "tag_ids": [
+                 *         "0192f0c4-9b22-7d3e-8f4a-5b6c7d8e9f0a"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdatePersonRequest"];
+            };
+        };
+        responses: {
+            /** @description The person after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    restorePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The person, restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    movePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "address": {
+                 *         "line1": "200 Example Avenue",
+                 *         "line2": "Apt 4",
+                 *         "city": "Montréal",
+                 *         "region": "QC",
+                 *         "postal_code": "H0H 0H0"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["MovePersonRequest"];
+            };
+        };
+        responses: {
+            /** @description The person after the move. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getHousehold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A household's `id`. `404` unless it is a household of this tenant. */
+                household_id: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The household. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateHousehold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A household's `id`. `404` unless it is a household of this tenant. */
+                household_id: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHouseholdRequest"];
+            };
+        };
+        responses: {
+            /** @description The household everyone now lives in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listTags: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of tags. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Housing"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TagRequest"];
+            };
+        };
+        responses: {
+            /** @description The tag. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tag"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A tag's `id`. `404` unless it is a tag of this tenant. */
+                tag_id: components["parameters"]["TagId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tag was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A tag's `id`. `404` unless it is a tag of this tenant. */
+                tag_id: components["parameters"]["TagId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagRequest"];
+            };
+        };
+        responses: {
+            /** @description The tag after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tag"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];

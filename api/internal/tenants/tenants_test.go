@@ -18,10 +18,14 @@ import (
 // changing this test, on purpose.
 func TestPermissionTable(t *testing.T) {
 	want := map[Role]map[Permission]bool{
-		RoleOwner:     {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true},
-		RoleAdmin:     {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true},
-		RoleStaff:     {TenantRead: true, TenantUpdate: false, MemberRead: true, MemberManage: false},
-		RoleVolunteer: {TenantRead: true, TenantUpdate: false, MemberRead: false, MemberManage: false},
+		RoleOwner: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
+			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: true},
+		RoleAdmin: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
+			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: true},
+		RoleStaff: {TenantRead: true, TenantUpdate: false, MemberRead: true, MemberManage: false,
+			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: false},
+		RoleVolunteer: {TenantRead: true, TenantUpdate: false, MemberRead: false, MemberManage: false,
+			PersonRead: false, PersonWrite: false, PersonDelete: false, TagManage: false},
 	}
 	if len(rolePermissions) != len(want) {
 		t.Errorf("the table has %d roles, want %d", len(rolePermissions), len(want))

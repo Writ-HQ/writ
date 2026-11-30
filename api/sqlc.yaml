@@ -69,3 +69,13 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
         omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/contacts/queries
+    gen:
+      go:
+        package: contactsdb
+        out: internal/contacts/contactsdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true

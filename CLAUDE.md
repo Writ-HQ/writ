@@ -121,8 +121,16 @@ address with a role and gets a one-time token (only its hash is stored)
 to send as a link; the invitee accepts signed in, only with that address
 verified by Zitadel (POST /v1/invitations/preview and /accept, token in
 the body). Until SES is set up the inviter sends the link themselves.
-See /docs/decisions/0010. Not yet done: /api/cmd/worker, the Next.js
-app.
+See /docs/decisions/0010. People are in (module contacts; API under
+/v1/tenants/{tenant_id}/people, /households and /tags): names,
+language (en, fr, unknown), up to five emails and phones (E.164),
+households (one per normalised address; move one person or everyone),
+and tags. Delete is undo-able (POST .../restore). Search text goes in a
+POST body, never a URL, and cursors carry ids only. Owners, admins and
+staff work with people; renaming or deleting tags is owners and admins;
+volunteers see none until lists exist. See /docs/decisions/0012. Not yet
+done: consent per channel, custom fields, lists, CSV import,
+/api/cmd/worker, the People screens.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
