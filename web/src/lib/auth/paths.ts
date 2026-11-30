@@ -19,7 +19,7 @@ export const signInProblems = [
   "failed",
   /** This deployment is missing sign-in settings. */
   "not-set-up",
-  /** The sign-in service or the API cannot be reached. Still signed in. */
+  /** The sign-in service or the API cannot be reached. Nobody is signed out for it. */
   "unavailable",
   /** The account is disabled in Writ (API code account_disabled). */
   "disabled",

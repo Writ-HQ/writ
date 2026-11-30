@@ -497,7 +497,7 @@
     },
     "unavailable": {
       "title": "Writ can't be reached right now",
-      "body": "You're still signed in. Wait a moment, then try again."
+      "body": "Writ or its sign-in service isn't responding. Wait a moment, then try again."
     },
     "disabled": {
       "title": "Your account is disabled",

@@ -497,7 +497,7 @@
     },
     "unavailable": {
       "title": "Writ est injoignable pour le moment",
-      "body": "Vous êtes toujours connecté. Patientez un instant, puis réessayez."
+      "body": "Writ ou son service de connexion ne répond pas. Patientez un instant, puis réessayez."
     },
     "disabled": {
       "title": "Votre compte est désactivé",
