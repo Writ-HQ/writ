@@ -41,6 +41,46 @@ func (q *Queries) AddCaseNote(ctx context.Context, arg AddCaseNoteParams) (CaseN
 	return i, err
 }
 
+const countCaseActivity = `-- name: CountCaseActivity :one
+SELECT
+	count(*) FILTER (WHERE created_at >= $1::timestamptz) AS opened_this,
+	count(*) FILTER (WHERE created_at >= $2::timestamptz
+		AND created_at < $1::timestamptz) AS opened_last,
+	count(*) FILTER (WHERE closed_at >= $1::timestamptz) AS closed_this,
+	count(*) FILTER (WHERE closed_at >= $2::timestamptz
+		AND closed_at < $1::timestamptz) AS closed_last
+FROM cases
+WHERE deleted_at IS NULL
+  AND (created_at >= $2::timestamptz OR closed_at >= $2::timestamptz)
+`
+
+type CountCaseActivityParams struct {
+	ThisStart time.Time
+	LastStart time.Time
+}
+
+type CountCaseActivityRow struct {
+	OpenedThis int64
+	OpenedLast int64
+	ClosedThis int64
+	ClosedLast int64
+}
+
+// CountCaseActivity counts the cases opened and closed in this period
+// (from this_start) and the one before (from last_start to this_start).
+// Deleted cases are left out.
+func (q *Queries) CountCaseActivity(ctx context.Context, arg CountCaseActivityParams) (CountCaseActivityRow, error) {
+	row := q.db.QueryRow(ctx, countCaseActivity, arg.ThisStart, arg.LastStart)
+	var i CountCaseActivityRow
+	err := row.Scan(
+		&i.OpenedThis,
+		&i.OpenedLast,
+		&i.ClosedThis,
+		&i.ClosedLast,
+	)
+	return i, err
+}
+
 const countCasesNeedingAttention = `-- name: CountCasesNeedingAttention :one
 SELECT
 	count(*) FILTER (WHERE due_on < current_date) AS overdue,

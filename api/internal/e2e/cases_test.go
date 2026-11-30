@@ -70,7 +70,7 @@ func caseNumbers(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, 
 	}
 }
 
-func today() string { return time.Now().UTC().Format(time.DateOnly) }
+func todayUTC() string { return time.Now().UTC().Format(time.DateOnly) }
 
 func TestOpenAndWorkACase(t *testing.T) {
 	api := newAPI(t, auth.Options{})
@@ -90,7 +90,7 @@ func TestOpenAndWorkACase(t *testing.T) {
 		c.Topic == nil || c.Topic.Name != "Passports" || c.Assignee == nil || c.Assignee.DisplayName != "Example staff" ||
 		c.DueOn == nil || c.DueOn.Format(time.DateOnly) != "2099-01-15" || *c.Agency != "Passport Program" ||
 		c.AgencyContact != nil || c.ConsentToAct != oapi.Written || c.ConsentToActOn == nil ||
-		c.ConsentToActOn.Format(time.DateOnly) != today() || c.ClosedAt != nil || c.NeedsAttention ||
+		c.ConsentToActOn.Format(time.DateOnly) != todayUTC() || c.ClosedAt != nil || c.NeedsAttention ||
 		c.CreatedBy == nil || c.CreatedBy.Id != staff.id {
 		t.Errorf("case = %+v", c)
 	}

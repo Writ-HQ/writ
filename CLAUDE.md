@@ -144,8 +144,11 @@ when not closed and overdue or quiet for 14 days. PATCH empties optional
 fields through `clear`. Staff open and work cases; deleting cases and
 managing topics is owners and admins. Other modules read people through
 contacts.Names and roles through tenants.ActiveRoles. See
-/docs/decisions/0015. Not yet done: lists, CSV import, /api/cmd/worker,
-the People and Cases screens.
+/docs/decisions/0015. Today is in (GET /v1/tenants/{tenant_id}/today,
+package today, no tables): up to five tasks as kinds and counts, which
+the web app words, and cases opened and closed this week against last.
+See /docs/decisions/0016. Not yet done: lists, CSV import,
+/api/cmd/worker, the People, Cases and Today screens.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

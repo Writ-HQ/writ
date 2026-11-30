@@ -904,3 +904,31 @@ func wrap(what string, err error) error {
 		return fmt.Errorf("cases: %s: %w", what, err)
 	}
 }
+
+// Activity is how many cases were opened and closed in a period and the
+// period before it, for "how you're doing".
+type Activity struct {
+	OpenedThis, OpenedLast int64
+	ClosedThis, ClosedLast int64
+}
+
+// CaseActivity counts the cases opened and closed in the last days days
+// and in the days before those.
+func (s *Service) CaseActivity(ctx context.Context, user auth.User, m tenants.Membership, days int) (Activity, error) {
+	if err := allowed(m, tenants.CaseRead); err != nil {
+		return Activity{}, err
+	}
+	now := s.now()
+	thisStart := now.AddDate(0, 0, -days)
+	lastStart := thisStart.AddDate(0, 0, -days)
+	var out Activity
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		row, err := casesdb.New(tx).CountCaseActivity(ctx, casesdb.CountCaseActivityParams{ThisStart: thisStart, LastStart: lastStart})
+		out = Activity{OpenedThis: row.OpenedThis, OpenedLast: row.OpenedLast, ClosedThis: row.ClosedThis, ClosedLast: row.ClosedLast}
+		return err
+	})
+	if err != nil {
+		return Activity{}, wrap("counting case activity", err)
+	}
+	return out, nil
+}

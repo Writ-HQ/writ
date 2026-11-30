@@ -697,6 +697,29 @@ export interface paths {
         patch: operations["updateCaseTopic"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The caller's Today screen
+         * @description At most five plain tasks for the caller, most pressing first, and how the office is doing compared with the week before. Any member may ask; what they see depends on what their role may read, so a volunteer gets no tasks and no case figures. Each task has a kind, which the client turns into a sentence in the user's language, and a count; kinds with nothing to do are left out.
+         */
+        get: operations["getToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -1491,6 +1514,34 @@ export interface components {
         CaseTopicRequest: {
             /** @description 1 to 60 characters after trimming spaces. */
             name: string;
+        };
+        /**
+         * @description `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. More kinds will come with messages and mailings; clients must skip kinds they do not know.
+         * @enum {string}
+         */
+        TodayTaskKind: "my_cases_overdue" | "my_cases_quiet" | "unassigned_cases";
+        TodayTask: {
+            kind: components["schemas"]["TodayTaskKind"];
+            /** Format: int64 */
+            count: number;
+        };
+        PeriodCount: {
+            /** Format: int64 */
+            this_period: number;
+            /** Format: int64 */
+            last_period: number;
+        };
+        /** @description Cases opened and closed in the last `period_days` days, and in the days before those. */
+        CaseFigures: {
+            /** Format: int32 */
+            period_days: number;
+            opened: components["schemas"]["PeriodCount"];
+            closed: components["schemas"]["PeriodCount"];
+        };
+        Today: {
+            tasks: components["schemas"]["TodayTask"][];
+            /** @description `null` when the caller's role may not read cases. */
+            cases: components["schemas"]["CaseFigures"] | null;
         };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
@@ -3319,6 +3370,59 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getToday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's Today. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "tasks": [
+                     *         {
+                     *           "kind": "my_cases_overdue",
+                     *           "count": 2
+                     *         },
+                     *         {
+                     *           "kind": "unassigned_cases",
+                     *           "count": 1
+                     *         }
+                     *       ],
+                     *       "cases": {
+                     *         "period_days": 7,
+                     *         "opened": {
+                     *           "this_period": 5,
+                     *           "last_period": 3
+                     *         },
+                     *         "closed": {
+                     *           "this_period": 4,
+                     *           "last_period": 4
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

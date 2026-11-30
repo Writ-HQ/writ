@@ -21,6 +21,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/today"
 )
 
 func main() {
@@ -63,12 +64,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Logger:     logger,
 	})
 	tenantService := tenants.NewService(pool, tenants.Options{SelfServe: cfg.TenantSelfServe})
+	caseService := cases.NewService(pool)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contacts.NewService(pool)),
-		Cases:    cases.NewHandler(cases.NewService(pool)),
+		Cases:    cases.NewHandler(caseService),
+		Today:    today.NewHandler(caseService),
 	}, httpserver.Options{Docs: cfg.DocsEnabled()})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 
