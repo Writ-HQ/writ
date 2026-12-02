@@ -624,7 +624,7 @@ func toAPIPerson(p Person) oapi.Person {
 	out := oapi.Person{
 		Id: openapi_types.UUID(p.ID), FirstName: p.FirstName, LastName: p.LastName,
 		Language: toAPILanguage(p.Language), Emails: orEmpty(p.Emails), Phones: phones, Tags: tags,
-		CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
+		Consent: toAPIConsent(p.Consent), CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
 	}
 	if p.Household != nil {
 		h := toAPIHousehold(*p.Household)

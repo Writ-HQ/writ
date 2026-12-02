@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -310,9 +311,62 @@ func TestEnumsMatchTheContract(t *testing.T) {
 	if _, ok := fromAPILanguage("de"); ok {
 		t.Error("an unknown language was accepted")
 	}
-	for _, k := range []oapi.PhoneKind{oapi.Mobile, oapi.Home, oapi.Work, oapi.Other} {
+	for _, k := range []oapi.PhoneKind{oapi.PhoneKindMobile, oapi.PhoneKindHome, oapi.PhoneKindWork, oapi.PhoneKindOther} {
 		if _, err := validPhones([]PhoneInput{{Number: "613-555-0142", Kind: PhoneKind(k)}}); err != nil {
 			t.Errorf("phone kind %q refused: %v", k, err)
 		}
+	}
+}
+
+func TestConsentValidation(t *testing.T) {
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	ok := ConsentInput{Channel: ChannelEmail, Status: OptedIn, Source: SourceSignupForm, Note: "  Open house form  "}
+	got, err := validConsent(ok, now)
+	if err != nil || got.Note != "Open house form" || got.OccurredAt == nil || !got.OccurredAt.Equal(now) {
+		t.Errorf("validConsent = %+v, %v", got, err)
+	}
+	earlier := now.Add(-48 * time.Hour)
+	if got, err := validConsent(ConsentInput{Channel: ChannelMail, Status: OptedOut, Source: SourceLetter, OccurredAt: &earlier}, now); err != nil || !got.OccurredAt.Equal(earlier) {
+		t.Errorf("backdated = %+v, %v", got, err)
+	}
+
+	later := now.Add(time.Hour)
+	tests := []struct {
+		in    ConsentInput
+		field string
+	}{
+		{ConsentInput{Status: OptedIn, Source: SourceEmail}, "channel"},
+		{ConsentInput{Channel: "fax", Status: OptedIn, Source: SourceEmail}, "channel"},
+		{ConsentInput{Channel: ChannelSMS, Source: SourceEmail}, "status"},
+		{ConsentInput{Channel: ChannelSMS, Status: "maybe", Source: SourceEmail}, "status"},
+		{ConsentInput{Channel: ChannelSMS, Status: OptedIn}, "source"},
+		// Writ records these itself; a client may not claim them.
+		{ConsentInput{Channel: ChannelSMS, Status: OptedIn, Source: SourceImport}, "source"},
+		{ConsentInput{Channel: ChannelEmail, Status: OptedOut, Source: SourceUnsubscribeLink}, "source"},
+		{ConsentInput{Channel: ChannelSMS, Status: OptedIn, Source: SourceEmail, Note: strings.Repeat("x", 501)}, "note"},
+		{ConsentInput{Channel: ChannelSMS, Status: OptedIn, Source: SourceEmail, OccurredAt: &later}, "occurred_at"},
+	}
+	for _, tt := range tests {
+		_, err := validConsent(tt.in, now)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != tt.field {
+			t.Errorf("validConsent(%+v) = %v, want an error on %s", tt.in, err, tt.field)
+		}
+	}
+}
+
+func TestConsentMatchesTheContract(t *testing.T) {
+	for _, ch := range Channels {
+		if c := toAPIConsent(Consent{ch: OptedIn}); c.Email == "" || c.Sms == "" || c.Phone == "" || c.Mail == "" {
+			t.Errorf("channel %s: %+v has an empty field", ch, c)
+		}
+	}
+	all := toAPIConsent(Consent{ChannelEmail: OptedIn, ChannelSMS: OptedOut, ChannelPhone: NotAsked, ChannelMail: OptedIn})
+	if all.Email != oapi.OptedIn || all.Sms != oapi.OptedOut || all.Phone != oapi.NotAsked || all.Mail != oapi.OptedIn {
+		t.Errorf("toAPIConsent = %+v", all)
+	}
+	// A missing channel is not_asked.
+	if c := toAPIConsent(nil); c.Email != oapi.NotAsked {
+		t.Errorf("empty consent = %+v", c)
 	}
 }

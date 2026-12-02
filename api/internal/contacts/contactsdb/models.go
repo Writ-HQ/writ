@@ -10,6 +10,19 @@ import (
 	"github.com/google/uuid"
 )
 
+type ConsentEvent struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	PersonID   uuid.UUID
+	Channel    string
+	Status     string
+	Source     string
+	Note       *string
+	OccurredAt time.Time
+	RecordedBy uuid.NullUUID
+	CreatedAt  time.Time
+}
+
 type Household struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID
