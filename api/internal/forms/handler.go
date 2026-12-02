@@ -54,8 +54,12 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 	case errors.Is(err, ErrInvalidCursor):
 		return http.StatusBadRequest, apierror.New(ctx, apierror.InvalidCursor, "The cursor is not valid for this request.")
 	case errors.As(err, &invalidErr):
+		code := apierror.DetailInvalid
+		if invalidErr.Required {
+			code = apierror.DetailRequired
+		}
 		return http.StatusUnprocessableEntity, apierror.New(ctx, apierror.ValidationFailed, "The request body is invalid.",
-			apierror.Detail(invalidErr.Field, apierror.DetailInvalid, invalidErr.Message))
+			apierror.Detail(invalidErr.Field, code, invalidErr.Message))
 	case errors.Is(err, ErrMailOff):
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable, "Email is not set up on this server.")
 	case errors.Is(err, ErrNoSettings):

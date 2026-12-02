@@ -102,11 +102,26 @@ and verified, with the date.
       are mailed again and complaints do not opt people out, which harms
       the domain's reputation and breaks CASL. Add an alarm on the bounce
       and complaint rates. See decisions/0022.
-- [ ] **The unsubscribe page exists** at /[locale]/unsubscribe in the web
+- [x] **The unsubscribe page exists** at /[locale]/unsubscribe in the web
       app, in English and French: it reads the link with
       `GET /v1/unsubscribe`, unsubscribes only when the person presses a
       button (`POST`), and says a test message's link (token `test`) does
-      nothing. Every message links to it. See decisions/0022.
+      nothing. Every message links to it. Done 2026-12-02, checked in a
+      browser against a stand-in API only. See decisions/0022 and 0023.
+- [ ] **The public pages can reach the API.** Build the web app with
+      `NEXT_PUBLIC_API_URL` (the API's public address) and give the API
+      `WEB_URL` (the web app's origin) in Terraform, so that signup forms,
+      confirmation links and unsubscribe links work from the browser. If
+      the web app gets a Content Security Policy, its `connect-src` must
+      allow the API. Then sign up, confirm and unsubscribe once on staging
+      end to end. See decisions/0023.
+- [ ] **A lawyer has read the signup form's wording** in both languages:
+      the consent box, what the page says about who is asking (the
+      tenant's name, postal address and email from its mail settings), and
+      the confirmation email. See decisions/0023.
+- [ ] **Signup spam is watched** during the pilot: requests per form and
+      address, links never confirmed. Revisit the 30-an-hour limit and the
+      decision against a CAPTCHA if forms are abused. See decisions/0023.
 - [ ] **Open and click tracking is decided.** Writ records opens and
       clicks only if SES reports them, and adds no pixel itself. Decide
       whether to turn SES's tracking on, and say so in the privacy

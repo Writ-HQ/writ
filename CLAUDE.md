@@ -192,8 +192,17 @@ RFC 8058) through the find_unsubscribe database function, and withdraws
 consent to email. messaging.ApplyEvents records what the provider
 reports; bounces and complaints suppress the address. Sending needs
 MAIL_FROM (503 without it). Owners and admins send; staff write drafts.
-See /docs/decisions/0022. Not yet done: the People, Cases, Today and
-mailing screens, the unsubscribe page, SES.
+See /docs/decisions/0022. Signup forms are in (module forms;
+/v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
+/v1/signup, GET and POST /v1/signup/confirm): double opt-in, where
+confirming adds the person or finds the earliest with that address
+without changing them, records consent (signup_form) and adds the form's
+tags; form.manage is owners and admins, form.read adds staff. The web
+app's public pages (/[locale]/forms/[key], /forms/confirm,
+/unsubscribe) call the API from the browser (NEXT_PUBLIC_API_URL); the
+API allows only WEB_URL's origin (CORS). See /docs/decisions/0023. Not
+yet done: the People, Cases, Today, mailing and signup form screens,
+SES.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

@@ -141,9 +141,9 @@ func TestWrapKeepsTheModulesErrors(t *testing.T) {
 			t.Errorf("wrap(%v) = %v", err, got)
 		}
 	}
-	got := wrap("doing", &contacts.InvalidError{Field: "email", Message: "email is required."})
+	got := wrap("doing", &contacts.InvalidError{Field: "email", Required: true, Message: "email is required."})
 	var invalidErr *InvalidError
-	if !errors.As(got, &invalidErr) || invalidErr.Field != "email" {
+	if !errors.As(got, &invalidErr) || invalidErr.Field != "email" || !invalidErr.Required {
 		t.Errorf("wrap(contacts error) = %v", got)
 	}
 	other := errors.New("boom")
@@ -170,6 +170,18 @@ func TestProblem(t *testing.T) {
 		status, body := problem(ctx, tt.err)
 		if status != tt.status || string(body.Code) != string(tt.code) {
 			t.Errorf("problem(%v) = %d %s", tt.err, status, body.Code)
+		}
+	}
+	for _, tt := range []struct {
+		err  error
+		code apierror.DetailCode
+	}{
+		{invalid("email", "bad"), apierror.DetailInvalid},
+		{&InvalidError{Field: "email", Required: true, Message: "email is required."}, apierror.DetailRequired},
+	} {
+		_, body := problem(ctx, tt.err)
+		if body.Details == nil || len(*body.Details) != 1 || (*body.Details)[0].Code != tt.code {
+			t.Errorf("problem(%v) details = %+v", tt.err, body.Details)
 		}
 	}
 	if status, _ := problem(ctx, errors.New("boom")); status != 0 {

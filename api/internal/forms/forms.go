@@ -43,10 +43,12 @@ var (
 	ErrNoSettings = errors.New("forms: the tenant's mail settings are not set")
 )
 
-// InvalidError is input that breaks a rule, naming the field.
+// InvalidError is input that breaks a rule, naming the field. Required
+// means the field is missing.
 type InvalidError struct {
-	Field   string
-	Message string
+	Field    string
+	Required bool
+	Message  string
 }
 
 func (e *InvalidError) Error() string { return "forms: " + e.Message }
@@ -490,7 +492,7 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrMailOff), errors.Is(err, ErrNoSettings), errors.As(err, &invalidErr):
 		return err
 	case errors.As(err, &contactsInvalid):
-		return invalid(contactsInvalid.Field, contactsInvalid.Message)
+		return &InvalidError{Field: contactsInvalid.Field, Required: contactsInvalid.Required, Message: contactsInvalid.Message}
 	}
 	return fmt.Errorf("forms: %s: %w", what, err)
 }
