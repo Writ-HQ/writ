@@ -228,10 +228,17 @@ as drafts and submitted (post.write: owners, admins, staff), approved or
 sent back with a note (post.approve: owners, admins), and published at
 their time by a River job named by its approval, at most once, through
 social.Meta's Publish. Any change returns a post to draft. See
-/docs/decisions/0025. Not yet done: the app's pages beyond sign-in and
-the account row (they show fictional data; the People, Cases, Today,
-mailing, signup form and inbox screens included), SES, the Graph API
-client.
+/docs/decisions/0025. The web app works in the user's real workspaces
+(cookie writ-workspace, checked on every request; requireWorkspace in
+/web/src/lib/workspace/server.ts), shows only the sections their role
+can use (/web/src/lib/workspace/roles.ts, pinned to permissions.go by a
+test), and has the Team page (Settings) and the invite page
+(/[locale]/invite#token). Screens are server components; changes are
+server actions that return error codes, worded from App.errors; shared
+building blocks are in /web/src/components/app. See
+/docs/decisions/0026. Not yet done: the other app pages (they show
+fictional data; the People, Cases, Today, mailing, signup form and
+inbox screens included), SES, the Graph API client.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
