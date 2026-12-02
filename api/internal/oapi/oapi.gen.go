@@ -464,6 +464,27 @@ func (e TenantKind) Valid() bool {
 	}
 }
 
+// Defines values for TodayTaskKind.
+const (
+	MyCasesOverdue  TodayTaskKind = "my_cases_overdue"
+	MyCasesQuiet    TodayTaskKind = "my_cases_quiet"
+	UnassignedCases TodayTaskKind = "unassigned_cases"
+)
+
+// Valid indicates whether the value is a known member of the TodayTaskKind enum.
+func (e TodayTaskKind) Valid() bool {
+	switch e {
+	case MyCasesOverdue:
+		return true
+	case MyCasesQuiet:
+		return true
+	case UnassignedCases:
+		return true
+	default:
+		return false
+	}
+}
+
 // AddCaseNoteRequest defines model for AddCaseNoteRequest.
 type AddCaseNoteRequest struct {
 	// Body 1 to 10,000 characters; line breaks allowed.
@@ -576,6 +597,13 @@ type CaseEventList struct {
 type CaseFieldChange struct {
 	From interface{} `json:"from"`
 	To   interface{} `json:"to"`
+}
+
+// CaseFigures Cases opened and closed in the last `period_days` days, and in the days before those.
+type CaseFigures struct {
+	Closed     PeriodCount `json:"closed"`
+	Opened     PeriodCount `json:"opened"`
+	PeriodDays int32       `json:"period_days"`
 }
 
 // CaseList defines model for CaseList.
@@ -1008,6 +1036,12 @@ type PageInfo struct {
 	NextCursor *string `json:"next_cursor"`
 }
 
+// PeriodCount defines model for PeriodCount.
+type PeriodCount struct {
+	LastPeriod int64 `json:"last_period"`
+	ThisPeriod int64 `json:"this_period"`
+}
+
 // Person Someone the tenant hears from or writes to. Everything here is personal data.
 type Person struct {
 	// Consent A person's consent now, on every channel.
@@ -1186,6 +1220,24 @@ type TenantList struct {
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
 }
+
+// Today defines model for Today.
+type Today struct {
+	// Cases `null` when the caller's role may not read cases.
+	Cases *CaseFigures `json:"cases"`
+	Tasks []TodayTask  `json:"tasks"`
+}
+
+// TodayTask defines model for TodayTask.
+type TodayTask struct {
+	Count int64 `json:"count"`
+
+	// Kind `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. More kinds will come with messages and mailings; clients must skip kinds they do not know.
+	Kind TodayTaskKind `json:"kind"`
+}
+
+// TodayTaskKind `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. More kinds will come with messages and mailings; clients must skip kinds they do not know.
+type TodayTaskKind string
 
 // UpdateCaseRequest At least one change is required.
 type UpdateCaseRequest struct {
@@ -1656,6 +1708,9 @@ type ServerInterface interface {
 	// UpdateTag Rename a tag
 	// (PATCH /v1/tenants/{tenant_id}/tags/{tag_id})
 	UpdateTag(w http.ResponseWriter, r *http.Request, tenantId TenantId, tagId TagId)
+	// GetToday The caller's Today screen
+	// (GET /v1/tenants/{tenant_id}/today)
+	GetToday(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -1947,6 +2002,12 @@ func (_ Unimplemented) DeleteTag(w http.ResponseWriter, r *http.Request, tenantI
 // UpdateTag Rename a tag
 // (PATCH /v1/tenants/{tenant_id}/tags/{tag_id})
 func (_ Unimplemented) UpdateTag(w http.ResponseWriter, r *http.Request, tenantId TenantId, tagId TagId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetToday The caller's Today screen
+// (GET /v1/tenants/{tenant_id}/today)
+func (_ Unimplemented) GetToday(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3787,6 +3848,32 @@ func (siw *ServerInterfaceWrapper) UpdateTag(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// GetToday operation middleware
+func (siw *ServerInterfaceWrapper) GetToday(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetToday(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -4034,6 +4121,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/case-topics/{topic_id}", wrapper.UpdateCaseTopic)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/today", wrapper.GetToday)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
@@ -9323,6 +9413,98 @@ func (response UpdateTag503JSONResponse) VisitUpdateTagResponse(w http.ResponseW
 	return err
 }
 
+type GetTodayRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetTodayResponseObject interface {
+	VisitGetTodayResponse(w http.ResponseWriter) error
+}
+
+type GetToday200JSONResponse Today
+
+func (response GetToday200JSONResponse) VisitGetTodayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetToday400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetToday400JSONResponse) VisitGetTodayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetToday401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetToday401JSONResponse) VisitGetTodayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetToday404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetToday404JSONResponse) VisitGetTodayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetToday500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetToday500JSONResponse) VisitGetTodayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetToday503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetToday503JSONResponse) VisitGetTodayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealthz Liveness probe
@@ -9469,6 +9651,9 @@ type StrictServerInterface interface {
 	// UpdateTag Rename a tag
 	// (PATCH /v1/tenants/{tenant_id}/tags/{tag_id})
 	UpdateTag(ctx context.Context, request UpdateTagRequestObject) (UpdateTagResponseObject, error)
+	// GetToday The caller's Today screen
+	// (GET /v1/tenants/{tenant_id}/today)
+	GetToday(ctx context.Context, request GetTodayRequestObject) (GetTodayResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -10921,6 +11106,32 @@ func (sh *strictHandler) UpdateTag(w http.ResponseWriter, r *http.Request, tenan
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateTagResponseObject); ok {
 		if err := validResponse.VisitUpdateTagResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetToday operation middleware
+func (sh *strictHandler) GetToday(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetTodayRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetToday(ctx, request.(GetTodayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetToday")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTodayResponseObject); ok {
+		if err := validResponse.VisitGetTodayResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

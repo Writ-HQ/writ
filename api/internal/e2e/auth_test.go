@@ -31,6 +31,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/today"
 )
 
 var db *dbtest.DB
@@ -78,12 +79,14 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 		Now:      api.Now,
 	}), db.App, opts)
 	tenantService := tenants.NewService(db.App, tenantOpts)
+	caseService := cases.NewService(db.App)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contacts.NewService(db.App)),
-		Cases:    cases.NewHandler(cases.NewService(db.App)),
+		Cases:    cases.NewHandler(caseService),
+		Today:    today.NewHandler(caseService),
 	}, httpserver.Options{})
 	return api
 }

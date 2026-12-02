@@ -112,3 +112,18 @@ WHERE case_id = sqlc.arg(case_id)
   AND (sqlc.arg(after)::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id < sqlc.arg(after)::uuid)
 ORDER BY id DESC
 LIMIT sqlc.arg(page_size);
+
+-- CountCaseActivity counts the cases opened and closed in this period
+-- (from this_start) and the one before (from last_start to this_start).
+-- Deleted cases are left out.
+-- name: CountCaseActivity :one
+SELECT
+	count(*) FILTER (WHERE created_at >= sqlc.arg(this_start)::timestamptz) AS opened_this,
+	count(*) FILTER (WHERE created_at >= sqlc.arg(last_start)::timestamptz
+		AND created_at < sqlc.arg(this_start)::timestamptz) AS opened_last,
+	count(*) FILTER (WHERE closed_at >= sqlc.arg(this_start)::timestamptz) AS closed_this,
+	count(*) FILTER (WHERE closed_at >= sqlc.arg(last_start)::timestamptz
+		AND closed_at < sqlc.arg(this_start)::timestamptz) AS closed_last
+FROM cases
+WHERE deleted_at IS NULL
+  AND (created_at >= sqlc.arg(last_start)::timestamptz OR closed_at >= sqlc.arg(last_start)::timestamptz);
