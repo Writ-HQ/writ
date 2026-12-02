@@ -1,7 +1,9 @@
 package contacts
 
 import (
+	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -368,5 +370,98 @@ func TestConsentMatchesTheContract(t *testing.T) {
 	// A missing channel is not_asked.
 	if c := toAPIConsent(nil); c.Email != oapi.NotAsked {
 		t.Errorf("empty consent = %+v", c)
+	}
+}
+
+func TestFieldValueValidation(t *testing.T) {
+	options := []string{"Morning", "Afternoon"}
+	ok := []struct {
+		kind FieldKind
+		in   string
+		want string
+	}{
+		{FieldText, `"  Prefers French  "`, `"Prefers French"`},
+		{FieldText, `""`, ""}, // empty clears
+		{FieldText, `null`, ""},
+		{FieldNumber, `42`, `42`},
+		{FieldNumber, `-3.5`, `-3.5`},
+		{FieldDate, `"1950-02-28"`, `"1950-02-28"`},
+		{FieldYesNo, `true`, `true`},
+		{FieldYesNo, `false`, `false`},
+		{FieldChoice, `"morning"`, `"Morning"`}, // stored as the option is written
+		{FieldChoice, `null`, ""},
+	}
+	for _, tt := range ok {
+		got, err := validFieldValue("fields.x", tt.kind, options, json.RawMessage(tt.in))
+		if err != nil || string(got) != tt.want {
+			t.Errorf("%s %s = %s, %v; want %s", tt.kind, tt.in, got, err, tt.want)
+		}
+	}
+	bad := []struct {
+		kind FieldKind
+		in   string
+	}{
+		{FieldText, `42`},
+		{FieldText, `"` + strings.Repeat("x", 1001) + `"`},
+		{FieldNumber, `"42"`},
+		{FieldNumber, `true`},
+		{FieldDate, `"28/02/1950"`},
+		{FieldDate, `"1950-02-30"`},
+		{FieldDate, `"1650-01-01"`},
+		{FieldYesNo, `"yes"`},
+		{FieldChoice, `"Night"`},
+		{FieldChoice, `1`},
+		{FieldText, `["a"]`},
+		{FieldText, `{"a": 1}`},
+	}
+	for _, tt := range bad {
+		_, err := validFieldValue("fields.x", tt.kind, options, json.RawMessage(tt.in))
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != "fields.x" {
+			t.Errorf("%s %s = %v, want an error on fields.x", tt.kind, tt.in, err)
+		}
+	}
+}
+
+func TestFieldOptions(t *testing.T) {
+	if got, err := validOptions(FieldChoice, []string{" Morning ", "Evening"}); err != nil || !slices.Equal(got, []string{"Morning", "Evening"}) {
+		t.Errorf("options = %v, %v", got, err)
+	}
+	if got, err := validOptions(FieldText, nil); err != nil || got == nil || len(got) != 0 {
+		t.Errorf("no options = %v, %v", got, err)
+	}
+	for _, tt := range []struct {
+		kind    FieldKind
+		options []string
+		field   string
+	}{
+		{FieldText, []string{"a"}, "options"},
+		{FieldChoice, nil, "options"},
+		{FieldChoice, []string{"a", "A"}, "options[1]"},
+		{FieldChoice, []string{""}, "options[0]"},
+		{FieldChoice, make([]string, maxOptions+1), "options"},
+	} {
+		_, err := validOptions(tt.kind, tt.options)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != tt.field {
+			t.Errorf("validOptions(%s, %q) = %v, want an error on %s", tt.kind, tt.options, err, tt.field)
+		}
+	}
+	if got := missing([]string{"a", "b", "c"}, []string{"c", "a", "d"}); !slices.Equal(got, []string{"b"}) {
+		t.Errorf("missing = %v", got)
+	}
+}
+
+func TestFieldValuesFromTheAPI(t *testing.T) {
+	id := uuid.New()
+	got, err := fromAPIFieldValues(&oapi.FieldValuesInput{id.String(): "x", uuid.NewString(): nil})
+	if err != nil || len(got) != 2 || string(got[id]) != `"x"` {
+		t.Errorf("fromAPIFieldValues = %v, %v", got, err)
+	}
+	if _, err := fromAPIFieldValues(&oapi.FieldValuesInput{"not-an-id": "x"}); err == nil {
+		t.Error("a key that is not an id passed")
+	}
+	if got, err := fromAPIFieldValues(nil); err != nil || got != nil {
+		t.Errorf("nil = %v, %v", got, err)
 	}
 }

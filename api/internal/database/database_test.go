@@ -66,6 +66,8 @@ type tenantData struct {
 	tag       contactsdb.Tag
 	// consent is the person's one change of consent: opted in to email.
 	consent contactsdb.ConsentEvent
+	// field is a text field, in which person has a value.
+	field contactsdb.CustomField
 }
 
 func newFixture(t *testing.T) fixture {
@@ -160,7 +162,13 @@ func seedPerson(t *testing.T, d *tenantData) {
 			PersonID: d.person.ID, Channel: "email", Status: "opted_in", Source: "signup_form",
 			OccurredAt: time.Now(), RecordedBy: uuid.NullUUID{UUID: d.user.ID, Valid: true},
 		})
-		return err
+		if err != nil {
+			return fmt.Errorf("consent: %w", err)
+		}
+		if d.field, err = q.CreateField(ctx, contactsdb.CreateFieldParams{Label: "Ward", Kind: "text", Options: []string{}}); err != nil {
+			return fmt.Errorf("field: %w", err)
+		}
+		return q.SetFieldValue(ctx, contactsdb.SetFieldValueParams{PersonID: d.person.ID, FieldID: d.field.ID, Value: []byte(`"Ward 7"`)})
 	})
 	if err != nil {
 		t.Fatalf("seeding a person: %v", err)
@@ -254,7 +262,8 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "consent_events", "households", "invitations", "memberships", "people", "person_emails", "person_phones",
+	"audit_log", "consent_events", "custom_fields", "households", "invitations", "memberships", "people", "person_emails",
+	"person_field_values", "person_phones",
 	"person_tags", "security_events", "tags", "tenants", "users",
 }
 
@@ -1606,7 +1615,9 @@ func TestPlatformAdminFlag(t *testing.T) {
 }
 
 // contactsTables are the contacts module's tables (migration 00013).
-var contactsTables = []string{"households", "people", "person_emails", "person_phones", "person_tags", "tags"}
+var contactsTables = []string{
+	"custom_fields", "households", "people", "person_emails", "person_field_values", "person_phones", "person_tags", "tags",
+}
 
 func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 	f := newFixture(t)
@@ -1721,8 +1732,11 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 				[]any{b.tenant.ID, b.person.ID}},
 			"person_phones": {"INSERT INTO person_phones (tenant_id, person_id, number, kind, ordinal) VALUES ($1, $2, '+16135550199', 'home', 1)",
 				[]any{b.tenant.ID, b.person.ID}},
-			"tags":        {"INSERT INTO tags (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
-			"person_tags": {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)", []any{b.tenant.ID, b.person.ID, b.tag.ID}},
+			"tags":          {"INSERT INTO tags (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
+			"person_tags":   {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)", []any{b.tenant.ID, b.person.ID, b.tag.ID}},
+			"custom_fields": {"INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'Other', 'text')", []any{b.tenant.ID}},
+			"person_field_values": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, '\"x\"')",
+				[]any{b.tenant.ID, b.person.ID, b.field.ID}},
 		}
 		for _, table := range contactsTables {
 			insert := inserts[table]
@@ -1761,6 +1775,10 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 				[]any{f.a.tenant.ID, f.a.person.ID, b.tag.ID}},
 			"tenant A's tag on tenant B's person": {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)",
 				[]any{f.a.tenant.ID, b.person.ID, f.a.tag.ID}},
+			"a value in tenant B's field": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, 'true')",
+				[]any{f.a.tenant.ID, f.a.person.ID, b.field.ID}},
+			"a value on tenant B's person": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, 'true')",
+				[]any{f.a.tenant.ID, b.person.ID, f.a.field.ID}},
 		}
 		for name, link := range links {
 			t.Run(name, func(t *testing.T) {
@@ -1891,6 +1909,14 @@ func TestPeopleConstraints(t *testing.T) {
 		}
 	})
 
+	t.Run("a field's kind never changes", func(t *testing.T) {
+		requireSQLState(t, inA(t, "UPDATE custom_fields SET kind = 'number' WHERE id = $1", f.a.field.ID), insufficientPrivilege)
+	})
+
+	t.Run("field labels are unique in a tenant, ignoring case", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'WARD', 'text')", f.a.tenant.ID), uniqueViolation)
+	})
+
 	t.Run("tag names are unique in a tenant, ignoring case", func(t *testing.T) {
 		requireSQLState(t, inA(t, "INSERT INTO tags (tenant_id, name) VALUES ($1, $2)", f.a.tenant.ID, strings.ToUpper(fixtureTagName)), uniqueViolation)
 	})
@@ -1920,6 +1946,11 @@ func TestPeopleConstraints(t *testing.T) {
 			"a name with spaces around it": {"UPDATE people SET first_name = ' Alex' WHERE id = $1", []any{f.a.person.ID}},
 			"a Canadian address with no province": {"INSERT INTO households (tenant_id, line1, city, country, address_key) VALUES ($1, '1 Example St', 'Ottawa', 'CA', 'k1')",
 				[]any{f.a.tenant.ID}},
+			"options on a text field": {"INSERT INTO custom_fields (tenant_id, label, kind, options) VALUES ($1, 'Odd', 'text', '{a}')",
+				[]any{f.a.tenant.ID}},
+			"a choice field with no options": {"INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'Odd', 'choice')",
+				[]any{f.a.tenant.ID}},
+			"a value that is a list": {"UPDATE person_field_values SET value = '[1]' WHERE field_id = $1", []any{f.a.field.ID}},
 			"a Canadian postal code in the wrong form": {"INSERT INTO households (tenant_id, line1, city, region, postal_code, country, address_key) VALUES ($1, '1 Example St', 'Ottawa', 'ON', 'k1a0b1', 'CA', 'k2')",
 				[]any{f.a.tenant.ID}},
 		}

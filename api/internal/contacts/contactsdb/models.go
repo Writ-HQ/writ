@@ -23,6 +23,17 @@ type ConsentEvent struct {
 	CreatedAt  time.Time
 }
 
+type CustomField struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Label     string
+	Kind      string
+	Options   []string
+	DeletedAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Household struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID

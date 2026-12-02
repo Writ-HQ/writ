@@ -148,9 +148,12 @@ func (h *Handler) CreatePerson(ctx context.Context, req oapi.CreatePersonRequest
 	if body.HouseholdId != nil {
 		in.HouseholdID = uuid.UUID(*body.HouseholdId)
 	}
+	var invalidErr *InvalidError
+	if in.Fields, err = fromAPIFieldValues(body.Fields); errors.As(err, &invalidErr) {
+		return oapi.CreatePerson422JSONResponse{ValidationFailedJSONResponse: validationFailed(ctx, invalidErr)}, nil
+	}
 
 	person, err := h.service.CreatePerson(ctx, user, m, in)
-	var invalidErr *InvalidError
 	switch {
 	case errors.As(err, &invalidErr):
 		return oapi.CreatePerson422JSONResponse{ValidationFailedJSONResponse: validationFailed(ctx, invalidErr)}, nil
@@ -210,9 +213,12 @@ func (h *Handler) UpdatePerson(ctx context.Context, req oapi.UpdatePersonRequest
 		}
 		c.Language = &l
 	}
+	var invalidErr *InvalidError
+	if c.Fields, err = fromAPIFieldValues(body.Fields); errors.As(err, &invalidErr) {
+		return oapi.UpdatePerson422JSONResponse{ValidationFailedJSONResponse: validationFailed(ctx, invalidErr)}, nil
+	}
 
 	person, err := h.service.UpdatePerson(ctx, user, m, uuid.UUID(req.PersonId), c)
-	var invalidErr *InvalidError
 	switch {
 	case errors.As(err, &invalidErr):
 		return oapi.UpdatePerson422JSONResponse{ValidationFailedJSONResponse: validationFailed(ctx, invalidErr)}, nil
@@ -624,7 +630,8 @@ func toAPIPerson(p Person) oapi.Person {
 	out := oapi.Person{
 		Id: openapi_types.UUID(p.ID), FirstName: p.FirstName, LastName: p.LastName,
 		Language: toAPILanguage(p.Language), Emails: orEmpty(p.Emails), Phones: phones, Tags: tags,
-		Consent: toAPIConsent(p.Consent), CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
+		Consent: toAPIConsent(p.Consent), Fields: toAPIFieldValues(p.Fields),
+		CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
 	}
 	if p.Household != nil {
 		h := toAPIHousehold(*p.Household)
