@@ -5,6 +5,7 @@
 package contactsdb
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -46,6 +47,17 @@ type Household struct {
 	AddressKey string
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type List struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	Filter    json.RawMessage
+	CreatedBy uuid.NullUUID
+	DeletedAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Person struct {

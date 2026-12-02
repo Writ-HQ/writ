@@ -102,11 +102,18 @@ func (s *Service) ListPeople(ctx context.Context, user auth.User, m tenants.Memb
 		}
 	}
 
+	return s.listPeople(ctx, user, m, params, size)
+}
+
+// listPeople runs ListPeople with params, whose After and PageSize are
+// set from the cursor and size, and loads the page. The caller has
+// checked the permission.
+func (s *Service) listPeople(ctx context.Context, user auth.User, m tenants.Membership, params contactsdb.ListPeopleParams, size int) ([]Person, string, error) {
 	var (
 		page []Person
 		next string
 	)
-	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := contactsdb.New(tx)
 		rows, err := q.ListPeople(ctx, params)
 		if err != nil {
@@ -657,7 +664,8 @@ func wrap(what string, err error) error {
 	case err == nil,
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrTagNameTaken), errors.Is(err, ErrConflict), errors.As(err, &invalidErr),
-		errors.Is(err, ErrFieldLabelTaken), errors.Is(err, ErrTooManyFields), errors.Is(err, ErrOptionInUse):
+		errors.Is(err, ErrFieldLabelTaken), errors.Is(err, ErrTooManyFields), errors.Is(err, ErrOptionInUse),
+		errors.Is(err, ErrListNameTaken):
 		return err
 	default:
 		return fmt.Errorf("contacts: %s: %w", what, err)

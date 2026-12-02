@@ -44,6 +44,9 @@ var (
 	// ErrOptionInUse means a choice being removed from a field is some
 	// person's value.
 	ErrOptionInUse = errors.New("contacts: the option is in use")
+	// ErrListNameTaken means the tenant already has a list with that name,
+	// ignoring case.
+	ErrListNameTaken = errors.New("contacts: a list with that name exists")
 )
 
 // InvalidError reports input that failed validation. Field is the name of

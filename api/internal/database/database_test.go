@@ -69,6 +69,8 @@ type tenantData struct {
 	consent contactsdb.ConsentEvent
 	// field is a text field, in which person has a value.
 	field contactsdb.CustomField
+	// list is a list of French speakers, assigned to user.
+	list contactsdb.List
 	// caseRow is case number 1, for person, filed under topic and
 	// assigned to user, with one note and one history entry.
 	topic   casesdb.CaseTopic
@@ -211,7 +213,13 @@ func seedPerson(t *testing.T, d *tenantData) {
 		if d.field, err = q.CreateField(ctx, contactsdb.CreateFieldParams{Label: "Ward", Kind: "text", Options: []string{}}); err != nil {
 			return fmt.Errorf("field: %w", err)
 		}
-		return q.SetFieldValue(ctx, contactsdb.SetFieldValueParams{PersonID: d.person.ID, FieldID: d.field.ID, Value: []byte(`"Ward 7"`)})
+		if err := q.SetFieldValue(ctx, contactsdb.SetFieldValueParams{PersonID: d.person.ID, FieldID: d.field.ID, Value: []byte(`"Ward 7"`)}); err != nil {
+			return fmt.Errorf("field value: %w", err)
+		}
+		if d.list, err = q.CreateList(ctx, contactsdb.CreateListParams{Name: "French speakers", Filter: []byte(`{"language":"fr"}`)}); err != nil {
+			return fmt.Errorf("list: %w", err)
+		}
+		return q.Assign(ctx, contactsdb.AssignParams{ListID: d.list.ID, UserID: d.user.ID})
 	})
 	if err != nil {
 		t.Fatalf("seeding a person: %v", err)
@@ -305,7 +313,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "households", "invitations", "memberships", "people", "person_emails",
+	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "households", "invitations", "list_assignments", "lists", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
 	"person_tags", "security_events", "tags", "tenants", "users",
 }
@@ -1659,7 +1667,8 @@ func TestPlatformAdminFlag(t *testing.T) {
 
 // contactsTables are the contacts module's tables (migration 00013).
 var contactsTables = []string{
-	"custom_fields", "households", "people", "person_emails", "person_field_values", "person_phones", "person_tags", "tags",
+	"custom_fields", "households", "list_assignments", "lists", "people", "person_emails", "person_field_values",
+	"person_phones", "person_tags", "tags",
 }
 
 func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
@@ -1778,6 +1787,9 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 			"tags":          {"INSERT INTO tags (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
 			"person_tags":   {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)", []any{b.tenant.ID, b.person.ID, b.tag.ID}},
 			"custom_fields": {"INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'Other', 'text')", []any{b.tenant.ID}},
+			"lists":         {"INSERT INTO lists (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
+			"list_assignments": {"INSERT INTO list_assignments (tenant_id, list_id, user_id) VALUES ($1, $2, $3)",
+				[]any{b.tenant.ID, b.list.ID, f.a.user.ID}},
 			"person_field_values": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, '\"x\"')",
 				[]any{b.tenant.ID, b.person.ID, b.field.ID}},
 		}
@@ -1822,6 +1834,8 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 				[]any{f.a.tenant.ID, f.a.person.ID, b.field.ID}},
 			"a value on tenant B's person": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, 'true')",
 				[]any{f.a.tenant.ID, b.person.ID, f.a.field.ID}},
+			"an assignment to tenant B's list": {"INSERT INTO list_assignments (tenant_id, list_id, user_id) VALUES ($1, $2, $3)",
+				[]any{f.a.tenant.ID, b.list.ID, f.a.user.ID}},
 		}
 		for name, link := range links {
 			t.Run(name, func(t *testing.T) {
@@ -2092,6 +2106,12 @@ func TestPeopleConstraints(t *testing.T) {
 
 	t.Run("field labels are unique in a tenant, ignoring case", func(t *testing.T) {
 		requireSQLState(t, inA(t, "INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'WARD', 'text')", f.a.tenant.ID), uniqueViolation)
+	})
+
+	t.Run("list names are unique in a tenant, ignoring case", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO lists (tenant_id, name) VALUES ($1, 'FRENCH SPEAKERS')", f.a.tenant.ID), uniqueViolation)
+		requireSQLState(t, inA(t, "INSERT INTO list_assignments (tenant_id, list_id, user_id) VALUES ($1, $2, $3)",
+			f.a.tenant.ID, f.a.list.ID, f.a.user.ID), uniqueViolation)
 	})
 
 	t.Run("tag names are unique in a tenant, ignoring case", func(t *testing.T) {
