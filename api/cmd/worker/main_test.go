@@ -32,3 +32,15 @@ func TestRunNeedsADatabase(t *testing.T) {
 		t.Errorf("run with a bad concurrency = %v", err)
 	}
 }
+
+func TestRunChecksTheMailSettings(t *testing.T) {
+	var out bytes.Buffer
+	err := run(t.Context(), func(k string) string {
+		return map[string]string{"DATABASE_URL": "postgres://writ_app@localhost/writ", "MAIL_FROM": "mail@example.test"}[k]
+	}, &out)
+	for _, name := range []string{"MAIL_DIR", "PUBLIC_API_URL", "WEB_URL"} {
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("run without %s = %v", name, err)
+		}
+	}
+}

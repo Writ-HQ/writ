@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Writ-HQ/writ/api/internal/audit/auditdb"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -24,6 +25,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
 	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
+	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
 
@@ -82,6 +84,12 @@ type tenantData struct {
 	imported importsdb.Import
 	// exported is an export being prepared.
 	exported exportsdb.CreateExportRow
+	// mailing is being sent to person, the recipient; tokenHash is the
+	// recipient's unsubscribe token hash. The tenant also has mail
+	// settings and one suppressed address.
+	mailing   messagingdb.Mailing
+	recipient messagingdb.MailingRecipient
+	tokenHash []byte
 }
 
 func newFixture(t *testing.T) fixture {
@@ -144,7 +152,58 @@ func seedTenant(t *testing.T) tenantData {
 	if err != nil {
 		t.Fatalf("seeding an import: %v", err)
 	}
+	seedMailing(t, &d)
 	return d
+}
+
+func seedMailing(t *testing.T, d *tenantData) {
+	t.Helper()
+	ctx := t.Context()
+	d.tokenHash = make([]byte, 32)
+	_, _ = rand.Read(d.tokenHash)
+	suppressed := make([]byte, 32)
+	_, _ = rand.Read(suppressed)
+	err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		_, err := q.PutMailSettings(ctx, messagingdb.PutMailSettingsParams{
+			FromName: "Example Campaign", ReplyTo: "office@example.test", PostalAddress: "1 Example St", UpdatedBy: d.user.ID,
+		})
+		if err != nil {
+			return fmt.Errorf("settings: %w", err)
+		}
+		subject, body := "Town hall", "Join us on Monday."
+		if d.mailing, err = q.CreateMailing(ctx, messagingdb.CreateMailingParams{
+			Name: "Town hall", SubjectEn: &subject, BodyEn: &body, RequireOptIn: true, CreatedBy: d.user.ID,
+		}); err != nil {
+			return fmt.Errorf("mailing: %w", err)
+		}
+		if d.mailing, err = q.StartSending(ctx, messagingdb.StartSendingParams{
+			ID: d.mailing.ID, SentBy: uuid.NullUUID{UUID: d.user.ID, Valid: true}, RecipientCount: pgtype.Int4{Int32: 1, Valid: true},
+		}); err != nil {
+			return fmt.Errorf("sending: %w", err)
+		}
+		if _, err := q.AddRecipients(ctx, messagingdb.AddRecipientsParams{
+			MailingID: d.mailing.ID, PersonIds: []uuid.UUID{d.person.ID}, Emails: []string{"alex@example.test"}, Languages: []string{"fr"},
+		}); err != nil {
+			return fmt.Errorf("recipients: %w", err)
+		}
+		ids, err := q.NextQueued(ctx, messagingdb.NextQueuedParams{MailingID: d.mailing.ID, Batch: 10})
+		if err != nil {
+			return fmt.Errorf("queue: %w", err)
+		}
+		claimed, err := q.Claim(ctx, messagingdb.ClaimParams{Ids: ids, Hashes: [][]byte{d.tokenHash}})
+		if err != nil {
+			return fmt.Errorf("claim: %w", err)
+		}
+		if len(claimed) != 1 {
+			return fmt.Errorf("claimed %d recipients, want 1", len(claimed))
+		}
+		d.recipient = claimed[0]
+		return q.Suppress(ctx, messagingdb.SuppressParams{AddressHash: suppressed, Reason: "bounced"})
+	})
+	if err != nil {
+		t.Fatalf("seeding a mailing: %v", err)
+	}
 }
 
 // seedCase adds d's case, all fictional.
@@ -334,7 +393,9 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "exports", "households", "imports", "invitations", "list_assignments", "lists", "memberships", "people", "person_emails",
+	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
+	"email_suppressions", "exports", "households", "imports", "invitations", "list_assignments", "lists",
+	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
 	"person_tags", "security_events", "tags", "tenants", "users",
 }
@@ -1336,9 +1397,10 @@ func TestProvisionUser(t *testing.T) {
 			t.Errorf("function settings = %v, want a fixed search_path", config)
 		}
 
-		// The only other SECURITY DEFINER function in the schema is
-		// set_account_disabled, locked down the same way
-		// (TestSetAccountDisabledIsLockedDown).
+		// The only other SECURITY DEFINER functions in the schema are
+		// set_account_disabled and find_unsubscribe, locked down the same
+		// way (TestSetAccountDisabledIsLockedDown and
+		// TestFindUnsubscribeIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1347,8 +1409,8 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(names, []string{"provision_user", "set_account_disabled"}) {
-			t.Errorf("SECURITY DEFINER functions in public = %v, want provision_user and set_account_disabled", names)
+		if !slices.Equal(names, []string{"find_unsubscribe", "provision_user", "set_account_disabled"}) {
+			t.Errorf("SECURITY DEFINER functions in public = %v, want find_unsubscribe, provision_user and set_account_disabled", names)
 		}
 	})
 }

@@ -50,11 +50,13 @@ const (
 	SourceLetter          ConsentSource = "letter"
 	SourceImport          ConsentSource = "import"
 	SourceUnsubscribeLink ConsentSource = "unsubscribe_link"
+	SourceSpamComplaint   ConsentSource = "spam_complaint"
 	SourceOther           ConsentSource = "other"
 )
 
 // sourcesStaffMayRecord are the sources a member of the team may give.
-// An unsubscribe link and an import record their own changes.
+// An unsubscribe link, a complaint to the mail provider and an import
+// record their own changes.
 var sourcesStaffMayRecord = map[ConsentSource]bool{
 	SourceSignupForm: true, SourceInPerson: true, SourcePhoneCall: true, SourceEmail: true,
 	SourceLetter: true, SourceOther: true,

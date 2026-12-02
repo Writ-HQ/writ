@@ -23,6 +23,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
@@ -98,6 +99,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Today:    today.NewHandler(caseService),
 		Imports:  imports.NewHandler(imports.NewService(pool, inserter)),
 		Exports:  exports.NewHandler(exports.NewService(pool, inserter)),
+		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),
 	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 
@@ -111,7 +113,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	go func() { serveErr <- srv.Serve(ln) }()
 	logger.Info("server started", "addr", ln.Addr().String(),
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "docs", cfg.DocsEnabled(),
-		"tenant_self_serve", cfg.TenantSelfServe, "rate_limiting", limiter != nil)
+		"tenant_self_serve", cfg.TenantSelfServe, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "")
 
 	select {
 	case err := <-serveErr:

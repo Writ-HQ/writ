@@ -185,3 +185,8 @@ WHERE p.import_id = sqlc.arg(import_id)::uuid AND p.deleted_at IS NULL
 -- name: CountKeptFromImport :one
 SELECT count(*) FROM people p
 WHERE p.import_id = sqlc.arg(import_id)::uuid AND p.deleted_at IS NULL;
+
+-- GetAnyPersonForUpdate finds a person whether deleted or not, for
+-- package messaging to follow a merged person to the one kept.
+-- name: GetAnyPersonForUpdate :one
+SELECT * FROM people WHERE id = $1 FOR UPDATE;

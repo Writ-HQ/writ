@@ -47,6 +47,11 @@ const (
 	TooManyInvitations Code = oapi.ErrorCodeTooManyInvitations
 	// ValidationFailed: the request body failed validation (422).
 	ValidationFailed Code = oapi.ErrorCodeValidationFailed
+	// MailSettingsRequired: the tenant must say who its email is from
+	// before sending (409).
+	MailSettingsRequired Code = oapi.ErrorCodeMailSettingsRequired
+	// NoRecipients: no one in a mailing's audience can be emailed (409).
+	NoRecipients Code = oapi.ErrorCodeNoRecipients
 	// RateLimited: the caller has sent too many requests (429).
 	RateLimited Code = oapi.ErrorCodeRateLimited
 	// InternalError: an unexpected server error (500).
@@ -71,6 +76,8 @@ var Codes = []Code{
 	AlreadyMember,
 	TooManyInvitations,
 	ValidationFailed,
+	MailSettingsRequired,
+	NoRecipients,
 	RateLimited,
 	InternalError,
 	ServiceUnavailable,

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/mail"
 	"slices"
 	"strconv"
 	"strings"
@@ -63,6 +64,10 @@ type Config struct {
 	// balancer it is 1: the caller's address is the last one it added.
 	// With 0 the connection's own address is used.
 	TrustedProxyHops int
+	// MailFrom is the address Writ sends email from (MAIL_FROM, such as
+	// mail@example.org). Empty turns sending off: mailings can be written
+	// but not sent.
+	MailFrom string
 }
 
 // Values of Config.Environment.
@@ -186,6 +191,13 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, fmt.Errorf("TRUSTED_PROXY_HOPS: %q is not a whole number from 0 to 5", v))
 		} else {
 			cfg.TrustedProxyHops = hops
+		}
+	}
+
+	cfg.MailFrom = strings.TrimSpace(getenv("MAIL_FROM"))
+	if cfg.MailFrom != "" {
+		if a, err := mail.ParseAddress(cfg.MailFrom); err != nil || a.Address != cfg.MailFrom {
+			errs = append(errs, fmt.Errorf("MAIL_FROM: %q is not a bare email address", cfg.MailFrom))
 		}
 	}
 

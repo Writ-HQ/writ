@@ -66,6 +66,15 @@ const (
 	// ExportManage: download people as a spreadsheet. Only owners and
 	// admins may take data out of Writ (CLAUDE.md).
 	ExportManage Permission = "export.manage"
+	// MailingWrite: see mailings and the tenant's mail settings, write and
+	// change drafts, and send a test to oneself.
+	MailingWrite Permission = "mailing.write"
+	// MailingSend: send a mailing to its audience, and stop one being
+	// sent. Writing to many people at once is for owners and admins.
+	MailingSend Permission = "mailing.send"
+	// MailSettingsManage: set who the tenant's email is from, where
+	// replies go, and the postal address every message carries.
+	MailSettingsManage Permission = "mail_settings.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -75,13 +84,15 @@ const (
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
+		MailingWrite, MailingSend, MailSettingsManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
+		MailingWrite, MailingSend, MailSettingsManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
-		CaseRead, CaseWrite, ListRead, ListManage},
+		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},

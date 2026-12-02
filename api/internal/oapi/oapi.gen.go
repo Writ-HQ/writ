@@ -129,6 +129,7 @@ const (
 	ConsentSourceOther           ConsentSource = "other"
 	ConsentSourcePhoneCall       ConsentSource = "phone_call"
 	ConsentSourceSignupForm      ConsentSource = "signup_form"
+	ConsentSourceSpamComplaint   ConsentSource = "spam_complaint"
 	ConsentSourceUnsubscribeLink ConsentSource = "unsubscribe_link"
 )
 
@@ -148,6 +149,8 @@ func (e ConsentSource) Valid() bool {
 	case ConsentSourcePhoneCall:
 		return true
 	case ConsentSourceSignupForm:
+		return true
+	case ConsentSourceSpamComplaint:
 		return true
 	case ConsentSourceUnsubscribeLink:
 		return true
@@ -269,22 +272,24 @@ func (e DuplicateReason) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
-	ErrorCodeAccountDisabled    ErrorCode = "account_disabled"
-	ErrorCodeAlreadyMember      ErrorCode = "already_member"
-	ErrorCodeBadRequest         ErrorCode = "bad_request"
-	ErrorCodeConflict           ErrorCode = "conflict"
-	ErrorCodeInternalError      ErrorCode = "internal_error"
-	ErrorCodeInvalidCursor      ErrorCode = "invalid_cursor"
-	ErrorCodeLastOwner          ErrorCode = "last_owner"
-	ErrorCodeMethodNotAllowed   ErrorCode = "method_not_allowed"
-	ErrorCodeMfaRequired        ErrorCode = "mfa_required"
-	ErrorCodeNotFound           ErrorCode = "not_found"
-	ErrorCodePermissionDenied   ErrorCode = "permission_denied"
-	ErrorCodeRateLimited        ErrorCode = "rate_limited"
-	ErrorCodeServiceUnavailable ErrorCode = "service_unavailable"
-	ErrorCodeTooManyInvitations ErrorCode = "too_many_invitations"
-	ErrorCodeUnauthenticated    ErrorCode = "unauthenticated"
-	ErrorCodeValidationFailed   ErrorCode = "validation_failed"
+	ErrorCodeAccountDisabled      ErrorCode = "account_disabled"
+	ErrorCodeAlreadyMember        ErrorCode = "already_member"
+	ErrorCodeBadRequest           ErrorCode = "bad_request"
+	ErrorCodeConflict             ErrorCode = "conflict"
+	ErrorCodeInternalError        ErrorCode = "internal_error"
+	ErrorCodeInvalidCursor        ErrorCode = "invalid_cursor"
+	ErrorCodeLastOwner            ErrorCode = "last_owner"
+	ErrorCodeMailSettingsRequired ErrorCode = "mail_settings_required"
+	ErrorCodeMethodNotAllowed     ErrorCode = "method_not_allowed"
+	ErrorCodeMfaRequired          ErrorCode = "mfa_required"
+	ErrorCodeNoRecipients         ErrorCode = "no_recipients"
+	ErrorCodeNotFound             ErrorCode = "not_found"
+	ErrorCodePermissionDenied     ErrorCode = "permission_denied"
+	ErrorCodeRateLimited          ErrorCode = "rate_limited"
+	ErrorCodeServiceUnavailable   ErrorCode = "service_unavailable"
+	ErrorCodeTooManyInvitations   ErrorCode = "too_many_invitations"
+	ErrorCodeUnauthenticated      ErrorCode = "unauthenticated"
+	ErrorCodeValidationFailed     ErrorCode = "validation_failed"
 )
 
 // Valid indicates whether the value is a known member of the ErrorCode enum.
@@ -304,9 +309,13 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeLastOwner:
 		return true
+	case ErrorCodeMailSettingsRequired:
+		return true
 	case ErrorCodeMethodNotAllowed:
 		return true
 	case ErrorCodeMfaRequired:
+		return true
+	case ErrorCodeNoRecipients:
 		return true
 	case ErrorCodeNotFound:
 		return true
@@ -549,6 +558,51 @@ func (e Locale) Valid() bool {
 	}
 }
 
+// Defines values for MailingClearableField.
+const (
+	MailingClearableFieldEn     MailingClearableField = "en"
+	MailingClearableFieldFr     MailingClearableField = "fr"
+	MailingClearableFieldListId MailingClearableField = "list_id"
+)
+
+// Valid indicates whether the value is a known member of the MailingClearableField enum.
+func (e MailingClearableField) Valid() bool {
+	switch e {
+	case MailingClearableFieldEn:
+		return true
+	case MailingClearableFieldFr:
+		return true
+	case MailingClearableFieldListId:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailingStatus.
+const (
+	Cancelled MailingStatus = "cancelled"
+	Draft     MailingStatus = "draft"
+	Sending   MailingStatus = "sending"
+	Sent      MailingStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the MailingStatus enum.
+func (e MailingStatus) Valid() bool {
+	switch e {
+	case Cancelled:
+		return true
+	case Draft:
+		return true
+	case Sending:
+		return true
+	case Sent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PersonLanguage.
 const (
 	PersonLanguageEn      PersonLanguage = "en"
@@ -654,6 +708,27 @@ func (e TodayTaskKind) Valid() bool {
 	case MyCasesQuiet:
 		return true
 	case UnassignedCases:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnsubscriptionLanguage.
+const (
+	UnsubscriptionLanguageBoth UnsubscriptionLanguage = "both"
+	UnsubscriptionLanguageEn   UnsubscriptionLanguage = "en"
+	UnsubscriptionLanguageFr   UnsubscriptionLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the UnsubscriptionLanguage enum.
+func (e UnsubscriptionLanguage) Valid() bool {
+	switch e {
+	case UnsubscriptionLanguageBoth:
+		return true
+	case UnsubscriptionLanguageEn:
+		return true
+	case UnsubscriptionLanguageFr:
 		return true
 	default:
 		return false
@@ -899,7 +974,7 @@ type ConsentChange struct {
 	// RecordedBy Who recorded it, or `null` when the person did it themselves.
 	RecordedBy *Recorder `json:"recorded_by"`
 
-	// Source How the person gave or withdrew consent. `import` and `unsubscribe_link` are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -917,7 +992,7 @@ type ConsentChangeList struct {
 // ConsentChannel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 type ConsentChannel string
 
-// ConsentSource How the person gave or withdrew consent. `import` and `unsubscribe_link` are recorded by Writ itself, never sent by a client.
+// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
 type ConsentSource string
 
 // ConsentStatus `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -990,6 +1065,20 @@ type CreateListRequest struct {
 
 	// Name 1 to 80 characters after trimming spaces.
 	Name string `json:"name"`
+}
+
+// CreateMailingRequest defines model for CreateMailingRequest.
+type CreateMailingRequest struct {
+	// En One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	En *MailingContent `json:"en,omitempty"`
+
+	// Fr One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	Fr *MailingContent `json:"fr,omitempty"`
+
+	// ListId Left out for everyone.
+	ListId       *openapi_types.UUID `json:"list_id,omitempty"`
+	Name         string              `json:"name"`
+	RequireOptIn *bool               `json:"require_opt_in,omitempty"`
 }
 
 // CreatePersonRequest defines model for CreatePersonRequest.
@@ -1435,6 +1524,92 @@ type ListPage struct {
 // Locale A language the interface supports.
 type Locale string
 
+// MailSettings defines model for MailSettings.
+type MailSettings struct {
+	// Configured False until the settings are set; the other fields are then null.
+	Configured bool `json:"configured"`
+
+	// FromName The name recipients see the email from, such as the office's name.
+	FromName *string `json:"from_name"`
+
+	// PostalAddress The postal address printed in every message, one line per line.
+	PostalAddress *string `json:"postal_address"`
+
+	// ReplyTo Where replies go.
+	ReplyTo   *string    `json:"reply_to"`
+	UpdatedAt *time.Time `json:"updated_at"`
+}
+
+// MailSettingsInput defines model for MailSettingsInput.
+type MailSettingsInput struct {
+	FromName      string `json:"from_name"`
+	PostalAddress string `json:"postal_address"`
+	ReplyTo       string `json:"reply_to"`
+}
+
+// Mailing defines model for Mailing.
+type Mailing struct {
+	CreatedAt  time.Time          `json:"created_at"`
+	CreatedBy  openapi_types.UUID `json:"created_by"`
+	En         *MailingContent    `json:"en"`
+	FinishedAt *time.Time         `json:"finished_at"`
+	Fr         *MailingContent    `json:"fr"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// ListId The list it goes to, or null for everyone.
+	ListId *openapi_types.UUID `json:"list_id"`
+
+	// Name The team's own name for it; recipients never see it.
+	Name string `json:"name"`
+
+	// RecipientCount How many people it was sent to, once sent.
+	RecipientCount *int32 `json:"recipient_count"`
+
+	// RequireOptIn Only people who opted in to email get it. When false, everyone who has not opted out does: use that only for messages the anti-spam law does not cover.
+	RequireOptIn bool                `json:"require_opt_in"`
+	SentBy       *openapi_types.UUID `json:"sent_by"`
+	StartedAt    *time.Time          `json:"started_at"`
+	Stats        *MailingStats       `json:"stats"`
+
+	// Status `draft`, `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+	Status    MailingStatus `json:"status"`
+	UpdatedAt time.Time     `json:"updated_at"`
+}
+
+// MailingClearableField defines model for MailingClearableField.
+type MailingClearableField string
+
+// MailingContent One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+type MailingContent struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+}
+
+// MailingPage defines model for MailingPage.
+type MailingPage struct {
+	Data []Mailing `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// MailingStats What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
+type MailingStats struct {
+	Bounced      int32 `json:"bounced"`
+	Cancelled    int32 `json:"cancelled"`
+	Clicked      int32 `json:"clicked"`
+	Complained   int32 `json:"complained"`
+	Delivered    int32 `json:"delivered"`
+	Failed       int32 `json:"failed"`
+	Opened       int32 `json:"opened"`
+	Sent         int32 `json:"sent"`
+	Unsubscribed int32 `json:"unsubscribed"`
+	Waiting      int32 `json:"waiting"`
+}
+
+// MailingStatus `draft`, `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+type MailingStatus string
+
 // Member One person on a tenant's team.
 type Member struct {
 	// CreatedAt When they joined the tenant.
@@ -1571,7 +1746,7 @@ type RecordConsentRequest struct {
 	// OccurredAt When the person gave or withdrew consent. Now when left out; never in the future.
 	OccurredAt *time.Time `json:"occurred_at,omitempty"`
 
-	// Source How the person gave or withdrew consent. `import` and `unsubscribe_link` are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -1700,6 +1875,19 @@ type TodayTask struct {
 // TodayTaskKind `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. More kinds will come with messages and mailings; clients must skip kinds they do not know.
 type TodayTaskKind string
 
+// Unsubscription defines model for Unsubscription.
+type Unsubscription struct {
+	// FromName Who sent the email.
+	FromName string `json:"from_name"`
+
+	// Language The language of the email, for the page.
+	Language     UnsubscriptionLanguage `json:"language"`
+	Unsubscribed bool                   `json:"unsubscribed"`
+}
+
+// UnsubscriptionLanguage The language of the email, for the page.
+type UnsubscriptionLanguage string
+
 // UpdateCaseRequest At least one change is required.
 type UpdateCaseRequest struct {
 	Agency          *string             `json:"agency,omitempty"`
@@ -1740,6 +1928,21 @@ type UpdateListRequest struct {
 	// Filter Who a list matches. Every part is optional and the parts combine; an empty filter matches everyone.
 	Filter *ListFilter `json:"filter,omitempty"`
 	Name   *string     `json:"name,omitempty"`
+}
+
+// UpdateMailingRequest defines model for UpdateMailingRequest.
+type UpdateMailingRequest struct {
+	// Clear Fields to empty; `list_id` means everyone. A field may not be both set and cleared.
+	Clear *[]MailingClearableField `json:"clear,omitempty"`
+
+	// En One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	En *MailingContent `json:"en,omitempty"`
+
+	// Fr One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	Fr           *MailingContent     `json:"fr,omitempty"`
+	ListId       *openapi_types.UUID `json:"list_id,omitempty"`
+	Name         *string             `json:"name,omitempty"`
+	RequireOptIn *bool               `json:"require_opt_in,omitempty"`
 }
 
 // UpdateMemberRequest defines model for UpdateMemberRequest.
@@ -1808,6 +2011,9 @@ type Limit = int32
 // ListId defines model for ListId.
 type ListId = openapi_types.UUID
 
+// MailingId defines model for MailingId.
+type MailingId = openapi_types.UUID
+
 // MemberId defines model for MemberId.
 type MemberId = openapi_types.UUID
 
@@ -1822,6 +2028,9 @@ type TenantId = openapi_types.UUID
 
 // TopicId defines model for TopicId.
 type TopicId = openapi_types.UUID
+
+// UnsubscribeToken defines model for UnsubscribeToken.
+type UnsubscribeToken = string
 
 // BadRequest The body of every error response.
 type BadRequest = Error
@@ -1970,6 +2179,15 @@ type ListPeopleInListParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListMailingsParams defines parameters for ListMailings.
+type ListMailingsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListMembersParams defines parameters for ListMembers.
 type ListMembersParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -2010,6 +2228,18 @@ type ListTagsParams struct {
 
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetUnsubscribeParams defines parameters for GetUnsubscribe.
+type GetUnsubscribeParams struct {
+	// Token The token from an unsubscribe link.
+	Token UnsubscribeToken `form:"token" json:"token"`
+}
+
+// UnsubscribeParams defines parameters for Unsubscribe.
+type UnsubscribeParams struct {
+	// Token The token from an unsubscribe link.
+	Token UnsubscribeToken `form:"token" json:"token"`
 }
 
 // LockAccountJSONRequestBody defines body for LockAccount for application/json ContentType.
@@ -2071,6 +2301,15 @@ type UpdateListJSONRequestBody = UpdateListRequest
 
 // SetListAssigneesJSONRequestBody defines body for SetListAssignees for application/json ContentType.
 type SetListAssigneesJSONRequestBody = SetListAssigneesRequest
+
+// PutMailSettingsJSONRequestBody defines body for PutMailSettings for application/json ContentType.
+type PutMailSettingsJSONRequestBody = MailSettingsInput
+
+// CreateMailingJSONRequestBody defines body for CreateMailing for application/json ContentType.
+type CreateMailingJSONRequestBody = CreateMailingRequest
+
+// UpdateMailingJSONRequestBody defines body for UpdateMailing for application/json ContentType.
+type UpdateMailingJSONRequestBody = UpdateMailingRequest
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMemberRequest
@@ -2251,6 +2490,36 @@ type ServerInterface interface {
 	// ListPeopleInList The people a list matches now
 	// (GET /v1/tenants/{tenant_id}/lists/{list_id}/people)
 	ListPeopleInList(w http.ResponseWriter, r *http.Request, tenantId TenantId, listId ListId, params ListPeopleInListParams)
+	// GetMailSettings Who the tenant's email is from
+	// (GET /v1/tenants/{tenant_id}/mail-settings)
+	GetMailSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// PutMailSettings Set who the tenant's email is from
+	// (PUT /v1/tenants/{tenant_id}/mail-settings)
+	PutMailSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// ListMailings The tenant's mailings
+	// (GET /v1/tenants/{tenant_id}/mailings)
+	ListMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailingsParams)
+	// CreateMailing Write a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings)
+	CreateMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteMailing Delete a draft
+	// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id})
+	DeleteMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// GetMailing One mailing
+	// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id})
+	GetMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// UpdateMailing Change a draft
+	// (PATCH /v1/tenants/{tenant_id}/mailings/{mailing_id})
+	UpdateMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// CancelMailing Stop sending a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
+	CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// SendMailing Send a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/send)
+	SendMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// TestMailing Send a test to yourself
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/test)
+	TestMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams)
@@ -2311,6 +2580,12 @@ type ServerInterface interface {
 	// GetToday The caller's Today screen
 	// (GET /v1/tenants/{tenant_id}/today)
 	GetToday(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetUnsubscribe What an unsubscribe link is for
+	// (GET /v1/unsubscribe)
+	GetUnsubscribe(w http.ResponseWriter, r *http.Request, params GetUnsubscribeParams)
+	// Unsubscribe Unsubscribe
+	// (POST /v1/unsubscribe)
+	Unsubscribe(w http.ResponseWriter, r *http.Request, params UnsubscribeParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -2617,6 +2892,66 @@ func (_ Unimplemented) ListPeopleInList(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetMailSettings Who the tenant's email is from
+// (GET /v1/tenants/{tenant_id}/mail-settings)
+func (_ Unimplemented) GetMailSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutMailSettings Set who the tenant's email is from
+// (PUT /v1/tenants/{tenant_id}/mail-settings)
+func (_ Unimplemented) PutMailSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMailings The tenant's mailings
+// (GET /v1/tenants/{tenant_id}/mailings)
+func (_ Unimplemented) ListMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailingsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateMailing Write a mailing
+// (POST /v1/tenants/{tenant_id}/mailings)
+func (_ Unimplemented) CreateMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteMailing Delete a draft
+// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id})
+func (_ Unimplemented) DeleteMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMailing One mailing
+// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id})
+func (_ Unimplemented) GetMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateMailing Change a draft
+// (PATCH /v1/tenants/{tenant_id}/mailings/{mailing_id})
+func (_ Unimplemented) UpdateMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelMailing Stop sending a mailing
+// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
+func (_ Unimplemented) CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendMailing Send a mailing
+// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/send)
+func (_ Unimplemented) SendMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestMailing Send a test to yourself
+// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/test)
+func (_ Unimplemented) TestMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListMembers The tenant's team
 // (GET /v1/tenants/{tenant_id}/members)
 func (_ Unimplemented) ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams) {
@@ -2734,6 +3069,18 @@ func (_ Unimplemented) UpdateTag(w http.ResponseWriter, r *http.Request, tenantI
 // GetToday The caller's Today screen
 // (GET /v1/tenants/{tenant_id}/today)
 func (_ Unimplemented) GetToday(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetUnsubscribe What an unsubscribe link is for
+// (GET /v1/unsubscribe)
+func (_ Unimplemented) GetUnsubscribe(w http.ResponseWriter, r *http.Request, params GetUnsubscribeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Unsubscribe Unsubscribe
+// (POST /v1/unsubscribe)
+func (_ Unimplemented) Unsubscribe(w http.ResponseWriter, r *http.Request, params UnsubscribeParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4576,6 +4923,349 @@ func (siw *ServerInterfaceWrapper) ListPeopleInList(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetMailSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetMailSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailSettings(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutMailSettings operation middleware
+func (siw *ServerInterfaceWrapper) PutMailSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutMailSettings(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMailings operation middleware
+func (siw *ServerInterfaceWrapper) ListMailings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMailingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMailings(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMailing operation middleware
+func (siw *ServerInterfaceWrapper) CreateMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMailing(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteMailing operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMailing operation middleware
+func (siw *ServerInterfaceWrapper) GetMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMailing operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelMailing operation middleware
+func (siw *ServerInterfaceWrapper) CancelMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendMailing operation middleware
+func (siw *ServerInterfaceWrapper) SendMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestMailing operation middleware
+func (siw *ServerInterfaceWrapper) TestMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListMembers operation middleware
 func (siw *ServerInterfaceWrapper) ListMembers(w http.ResponseWriter, r *http.Request) {
 
@@ -5355,6 +6045,72 @@ func (siw *ServerInterfaceWrapper) GetToday(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// GetUnsubscribe operation middleware
+func (siw *ServerInterfaceWrapper) GetUnsubscribe(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetUnsubscribeParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUnsubscribe(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Unsubscribe operation middleware
+func (siw *ServerInterfaceWrapper) Unsubscribe(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UnsubscribeParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Unsubscribe(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -5665,6 +6421,42 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mail-settings", wrapper.GetMailSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/mail-settings", wrapper.PutMailSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mailings", wrapper.ListMailings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings", wrapper.CreateMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}", wrapper.DeleteMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}", wrapper.GetMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}", wrapper.UpdateMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/send", wrapper.SendMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel", wrapper.CancelMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/test", wrapper.TestMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/unsubscribe", wrapper.GetUnsubscribe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/unsubscribe", wrapper.Unsubscribe)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/admin/accounts/lock", wrapper.LockAccount)
@@ -11253,6 +12045,1120 @@ func (response ListPeopleInList503JSONResponse) VisitListPeopleInListResponse(w 
 	return err
 }
 
+type GetMailSettingsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetMailSettingsResponseObject interface {
+	VisitGetMailSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetMailSettings200JSONResponse MailSettings
+
+func (response GetMailSettings200JSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMailSettings401JSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMailSettings403JSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMailSettings404JSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMailSettings500JSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMailSettings503JSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettingsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *PutMailSettingsJSONRequestBody
+}
+
+type PutMailSettingsResponseObject interface {
+	VisitPutMailSettingsResponse(w http.ResponseWriter) error
+}
+
+type PutMailSettings200JSONResponse MailSettings
+
+func (response PutMailSettings200JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutMailSettings400JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutMailSettings401JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PutMailSettings403JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutMailSettings404JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response PutMailSettings422JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PutMailSettings500JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response PutMailSettings503JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailingsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListMailingsParams
+}
+
+type ListMailingsResponseObject interface {
+	VisitListMailingsResponse(w http.ResponseWriter) error
+}
+
+type ListMailings200JSONResponse MailingPage
+
+func (response ListMailings200JSONResponse) VisitListMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListMailings400JSONResponse) VisitListMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailings401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListMailings401JSONResponse) VisitListMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListMailings403JSONResponse) VisitListMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailings404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListMailings404JSONResponse) VisitListMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailings500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListMailings500JSONResponse) VisitListMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailings503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListMailings503JSONResponse) VisitListMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateMailingJSONRequestBody
+}
+
+type CreateMailingResponseObject interface {
+	VisitCreateMailingResponse(w http.ResponseWriter) error
+}
+
+type CreateMailing201JSONResponse Mailing
+
+func (response CreateMailing201JSONResponse) VisitCreateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailing400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateMailing400JSONResponse) VisitCreateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateMailing401JSONResponse) VisitCreateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateMailing403JSONResponse) VisitCreateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateMailing404JSONResponse) VisitCreateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailing422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateMailing422JSONResponse) VisitCreateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateMailing500JSONResponse) VisitCreateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateMailing503JSONResponse) VisitCreateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailingRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type DeleteMailingResponseObject interface {
+	VisitDeleteMailingResponse(w http.ResponseWriter) error
+}
+
+type DeleteMailing204Response struct {
+}
+
+func (response DeleteMailing204Response) VisitDeleteMailingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteMailing401JSONResponse) VisitDeleteMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteMailing403JSONResponse) VisitDeleteMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteMailing404JSONResponse) VisitDeleteMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailing409JSONResponse struct{ ConflictJSONResponse }
+
+func (response DeleteMailing409JSONResponse) VisitDeleteMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteMailing500JSONResponse) VisitDeleteMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteMailing503JSONResponse) VisitDeleteMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type GetMailingResponseObject interface {
+	VisitGetMailingResponse(w http.ResponseWriter) error
+}
+
+type GetMailing200JSONResponse Mailing
+
+func (response GetMailing200JSONResponse) VisitGetMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMailing401JSONResponse) VisitGetMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMailing403JSONResponse) VisitGetMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMailing404JSONResponse) VisitGetMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMailing500JSONResponse) VisitGetMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMailing503JSONResponse) VisitGetMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailingRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+	Body      *UpdateMailingJSONRequestBody
+}
+
+type UpdateMailingResponseObject interface {
+	VisitUpdateMailingResponse(w http.ResponseWriter) error
+}
+
+type UpdateMailing200JSONResponse Mailing
+
+func (response UpdateMailing200JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailing400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateMailing400JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateMailing401JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateMailing403JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateMailing404JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailing409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateMailing409JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailing422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateMailing422JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateMailing500JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateMailing503JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMailingRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type CancelMailingResponseObject interface {
+	VisitCancelMailingResponse(w http.ResponseWriter) error
+}
+
+type CancelMailing200JSONResponse Mailing
+
+func (response CancelMailing200JSONResponse) VisitCancelMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CancelMailing401JSONResponse) VisitCancelMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CancelMailing403JSONResponse) VisitCancelMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CancelMailing404JSONResponse) VisitCancelMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMailing409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CancelMailing409JSONResponse) VisitCancelMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CancelMailing500JSONResponse) VisitCancelMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CancelMailing503JSONResponse) VisitCancelMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendMailingRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type SendMailingResponseObject interface {
+	VisitSendMailingResponse(w http.ResponseWriter) error
+}
+
+type SendMailing202JSONResponse Mailing
+
+func (response SendMailing202JSONResponse) VisitSendMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SendMailing401JSONResponse) VisitSendMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SendMailing403JSONResponse) VisitSendMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SendMailing404JSONResponse) VisitSendMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendMailing409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SendMailing409JSONResponse) VisitSendMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendMailing422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SendMailing422JSONResponse) VisitSendMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SendMailing500JSONResponse) VisitSendMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SendMailing503JSONResponse) VisitSendMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailingRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type TestMailingResponseObject interface {
+	VisitTestMailingResponse(w http.ResponseWriter) error
+}
+
+type TestMailing202Response struct {
+}
+
+func (response TestMailing202Response) VisitTestMailingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type TestMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response TestMailing401JSONResponse) VisitTestMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response TestMailing403JSONResponse) VisitTestMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response TestMailing404JSONResponse) VisitTestMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailing409JSONResponse struct{ ConflictJSONResponse }
+
+func (response TestMailing409JSONResponse) VisitTestMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailing422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response TestMailing422JSONResponse) VisitTestMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response TestMailing500JSONResponse) VisitTestMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response TestMailing503JSONResponse) VisitTestMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMembersRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListMembersParams
@@ -13563,6 +15469,196 @@ func (response GetToday503JSONResponse) VisitGetTodayResponse(w http.ResponseWri
 	return err
 }
 
+type GetUnsubscribeRequestObject struct {
+	Params GetUnsubscribeParams
+}
+
+type GetUnsubscribeResponseObject interface {
+	VisitGetUnsubscribeResponse(w http.ResponseWriter) error
+}
+
+type GetUnsubscribe200JSONResponse Unsubscription
+
+func (response GetUnsubscribe200JSONResponse) VisitGetUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUnsubscribe400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetUnsubscribe400JSONResponse) VisitGetUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUnsubscribe404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetUnsubscribe404JSONResponse) VisitGetUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUnsubscribe429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetUnsubscribe429JSONResponse) VisitGetUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUnsubscribe500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetUnsubscribe500JSONResponse) VisitGetUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUnsubscribe503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetUnsubscribe503JSONResponse) VisitGetUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsubscribeRequestObject struct {
+	Params UnsubscribeParams
+}
+
+type UnsubscribeResponseObject interface {
+	VisitUnsubscribeResponse(w http.ResponseWriter) error
+}
+
+type Unsubscribe200JSONResponse Unsubscription
+
+func (response Unsubscribe200JSONResponse) VisitUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Unsubscribe400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response Unsubscribe400JSONResponse) VisitUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Unsubscribe404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response Unsubscribe404JSONResponse) VisitUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Unsubscribe429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response Unsubscribe429JSONResponse) VisitUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Unsubscribe500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response Unsubscribe500JSONResponse) VisitUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Unsubscribe503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response Unsubscribe503JSONResponse) VisitUnsubscribeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealthz Liveness probe
@@ -13715,6 +15811,36 @@ type StrictServerInterface interface {
 	// ListPeopleInList The people a list matches now
 	// (GET /v1/tenants/{tenant_id}/lists/{list_id}/people)
 	ListPeopleInList(ctx context.Context, request ListPeopleInListRequestObject) (ListPeopleInListResponseObject, error)
+	// GetMailSettings Who the tenant's email is from
+	// (GET /v1/tenants/{tenant_id}/mail-settings)
+	GetMailSettings(ctx context.Context, request GetMailSettingsRequestObject) (GetMailSettingsResponseObject, error)
+	// PutMailSettings Set who the tenant's email is from
+	// (PUT /v1/tenants/{tenant_id}/mail-settings)
+	PutMailSettings(ctx context.Context, request PutMailSettingsRequestObject) (PutMailSettingsResponseObject, error)
+	// ListMailings The tenant's mailings
+	// (GET /v1/tenants/{tenant_id}/mailings)
+	ListMailings(ctx context.Context, request ListMailingsRequestObject) (ListMailingsResponseObject, error)
+	// CreateMailing Write a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings)
+	CreateMailing(ctx context.Context, request CreateMailingRequestObject) (CreateMailingResponseObject, error)
+	// DeleteMailing Delete a draft
+	// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id})
+	DeleteMailing(ctx context.Context, request DeleteMailingRequestObject) (DeleteMailingResponseObject, error)
+	// GetMailing One mailing
+	// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id})
+	GetMailing(ctx context.Context, request GetMailingRequestObject) (GetMailingResponseObject, error)
+	// UpdateMailing Change a draft
+	// (PATCH /v1/tenants/{tenant_id}/mailings/{mailing_id})
+	UpdateMailing(ctx context.Context, request UpdateMailingRequestObject) (UpdateMailingResponseObject, error)
+	// CancelMailing Stop sending a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
+	CancelMailing(ctx context.Context, request CancelMailingRequestObject) (CancelMailingResponseObject, error)
+	// SendMailing Send a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/send)
+	SendMailing(ctx context.Context, request SendMailingRequestObject) (SendMailingResponseObject, error)
+	// TestMailing Send a test to yourself
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/test)
+	TestMailing(ctx context.Context, request TestMailingRequestObject) (TestMailingResponseObject, error)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -13775,6 +15901,12 @@ type StrictServerInterface interface {
 	// GetToday The caller's Today screen
 	// (GET /v1/tenants/{tenant_id}/today)
 	GetToday(ctx context.Context, request GetTodayRequestObject) (GetTodayResponseObject, error)
+	// GetUnsubscribe What an unsubscribe link is for
+	// (GET /v1/unsubscribe)
+	GetUnsubscribe(ctx context.Context, request GetUnsubscribeRequestObject) (GetUnsubscribeResponseObject, error)
+	// Unsubscribe Unsubscribe
+	// (POST /v1/unsubscribe)
+	Unsubscribe(ctx context.Context, request UnsubscribeRequestObject) (UnsubscribeResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -15277,6 +17409,294 @@ func (sh *strictHandler) ListPeopleInList(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// GetMailSettings operation middleware
+func (sh *strictHandler) GetMailSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetMailSettingsRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMailSettings(ctx, request.(GetMailSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailSettingsResponseObject); ok {
+		if err := validResponse.VisitGetMailSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutMailSettings operation middleware
+func (sh *strictHandler) PutMailSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request PutMailSettingsRequestObject
+
+	request.TenantId = tenantId
+
+	var body PutMailSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutMailSettings(ctx, request.(PutMailSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutMailSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutMailSettingsResponseObject); ok {
+		if err := validResponse.VisitPutMailSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMailings operation middleware
+func (sh *strictHandler) ListMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailingsParams) {
+	var request ListMailingsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMailings(ctx, request.(ListMailingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMailings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMailingsResponseObject); ok {
+		if err := validResponse.VisitListMailingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMailing operation middleware
+func (sh *strictHandler) CreateMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateMailingRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateMailingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateMailing(ctx, request.(CreateMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMailingResponseObject); ok {
+		if err := validResponse.VisitCreateMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteMailing operation middleware
+func (sh *strictHandler) DeleteMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request DeleteMailingRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteMailing(ctx, request.(DeleteMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteMailingResponseObject); ok {
+		if err := validResponse.VisitDeleteMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMailing operation middleware
+func (sh *strictHandler) GetMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request GetMailingRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMailing(ctx, request.(GetMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailingResponseObject); ok {
+		if err := validResponse.VisitGetMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMailing operation middleware
+func (sh *strictHandler) UpdateMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request UpdateMailingRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	var body UpdateMailingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateMailing(ctx, request.(UpdateMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateMailingResponseObject); ok {
+		if err := validResponse.VisitUpdateMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelMailing operation middleware
+func (sh *strictHandler) CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request CancelMailingRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelMailing(ctx, request.(CancelMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelMailingResponseObject); ok {
+		if err := validResponse.VisitCancelMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendMailing operation middleware
+func (sh *strictHandler) SendMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request SendMailingRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SendMailing(ctx, request.(SendMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendMailingResponseObject); ok {
+		if err := validResponse.VisitSendMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestMailing operation middleware
+func (sh *strictHandler) TestMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request TestMailingRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.TestMailing(ctx, request.(TestMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestMailingResponseObject); ok {
+		if err := validResponse.VisitTestMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMembers operation middleware
 func (sh *strictHandler) ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams) {
 	var request ListMembersRequestObject
@@ -15870,6 +18290,58 @@ func (sh *strictHandler) GetToday(w http.ResponseWriter, r *http.Request, tenant
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetTodayResponseObject); ok {
 		if err := validResponse.VisitGetTodayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUnsubscribe operation middleware
+func (sh *strictHandler) GetUnsubscribe(w http.ResponseWriter, r *http.Request, params GetUnsubscribeParams) {
+	var request GetUnsubscribeRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetUnsubscribe(ctx, request.(GetUnsubscribeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUnsubscribe")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUnsubscribeResponseObject); ok {
+		if err := validResponse.VisitGetUnsubscribeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Unsubscribe operation middleware
+func (sh *strictHandler) Unsubscribe(w http.ResponseWriter, r *http.Request, params UnsubscribeParams) {
+	var request UnsubscribeRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.Unsubscribe(ctx, request.(UnsubscribeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "Unsubscribe")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnsubscribeResponseObject); ok {
+		if err := validResponse.VisitUnsubscribeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

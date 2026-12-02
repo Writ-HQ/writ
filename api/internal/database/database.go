@@ -88,16 +88,19 @@ func WithTenant(ctx context.Context, db Beginner, tenantID, userID uuid.UUID, fn
 func inTx(ctx context.Context, db Beginner, tenantID, userID uuid.UUID, fn func(tx pgx.Tx) error) error {
 	// An empty string means "none" to the policies. Both settings are
 	// always written, so a value can never be inherited from elsewhere.
-	tenant := ""
+	tenant, user := "", ""
 	if tenantID != uuid.Nil {
 		tenant = tenantID.String()
+	}
+	if userID != uuid.Nil {
+		user = userID.String()
 	}
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		// set_config(..., is_local => true) is SET LOCAL in a form that
 		// accepts a bind parameter; SET itself cannot be parameterised.
 		_, err := tx.Exec(ctx,
 			"SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)",
-			tenant, userID.String())
+			tenant, user)
 		if err != nil {
 			return fmt.Errorf("database: setting the tenant and user: %w", err)
 		}
@@ -134,4 +137,16 @@ func WithPurge(ctx context.Context, db Beginner, tenantID uuid.UUID, fn func(tx 
 		}
 		return fn(tx)
 	})
+}
+
+// WithSystem runs fn inside a transaction that acts for Writ itself, not
+// for a user: following an unsubscribe link, or applying what the mail
+// provider reported. It sets app.tenant_id to tenantID, or to none when
+// tenantID is the zero UUID, and no user. Row-level security then shows
+// that tenant's rows and nothing that belongs to a user.
+//
+// Use it only where no user is acting. Anything a user does goes through
+// WithTenant or WithUser.
+func WithSystem(ctx context.Context, db Beginner, tenantID uuid.UUID, fn func(tx pgx.Tx) error) error {
+	return inTx(ctx, db, tenantID, uuid.Nil, fn)
 }

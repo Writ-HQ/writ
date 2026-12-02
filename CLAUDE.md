@@ -180,8 +180,20 @@ lock and unlock accounts (POST /v1/admin/accounts/lock and /unlock)
 through the set_account_disabled database function. cmd/purge (as
 writ_owner) is the only way rows are deleted for good: `erase` a person
 on request, `retention` daily; the database allows it only inside
-database.WithPurge. See /docs/decisions/0021. Not yet done: the People,
-Cases and Today screens, mailings.
+database.WithPurge. See /docs/decisions/0021. Mailings are in (module messaging;
+/v1/tenants/{tenant_id}/mail-settings and /mailings): a tenant's from
+name, reply-to and postal address; drafts in English, French or both to
+a list or everyone; sending fixes the audience (has an address, not
+opted out, opted in unless require_opt_in is false, not bounced or
+complained) and a River job sends at most once per person through
+messaging.Sender, which only FileSender (MAIL_DIR) implements until SES.
+Unsubscribe is public (GET and POST /v1/unsubscribe?token=, one-click
+RFC 8058) through the find_unsubscribe database function, and withdraws
+consent to email. messaging.ApplyEvents records what the provider
+reports; bounces and complaints suppress the address. Sending needs
+MAIL_FROM (503 without it). Owners and admins send; staff write drafts.
+See /docs/decisions/0022. Not yet done: the People, Cases, Today and
+mailing screens, the unsubscribe page, SES.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -292,7 +304,9 @@ Run from the repo root:
   host port 54320)
 - make migrate / make migrate-status — apply the goose migrations, then
   River's, to the local database (through /api/cmd/migrate), or list them
-- make worker — work background jobs (CSV imports) locally
+- make worker — work background jobs (imports, exports, email) locally;
+  with MAIL_FROM, MAIL_DIR, PUBLIC_API_URL and WEB_URL set, email is
+  written to .eml files in MAIL_DIR
 - make redis-up — start local Redis for rate limiting (host port 63790;
   set REDIS_URL=redis://localhost:63790/0)
 - cd api && DATABASE_URL=<writ_owner URL> go run ./cmd/purge erase|retention

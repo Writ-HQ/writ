@@ -88,7 +88,32 @@ and verified, with the date.
 - [ ] **Invitations are sent by email,** in English and French,
       through SES and the background worker, queued in the same
       transaction as the invitation. Until then the person who invites
-      copies the link and sends it themselves. See decisions/0010.
+      copies the link and sends it themselves. The sending path exists
+      now (messaging.Sender and the worker). See decisions/0010 and 0022.
+- [ ] **Email goes through Amazon SES in ca-central-1.** Write the SES
+      sender behind messaging.Sender; verify the sending domain with
+      DKIM, SPF and DMARC; leave the SES sandbox; and give the API
+      `MAIL_FROM` and the worker `MAIL_FROM`, `PUBLIC_API_URL` and
+      `WEB_URL` in Terraform. `MAIL_DIR` (the file stand-in) must never be
+      set in a deployed environment. See decisions/0022.
+- [ ] **SES's bounces and complaints reach Writ** before the first real
+      send: SES events through SNS into an SQS queue, read by the worker
+      and passed to messaging.ApplyEvents. Without it, bounced addresses
+      are mailed again and complaints do not opt people out, which harms
+      the domain's reputation and breaks CASL. Add an alarm on the bounce
+      and complaint rates. See decisions/0022.
+- [ ] **The unsubscribe page exists** at /[locale]/unsubscribe in the web
+      app, in English and French: it reads the link with
+      `GET /v1/unsubscribe`, unsubscribes only when the person presses a
+      button (`POST`), and says a test message's link (token `test`) does
+      nothing. Every message links to it. See decisions/0022.
+- [ ] **Open and click tracking is decided.** Writ records opens and
+      clicks only if SES reports them, and adds no pixel itself. Decide
+      whether to turn SES's tracking on, and say so in the privacy
+      policy, before it is. See decisions/0022.
+- [ ] **How long mailing recipients' addresses are kept** is decided and
+      enforced by `purge retention`. Today they stay until the person is
+      erased or purged. See decisions/0022.
 - [x] **Office data cannot reach a campaign through a spreadsheet.**
       Exports from office tenants carry a marker, and imports into
       campaign tenants refuse a file that has it. Done 2026-12-02, tested
@@ -101,7 +126,9 @@ and verified, with the date.
       messages are commercial electronic messages, and whether implied
       consent (which expires) must be told apart from express consent.
       The consent history records how consent was given, so either answer
-      can be applied to it. See decisions/0013.
+      can be applied to it. The same answer says when a mailing may go to
+      everyone who has not opted out (`require_opt_in` false) rather than
+      only to those who opted in. See decisions/0013 and 0022.
 - [ ] **Google and Facebook sign-in are connected or removed.** The
       buttons on /login and /signup are not wired. Connecting them means
       adding Google and Facebook as identity providers in Zitadel,

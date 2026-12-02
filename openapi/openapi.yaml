@@ -2448,6 +2448,377 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mail-settings:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getMailSettings
+      summary: Who the tenant's email is from
+      description: >-
+        The name email is sent under, the address replies go to, and the
+        postal address every message carries, as Canada's anti-spam law
+        requires. `configured` is false until an owner or admin sets them;
+        nothing can be sent until then. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: putMailSettings
+      summary: Set who the tenant's email is from
+      description: Owners and admins only. Recorded in the audit log.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MailSettingsInput"
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailSettings"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listMailings
+      summary: The tenant's mailings
+      description: Newest first, drafts and sent. Owners, admins and staff.
+      tags: [mailings]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of mailings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailingPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createMailing
+      summary: Write a mailing
+      description: >-
+        A draft, in English, French or both; either may be left out until
+        it is sent. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMailingRequest"
+      responses:
+        "201":
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    get:
+      operationId: getMailing
+      summary: One mailing
+      description: With counts of what happened, once it is sent. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The mailing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateMailing
+      summary: Change a draft
+      description: >-
+        Only a draft can change (`409` once it is sent). Fields left out
+        stay as they are. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMailingRequest"
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteMailing
+      summary: Delete a draft
+      description: >-
+        Only a draft (`409` once it is sent: a sent mailing stays, as a
+        record). Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/send:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: sendMailing
+      summary: Send a mailing
+      description: >-
+        Owners and admins only. Sends the draft to everyone on its list, or
+        in the tenant, who has an email address and has not opted out of
+        email (and has opted in, when `require_opt_in`), and whose address
+        has not bounced or complained. The audience is fixed now; the
+        messages go out in the background, each person in their language,
+        or both languages when theirs is not known. `409` with code
+        `mail_settings_required` until the tenant's mail settings are set,
+        `no_recipients` when no one can be emailed, or `conflict` if it
+        is not a draft. `503` when this server cannot send email. Recorded
+        in the audit log.
+      tags: [mailings]
+      responses:
+        "202":
+          description: The mailing, being sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: cancelMailing
+      summary: Stop sending a mailing
+      description: >-
+        Owners and admins only. No one not yet sent it will be; what was
+        sent stays sent. `409` unless it is being sent. Recorded in the
+        audit log.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The mailing, cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/test:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: testMailing
+      summary: Send a test to yourself
+      description: >-
+        Sends the mailing, once per language it is written in, to the
+        caller's own verified address, marked as a test, in the
+        background. Owners, admins and staff. `409` with code
+        `mail_settings_required` until the mail settings are set, or
+        `conflict` when the caller has no verified address.
+      tags: [mailings]
+      responses:
+        "202":
+          description: The test is on its way.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/unsubscribe:
+    get:
+      operationId: getUnsubscribe
+      summary: What an unsubscribe link is for
+      description: >-
+        Public. Says who sent the email the link came from, in which
+        language to say it, and whether the person has already
+        unsubscribed, for the page the link opens. It never says who the
+        person is. `404` for a token that is not one.
+      tags: [unsubscribe]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/UnsubscribeToken"
+      responses:
+        "200":
+          description: What the link is for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unsubscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: unsubscribe
+      summary: Unsubscribe
+      description: >-
+        Public. Withdraws the person's consent to email from the tenant
+        that sent it, at once. Also the one-click unsubscribe address in
+        each message's List-Unsubscribe header (RFC 8058): a body of
+        `List-Unsubscribe=One-Click` is accepted and ignored. Doing it
+        again changes nothing.
+      tags: [unsubscribe]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/UnsubscribeToken"
+      responses:
+        "200":
+          description: Unsubscribed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unsubscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/admin/accounts/lock:
     post:
       operationId: lockAccount
@@ -2667,6 +3038,22 @@ components:
       schema:
         type: string
         format: uuid
+    MailingId:
+      name: mailing_id
+      in: path
+      required: true
+      description: A mailing's `id`. `404` unless it is a mailing of this tenant.
+      schema:
+        type: string
+        format: uuid
+    UnsubscribeToken:
+      name: token
+      in: query
+      required: true
+      description: The token from an unsubscribe link.
+      schema:
+        type: string
+        maxLength: 100
     ListId:
       name: list_id
       in: path
@@ -2888,6 +3275,221 @@ components:
           format: uuid
         locked:
           type: boolean
+    MailSettings:
+      type: object
+      required: [configured, from_name, reply_to, postal_address, updated_at]
+      properties:
+        configured:
+          type: boolean
+          description: False until the settings are set; the other fields are then null.
+        from_name:
+          type: [string, "null"]
+          description: The name recipients see the email from, such as the office's name.
+        reply_to:
+          type: [string, "null"]
+          description: Where replies go.
+        postal_address:
+          type: [string, "null"]
+          description: The postal address printed in every message, one line per line.
+        updated_at:
+          type: [string, "null"]
+          format: date-time
+    MailSettingsInput:
+      type: object
+      required: [from_name, reply_to, postal_address]
+      properties:
+        from_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        reply_to:
+          type: string
+          maxLength: 254
+        postal_address:
+          type: string
+          minLength: 1
+          maxLength: 300
+    MailingStatus:
+      type: string
+      description: >-
+        `draft`, `sending` (going out in the background), `sent`, or
+        `cancelled` (stopped while sending).
+      enum: [draft, sending, sent, cancelled]
+    MailingContent:
+      type: object
+      description: One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+      required: [subject, body]
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 50000
+    MailingStats:
+      type: object
+      description: >-
+        What happened to the recipients. `waiting` are not sent yet;
+        `failed` could not be sent; `cancelled` were not sent because the
+        mailing was stopped. The rest count people, once each, as the mail
+        provider reports them.
+      required: [waiting, sent, failed, cancelled, delivered, bounced, complained, opened, clicked, unsubscribed]
+      properties:
+        waiting:
+          type: integer
+          format: int32
+        sent:
+          type: integer
+          format: int32
+        failed:
+          type: integer
+          format: int32
+        cancelled:
+          type: integer
+          format: int32
+        delivered:
+          type: integer
+          format: int32
+        bounced:
+          type: integer
+          format: int32
+        complained:
+          type: integer
+          format: int32
+        opened:
+          type: integer
+          format: int32
+        clicked:
+          type: integer
+          format: int32
+        unsubscribed:
+          type: integer
+          format: int32
+    Mailing:
+      type: object
+      required: [id, name, status, en, fr, list_id, require_opt_in, recipient_count, stats, created_by,
+        sent_by, started_at, finished_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: The team's own name for it; recipients never see it.
+        status:
+          $ref: "#/components/schemas/MailingStatus"
+        en:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        fr:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        list_id:
+          type: [string, "null"]
+          format: uuid
+          description: The list it goes to, or null for everyone.
+        require_opt_in:
+          type: boolean
+          description: >-
+            Only people who opted in to email get it. When false, everyone
+            who has not opted out does: use that only for messages the
+            anti-spam law does not cover.
+        recipient_count:
+          type: [integer, "null"]
+          format: int32
+          description: How many people it was sent to, once sent.
+        stats:
+          oneOf:
+            - $ref: "#/components/schemas/MailingStats"
+            - type: "null"
+        created_by:
+          type: string
+          format: uuid
+        sent_by:
+          type: [string, "null"]
+          format: uuid
+        started_at:
+          type: [string, "null"]
+          format: date-time
+        finished_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MailingPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Mailing"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateMailingRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/MailingContent"
+        fr:
+          $ref: "#/components/schemas/MailingContent"
+        list_id:
+          type: string
+          format: uuid
+          description: Left out for everyone.
+        require_opt_in:
+          type: boolean
+          default: true
+    MailingClearableField:
+      type: string
+      enum: [en, fr, list_id]
+    UpdateMailingRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/MailingContent"
+        fr:
+          $ref: "#/components/schemas/MailingContent"
+        list_id:
+          type: string
+          format: uuid
+        require_opt_in:
+          type: boolean
+        clear:
+          type: array
+          description: Fields to empty; `list_id` means everyone. A field may not be both set and cleared.
+          items:
+            $ref: "#/components/schemas/MailingClearableField"
+    Unsubscription:
+      type: object
+      required: [from_name, language, unsubscribed]
+      properties:
+        from_name:
+          type: string
+          description: Who sent the email.
+        language:
+          type: string
+          enum: [en, fr, both]
+          description: The language of the email, for the page.
+        unsubscribed:
+          type: boolean
     Error:
       type: object
       description: The body of every error response.
@@ -2944,6 +3546,8 @@ components:
         - already_member
         - too_many_invitations
         - validation_failed
+        - mail_settings_required
+        - no_recipients
         - rate_limited
         - internal_error
         - service_unavailable
@@ -3452,10 +4056,11 @@ components:
     ConsentSource:
       type: string
       description: >-
-        How the person gave or withdrew consent. `import` and
-        `unsubscribe_link` are recorded by Writ itself, never sent by a
-        client.
-      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, other]
+        How the person gave or withdrew consent. `import`,
+        `unsubscribe_link` and `spam_complaint` (the person reported an
+        email as spam to their mail provider) are recorded by Writ itself,
+        never sent by a client.
+      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, spam_complaint, other]
     Consent:
       type: object
       description: A person's consent now, on every channel.
