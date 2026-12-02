@@ -2,11 +2,15 @@ import { hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { NoWorkspace } from "@/components/app/no-workspace";
+import { Toaster } from "@/components/app/toaster";
 import { accountFrom } from "@/components/dashboard/account";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { routing } from "@/i18n/routing";
 import { getMe } from "@/lib/api/server";
-import { redirectForProblem, requireSession } from "@/lib/auth/server";
+import { redirectForProblem } from "@/lib/auth/server";
+import { switchWorkspace } from "@/lib/workspace/actions";
+import { workspaceContext } from "@/lib/workspace/server";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
@@ -15,22 +19,31 @@ export const dynamic = "force-dynamic";
 
 // The signed-in app: its own shell, without the landing page's navbar and
 // footer. Needs sign-in (proxy.ts sends signed-out visitors to sign in,
-// and this checks again). The account in the sidebar is the user's own,
-// from the API; everything else shown is still fictional.
+// and this checks again). The sidebar shows the user's own account, their
+// workspaces, and the sections their role in the current one can use.
+// Someone in no workspace yet is told how to join one.
 //
 // Layouts do not render again on navigation between sections, so pages
-// that read data must call requireSession themselves.
+// that read data must check the session and workspace themselves
+// (requireWorkspace).
 export default async function AppLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
 
-  const session = await requireSession(locale);
+  const { session, workspaces, current } = await workspaceContext(locale);
   const me = await getMe(session);
   if (!me.ok) redirectForProblem(me.problem, session, locale);
+  const account = accountFrom(me.data);
 
   return (
-    <DashboardShell account={accountFrom(me.data)} signOut>
-      {children}
+    <DashboardShell
+      account={account}
+      signOut
+      workspace={{ list: workspaces.map(({ id, name }) => ({ id, name })), current: current?.id ?? null, role: current?.role ?? null }}
+      switchWorkspace={switchWorkspace}
+    >
+      {current ? children : <NoWorkspace email={me.data.email ?? null} />}
+      <Toaster />
     </DashboardShell>
   );
 }

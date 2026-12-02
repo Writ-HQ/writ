@@ -122,6 +122,9 @@ export const offices = [
   { id: "hillcrest", name: "Hillcrest community office" },
 ] as const;
 
+/** The preview's fictional sidebar badges: open cases and unread messages. */
+export const previewCounts = { casework: 23, inbox: 12 } as const;
+
 /** The fictional account shown in the public preview (/[locale]/preview). */
 export const account = { name: "Jordan Lee", email: "jordan@example.ca", initials: "JL" };
 
