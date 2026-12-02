@@ -15,6 +15,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
@@ -63,6 +64,12 @@ type Options struct {
 	// Docs serves interactive API documentation at /docs, without
 	// authentication. For non-production environments only.
 	Docs bool
+	// Limiter limits how often a caller may call the API; nil limits
+	// nothing.
+	Limiter ratelimit.Limiter
+	// TrustedProxyHops is how many proxies in front of the API append to
+	// X-Forwarded-For.
+	TrustedProxyHops int
 }
 
 // NewRouter returns the root router with the shared middleware and every
@@ -81,11 +88,15 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	r.Use(RequestID)
 	r.Use(AccessLog(logger))
 	r.Use(Recover(logger))
+	// Callers without a token are limited by address before anything else
+	// is done for them; signed-in users by account once they are known.
+	r.Use(RateLimitByAddress(logger, opts.Limiter, opts.TrustedProxyHops))
 	var alsoPublic []string
 	if opts.Docs {
 		alsoPublic = docsEndpoints
 	}
 	r.Use(Authenticate(logger, authenticator, alsoPublic...))
+	r.Use(RateLimitByUser(logger, opts.Limiter))
 
 	r.NotFound(notFound)
 	r.MethodNotAllowed(methodNotAllowed)

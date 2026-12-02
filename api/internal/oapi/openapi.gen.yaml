@@ -54,6 +54,13 @@ info:
     A resource in a tenant the caller does not belong to returns `404`, not
     `403`.
 
+    ## Rate limits
+
+    Any request may be refused with `429` and code `rate_limited` when its
+    caller has sent too many. A signed-in user is counted by account; a
+    request without a token is counted by the address it came from. The
+    `Retry-After` header gives the number of seconds to wait.
+
     ## Request IDs
 
     Every response carries an `X-Request-ID` header. A well-formed inbound

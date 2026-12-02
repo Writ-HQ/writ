@@ -54,6 +54,15 @@ type Config struct {
 	// ShutdownTimeout bounds how long in-flight requests may take to finish
 	// after a shutdown signal (SHUTDOWN_TIMEOUT, default 15s).
 	ShutdownTimeout time.Duration
+	// RedisURL is where request counts for rate limiting are kept
+	// (REDIS_URL, such as redis://localhost:6379/0). Empty turns rate
+	// limiting off. It may hold a password: never log it.
+	RedisURL string
+	// TrustedProxyHops is how many proxies in front of the API append to
+	// X-Forwarded-For (TRUSTED_PROXY_HOPS, default 0). Behind one load
+	// balancer it is 1: the caller's address is the last one it added.
+	// With 0 the connection's own address is used.
+	TrustedProxyHops int
 }
 
 // Values of Config.Environment.
@@ -162,6 +171,21 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, fmt.Errorf("SHUTDOWN_TIMEOUT: %q is not a positive duration such as 15s", v))
 		} else {
 			cfg.ShutdownTimeout = d
+		}
+	}
+
+	cfg.RedisURL = strings.TrimSpace(getenv("REDIS_URL"))
+	if cfg.RedisURL != "" && !strings.HasPrefix(cfg.RedisURL, "redis://") && !strings.HasPrefix(cfg.RedisURL, "rediss://") {
+		// The value may hold a password, so it is not repeated.
+		errs = append(errs, errors.New("REDIS_URL: must start with redis:// or rediss://"))
+	}
+
+	if v := strings.TrimSpace(getenv("TRUSTED_PROXY_HOPS")); v != "" {
+		hops, err := strconv.Atoi(v)
+		if err != nil || hops < 0 || hops > 5 {
+			errs = append(errs, fmt.Errorf("TRUSTED_PROXY_HOPS: %q is not a whole number from 0 to 5", v))
+		} else {
+			cfg.TrustedProxyHops = hops
 		}
 	}
 
