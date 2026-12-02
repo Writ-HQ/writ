@@ -22,7 +22,7 @@
     "next-intl": "4.15.3",
     "openapi-fetch": "0.17.0",
     "openid-client": "6.9.1",
-    "postgres": "3.4.9",
+    "postgres": "4.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
