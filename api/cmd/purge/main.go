@@ -94,7 +94,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d import files, %d audit events, %d security events\n",
-		purged.Tenants, purged.People, purged.Cases, purged.ImportFiles, purged.AuditEvents, purged.SecurityEvents)
+	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d import files, %d unconfirmed signups, %d audit events, %d security events\n",
+		purged.Tenants, purged.People, purged.Cases, purged.ImportFiles, purged.Signups, purged.AuditEvents, purged.SecurityEvents)
 	return nil
 }

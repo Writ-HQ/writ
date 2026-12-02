@@ -53,3 +53,9 @@ VALUES (current_tenant_id(), sqlc.arg(person_id), sqlc.arg(tag_id));
 -- name: RemovePersonTags :exec
 UPDATE person_tags SET deleted_at = now()
 WHERE person_id = sqlc.arg(person_id) AND tag_id = ANY(sqlc.arg(tag_ids)::uuid[]) AND deleted_at IS NULL;
+
+-- AddPersonTagIfMissing gives a person a tag they may already have.
+-- name: AddPersonTagIfMissing :exec
+INSERT INTO person_tags (tenant_id, person_id, tag_id)
+VALUES (current_tenant_id(), sqlc.arg(person_id), sqlc.arg(tag_id))
+ON CONFLICT DO NOTHING;

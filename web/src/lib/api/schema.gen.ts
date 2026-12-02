@@ -1290,6 +1290,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/signup-forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's signup forms
+         * @description Newest first. Owners, admins and staff.
+         */
+        get: operations["listSignupForms"];
+        put?: never;
+        /**
+         * Make a signup form
+         * @description A public page where people ask to get the tenant's email, in English and French. Each person confirms their address by email before they are added (double opt-in). An open form needs the tenant's mail settings (`409 mail_settings_required`). Owners and admins only.
+         */
+        post: operations["createSignupForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/signup-forms/{form_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                form_id: components["parameters"]["SignupFormId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One signup form
+         * @description Owners, admins and staff.
+         */
+        get: operations["getSignupForm"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a signup form
+         * @description Its public page stops working at once. People who already asked can still confirm. Owners and admins only.
+         */
+        delete: operations["deleteSignupForm"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a signup form
+         * @description Fields left out are unchanged. Closing a form stops new signups; people who already asked can still confirm. Owners and admins only.
+         */
+        patch: operations["updateSignupForm"];
+        trace?: never;
+    };
+    "/v1/signup-form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A signup form, for its public page
+         * @description Public. What the page shows: the form's title and introduction in English and French, whether it asks for a phone number, and who is asking for consent (name, postal address and email address, as Canada's anti-spam law requires). `404` for a form that does not exist or is closed.
+         */
+        get: operations["getPublicSignupForm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to get a tenant's email
+         * @description Public. Sends a link to the address given; nothing is added until it is followed (`POST /v1/signup/confirm`). The answer is the same whether or not the address is already known, and asking again within a day sends nothing more. Limited per caller address.
+         */
+        post: operations["signUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/signup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a confirmation link is for
+         * @description Public. Says who the person asked to hear from and whether they have confirmed, for the page the link opens. Changes nothing: mail programs open links. `404` for a link that is unknown or more than 7 days old.
+         */
+        get: operations["getSignupConfirmation"];
+        put?: never;
+        /**
+         * Confirm a signup
+         * @description Public. Adds the person, or finds them by email address if they are already known (and then changes nothing about them but this), records their consent to email (source `signup_form`) and gives them the form's tags. Doing it again changes nothing.
+         */
+        post: operations["confirmSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/accounts/lock": {
         parameters: {
             query?: never;
@@ -1524,6 +1647,105 @@ export interface components {
              */
             language: "en" | "fr" | "both";
             unsubscribed: boolean;
+        };
+        /** @description One language's text of a form. */
+        SignupFormContent: {
+            title: string;
+            /** @description Shown above the form. Plain text; blank lines separate paragraphs. Empty for none. */
+            intro?: string;
+        };
+        /** @enum {string} */
+        SignupFormStatus: "open" | "closed";
+        SignupFormStats: {
+            /**
+             * Format: int32
+             * @description Asked in the last 7 days and not yet confirmed.
+             */
+            pending: number;
+            /** Format: int32 */
+            confirmed: number;
+        };
+        SignupForm: {
+            /** Format: uuid */
+            id: string;
+            /** @description The form's public key; its page is /{locale}/forms/{key} in the web app. */
+            key: string;
+            /** @description The team's own name for it; the public never sees it. */
+            name: string;
+            status: components["schemas"]["SignupFormStatus"];
+            en: components["schemas"]["SignupFormContent"];
+            fr: components["schemas"]["SignupFormContent"];
+            /** @description Whether the form asks for a phone number (never required). */
+            ask_phone: boolean;
+            /** @description Tags given to everyone who confirms. */
+            tag_ids: string[];
+            stats: components["schemas"]["SignupFormStats"];
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SignupFormPage: {
+            data: components["schemas"]["SignupForm"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreateSignupFormRequest: {
+            name: string;
+            en: components["schemas"]["SignupFormContent"];
+            fr: components["schemas"]["SignupFormContent"];
+            /** @default false */
+            ask_phone: boolean;
+            tag_ids?: string[];
+            status?: components["schemas"]["SignupFormStatus"];
+        };
+        UpdateSignupFormRequest: {
+            name?: string;
+            en?: components["schemas"]["SignupFormContent"];
+            fr?: components["schemas"]["SignupFormContent"];
+            ask_phone?: boolean;
+            /** @description Replaces the form's tags. */
+            tag_ids?: string[];
+            status?: components["schemas"]["SignupFormStatus"];
+        };
+        /** @description Who is asking for consent. */
+        SignupOrganisation: {
+            name: string;
+            /** @description One line per line. */
+            postal_address: string;
+            email: string;
+        };
+        PublicSignupForm: {
+            key: string;
+            en: components["schemas"]["SignupFormContent"];
+            fr: components["schemas"]["SignupFormContent"];
+            ask_phone: boolean;
+            organisation: components["schemas"]["SignupOrganisation"];
+        };
+        SignupRequest: {
+            first_name: string;
+            last_name?: string;
+            email: string;
+            /** @description Only on a form that asks for it. */
+            phone?: string;
+            /**
+             * @description The language of the page, used for the link and for the person.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /** @description The person ticked the box agreeing to get email. Must be true. */
+            consent: boolean;
+            /** @description Leave empty. A form a program fills in fills it in, and is then quietly ignored. */
+            website?: string;
+        };
+        SignupConfirmation: {
+            organisation_name: string;
+            /** @description The form's title, in the person's language. */
+            title: string;
+            /** @enum {string} */
+            language: "en" | "fr";
+            confirmed: boolean;
         };
         /** @description The body of every error response. */
         Error: {
@@ -2714,6 +2936,11 @@ export interface components {
         ExportId: string;
         /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
         MailingId: string;
+        SignupFormId: string;
+        /** @description The form's public key, from its link. */
+        SignupFormKey: string;
+        /** @description The token from a confirmation link. */
+        SignupToken: string;
         /** @description The token from an unsubscribe link. */
         UnsubscribeToken: string;
         /** @description A list's `id`. `404` unless it is a live list of this tenant the caller may read. */
@@ -5496,6 +5723,282 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unsubscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSignupForms: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of forms. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupFormPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createSignupForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSignupFormRequest"];
+            };
+        };
+        responses: {
+            /** @description The form. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupForm"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSignupForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                form_id: components["parameters"]["SignupFormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The form. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupForm"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteSignupForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                form_id: components["parameters"]["SignupFormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateSignupForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                form_id: components["parameters"]["SignupFormId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSignupFormRequest"];
+            };
+        };
+        responses: {
+            /** @description The form. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupForm"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPublicSignupForm: {
+        parameters: {
+            query: {
+                /** @description The form's public key, from its link. */
+                key: components["parameters"]["SignupFormKey"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The form. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSignupForm"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    signUp: {
+        parameters: {
+            query: {
+                /** @description The form's public key, from its link. */
+                key: components["parameters"]["SignupFormKey"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Received; a link is on its way. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSignupConfirmation: {
+        parameters: {
+            query: {
+                /** @description The token from a confirmation link. */
+                token: components["parameters"]["SignupToken"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the link is for. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    confirmSignup: {
+        parameters: {
+            query: {
+                /** @description The token from a confirmation link. */
+                token: components["parameters"]["SignupToken"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupConfirmation"];
                 };
             };
             400: components["responses"]["BadRequest"];

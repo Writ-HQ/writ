@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
 	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
+	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
@@ -90,6 +91,11 @@ type tenantData struct {
 	mailing   messagingdb.Mailing
 	recipient messagingdb.MailingRecipient
 	tokenHash []byte
+	// form is an open signup form; signup is a request through it that
+	// person confirmed, by the link whose token hash is signupHash.
+	form       formsdb.SignupForm
+	signup     formsdb.SignupSubmission
+	signupHash []byte
 }
 
 func newFixture(t *testing.T) fixture {
@@ -153,6 +159,7 @@ func seedTenant(t *testing.T) tenantData {
 		t.Fatalf("seeding an import: %v", err)
 	}
 	seedMailing(t, &d)
+	seedForm(t, &d)
 	return d
 }
 
@@ -397,7 +404,7 @@ var allTables = []string{
 	"email_suppressions", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
-	"person_tags", "security_events", "tags", "tenants", "users",
+	"person_tags", "security_events", "signup_forms", "signup_submissions", "tags", "tenants", "users",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -1398,9 +1405,10 @@ func TestProvisionUser(t *testing.T) {
 		}
 
 		// The only other SECURITY DEFINER functions in the schema are
-		// set_account_disabled and find_unsubscribe, locked down the same
-		// way (TestSetAccountDisabledIsLockedDown and
-		// TestFindUnsubscribeIsLockedDown).
+		// set_account_disabled, find_unsubscribe, find_signup_form and
+		// find_signup, locked down the same way
+		// (TestSetAccountDisabledIsLockedDown, TestFindUnsubscribeIsLockedDown
+		// and TestSignupLookupsAreLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1409,8 +1417,9 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(names, []string{"find_unsubscribe", "provision_user", "set_account_disabled"}) {
-			t.Errorf("SECURITY DEFINER functions in public = %v, want find_unsubscribe, provision_user and set_account_disabled", names)
+		want := []string{"find_signup", "find_signup_form", "find_unsubscribe", "provision_user", "set_account_disabled"}
+		if !slices.Equal(names, want) {
+			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}
 	})
 }

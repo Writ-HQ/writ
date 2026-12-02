@@ -28,6 +28,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
 	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
@@ -96,6 +97,7 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t))),
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t))),
 		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
+		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true)),
 	}, httpserver.Options{})
 	return api
 }

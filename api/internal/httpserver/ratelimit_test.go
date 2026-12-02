@@ -17,11 +17,12 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 )
 
-// countingLimiter allows each key n requests, and records what it was
-// asked about.
+// countingLimiter allows each key n requests, or scopeN[scope] when set,
+// and records what it was asked about.
 type countingLimiter struct {
 	mu     sync.Mutex
 	n      int
+	scopeN map[string]int
 	counts map[string]int
 	limits map[string]ratelimit.Limit
 	err    error
@@ -39,7 +40,11 @@ func (l *countingLimiter) Allow(_ context.Context, scope, key string, limit rate
 	k := scope + " " + key
 	l.counts[k]++
 	l.limits[scope] = limit
-	if l.counts[k] > l.n {
+	n, ok := l.scopeN[scope]
+	if !ok {
+		n = l.n
+	}
+	if l.counts[k] > n {
 		return ratelimit.Decision{RetryAfter: 1500 * time.Millisecond}, nil
 	}
 	return ratelimit.Decision{Allowed: true}, nil
@@ -159,5 +164,38 @@ func TestNoLimiterLimitsNothing(t *testing.T) {
 		if rec := send(t, r, "/v1/me", "192.0.2.1:1234", "", "Bearer "+stubToken); rec.Code != http.StatusOK {
 			t.Fatalf("without a limiter = %d", rec.Code)
 		}
+	}
+}
+
+func TestSignupsAreLimitedFurtherPerAddress(t *testing.T) {
+	limiter := &countingLimiter{n: 100}
+	accepted := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusAccepted) })
+	h := RateLimitByAddress(discardLogger(), limiter, 0)(accepted)
+	post := func(path string) int {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, nil)
+		req.RemoteAddr = "192.0.2.1:1234"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	for range 2 {
+		if code := post("/v1/signup?key=abcdefghjkmn"); code != http.StatusAccepted {
+			t.Fatalf("signup = %d", code)
+		}
+	}
+	// Following a confirmation link is not a signup.
+	if code := post("/v1/signup/confirm"); code != http.StatusAccepted {
+		t.Fatalf("confirm = %d", code)
+	}
+	if limiter.counts["signup 192.0.2.1"] != 2 || limiter.counts["address 192.0.2.1"] != 3 || limiter.limits["signup"] != SignupLimit {
+		t.Errorf("counts = %v, limits = %v", limiter.counts, limiter.limits)
+	}
+
+	limiter.scopeN = map[string]int{"signup": 2}
+	if code := post("/v1/signup?key=abcdefghjkmn"); code != http.StatusTooManyRequests {
+		t.Errorf("over the signup limit = %d, want 429", code)
+	}
+	if code := post("/v1/signup/confirm"); code != http.StatusAccepted {
+		t.Errorf("confirm, over the signup limit = %d, want 202", code)
 	}
 }

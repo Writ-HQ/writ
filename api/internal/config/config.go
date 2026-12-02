@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/mail"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -68,6 +69,11 @@ type Config struct {
 	// mail@example.org). Empty turns sending off: mailings can be written
 	// but not sent.
 	MailFrom string
+	// WebOrigin is the web app's origin (WEB_URL, such as
+	// https://app.example.org), the one site whose pages may call the
+	// public signup and unsubscribe operations from the browser. Empty
+	// allows none.
+	WebOrigin string
 }
 
 // Values of Config.Environment.
@@ -201,8 +207,27 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 	}
 
+	if v := strings.TrimSpace(getenv("WEB_URL")); v != "" {
+		origin, err := webOrigin(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("WEB_URL: %w", err))
+		}
+		cfg.WebOrigin = origin
+	}
+
 	if len(errs) > 0 {
 		return Config{}, fmt.Errorf("invalid configuration: %w", errors.Join(errs...))
 	}
 	return cfg, nil
+}
+
+// webOrigin returns the origin of the web app's address: a scheme and a
+// host, with nothing after it.
+func webOrigin(v string) (string, error) {
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("%q is not a web address with nothing after the host, such as https://app.example.org", v)
+	}
+	return u.Scheme + "://" + strings.ToLower(u.Host), nil
 }

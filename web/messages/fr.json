@@ -841,5 +841,94 @@
       "invalidChoice": "Choisissez l’une des options.",
       "server": "Un problème est survenu et votre message n’a pas été envoyé. Veuillez réessayer dans un instant."
     }
+  },
+  "PublicPage": {
+    "madeWith": "Propulsé par Writ"
+  },
+  "SignupForm": {
+    "metaTitle": "Abonnement aux courriels",
+    "loading": "Chargement du formulaire…",
+    "firstName": "Prénom",
+    "lastName": "Nom de famille",
+    "email": "Courriel",
+    "phone": "Téléphone",
+    "optional": "Facultatif",
+    "consent": "Oui, je veux recevoir les courriels de {organisation}. Je peux me désabonner en tout temps.",
+    "submit": "M’abonner",
+    "sending": "Envoi…",
+    "done": {
+      "title": "Consultez vos courriels",
+      "body": "Nous avons envoyé un lien à {email}. Utilisez-le d’ici 7 jours pour confirmer. D’ici là, vous ne recevrez aucun courriel de {organisation}."
+    },
+    "missing": {
+      "title": "Ce formulaire n’est pas disponible",
+      "body": "Le lien est peut-être erroné, ou le formulaire est fermé."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "Le formulaire n’a pas pu être chargé. Réessayez dans quelques minutes."
+    },
+    "errors": {
+      "required": "Veuillez remplir ce champ.",
+      "invalid": "Vérifiez ce champ.",
+      "email": "Entrez une adresse courriel, comme nom@exemple.ca.",
+      "phone": "Entrez un numéro de téléphone, comme 613 555 0142.",
+      "consent": "Cochez cette case pour vous abonner.",
+      "closed": "Ce formulaire est fermé. Vos renseignements n’ont pas été envoyés.",
+      "busy": "Trop d’abonnements depuis cette connexion. Réessayez plus tard.",
+      "failed": "Votre abonnement n’a pas pu être envoyé. Réessayez dans quelques minutes."
+    }
+  },
+  "SignupConfirm": {
+    "metaTitle": "Confirmez votre abonnement",
+    "loading": "Vérification du lien…",
+    "title": "Confirmez votre abonnement",
+    "body": "Confirmez que vous voulez recevoir les courriels de {organisation}, comme vous l’avez demandé au moyen du formulaire « {title} ».",
+    "button": "Confirmer mon abonnement",
+    "working": "Confirmation…",
+    "done": {
+      "title": "Vous êtes abonné",
+      "body": "Vous recevrez les courriels de {organisation}. Chacun contient un lien pour vous désabonner."
+    },
+    "already": {
+      "title": "Vous êtes déjà abonné",
+      "body": "Vous avez déjà confirmé. Vous recevrez les courriels de {organisation}."
+    },
+    "missing": {
+      "title": "Ce lien ne fonctionne pas",
+      "body": "Il a peut-être expiré : les liens sont valides 7 jours. Remplissez de nouveau le formulaire pour en recevoir un autre."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "Votre lien n’a pas pu être vérifié. Réessayez dans quelques minutes."
+    }
+  },
+  "Unsubscribe": {
+    "metaTitle": "Désabonnement",
+    "loading": "Vérification du lien…",
+    "title": "Désabonnement",
+    "body": "Ne plus recevoir de courriels de {organisation}?",
+    "button": "Me désabonner",
+    "working": "Désabonnement…",
+    "done": {
+      "title": "Vous êtes désabonné",
+      "body": "Vous ne recevrez plus de courriels de {organisation}."
+    },
+    "already": {
+      "title": "Vous êtes désabonné",
+      "body": "Vous vous êtes déjà désabonné. Vous ne recevrez plus de courriels de {organisation}."
+    },
+    "missing": {
+      "title": "Ce lien ne fonctionne pas",
+      "body": "Vérifiez que vous avez utilisé le lien complet du courriel."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "Votre lien n’a pas pu être vérifié. Réessayez dans quelques minutes."
+    },
+    "test": {
+      "title": "Ceci est un essai",
+      "body": "Ce lien vient d’un courriel d’essai et ne fait rien. Dans un vrai courriel, il permet à la personne de se désabonner."
+    }
   }
 }

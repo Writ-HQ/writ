@@ -85,7 +85,7 @@ func TestOpenAndWorkACase(t *testing.T) {
 		"assignee_id": staff.id, "due_on": "2099-01-15", "agency": "Passport Program",
 		"agency_reference": "EXAMPLE-0001", "consent_to_act": "written",
 	})
-	if c.Number != 1 || c.Summary != "Passport renewal stuck" || c.Status != oapi.Open ||
+	if c.Number != 1 || c.Summary != "Passport renewal stuck" || c.Status != oapi.CaseStatusOpen ||
 		c.Person.Id != alex.Id || c.Person.FirstName != "Alex" || c.Person.Deleted ||
 		c.Topic == nil || c.Topic.Name != "Passports" || c.Assignee == nil || c.Assignee.DisplayName != "Example staff" ||
 		c.DueOn == nil || c.DueOn.Format(time.DateOnly) != "2099-01-15" || *c.Agency != "Passport Program" ||
@@ -100,7 +100,7 @@ func TestOpenAndWorkACase(t *testing.T) {
 
 	t.Run("changes, closing and reopening", func(t *testing.T) {
 		got := changeCase(t, api, staff, tenant, c.Id, map[string]any{"status": "waiting", "clear": []string{"due_on"}})
-		if got.Status != oapi.Waiting || got.DueOn != nil || !got.LastActivityAt.After(c.LastActivityAt) {
+		if got.Status != oapi.CaseStatusWaiting || got.DueOn != nil || !got.LastActivityAt.After(c.LastActivityAt) {
 			t.Errorf("waiting = %+v", got)
 		}
 		closed := changeCase(t, api, staff, tenant, c.Id, map[string]any{"status": "closed"})

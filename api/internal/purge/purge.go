@@ -23,6 +23,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -96,6 +97,9 @@ func Erase(ctx context.Context, db database.Beginner, tenantID, personID uuid.UU
 		if _, err = messaging.PurgeRecipientsOf(ctx, tx, ids); err != nil {
 			return err
 		}
+		if _, err = forms.PurgeSubmissionsOf(ctx, tx, ids); err != nil {
+			return err
+		}
 		if out.People, err = contacts.PurgePeople(ctx, tx, ids); err != nil {
 			return err
 		}
@@ -118,10 +122,13 @@ func Erase(ctx context.Context, db database.Beginner, tenantID, personID uuid.UU
 
 // Purged is what a retention run removed.
 type Purged struct {
-	Tenants        int
-	People         int64
-	Cases          int64
-	ImportFiles    int64
+	Tenants     int
+	People      int64
+	Cases       int64
+	ImportFiles int64
+	// Signups are requests through signup forms never confirmed, whose
+	// link has expired.
+	Signups        int64
 	AuditEvents    int64
 	SecurityEvents int64
 }
@@ -152,6 +159,7 @@ func Retention(ctx context.Context, db database.Beginner, now time.Time, p Perio
 		out.People += got.People
 		out.Cases += got.Cases
 		out.ImportFiles += got.ImportFiles
+		out.Signups += got.Signups
 		out.AuditEvents += got.AuditEvents
 	}
 	err = database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
@@ -185,7 +193,13 @@ func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID,
 		if _, err = messaging.PurgeRecipientsOf(ctx, tx, people); err != nil {
 			return err
 		}
+		if _, err = forms.PurgeSubmissionsOf(ctx, tx, people); err != nil {
+			return err
+		}
 		if out.People, err = contacts.PurgePeople(ctx, tx, people); err != nil {
+			return err
+		}
+		if out.Signups, err = forms.PurgeUnconfirmed(ctx, tx, now); err != nil {
 			return err
 		}
 		files := now.Add(-p.ImportFiles)
@@ -195,14 +209,14 @@ func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID,
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.ImportFiles+out.AuditEvents == 0 {
+		if out.People+out.Cases+out.ImportFiles+out.Signups+out.AuditEvents == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: tenantID, Action: "retention.purged", EntityType: "tenant", EntityID: tenantID,
 			Metadata: map[string]any{
 				"people": out.People, "cases": out.Cases,
-				"import_files": out.ImportFiles, "audit_events": out.AuditEvents,
+				"import_files": out.ImportFiles, "signups": out.Signups, "audit_events": out.AuditEvents,
 			},
 		})
 	})

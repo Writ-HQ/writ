@@ -134,6 +134,23 @@ func (q *Queries) DeletePerson(ctx context.Context, id uuid.UUID) (int64, error)
 	return result.RowsAffected(), nil
 }
 
+const findPersonByEmail = `-- name: FindPersonByEmail :one
+SELECT p.id FROM people p
+JOIN person_emails e ON e.person_id = p.id AND e.deleted_at IS NULL
+WHERE p.deleted_at IS NULL AND lower(e.email) = lower($1::text)
+ORDER BY p.id
+LIMIT 1
+`
+
+// FindPersonByEmail returns the earliest added live person with this
+// address, compared in lower case.
+func (q *Queries) FindPersonByEmail(ctx context.Context, email string) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findPersonByEmail, email)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getAnyPersonForUpdate = `-- name: GetAnyPersonForUpdate :one
 SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id FROM people WHERE id = $1 FOR UPDATE
 `

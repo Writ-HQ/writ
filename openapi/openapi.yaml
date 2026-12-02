@@ -2819,6 +2819,281 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/signup-forms:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listSignupForms
+      summary: The tenant's signup forms
+      description: Newest first. Owners, admins and staff.
+      tags: [signup-forms]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of forms.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupFormPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createSignupForm
+      summary: Make a signup form
+      description: >-
+        A public page where people ask to get the tenant's email, in
+        English and French. Each person confirms their address by email
+        before they are added (double opt-in). An open form needs the
+        tenant's mail settings (`409 mail_settings_required`). Owners and
+        admins only.
+      tags: [signup-forms]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSignupFormRequest"
+      responses:
+        "201":
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/signup-forms/{form_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SignupFormId"
+    get:
+      operationId: getSignupForm
+      summary: One signup form
+      description: Owners, admins and staff.
+      tags: [signup-forms]
+      responses:
+        "200":
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateSignupForm
+      summary: Change a signup form
+      description: >-
+        Fields left out are unchanged. Closing a form stops new signups;
+        people who already asked can still confirm. Owners and admins only.
+      tags: [signup-forms]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSignupFormRequest"
+      responses:
+        "200":
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteSignupForm
+      summary: Delete a signup form
+      description: >-
+        Its public page stops working at once. People who already asked
+        can still confirm. Owners and admins only.
+      tags: [signup-forms]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/signup-form:
+    get:
+      operationId: getPublicSignupForm
+      summary: A signup form, for its public page
+      description: >-
+        Public. What the page shows: the form's title and introduction in
+        English and French, whether it asks for a phone number, and who is
+        asking for consent (name, postal address and email address, as
+        Canada's anti-spam law requires). `404` for a form that does not
+        exist or is closed.
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupFormKey"
+      responses:
+        "200":
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicSignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/signup:
+    post:
+      operationId: signUp
+      summary: Ask to get a tenant's email
+      description: >-
+        Public. Sends a link to the address given; nothing is added until
+        it is followed (`POST /v1/signup/confirm`). The answer is the same
+        whether or not the address is already known, and asking again
+        within a day sends nothing more. Limited per caller address.
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupFormKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "202":
+          description: Received; a link is on its way.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/signup/confirm:
+    get:
+      operationId: getSignupConfirmation
+      summary: What a confirmation link is for
+      description: >-
+        Public. Says who the person asked to hear from and whether they
+        have confirmed, for the page the link opens. Changes nothing: mail
+        programs open links. `404` for a link that is unknown or more than
+        7 days old.
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupToken"
+      responses:
+        "200":
+          description: What the link is for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: confirmSignup
+      summary: Confirm a signup
+      description: >-
+        Public. Adds the person, or finds them by email address if they
+        are already known (and then changes nothing about them but this),
+        records their consent to email (source `signup_form`) and gives
+        them the form's tags. Doing it again changes nothing.
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupToken"
+      responses:
+        "200":
+          description: Confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/admin/accounts/lock:
     post:
       operationId: lockAccount
@@ -3046,6 +3321,29 @@ components:
       schema:
         type: string
         format: uuid
+    SignupFormId:
+      name: form_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SignupFormKey:
+      name: key
+      in: query
+      required: true
+      description: The form's public key, from its link.
+      schema:
+        type: string
+        maxLength: 40
+    SignupToken:
+      name: token
+      in: query
+      required: true
+      description: The token from a confirmation link.
+      schema:
+        type: string
+        maxLength: 100
     UnsubscribeToken:
       name: token
       in: query
@@ -3489,6 +3787,196 @@ components:
           enum: [en, fr, both]
           description: The language of the email, for the page.
         unsubscribed:
+          type: boolean
+    SignupFormContent:
+      type: object
+      description: One language's text of a form.
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        intro:
+          type: string
+          maxLength: 2000
+          description: Shown above the form. Plain text; blank lines separate paragraphs. Empty for none.
+    SignupFormStatus:
+      type: string
+      enum: [open, closed]
+    SignupFormStats:
+      type: object
+      required: [pending, confirmed]
+      properties:
+        pending:
+          type: integer
+          format: int32
+          description: Asked in the last 7 days and not yet confirmed.
+        confirmed:
+          type: integer
+          format: int32
+    SignupForm:
+      type: object
+      required: [id, key, name, status, en, fr, ask_phone, tag_ids, stats, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: The form's public key; its page is /{locale}/forms/{key} in the web app.
+        name:
+          type: string
+          description: The team's own name for it; the public never sees it.
+        status:
+          $ref: "#/components/schemas/SignupFormStatus"
+        en:
+          $ref: "#/components/schemas/SignupFormContent"
+        fr:
+          $ref: "#/components/schemas/SignupFormContent"
+        ask_phone:
+          type: boolean
+          description: Whether the form asks for a phone number (never required).
+        tag_ids:
+          type: array
+          description: Tags given to everyone who confirms.
+          items:
+            type: string
+            format: uuid
+        stats:
+          $ref: "#/components/schemas/SignupFormStats"
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SignupFormPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SignupForm"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateSignupFormRequest:
+      type: object
+      required: [name, en, fr]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/SignupFormContent"
+        fr:
+          $ref: "#/components/schemas/SignupFormContent"
+        ask_phone:
+          type: boolean
+          default: false
+        tag_ids:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        status:
+          $ref: "#/components/schemas/SignupFormStatus"
+    UpdateSignupFormRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/SignupFormContent"
+        fr:
+          $ref: "#/components/schemas/SignupFormContent"
+        ask_phone:
+          type: boolean
+        tag_ids:
+          type: array
+          maxItems: 20
+          description: Replaces the form's tags.
+          items:
+            type: string
+            format: uuid
+        status:
+          $ref: "#/components/schemas/SignupFormStatus"
+    SignupOrganisation:
+      type: object
+      description: Who is asking for consent.
+      required: [name, postal_address, email]
+      properties:
+        name:
+          type: string
+        postal_address:
+          type: string
+          description: One line per line.
+        email:
+          type: string
+    PublicSignupForm:
+      type: object
+      required: [key, en, fr, ask_phone, organisation]
+      properties:
+        key:
+          type: string
+        en:
+          $ref: "#/components/schemas/SignupFormContent"
+        fr:
+          $ref: "#/components/schemas/SignupFormContent"
+        ask_phone:
+          type: boolean
+        organisation:
+          $ref: "#/components/schemas/SignupOrganisation"
+    SignupRequest:
+      type: object
+      required: [first_name, email, language, consent]
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+          description: Only on a form that asks for it.
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language of the page, used for the link and for the person.
+        consent:
+          type: boolean
+          description: The person ticked the box agreeing to get email. Must be true.
+        website:
+          type: string
+          maxLength: 200
+          description: Leave empty. A form a program fills in fills it in, and is then quietly ignored.
+    SignupConfirmation:
+      type: object
+      required: [organisation_name, title, language, confirmed]
+      properties:
+        organisation_name:
+          type: string
+        title:
+          type: string
+          description: The form's title, in the person's language.
+        language:
+          type: string
+          enum: [en, fr]
+        confirmed:
           type: boolean
     Error:
       type: object

@@ -21,6 +21,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
@@ -79,6 +80,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &exports.ExpireWorker{DB: pool})
 	river.AddWorker(workers, &messaging.SendWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.TestWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &forms.LinkWorker{DB: pool, Mailer: mailer})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
 	if err != nil {
