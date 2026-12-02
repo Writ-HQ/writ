@@ -57,3 +57,10 @@ WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 -- name: ListUserIDsByEmail :many
 SELECT id FROM users
 WHERE lower(email) = lower(sqlc.arg(email));
+
+-- SetAccountDisabled locks or unlocks the account with an email address,
+-- for a platform administrator (migration 00022). No row means there is no
+-- such account.
+-- name: SetAccountDisabled :one
+SELECT a.user_id::uuid AS user_id, a.locked::boolean AS locked
+FROM set_account_disabled(sqlc.arg(email)::text, sqlc.arg(disabled)::boolean, sqlc.arg(reason)::text) AS a;

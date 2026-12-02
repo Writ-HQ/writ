@@ -36,7 +36,7 @@ func newTestRouter(logger *slog.Logger, hh *health.Handler) chi.Router {
 func stubHandlers(hh *health.Handler) Handlers {
 	// The tenants handler has no service: these tests reach only GetTenant,
 	// which answers from the request context.
-	return Handlers{Health: hh, Account: auth.NewHandler(), Tenants: tenants.NewHandler(nil)}
+	return Handlers{Health: hh, Account: auth.NewHandler(nil), Tenants: tenants.NewHandler(nil)}
 }
 
 // stubResolver knows one tenant, in which stubUser is an admin, and one

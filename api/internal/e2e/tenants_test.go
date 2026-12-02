@@ -41,15 +41,7 @@ func newPerson(t *testing.T, api *testAPI) person {
 // way it is done until admin tooling exists.
 func newPlatformAdmin(t *testing.T, api *testAPI) person {
 	t.Helper()
-	p := newPerson(t, api)
-	err := database.WithUser(t.Context(), db.Owner, p.id, func(tx pgx.Tx) error {
-		_, err := tx.Exec(t.Context(), "UPDATE users SET platform_admin = true WHERE id = $1", p.id)
-		return err
-	})
-	if err != nil {
-		t.Fatalf("granting platform admin: %v", err)
-	}
-	return p
+	return makePlatformAdmin(t, newPerson(t, api))
 }
 
 // call makes a request as p. body is sent as JSON when not nil; a string
