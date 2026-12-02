@@ -35,6 +35,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
@@ -87,6 +88,7 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 	caseService := cases.NewService(db.App)
 	contactService := contacts.NewService(db.App)
 	contactService.OnMerge(cases.MovePersonCases)
+	contactService.OnMerge(social.MovePersonThreads)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(auth.NewAccounts(db.App)),
@@ -98,6 +100,7 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t))),
 		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
 		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true)),
+		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptions(t))),
 	}, httpserver.Options{})
 	return api
 }

@@ -197,3 +197,44 @@ func TestLoadEnvironment(t *testing.T) {
 		t.Errorf("Load() error = %v, want one naming ENVIRONMENT", err)
 	}
 }
+
+func TestLoadSocial(t *testing.T) {
+	// A fictional key: 32 bytes of 0x01.
+	const key = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+	cfg, err := Load(required(map[string]string{ //nolint:gosec // fictional values
+		"META_APP_SECRET":   "not-a-real-secret",
+		"META_VERIFY_TOKEN": "a-verify-token-of-test",
+		"SOCIAL_DIR":        "/tmp/social",
+		"SOCIAL_TOKEN_KEY":  key,
+	}))
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.MetaAppSecret != "not-a-real-secret" || cfg.MetaVerifyToken != "a-verify-token-of-test" ||
+		cfg.SocialDir != "/tmp/social" || len(cfg.SocialTokenKey) != 32 {
+		t.Errorf("unexpected social settings")
+	}
+
+	cfg, err = Load(required(nil))
+	if err != nil || cfg.MetaAppSecret != "" || cfg.SocialDir != "" || cfg.SocialTokenKey != nil {
+		t.Errorf("by default Meta should be off: %v", err)
+	}
+
+	for name, overrides := range map[string]map[string]string{
+		"META_APP_SECRET":   {"META_APP_SECRET": "not-a-real-secret"},                               //nolint:gosec // fictional
+		"META_VERIFY_TOKEN": {"META_APP_SECRET": "not-a-real-secret", "META_VERIFY_TOKEN": "short"}, //nolint:gosec // fictional
+		"SOCIAL_TOKEN_KEY":  {"SOCIAL_DIR": "/tmp/social"},
+	} {
+		_, err := Load(required(overrides))
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("Load(%v) error = %v, want one about %s", overrides, err, name)
+		}
+		if err != nil && strings.Contains(err.Error(), "not-a-real-secret") {
+			t.Errorf("the error echoes the app secret: %v", err)
+		}
+	}
+	_, err = Load(required(map[string]string{"SOCIAL_TOKEN_KEY": "c2hvcnQ="})) //nolint:gosec // fictional
+	if err == nil || !strings.Contains(err.Error(), "SOCIAL_TOKEN_KEY") || strings.Contains(err.Error(), "c2hvcnQ") {
+		t.Errorf("a short key: error = %v", err)
+	}
+}

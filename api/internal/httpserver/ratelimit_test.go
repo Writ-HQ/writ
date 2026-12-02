@@ -199,3 +199,33 @@ func TestSignupsAreLimitedFurtherPerAddress(t *testing.T) {
 		t.Errorf("confirm, over the signup limit = %d, want 202", code)
 	}
 }
+
+// Meta sends from many addresses in bursts, and each message is refused
+// unless signed, so its webhook is not counted per address.
+func TestMetaWebhookIsNotLimitedByAddress(t *testing.T) {
+	limiter := &countingLimiter{n: 1}
+	accepted := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusAccepted) })
+	h := RateLimitByAddress(discardLogger(), limiter, 0)(accepted)
+	send := func(method string) int {
+		req := httptest.NewRequestWithContext(t.Context(), method, "/v1/webhooks/meta", nil)
+		req.RemoteAddr = "192.0.2.7:1234"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	for range 3 {
+		if code := send(http.MethodPost); code != http.StatusAccepted {
+			t.Fatalf("webhook = %d", code)
+		}
+	}
+	if limiter.counts["address 192.0.2.7"] != 0 {
+		t.Errorf("the webhook was counted: %v", limiter.counts)
+	}
+	// The check Meta makes when it is set up is an ordinary public call.
+	if code := send(http.MethodGet); code != http.StatusAccepted {
+		t.Fatalf("first check = %d", code)
+	}
+	if code := send(http.MethodGet); code != http.StatusTooManyRequests {
+		t.Errorf("second check = %d, want 429", code)
+	}
+}

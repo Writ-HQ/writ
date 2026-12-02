@@ -140,7 +140,7 @@ func waitForMailing(t *testing.T, api http.Handler, as person, tenantID, mailing
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		m := getMailing(t, api, as, tenantID, mailingID)
-		if m.Status != oapi.Sending {
+		if m.Status != oapi.MailingStatusSending {
 			return m
 		}
 		if time.Now().After(deadline) {
@@ -212,7 +212,7 @@ func TestMailings(t *testing.T) {
 
 	// Staff write drafts.
 	draft := createMailing(t, api, staff, tenant, townHall)
-	if draft.Status != oapi.Draft || !draft.RequireOptIn || draft.CreatedBy != staff.id || draft.ListId != nil ||
+	if draft.Status != oapi.MailingStatusDraft || !draft.RequireOptIn || draft.CreatedBy != staff.id || draft.ListId != nil ||
 		draft.En == nil || draft.Fr == nil || draft.Fr.Subject != "Assemblée publique" || draft.RecipientCount != nil {
 		t.Errorf("draft = %+v", draft)
 	}
@@ -235,12 +235,12 @@ func TestMailings(t *testing.T) {
 	}
 
 	sending := sendMailing(t, api, admin, tenant, draft.Id)
-	if sending.Status != oapi.Sending || sending.RecipientCount == nil || *sending.RecipientCount != 4 ||
+	if sending.Status != oapi.MailingStatusSending || sending.RecipientCount == nil || *sending.RecipientCount != 4 ||
 		sending.SentBy == nil || *sending.SentBy != admin.id || sending.StartedAt == nil {
 		t.Errorf("sending = %+v", sending)
 	}
 	sent := waitForMailing(t, api, staff, tenant, draft.Id)
-	if sent.Status != oapi.Sent || sent.FinishedAt == nil || sent.Stats == nil || sent.Stats.Sent != 4 || sent.Stats.Waiting != 0 || sent.Stats.Failed != 0 {
+	if sent.Status != oapi.MailingStatusSent || sent.FinishedAt == nil || sent.Stats == nil || sent.Stats.Sent != 4 || sent.Stats.Waiting != 0 || sent.Stats.Failed != 0 {
 		t.Fatalf("sent = %+v, stats %+v", sent, sent.Stats)
 	}
 
@@ -373,7 +373,7 @@ func TestMailings(t *testing.T) {
 	}
 	before := box.count()
 	sendMailing(t, api, owner, tenant, notice.Id)
-	if n := waitForMailing(t, api, staff, tenant, notice.Id); n.Status != oapi.Sent || *n.RecipientCount != 2 {
+	if n := waitForMailing(t, api, staff, tenant, notice.Id); n.Status != oapi.MailingStatusSent || *n.RecipientCount != 2 {
 		t.Errorf("notice = %+v", n)
 	}
 	if box.count() != before+2 || len(box.to("kim@example.test")) != 1 || len(box.to("sam@example.test")) != 2 {
@@ -403,7 +403,7 @@ func TestMailings(t *testing.T) {
 		"fr": map[string]any{"subject": "Nouvelles", "body": "Des nouvelles."},
 	})
 	requireError(t, call(t, api, admin, http.MethodPost, mailingPath(tenant, nobody.Id)+"/send", nil), http.StatusConflict, apierror.NoRecipients)
-	if m := getMailing(t, api, staff, tenant, nobody.Id); m.Status != oapi.Draft {
+	if m := getMailing(t, api, staff, tenant, nobody.Id); m.Status != oapi.MailingStatusDraft {
 		t.Errorf("after no recipients = %+v", m)
 	}
 
@@ -573,7 +573,7 @@ func TestTestMailing(t *testing.T) {
 	if box.count() != 2 {
 		t.Errorf("%d messages", box.count())
 	}
-	if got := getMailing(t, api, staff, tenant, m.Id); got.Status != oapi.Draft {
+	if got := getMailing(t, api, staff, tenant, m.Id); got.Status != oapi.MailingStatusDraft {
 		t.Errorf("after the test = %+v", got)
 	}
 }
@@ -640,7 +640,7 @@ func TestMailingDeliveryAndCancel(t *testing.T) {
 	if got := recipientStatuses(t, tenant, admin, m.Id); got["sent"] != 2 || got["queued"] != 2 || got["sending"] != 1 {
 		t.Errorf("after the failure = %v", got)
 	}
-	if s := getMailing(t, api, staff, tenant, m.Id); s.Status != oapi.Sending || s.Stats.Waiting != 3 || s.Stats.Sent != 2 {
+	if s := getMailing(t, api, staff, tenant, m.Id); s.Status != oapi.MailingStatusSending || s.Stats.Waiting != 3 || s.Stats.Sent != 2 {
 		t.Errorf("mailing = %+v, %+v", s, s.Stats)
 	}
 
@@ -648,7 +648,7 @@ func TestMailingDeliveryAndCancel(t *testing.T) {
 	requireError(t, call(t, api, staff, http.MethodPost, mailingPath(tenant, m.Id)+"/cancel", nil), http.StatusForbidden, apierror.PermissionDenied)
 	rec := call(t, api, owner, http.MethodPost, mailingPath(tenant, m.Id)+"/cancel", nil)
 	requireStatus(t, rec, http.StatusOK)
-	if c := decode[oapi.Mailing](t, rec); c.Status != oapi.Cancelled || c.Stats.Cancelled != 2 || c.Stats.Sent != 2 || c.FinishedAt == nil {
+	if c := decode[oapi.Mailing](t, rec); c.Status != oapi.MailingStatusCancelled || c.Stats.Cancelled != 2 || c.Stats.Sent != 2 || c.FinishedAt == nil {
 		t.Errorf("cancelled = %+v, %+v", c, c.Stats)
 	}
 	requireError(t, call(t, api, owner, http.MethodPost, mailingPath(tenant, m.Id)+"/cancel", nil), http.StatusConflict, apierror.Conflict)
@@ -687,7 +687,7 @@ func TestMailingDeliveryAndCancel(t *testing.T) {
 	if box.count() != 4 {
 		t.Errorf("%d sent, want 4: the one that may have gone is not sent again", box.count())
 	}
-	if s := getMailing(t, api, staff, tenant, again.Id); s.Status != oapi.Sent || s.Stats.Failed != 1 {
+	if s := getMailing(t, api, staff, tenant, again.Id); s.Status != oapi.MailingStatusSent || s.Stats.Failed != 1 {
 		t.Errorf("mailing = %+v", s)
 	}
 }
@@ -713,7 +713,7 @@ func TestMailingFromSomeoneNoLongerAnAdmin(t *testing.T) {
 	if box.count() != 0 {
 		t.Errorf("%d sent", box.count())
 	}
-	if got := getMailing(t, api, staff, tenant, m.Id); got.Status != oapi.Cancelled || got.Stats.Cancelled != 1 {
+	if got := getMailing(t, api, staff, tenant, m.Id); got.Status != oapi.MailingStatusCancelled || got.Stats.Cancelled != 1 {
 		t.Errorf("mailing = %+v", got)
 	}
 	var found bool

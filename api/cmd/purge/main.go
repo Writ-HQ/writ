@@ -86,15 +86,15 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 		if err != nil {
 			return err
 		}
-		_, _ = fmt.Fprintf(out, "erased person %s: %d people (with merged duplicates), %d cases; removed %d import files and %d export files\n",
-			personID, erased.People, erased.Cases, erased.Imports, erased.Exports)
+		_, _ = fmt.Fprintf(out, "erased person %s: %d people (with merged duplicates), %d cases, %d conversations; removed %d import files and %d export files\n",
+			personID, erased.People, erased.Cases, erased.Conversations, erased.Imports, erased.Exports)
 		return nil
 	}
 	purged, err := purge.Retention(ctx, pool, now(), purge.DefaultPeriods)
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d import files, %d unconfirmed signups, %d audit events, %d security events\n",
-		purged.Tenants, purged.People, purged.Cases, purged.ImportFiles, purged.Signups, purged.AuditEvents, purged.SecurityEvents)
+	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d import files, %d unconfirmed signups, %d conversations, %d audit events, %d security events\n",
+		purged.Tenants, purged.People, purged.Cases, purged.ImportFiles, purged.Signups, purged.Conversations, purged.AuditEvents, purged.SecurityEvents)
 	return nil
 }

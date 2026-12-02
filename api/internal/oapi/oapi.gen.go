@@ -286,6 +286,7 @@ const (
 	ErrorCodeNotFound             ErrorCode = "not_found"
 	ErrorCodePermissionDenied     ErrorCode = "permission_denied"
 	ErrorCodeRateLimited          ErrorCode = "rate_limited"
+	ErrorCodeReplyWindowClosed    ErrorCode = "reply_window_closed"
 	ErrorCodeServiceUnavailable   ErrorCode = "service_unavailable"
 	ErrorCodeTooManyInvitations   ErrorCode = "too_many_invitations"
 	ErrorCodeUnauthenticated      ErrorCode = "unauthenticated"
@@ -322,6 +323,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodePermissionDenied:
 		return true
 	case ErrorCodeRateLimited:
+		return true
+	case ErrorCodeReplyWindowClosed:
 		return true
 	case ErrorCodeServiceUnavailable:
 		return true
@@ -581,22 +584,22 @@ func (e MailingClearableField) Valid() bool {
 
 // Defines values for MailingStatus.
 const (
-	Cancelled MailingStatus = "cancelled"
-	Draft     MailingStatus = "draft"
-	Sending   MailingStatus = "sending"
-	Sent      MailingStatus = "sent"
+	MailingStatusCancelled MailingStatus = "cancelled"
+	MailingStatusDraft     MailingStatus = "draft"
+	MailingStatusSending   MailingStatus = "sending"
+	MailingStatusSent      MailingStatus = "sent"
 )
 
 // Valid indicates whether the value is a known member of the MailingStatus enum.
 func (e MailingStatus) Valid() bool {
 	switch e {
-	case Cancelled:
+	case MailingStatusCancelled:
 		return true
-	case Draft:
+	case MailingStatusDraft:
 		return true
-	case Sending:
+	case MailingStatusSending:
 		return true
-	case Sent:
+	case MailingStatusSent:
 		return true
 	default:
 		return false
@@ -726,6 +729,129 @@ func (e SignupRequestLanguage) Valid() bool {
 	}
 }
 
+// Defines values for SocialAccountStatus.
+const (
+	SocialAccountStatusConnected    SocialAccountStatus = "connected"
+	SocialAccountStatusDisconnected SocialAccountStatus = "disconnected"
+)
+
+// Valid indicates whether the value is a known member of the SocialAccountStatus enum.
+func (e SocialAccountStatus) Valid() bool {
+	switch e {
+	case SocialAccountStatusConnected:
+		return true
+	case SocialAccountStatusDisconnected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SocialMessageDirection.
+const (
+	In  SocialMessageDirection = "in"
+	Out SocialMessageDirection = "out"
+)
+
+// Valid indicates whether the value is a known member of the SocialMessageDirection enum.
+func (e SocialMessageDirection) Valid() bool {
+	switch e {
+	case In:
+		return true
+	case Out:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SocialMessageFailure.
+const (
+	SocialMessageFailureDisconnected SocialMessageFailure = "disconnected"
+	SocialMessageFailureRejected     SocialMessageFailure = "rejected"
+	SocialMessageFailureUnknown      SocialMessageFailure = "unknown"
+	SocialMessageFailureWindowClosed SocialMessageFailure = "window_closed"
+)
+
+// Valid indicates whether the value is a known member of the SocialMessageFailure enum.
+func (e SocialMessageFailure) Valid() bool {
+	switch e {
+	case SocialMessageFailureDisconnected:
+		return true
+	case SocialMessageFailureRejected:
+		return true
+	case SocialMessageFailureUnknown:
+		return true
+	case SocialMessageFailureWindowClosed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SocialMessageStatus.
+const (
+	SocialMessageStatusFailed   SocialMessageStatus = "failed"
+	SocialMessageStatusQueued   SocialMessageStatus = "queued"
+	SocialMessageStatusReceived SocialMessageStatus = "received"
+	SocialMessageStatusSending  SocialMessageStatus = "sending"
+	SocialMessageStatusSent     SocialMessageStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the SocialMessageStatus enum.
+func (e SocialMessageStatus) Valid() bool {
+	switch e {
+	case SocialMessageStatusFailed:
+		return true
+	case SocialMessageStatusQueued:
+		return true
+	case SocialMessageStatusReceived:
+		return true
+	case SocialMessageStatusSending:
+		return true
+	case SocialMessageStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SocialPlatform.
+const (
+	Facebook  SocialPlatform = "facebook"
+	Instagram SocialPlatform = "instagram"
+)
+
+// Valid indicates whether the value is a known member of the SocialPlatform enum.
+func (e SocialPlatform) Valid() bool {
+	switch e {
+	case Facebook:
+		return true
+	case Instagram:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SocialThreadStatus.
+const (
+	SocialThreadStatusDone SocialThreadStatus = "done"
+	SocialThreadStatusOpen SocialThreadStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the SocialThreadStatus enum.
+func (e SocialThreadStatus) Valid() bool {
+	switch e {
+	case SocialThreadStatusDone:
+		return true
+	case SocialThreadStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TenantKind.
 const (
 	Advocacy TenantKind = "advocacy"
@@ -783,6 +909,21 @@ func (e UnsubscriptionLanguage) Valid() bool {
 	case UnsubscriptionLanguageEn:
 		return true
 	case UnsubscriptionLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateSocialThreadRequestClear.
+const (
+	UpdateSocialThreadRequestClearPersonId UpdateSocialThreadRequestClear = "person_id"
+)
+
+// Valid indicates whether the value is a known member of the UpdateSocialThreadRequestClear enum.
+func (e UpdateSocialThreadRequestClear) Valid() bool {
+	switch e {
+	case UpdateSocialThreadRequestClearPersonId:
 		return true
 	default:
 		return false
@@ -995,6 +1136,21 @@ type CheckImportRequest struct {
 
 	// Options What applies to every person the import creates.
 	Options *ImportOptions `json:"options,omitempty"`
+}
+
+// ConnectSocialAccountsRequest defines model for ConnectSocialAccountsRequest.
+type ConnectSocialAccountsRequest struct {
+	// Code The code Meta gave the web app after signing in.
+	Code string `json:"code"`
+
+	// RedirectUri The address the web app gave Meta, exactly.
+	RedirectUri string `json:"redirect_uri"`
+}
+
+// ConnectSocialAccountsResult defines model for ConnectSocialAccountsResult.
+type ConnectSocialAccountsResult struct {
+	Connected []SocialAccount      `json:"connected"`
+	Taken     []TakenSocialAccount `json:"taken"`
 }
 
 // Consent A person's consent now, on every channel.
@@ -1531,6 +1687,14 @@ type InvitationToken struct {
 	Token string `json:"token"`
 }
 
+// LinkedPerson The tenant's person a conversation is linked to. When their record has been deleted, `deleted` is true and the names are empty.
+type LinkedPerson struct {
+	Deleted   bool               `json:"deleted"`
+	FirstName string             `json:"first_name"`
+	Id        openapi_types.UUID `json:"id"`
+	LastName  string             `json:"last_name"`
+}
+
 // List A list that updates itself.
 type List struct {
 	Assignees []Teammate `json:"assignees"`
@@ -1712,6 +1876,9 @@ type MergePersonRequest struct {
 	DuplicateId openapi_types.UUID `json:"duplicate_id"`
 }
 
+// MetaWebhook What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks. Only `messages` and `message_echoes` are used.
+type MetaWebhook map[string]interface{}
+
 // MovePersonRequest `address` or `household_id`, not both. Neither takes the person out of any household.
 type MovePersonRequest struct {
 	// Address A postal address as typed. Spaces at either end are removed. In Canada (the default country), `region` must be a province or territory code, and `postal_code`, if given, a Canadian postal code in any case and spacing.
@@ -1845,6 +2012,12 @@ type Recorder struct {
 	Id openapi_types.UUID `json:"id"`
 }
 
+// ReplySocialThreadRequest defines model for ReplySocialThreadRequest.
+type ReplySocialThreadRequest struct {
+	// Text Plain text. Instagram allows 1000 characters.
+	Text string `json:"text"`
+}
+
 // Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 type Role string
 
@@ -1968,6 +2141,111 @@ type SignupRequest struct {
 // SignupRequestLanguage The language of the page, used for the link and for the person.
 type SignupRequestLanguage string
 
+// SocialAccount A Facebook Page or an Instagram professional account.
+type SocialAccount struct {
+	ConnectedAt time.Time `json:"connected_at"`
+
+	// ConnectedBy The user who last connected it.
+	ConnectedBy    openapi_types.UUID `json:"connected_by"`
+	CreatedAt      time.Time          `json:"created_at"`
+	DisconnectedAt *time.Time         `json:"disconnected_at"`
+
+	// ExternalId Meta's ID for the Page or account.
+	ExternalId string             `json:"external_id"`
+	Id         openapi_types.UUID `json:"id"`
+	Name       string             `json:"name"`
+	Platform   SocialPlatform     `json:"platform"`
+
+	// Status `disconnected` when someone on the team disconnected it; Writ no longer holds its token or takes its messages.
+	Status    SocialAccountStatus `json:"status"`
+	UpdatedAt time.Time           `json:"updated_at"`
+}
+
+// SocialAccountPage defines model for SocialAccountPage.
+type SocialAccountPage struct {
+	Data []SocialAccount `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// SocialAccountStatus `disconnected` when someone on the team disconnected it; Writ no longer holds its token or takes its messages.
+type SocialAccountStatus string
+
+// SocialMessage defines model for SocialMessage.
+type SocialMessage struct {
+	// Attachments The kinds of what was attached, such as `image`. Writ does not keep the files.
+	Attachments []string  `json:"attachments"`
+	CreatedAt   time.Time `json:"created_at"`
+
+	// Direction `in` from the person; `out` from the Page or account.
+	Direction  SocialMessageDirection `json:"direction"`
+	Failure    *SocialMessageFailure  `json:"failure"`
+	Id         openapi_types.UUID     `json:"id"`
+	OccurredAt time.Time              `json:"occurred_at"`
+
+	// SentBy Who on the team wrote a reply sent through Writ.
+	SentBy *Teammate `json:"sent_by"`
+
+	// Status `received` for a message from the person. A reply is `queued`, then `sending`, then `sent` or `failed`. A message the Page sent some other way, such as from Meta Business Suite, is `sent`.
+	Status   SocialMessageStatus `json:"status"`
+	Text     *string             `json:"text"`
+	ThreadId openapi_types.UUID  `json:"thread_id"`
+}
+
+// SocialMessageDirection `in` from the person; `out` from the Page or account.
+type SocialMessageDirection string
+
+// SocialMessageFailure Why a reply was not sent: `window_closed` (more than 24 hours after the person's last message), `rejected` (Meta refused it), `disconnected` (the account was disconnected first), `unknown` (Writ cannot tell whether it went).
+type SocialMessageFailure string
+
+// SocialMessagePage defines model for SocialMessagePage.
+type SocialMessagePage struct {
+	Data []SocialMessage `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// SocialMessageStatus `received` for a message from the person. A reply is `queued`, then `sending`, then `sent` or `failed`. A message the Page sent some other way, such as from Meta Business Suite, is `sent`.
+type SocialMessageStatus string
+
+// SocialPlatform defines model for SocialPlatform.
+type SocialPlatform string
+
+// SocialThread A conversation with one person on one Page or Instagram account.
+type SocialThread struct {
+	AccountId     openapi_types.UUID `json:"account_id"`
+	CreatedAt     time.Time          `json:"created_at"`
+	Id            openapi_types.UUID `json:"id"`
+	LastMessageAt time.Time          `json:"last_message_at"`
+
+	// ParticipantName The person's name on Facebook or Instagram, once Writ has it.
+	ParticipantName *string        `json:"participant_name"`
+	Person          *LinkedPerson  `json:"person"`
+	Platform        SocialPlatform `json:"platform"`
+
+	// Preview The start of the last message with text.
+	Preview *string `json:"preview"`
+
+	// ReplyUntil When Meta stops allowing replies: 24 hours after the person's last message. Null if they have never written.
+	ReplyUntil *time.Time         `json:"reply_until"`
+	Status     SocialThreadStatus `json:"status"`
+	Unread     bool               `json:"unread"`
+	UpdatedAt  time.Time          `json:"updated_at"`
+}
+
+// SocialThreadPage defines model for SocialThreadPage.
+type SocialThreadPage struct {
+	Data []SocialThread `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// SocialThreadStatus defines model for SocialThreadStatus.
+type SocialThreadStatus string
+
 // Tag defines model for Tag.
 type Tag struct {
 	CreatedAt time.Time          `json:"created_at"`
@@ -1994,6 +2272,13 @@ type TagRequest struct {
 type TagSummary struct {
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
+}
+
+// TakenSocialAccount A Page or account connected to another tenant, and so not to this one.
+type TakenSocialAccount struct {
+	ExternalId string         `json:"external_id"`
+	Name       string         `json:"name"`
+	Platform   SocialPlatform `json:"platform"`
 }
 
 // Teammate A member of the team, as a case shows them.
@@ -2170,6 +2455,20 @@ type UpdateSignupFormRequest struct {
 	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`
 }
 
+// UpdateSocialThreadRequest defines model for UpdateSocialThreadRequest.
+type UpdateSocialThreadRequest struct {
+	// Clear Fields to empty.
+	Clear *[]UpdateSocialThreadRequestClear `json:"clear,omitempty"`
+
+	// PersonId Links the conversation to this person of the tenant.
+	PersonId *openapi_types.UUID `json:"person_id,omitempty"`
+	Status   *SocialThreadStatus `json:"status,omitempty"`
+	Unread   *bool               `json:"unread,omitempty"`
+}
+
+// UpdateSocialThreadRequestClear defines model for UpdateSocialThreadRequest.Clear.
+type UpdateSocialThreadRequestClear string
+
 // UpdateTenantRequest At least one field is required.
 type UpdateTenantRequest struct {
 	// DefaultLocale A language the interface supports.
@@ -2223,6 +2522,12 @@ type SignupFormKey = string
 
 // SignupToken defines model for SignupToken.
 type SignupToken = string
+
+// SocialAccountId defines model for SocialAccountId.
+type SocialAccountId = openapi_types.UUID
+
+// SocialThreadId defines model for SocialThreadId.
+type SocialThreadId = openapi_types.UUID
 
 // TagId defines model for TagId.
 type TagId = openapi_types.UUID
@@ -2458,6 +2763,42 @@ type ListSignupFormsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListSocialAccountsParams defines parameters for ListSocialAccounts.
+type ListSocialAccountsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListSocialThreadsParams defines parameters for ListSocialThreads.
+type ListSocialThreadsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Status Only conversations with this status.
+	Status *SocialThreadStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// AccountId Only conversations with this Page or account.
+	AccountId *openapi_types.UUID `form:"account_id,omitempty" json:"account_id,omitempty"`
+
+	// PersonId Only conversations linked to this person.
+	PersonId *openapi_types.UUID `form:"person_id,omitempty" json:"person_id,omitempty"`
+}
+
+// ListSocialMessagesParams defines parameters for ListSocialMessages.
+type ListSocialMessagesParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListTagsParams defines parameters for ListTags.
 type ListTagsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -2477,6 +2818,18 @@ type GetUnsubscribeParams struct {
 type UnsubscribeParams struct {
 	// Token The token from an unsubscribe link.
 	Token UnsubscribeToken `form:"token" json:"token"`
+}
+
+// VerifyMetaWebhookParams defines parameters for VerifyMetaWebhook.
+type VerifyMetaWebhookParams struct {
+	HubMode        string `form:"hub.mode" json:"hub.mode"`
+	HubVerifyToken string `form:"hub.verify_token" json:"hub.verify_token"`
+	HubChallenge   string `form:"hub.challenge" json:"hub.challenge"`
+}
+
+// ReceiveMetaWebhookParams defines parameters for ReceiveMetaWebhook.
+type ReceiveMetaWebhookParams struct {
+	XHubSignature256 *string `json:"X-Hub-Signature-256,omitempty"`
 }
 
 // LockAccountJSONRequestBody defines body for LockAccount for application/json ContentType.
@@ -2578,11 +2931,23 @@ type CreateSignupFormJSONRequestBody = CreateSignupFormRequest
 // UpdateSignupFormJSONRequestBody defines body for UpdateSignupForm for application/json ContentType.
 type UpdateSignupFormJSONRequestBody = UpdateSignupFormRequest
 
+// ConnectSocialAccountsJSONRequestBody defines body for ConnectSocialAccounts for application/json ContentType.
+type ConnectSocialAccountsJSONRequestBody = ConnectSocialAccountsRequest
+
+// UpdateSocialThreadJSONRequestBody defines body for UpdateSocialThread for application/json ContentType.
+type UpdateSocialThreadJSONRequestBody = UpdateSocialThreadRequest
+
+// ReplySocialThreadJSONRequestBody defines body for ReplySocialThread for application/json ContentType.
+type ReplySocialThreadJSONRequestBody = ReplySocialThreadRequest
+
 // CreateTagJSONRequestBody defines body for CreateTag for application/json ContentType.
 type CreateTagJSONRequestBody = TagRequest
 
 // UpdateTagJSONRequestBody defines body for UpdateTag for application/json ContentType.
 type UpdateTagJSONRequestBody = TagRequest
+
+// ReceiveMetaWebhookJSONRequestBody defines body for ReceiveMetaWebhook for application/json ContentType.
+type ReceiveMetaWebhookJSONRequestBody = MetaWebhook
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -2838,6 +3203,33 @@ type ServerInterface interface {
 	// UpdateSignupForm Change a signup form
 	// (PATCH /v1/tenants/{tenant_id}/signup-forms/{form_id})
 	UpdateSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId)
+	// ListSocialAccounts The tenant's Facebook Pages and Instagram accounts
+	// (GET /v1/tenants/{tenant_id}/social-accounts)
+	ListSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialAccountsParams)
+	// ConnectSocialAccounts Connect Facebook Pages and Instagram accounts
+	// (POST /v1/tenants/{tenant_id}/social-accounts/connect)
+	ConnectSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DisconnectSocialAccount Disconnect a Page or Instagram account
+	// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
+	DisconnectSocialAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId)
+	// ListSocialThreads The inbox
+	// (GET /v1/tenants/{tenant_id}/social-threads)
+	ListSocialThreads(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialThreadsParams)
+	// DeleteSocialThread Delete a conversation
+	// (DELETE /v1/tenants/{tenant_id}/social-threads/{thread_id})
+	DeleteSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId)
+	// GetSocialThread One conversation
+	// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id})
+	GetSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId)
+	// UpdateSocialThread Change a conversation
+	// (PATCH /v1/tenants/{tenant_id}/social-threads/{thread_id})
+	UpdateSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId)
+	// ListSocialMessages A conversation's messages
+	// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
+	ListSocialMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, params ListSocialMessagesParams)
+	// ReplySocialThread Reply
+	// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
+	ReplySocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId)
 	// ListTags The tenant's tags
 	// (GET /v1/tenants/{tenant_id}/tags)
 	ListTags(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListTagsParams)
@@ -2859,6 +3251,12 @@ type ServerInterface interface {
 	// Unsubscribe Unsubscribe
 	// (POST /v1/unsubscribe)
 	Unsubscribe(w http.ResponseWriter, r *http.Request, params UnsubscribeParams)
+	// VerifyMetaWebhook Meta's webhook check
+	// (GET /v1/webhooks/meta)
+	VerifyMetaWebhook(w http.ResponseWriter, r *http.Request, params VerifyMetaWebhookParams)
+	// ReceiveMetaWebhook Messages from Meta
+	// (POST /v1/webhooks/meta)
+	ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request, params ReceiveMetaWebhookParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -3369,6 +3767,60 @@ func (_ Unimplemented) UpdateSignupForm(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListSocialAccounts The tenant's Facebook Pages and Instagram accounts
+// (GET /v1/tenants/{tenant_id}/social-accounts)
+func (_ Unimplemented) ListSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialAccountsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConnectSocialAccounts Connect Facebook Pages and Instagram accounts
+// (POST /v1/tenants/{tenant_id}/social-accounts/connect)
+func (_ Unimplemented) ConnectSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DisconnectSocialAccount Disconnect a Page or Instagram account
+// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
+func (_ Unimplemented) DisconnectSocialAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSocialThreads The inbox
+// (GET /v1/tenants/{tenant_id}/social-threads)
+func (_ Unimplemented) ListSocialThreads(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialThreadsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteSocialThread Delete a conversation
+// (DELETE /v1/tenants/{tenant_id}/social-threads/{thread_id})
+func (_ Unimplemented) DeleteSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSocialThread One conversation
+// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id})
+func (_ Unimplemented) GetSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSocialThread Change a conversation
+// (PATCH /v1/tenants/{tenant_id}/social-threads/{thread_id})
+func (_ Unimplemented) UpdateSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSocialMessages A conversation's messages
+// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
+func (_ Unimplemented) ListSocialMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, params ListSocialMessagesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReplySocialThread Reply
+// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
+func (_ Unimplemented) ReplySocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListTags The tenant's tags
 // (GET /v1/tenants/{tenant_id}/tags)
 func (_ Unimplemented) ListTags(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListTagsParams) {
@@ -3408,6 +3860,18 @@ func (_ Unimplemented) GetUnsubscribe(w http.ResponseWriter, r *http.Request, pa
 // Unsubscribe Unsubscribe
 // (POST /v1/unsubscribe)
 func (_ Unimplemented) Unsubscribe(w http.ResponseWriter, r *http.Request, params UnsubscribeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// VerifyMetaWebhook Meta's webhook check
+// (GET /v1/webhooks/meta)
+func (_ Unimplemented) VerifyMetaWebhook(w http.ResponseWriter, r *http.Request, params VerifyMetaWebhookParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReceiveMetaWebhook Messages from Meta
+// (POST /v1/webhooks/meta)
+func (_ Unimplemented) ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request, params ReceiveMetaWebhookParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6513,6 +6977,420 @@ func (siw *ServerInterfaceWrapper) UpdateSignupForm(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ListSocialAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListSocialAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSocialAccountsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSocialAccounts(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConnectSocialAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ConnectSocialAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectSocialAccounts(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisconnectSocialAccount operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectSocialAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId SocialAccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectSocialAccount(w, r, tenantId, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSocialThreads operation middleware
+func (siw *ServerInterfaceWrapper) ListSocialThreads(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSocialThreadsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "account_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "account_id", r.URL.Query(), &params.AccountId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "account_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "person_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "person_id", r.URL.Query(), &params.PersonId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "person_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSocialThreads(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSocialThread operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSocialThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "thread_id" -------------
+	var threadId SocialThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_id", chi.URLParam(r, "thread_id"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSocialThread(w, r, tenantId, threadId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSocialThread operation middleware
+func (siw *ServerInterfaceWrapper) GetSocialThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "thread_id" -------------
+	var threadId SocialThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_id", chi.URLParam(r, "thread_id"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSocialThread(w, r, tenantId, threadId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSocialThread operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSocialThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "thread_id" -------------
+	var threadId SocialThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_id", chi.URLParam(r, "thread_id"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSocialThread(w, r, tenantId, threadId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSocialMessages operation middleware
+func (siw *ServerInterfaceWrapper) ListSocialMessages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "thread_id" -------------
+	var threadId SocialThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_id", chi.URLParam(r, "thread_id"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSocialMessagesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSocialMessages(w, r, tenantId, threadId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplySocialThread operation middleware
+func (siw *ServerInterfaceWrapper) ReplySocialThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "thread_id" -------------
+	var threadId SocialThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_id", chi.URLParam(r, "thread_id"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplySocialThread(w, r, tenantId, threadId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTags operation middleware
 func (siw *ServerInterfaceWrapper) ListTags(w http.ResponseWriter, r *http.Request) {
 
@@ -6747,6 +7625,106 @@ func (siw *ServerInterfaceWrapper) Unsubscribe(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Unsubscribe(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerifyMetaWebhook operation middleware
+func (siw *ServerInterfaceWrapper) VerifyMetaWebhook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params VerifyMetaWebhookParams
+
+	// ------------- Required query parameter "hub.mode" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "hub.mode", r.URL.Query(), &params.HubMode, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hub.mode"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hub.mode", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "hub.verify_token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "hub.verify_token", r.URL.Query(), &params.HubVerifyToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hub.verify_token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hub.verify_token", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "hub.challenge" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "hub.challenge", r.URL.Query(), &params.HubChallenge, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hub.challenge"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hub.challenge", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerifyMetaWebhook(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReceiveMetaWebhook operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReceiveMetaWebhookParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Hub-Signature-256" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Hub-Signature-256")]; found {
+		var XHubSignature256 string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Hub-Signature-256", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Hub-Signature-256", valueList[0], &XHubSignature256, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Hub-Signature-256", Err: err})
+			return
+		}
+
+		params.XHubSignature256 = &XHubSignature256
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveMetaWebhook(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7129,6 +8107,39 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/signup/confirm", wrapper.ConfirmSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts", wrapper.ListSocialAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/connect", wrapper.ConnectSocialAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/{account_id}", wrapper.DisconnectSocialAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads", wrapper.ListSocialThreads)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}", wrapper.DeleteSocialThread)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}", wrapper.GetSocialThread)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}", wrapper.UpdateSocialThread)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}/messages", wrapper.ListSocialMessages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}/messages", wrapper.ReplySocialThread)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/webhooks/meta", wrapper.VerifyMetaWebhook)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/webhooks/meta", wrapper.ReceiveMetaWebhook)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/admin/accounts/lock", wrapper.LockAccount)
@@ -16517,6 +17528,974 @@ func (response UpdateSignupForm503JSONResponse) VisitUpdateSignupFormResponse(w 
 	return err
 }
 
+type ListSocialAccountsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListSocialAccountsParams
+}
+
+type ListSocialAccountsResponseObject interface {
+	VisitListSocialAccountsResponse(w http.ResponseWriter) error
+}
+
+type ListSocialAccounts200JSONResponse SocialAccountPage
+
+func (response ListSocialAccounts200JSONResponse) VisitListSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialAccounts400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListSocialAccounts400JSONResponse) VisitListSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialAccounts401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListSocialAccounts401JSONResponse) VisitListSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialAccounts403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListSocialAccounts403JSONResponse) VisitListSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialAccounts404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListSocialAccounts404JSONResponse) VisitListSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialAccounts500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListSocialAccounts500JSONResponse) VisitListSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialAccounts503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListSocialAccounts503JSONResponse) VisitListSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectSocialAccountsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *ConnectSocialAccountsJSONRequestBody
+}
+
+type ConnectSocialAccountsResponseObject interface {
+	VisitConnectSocialAccountsResponse(w http.ResponseWriter) error
+}
+
+type ConnectSocialAccounts200JSONResponse ConnectSocialAccountsResult
+
+func (response ConnectSocialAccounts200JSONResponse) VisitConnectSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectSocialAccounts400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ConnectSocialAccounts400JSONResponse) VisitConnectSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectSocialAccounts401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ConnectSocialAccounts401JSONResponse) VisitConnectSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectSocialAccounts403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ConnectSocialAccounts403JSONResponse) VisitConnectSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectSocialAccounts404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ConnectSocialAccounts404JSONResponse) VisitConnectSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectSocialAccounts422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ConnectSocialAccounts422JSONResponse) VisitConnectSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectSocialAccounts500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ConnectSocialAccounts500JSONResponse) VisitConnectSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectSocialAccounts503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ConnectSocialAccounts503JSONResponse) VisitConnectSocialAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectSocialAccountRequestObject struct {
+	TenantId  TenantId        `json:"tenant_id"`
+	AccountId SocialAccountId `json:"account_id"`
+}
+
+type DisconnectSocialAccountResponseObject interface {
+	VisitDisconnectSocialAccountResponse(w http.ResponseWriter) error
+}
+
+type DisconnectSocialAccount204Response struct {
+}
+
+func (response DisconnectSocialAccount204Response) VisitDisconnectSocialAccountResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DisconnectSocialAccount401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DisconnectSocialAccount401JSONResponse) VisitDisconnectSocialAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectSocialAccount403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DisconnectSocialAccount403JSONResponse) VisitDisconnectSocialAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectSocialAccount404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DisconnectSocialAccount404JSONResponse) VisitDisconnectSocialAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectSocialAccount500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DisconnectSocialAccount500JSONResponse) VisitDisconnectSocialAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectSocialAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DisconnectSocialAccount503JSONResponse) VisitDisconnectSocialAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialThreadsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListSocialThreadsParams
+}
+
+type ListSocialThreadsResponseObject interface {
+	VisitListSocialThreadsResponse(w http.ResponseWriter) error
+}
+
+type ListSocialThreads200JSONResponse SocialThreadPage
+
+func (response ListSocialThreads200JSONResponse) VisitListSocialThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialThreads400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListSocialThreads400JSONResponse) VisitListSocialThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialThreads401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListSocialThreads401JSONResponse) VisitListSocialThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialThreads403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListSocialThreads403JSONResponse) VisitListSocialThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialThreads404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListSocialThreads404JSONResponse) VisitListSocialThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialThreads500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListSocialThreads500JSONResponse) VisitListSocialThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialThreads503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListSocialThreads503JSONResponse) VisitListSocialThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSocialThreadRequestObject struct {
+	TenantId TenantId       `json:"tenant_id"`
+	ThreadId SocialThreadId `json:"thread_id"`
+}
+
+type DeleteSocialThreadResponseObject interface {
+	VisitDeleteSocialThreadResponse(w http.ResponseWriter) error
+}
+
+type DeleteSocialThread204Response struct {
+}
+
+func (response DeleteSocialThread204Response) VisitDeleteSocialThreadResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSocialThread401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteSocialThread401JSONResponse) VisitDeleteSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSocialThread403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteSocialThread403JSONResponse) VisitDeleteSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSocialThread404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteSocialThread404JSONResponse) VisitDeleteSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSocialThread500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteSocialThread500JSONResponse) VisitDeleteSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSocialThread503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteSocialThread503JSONResponse) VisitDeleteSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSocialThreadRequestObject struct {
+	TenantId TenantId       `json:"tenant_id"`
+	ThreadId SocialThreadId `json:"thread_id"`
+}
+
+type GetSocialThreadResponseObject interface {
+	VisitGetSocialThreadResponse(w http.ResponseWriter) error
+}
+
+type GetSocialThread200JSONResponse SocialThread
+
+func (response GetSocialThread200JSONResponse) VisitGetSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSocialThread401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetSocialThread401JSONResponse) VisitGetSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSocialThread403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetSocialThread403JSONResponse) VisitGetSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSocialThread404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetSocialThread404JSONResponse) VisitGetSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSocialThread500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetSocialThread500JSONResponse) VisitGetSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSocialThread503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetSocialThread503JSONResponse) VisitGetSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSocialThreadRequestObject struct {
+	TenantId TenantId       `json:"tenant_id"`
+	ThreadId SocialThreadId `json:"thread_id"`
+	Body     *UpdateSocialThreadJSONRequestBody
+}
+
+type UpdateSocialThreadResponseObject interface {
+	VisitUpdateSocialThreadResponse(w http.ResponseWriter) error
+}
+
+type UpdateSocialThread200JSONResponse SocialThread
+
+func (response UpdateSocialThread200JSONResponse) VisitUpdateSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSocialThread400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateSocialThread400JSONResponse) VisitUpdateSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSocialThread401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateSocialThread401JSONResponse) VisitUpdateSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSocialThread403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateSocialThread403JSONResponse) VisitUpdateSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSocialThread404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateSocialThread404JSONResponse) VisitUpdateSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSocialThread422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateSocialThread422JSONResponse) VisitUpdateSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSocialThread500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateSocialThread500JSONResponse) VisitUpdateSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSocialThread503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateSocialThread503JSONResponse) VisitUpdateSocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialMessagesRequestObject struct {
+	TenantId TenantId       `json:"tenant_id"`
+	ThreadId SocialThreadId `json:"thread_id"`
+	Params   ListSocialMessagesParams
+}
+
+type ListSocialMessagesResponseObject interface {
+	VisitListSocialMessagesResponse(w http.ResponseWriter) error
+}
+
+type ListSocialMessages200JSONResponse SocialMessagePage
+
+func (response ListSocialMessages200JSONResponse) VisitListSocialMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialMessages400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListSocialMessages400JSONResponse) VisitListSocialMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialMessages401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListSocialMessages401JSONResponse) VisitListSocialMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialMessages403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListSocialMessages403JSONResponse) VisitListSocialMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialMessages404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListSocialMessages404JSONResponse) VisitListSocialMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialMessages500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListSocialMessages500JSONResponse) VisitListSocialMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialMessages503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListSocialMessages503JSONResponse) VisitListSocialMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThreadRequestObject struct {
+	TenantId TenantId       `json:"tenant_id"`
+	ThreadId SocialThreadId `json:"thread_id"`
+	Body     *ReplySocialThreadJSONRequestBody
+}
+
+type ReplySocialThreadResponseObject interface {
+	VisitReplySocialThreadResponse(w http.ResponseWriter) error
+}
+
+type ReplySocialThread202JSONResponse SocialMessage
+
+func (response ReplySocialThread202JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThread400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReplySocialThread400JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThread401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ReplySocialThread401JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThread403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReplySocialThread403JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThread404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ReplySocialThread404JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThread409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ReplySocialThread409JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThread422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ReplySocialThread422JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThread500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ReplySocialThread500JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialThread503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ReplySocialThread503JSONResponse) VisitReplySocialThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTagsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListTagsParams
@@ -17278,6 +19257,154 @@ func (response Unsubscribe503JSONResponse) VisitUnsubscribeResponse(w http.Respo
 	return err
 }
 
+type VerifyMetaWebhookRequestObject struct {
+	Params VerifyMetaWebhookParams
+}
+
+type VerifyMetaWebhookResponseObject interface {
+	VisitVerifyMetaWebhookResponse(w http.ResponseWriter) error
+}
+
+type VerifyMetaWebhook200TextResponse string
+
+func (response VerifyMetaWebhook200TextResponse) VisitVerifyMetaWebhookResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(200)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type VerifyMetaWebhook400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response VerifyMetaWebhook400JSONResponse) VisitVerifyMetaWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyMetaWebhook403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response VerifyMetaWebhook403JSONResponse) VisitVerifyMetaWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyMetaWebhook500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response VerifyMetaWebhook500JSONResponse) VisitVerifyMetaWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyMetaWebhook503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response VerifyMetaWebhook503JSONResponse) VisitVerifyMetaWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveMetaWebhookRequestObject struct {
+	Params ReceiveMetaWebhookParams
+	Body   *ReceiveMetaWebhookJSONRequestBody
+}
+
+type ReceiveMetaWebhookResponseObject interface {
+	VisitReceiveMetaWebhookResponse(w http.ResponseWriter) error
+}
+
+type ReceiveMetaWebhook200Response struct {
+}
+
+func (response ReceiveMetaWebhook200Response) VisitReceiveMetaWebhookResponse(w http.ResponseWriter) error {
+	w.WriteHeader(200)
+	return nil
+}
+
+type ReceiveMetaWebhook400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReceiveMetaWebhook400JSONResponse) VisitReceiveMetaWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveMetaWebhook403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReceiveMetaWebhook403JSONResponse) VisitReceiveMetaWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveMetaWebhook500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ReceiveMetaWebhook500JSONResponse) VisitReceiveMetaWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveMetaWebhook503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ReceiveMetaWebhook503JSONResponse) VisitReceiveMetaWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealthz Liveness probe
@@ -17532,6 +19659,33 @@ type StrictServerInterface interface {
 	// UpdateSignupForm Change a signup form
 	// (PATCH /v1/tenants/{tenant_id}/signup-forms/{form_id})
 	UpdateSignupForm(ctx context.Context, request UpdateSignupFormRequestObject) (UpdateSignupFormResponseObject, error)
+	// ListSocialAccounts The tenant's Facebook Pages and Instagram accounts
+	// (GET /v1/tenants/{tenant_id}/social-accounts)
+	ListSocialAccounts(ctx context.Context, request ListSocialAccountsRequestObject) (ListSocialAccountsResponseObject, error)
+	// ConnectSocialAccounts Connect Facebook Pages and Instagram accounts
+	// (POST /v1/tenants/{tenant_id}/social-accounts/connect)
+	ConnectSocialAccounts(ctx context.Context, request ConnectSocialAccountsRequestObject) (ConnectSocialAccountsResponseObject, error)
+	// DisconnectSocialAccount Disconnect a Page or Instagram account
+	// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
+	DisconnectSocialAccount(ctx context.Context, request DisconnectSocialAccountRequestObject) (DisconnectSocialAccountResponseObject, error)
+	// ListSocialThreads The inbox
+	// (GET /v1/tenants/{tenant_id}/social-threads)
+	ListSocialThreads(ctx context.Context, request ListSocialThreadsRequestObject) (ListSocialThreadsResponseObject, error)
+	// DeleteSocialThread Delete a conversation
+	// (DELETE /v1/tenants/{tenant_id}/social-threads/{thread_id})
+	DeleteSocialThread(ctx context.Context, request DeleteSocialThreadRequestObject) (DeleteSocialThreadResponseObject, error)
+	// GetSocialThread One conversation
+	// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id})
+	GetSocialThread(ctx context.Context, request GetSocialThreadRequestObject) (GetSocialThreadResponseObject, error)
+	// UpdateSocialThread Change a conversation
+	// (PATCH /v1/tenants/{tenant_id}/social-threads/{thread_id})
+	UpdateSocialThread(ctx context.Context, request UpdateSocialThreadRequestObject) (UpdateSocialThreadResponseObject, error)
+	// ListSocialMessages A conversation's messages
+	// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
+	ListSocialMessages(ctx context.Context, request ListSocialMessagesRequestObject) (ListSocialMessagesResponseObject, error)
+	// ReplySocialThread Reply
+	// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
+	ReplySocialThread(ctx context.Context, request ReplySocialThreadRequestObject) (ReplySocialThreadResponseObject, error)
 	// ListTags The tenant's tags
 	// (GET /v1/tenants/{tenant_id}/tags)
 	ListTags(ctx context.Context, request ListTagsRequestObject) (ListTagsResponseObject, error)
@@ -17553,6 +19707,12 @@ type StrictServerInterface interface {
 	// Unsubscribe Unsubscribe
 	// (POST /v1/unsubscribe)
 	Unsubscribe(ctx context.Context, request UnsubscribeRequestObject) (UnsubscribeResponseObject, error)
+	// VerifyMetaWebhook Meta's webhook check
+	// (GET /v1/webhooks/meta)
+	VerifyMetaWebhook(ctx context.Context, request VerifyMetaWebhookRequestObject) (VerifyMetaWebhookResponseObject, error)
+	// ReceiveMetaWebhook Messages from Meta
+	// (POST /v1/webhooks/meta)
+	ReceiveMetaWebhook(ctx context.Context, request ReceiveMetaWebhookRequestObject) (ReceiveMetaWebhookResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -20055,6 +22215,270 @@ func (sh *strictHandler) UpdateSignupForm(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// ListSocialAccounts operation middleware
+func (sh *strictHandler) ListSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialAccountsParams) {
+	var request ListSocialAccountsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSocialAccounts(ctx, request.(ListSocialAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSocialAccounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSocialAccountsResponseObject); ok {
+		if err := validResponse.VisitListSocialAccountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConnectSocialAccounts operation middleware
+func (sh *strictHandler) ConnectSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ConnectSocialAccountsRequestObject
+
+	request.TenantId = tenantId
+
+	var body ConnectSocialAccountsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConnectSocialAccounts(ctx, request.(ConnectSocialAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConnectSocialAccounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConnectSocialAccountsResponseObject); ok {
+		if err := validResponse.VisitConnectSocialAccountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisconnectSocialAccount operation middleware
+func (sh *strictHandler) DisconnectSocialAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	var request DisconnectSocialAccountRequestObject
+
+	request.TenantId = tenantId
+	request.AccountId = accountId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DisconnectSocialAccount(ctx, request.(DisconnectSocialAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisconnectSocialAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DisconnectSocialAccountResponseObject); ok {
+		if err := validResponse.VisitDisconnectSocialAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSocialThreads operation middleware
+func (sh *strictHandler) ListSocialThreads(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialThreadsParams) {
+	var request ListSocialThreadsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSocialThreads(ctx, request.(ListSocialThreadsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSocialThreads")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSocialThreadsResponseObject); ok {
+		if err := validResponse.VisitListSocialThreadsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSocialThread operation middleware
+func (sh *strictHandler) DeleteSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	var request DeleteSocialThreadRequestObject
+
+	request.TenantId = tenantId
+	request.ThreadId = threadId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteSocialThread(ctx, request.(DeleteSocialThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSocialThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSocialThreadResponseObject); ok {
+		if err := validResponse.VisitDeleteSocialThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSocialThread operation middleware
+func (sh *strictHandler) GetSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	var request GetSocialThreadRequestObject
+
+	request.TenantId = tenantId
+	request.ThreadId = threadId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSocialThread(ctx, request.(GetSocialThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSocialThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSocialThreadResponseObject); ok {
+		if err := validResponse.VisitGetSocialThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSocialThread operation middleware
+func (sh *strictHandler) UpdateSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	var request UpdateSocialThreadRequestObject
+
+	request.TenantId = tenantId
+	request.ThreadId = threadId
+
+	var body UpdateSocialThreadJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateSocialThread(ctx, request.(UpdateSocialThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSocialThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSocialThreadResponseObject); ok {
+		if err := validResponse.VisitUpdateSocialThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSocialMessages operation middleware
+func (sh *strictHandler) ListSocialMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, params ListSocialMessagesParams) {
+	var request ListSocialMessagesRequestObject
+
+	request.TenantId = tenantId
+	request.ThreadId = threadId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSocialMessages(ctx, request.(ListSocialMessagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSocialMessages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSocialMessagesResponseObject); ok {
+		if err := validResponse.VisitListSocialMessagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplySocialThread operation middleware
+func (sh *strictHandler) ReplySocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	var request ReplySocialThreadRequestObject
+
+	request.TenantId = tenantId
+	request.ThreadId = threadId
+
+	var body ReplySocialThreadJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplySocialThread(ctx, request.(ReplySocialThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplySocialThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplySocialThreadResponseObject); ok {
+		if err := validResponse.VisitReplySocialThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListTags operation middleware
 func (sh *strictHandler) ListTags(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListTagsParams) {
 	var request ListTagsRequestObject
@@ -20247,6 +22671,65 @@ func (sh *strictHandler) Unsubscribe(w http.ResponseWriter, r *http.Request, par
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnsubscribeResponseObject); ok {
 		if err := validResponse.VisitUnsubscribeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VerifyMetaWebhook operation middleware
+func (sh *strictHandler) VerifyMetaWebhook(w http.ResponseWriter, r *http.Request, params VerifyMetaWebhookParams) {
+	var request VerifyMetaWebhookRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.VerifyMetaWebhook(ctx, request.(VerifyMetaWebhookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VerifyMetaWebhook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(VerifyMetaWebhookResponseObject); ok {
+		if err := validResponse.VisitVerifyMetaWebhookResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReceiveMetaWebhook operation middleware
+func (sh *strictHandler) ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request, params ReceiveMetaWebhookParams) {
+	var request ReceiveMetaWebhookRequestObject
+
+	request.Params = params
+
+	var body ReceiveMetaWebhookJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReceiveMetaWebhook(ctx, request.(ReceiveMetaWebhookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReceiveMetaWebhook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReceiveMetaWebhookResponseObject); ok {
+		if err := validResponse.VisitReceiveMetaWebhookResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

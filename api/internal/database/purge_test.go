@@ -10,6 +10,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/purge"
+	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
 )
 
 func TestOnlyTheOwnerPurgesAndOnlyWhilePurging(t *testing.T) {
@@ -122,18 +123,20 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 {
+	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 || erased.Conversations != 1 {
 		t.Errorf("erased = %+v", erased)
 	}
 	after := visibleRows(t, db.Superuser)
 	// The person, their email, phone, tag, field value, consent, case,
 	// note and history, their place among a mailing's recipients, the
-	// signup they confirmed, and their household, which no one else lives
-	// in. One audit event is added. The mailing and the form stay.
+	// signup they confirmed, their conversation on Facebook and its
+	// message, and their household, which no one else lives in. One audit
+	// event is added. The mailing, the form and the Page stay.
 	for table, gone := range map[string]int{
 		"people": 1, "person_emails": 1, "person_phones": 1, "person_tags": 1, "person_field_values": 1,
 		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "mailing_recipients": 1, "audit_log": -1,
 		"signup_submissions": 1, "mailings": 0, "email_suppressions": 0, "signup_forms": 0,
+		"social_threads": 1, "social_messages": 1, "social_accounts": 0,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
@@ -188,6 +191,30 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	now := time.Now()
 	expired := addPendingSignup(t, f.a, "sam@example.test")
 	waiting := addPendingSignup(t, f.b, "sam@example.test")
+	// Tenant b deleted a conversation with someone not among its people a
+	// minute ago: it cannot be restored, so it goes at once.
+	var deletedThread uuid.UUID
+	err := inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		var err error
+		if deletedThread, err = q.StartThread(ctx, socialdb.StartThreadParams{
+			AccountID: f.b.account.ID, ParticipantID: metaID(), At: now,
+		}); err != nil {
+			return err
+		}
+		mid := "m_" + metaID()
+		if _, err := q.AddReceived(ctx, socialdb.AddReceivedParams{
+			ThreadID: deletedThread, AccountID: f.b.account.ID, Direction: "in", ExternalID: &mid,
+			Attachments: []string{"image"}, Status: "received", OccurredAt: now,
+		}); err != nil {
+			return err
+		}
+		_, err = q.DeleteThread(ctx, deletedThread)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, step := range []struct {
 		sql  string
 		args []any
@@ -196,6 +223,7 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		{"UPDATE people SET deleted_at = $2 WHERE id = $1", []any{f.b.person.ID, now.Add(-89 * 24 * time.Hour)}},
 		{"UPDATE signup_submissions SET created_at = $2, expires_at = $3 WHERE id = $1",
 			[]any{expired.ID, now.Add(-7*24*time.Hour - time.Minute), now.Add(-time.Minute)}},
+		{"UPDATE social_threads SET deleted_at = $2 WHERE id = $1", []any{deletedThread, now.Add(-time.Minute)}},
 	} {
 		if _, err := db.Superuser.Exec(ctx, step.sql, step.args...); err != nil {
 			t.Fatal(err)
@@ -204,7 +232,7 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	// The audit log refuses UPDATE from everyone, so the old event is
 	// written old. The superuser may insert into it.
 	var oldEvent uuid.UUID
-	err := db.Superuser.QueryRow(ctx, `
+	err = db.Superuser.QueryRow(ctx, `
 		INSERT INTO audit_log (tenant_id, action, entity_type, metadata, created_at)
 		VALUES ($1, 'tenant.updated', 'tenant', '{}', $2) RETURNING id`,
 		f.a.tenant.ID, now.Add(-3*365*24*time.Hour)).Scan(&oldEvent)
@@ -216,7 +244,7 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if purged.People < 1 || purged.AuditEvents < 1 || purged.Signups < 1 || purged.Tenants < 2 {
+	if purged.People < 1 || purged.AuditEvents < 1 || purged.Signups < 1 || purged.Conversations < 2 || purged.Tenants < 2 {
 		t.Errorf("purged = %+v", purged)
 	}
 	exists := func(sql string, id uuid.UUID) bool {
@@ -246,6 +274,17 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	}
 	if !exists("SELECT EXISTS (SELECT 1 FROM signup_submissions WHERE id = $1)", f.b.signup.ID) {
 		t.Error("tenant b's confirmed request is gone")
+	}
+	if exists("SELECT EXISTS (SELECT 1 FROM social_threads WHERE id = $1)", f.a.thread.ID) ||
+		exists("SELECT EXISTS (SELECT 1 FROM social_messages WHERE id = $1)", f.a.message.ID) {
+		t.Error("the conversation of tenant a's purged person is still there")
+	}
+	if exists("SELECT EXISTS (SELECT 1 FROM social_threads WHERE id = $1)", deletedThread) ||
+		exists("SELECT EXISTS (SELECT 1 FROM social_messages WHERE thread_id = $1)", deletedThread) {
+		t.Error("tenant b's deleted conversation is still there")
+	}
+	if !exists("SELECT EXISTS (SELECT 1 FROM social_threads WHERE id = $1)", f.b.thread.ID) {
+		t.Error("tenant b's conversation is gone")
 	}
 	if exists("SELECT EXISTS (SELECT 1 FROM audit_log WHERE id = $1)", oldEvent) {
 		t.Error("the three-year-old audit event is still there")

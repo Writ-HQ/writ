@@ -27,6 +27,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
+	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
 
@@ -96,6 +97,11 @@ type tenantData struct {
 	form       formsdb.SignupForm
 	signup     formsdb.SignupSubmission
 	signupHash []byte
+	// account is a connected Facebook Page; thread is a conversation on
+	// it, linked to person, holding message, from them.
+	account socialdb.SocialAccount
+	thread  socialdb.SocialThread
+	message socialdb.SocialMessage
 }
 
 func newFixture(t *testing.T) fixture {
@@ -160,6 +166,7 @@ func seedTenant(t *testing.T) tenantData {
 	}
 	seedMailing(t, &d)
 	seedForm(t, &d)
+	seedSocial(t, &d)
 	return d
 }
 
@@ -404,7 +411,8 @@ var allTables = []string{
 	"email_suppressions", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
-	"person_tags", "security_events", "signup_forms", "signup_submissions", "tags", "tenants", "users",
+	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_messages",
+	"social_threads", "tags", "tenants", "users",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -1405,10 +1413,10 @@ func TestProvisionUser(t *testing.T) {
 		}
 
 		// The only other SECURITY DEFINER functions in the schema are
-		// set_account_disabled, find_unsubscribe, find_signup_form and
-		// find_signup, locked down the same way
-		// (TestSetAccountDisabledIsLockedDown, TestFindUnsubscribeIsLockedDown
-		// and TestSignupLookupsAreLockedDown).
+		// set_account_disabled, find_unsubscribe, find_signup_form,
+		// find_signup and find_social_account, locked down the same way
+		// (TestSetAccountDisabledIsLockedDown, TestFindUnsubscribeIsLockedDown,
+		// TestSignupLookupsAreLockedDown and TestSocialAccountLookupIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1417,7 +1425,8 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"find_signup", "find_signup_form", "find_unsubscribe", "provision_user", "set_account_disabled"}
+		want := []string{"find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
+			"set_account_disabled"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}
