@@ -272,7 +272,7 @@ func wrap(doing string, err error) error {
 	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrForbidden) || errors.Is(err, ErrInvalidCursor) ||
 		errors.Is(err, ErrOff) || errors.Is(err, ErrMetaUnavailable) || errors.Is(err, ErrDisconnected) ||
 		errors.Is(err, ErrWindowClosed) || errors.Is(err, ErrWebhookOff) || errors.Is(err, ErrBadSignature) ||
-		errors.As(err, &invalidErr) {
+		errors.Is(err, ErrPostState) || errors.As(err, &invalidErr) {
 		return err
 	}
 	return fmt.Errorf("social: %s: %w", doing, err)

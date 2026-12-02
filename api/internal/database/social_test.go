@@ -60,7 +60,16 @@ func seedSocial(t *testing.T, d *tenantData) {
 		if d.thread, err = q.GetThreadForUpdate(ctx, threadID); err != nil {
 			return err
 		}
-		d.message, err = q.GetMessageForUpdate(ctx, messageID)
+		if d.message, err = q.GetMessageForUpdate(ctx, messageID); err != nil {
+			return err
+		}
+		postID, err := q.CreatePost(ctx, socialdb.CreatePostParams{
+			AccountID: d.account.ID, Text: "Office hours this Friday, 9 to 5.", CreatedBy: d.user.ID,
+		})
+		if err != nil {
+			return fmt.Errorf("post: %w", err)
+		}
+		d.post, err = q.GetPostForUpdate(ctx, postID)
 		return err
 	})
 	if err != nil {
@@ -325,5 +334,87 @@ func TestSocialAccountLookupIsLockedDown(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsPosts(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		if _, err := q.GetPost(ctx, f.b.post.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's post: err = %v", err)
+		}
+		if _, err := q.GetPostForUpdate(ctx, f.b.post.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A locking tenant B's post: err = %v", err)
+		}
+		posts, err := q.ListPosts(ctx, socialdb.ListPostsParams{PageSize: 100})
+		if err != nil || len(posts) != 1 || posts[0].ID != f.a.post.ID || posts[0].Platform != "facebook" {
+			t.Errorf("the posts = %+v (%v), want tenant A's only", posts, err)
+		}
+		// Changing tenant B's post through the queries changes nothing.
+		if err := q.EditPost(ctx, socialdb.EditPostParams{ID: f.b.post.ID, AccountID: f.b.account.ID, Text: "Changed"}); err != nil {
+			return err
+		}
+		if err := q.DeletePost(ctx, f.b.post.ID); err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		p, err := socialdb.New(tx).GetPostForUpdate(ctx, f.b.post.ID)
+		if err != nil || p.Text != f.b.post.Text || p.DeletedAt != nil {
+			t.Errorf("tenant B's post after tenant A tried = %+v (%v)", p, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "UPDATE social_posts SET text = 'Changed' WHERE tenant_id = $1", f.b.tenant.ID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d of tenant B's posts", tag.RowsAffected())
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireSQLState(t, inA(t, "INSERT INTO social_posts (tenant_id, account_id, text, created_by) VALUES ($1, $2, 'x', $3)",
+		f.b.tenant.ID, f.b.account.ID, f.a.user.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "UPDATE social_posts SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "DELETE FROM social_posts"), insufficientPrivilege)
+	// A post goes to this tenant's accounts only.
+	requireSQLState(t, inA(t, "INSERT INTO social_posts (tenant_id, account_id, text, created_by) VALUES ($1, $2, 'x', $3)",
+		f.a.tenant.ID, f.b.account.ID, f.a.user.ID), "23503")
+	requireSQLState(t, inA(t, "UPDATE social_posts SET account_id = $1 WHERE id = $2", f.b.account.ID, f.a.post.ID), "23503")
+	// Limits the database keeps: text, an http(s) link, a failure only
+	// when failed, approval before scheduling, a time when published, and
+	// no deleting while publishing.
+	for _, sql := range []string{
+		"UPDATE social_posts SET text = ' ' WHERE id = $1",
+		"UPDATE social_posts SET link = 'javascript:alert(1)' WHERE id = $1",
+		"UPDATE social_posts SET failure = 'unknown' WHERE id = $1",
+		"UPDATE social_posts SET status = 'failed' WHERE id = $1",
+		"UPDATE social_posts SET status = 'scheduled' WHERE id = $1",
+		"UPDATE social_posts SET status = 'published', approved_by = created_by, approved_at = now() WHERE id = $1",
+		"UPDATE social_posts SET status = 'publishing', approved_by = created_by, approved_at = now(), deleted_at = now() WHERE id = $1",
+		"UPDATE social_posts SET status = 'sent' WHERE id = $1",
+	} {
+		requireSQLState(t, inA(t, sql, f.a.post.ID), "23514")
 	}
 }

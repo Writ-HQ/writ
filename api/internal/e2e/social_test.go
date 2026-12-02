@@ -36,8 +36,40 @@ const (
 // share: it connects like social.StandIn, and remembers what it sends.
 type recordingMeta struct {
 	social.StandIn
-	mu   sync.Mutex
-	sent []sentReply
+	mu    sync.Mutex
+	sent  []sentReply
+	posts []publishedPost
+}
+
+type publishedPost struct {
+	page social.PageToken
+	text string
+	link string
+	id   string
+}
+
+func (m *recordingMeta) Publish(_ context.Context, page social.PageToken, text, link string) (string, error) {
+	if text == "rejected" {
+		return "", social.ErrRejected
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	id := page.PageID + "_" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	m.posts = append(m.posts, publishedPost{page: page, text: text, link: link, id: id})
+	return id, nil
+}
+
+// publishedOn returns what was published on a Page.
+func (m *recordingMeta) publishedOn(pageID string) []publishedPost {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []publishedPost
+	for _, p := range m.posts {
+		if p.page.PageID == pageID {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 type sentReply struct {

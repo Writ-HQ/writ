@@ -150,6 +150,18 @@ and verified, with the date.
 - [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
       allows 7 days but needs Meta's approval; without it, replies are
       refused after a day (`reply_window_closed`). See decisions/0024.
+- [ ] **Posts are published through the real Graph API.** Implement
+      `Publish` in the Graph API client (posting to the Page's feed with
+      its link), pass App Review for `pages_manage_posts`, and publish a
+      real post on a test Page from staging. See decisions/0025.
+- [ ] **Whether a post needs a second person is decided.** Today an
+      owner or admin may approve their own post. Ask the first customers
+      whether they want an option that the approver is never the author.
+      See decisions/0025.
+- [ ] **What an office may post, and when, is checked with the
+      lawyer:** whether office Pages need limits Writ enforces (for
+      example during an election period), or whether that is left to each
+      office. See decisions/0025 and 0008.
 - [x] **Office data cannot reach a campaign through a spreadsheet.**
       Exports from office tenants carry a marker, and imports into
       campaign tenants refuse a file that has it. Done 2026-12-02, tested

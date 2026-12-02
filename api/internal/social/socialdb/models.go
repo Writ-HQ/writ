@@ -42,6 +42,28 @@ type SocialMessage struct {
 	UpdatedAt   time.Time
 }
 
+type SocialPost struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	AccountID    uuid.UUID
+	Text         string
+	Link         *string
+	ScheduledFor *time.Time
+	Status       string
+	Failure      *string
+	ReviewNote   *string
+	CreatedBy    uuid.UUID
+	SubmittedBy  uuid.NullUUID
+	SubmittedAt  *time.Time
+	ApprovedBy   uuid.NullUUID
+	ApprovedAt   *time.Time
+	ExternalID   *string
+	PublishedAt  *time.Time
+	DeletedAt    *time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
 type SocialThread struct {
 	ID              uuid.UUID
 	TenantID        uuid.UUID

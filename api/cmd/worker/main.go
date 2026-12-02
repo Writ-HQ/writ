@@ -91,6 +91,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &forms.LinkWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
 	if err != nil {
