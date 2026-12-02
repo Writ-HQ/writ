@@ -5,10 +5,35 @@
 package contactsdb
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+type ConsentEvent struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	PersonID   uuid.UUID
+	Channel    string
+	Status     string
+	Source     string
+	Note       *string
+	OccurredAt time.Time
+	RecordedBy uuid.NullUUID
+	CreatedAt  time.Time
+}
+
+type CustomField struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Label     string
+	Kind      string
+	Options   []string
+	DeletedAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
 
 type Household struct {
 	ID         uuid.UUID
@@ -24,6 +49,17 @@ type Household struct {
 	UpdatedAt  time.Time
 }
 
+type List struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	Filter    json.RawMessage
+	CreatedBy uuid.NullUUID
+	DeletedAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Person struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -34,6 +70,8 @@ type Person struct {
 	DeletedAt   *time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	MergedInto  uuid.NullUUID
+	ImportID    uuid.NullUUID
 }
 
 type Tag struct {

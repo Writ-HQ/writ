@@ -1,9 +1,12 @@
 package contacts
 
 import (
+	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -310,9 +313,310 @@ func TestEnumsMatchTheContract(t *testing.T) {
 	if _, ok := fromAPILanguage("de"); ok {
 		t.Error("an unknown language was accepted")
 	}
-	for _, k := range []oapi.PhoneKind{oapi.Mobile, oapi.Home, oapi.Work, oapi.Other} {
+	for _, k := range []oapi.PhoneKind{oapi.PhoneKindMobile, oapi.PhoneKindHome, oapi.PhoneKindWork, oapi.PhoneKindOther} {
 		if _, err := validPhones([]PhoneInput{{Number: "613-555-0142", Kind: PhoneKind(k)}}); err != nil {
 			t.Errorf("phone kind %q refused: %v", k, err)
 		}
+	}
+}
+
+func TestConsentValidation(t *testing.T) {
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	ok := ConsentInput{Channel: ChannelEmail, Status: OptedIn, Source: SourceSignupForm, Note: "  Open house form  "}
+	got, err := validConsent(ok, now)
+	if err != nil || got.Note != "Open house form" || got.OccurredAt == nil || !got.OccurredAt.Equal(now) {
+		t.Errorf("validConsent = %+v, %v", got, err)
+	}
+	earlier := now.Add(-48 * time.Hour)
+	if got, err := validConsent(ConsentInput{Channel: ChannelMail, Status: OptedOut, Source: SourceLetter, OccurredAt: &earlier}, now); err != nil || !got.OccurredAt.Equal(earlier) {
+		t.Errorf("backdated = %+v, %v", got, err)
+	}
+
+	later := now.Add(time.Hour)
+	tests := []struct {
+		in    ConsentInput
+		field string
+	}{
+		{ConsentInput{Status: OptedIn, Source: SourceEmail}, "channel"},
+		{ConsentInput{Channel: "fax", Status: OptedIn, Source: SourceEmail}, "channel"},
+		{ConsentInput{Channel: ChannelSMS, Source: SourceEmail}, "status"},
+		{ConsentInput{Channel: ChannelSMS, Status: "maybe", Source: SourceEmail}, "status"},
+		{ConsentInput{Channel: ChannelSMS, Status: OptedIn}, "source"},
+		// Writ records these itself; a client may not claim them.
+		{ConsentInput{Channel: ChannelSMS, Status: OptedIn, Source: SourceImport}, "source"},
+		{ConsentInput{Channel: ChannelEmail, Status: OptedOut, Source: SourceUnsubscribeLink}, "source"},
+		{ConsentInput{Channel: ChannelSMS, Status: OptedIn, Source: SourceEmail, Note: strings.Repeat("x", 501)}, "note"},
+		{ConsentInput{Channel: ChannelSMS, Status: OptedIn, Source: SourceEmail, OccurredAt: &later}, "occurred_at"},
+	}
+	for _, tt := range tests {
+		_, err := validConsent(tt.in, now)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != tt.field {
+			t.Errorf("validConsent(%+v) = %v, want an error on %s", tt.in, err, tt.field)
+		}
+	}
+}
+
+func TestConsentMatchesTheContract(t *testing.T) {
+	for _, ch := range Channels {
+		if c := toAPIConsent(Consent{ch: OptedIn}); c.Email == "" || c.Sms == "" || c.Phone == "" || c.Mail == "" {
+			t.Errorf("channel %s: %+v has an empty field", ch, c)
+		}
+	}
+	all := toAPIConsent(Consent{ChannelEmail: OptedIn, ChannelSMS: OptedOut, ChannelPhone: NotAsked, ChannelMail: OptedIn})
+	if all.Email != oapi.OptedIn || all.Sms != oapi.OptedOut || all.Phone != oapi.NotAsked || all.Mail != oapi.OptedIn {
+		t.Errorf("toAPIConsent = %+v", all)
+	}
+	// A missing channel is not_asked.
+	if c := toAPIConsent(nil); c.Email != oapi.NotAsked {
+		t.Errorf("empty consent = %+v", c)
+	}
+}
+
+func TestFieldValueValidation(t *testing.T) {
+	options := []string{"Morning", "Afternoon"}
+	ok := []struct {
+		kind FieldKind
+		in   string
+		want string
+	}{
+		{FieldText, `"  Prefers French  "`, `"Prefers French"`},
+		{FieldText, `""`, ""}, // empty clears
+		{FieldText, `null`, ""},
+		{FieldNumber, `42`, `42`},
+		{FieldNumber, `-3.5`, `-3.5`},
+		{FieldDate, `"1950-02-28"`, `"1950-02-28"`},
+		{FieldYesNo, `true`, `true`},
+		{FieldYesNo, `false`, `false`},
+		{FieldChoice, `"morning"`, `"Morning"`}, // stored as the option is written
+		{FieldChoice, `null`, ""},
+	}
+	for _, tt := range ok {
+		got, err := validFieldValue("fields.x", tt.kind, options, json.RawMessage(tt.in))
+		if err != nil || string(got) != tt.want {
+			t.Errorf("%s %s = %s, %v; want %s", tt.kind, tt.in, got, err, tt.want)
+		}
+	}
+	bad := []struct {
+		kind FieldKind
+		in   string
+	}{
+		{FieldText, `42`},
+		{FieldText, `"` + strings.Repeat("x", 1001) + `"`},
+		{FieldNumber, `"42"`},
+		{FieldNumber, `true`},
+		{FieldDate, `"28/02/1950"`},
+		{FieldDate, `"1950-02-30"`},
+		{FieldDate, `"1650-01-01"`},
+		{FieldYesNo, `"yes"`},
+		{FieldChoice, `"Night"`},
+		{FieldChoice, `1`},
+		{FieldText, `["a"]`},
+		{FieldText, `{"a": 1}`},
+	}
+	for _, tt := range bad {
+		_, err := validFieldValue("fields.x", tt.kind, options, json.RawMessage(tt.in))
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != "fields.x" {
+			t.Errorf("%s %s = %v, want an error on fields.x", tt.kind, tt.in, err)
+		}
+	}
+}
+
+func TestFieldOptions(t *testing.T) {
+	if got, err := validOptions(FieldChoice, []string{" Morning ", "Evening"}); err != nil || !slices.Equal(got, []string{"Morning", "Evening"}) {
+		t.Errorf("options = %v, %v", got, err)
+	}
+	if got, err := validOptions(FieldText, nil); err != nil || got == nil || len(got) != 0 {
+		t.Errorf("no options = %v, %v", got, err)
+	}
+	for _, tt := range []struct {
+		kind    FieldKind
+		options []string
+		field   string
+	}{
+		{FieldText, []string{"a"}, "options"},
+		{FieldChoice, nil, "options"},
+		{FieldChoice, []string{"a", "A"}, "options[1]"},
+		{FieldChoice, []string{""}, "options[0]"},
+		{FieldChoice, make([]string, maxOptions+1), "options"},
+	} {
+		_, err := validOptions(tt.kind, tt.options)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != tt.field {
+			t.Errorf("validOptions(%s, %q) = %v, want an error on %s", tt.kind, tt.options, err, tt.field)
+		}
+	}
+	if got := missing([]string{"a", "b", "c"}, []string{"c", "a", "d"}); !slices.Equal(got, []string{"b"}) {
+		t.Errorf("missing = %v", got)
+	}
+}
+
+func TestFieldValuesFromTheAPI(t *testing.T) {
+	id := uuid.New()
+	got, err := fromAPIFieldValues(&oapi.FieldValuesInput{id.String(): "x", uuid.NewString(): nil})
+	if err != nil || len(got) != 2 || string(got[id]) != `"x"` {
+		t.Errorf("fromAPIFieldValues = %v, %v", got, err)
+	}
+	if _, err := fromAPIFieldValues(&oapi.FieldValuesInput{"not-an-id": "x"}); err == nil {
+		t.Error("a key that is not an id passed")
+	}
+	if got, err := fromAPIFieldValues(nil); err != nil || got != nil {
+		t.Errorf("nil = %v, %v", got, err)
+	}
+}
+
+func TestListFilterValidation(t *testing.T) {
+	ctx := t.Context()
+	// Parts that need no tags or fields are checked without the database.
+	yes := true
+	encoded, err := validListFilter(ctx, nil, ListFilter{
+		Language: "fr", City: "  Lakeview ", PostalPrefix: " k1a ", HasEmail: &yes,
+		Consent: &ConsentCondition{Channel: ChannelEmail, Status: OptedIn},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f ListFilter
+	if err := json.Unmarshal(encoded, &f); err != nil {
+		t.Fatal(err)
+	}
+	if f.City != "Lakeview" || f.PostalPrefix != "K1A" || f.Language != "fr" || f.HasEmail == nil || !*f.HasEmail ||
+		f.TagIDs != nil || f.Fields != nil {
+		t.Errorf("normalised = %+v", f)
+	}
+	if empty, err := validListFilter(ctx, nil, ListFilter{}); err != nil || string(empty) != "{}" {
+		t.Errorf("empty filter = %s, %v", empty, err)
+	}
+
+	for _, tt := range []struct {
+		f     ListFilter
+		field string
+	}{
+		{ListFilter{Language: "de"}, "filter.language"},
+		{ListFilter{Consent: &ConsentCondition{Channel: "fax", Status: OptedIn}}, "filter.consent.channel"},
+		{ListFilter{Consent: &ConsentCondition{Channel: ChannelSMS, Status: "maybe"}}, "filter.consent.status"},
+		{ListFilter{PostalPrefix: "K1A%"}, "filter.postal_prefix"},
+		{ListFilter{PostalPrefix: "K1A0B1X"}, "filter.postal_prefix"},
+		{ListFilter{City: strings.Repeat("x", 101)}, "filter.city"},
+		{ListFilter{TagIDs: make([]uuid.UUID, maxFilterTags+1)}, "filter.tag_ids"},
+		{ListFilter{Fields: make([]FieldCondition, maxFilterFields+1)}, "filter.fields"},
+	} {
+		_, err := validListFilter(ctx, nil, tt.f)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != tt.field {
+			t.Errorf("validListFilter(%+v) = %v, want an error on %s", tt.f, err, tt.field)
+		}
+	}
+	id := uuid.New()
+	if _, err := validListFilter(ctx, nil, ListFilter{TagIDs: []uuid.UUID{id, id}}); err == nil {
+		t.Error("a repeated tag passed")
+	}
+}
+
+func TestFilterParams(t *testing.T) {
+	no := false
+	tag := uuid.New()
+	p, err := filterParams(ListFilter{
+		TagIDs: []uuid.UUID{tag}, Language: "unknown", City: "Lakeview", PostalPrefix: "K1A", HasPhone: &no,
+		Consent: &ConsentCondition{Channel: ChannelMail, Status: NotAsked},
+		Fields:  []FieldCondition{{FieldID: tag, Value: json.RawMessage(`"Ward 7"`)}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.TagIds) != 1 || !p.FilterLanguage || p.Language != nil || *p.City != "Lakeview" || *p.PostalPrefix != "K1A" ||
+		*p.ConsentChannel != "mail" || *p.ConsentStatus != "not_asked" || !p.HasPhone.Valid || p.HasPhone.Bool ||
+		p.HasEmail.Valid || !strings.Contains(string(p.FieldConditions), `"Ward 7"`) {
+		t.Errorf("params = %+v", p)
+	}
+	fr, _ := filterParams(ListFilter{Language: "fr"})
+	if !fr.FilterLanguage || fr.Language == nil || *fr.Language != "fr" {
+		t.Errorf("fr = %+v", fr)
+	}
+	// The empty filter sets nothing.
+	if none, _ := filterParams(ListFilter{}); none.TagIds != nil || none.FilterLanguage || none.City != nil ||
+		none.FieldConditions != nil || none.HasEmail.Valid || none.ConsentChannel != nil {
+		t.Errorf("empty = %+v", none)
+	}
+}
+
+func TestMergeHelpers(t *testing.T) {
+	if got := unionFold([]string{"a@example.test", "b@example.test"}, []string{"A@EXAMPLE.TEST", "c@example.test"}); !slices.Equal(got,
+		[]string{"a@example.test", "b@example.test", "c@example.test"}) {
+		t.Errorf("unionFold = %v", got)
+	}
+	phones := []Phone{{Number: "+16135550101", Kind: PhoneHome}}
+	if !containsNumber(phones, "+16135550101") || containsNumber(phones, "+16135550102") {
+		t.Error("containsNumber")
+	}
+	for _, r := range []Reason{ReasonEmail, ReasonPhone, ReasonName, ReasonHousehold} {
+		switch oapi.DuplicateReason(r) {
+		case oapi.DuplicateReasonEmail, oapi.DuplicateReasonPhone, oapi.DuplicateReasonName, oapi.DuplicateReasonHousehold:
+		default:
+			t.Errorf("reason %s is not in the contract", r)
+		}
+	}
+}
+
+func TestCheckPersonForImport(t *testing.T) {
+	c, err := CheckPerson(PersonInput{
+		FirstName: " Élise ", Emails: []string{"e@example.test"}, Phones: []PhoneInput{{Number: "613-555-0101"}},
+		Language: LanguageFrench, Address: &Address{Line1: "1 Example St", City: "Gatineau", Region: "qc"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, _ := c.Names()
+	if first != "Élise" || c.Emails()[0] != "e@example.test" || c.Phones()[0].Number != "+16135550101" ||
+		c.Language() != LanguageFrench || c.City() != "Gatineau" {
+		t.Errorf("checked = %+v", c)
+	}
+	for _, in := range []PersonInput{
+		{},
+		{FirstName: "Sam", Emails: []string{"nope"}},
+		{FirstName: "Sam", Address: &Address{Line1: "1 Example St", City: "Ottawa"}},
+	} {
+		if _, err := CheckPerson(in); err == nil {
+			t.Errorf("CheckPerson(%+v) passed", in)
+		}
+	}
+}
+
+func TestParseFieldText(t *testing.T) {
+	choice := FieldDef{Kind: FieldChoice, Options: []string{"Ward 7", "Ward 8"}}
+	ok := []struct {
+		def  FieldDef
+		in   string
+		want string
+	}{
+		{FieldDef{Kind: FieldText}, "  hello ", `"hello"`},
+		{FieldDef{Kind: FieldNumber}, "3,5", `3.5`},
+		{FieldDef{Kind: FieldNumber}, "42", `42`},
+		{FieldDef{Kind: FieldYesNo}, "Oui", `true`},
+		{FieldDef{Kind: FieldYesNo}, "no", `false`},
+		{FieldDef{Kind: FieldDate}, "1950-02-28", `"1950-02-28"`},
+		{choice, "ward 8", `"Ward 8"`},
+		{choice, "", ""},
+	}
+	for _, tt := range ok {
+		got, err := ParseFieldText(tt.def, "Column 3", tt.in)
+		if err != nil || string(got) != tt.want {
+			t.Errorf("ParseFieldText(%s, %q) = %s, %v; want %s", tt.def.Kind, tt.in, got, err, tt.want)
+		}
+	}
+	for _, tt := range []struct {
+		def FieldDef
+		in  string
+	}{{FieldDef{Kind: FieldNumber}, "three"}, {FieldDef{Kind: FieldYesNo}, "maybe"}, {FieldDef{Kind: FieldDate}, "28/02/1950"}, {choice, "Ward 9"}} {
+		_, err := ParseFieldText(tt.def, "Column 3", tt.in)
+		var invalidErr *InvalidError
+		if !errors.As(err, &invalidErr) || invalidErr.Field != "Column 3" || strings.Contains(invalidErr.Message, tt.in) {
+			t.Errorf("ParseFieldText(%s, %q) = %v", tt.def.Kind, tt.in, err)
+		}
+	}
+	if ValidConsentCondition(ConsentCondition{Channel: ChannelEmail, Status: OptedIn}) != nil ||
+		ValidConsentCondition(ConsentCondition{Channel: "fax", Status: OptedIn}) == nil {
+		t.Error("ValidConsentCondition")
 	}
 }

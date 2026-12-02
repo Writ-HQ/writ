@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -24,6 +25,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/db/migrations"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
 )
 
 func main() {
@@ -85,6 +87,15 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	}
 	if len(results) == 0 {
 		_, _ = fmt.Fprintln(out, "no migrations to apply")
+	}
+
+	// River's own tables, in the schema the goose migrations made for it.
+	versions, err := jobs.Migrate(ctx, pool, slog.New(slog.DiscardHandler))
+	if err != nil {
+		return err
+	}
+	for _, v := range versions {
+		_, _ = fmt.Fprintf(out, "applied River migration %d\n", v)
 	}
 	return nil
 }

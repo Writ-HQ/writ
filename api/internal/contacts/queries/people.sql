@@ -20,6 +20,46 @@ WHERE p.deleted_at IS NULL
 	WHERE pt.person_id = p.id AND pt.tag_id = sqlc.narg(tag_id)::uuid AND pt.deleted_at IS NULL
   ))
   AND (NOT sqlc.arg(filter_language)::boolean OR p.language IS NOT DISTINCT FROM sqlc.narg(language)::text)
+  -- The filters lists add. Each is ignored when NULL.
+  -- tag_ids: people with at least one of these tags.
+  AND (sqlc.narg(tag_ids)::uuid[] IS NULL OR EXISTS (
+	SELECT 1 FROM person_tags pt
+	JOIN tags t ON t.id = pt.tag_id AND t.deleted_at IS NULL
+	WHERE pt.person_id = p.id AND pt.deleted_at IS NULL AND pt.tag_id = ANY(sqlc.narg(tag_ids)::uuid[])
+  ))
+  -- consent_channel and consent_status: people whose consent now on the
+  -- channel is the status (consent.sql).
+  AND (sqlc.narg(consent_channel)::text IS NULL OR coalesce((
+	SELECT ce.status FROM consent_events ce
+	WHERE ce.person_id = p.id AND ce.channel = sqlc.narg(consent_channel)::text
+	ORDER BY ce.occurred_at DESC, ce.id DESC
+	LIMIT 1
+  ), 'not_asked') = sqlc.narg(consent_status)::text)
+  -- city: people whose household is in the city, ignoring case.
+  AND (sqlc.narg(city)::text IS NULL OR EXISTS (
+	SELECT 1 FROM households h WHERE h.id = p.household_id AND lower(h.city) = lower(sqlc.narg(city)::text)
+  ))
+  -- postal_prefix: letters and digits only, upper case, so it has no
+  -- LIKE wildcards; matched against the postal code without spaces.
+  AND (sqlc.narg(postal_prefix)::text IS NULL OR EXISTS (
+	SELECT 1 FROM households h
+	WHERE h.id = p.household_id
+	  AND replace(upper(coalesce(h.postal_code, '')), ' ', '') LIKE sqlc.narg(postal_prefix)::text || '%'
+  ))
+  -- field_conditions: a JSON array of {field_id, value}; people with
+  -- every one of those values, in live fields.
+  AND (sqlc.narg(field_conditions)::jsonb IS NULL OR NOT EXISTS (
+	SELECT 1 FROM jsonb_to_recordset(sqlc.narg(field_conditions)::jsonb) AS c(field_id uuid, value jsonb)
+	WHERE NOT EXISTS (
+		SELECT 1 FROM person_field_values v
+		JOIN custom_fields f ON f.id = v.field_id AND f.deleted_at IS NULL
+		WHERE v.person_id = p.id AND v.field_id = c.field_id AND v.value = c.value
+	)
+  ))
+  AND (sqlc.narg(has_email)::boolean IS NULL
+	OR EXISTS (SELECT 1 FROM person_emails e WHERE e.person_id = p.id AND e.deleted_at IS NULL) = sqlc.narg(has_email)::boolean)
+  AND (sqlc.narg(has_phone)::boolean IS NULL
+	OR EXISTS (SELECT 1 FROM person_phones ph WHERE ph.person_id = p.id AND ph.deleted_at IS NULL) = sqlc.narg(has_phone)::boolean)
   -- pattern is a LIKE pattern for names and email addresses, lowercase,
   -- with the wildcards in the search text escaped. phone_pattern is a
   -- LIKE pattern of digits, set when the search text looks like part of
@@ -60,8 +100,11 @@ SELECT * FROM people WHERE id = $1 AND deleted_at IS NULL FOR UPDATE;
 SELECT * FROM people WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE;
 
 -- name: CreatePerson :one
-INSERT INTO people (tenant_id, household_id, first_name, last_name, language)
-VALUES (current_tenant_id(), sqlc.narg(household_id), sqlc.arg(first_name), sqlc.arg(last_name), sqlc.narg(language))
+INSERT INTO people (tenant_id, household_id, first_name, last_name, language, import_id)
+VALUES (
+	current_tenant_id(), sqlc.narg(household_id), sqlc.arg(first_name), sqlc.arg(last_name), sqlc.narg(language),
+	sqlc.narg(import_id)
+)
 RETURNING *;
 
 -- name: UpdatePerson :one
@@ -108,3 +151,37 @@ UPDATE person_phones SET deleted_at = now() WHERE person_id = $1 AND deleted_at 
 -- name: AddPhone :exec
 INSERT INTO person_phones (tenant_id, person_id, number, kind, ordinal)
 VALUES (current_tenant_id(), sqlc.arg(person_id), sqlc.arg(number), sqlc.arg(kind), sqlc.arg(ordinal));
+
+-- ListNamesOf returns the names of the people among the ids who have not
+-- been deleted. Other modules show people through it.
+-- name: ListNamesOf :many
+SELECT id, first_name, last_name FROM people
+WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND deleted_at IS NULL;
+
+-- MatchEmails returns the live people with any of these addresses,
+-- compared in lower case.
+-- name: MatchEmails :many
+SELECT lower(e.email)::text AS email, e.person_id
+FROM person_emails e
+JOIN people p ON p.id = e.person_id AND p.deleted_at IS NULL
+WHERE e.deleted_at IS NULL AND lower(e.email) = ANY(sqlc.arg(emails)::text[]);
+
+-- MatchPhones returns the live people with any of these numbers.
+-- name: MatchPhones :many
+SELECT ph.number, ph.person_id
+FROM person_phones ph
+JOIN people p ON p.id = ph.person_id AND p.deleted_at IS NULL
+WHERE ph.deleted_at IS NULL AND ph.number = ANY(sqlc.arg(numbers)::text[]);
+
+-- DeleteImported deletes the live people an import created, except those
+-- other records were merged into, who now hold more than the import gave.
+-- name: DeleteImported :execrows
+UPDATE people p SET deleted_at = now()
+WHERE p.import_id = sqlc.arg(import_id)::uuid AND p.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM people m WHERE m.merged_into = p.id);
+
+-- CountKeptFromImport counts the live people an import created that
+-- DeleteImported leaves.
+-- name: CountKeptFromImport :one
+SELECT count(*) FROM people p
+WHERE p.import_id = sqlc.arg(import_id)::uuid AND p.deleted_at IS NULL;

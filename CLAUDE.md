@@ -139,10 +139,48 @@ households (one per normalised address; move one person or everyone),
 and tags. Delete is undo-able (POST .../restore). Search text goes in a
 POST body, never a URL, and cursors carry ids only. Owners, admins and
 staff work with people; renaming or deleting tags is owners and admins;
-volunteers see none until lists exist. See /docs/decisions/0012. Not yet
-done: consent per channel, custom fields, lists, CSV import,
-/api/cmd/worker, and the app's pages beyond sign-in and the account row
-(they show fictional data), People included.
+volunteers see none until lists exist. See /docs/decisions/0012.
+Consent is in: an append-only history per person and channel (email,
+sms, phone, mail) in consent_events; a person's consent now is their
+latest change by occurred_at, shown as `consent` on every person. See
+/docs/decisions/0013. Custom fields are in: a tenant defines up to 50
+(text, number, date, yes_no, choice; kind never changes; field.manage is
+owners and admins), and values are `fields` on every person, keyed by
+field id. See /docs/decisions/0014. Cases are in (module cases;
+/v1/tenants/{tenant_id}/cases and /case-topics): one person per case,
+numbered per tenant, status open/waiting/closed, topic, assignee (an
+active member who works on cases), due date, agency, consent to act,
+notes, and an append-only history (case_events). A case needs attention
+when not closed and overdue or quiet for 14 days. PATCH empties optional
+fields through `clear`. Staff open and work cases; deleting cases and
+managing topics is owners and admins. Other modules read people through
+contacts.Names and roles through tenants.ActiveRoles. See
+/docs/decisions/0015. Today is in (GET /v1/tenants/{tenant_id}/today,
+package today, no tables): up to five tasks as kinds and counts, which
+the web app words, and cases opened and closed this week against last.
+See /docs/decisions/0016. Lists are in (/v1/tenants/{tenant_id}/lists):
+a name and a saved filter (tags, language, consent, city, postal prefix,
+field values, has email or phone) evaluated by the same ListPeople query
+as /people; volunteers read only the lists assigned to them (list.read
+for all roles, list.manage for owners, admins and staff). See
+/docs/decisions/0017. Duplicates are in: GET /people/{id}/duplicates
+suggests matches (email, phone, name; household), and POST
+/people/{id}/merge keeps one record, carries the other's details and
+consent history over, and deletes it (people.merged_into; never
+restored). Other modules move their data in the same transaction
+through contacts.Service.OnMerge hooks (cases.MovePersonCases). See
+/docs/decisions/0018. The background worker is in: River in its own
+schema `river` (writ_app may DELETE there only), River's migrations run
+by cmd/migrate, jobs enqueued with InsertTx in the change's own
+transaction (args: tenant, user and ids only, never personal data), and
+/api/cmd/worker works them (`make worker`). CSV import is in (module
+imports, /v1/tenants/{tenant_id}/imports): upload (text/csv, 5 MB,
+10,000 rows, semicolons and Windows-1252 understood), check with a
+mapping and preview, commit as a River job written whole or not at all,
+and undo; import.manage is owners and admins; a campaign refuses a file
+marked as an office export. See /docs/decisions/0019. Not yet done: the
+app's pages beyond sign-in and the account row (they show fictional
+data; People, Cases and Today included), exports, mailings.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -168,8 +206,8 @@ done: consent per channel, custom fields, lists, CSV import,
 - /docs — decisions and notes
 
 ## Architecture rules
-- Modular monolith. Modules: auth, tenants, audit, contacts, imports,
-  messaging, social (more later).
+- Modular monolith. Modules: auth, tenants, audit, contacts, cases,
+  imports, messaging, social (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.
@@ -251,8 +289,9 @@ Run from the repo root:
 - make vuln — run govulncheck
 - make db-up / make db-down — start or stop local PostgreSQL (Docker,
   host port 54320)
-- make migrate / make migrate-status — apply goose migrations to the local
-  database, or list them
+- make migrate / make migrate-status — apply the goose migrations, then
+  River's, to the local database (through /api/cmd/migrate), or list them
+- make worker — work background jobs (CSV imports) locally
 - make generate — regenerate code from OpenAPI (Go into
   /api/internal/oapi, TypeScript into /web/src/lib/api) and from SQL
   queries with sqlc (into /api/internal/<module>/<module>db)

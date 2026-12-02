@@ -1,8 +1,9 @@
 # Run from the repo root.
 GENERATED := api/internal/oapi web/src/lib/api \
-	api/internal/tenants/tenantsdb api/internal/auth/authdb api/internal/audit/auditdb
+	api/internal/tenants/tenantsdb api/internal/auth/authdb api/internal/audit/auditdb \
+	api/internal/contacts/contactsdb api/internal/cases/casesdb api/internal/imports/importsdb
 
-.PHONY: run test lint vuln migrate migrate-status devtoken db-up db-down \
+.PHONY: run worker test lint vuln migrate migrate-status devtoken db-up db-down \
 	generate generate-api generate-web generate-check infra-check
 
 # Every Terraform directory: the two that are applied and the modules.
@@ -10,7 +11,7 @@ INFRA_DIRS := infra/bootstrap infra/environments/staging \
 	infra/modules/network infra/modules/database infra/modules/ecs-service \
 	infra/modules/github-deploy infra/modules/environment
 
-run test lint vuln migrate migrate-status:
+run worker test lint vuln migrate migrate-status:
 	$(MAKE) -C api $@
 
 devtoken:

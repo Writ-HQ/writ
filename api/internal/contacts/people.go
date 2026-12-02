@@ -41,6 +41,7 @@ type PersonInput struct {
 	TagIDs      []uuid.UUID
 	Address     *Address
 	HouseholdID uuid.UUID
+	Fields      FieldValues
 }
 
 // PersonChange is a change to a person: nil fields stay as they are. The
@@ -52,6 +53,9 @@ type PersonChange struct {
 	Emails    *[]string
 	Phones    *[]PhoneInput
 	TagIDs    *[]uuid.UUID
+	// Fields sets the values given and leaves the others; nil changes
+	// none.
+	Fields FieldValues
 }
 
 // Where says where a person lives: the household at Address, or the
@@ -98,11 +102,18 @@ func (s *Service) ListPeople(ctx context.Context, user auth.User, m tenants.Memb
 		}
 	}
 
+	return s.listPeople(ctx, user, m, params, size)
+}
+
+// listPeople runs ListPeople with params, whose After and PageSize are
+// set from the cursor and size, and loads the page. The caller has
+// checked the permission.
+func (s *Service) listPeople(ctx context.Context, user auth.User, m tenants.Membership, params contactsdb.ListPeopleParams, size int) ([]Person, string, error) {
 	var (
 		page []Person
 		next string
 	)
-	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := contactsdb.New(tx)
 		rows, err := q.ListPeople(ctx, params)
 		if err != nil {
@@ -202,6 +213,9 @@ func (s *Service) CreatePerson(ctx context.Context, user auth.User, m tenants.Me
 		if err := setTags(ctx, q, row.ID, in.TagIDs); err != nil {
 			return err
 		}
+		if err := setFieldValues(ctx, q, row.ID, in.Fields); err != nil {
+			return err
+		}
 		out, err = loadOne(ctx, q, row)
 		return err
 	})
@@ -217,9 +231,10 @@ func (s *Service) UpdatePerson(ctx context.Context, user auth.User, m tenants.Me
 	if err := allowed(m, tenants.PersonWrite); err != nil {
 		return Person{}, err
 	}
-	if c == (PersonChange{}) {
+	if c.FirstName == nil && c.LastName == nil && c.Language == nil && c.Emails == nil && c.Phones == nil &&
+		c.TagIDs == nil && c.Fields == nil {
 		return Person{}, &InvalidError{Field: "first_name", Required: true,
-			Message: "Send at least one of first_name, last_name, language, emails, phones or tag_ids."}
+			Message: "Send at least one of first_name, last_name, language, emails, phones, tag_ids or fields."}
 	}
 	if c.FirstName != nil {
 		name, err := validName("first_name", *c.FirstName)
@@ -322,6 +337,9 @@ func (s *Service) UpdatePerson(ctx context.Context, user auth.User, m tenants.Me
 				return err
 			}
 		}
+		if err := setFieldValues(ctx, q, id, c.Fields); err != nil {
+			return err
+		}
 		out, err = loadOne(ctx, q, row)
 		return err
 	})
@@ -363,8 +381,12 @@ func (s *Service) RestorePerson(ctx context.Context, user auth.User, m tenants.M
 	var out Person
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := contactsdb.New(tx)
-		if _, err := q.GetDeletedPersonForUpdate(ctx, id); err != nil {
+		deleted, err := q.GetDeletedPersonForUpdate(ctx, id)
+		if err != nil {
 			return notFoundIfNoRows(err)
+		}
+		if deleted.MergedInto.Valid {
+			return ErrMerged
 		}
 		row, err := q.RestorePerson(ctx, id)
 		if err != nil {
@@ -553,6 +575,14 @@ func load(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) 
 	for _, t := range tagRows {
 		tags[t.PersonID] = append(tags[t.PersonID], TagRef{ID: t.ID, Name: t.Name})
 	}
+	consent, err := consentOf(ctx, q, ids)
+	if err != nil {
+		return nil, err
+	}
+	fields, err := fieldValuesOf(ctx, q, ids)
+	if err != nil {
+		return nil, err
+	}
 	households := map[uuid.UUID]Household{}
 	if len(householdIDs) > 0 {
 		householdRows, err := q.ListHouseholds(ctx, householdIDs)
@@ -569,6 +599,7 @@ func load(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) 
 		p := Person{
 			ID: row.ID, FirstName: row.FirstName, LastName: row.LastName, Language: languageOf(row.Language),
 			Emails: orEmpty(emails[row.ID]), Phones: orEmpty(phones[row.ID]), Tags: orEmpty(tags[row.ID]),
+			Consent: consent[row.ID], Fields: orEmptyMap(fields[row.ID]),
 			CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		}
 		if row.HouseholdID.Valid {
@@ -581,6 +612,13 @@ func load(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) 
 		out[i] = p
 	}
 	return out, nil
+}
+
+func orEmptyMap[K comparable, V any](m map[K]V) map[K]V {
+	if m == nil {
+		return map[K]V{}
+	}
+	return m
 }
 
 func orEmpty[T any](s []T) []T {
@@ -629,7 +667,9 @@ func wrap(what string, err error) error {
 	switch {
 	case err == nil,
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
-		errors.Is(err, ErrTagNameTaken), errors.Is(err, ErrConflict), errors.As(err, &invalidErr):
+		errors.Is(err, ErrTagNameTaken), errors.Is(err, ErrConflict), errors.As(err, &invalidErr),
+		errors.Is(err, ErrFieldLabelTaken), errors.Is(err, ErrTooManyFields), errors.Is(err, ErrOptionInUse),
+		errors.Is(err, ErrListNameTaken), errors.Is(err, ErrMerged):
 		return err
 	default:
 		return fmt.Errorf("contacts: %s: %w", what, err)

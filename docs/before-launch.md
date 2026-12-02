@@ -68,6 +68,14 @@ and verified, with the date.
       development application allows http and patterns, for localhost
       and Vercel previews. Each environment has its own SESSION_SECRET.
       See runbooks/zitadel-web-app.md.
+- [ ] **The worker runs in staging and production** as its own ECS
+      service, from the same image with `/worker` as the command, with
+      `DATABASE_URL` for writ_app and alarms on failed jobs. It is not in
+      the Terraform yet; until it is, imports stay `committing`. See
+      decisions/0019.
+- [ ] **Imported files move to S3,** under a tenant-prefixed key with
+      presigned uploads, as CLAUDE.md asks. They are kept in the database
+      for now. See decisions/0019.
 - [ ] **Invitations are sent by email,** in English and French,
       through SES and the background worker, queued in the same
       transaction as the invitation. Until then the person who invites
@@ -79,6 +87,12 @@ and verified, with the date.
 - [ ] **An election lawyer has said which tenant kinds may share data.**
       Decision 0008 blocks office to campaign only; ask whether office to
       advocacy, or advocacy to campaign, need limits too.
+- [ ] **An election lawyer has said how CASL applies to each tenant
+      kind:** whether an office's, a campaign's or an advocacy group's
+      messages are commercial electronic messages, and whether implied
+      consent (which expires) must be told apart from express consent.
+      The consent history records how consent was given, so either answer
+      can be applied to it. See decisions/0013.
 - [ ] **Google and Facebook sign-in are connected or removed.** The
       buttons on /login and /signup are not wired. Connecting them means
       adding Google and Facebook as identity providers in Zitadel,

@@ -23,13 +23,17 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
 	"github.com/Writ-HQ/writ/api/internal/auth/authtest"
+	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
+	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/today"
 )
 
 var db *dbtest.DB
@@ -77,11 +81,17 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 		Now:      api.Now,
 	}), db.App, opts)
 	tenantService := tenants.NewService(db.App, tenantOpts)
+	caseService := cases.NewService(db.App)
+	contactService := contacts.NewService(db.App)
+	contactService.OnMerge(cases.MovePersonCases)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(),
 		Tenants:  tenants.NewHandler(tenantService),
-		Contacts: contacts.NewHandler(contacts.NewService(db.App)),
+		Contacts: contacts.NewHandler(contactService),
+		Cases:    cases.NewHandler(caseService),
+		Today:    today.NewHandler(caseService),
+		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t))),
 	}, httpserver.Options{})
 	return api
 }
@@ -617,4 +627,14 @@ func TestProbesStayPublic(t *testing.T) {
 			t.Errorf("GET %s without a token = %d, want 200", path, rec.Code)
 		}
 	}
+}
+
+// inserter is the API's job inserter, as cmd/server builds it.
+func inserter(t *testing.T) jobs.Inserter {
+	t.Helper()
+	c, err := jobs.NewInserter(db.App, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }

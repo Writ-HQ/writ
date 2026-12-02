@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -17,9 +18,11 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/audit/auditdb"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
+	"github.com/Writ-HQ/writ/api/internal/cases/casesdb"
 	"github.com/Writ-HQ/writ/api/internal/contacts/contactsdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
+	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
 
@@ -63,6 +66,19 @@ type tenantData struct {
 	household contactsdb.Household
 	person    contactsdb.Person
 	tag       contactsdb.Tag
+	// consent is the person's one change of consent: opted in to email.
+	consent contactsdb.ConsentEvent
+	// field is a text field, in which person has a value.
+	field contactsdb.CustomField
+	// list is a list of French speakers, assigned to user.
+	list contactsdb.List
+	// caseRow is case number 1, for person, filed under topic and
+	// assigned to user, with one note and one history entry.
+	topic   casesdb.CaseTopic
+	caseRow casesdb.Case
+	note    casesdb.CaseNote
+	// imported is an uploaded import.
+	imported importsdb.Import
 }
 
 func newFixture(t *testing.T) fixture {
@@ -109,7 +125,55 @@ func seedTenant(t *testing.T) tenantData {
 	}
 	d.invitation, _ = addInvitation(t, d, "invitee-"+randomSuffix()+"@example.test", "staff")
 	seedPerson(t, &d)
+	seedCase(t, &d)
+	err = inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+		var err error
+		d.imported, err = importsdb.New(tx).CreateImport(ctx, importsdb.CreateImportParams{
+			File: []byte("first\nAlex\n"), Delimiter: ",", Columns: []byte(`[{"index":0,"name":"first"}]`),
+			RowCount: 1, CreatedBy: d.user.ID,
+		})
+		return err
+	})
+	if err != nil {
+		t.Fatalf("seeding an import: %v", err)
+	}
 	return d
+}
+
+// seedCase adds d's case, all fictional.
+func seedCase(t *testing.T, d *tenantData) {
+	t.Helper()
+	ctx := t.Context()
+	err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+		q := casesdb.New(tx)
+		var err error
+		if d.topic, err = q.CreateTopic(ctx, "Passports"); err != nil {
+			return fmt.Errorf("topic: %w", err)
+		}
+		number, err := q.NextCaseNumber(ctx)
+		if err != nil {
+			return fmt.Errorf("number: %w", err)
+		}
+		d.caseRow, err = q.CreateCase(ctx, casesdb.CreateCaseParams{
+			Number: number, PersonID: d.person.ID, TopicID: uuid.NullUUID{UUID: d.topic.ID, Valid: true},
+			Summary: "Passport renewal", AssigneeID: uuid.NullUUID{UUID: d.user.ID, Valid: true}, ConsentToAct: "none",
+			CreatedBy: uuid.NullUUID{UUID: d.user.ID, Valid: true},
+		})
+		if err != nil {
+			return fmt.Errorf("case: %w", err)
+		}
+		if d.note, err = q.AddCaseNote(ctx, casesdb.AddCaseNoteParams{
+			CaseID: d.caseRow.ID, AuthorID: uuid.NullUUID{UUID: d.user.ID, Valid: true}, Body: "Called the passport office.",
+		}); err != nil {
+			return fmt.Errorf("note: %w", err)
+		}
+		return q.RecordCaseEvent(ctx, casesdb.RecordCaseEventParams{
+			CaseID: d.caseRow.ID, ActorID: uuid.NullUUID{UUID: d.user.ID, Valid: true}, Action: "created", Changes: []byte("{}"),
+		})
+	})
+	if err != nil {
+		t.Fatalf("seeding a case: %v", err)
+	}
 }
 
 // The fixture's address and tag name, the same in every tenant.
@@ -150,7 +214,26 @@ func seedPerson(t *testing.T, d *tenantData) {
 		if d.tag, err = q.CreateTag(ctx, fixtureTagName); err != nil {
 			return fmt.Errorf("tag: %w", err)
 		}
-		return q.AddPersonTag(ctx, contactsdb.AddPersonTagParams{PersonID: d.person.ID, TagID: d.tag.ID})
+		if err := q.AddPersonTag(ctx, contactsdb.AddPersonTagParams{PersonID: d.person.ID, TagID: d.tag.ID}); err != nil {
+			return fmt.Errorf("person tag: %w", err)
+		}
+		d.consent, err = q.RecordConsent(ctx, contactsdb.RecordConsentParams{
+			PersonID: d.person.ID, Channel: "email", Status: "opted_in", Source: "signup_form",
+			OccurredAt: time.Now(), RecordedBy: uuid.NullUUID{UUID: d.user.ID, Valid: true},
+		})
+		if err != nil {
+			return fmt.Errorf("consent: %w", err)
+		}
+		if d.field, err = q.CreateField(ctx, contactsdb.CreateFieldParams{Label: "Ward", Kind: "text", Options: []string{}}); err != nil {
+			return fmt.Errorf("field: %w", err)
+		}
+		if err := q.SetFieldValue(ctx, contactsdb.SetFieldValueParams{PersonID: d.person.ID, FieldID: d.field.ID, Value: []byte(`"Ward 7"`)}); err != nil {
+			return fmt.Errorf("field value: %w", err)
+		}
+		if d.list, err = q.CreateList(ctx, contactsdb.CreateListParams{Name: "French speakers", Filter: []byte(`{"language":"fr"}`)}); err != nil {
+			return fmt.Errorf("list: %w", err)
+		}
+		return q.Assign(ctx, contactsdb.AssignParams{ListID: d.list.ID, UserID: d.user.ID})
 	})
 	if err != nil {
 		t.Fatalf("seeding a person: %v", err)
@@ -244,7 +327,8 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "households", "invitations", "memberships", "people", "person_emails", "person_phones",
+	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "households", "imports", "invitations", "list_assignments", "lists", "memberships", "people", "person_emails",
+	"person_field_values", "person_phones",
 	"person_tags", "security_events", "tags", "tenants", "users",
 }
 
@@ -1596,7 +1680,10 @@ func TestPlatformAdminFlag(t *testing.T) {
 }
 
 // contactsTables are the contacts module's tables (migration 00013).
-var contactsTables = []string{"households", "people", "person_emails", "person_phones", "person_tags", "tags"}
+var contactsTables = []string{
+	"custom_fields", "households", "list_assignments", "lists", "people", "person_emails", "person_field_values",
+	"person_phones", "person_tags", "tags",
+}
 
 func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 	f := newFixture(t)
@@ -1711,8 +1798,14 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 				[]any{b.tenant.ID, b.person.ID}},
 			"person_phones": {"INSERT INTO person_phones (tenant_id, person_id, number, kind, ordinal) VALUES ($1, $2, '+16135550199', 'home', 1)",
 				[]any{b.tenant.ID, b.person.ID}},
-			"tags":        {"INSERT INTO tags (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
-			"person_tags": {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)", []any{b.tenant.ID, b.person.ID, b.tag.ID}},
+			"tags":          {"INSERT INTO tags (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
+			"person_tags":   {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)", []any{b.tenant.ID, b.person.ID, b.tag.ID}},
+			"custom_fields": {"INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'Other', 'text')", []any{b.tenant.ID}},
+			"lists":         {"INSERT INTO lists (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
+			"list_assignments": {"INSERT INTO list_assignments (tenant_id, list_id, user_id) VALUES ($1, $2, $3)",
+				[]any{b.tenant.ID, b.list.ID, f.a.user.ID}},
+			"person_field_values": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, '\"x\"')",
+				[]any{b.tenant.ID, b.person.ID, b.field.ID}},
 		}
 		for _, table := range contactsTables {
 			insert := inserts[table]
@@ -1751,6 +1844,14 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 				[]any{f.a.tenant.ID, f.a.person.ID, b.tag.ID}},
 			"tenant A's tag on tenant B's person": {"INSERT INTO person_tags (tenant_id, person_id, tag_id) VALUES ($1, $2, $3)",
 				[]any{f.a.tenant.ID, b.person.ID, f.a.tag.ID}},
+			"a value in tenant B's field": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, 'true')",
+				[]any{f.a.tenant.ID, f.a.person.ID, b.field.ID}},
+			"a value on tenant B's person": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, 'true')",
+				[]any{f.a.tenant.ID, b.person.ID, f.a.field.ID}},
+			"a person merged into tenant B's person": {"UPDATE people SET deleted_at = now(), merged_into = $1 WHERE id = $2",
+				[]any{b.person.ID, f.a.person.ID}},
+			"an assignment to tenant B's list": {"INSERT INTO list_assignments (tenant_id, list_id, user_id) VALUES ($1, $2, $3)",
+				[]any{f.a.tenant.ID, b.list.ID, f.a.user.ID}},
 		}
 		for name, link := range links {
 			t.Run(name, func(t *testing.T) {
@@ -1767,6 +1868,258 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 			})
 		}
 	})
+}
+
+// Consent history is append-only, like audit_log, and per tenant.
+func TestConsentHistoryIsAppendOnlyAndPerTenant(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := contactsdb.New(tx)
+		current, err := q.CurrentConsentOf(ctx, []uuid.UUID{f.a.person.ID, f.b.person.ID})
+		if err != nil {
+			return err
+		}
+		if len(current) != 1 || current[0].PersonID != f.a.person.ID || current[0].Status != "opted_in" {
+			t.Errorf("tenant A sees consent %+v, want only its own person's", current)
+		}
+		history, err := q.ListConsentHistory(ctx, contactsdb.ListConsentHistoryParams{PersonID: f.b.person.ID, PageSize: 10})
+		if err != nil {
+			return err
+		}
+		if len(history) != 0 {
+			t.Errorf("tenant A sees %d of tenant B's consent changes", len(history))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	insert := "INSERT INTO consent_events (tenant_id, person_id, channel, status, source, occurred_at) VALUES ($1, $2, 'sms', 'opted_in', 'other', now())"
+	t.Run("insert into tenant B", func(t *testing.T) {
+		requireSQLState(t, inA(t, insert, f.b.tenant.ID, f.b.person.ID), insufficientPrivilege)
+	})
+	t.Run("point at tenant B's person", func(t *testing.T) {
+		requireSQLState(t, inA(t, insert, f.a.tenant.ID, f.b.person.ID), "23503")
+	})
+	t.Run("no updates", func(t *testing.T) {
+		requireSQLState(t, inA(t, "UPDATE consent_events SET status = 'opted_out' WHERE id = $1", f.a.consent.ID), insufficientPrivilege)
+	})
+	t.Run("no deletes", func(t *testing.T) {
+		requireSQLState(t, inA(t, "DELETE FROM consent_events WHERE id = $1", f.a.consent.ID), insufficientPrivilege)
+	})
+	t.Run("not in the future", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO consent_events (tenant_id, person_id, channel, status, source, occurred_at) VALUES ($1, $2, 'sms', 'opted_in', 'other', now() + interval '1 day')",
+			f.a.tenant.ID, f.a.person.ID), "23514")
+	})
+	t.Run("the latest by when it happened wins", func(t *testing.T) {
+		// Opted out yesterday, then a paper form from last week is typed
+		// in: the person is still opted out.
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			q := contactsdb.New(tx)
+			for _, c := range []struct {
+				status string
+				ago    time.Duration
+			}{{"opted_out", 24 * time.Hour}, {"opted_in", 7 * 24 * time.Hour}} {
+				if _, err := q.RecordConsent(ctx, contactsdb.RecordConsentParams{
+					PersonID: f.a.person.ID, Channel: "mail", Status: c.status, Source: "letter",
+					OccurredAt: time.Now().Add(-c.ago),
+				}); err != nil {
+					return err
+				}
+			}
+			current, err := q.CurrentConsentOf(ctx, []uuid.UUID{f.a.person.ID})
+			if err != nil {
+				return err
+			}
+			for _, row := range current {
+				if row.Channel == "mail" && row.Status != "opted_out" {
+					t.Errorf("mail = %s, want opted_out", row.Status)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsCases(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	a, b := f.a, f.b
+	tables := []string{"case_counters", "case_events", "case_notes", "case_topics", "cases"}
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, a.tenant.ID, a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+
+	t.Run("reads", func(t *testing.T) {
+		err := inUserAndTenant(t, a.tenant.ID, a.user.ID, func(tx pgx.Tx) error {
+			q := casesdb.New(tx)
+			list, err := q.ListCases(ctx, casesdb.ListCasesParams{QuietDays: 14, PageSize: 100})
+			if err != nil {
+				return err
+			}
+			if len(list) != 1 || list[0].ID != a.caseRow.ID {
+				t.Errorf("tenant A lists %d cases, want only its own", len(list))
+			}
+			if _, err := q.GetCase(ctx, b.caseRow.ID); !errors.Is(err, pgx.ErrNoRows) {
+				t.Errorf("tenant A reading tenant B's case: err = %v", err)
+			}
+			notes, err := q.ListCaseNotes(ctx, casesdb.ListCaseNotesParams{CaseID: b.caseRow.ID, PageSize: 10})
+			if err != nil {
+				return err
+			}
+			events, err := q.ListCaseEvents(ctx, casesdb.ListCaseEventsParams{CaseID: b.caseRow.ID, PageSize: 10})
+			if err != nil {
+				return err
+			}
+			if len(notes)+len(events) != 0 {
+				t.Errorf("tenant A sees %d notes and %d events of tenant B's case", len(notes), len(events))
+			}
+			for _, table := range tables {
+				var n int
+				if err := tx.QueryRow(ctx, "SELECT count(*) FROM "+pgx.Identifier{table}.Sanitize()+" WHERE tenant_id = $1", b.tenant.ID).Scan(&n); err != nil {
+					return err
+				}
+				if n != 0 {
+					t.Errorf("tenant A sees %d of tenant B's rows in %s", n, table)
+				}
+			}
+			// Both tenants have a case number 1, each its own.
+			if n, err := q.NextCaseNumber(ctx); err != nil || n != 2 {
+				t.Errorf("tenant A's next number = %d, %v; want 2", n, err)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("updates", func(t *testing.T) {
+		for _, table := range []string{"case_counters", "case_notes", "case_topics", "cases"} {
+			err := inUserAndTenant(t, a.tenant.ID, a.user.ID, func(tx pgx.Tx) error {
+				tag, err := tx.Exec(ctx, "UPDATE "+pgx.Identifier{table}.Sanitize()+" SET updated_at = now() WHERE tenant_id = $1", b.tenant.ID)
+				if err == nil && tag.RowsAffected() != 0 {
+					t.Errorf("tenant A changed %d of tenant B's rows in %s", tag.RowsAffected(), table)
+				}
+				return err
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+
+	t.Run("inserts into tenant B", func(t *testing.T) {
+		for name, insert := range map[string]struct {
+			sql  string
+			args []any
+		}{
+			"case_counters": {"INSERT INTO case_counters (tenant_id, last_number) VALUES ($1, 99)", []any{b.tenant.ID}},
+			"case_topics":   {"INSERT INTO case_topics (tenant_id, name) VALUES ($1, 'Other')", []any{b.tenant.ID}},
+			"cases": {"INSERT INTO cases (tenant_id, number, person_id, summary) VALUES ($1, 99, $2, 'x')",
+				[]any{b.tenant.ID, b.person.ID}},
+			"case_notes": {"INSERT INTO case_notes (tenant_id, case_id, body) VALUES ($1, $2, 'x')", []any{b.tenant.ID, b.caseRow.ID}},
+			"case_events": {"INSERT INTO case_events (tenant_id, case_id, action) VALUES ($1, $2, 'changed')",
+				[]any{b.tenant.ID, b.caseRow.ID}},
+		} {
+			t.Run(name, func(t *testing.T) {
+				requireSQLState(t, inA(t, insert.sql, insert.args...), insufficientPrivilege)
+			})
+		}
+	})
+
+	t.Run("links to tenant B's rows", func(t *testing.T) {
+		for name, link := range map[string]struct {
+			sql  string
+			args []any
+		}{
+			"a case for tenant B's person": {"INSERT INTO cases (tenant_id, number, person_id, summary) VALUES ($1, 99, $2, 'x')",
+				[]any{a.tenant.ID, b.person.ID}},
+			"a case under tenant B's topic": {"INSERT INTO cases (tenant_id, number, person_id, topic_id, summary) VALUES ($1, 99, $2, $3, 'x')",
+				[]any{a.tenant.ID, a.person.ID, b.topic.ID}},
+			"a note on tenant B's case": {"INSERT INTO case_notes (tenant_id, case_id, body) VALUES ($1, $2, 'x')",
+				[]any{a.tenant.ID, b.caseRow.ID}},
+			"history of tenant B's case": {"INSERT INTO case_events (tenant_id, case_id, action) VALUES ($1, $2, 'changed')",
+				[]any{a.tenant.ID, b.caseRow.ID}},
+		} {
+			t.Run(name, func(t *testing.T) {
+				requireSQLState(t, inA(t, link.sql, link.args...), "23503")
+			})
+		}
+	})
+
+	t.Run("moving tenant A's rows into tenant B", func(t *testing.T) {
+		for _, table := range []string{"case_counters", "case_notes", "case_topics", "cases"} {
+			requireSQLState(t, inA(t, "UPDATE "+pgx.Identifier{table}.Sanitize()+" SET tenant_id = $1", b.tenant.ID), insufficientPrivilege)
+		}
+	})
+
+	t.Run("history is append-only, and nothing is hard deleted", func(t *testing.T) {
+		requireSQLState(t, inA(t, "UPDATE case_events SET action = 'deleted'"), insufficientPrivilege)
+		for _, table := range tables {
+			requireSQLState(t, inA(t, "DELETE FROM "+pgx.Identifier{table}.Sanitize()+" WHERE tenant_id = $1", a.tenant.ID), insufficientPrivilege)
+		}
+	})
+
+	t.Run("constraints", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO cases (tenant_id, number, person_id, summary) VALUES ($1, 1, $2, 'x')",
+			a.tenant.ID, a.person.ID), "23505")
+		requireSQLState(t, inA(t, "INSERT INTO case_topics (tenant_id, name) VALUES ($1, 'PASSPORTS')", a.tenant.ID), "23505")
+		requireSQLState(t, inA(t, "UPDATE cases SET status = 'closed' WHERE id = $1", a.caseRow.ID), "23514")
+		requireSQLState(t, inA(t, "UPDATE cases SET consent_to_act = 'verbal' WHERE id = $1", a.caseRow.ID), "23514")
+		requireSQLState(t, inA(t, "UPDATE cases SET summary = '' WHERE id = $1", a.caseRow.ID), "23514")
+	})
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsImports(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		if _, err := importsdb.New(tx).GetImport(ctx, f.b.imported.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's import: err = %v", err)
+		}
+		tag, err := tx.Exec(ctx, "UPDATE imports SET status = 'failed' WHERE tenant_id = $1", f.b.tenant.ID)
+		if err == nil && tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d of tenant B's imports", tag.RowsAffected())
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	insert := "INSERT INTO imports (tenant_id, status, file, delimiter, columns, row_count, created_by) VALUES ($1, 'uploaded', 'x', ',', '[]', 1, $2)"
+	requireSQLState(t, inA(t, insert, f.b.tenant.ID, f.a.user.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "UPDATE imports SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "DELETE FROM imports WHERE tenant_id = $1", f.a.tenant.ID), insufficientPrivilege)
+	// A person cannot claim to come from another tenant's import.
+	requireSQLState(t, inA(t, "UPDATE people SET import_id = $1 WHERE id = $2", f.b.imported.ID, f.a.person.ID), "23503")
+	// Limits the database keeps.
+	requireSQLState(t, inA(t, "UPDATE imports SET status = 'lost' WHERE id = $1", f.a.imported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE imports SET row_count = 10001 WHERE id = $1", f.a.imported.ID), "23514")
 }
 
 func TestPeopleConstraints(t *testing.T) {
@@ -1795,6 +2148,20 @@ func TestPeopleConstraints(t *testing.T) {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			t.Errorf("a second household at the address: err = %v, want no row (the existing one is used)", err)
 		}
+	})
+
+	t.Run("a field's kind never changes", func(t *testing.T) {
+		requireSQLState(t, inA(t, "UPDATE custom_fields SET kind = 'number' WHERE id = $1", f.a.field.ID), insufficientPrivilege)
+	})
+
+	t.Run("field labels are unique in a tenant, ignoring case", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'WARD', 'text')", f.a.tenant.ID), uniqueViolation)
+	})
+
+	t.Run("list names are unique in a tenant, ignoring case", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO lists (tenant_id, name) VALUES ($1, 'FRENCH SPEAKERS')", f.a.tenant.ID), uniqueViolation)
+		requireSQLState(t, inA(t, "INSERT INTO list_assignments (tenant_id, list_id, user_id) VALUES ($1, $2, $3)",
+			f.a.tenant.ID, f.a.list.ID, f.a.user.ID), uniqueViolation)
 	})
 
 	t.Run("tag names are unique in a tenant, ignoring case", func(t *testing.T) {
@@ -1826,6 +2193,12 @@ func TestPeopleConstraints(t *testing.T) {
 			"a name with spaces around it": {"UPDATE people SET first_name = ' Alex' WHERE id = $1", []any{f.a.person.ID}},
 			"a Canadian address with no province": {"INSERT INTO households (tenant_id, line1, city, country, address_key) VALUES ($1, '1 Example St', 'Ottawa', 'CA', 'k1')",
 				[]any{f.a.tenant.ID}},
+			"options on a text field": {"INSERT INTO custom_fields (tenant_id, label, kind, options) VALUES ($1, 'Odd', 'text', '{a}')",
+				[]any{f.a.tenant.ID}},
+			"a choice field with no options": {"INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'Odd', 'choice')",
+				[]any{f.a.tenant.ID}},
+			"a live person merged into another": {"UPDATE people SET merged_into = id WHERE id = $1", []any{f.a.person.ID}},
+			"a value that is a list":            {"UPDATE person_field_values SET value = '[1]' WHERE field_id = $1", []any{f.a.field.ID}},
 			"a Canadian postal code in the wrong form": {"INSERT INTO households (tenant_id, line1, city, region, postal_code, country, address_key) VALUES ($1, '1 Example St', 'Ottawa', 'ON', 'k1a0b1', 'CA', 'k2')",
 				[]any{f.a.tenant.ID}},
 		}

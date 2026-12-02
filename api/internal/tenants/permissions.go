@@ -42,6 +42,27 @@ const (
 	// TagManage: rename or delete a tag, which changes it for everyone
 	// who has it.
 	TagManage Permission = "tag.manage"
+	// FieldManage: add, change and delete the custom fields people have.
+	// Setting a person's values is PersonWrite.
+	FieldManage Permission = "field.manage"
+	// CaseRead: see the tenant's cases, their notes and history, and the
+	// case topics.
+	CaseRead Permission = "case.read"
+	// CaseWrite: open cases, change them, add notes, and make topics.
+	CaseWrite Permission = "case.write"
+	// CaseDelete: delete a case, and undo that. Nothing is erased.
+	CaseDelete Permission = "case.delete"
+	// TopicManage: rename or delete a case topic, which changes it for
+	// every case filed under it.
+	TopicManage Permission = "topic.manage"
+	// ListRead: see lists and the people in them. A role without
+	// ListManage sees only the lists assigned to the member.
+	ListRead Permission = "list.read"
+	// ListManage: make, change and delete lists, and assign them.
+	ListManage Permission = "list.manage"
+	// ImportManage: bring people in from a spreadsheet, and undo an
+	// import. Bulk changes to the tenant's data are for owners and admins.
+	ImportManage Permission = "import.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -50,14 +71,17 @@ const (
 // the table; changing who can do what means changing that test too.
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage},
+		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage},
+		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage},
 	RoleStaff: {TenantRead, MemberRead,
-		PersonRead, PersonWrite, PersonDelete},
-	// Volunteers will see the lists they are assigned, once there are
-	// lists. Until then, no people at all.
-	RoleVolunteer: {TenantRead},
+		PersonRead, PersonWrite, PersonDelete,
+		CaseRead, CaseWrite, ListRead, ListManage},
+	// Volunteers see the people in the lists they are assigned, and no
+	// one else.
+	RoleVolunteer: {TenantRead, ListRead},
 }
 
 // Can reports whether the role holds the permission. An unknown role

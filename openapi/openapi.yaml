@@ -740,6 +740,82 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/consent:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listConsentHistory
+      summary: A person's consent history
+      description: >-
+        Every change of the person's consent, on every channel, newest
+        first by when it happened. Owners, admins and staff only. Their
+        consent now is `consent` on the person.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of changes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsentChangeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: recordConsent
+      summary: Record a change of consent
+      description: >-
+        Owners, admins and staff. Records that the person opted in, opted
+        out, or was set back to not asked, on one channel, with how they
+        said so and when. The history is append-only: a mistake is put
+        right by recording another change, never by editing one.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordConsentRequest"
+            example:
+              channel: email
+              status: opted_in
+              source: signup_form
+              note: Paper form from the open house
+              occurred_at: "2026-11-28T15:00:00Z"
+      responses:
+        "201":
+          description: The change, recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsentChange"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/people/{person_id}/restore:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -749,7 +825,8 @@ paths:
       summary: Undo deleting a person
       description: >-
         Owners, admins and staff. Brings back a deleted person with their
-        details, tags and household. `404` unless the person is deleted.
+        details, tags and household. `404` unless the person is deleted;
+        `409` with code `conflict` for a person merged into another.
         Recorded in the audit log.
       tags: [people]
       responses:
@@ -767,6 +844,85 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/duplicates:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listDuplicates
+      summary: People who may be the same as this one
+      description: >-
+        Up to 20 suggestions: people who share an email address (ignoring
+        case) or a phone number with this one, or have the same first and
+        last name (ignoring case). Each says why, and whether they share a
+        household. Nothing is merged until a person confirms it. Owners,
+        admins and staff only.
+      tags: [people]
+      responses:
+        "200":
+          description: The suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuplicateList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/merge:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: mergePerson
+      summary: Merge a duplicate into this person
+      description: >-
+        Owners, admins and staff, once a person has confirmed the two are
+        the same. This person is kept and gains what only the duplicate
+        had: email addresses and phone numbers (refused if that would make
+        more than five of either), tags, custom field values, a name or
+        language where theirs is empty, a household if they have none, the
+        duplicate's consent history, and their cases. The duplicate is
+        deleted and can never be restored on its own. Recorded in the
+        audit log.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergePersonRequest"
+      responses:
+        "200":
+          description: The person kept, after the merge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -883,6 +1039,594 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/custom-fields:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listCustomFields
+      summary: The tenant's custom fields
+      description: >-
+        The fields the tenant has added to its people, in the order they
+        were made. Owners, admins and staff only.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of fields.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomFieldList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createCustomField
+      summary: Add a custom field
+      description: >-
+        Owners and admins only. Labels are unique in a tenant, ignoring
+        case; a label in use is `409` with code `conflict`, as is a tenant
+        that already has 50 fields. A field's kind never changes.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCustomFieldRequest"
+            example:
+              label: Preferred contact time
+              kind: choice
+              options: [Morning, Afternoon, Evening]
+      responses:
+        "201":
+          description: The field.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomField"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/custom-fields/{field_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/FieldId"
+    patch:
+      operationId: updateCustomField
+      summary: Rename a custom field or change its options
+      description: >-
+        Owners and admins only. Options may be added, reordered, or
+        removed if nobody has them; removing an option someone has is
+        `409` with code `conflict`. A label in use is `409` too.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCustomFieldRequest"
+      responses:
+        "200":
+          description: The field after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomField"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteCustomField
+      summary: Delete a custom field
+      description: >-
+        Owners and admins only. The field and everyone's values in it stop
+        being shown; nothing is erased. Recorded in the audit log.
+      tags: [people]
+      responses:
+        "204":
+          description: The field was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listImports
+      summary: The tenant's imports
+      description: Newest first. Owners and admins only.
+      tags: [imports]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of imports.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: uploadImport
+      summary: Upload a spreadsheet of people
+      description: >-
+        Step 1 of 4. Owners and admins only. The body is the CSV file
+        itself, up to 5 MB and 10,000 people, with a header row. Commas,
+        semicolons and tabs are all understood, and a file that is not
+        UTF-8 is read as Windows-1252. The answer lists the columns and
+        what each header suggests it holds. A campaign tenant refuses a
+        file exported from a constituency office.
+      tags: [imports]
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+      responses:
+        "201":
+          description: The import, uploaded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/{import_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ImportId"
+    get:
+      operationId: getImport
+      summary: One import
+      description: Owners and admins only. Poll it after a commit until `status` is `committed` or `failed`.
+      tags: [imports]
+      responses:
+        "200":
+          description: The import.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/{import_id}/check:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      operationId: checkImport
+      summary: Check an import and preview it
+      description: >-
+        Step 2 of 4. Reads every row with the mapping and options, exactly
+        as the commit will, and returns what it found: how many people
+        can be imported, the rows that cannot and why, how many match
+        someone already known by email or phone, and a preview. Nothing is
+        written but the import itself. It may be run again with another
+        mapping until the import is committed; after that it is `409`.
+      tags: [imports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckImportRequest"
+            example:
+              mapping:
+                - {column: 0, target: first_name}
+                - {column: 1, target: last_name}
+                - {column: 2, target: email}
+              options:
+                on_duplicate: skip
+                consent: {channel: email, status: opted_in}
+      responses:
+        "200":
+          description: The import, checked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/{import_id}/commit:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      operationId: commitImport
+      summary: Import the people
+      description: >-
+        Step 3 of 4. Starts writing a checked import in the background and
+        returns at once with `status` `committing`. The rows are read
+        again, so the result matches the people as they are by then. Rows
+        with problems are skipped, and so are rows matching someone known
+        unless the options say to create them. The import is written whole
+        or not at all. `409` unless the import has been checked. Recorded
+        in the audit log.
+      tags: [imports]
+      responses:
+        "202":
+          description: The import, committing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/{import_id}/undo:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      operationId: undoImport
+      summary: Undo a whole import
+      description: >-
+        Step 4, if needed. Deletes every person the import created, except
+        those other records have since been merged into. Nothing is erased;
+        each can be restored like any deleted person. `409` unless the
+        import is committed. Recorded in the audit log.
+      tags: [imports]
+      responses:
+        "200":
+          description: The import, undone.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/lists:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listLists
+      summary: The tenant's lists
+      description: >-
+        Lists that update themselves, in name order. Owners, admins and
+        staff see every list; a volunteer sees only the lists assigned to
+        them.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of lists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createList
+      summary: Make a list
+      description: >-
+        Owners, admins and staff. A list is a name and a saved filter; its
+        people are whoever the filter matches when it is read. Names are
+        unique in a tenant, ignoring case (`409 conflict`).
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateListRequest"
+            example:
+              name: French speakers in Lakeview
+              filter:
+                language: fr
+                city: Lakeview
+                consent: {channel: email, status: opted_in}
+      responses:
+        "201":
+          description: The list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/List"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/lists/{list_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ListId"
+    get:
+      operationId: getList
+      summary: One list
+      description: A volunteer gets `404` for a list not assigned to them.
+      tags: [people]
+      responses:
+        "200":
+          description: The list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/List"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateList
+      summary: Rename a list or change its filter
+      description: Owners, admins and staff. A new filter replaces the old one whole.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateListRequest"
+      responses:
+        "200":
+          description: The list after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/List"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteList
+      summary: Delete a list
+      description: >-
+        Owners, admins and staff. Nobody's details change; volunteers
+        assigned to it lose access through it. Recorded in the audit log.
+      tags: [people]
+      responses:
+        "204":
+          description: The list was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/lists/{list_id}/people:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ListId"
+    get:
+      operationId: listPeopleInList
+      summary: The people a list matches now
+      description: >-
+        In the same order as the tenant's people. A volunteer may read
+        only the lists assigned to them, and gets `404` for any other.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of people.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/lists/{list_id}/assignees:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ListId"
+    put:
+      operationId: setListAssignees
+      summary: Choose who a list is assigned to
+      description: >-
+        Owners, admins and staff. Replaces the assignees with these
+        members, each an active member of the team. Assigning a list to a
+        volunteer lets them read the people in it, so every change is
+        recorded in the audit log.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetListAssigneesRequest"
+      responses:
+        "200":
+          description: The list with its assignees.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/List"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -1020,6 +1764,514 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listCases
+      summary: The tenant's cases
+      description: >-
+        Cases, newest first. Owners, admins and staff only. Filters
+        combine. `needs_attention` keeps cases that are not closed and are
+        past their due date or have had nothing happen on them for 14 days.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Only cases with this status.
+          schema:
+            $ref: "#/components/schemas/CaseStatus"
+        - name: closed
+          in: query
+          required: false
+          description: "`false` for cases that are not closed (open or waiting); `true` for closed ones."
+          schema:
+            type: boolean
+        - name: assignee_id
+          in: query
+          required: false
+          description: Only cases assigned to this member of the team (a user ID).
+          schema:
+            type: string
+            format: uuid
+        - name: unassigned
+          in: query
+          required: false
+          description: "`true` for cases assigned to nobody."
+          schema:
+            type: boolean
+        - name: person_id
+          in: query
+          required: false
+          description: Only this person's cases.
+          schema:
+            type: string
+            format: uuid
+        - name: topic_id
+          in: query
+          required: false
+          description: Only cases filed under this topic.
+          schema:
+            type: string
+            format: uuid
+        - name: needs_attention
+          in: query
+          required: false
+          description: "`true` for cases that need attention."
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of cases.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createCase
+      summary: Open a case
+      description: >-
+        Owners, admins and staff. The case is numbered after the tenant's
+        last one and starts open. The person must be one of the tenant's;
+        the assignee, a member of the team who works on cases.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCaseRequest"
+            example:
+              person_id: 0192f0c4-a1b2-7c3d-8e4f-5a6b7c8d9e0f
+              summary: Passport renewal stuck for six weeks
+              due_on: "2026-12-15"
+              agency: Passport Program
+              consent_to_act: written
+      responses:
+        "201":
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: getCase
+      summary: One case
+      description: Owners, admins and staff only.
+      tags: [cases]
+      responses:
+        "200":
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateCase
+      summary: Change a case
+      description: >-
+        Owners, admins and staff. Only the fields given change; `clear`
+        names optional fields to empty. Closing a case records when;
+        reopening clears that. Every change is kept in the case's history.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCaseRequest"
+            example:
+              status: waiting
+              clear: [due_on]
+      responses:
+        "200":
+          description: The case after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteCase
+      summary: Delete a case
+      description: >-
+        Owners and admins only. The case disappears from lists; nothing is
+        erased, and `POST .../restore` brings it back. Recorded in the
+        audit log.
+      tags: [cases]
+      responses:
+        "204":
+          description: The case was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/restore:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    post:
+      operationId: restoreCase
+      summary: Undo deleting a case
+      description: Owners and admins only. `404` unless the case is deleted. Recorded in the audit log.
+      tags: [cases]
+      responses:
+        "200":
+          description: The case, restored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/notes:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: listCaseNotes
+      summary: A case's notes
+      description: Oldest first. Owners, admins and staff only.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of notes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseNoteList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: addCaseNote
+      summary: Add a note to a case
+      description: >-
+        Owners, admins and staff. Notes are not changed once written. A
+        note counts as activity on the case.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCaseNoteRequest"
+            example:
+              body: Called the passport office; file is with a supervisor.
+      responses:
+        "201":
+          description: The note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseNote"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/history:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: listCaseHistory
+      summary: A case's history
+      description: >-
+        Every change to the case, newest first: who did what, and for
+        changes, each field's value before and after. Owners, admins and
+        staff only.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of history.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseEventList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-topics:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listCaseTopics
+      summary: The tenant's case topics
+      description: In name order. Owners, admins and staff only.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of topics.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseTopicList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createCaseTopic
+      summary: Make a case topic
+      description: >-
+        Owners, admins and staff. Names are unique in a tenant, ignoring
+        case: a name in use is `409` with code `conflict`.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaseTopicRequest"
+            example:
+              name: Immigration
+      responses:
+        "201":
+          description: The topic.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseTopic"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-topics/{topic_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/TopicId"
+    patch:
+      operationId: updateCaseTopic
+      summary: Rename a case topic
+      description: >-
+        Owners and admins only; it changes the topic on every case filed
+        under it. A name in use is `409`. Recorded in the audit log.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaseTopicRequest"
+      responses:
+        "200":
+          description: The topic after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseTopic"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteCaseTopic
+      summary: Delete a case topic
+      description: >-
+        Owners and admins only. The topic can no longer be chosen; cases
+        filed under it keep it. Recorded in the audit log.
+      tags: [cases]
+      responses:
+        "204":
+          description: The topic was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/today:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getToday
+      summary: The caller's Today screen
+      description: >-
+        At most five plain tasks for the caller, most pressing first, and
+        how the office is doing compared with the week before. Any member
+        may ask; what they see depends on what their role may read, so a
+        volunteer gets no tasks and no case figures. Each task has a kind,
+        which the client turns into a sentence in the user's language, and
+        a count; kinds with nothing to do are left out.
+      tags: [today]
+      responses:
+        "200":
+          description: The caller's Today.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Today"
+              example:
+                tasks:
+                  - kind: my_cases_overdue
+                    count: 2
+                  - kind: unassigned_cases
+                    count: 1
+                cases:
+                  period_days: 7
+                  opened: {this_period: 5, last_period: 3}
+                  closed: {this_period: 4, last_period: 4}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/me:
     get:
       operationId: getMe
@@ -1146,11 +2398,51 @@ components:
       schema:
         type: string
         format: uuid
+    FieldId:
+      name: field_id
+      in: path
+      required: true
+      description: A custom field's `id`. `404` unless it is a live field of this tenant.
+      schema:
+        type: string
+        format: uuid
+    ImportId:
+      name: import_id
+      in: path
+      required: true
+      description: An import's `id`. `404` unless it is an import of this tenant.
+      schema:
+        type: string
+        format: uuid
+    ListId:
+      name: list_id
+      in: path
+      required: true
+      description: A list's `id`. `404` unless it is a live list of this tenant the caller may read.
+      schema:
+        type: string
+        format: uuid
     TagId:
       name: tag_id
       in: path
       required: true
       description: A tag's `id`. `404` unless it is a tag of this tenant.
+      schema:
+        type: string
+        format: uuid
+    CaseId:
+      name: case_id
+      in: path
+      required: true
+      description: A case's `id`. `404` unless it is a case of this tenant.
+      schema:
+        type: string
+        format: uuid
+    TopicId:
+      name: topic_id
+      in: path
+      required: true
+      description: A case topic's `id`. `404` unless it is a live topic of this tenant.
       schema:
         type: string
         format: uuid
@@ -1788,7 +3080,7 @@ components:
       description: >-
         Someone the tenant hears from or writes to. Everything here is
         personal data.
-      required: [id, first_name, last_name, language, emails, phones, household, tags, created_at, updated_at]
+      required: [id, first_name, last_name, language, emails, phones, household, tags, consent, fields, created_at, updated_at]
       properties:
         id:
           type: string
@@ -1821,6 +3113,10 @@ components:
           description: In name order.
           items:
             $ref: "#/components/schemas/TagSummary"
+        consent:
+          $ref: "#/components/schemas/Consent"
+        fields:
+          $ref: "#/components/schemas/FieldValues"
         created_at:
           type: string
           format: date-time
@@ -1850,8 +3146,225 @@ components:
         tags:
           - id: 0192f0c4-9b22-7d3e-8f4a-5b6c7d8e9f0a
             name: Housing
+        consent:
+          email: opted_in
+          sms: not_asked
+          phone: not_asked
+          mail: opted_out
+        fields:
+          0192f0c4-c3d4-7e5f-8a6b-7c8d9e0f1a2b: Morning
         created_at: "2026-11-30T15:04:05Z"
         updated_at: "2026-11-30T15:04:05Z"
+    ConsentChannel:
+      type: string
+      description: >-
+        A way of reaching a person: `email`, `sms` (texts), `phone` (calls)
+        or `mail` (letters and printed newsletters).
+      enum: [email, sms, phone, mail]
+    ConsentStatus:
+      type: string
+      description: >-
+        `opted_in`, `opted_out`, or `not_asked`, which is also what a person
+        has on a channel with no history.
+      enum: [opted_in, opted_out, not_asked]
+    ConsentSource:
+      type: string
+      description: >-
+        How the person gave or withdrew consent. `import` and
+        `unsubscribe_link` are recorded by Writ itself, never sent by a
+        client.
+      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, other]
+    Consent:
+      type: object
+      description: A person's consent now, on every channel.
+      required: [email, sms, phone, mail]
+      properties:
+        email:
+          $ref: "#/components/schemas/ConsentStatus"
+        sms:
+          $ref: "#/components/schemas/ConsentStatus"
+        phone:
+          $ref: "#/components/schemas/ConsentStatus"
+        mail:
+          $ref: "#/components/schemas/ConsentStatus"
+    Recorder:
+      type: object
+      description: The member of the team who recorded something.
+      required: [id, display_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The user's ID.
+        display_name:
+          type: string
+          description: Empty for someone no longer on the team.
+    ConsentChange:
+      type: object
+      description: One change of a person's consent on one channel.
+      required: [id, channel, status, source, note, occurred_at, recorded_by, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel:
+          $ref: "#/components/schemas/ConsentChannel"
+        status:
+          $ref: "#/components/schemas/ConsentStatus"
+        source:
+          $ref: "#/components/schemas/ConsentSource"
+        note:
+          type: [string, "null"]
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the person gave or withdrew consent.
+        recorded_by:
+          description: Who recorded it, or `null` when the person did it themselves.
+          oneOf:
+            - $ref: "#/components/schemas/Recorder"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+          description: When it was recorded.
+    ConsentChangeList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsentChange"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    RecordConsentRequest:
+      type: object
+      required: [channel, status, source]
+      properties:
+        channel:
+          $ref: "#/components/schemas/ConsentChannel"
+        status:
+          $ref: "#/components/schemas/ConsentStatus"
+        source:
+          $ref: "#/components/schemas/ConsentSource"
+        note:
+          type: string
+          description: Up to 500 characters, such as what the person said or where the form is filed.
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the person gave or withdrew consent. Now when left out; never in the future.
+    CustomFieldKind:
+      type: string
+      description: >-
+        What a field's values are: `text` (up to 1,000 characters),
+        `number`, `date` (a string, `YYYY-MM-DD`), `yes_no` (`true` or
+        `false`) or `choice` (one of the field's options).
+      enum: [text, number, date, yes_no, choice]
+    CustomField:
+      type: object
+      description: A field the tenant has added to its people.
+      required: [id, label, kind, options, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        kind:
+          $ref: "#/components/schemas/CustomFieldKind"
+        options:
+          type: array
+          description: The choices of a `choice` field, in order; empty for any other kind.
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CustomFieldList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomField"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateCustomFieldRequest:
+      type: object
+      required: [label, kind]
+      properties:
+        label:
+          type: string
+          description: 1 to 60 characters after trimming spaces.
+        kind:
+          $ref: "#/components/schemas/CustomFieldKind"
+        options:
+          type: array
+          description: For a `choice` field, 1 to 50 options of 1 to 60 characters, each different. Not for other kinds.
+          items:
+            type: string
+    UpdateCustomFieldRequest:
+      type: object
+      description: At least one field is required.
+      properties:
+        label:
+          type: string
+        options:
+          type: array
+          description: Replaces the options of a `choice` field.
+          items:
+            type: string
+    FieldValues:
+      type: object
+      description: >-
+        A person's values in the tenant's custom fields, keyed by field
+        `id`. Fields with no value are left out. Each value is a string
+        (text, a date, or a choice), a number, or a boolean, as its
+        field's kind says.
+      additionalProperties: true
+    FieldValuesInput:
+      type: object
+      description: >-
+        Values to set, keyed by field `id`; `null` clears a value. Fields
+        not given keep their values. Each value must suit its field's
+        kind: a string, a number, a boolean, or `null`.
+      additionalProperties: true
+    DuplicateReason:
+      type: string
+      description: "`email`, `phone` and `name` say why they may be the same; `household` that they also share a household."
+      enum: [email, phone, name, household]
+    Duplicate:
+      type: object
+      required: [person, reasons]
+      properties:
+        person:
+          $ref: "#/components/schemas/Person"
+        reasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/DuplicateReason"
+    DuplicateList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Duplicate"
+    MergePersonRequest:
+      type: object
+      required: [duplicate_id]
+      properties:
+        duplicate_id:
+          type: string
+          format: uuid
+          description: The person to merge into this one. They are deleted.
     PersonList:
       type: object
       required: [data, page]
@@ -1895,6 +3408,8 @@ components:
           type: string
           format: uuid
           description: An existing household of this tenant. Not with `address`.
+        fields:
+          $ref: "#/components/schemas/FieldValuesInput"
     UpdatePersonRequest:
       type: object
       description: At least one field is required.
@@ -1923,6 +3438,8 @@ components:
           items:
             type: string
             format: uuid
+        fields:
+          $ref: "#/components/schemas/FieldValuesInput"
     MovePersonRequest:
       type: object
       description: >-
@@ -1964,6 +3481,677 @@ components:
           minimum: 1
           maximum: 100
           description: Maximum number of people to return. 25 when left out.
+    CaseStatus:
+      type: string
+      description: "`open`, `waiting` (on the agency or the person) or `closed`."
+      enum: [open, waiting, closed]
+    ConsentToAct:
+      type: string
+      description: >-
+        The person's permission for the office to act for them: `none`,
+        `verbal` or `written`.
+      enum: [none, verbal, written]
+    Teammate:
+      type: object
+      description: A member of the team, as a case shows them.
+      required: [id, display_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The user's ID.
+        display_name:
+          type: string
+          description: Empty for someone no longer on the team.
+    CasePerson:
+      type: object
+      description: >-
+        The person a case is for. When their record has been deleted,
+        `deleted` is true and the names are empty; the case stays.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    CaseTopicSummary:
+      type: object
+      description: A topic as a case shows it, even one since deleted.
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    Case:
+      type: object
+      description: A case. Everything here is personal data.
+      required: [id, number, person, topic, summary, status, assignee, due_on, agency, agency_contact,
+        agency_reference, consent_to_act, consent_to_act_on, closed_at, last_activity_at, needs_attention,
+        created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int64
+          description: The tenant's own number for the case, from 1.
+        person:
+          $ref: "#/components/schemas/CasePerson"
+        topic:
+          oneOf:
+            - $ref: "#/components/schemas/CaseTopicSummary"
+            - type: "null"
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        assignee:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        due_on:
+          type: [string, "null"]
+          format: date
+        agency:
+          type: [string, "null"]
+          description: The government agency involved.
+        agency_contact:
+          type: [string, "null"]
+          description: The person to deal with at the agency.
+        agency_reference:
+          type: [string, "null"]
+          description: The agency's own reference for the file.
+        consent_to_act:
+          $ref: "#/components/schemas/ConsentToAct"
+        consent_to_act_on:
+          type: [string, "null"]
+          format: date
+          description: The day the person gave it; `null` when `consent_to_act` is `none`.
+        closed_at:
+          type: [string, "null"]
+          format: date-time
+        last_activity_at:
+          type: string
+          format: date-time
+          description: When anything last happened on the case, a change or a note.
+        needs_attention:
+          type: boolean
+          description: Not closed, and past its due date or quiet for 14 days.
+        created_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CaseList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Case"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateCaseRequest:
+      type: object
+      required: [person_id, summary]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        summary:
+          type: string
+          description: What the person needs, 1 to 200 characters.
+        topic_id:
+          type: string
+          format: uuid
+        assignee_id:
+          type: string
+          format: uuid
+          description: A member of the team who works on cases (a user ID).
+        due_on:
+          type: string
+          format: date
+        agency:
+          type: string
+          description: Up to 100 characters.
+        agency_contact:
+          type: string
+          description: Up to 200 characters.
+        agency_reference:
+          type: string
+          description: Up to 100 characters.
+        consent_to_act:
+          $ref: "#/components/schemas/ConsentToAct"
+        consent_to_act_on:
+          type: string
+          format: date
+          description: Today when consent is given without a date. Never in the future.
+    CaseClearableField:
+      type: string
+      enum: [topic_id, assignee_id, due_on, agency, agency_contact, agency_reference]
+    UpdateCaseRequest:
+      type: object
+      description: At least one change is required.
+      properties:
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        topic_id:
+          type: string
+          format: uuid
+        assignee_id:
+          type: string
+          format: uuid
+        due_on:
+          type: string
+          format: date
+        agency:
+          type: string
+        agency_contact:
+          type: string
+        agency_reference:
+          type: string
+        consent_to_act:
+          $ref: "#/components/schemas/ConsentToAct"
+        consent_to_act_on:
+          type: string
+          format: date
+        clear:
+          type: array
+          description: Optional fields to empty. A field may not be both set and cleared.
+          items:
+            $ref: "#/components/schemas/CaseClearableField"
+    CaseNote:
+      type: object
+      required: [id, body, author, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        author:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+    CaseNoteList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseNote"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    AddCaseNoteRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          description: 1 to 10,000 characters; line breaks allowed.
+    CaseFieldChange:
+      type: object
+      description: A field's value before and after a change; `null` for empty.
+      required: [from, to]
+      properties:
+        from: {}
+        to: {}
+    CaseEvent:
+      type: object
+      description: >-
+        One entry in a case's history. `action` is `created`, `changed`
+        (with `changes` by field), `note_added` (with `note_id` in
+        `changes`), `deleted` or `restored`.
+      required: [id, action, actor, changes, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [created, changed, note_added, deleted, restored]
+        actor:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        changes:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/CaseFieldChange"
+        created_at:
+          type: string
+          format: date-time
+    CaseEventList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseEvent"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CaseTopic:
+      type: object
+      required: [id, name, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CaseTopicList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseTopic"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CaseTopicRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 1 to 60 characters after trimming spaces.
+    TodayTaskKind:
+      type: string
+      description: >-
+        `my_cases_overdue`: the caller's cases past their due date.
+        `my_cases_quiet`: the caller's cases with nothing done for 14 days.
+        `unassigned_cases`: cases not closed that nobody has. More kinds
+        will come with messages and mailings; clients must skip kinds they
+        do not know.
+      enum: [my_cases_overdue, my_cases_quiet, unassigned_cases]
+    TodayTask:
+      type: object
+      required: [kind, count]
+      properties:
+        kind:
+          $ref: "#/components/schemas/TodayTaskKind"
+        count:
+          type: integer
+          format: int64
+          minimum: 1
+    PeriodCount:
+      type: object
+      required: [this_period, last_period]
+      properties:
+        this_period:
+          type: integer
+          format: int64
+        last_period:
+          type: integer
+          format: int64
+    CaseFigures:
+      type: object
+      description: Cases opened and closed in the last `period_days` days, and in the days before those.
+      required: [period_days, opened, closed]
+      properties:
+        period_days:
+          type: integer
+          format: int32
+        opened:
+          $ref: "#/components/schemas/PeriodCount"
+        closed:
+          $ref: "#/components/schemas/PeriodCount"
+    Today:
+      type: object
+      required: [tasks, cases]
+      properties:
+        tasks:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/TodayTask"
+        cases:
+          description: "`null` when the caller's role may not read cases."
+          oneOf:
+            - $ref: "#/components/schemas/CaseFigures"
+            - type: "null"
+    ListFieldCondition:
+      type: object
+      required: [field_id, value]
+      properties:
+        field_id:
+          type: string
+          format: uuid
+        value:
+          description: A value that suits the field's kind, as on a person.
+    ListConsentCondition:
+      type: object
+      required: [channel, status]
+      properties:
+        channel:
+          $ref: "#/components/schemas/ConsentChannel"
+        status:
+          $ref: "#/components/schemas/ConsentStatus"
+    ListFilter:
+      type: object
+      description: >-
+        Who a list matches. Every part is optional and the parts combine;
+        an empty filter matches everyone.
+      properties:
+        tag_ids:
+          type: array
+          description: People with at least one of these tags. Up to 50.
+          items:
+            type: string
+            format: uuid
+        language:
+          $ref: "#/components/schemas/PersonLanguage"
+        consent:
+          $ref: "#/components/schemas/ListConsentCondition"
+        city:
+          type: string
+          description: People whose household is in this city, ignoring case.
+        postal_prefix:
+          type: string
+          description: >-
+            People whose household's postal code starts with this, such as
+            the three characters of a Canadian area (`K1A`). Up to 6 letters
+            and digits; spaces are ignored.
+        fields:
+          type: array
+          description: People with every one of these values. Up to 10.
+          items:
+            $ref: "#/components/schemas/ListFieldCondition"
+        has_email:
+          type: boolean
+        has_phone:
+          type: boolean
+    List:
+      type: object
+      description: A list that updates itself.
+      required: [id, name, filter, assignees, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        filter:
+          $ref: "#/components/schemas/ListFilter"
+        assignees:
+          type: array
+          items:
+            $ref: "#/components/schemas/Teammate"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ListPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/List"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateListRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 1 to 80 characters after trimming spaces.
+        filter:
+          $ref: "#/components/schemas/ListFilter"
+    UpdateListRequest:
+      type: object
+      description: At least one field is required.
+      properties:
+        name:
+          type: string
+        filter:
+          $ref: "#/components/schemas/ListFilter"
+    SetListAssigneesRequest:
+      type: object
+      required: [user_ids]
+      properties:
+        user_ids:
+          type: array
+          description: Up to 100 members, by user ID.
+          items:
+            type: string
+            format: uuid
+    ImportStatus:
+      type: string
+      description: >-
+        `uploaded`, `checked`, `committing` (being written in the
+        background), `committed`, `undone`, or `failed` (the commit failed
+        and wrote nothing).
+      enum: [uploaded, checked, committing, committed, undone, failed]
+    ImportTarget:
+      type: string
+      description: >-
+        What a column holds. `email` and `phone` may be given to several
+        columns; `field` needs `field_id`; `ignore` leaves a column out.
+        Address columns are `line1`, `line2`, `city`, `region` (a province
+        name or code), `postal_code` and `country`.
+      enum: [first_name, last_name, email, phone, language, line1, line2, city, region, postal_code, country, field, ignore]
+    ImportColumn:
+      type: object
+      required: [index, name, suggested]
+      properties:
+        index:
+          type: integer
+          format: int32
+        name:
+          type: string
+          description: The header, as in the file.
+        suggested:
+          description: What the header suggests the column holds, or `null`.
+          oneOf:
+            - $ref: "#/components/schemas/ImportTarget"
+            - type: "null"
+    ImportColumnMapping:
+      type: object
+      required: [column, target]
+      properties:
+        column:
+          type: integer
+          format: int32
+          description: The column's `index`.
+        target:
+          $ref: "#/components/schemas/ImportTarget"
+        field_id:
+          type: string
+          format: uuid
+          description: The custom field, for `field` only.
+    ImportOnDuplicate:
+      type: string
+      description: >-
+        What to do with a row that matches someone already known, or an
+        earlier row, by email or phone: `skip` it (the default) or
+        `create` a new person anyway, to merge by hand later.
+      enum: [skip, create]
+    ImportOptions:
+      type: object
+      description: What applies to every person the import creates.
+      properties:
+        tag_ids:
+          type: array
+          description: Tags to put on every person created. Up to 50.
+          items:
+            type: string
+            format: uuid
+        consent:
+          $ref: "#/components/schemas/ListConsentCondition"
+        on_duplicate:
+          $ref: "#/components/schemas/ImportOnDuplicate"
+    ImportProblem:
+      type: object
+      required: [row, target, message]
+      properties:
+        row:
+          type: integer
+          format: int32
+          description: The row's number among the people in the file, from 1.
+        target:
+          type: string
+          description: The kind of column the problem is in.
+        message:
+          type: string
+          description: For people, in English. It never repeats the cell.
+    ImportPreviewRow:
+      type: object
+      required: [row, first_name, last_name, emails, phones, language, city]
+      properties:
+        row:
+          type: integer
+          format: int32
+        first_name:
+          type: string
+        last_name:
+          type: string
+        emails:
+          type: array
+          items:
+            type: string
+        phones:
+          type: array
+          items:
+            type: string
+        language:
+          $ref: "#/components/schemas/PersonLanguage"
+        city:
+          type: string
+    ImportCheckResult:
+      type: object
+      required: [ok, errors, duplicates, problems, preview]
+      properties:
+        ok:
+          type: integer
+          format: int32
+          description: Rows that can be imported, duplicates included.
+        errors:
+          type: integer
+          format: int32
+          description: Rows that cannot be imported.
+        duplicates:
+          type: integer
+          format: int32
+          description: Rows among `ok` that match someone already known or an earlier row.
+        problems:
+          type: array
+          description: Why rows cannot be imported, the first 200.
+          items:
+            $ref: "#/components/schemas/ImportProblem"
+        preview:
+          type: array
+          description: The first 10 rows that can be imported, as they will be.
+          items:
+            $ref: "#/components/schemas/ImportPreviewRow"
+    Import:
+      type: object
+      description: A spreadsheet import. The preview is personal data.
+      required: [id, status, row_count, columns, mapping, options, check, created_count, skipped_count,
+        undone_count, created_by, committed_at, undone_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/ImportStatus"
+        row_count:
+          type: integer
+          format: int32
+          description: People in the file.
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportColumn"
+        mapping:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/ImportColumnMapping"
+        options:
+          oneOf:
+            - $ref: "#/components/schemas/ImportOptions"
+            - type: "null"
+        check:
+          oneOf:
+            - $ref: "#/components/schemas/ImportCheckResult"
+            - type: "null"
+        created_count:
+          type: [integer, "null"]
+          format: int32
+        skipped_count:
+          type: [integer, "null"]
+          format: int32
+        undone_count:
+          type: [integer, "null"]
+          format: int32
+        created_by:
+          type: string
+          format: uuid
+        committed_at:
+          type: [string, "null"]
+          format: date-time
+        undone_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ImportPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Import"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CheckImportRequest:
+      type: object
+      required: [mapping]
+      properties:
+        mapping:
+          type: array
+          description: What each column holds; columns left out are ignored.
+          items:
+            $ref: "#/components/schemas/ImportColumnMapping"
+        options:
+          $ref: "#/components/schemas/ImportOptions"
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

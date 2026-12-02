@@ -129,7 +129,7 @@ func TestAddAndReadAPerson(t *testing.T) {
 	if !slices.Equal(alex.Emails, []string{"alex.moreau@example.test", "alex@work.example.test"}) {
 		t.Errorf("emails = %v", alex.Emails)
 	}
-	wantPhones := []oapi.Phone{{Number: "+17095550142", Kind: oapi.Mobile}, {Number: "+442079460958", Kind: oapi.Other}}
+	wantPhones := []oapi.Phone{{Number: "+17095550142", Kind: oapi.PhoneKindMobile}, {Number: "+442079460958", Kind: oapi.PhoneKindOther}}
 	if !slices.Equal(alex.Phones, wantPhones) {
 		t.Errorf("phones = %v, want %v", alex.Phones, wantPhones)
 	}
@@ -241,7 +241,7 @@ func TestChangeAPerson(t *testing.T) {
 		if !slices.Equal(got.Emails, []string{"new@example.test", "ALEX@example.test"}) {
 			t.Errorf("emails = %v", got.Emails)
 		}
-		if !slices.Equal(got.Phones, []oapi.Phone{{Number: "+16135550101", Kind: oapi.Home}}) {
+		if !slices.Equal(got.Phones, []oapi.Phone{{Number: "+16135550101", Kind: oapi.PhoneKindHome}}) {
 			t.Errorf("phones = %v", got.Phones)
 		}
 		// Tags come back in name order.
