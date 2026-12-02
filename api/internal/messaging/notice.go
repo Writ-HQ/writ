@@ -1,0 +1,95 @@
+package messaging
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"html/template"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
+)
+
+// The functions in this file are for other modules, such as forms, that
+// send a message someone asked for. They are not mailings: one message to
+// one person, in their language, with no unsubscribe link, since there is
+// nothing to unsubscribe from.
+
+// SettingsFor returns the tenant's mail settings, or nil if they are not
+// set, inside the caller's transaction for the tenant.
+func SettingsFor(ctx context.Context, tx pgx.Tx) (*Settings, error) {
+	row, err := messagingdb.New(tx).GetMailSettings(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, wrap("reading mail settings", err)
+	}
+	return ptr(toSettings(row)), nil
+}
+
+// Notice is one message to one person who asked for it.
+type Notice struct {
+	To string
+	// Language is "en" or "fr".
+	Language string
+	Subject  string
+	// Paragraphs come before the link; After comes after it.
+	Paragraphs []string
+	Link       string
+	LinkText   string
+	After      []string
+	Tags       map[string]string
+}
+
+// SendNotice sends a notice from the tenant, by the settings' name, with
+// the footer saying who sent it and where they are.
+func (m Mailer) SendNotice(ctx context.Context, s Settings, n Notice) (string, error) {
+	if m.Sender == nil {
+		return "", errNoMailer
+	}
+	f, ok := footers[n.Language]
+	if !ok {
+		f = footers["en"]
+	}
+	sentBy := sprintf(f.sentBy, s.FromName, strings.Join(lines(s.PostalAddress), ", "))
+	var text strings.Builder
+	for _, p := range n.Paragraphs {
+		text.WriteString(p + "\n\n")
+	}
+	text.WriteString(n.Link + "\n\n")
+	for _, p := range n.After {
+		text.WriteString(p + "\n\n")
+	}
+	text.WriteString("-- \n" + sentBy + "\n")
+	var html bytes.Buffer
+	// The template and its data are Writ's own; executing cannot fail
+	// except on a programming error, which the tests catch.
+	_ = noticePage.Execute(&html, map[string]any{
+		"Lang": n.Language, "Subject": n.Subject, "Paragraphs": n.Paragraphs, "Link": n.Link,
+		"LinkText": n.LinkText, "After": n.After, "SentBy": sentBy,
+	})
+	return m.Sender.Send(ctx, Email{
+		From: m.From, FromName: s.FromName, ReplyTo: s.ReplyTo, To: n.To, Subject: n.Subject,
+		Text: text.String(), HTML: html.String(), Tags: n.Tags,
+	})
+}
+
+var noticePage = template.Must(template.New("notice").Parse(`<!doctype html>
+<html lang="{{.Lang}}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Subject}}</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#111111;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
+<div style="max-width:600px;margin:0 auto">
+{{- range .Paragraphs}}
+<p style="margin:0 0 16px">{{.}}</p>{{end}}
+<p style="margin:24px 0"><a href="{{.Link}}" style="display:inline-block;padding:12px 20px;background:#111111;color:#ffffff;text-decoration:none;border-radius:6px">{{.LinkText}}</a></p>
+{{- range .After}}
+<p style="margin:0 0 16px;color:#555555">{{.}}</p>{{end}}
+<hr style="border:none;border-top:1px solid #dddddd;margin:32px 0 16px">
+<p style="margin:0;font-size:13px;color:#555555">{{.SentBy}}</p>
+</div>
+</body>
+</html>
+`))

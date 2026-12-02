@@ -1,0 +1,252 @@
+// Package purge removes data for good (docs/decisions/0021): one person
+// who asked to be erased, and whatever has been kept longer than the
+// retention periods. Everywhere else, Writ only marks rows deleted.
+//
+// It owns no tables. It calls each module's purge functions, inside
+// database.WithPurge, one tenant per transaction. Only the operator tool
+// cmd/purge uses it, connected as writ_owner.
+package purge
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Writ-HQ/writ/api/internal/audit"
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/cases"
+	"github.com/Writ-HQ/writ/api/internal/contacts"
+	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
+	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
+)
+
+// Errors from Erase.
+var (
+	ErrNoSuchPerson     = errors.New("purge: the tenant has no such person")
+	ErrImportCommitting = errors.New("purge: one of the tenant's imports is being committed; erase once it has finished")
+	ErrInvalidReason    = errors.New("purge: the reason must be 1 to 200 characters")
+)
+
+// Periods are how long data is kept.
+type Periods struct {
+	// Deleted is how long people and cases stay restorable after they
+	// are deleted.
+	Deleted time.Duration
+	// ImportFiles is how long an import's file and preview are kept
+	// after it last changed.
+	ImportFiles time.Duration
+	// Logs is how long the audit log and security events are kept.
+	Logs time.Duration
+}
+
+// DefaultPeriods are the retention periods of decision 0021.
+var DefaultPeriods = Periods{
+	Deleted:     90 * 24 * time.Hour,
+	ImportFiles: 30 * 24 * time.Hour,
+	Logs:        730 * 24 * time.Hour,
+}
+
+// Erased is what an erasure removed.
+type Erased struct {
+	// People counts the person and the duplicates merged into them.
+	People int64
+	Cases  int64
+	// Conversations are those in the social inbox linked to them.
+	Conversations int64
+	// Imports and Exports count the files removed.
+	Imports int64
+	Exports int64
+}
+
+// Erase removes a person for good, with everyone merged into them, their
+// cases, the social inbox's conversations linked to them, their place in
+// past mailings' recipients, and every import and export file of the
+// tenant that could hold them. reason says why, for the audit log: a ticket number, never
+// personal data. The audit log keeps that the person was erased, by id.
+func Erase(ctx context.Context, db database.Beginner, tenantID, personID uuid.UUID, reason string) (Erased, error) {
+	reason = strings.TrimSpace(reason)
+	if reason == "" || utf8.RuneCountInString(reason) > 200 {
+		return Erased{}, ErrInvalidReason
+	}
+	var out Erased
+	err := database.WithPurge(ctx, db, tenantID, func(tx pgx.Tx) error {
+		out = Erased{}
+		committing, err := imports.Committing(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if committing {
+			return ErrImportCommitting
+		}
+		ids, err := contacts.ErasureSet(ctx, tx, personID)
+		if err != nil {
+			return err
+		}
+		if len(ids) == 0 {
+			return ErrNoSuchPerson
+		}
+		if out.Cases, err = cases.PurgeCasesOf(ctx, tx, ids); err != nil {
+			return err
+		}
+		if _, err = messaging.PurgeRecipientsOf(ctx, tx, ids); err != nil {
+			return err
+		}
+		if _, err = forms.PurgeSubmissionsOf(ctx, tx, ids); err != nil {
+			return err
+		}
+		if out.Conversations, err = social.PurgeThreadsOf(ctx, tx, ids); err != nil {
+			return err
+		}
+		if out.People, err = contacts.PurgePeople(ctx, tx, ids); err != nil {
+			return err
+		}
+		if out.Imports, err = imports.ClearFiles(ctx, tx, nil); err != nil {
+			return err
+		}
+		if out.Exports, err = exports.ExpireAll(ctx, tx); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Event{
+			TenantID: tenantID, Action: "person.erased", EntityType: "person", EntityID: personID,
+			Metadata: map[string]any{
+				"reason": reason, "people": out.People, "cases": out.Cases, "conversations": out.Conversations,
+				"imports": out.Imports, "exports": out.Exports,
+			},
+		})
+	})
+	return out, err
+}
+
+// Purged is what a retention run removed.
+type Purged struct {
+	Tenants     int
+	People      int64
+	Cases       int64
+	ImportFiles int64
+	// Signups are requests through signup forms never confirmed, whose
+	// link has expired.
+	Signups int64
+	// Conversations are the social inbox's: deleted ones, and those of
+	// people purged.
+	Conversations int64
+	// Posts are scheduled posts deleted earlier than Periods.Deleted ago.
+	Posts          int64
+	AuditEvents    int64
+	SecurityEvents int64
+}
+
+// Retention removes what has been kept longer than the periods allow, as
+// of now: people and cases deleted earlier than p.Deleted ago, import
+// files unchanged for p.ImportFiles, and audit and security events older
+// than p.Logs, and scheduled posts deleted earlier than p.Deleted ago.
+// Conversations in the social inbox someone deleted cannot be restored,
+// and go at once. Each tenant is one transaction; a tenant that had
+// anything removed gets an audit event saying how much. Running it twice
+// removes nothing the second time.
+func Retention(ctx context.Context, db database.Beginner, now time.Time, p Periods) (Purged, error) {
+	var out Purged
+	var ids []uuid.UUID
+	err := database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
+		var err error
+		ids, err = tenants.AllIDs(ctx, tx)
+		return err
+	})
+	if err != nil {
+		return out, err
+	}
+	for _, id := range ids {
+		got, err := retainTenant(ctx, db, id, now, p)
+		if err != nil {
+			return out, err
+		}
+		out.Tenants++
+		out.People += got.People
+		out.Cases += got.Cases
+		out.ImportFiles += got.ImportFiles
+		out.Signups += got.Signups
+		out.Conversations += got.Conversations
+		out.Posts += got.Posts
+		out.AuditEvents += got.AuditEvents
+	}
+	err = database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
+		var err error
+		out.SecurityEvents, err = auth.PurgeSecurityEventsBefore(ctx, tx, now.Add(-p.Logs))
+		return err
+	})
+	return out, err
+}
+
+func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID, now time.Time, p Periods) (Purged, error) {
+	var out Purged
+	err := database.WithPurge(ctx, db, tenantID, func(tx pgx.Tx) error {
+		out = Purged{}
+		deleted := now.Add(-p.Deleted)
+		var err error
+		if out.Cases, err = cases.PurgeDeletedCases(ctx, tx, deleted); err != nil {
+			return err
+		}
+		// Whoever was merged into someone deleted was deleted no later
+		// than them, so the list holds every duplicate it needs to.
+		people, err := contacts.PeopleDeletedBefore(ctx, tx, deleted)
+		if err != nil {
+			return err
+		}
+		n, err := cases.PurgeCasesOf(ctx, tx, people)
+		if err != nil {
+			return err
+		}
+		out.Cases += n
+		if _, err = messaging.PurgeRecipientsOf(ctx, tx, people); err != nil {
+			return err
+		}
+		if _, err = forms.PurgeSubmissionsOf(ctx, tx, people); err != nil {
+			return err
+		}
+		if out.Conversations, err = social.PurgeThreadsOf(ctx, tx, people); err != nil {
+			return err
+		}
+		if out.People, err = contacts.PurgePeople(ctx, tx, people); err != nil {
+			return err
+		}
+		if out.Signups, err = forms.PurgeUnconfirmed(ctx, tx, now); err != nil {
+			return err
+		}
+		deletedThreads, err := social.PurgeDeletedThreads(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		out.Conversations += deletedThreads
+		if out.Posts, err = social.PurgeDeletedPosts(ctx, tx, deleted); err != nil {
+			return err
+		}
+		files := now.Add(-p.ImportFiles)
+		if out.ImportFiles, err = imports.ClearFiles(ctx, tx, &files); err != nil {
+			return err
+		}
+		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
+			return err
+		}
+		if out.People+out.Cases+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.AuditEvents == 0 {
+			return nil
+		}
+		return audit.Record(ctx, tx, audit.Event{
+			TenantID: tenantID, Action: "retention.purged", EntityType: "tenant", EntityID: tenantID,
+			Metadata: map[string]any{
+				"people": out.People, "cases": out.Cases,
+				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
+				"posts": out.Posts, "audit_events": out.AuditEvents,
+			},
+		})
+	})
+	return out, err
+}

@@ -178,9 +178,60 @@ imports, /v1/tenants/{tenant_id}/imports): upload (text/csv, 5 MB,
 10,000 rows, semicolons and Windows-1252 understood), check with a
 mapping and preview, commit as a River job written whole or not at all,
 and undo; import.manage is owners and admins; a campaign refuses a file
-marked as an office export. See /docs/decisions/0019. Not yet done: the
-app's pages beyond sign-in and the account row (they show fictional
-data; People, Cases and Today included), exports, mailings.
+marked as an office export. See /docs/decisions/0019. Exports are in
+(module exports, /v1/tenants/{tenant_id}/exports): everyone or one
+list, as a CSV file in English or French written by a River job, that
+only the person who asked may download, for 24 hours; export.manage is
+owners and admins; an office's file starts with the marker campaign
+imports refuse; requests and downloads are audited. See
+/docs/decisions/0020. Rate limiting is in (Redis through REDIS_URL; off
+without it): per address without a token, per user with one, 429
+rate_limited, and requests go ahead if Redis is down. Platform admins
+lock and unlock accounts (POST /v1/admin/accounts/lock and /unlock)
+through the set_account_disabled database function. cmd/purge (as
+writ_owner) is the only way rows are deleted for good: `erase` a person
+on request, `retention` daily; the database allows it only inside
+database.WithPurge. See /docs/decisions/0021. Mailings are in (module messaging;
+/v1/tenants/{tenant_id}/mail-settings and /mailings): a tenant's from
+name, reply-to and postal address; drafts in English, French or both to
+a list or everyone; sending fixes the audience (has an address, not
+opted out, opted in unless require_opt_in is false, not bounced or
+complained) and a River job sends at most once per person through
+messaging.Sender, which only FileSender (MAIL_DIR) implements until SES.
+Unsubscribe is public (GET and POST /v1/unsubscribe?token=, one-click
+RFC 8058) through the find_unsubscribe database function, and withdraws
+consent to email. messaging.ApplyEvents records what the provider
+reports; bounces and complaints suppress the address. Sending needs
+MAIL_FROM (503 without it). Owners and admins send; staff write drafts.
+See /docs/decisions/0022. Signup forms are in (module forms;
+/v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
+/v1/signup, GET and POST /v1/signup/confirm): double opt-in, where
+confirming adds the person or finds the earliest with that address
+without changing them, records consent (signup_form) and adds the form's
+tags; form.manage is owners and admins, form.read adds staff. The web
+app's public pages (/[locale]/forms/[key], /forms/confirm,
+/unsubscribe) call the API from the browser (NEXT_PUBLIC_API_URL); the
+API allows only WEB_URL's origin (CORS). See /docs/decisions/0023. The
+social inbox is in (module social; /v1/tenants/{tenant_id}/social-accounts
+and /social-threads; public GET and POST /v1/webhooks/meta): Facebook
+Pages and Instagram accounts connected one tenant at a time, messages
+from Meta's signed webhook (META_APP_SECRET, META_VERIFY_TOKEN) routed by
+the find_social_account database function, conversations linked to
+people by hand, and replies within Meta's 24 hours sent at most once by a
+River job through social.Meta, which only StandIn (SOCIAL_DIR)
+implements until Writ has a Meta app. Page tokens are sealed with
+SOCIAL_TOKEN_KEY. inbox.read and inbox.reply are owners, admins and
+staff; social.manage is owners and admins. See /docs/decisions/0024.
+Scheduled posts are in (/v1/tenants/{tenant_id}/social-posts): posts to
+a connected Facebook Page (Instagram needs pictures, not yet), written
+as drafts and submitted (post.write: owners, admins, staff), approved or
+sent back with a note (post.approve: owners, admins), and published at
+their time by a River job named by its approval, at most once, through
+social.Meta's Publish. Any change returns a post to draft. See
+/docs/decisions/0025. Not yet done: the app's pages beyond sign-in and
+the account row (they show fictional data; the People, Cases, Today,
+mailing, signup form and inbox screens included), SES, the Graph API
+client.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -291,7 +342,13 @@ Run from the repo root:
   host port 54320)
 - make migrate / make migrate-status — apply the goose migrations, then
   River's, to the local database (through /api/cmd/migrate), or list them
-- make worker — work background jobs (CSV imports) locally
+- make worker — work background jobs (imports, exports, email) locally;
+  with MAIL_FROM, MAIL_DIR, PUBLIC_API_URL and WEB_URL set, email is
+  written to .eml files in MAIL_DIR
+- make redis-up — start local Redis for rate limiting (host port 63790;
+  set REDIS_URL=redis://localhost:63790/0)
+- cd api && DATABASE_URL=<writ_owner URL> go run ./cmd/purge erase|retention
+  — the operator's purge tool (decision 0021)
 - make generate — regenerate code from OpenAPI (Go into
   /api/internal/oapi, TypeScript into /web/src/lib/api) and from SQL
   queries with sqlc (into /api/internal/<module>/<module>db)

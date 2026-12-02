@@ -63,6 +63,38 @@ const (
 	// ImportManage: bring people in from a spreadsheet, and undo an
 	// import. Bulk changes to the tenant's data are for owners and admins.
 	ImportManage Permission = "import.manage"
+	// ExportManage: download people as a spreadsheet. Only owners and
+	// admins may take data out of Writ (CLAUDE.md).
+	ExportManage Permission = "export.manage"
+	// MailingWrite: see mailings and the tenant's mail settings, write and
+	// change drafts, and send a test to oneself.
+	MailingWrite Permission = "mailing.write"
+	// MailingSend: send a mailing to its audience, and stop one being
+	// sent. Writing to many people at once is for owners and admins.
+	MailingSend Permission = "mailing.send"
+	// MailSettingsManage: set who the tenant's email is from, where
+	// replies go, and the postal address every message carries.
+	MailSettingsManage Permission = "mail_settings.manage"
+	// FormRead: see the tenant's signup forms and how many people have
+	// asked through each.
+	FormRead Permission = "form.read"
+	// FormManage: make, change, close and delete signup forms: public
+	// pages, under the tenant's name, that add people who confirm.
+	FormManage Permission = "form.manage"
+	// InboxRead: see the tenant's Facebook Pages and Instagram accounts
+	// and the conversations in its social inbox.
+	InboxRead Permission = "inbox.read"
+	// InboxReply: reply to conversations, and mark them done, read or
+	// linked to a person.
+	InboxReply Permission = "inbox.reply"
+	// SocialManage: connect and disconnect Pages and accounts, and delete
+	// conversations.
+	SocialManage Permission = "social.manage"
+	// PostWrite: see the tenant's posts, and write, change, delete and
+	// submit them for approval.
+	PostWrite Permission = "post.write"
+	// PostApprove: approve posts to be published, or send them back.
+	PostApprove Permission = "post.approve"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -72,13 +104,18 @@ const (
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
+		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
+		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
-		CaseRead, CaseWrite, ListRead, ListManage},
+		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
+		InboxRead, InboxReply, PostWrite},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},

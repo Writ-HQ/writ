@@ -1,0 +1,80 @@
+-- ListThreads returns one page of the inbox, the latest message first,
+-- with each thread's platform and the start of its last message with text
+-- ("" if none).
+-- name: ListThreads :many
+SELECT t.*, a.platform,
+	coalesce((SELECT left(m.text, 200) FROM social_messages m
+	 WHERE m.thread_id = t.id AND m.text IS NOT NULL
+	 ORDER BY m.occurred_at DESC, m.id DESC LIMIT 1), '')::text AS preview
+FROM social_threads t
+JOIN social_accounts a ON a.id = t.account_id
+WHERE t.deleted_at IS NULL
+	AND (sqlc.narg(status)::text IS NULL OR t.status = sqlc.narg(status)::text)
+	AND (sqlc.narg(account_id)::uuid IS NULL OR t.account_id = sqlc.narg(account_id)::uuid)
+	AND (sqlc.narg(person_id)::uuid IS NULL OR t.person_id = sqlc.narg(person_id)::uuid)
+	AND (sqlc.narg(after)::uuid IS NULL OR (t.last_message_at, t.id) < (
+		SELECT c.last_message_at, c.id FROM social_threads c WHERE c.id = sqlc.narg(after)::uuid))
+ORDER BY t.last_message_at DESC, t.id DESC
+LIMIT sqlc.arg(page_size);
+
+-- name: GetThread :one
+SELECT t.*, a.platform,
+	coalesce((SELECT left(m.text, 200) FROM social_messages m
+	 WHERE m.thread_id = t.id AND m.text IS NOT NULL
+	 ORDER BY m.occurred_at DESC, m.id DESC LIMIT 1), '')::text AS preview
+FROM social_threads t
+JOIN social_accounts a ON a.id = t.account_id
+WHERE t.id = $1 AND t.deleted_at IS NULL;
+
+-- name: GetThreadForUpdate :one
+SELECT * FROM social_threads WHERE id = $1 AND deleted_at IS NULL FOR UPDATE;
+
+-- GetAnyThread returns a conversation even if it was deleted.
+-- name: GetAnyThread :one
+SELECT * FROM social_threads WHERE id = $1;
+
+-- name: ThreadExists :one
+SELECT EXISTS (SELECT 1 FROM social_threads WHERE id = $1 AND deleted_at IS NULL);
+
+-- name: UpdateThread :exec
+UPDATE social_threads SET status = sqlc.arg(status), unread = sqlc.arg(unread), person_id = sqlc.narg(person_id)
+WHERE id = sqlc.arg(id);
+
+-- name: DeleteThread :execrows
+UPDATE social_threads SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL;
+
+-- StartThread makes a conversation with someone, unless there is one.
+-- name: StartThread :one
+INSERT INTO social_threads (tenant_id, account_id, participant_id, last_message_at)
+VALUES (current_tenant_id(), sqlc.arg(account_id), sqlc.arg(participant_id), sqlc.arg(at))
+ON CONFLICT (account_id, participant_id) WHERE deleted_at IS NULL DO NOTHING
+RETURNING id;
+
+-- name: FindThreadForUpdate :one
+SELECT * FROM social_threads
+WHERE account_id = sqlc.arg(account_id) AND participant_id = sqlc.arg(participant_id) AND deleted_at IS NULL
+FOR UPDATE;
+
+-- A message from the person opens the conversation again and marks it
+-- unread.
+-- name: NoteInbound :exec
+UPDATE social_threads SET last_message_at = greatest(last_message_at, sqlc.arg(at)),
+	last_inbound_at = greatest(coalesce(last_inbound_at, sqlc.arg(at)), sqlc.arg(at)),
+	status = 'open', unread = true
+WHERE id = sqlc.arg(id);
+
+-- name: NoteOutbound :exec
+UPDATE social_threads SET last_message_at = greatest(last_message_at, sqlc.arg(at))
+WHERE id = sqlc.arg(id);
+
+-- name: NoteReply :exec
+UPDATE social_threads SET last_message_at = greatest(last_message_at, sqlc.arg(at)), unread = false
+WHERE id = sqlc.arg(id);
+
+-- name: SetParticipantName :exec
+UPDATE social_threads SET participant_name = sqlc.arg(name) WHERE id = sqlc.arg(id) AND participant_name IS NULL;
+
+-- MoveThreads links one person's conversations to another, when two
+-- records are merged.
+-- name: MoveThreads :exec
+UPDATE social_threads SET person_id = sqlc.arg(to_person) WHERE person_id = sqlc.arg(from_person);

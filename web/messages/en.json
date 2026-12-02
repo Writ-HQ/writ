@@ -865,5 +865,94 @@
       "invalidChoice": "Choose one of the options.",
       "server": "Something went wrong and your message wasn't sent. Please try again in a moment."
     }
+  },
+  "PublicPage": {
+    "madeWith": "Made with Writ"
+  },
+  "SignupForm": {
+    "metaTitle": "Sign up for email",
+    "loading": "Loading the form…",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "phone": "Phone",
+    "optional": "Optional",
+    "consent": "Yes, I want to get email from {organisation}. I can unsubscribe at any time.",
+    "submit": "Sign up",
+    "sending": "Sending…",
+    "done": {
+      "title": "Check your email",
+      "body": "We sent a link to {email}. Follow it within 7 days to confirm. Until you do, you won't get email from {organisation}."
+    },
+    "missing": {
+      "title": "This form isn't available",
+      "body": "The link may be wrong, or the form may have closed."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "The form couldn't be loaded. Try again in a few minutes."
+    },
+    "errors": {
+      "required": "Please fill this in.",
+      "invalid": "Check this.",
+      "email": "Enter an email address, such as name@example.ca.",
+      "phone": "Enter a phone number, such as 613 555 0142.",
+      "consent": "Tick this box to sign up.",
+      "closed": "This form has closed. Your details weren't sent.",
+      "busy": "Too many signups from this connection. Try again later.",
+      "failed": "Your signup couldn't be sent. Try again in a few minutes."
+    }
+  },
+  "SignupConfirm": {
+    "metaTitle": "Confirm your subscription",
+    "loading": "Checking your link…",
+    "title": "Confirm your subscription",
+    "body": "Confirm that you want to get email from {organisation}, as you asked through the form “{title}”.",
+    "button": "Confirm my subscription",
+    "working": "Confirming…",
+    "done": {
+      "title": "You're subscribed",
+      "body": "You'll get email from {organisation}. Each one has a link to unsubscribe."
+    },
+    "already": {
+      "title": "You're already subscribed",
+      "body": "You confirmed this already. You'll get email from {organisation}."
+    },
+    "missing": {
+      "title": "This link doesn't work",
+      "body": "It may have expired: links work for 7 days. Fill in the form again to get a new one."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "Your link couldn't be checked. Try it again in a few minutes."
+    }
+  },
+  "Unsubscribe": {
+    "metaTitle": "Unsubscribe",
+    "loading": "Checking your link…",
+    "title": "Unsubscribe",
+    "body": "Stop getting email from {organisation}?",
+    "button": "Unsubscribe",
+    "working": "Unsubscribing…",
+    "done": {
+      "title": "You're unsubscribed",
+      "body": "You won't get more email from {organisation}."
+    },
+    "already": {
+      "title": "You're unsubscribed",
+      "body": "You unsubscribed already. You won't get more email from {organisation}."
+    },
+    "missing": {
+      "title": "This link doesn't work",
+      "body": "Check that you used the whole link from the email."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "Your link couldn't be checked. Try it again in a few minutes."
+    },
+    "test": {
+      "title": "This is a test",
+      "body": "This link is from a test email, so it does nothing. In a real email it lets the person unsubscribe."
+    }
   }
 }

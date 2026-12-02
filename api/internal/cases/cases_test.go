@@ -205,7 +205,7 @@ func TestCursorAndPages(t *testing.T) {
 }
 
 func TestEnumsMatchTheContract(t *testing.T) {
-	for _, s := range []oapi.CaseStatus{oapi.Open, oapi.Waiting, oapi.Closed} {
+	for _, s := range []oapi.CaseStatus{oapi.CaseStatusOpen, oapi.CaseStatusWaiting, oapi.CaseStatusClosed} {
 		if validStatus(Status(s)) != nil {
 			t.Errorf("status %s refused", s)
 		}

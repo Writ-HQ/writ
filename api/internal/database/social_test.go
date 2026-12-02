@@ -1,0 +1,420 @@
+package database_test
+
+import (
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"math/big"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
+)
+
+// metaID returns a random id of the shape Meta gives Pages and people.
+func metaID() string {
+	n, _ := rand.Int(rand.Reader, big.NewInt(1_000_000_000_000))
+	return fmt.Sprintf("1%015d", n.Int64())
+}
+
+// seedSocial connects a Facebook Page for d, with one conversation, linked
+// to d's person, holding one message from them. All fictional.
+func seedSocial(t *testing.T, d *tenantData) {
+	t.Helper()
+	ctx := t.Context()
+	err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		var err error
+		d.account, err = q.CreateAccount(ctx, socialdb.CreateAccountParams{
+			Platform: "facebook", ExternalID: metaID(), Name: "Example Page", AccessToken: []byte("sealed"), ConnectedBy: d.user.ID,
+		})
+		if err != nil {
+			return fmt.Errorf("account: %w", err)
+		}
+		at := time.Now().Add(-time.Hour)
+		threadID, err := q.StartThread(ctx, socialdb.StartThreadParams{AccountID: d.account.ID, ParticipantID: metaID(), At: at})
+		if err != nil {
+			return fmt.Errorf("thread: %w", err)
+		}
+		if err := q.UpdateThread(ctx, socialdb.UpdateThreadParams{
+			ID: threadID, Status: "open", Unread: true, PersonID: uuid.NullUUID{UUID: d.person.ID, Valid: true},
+		}); err != nil {
+			return fmt.Errorf("linking: %w", err)
+		}
+		mid, text := "m_"+metaID(), "Hello, is the office open on Friday?"
+		messageID, err := q.AddReceived(ctx, socialdb.AddReceivedParams{
+			ThreadID: threadID, AccountID: d.account.ID, Direction: "in", ExternalID: &mid, Text: &text,
+			Attachments: []string{}, Status: "received", OccurredAt: at,
+		})
+		if err != nil {
+			return fmt.Errorf("message: %w", err)
+		}
+		if err := q.NoteInbound(ctx, socialdb.NoteInboundParams{ID: threadID, At: at}); err != nil {
+			return err
+		}
+		if d.thread, err = q.GetThreadForUpdate(ctx, threadID); err != nil {
+			return err
+		}
+		if d.message, err = q.GetMessageForUpdate(ctx, messageID); err != nil {
+			return err
+		}
+		postID, err := q.CreatePost(ctx, socialdb.CreatePostParams{
+			AccountID: d.account.ID, Text: "Office hours this Friday, 9 to 5.", CreatedBy: d.user.ID,
+		})
+		if err != nil {
+			return fmt.Errorf("post: %w", err)
+		}
+		d.post, err = q.GetPostForUpdate(ctx, postID)
+		return err
+	})
+	if err != nil {
+		t.Fatalf("seeding the social inbox: %v", err)
+	}
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsSocialInbox(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		if _, err := q.GetAccount(ctx, f.b.account.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's account: err = %v", err)
+		}
+		if _, err := q.GetAccountByExternalID(ctx, socialdb.GetAccountByExternalIDParams{
+			Platform: "facebook", ExternalID: f.b.account.ExternalID,
+		}); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A finding tenant B's account by Meta's id: err = %v", err)
+		}
+		if _, err := q.GetThread(ctx, f.b.thread.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's conversation: err = %v", err)
+		}
+		if _, err := q.GetMessageForUpdate(ctx, f.b.message.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's message: err = %v", err)
+		}
+		threads, err := q.ListThreads(ctx, socialdb.ListThreadsParams{PageSize: 100})
+		if err != nil || len(threads) != 1 || threads[0].ID != f.a.thread.ID {
+			t.Errorf("the inbox = %+v (%v), want tenant A's conversation only", threads, err)
+		}
+		if threads[0].Preview == "" || threads[0].Platform != "facebook" {
+			t.Errorf("the conversation is shown as %+v", threads[0])
+		}
+		messages, err := q.ListMessages(ctx, socialdb.ListMessagesParams{ThreadID: f.b.thread.ID, PageSize: 100})
+		if err != nil || len(messages) != 0 {
+			t.Errorf("tenant A listing tenant B's messages: %d (%v)", len(messages), err)
+		}
+		if _, err := q.DisconnectAccount(ctx, f.b.account.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A disconnecting tenant B's account: err = %v", err)
+		}
+		if n, err := q.DeleteThread(ctx, f.b.thread.ID); err != nil || n != 0 {
+			t.Errorf("tenant A deleting tenant B's conversation: %d (%v)", n, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		for _, sql := range []string{
+			"UPDATE social_accounts SET name = 'Taken' WHERE tenant_id = $1",
+			"UPDATE social_threads SET unread = false WHERE tenant_id = $1",
+			"UPDATE social_messages SET text = 'Changed' WHERE tenant_id = $1",
+		} {
+			tag, err := tx.Exec(ctx, sql, f.b.tenant.ID)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() != 0 {
+				t.Errorf("%s: tenant A changed %d of tenant B's rows", sql, tag.RowsAffected())
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireSQLState(t, inA(t, "INSERT INTO social_accounts (tenant_id, platform, external_id, name, access_token, connected_by) VALUES ($1, 'facebook', $2, 'x', '\\x00', $3)",
+		f.b.tenant.ID, metaID(), f.a.user.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "INSERT INTO social_threads (tenant_id, account_id, participant_id, last_message_at) VALUES ($1, $2, $3, now())",
+		f.b.tenant.ID, f.b.account.ID, metaID()), insufficientPrivilege)
+	requireSQLState(t, inA(t, "INSERT INTO social_messages (tenant_id, thread_id, account_id, direction, external_id, status, occurred_at) VALUES ($1, $2, $3, 'in', 'm_x', 'received', now())",
+		f.b.tenant.ID, f.b.thread.ID, f.b.account.ID), insufficientPrivilege)
+	for _, table := range []string{"social_accounts", "social_threads", "social_messages"} {
+		requireSQLState(t, inA(t, "UPDATE "+pgx.Identifier{table}.Sanitize()+" SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+		// Nothing is deleted by the application.
+		requireSQLState(t, inA(t, "DELETE FROM "+pgx.Identifier{table}.Sanitize()), insufficientPrivilege)
+	}
+	// A conversation names only this tenant's account and people; a
+	// message only this tenant's conversation.
+	requireSQLState(t, inA(t, "INSERT INTO social_threads (tenant_id, account_id, participant_id, last_message_at) VALUES ($1, $2, $3, now())",
+		f.a.tenant.ID, f.b.account.ID, metaID()), "23503")
+	requireSQLState(t, inA(t, "UPDATE social_threads SET person_id = $1 WHERE id = $2", f.b.person.ID, f.a.thread.ID), "23503")
+	requireSQLState(t, inA(t, "INSERT INTO social_messages (tenant_id, thread_id, account_id, direction, external_id, status, occurred_at) VALUES ($1, $2, $3, 'in', 'm_x', 'received', now())",
+		f.a.tenant.ID, f.b.thread.ID, f.a.account.ID), "23503")
+	// Limits the database keeps: Meta's ids are numbers, a connected
+	// account has a token and a disconnected one none, a message from the
+	// person is received and has Meta's id, only a failed reply says why,
+	// and a message is kept once.
+	requireSQLState(t, inA(t, "UPDATE social_accounts SET external_id = 'abc' WHERE id = $1", f.a.account.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE social_accounts SET access_token = NULL WHERE id = $1", f.a.account.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE social_accounts SET status = 'disconnected', disconnected_at = now() WHERE id = $1", f.a.account.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE social_messages SET status = 'sent' WHERE id = $1", f.a.message.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE social_messages SET external_id = NULL WHERE id = $1", f.a.message.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE social_messages SET failure = 'unknown' WHERE id = $1", f.a.message.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE social_threads SET participant_id = '12x' WHERE id = $1", f.a.thread.ID), "23514")
+	requireSQLState(t, inA(t, "INSERT INTO social_messages (tenant_id, thread_id, account_id, direction, external_id, status, occurred_at) VALUES ($1, $2, $3, 'in', $4, 'received', now())",
+		f.a.tenant.ID, f.a.thread.ID, f.a.account.ID, *f.a.message.ExternalID), "23505")
+	requireSQLState(t, inA(t, "INSERT INTO social_threads (tenant_id, account_id, participant_id, last_message_at) VALUES ($1, $2, $3, now())",
+		f.a.tenant.ID, f.a.account.ID, f.a.thread.ParticipantID), "23505")
+}
+
+// One account is connected to one tenant at a time, so that an office's
+// Page cannot also be a campaign's.
+func TestASocialAccountIsConnectedToOneTenantAtATime(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	connectInB := func() error {
+		return inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+			_, err := socialdb.New(tx).CreateAccount(ctx, socialdb.CreateAccountParams{
+				Platform: "facebook", ExternalID: f.a.account.ExternalID, Name: "Example Page",
+				AccessToken: []byte("sealed"), ConnectedBy: f.b.user.ID,
+			})
+			return err
+		})
+	}
+	requireSQLState(t, connectInB(), "23505")
+	// The same id on the other platform is another account.
+	err := inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		_, err := socialdb.New(tx).CreateAccount(ctx, socialdb.CreateAccountParams{
+			Platform: "instagram", ExternalID: f.a.account.ExternalID, Name: "example", AccessToken: []byte("sealed"),
+			ConnectedBy: f.b.user.ID,
+		})
+		return err
+	})
+	if err != nil {
+		t.Fatalf("connecting the Instagram account with that id: %v", err)
+	}
+	// Once tenant A disconnects it, tenant B may connect it; tenant A's
+	// conversations stay tenant A's.
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		row, err := socialdb.New(tx).DisconnectAccount(ctx, f.a.account.ID)
+		if err == nil && (row.AccessToken != nil || row.Status != "disconnected" || row.DisconnectedAt == nil) {
+			t.Errorf("disconnected = %+v", row)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := connectInB(); err != nil {
+		t.Fatalf("connecting after tenant A let go: %v", err)
+	}
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		if _, err := q.GetThread(ctx, f.a.thread.ID); err != nil {
+			t.Errorf("tenant A's conversation after disconnecting: %v", err)
+		}
+		// And tenant A cannot connect it again while tenant B has it.
+		_, err := q.ReconnectAccount(ctx, socialdb.ReconnectAccountParams{
+			ID: f.a.account.ID, Name: "Example Page", AccessToken: []byte("sealed"), ConnectedBy: f.a.user.ID,
+		})
+		return err
+	})
+	requireSQLState(t, err, "23505")
+}
+
+func TestSocialAccountLookupIsLockedDown(t *testing.T) {
+	ctx := t.Context()
+	var owner string
+	var securityDefiner, appCanExecute, publicCanExecute bool
+	var config []string
+	err := db.Superuser.QueryRow(ctx, `
+		SELECT pg_get_userbyid(p.proowner), p.prosecdef, p.proconfig,
+		       has_function_privilege('writ_app', p.oid, 'EXECUTE'),
+		       EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0)
+		FROM pg_proc p
+		WHERE p.oid = 'public.find_social_account(text, text)'::regprocedure`,
+	).Scan(&owner, &securityDefiner, &config, &appCanExecute, &publicCanExecute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if owner != "writ_owner" || !securityDefiner || !appCanExecute || publicCanExecute {
+		t.Errorf("owner=%s security definer=%v writ_app execute=%v public execute=%v",
+			owner, securityDefiner, appCanExecute, publicCanExecute)
+	}
+	if !slices.Contains(config, "search_path=pg_catalog, pg_temp") {
+		t.Errorf("function settings = %v, want a fixed search_path", config)
+	}
+
+	f := newFixture(t)
+	// A disconnected account is not found.
+	var gone socialdb.SocialAccount
+	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		row, err := q.CreateAccount(ctx, socialdb.CreateAccountParams{
+			Platform: "instagram", ExternalID: metaID(), Name: "example", AccessToken: []byte("sealed"), ConnectedBy: f.b.user.ID,
+		})
+		if err != nil {
+			return err
+		}
+		gone, err = q.DisconnectAccount(ctx, row.ID)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = database.WithSystem(ctx, db.App, uuid.Nil, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		found, err := q.FindAccount(ctx, socialdb.FindAccountParams{Platform: "facebook", ExternalID: f.b.account.ExternalID})
+		if err != nil {
+			return err
+		}
+		if found.TenantID != f.b.tenant.ID || found.AccountID != f.b.account.ID {
+			t.Errorf("found %+v, want tenant B's account", found)
+		}
+		for _, p := range []socialdb.FindAccountParams{
+			{Platform: "instagram", ExternalID: f.b.account.ExternalID},
+			{Platform: "instagram", ExternalID: gone.ExternalID},
+			{Platform: "facebook", ExternalID: metaID()},
+			{Platform: "facebook", ExternalID: "%"},
+			{Platform: "facebook", ExternalID: ""},
+			{Platform: "", ExternalID: f.b.account.ExternalID},
+		} {
+			if _, err := q.FindAccount(ctx, p); !errors.Is(err, pgx.ErrNoRows) {
+				t.Errorf("FindAccount(%+v) err = %v, want no rows", p, err)
+			}
+		}
+		// The settings it uses are cleared again, and writ_app sees
+		// nothing by setting them itself.
+		for _, name := range []string{"app.social_platform", "app.social_external_id"} {
+			var setting string
+			if err := tx.QueryRow(ctx, "SELECT current_setting($1, true)", name).Scan(&setting); err != nil {
+				return err
+			}
+			if setting != "" {
+				t.Errorf("%s is left as %q", name, setting)
+			}
+		}
+		if _, err := tx.Exec(ctx, "SELECT set_config('app.social_platform', 'facebook', true), set_config('app.social_external_id', $1, true)",
+			f.b.account.ExternalID); err != nil {
+			return err
+		}
+		if n := visibleRows(t, tx)["social_accounts"]; n != 0 {
+			t.Errorf("writ_app sees %d accounts by setting the lookup settings itself", n)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Inside tenant A, tenant B's account is found by Meta's id (it is how
+	// a webhook is routed) but only as ids: the row stays hidden.
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		found, err := q.FindAccount(ctx, socialdb.FindAccountParams{Platform: "facebook", ExternalID: f.b.account.ExternalID})
+		if err != nil || found.AccountID != f.b.account.ID {
+			t.Errorf("found %+v (%v)", found, err)
+		}
+		if _, err := q.GetAccount(ctx, found.AccountID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading the found account: err = %v", err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsPosts(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		if _, err := q.GetPost(ctx, f.b.post.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's post: err = %v", err)
+		}
+		if _, err := q.GetPostForUpdate(ctx, f.b.post.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A locking tenant B's post: err = %v", err)
+		}
+		posts, err := q.ListPosts(ctx, socialdb.ListPostsParams{PageSize: 100})
+		if err != nil || len(posts) != 1 || posts[0].ID != f.a.post.ID || posts[0].Platform != "facebook" {
+			t.Errorf("the posts = %+v (%v), want tenant A's only", posts, err)
+		}
+		// Changing tenant B's post through the queries changes nothing.
+		if err := q.EditPost(ctx, socialdb.EditPostParams{ID: f.b.post.ID, AccountID: f.b.account.ID, Text: "Changed"}); err != nil {
+			return err
+		}
+		if err := q.DeletePost(ctx, f.b.post.ID); err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		p, err := socialdb.New(tx).GetPostForUpdate(ctx, f.b.post.ID)
+		if err != nil || p.Text != f.b.post.Text || p.DeletedAt != nil {
+			t.Errorf("tenant B's post after tenant A tried = %+v (%v)", p, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "UPDATE social_posts SET text = 'Changed' WHERE tenant_id = $1", f.b.tenant.ID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d of tenant B's posts", tag.RowsAffected())
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireSQLState(t, inA(t, "INSERT INTO social_posts (tenant_id, account_id, text, created_by) VALUES ($1, $2, 'x', $3)",
+		f.b.tenant.ID, f.b.account.ID, f.a.user.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "UPDATE social_posts SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "DELETE FROM social_posts"), insufficientPrivilege)
+	// A post goes to this tenant's accounts only.
+	requireSQLState(t, inA(t, "INSERT INTO social_posts (tenant_id, account_id, text, created_by) VALUES ($1, $2, 'x', $3)",
+		f.a.tenant.ID, f.b.account.ID, f.a.user.ID), "23503")
+	requireSQLState(t, inA(t, "UPDATE social_posts SET account_id = $1 WHERE id = $2", f.b.account.ID, f.a.post.ID), "23503")
+	// Limits the database keeps: text, an http(s) link, a failure only
+	// when failed, approval before scheduling, a time when published, and
+	// no deleting while publishing.
+	for _, sql := range []string{
+		"UPDATE social_posts SET text = ' ' WHERE id = $1",
+		"UPDATE social_posts SET link = 'javascript:alert(1)' WHERE id = $1",
+		"UPDATE social_posts SET failure = 'unknown' WHERE id = $1",
+		"UPDATE social_posts SET status = 'failed' WHERE id = $1",
+		"UPDATE social_posts SET status = 'scheduled' WHERE id = $1",
+		"UPDATE social_posts SET status = 'published', approved_by = created_by, approved_at = now() WHERE id = $1",
+		"UPDATE social_posts SET status = 'publishing', approved_by = created_by, approved_at = now(), deleted_at = now() WHERE id = $1",
+		"UPDATE social_posts SET status = 'sent' WHERE id = $1",
+	} {
+		requireSQLState(t, inA(t, sql, f.a.post.ID), "23514")
+	}
+}

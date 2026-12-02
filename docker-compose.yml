@@ -1,4 +1,5 @@
 # Local development only. Start with `make db-up`, then `make migrate`.
+# `make redis-up` starts Redis, for rate limiting.
 #
 # The passwords below are defaults for a database that listens on localhost
 # and holds only fictional data. They are not used anywhere else; deployed
@@ -24,6 +25,18 @@ services:
       - ./api/db/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d writ"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    # Request counts for rate limiting (decision 0021). Nothing in it
+    # needs to survive a restart, so it has no volume.
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-63790}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       timeout: 3s
       retries: 30

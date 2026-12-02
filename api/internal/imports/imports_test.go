@@ -59,6 +59,9 @@ func TestSuggestions(t *testing.T) {
 		"E-mail": TargetEmail, "Courriel": TargetEmail, "Téléphone": TargetPhone, "Cell": TargetPhone,
 		"Langue": TargetLanguage, "Adresse": TargetLine1, "Apt": TargetLine2, "Ville": TargetCity,
 		"Province": TargetRegion, "Code postal": TargetPostalCode, "Pays": TargetCountry, "Notes": "",
+		// An export's further columns.
+		"Email 2": TargetEmail, "Courriel 3": TargetEmail, "Téléphone 2": TargetPhone, "Address 2": TargetLine2,
+		"Appartement": TargetLine2, "City 2": "", "Email consent": "",
 	}
 	for header, want := range tests {
 		if got := suggest(header); got != want {
@@ -95,6 +98,27 @@ func TestOfficeExportMarker(t *testing.T) {
 	}
 	if isOfficeExport([]byte("first,last\n# Writ office export\n")) {
 		t.Error("the marker counts only on the first line")
+	}
+	// The marker line goes, even after a spreadsheet program added
+	// delimiters to it; other files are left as they are.
+	for in, want := range map[string]string{
+		OfficeExportMarker + "\nfirst,last\nAlex,Moreau\n": "first,last\nAlex,Moreau\n",
+		OfficeExportMarker + ",,,\r\nfirst,last\r\n":       "first,last\r\n",
+		"first,last\n" + OfficeExportMarker + "\n":         "first,last\n" + OfficeExportMarker + "\n",
+		OfficeExportMarker: "",
+	} {
+		if got := string(withoutMarker([]byte(in))); got != want {
+			t.Errorf("withoutMarker(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestCellUndoesAnExportsApostrophe(t *testing.T) {
+	row := []string{"'+16135550101", " '=1+1 ", "'tis", "'", "Alex"}
+	for i, want := range []string{"+16135550101", "=1+1", "'tis", "'", "Alex"} {
+		if got := cell(row, i); got != want {
+			t.Errorf("cell %d = %q, want %q", i, got, want)
+		}
 	}
 }
 

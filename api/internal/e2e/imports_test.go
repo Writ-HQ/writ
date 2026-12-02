@@ -14,9 +14,13 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/social"
 )
 
 func importsPath(tenantID uuid.UUID) string {
@@ -43,8 +47,23 @@ func uploadCSV(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, fi
 // ends.
 func startWorker(t *testing.T) {
 	t.Helper()
+	startMailWorker(t)
+}
+
+// startMailWorker is startWorker, and returns the outbox its mail goes to.
+func startMailWorker(t *testing.T) *outbox {
+	t.Helper()
+	box := &outbox{}
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &imports.CommitWorker{DB: db.App})
+	river.AddWorker(workers, &exports.PrepareWorker{DB: db.App})
+	river.AddWorker(workers, &exports.ExpireWorker{DB: db.App})
+	river.AddWorker(workers, &messaging.SendWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &messaging.TestWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &forms.LinkWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &social.ReplyWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
+	river.AddWorker(workers, &social.ProfileWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
+	river.AddWorker(workers, &social.PublishWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	client, err := jobs.NewWorker(db.App, workers, 2, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
@@ -57,6 +76,7 @@ func startWorker(t *testing.T) {
 		defer cancel()
 		_ = client.Stop(ctx)
 	})
+	return box
 }
 
 // waitForImport reads an import until it has left committing.

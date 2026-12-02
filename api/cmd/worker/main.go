@@ -1,7 +1,7 @@
 // Command worker works the background jobs the API enqueues (decision
-// 0019): today, writing CSV imports. It connects as the application role,
-// like the API, and runs until it is told to stop, finishing the jobs in
-// hand first.
+// 0019): writing CSV imports and exports, and sending email (decision
+// 0022). It connects as the application role, like the API, and runs
+// until it is told to stop, finishing the jobs in hand first.
 package main
 
 import (
@@ -20,8 +20,12 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/social"
 )
 
 func main() {
@@ -50,6 +54,22 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return fmt.Errorf("WORKER_CONCURRENCY: %w", err)
 	}
+	// Without MAIL_FROM there is no mailer, and mail jobs wait, retrying,
+	// until a worker with one takes them.
+	var mailer messaging.Mailer
+	if from := strings.TrimSpace(getenv("MAIL_FROM")); from != "" {
+		if mailer, err = messaging.NewMailer(from, strings.TrimSpace(getenv("MAIL_DIR")),
+			strings.TrimSpace(getenv("PUBLIC_API_URL")), strings.TrimSpace(getenv("WEB_URL"))); err != nil {
+			return err
+		}
+	}
+
+	// Without SOCIAL_DIR there is no stand-in for Meta, and replies wait,
+	// retrying, until a worker with one takes them.
+	meta, sealer, err := social.Setup(strings.TrimSpace(getenv("SOCIAL_DIR")), strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")))
+	if err != nil {
+		return err
+	}
 
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
@@ -64,6 +84,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &imports.CommitWorker{DB: pool})
+	river.AddWorker(workers, &exports.PrepareWorker{DB: pool})
+	river.AddWorker(workers, &exports.ExpireWorker{DB: pool})
+	river.AddWorker(workers, &messaging.SendWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &messaging.TestWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &forms.LinkWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
 	if err != nil {
@@ -72,7 +100,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err := client.Start(ctx); err != nil {
 		return fmt.Errorf("starting: %w", err)
 	}
-	logger.Info("worker started", "concurrency", concurrency)
+	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil, "social", meta != nil)
 
 	<-ctx.Done()
 	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())

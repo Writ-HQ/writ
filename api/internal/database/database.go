@@ -19,6 +19,10 @@ var (
 	ErrNoUser   = errors.New("database: user ID is required")
 )
 
+// ErrNotPurging is returned by WithPurge when the connection is not
+// writ_owner's, so the database would not allow the purge. fn is not run.
+var ErrNotPurging = errors.New("database: the purge tool must connect as writ_owner")
+
 // Open returns a connection pool for the given URL. It does not connect
 // eagerly, so the caller can start while the database is still coming up;
 // use Ping to check connectivity. Errors never include the URL, which
@@ -84,19 +88,65 @@ func WithTenant(ctx context.Context, db Beginner, tenantID, userID uuid.UUID, fn
 func inTx(ctx context.Context, db Beginner, tenantID, userID uuid.UUID, fn func(tx pgx.Tx) error) error {
 	// An empty string means "none" to the policies. Both settings are
 	// always written, so a value can never be inherited from elsewhere.
-	tenant := ""
+	tenant, user := "", ""
 	if tenantID != uuid.Nil {
 		tenant = tenantID.String()
+	}
+	if userID != uuid.Nil {
+		user = userID.String()
 	}
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		// set_config(..., is_local => true) is SET LOCAL in a form that
 		// accepts a bind parameter; SET itself cannot be parameterised.
 		_, err := tx.Exec(ctx,
 			"SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)",
-			tenant, userID.String())
+			tenant, user)
 		if err != nil {
 			return fmt.Errorf("database: setting the tenant and user: %w", err)
 		}
 		return fn(tx)
 	})
+}
+
+// WithPurge runs fn inside a transaction of the purge tool (cmd/purge),
+// which deletes data for good. It sets app.purging, which lets the
+// append-only tables lose rows and shows every tenant, and app.tenant_id
+// to tenantID, or to none when tenantID is the zero UUID. No user is set.
+//
+// db must be connected as writ_owner: for any other role the database
+// ignores the setting (migration 00023), so WithPurge returns
+// ErrNotPurging without running fn. The application never calls this.
+func WithPurge(ctx context.Context, db Beginner, tenantID uuid.UUID, fn func(tx pgx.Tx) error) error {
+	tenant := ""
+	if tenantID != uuid.Nil {
+		tenant = tenantID.String()
+	}
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx,
+			"SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', '', true), set_config('app.purging', 'on', true)",
+			tenant)
+		if err != nil {
+			return fmt.Errorf("database: setting the purge context: %w", err)
+		}
+		var ok bool
+		if err := tx.QueryRow(ctx, "SELECT purging()").Scan(&ok); err != nil {
+			return fmt.Errorf("database: checking the purge context: %w", err)
+		}
+		if !ok {
+			return ErrNotPurging
+		}
+		return fn(tx)
+	})
+}
+
+// WithSystem runs fn inside a transaction that acts for Writ itself, not
+// for a user: following an unsubscribe link, or applying what the mail
+// provider reported. It sets app.tenant_id to tenantID, or to none when
+// tenantID is the zero UUID, and no user. Row-level security then shows
+// that tenant's rows and nothing that belongs to a user.
+//
+// Use it only where no user is acting. Anything a user does goes through
+// WithTenant or WithUser.
+func WithSystem(ctx context.Context, db Beginner, tenantID uuid.UUID, fn func(tx pgx.Tx) error) error {
+	return inTx(ctx, db, tenantID, uuid.Nil, fn)
 }

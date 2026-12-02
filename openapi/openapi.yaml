@@ -54,6 +54,13 @@ info:
     A resource in a tenant the caller does not belong to returns `404`, not
     `403`.
 
+    ## Rate limits
+
+    Any request may be refused with `429` and code `rate_limited` when its
+    caller has sent too many. A signed-in user is counted by account; a
+    request without a token is counted by the address it came from. The
+    `Retry-After` header gives the number of seconds to wait.
+
     ## Request IDs
 
     Every response carries an `X-Request-ID` header. A well-formed inbound
@@ -90,6 +97,10 @@ tags:
     description: Liveness and readiness probes
   - name: account
     description: The signed-in user
+  - name: platform
+    description: >-
+      Operator actions for platform administrators. They give no access to
+      any tenant's data.
   - name: tenants
     description: Tenants and the caller's membership of them
 security:
@@ -1400,6 +1411,145 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/exports:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listExports
+      summary: The tenant's exports
+      description: Newest first, whoever asked for them. Owners and admins only.
+      tags: [exports]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of exports.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createExport
+      summary: Export people as a spreadsheet
+      description: >-
+        Owners and admins only. Exports everyone, or the people a list
+        matches when it is written. The file is written in the background:
+        poll the export until `status` is `ready` or `failed`, then download
+        it. A constituency office's file starts with a marker line that
+        campaign tenants refuse to import. Recorded in the audit log.
+      tags: [exports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExportRequest"
+      responses:
+        "202":
+          description: The export, being written.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/exports/{export_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ExportId"
+    get:
+      operationId: getExport
+      summary: One export
+      description: Owners and admins only.
+      tags: [exports]
+      responses:
+        "200":
+          description: The export.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/exports/{export_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ExportId"
+    get:
+      operationId: downloadExport
+      summary: Download an export's file
+      description: >-
+        Only the person who asked for the export may download it (`403`
+        for anyone else), and only while `status` is `ready` (`409`
+        otherwise). The file is CSV in UTF-8 with a byte order mark.
+        Recorded in the audit log.
+      tags: [exports]
+      responses:
+        "200":
+          description: The file.
+          headers:
+            Content-Disposition:
+              description: Names the file, for example `writ-people-2026-12-02.csv`.
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/lists:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -2298,6 +2448,1408 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mail-settings:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getMailSettings
+      summary: Who the tenant's email is from
+      description: >-
+        The name email is sent under, the address replies go to, and the
+        postal address every message carries, as Canada's anti-spam law
+        requires. `configured` is false until an owner or admin sets them;
+        nothing can be sent until then. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: putMailSettings
+      summary: Set who the tenant's email is from
+      description: Owners and admins only. Recorded in the audit log.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MailSettingsInput"
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailSettings"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listMailings
+      summary: The tenant's mailings
+      description: Newest first, drafts and sent. Owners, admins and staff.
+      tags: [mailings]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of mailings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailingPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createMailing
+      summary: Write a mailing
+      description: >-
+        A draft, in English, French or both; either may be left out until
+        it is sent. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMailingRequest"
+      responses:
+        "201":
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    get:
+      operationId: getMailing
+      summary: One mailing
+      description: With counts of what happened, once it is sent. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The mailing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateMailing
+      summary: Change a draft
+      description: >-
+        Only a draft can change (`409` once it is sent). Fields left out
+        stay as they are. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMailingRequest"
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteMailing
+      summary: Delete a draft
+      description: >-
+        Only a draft (`409` once it is sent: a sent mailing stays, as a
+        record). Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/send:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: sendMailing
+      summary: Send a mailing
+      description: >-
+        Owners and admins only. Sends the draft to everyone on its list, or
+        in the tenant, who has an email address and has not opted out of
+        email (and has opted in, when `require_opt_in`), and whose address
+        has not bounced or complained. The audience is fixed now; the
+        messages go out in the background, each person in their language,
+        or both languages when theirs is not known. `409` with code
+        `mail_settings_required` until the tenant's mail settings are set,
+        `no_recipients` when no one can be emailed, or `conflict` if it
+        is not a draft. `503` when this server cannot send email. Recorded
+        in the audit log.
+      tags: [mailings]
+      responses:
+        "202":
+          description: The mailing, being sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: cancelMailing
+      summary: Stop sending a mailing
+      description: >-
+        Owners and admins only. No one not yet sent it will be; what was
+        sent stays sent. `409` unless it is being sent. Recorded in the
+        audit log.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The mailing, cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/test:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: testMailing
+      summary: Send a test to yourself
+      description: >-
+        Sends the mailing, once per language it is written in, to the
+        caller's own verified address, marked as a test, in the
+        background. Owners, admins and staff. `409` with code
+        `mail_settings_required` until the mail settings are set, or
+        `conflict` when the caller has no verified address.
+      tags: [mailings]
+      responses:
+        "202":
+          description: The test is on its way.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/unsubscribe:
+    get:
+      operationId: getUnsubscribe
+      summary: What an unsubscribe link is for
+      description: >-
+        Public. Says who sent the email the link came from, in which
+        language to say it, and whether the person has already
+        unsubscribed, for the page the link opens. It never says who the
+        person is. `404` for a token that is not one.
+      tags: [unsubscribe]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/UnsubscribeToken"
+      responses:
+        "200":
+          description: What the link is for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unsubscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: unsubscribe
+      summary: Unsubscribe
+      description: >-
+        Public. Withdraws the person's consent to email from the tenant
+        that sent it, at once. Also the one-click unsubscribe address in
+        each message's List-Unsubscribe header (RFC 8058): a body of
+        `List-Unsubscribe=One-Click` is accepted and ignored. Doing it
+        again changes nothing.
+      tags: [unsubscribe]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/UnsubscribeToken"
+      responses:
+        "200":
+          description: Unsubscribed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unsubscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/signup-forms:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listSignupForms
+      summary: The tenant's signup forms
+      description: Newest first. Owners, admins and staff.
+      tags: [signup-forms]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of forms.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupFormPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createSignupForm
+      summary: Make a signup form
+      description: >-
+        A public page where people ask to get the tenant's email, in
+        English and French. Each person confirms their address by email
+        before they are added (double opt-in). An open form needs the
+        tenant's mail settings (`409 mail_settings_required`). Owners and
+        admins only.
+      tags: [signup-forms]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSignupFormRequest"
+      responses:
+        "201":
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/signup-forms/{form_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SignupFormId"
+    get:
+      operationId: getSignupForm
+      summary: One signup form
+      description: Owners, admins and staff.
+      tags: [signup-forms]
+      responses:
+        "200":
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateSignupForm
+      summary: Change a signup form
+      description: >-
+        Fields left out are unchanged. Closing a form stops new signups;
+        people who already asked can still confirm. Owners and admins only.
+      tags: [signup-forms]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSignupFormRequest"
+      responses:
+        "200":
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteSignupForm
+      summary: Delete a signup form
+      description: >-
+        Its public page stops working at once. People who already asked
+        can still confirm. Owners and admins only.
+      tags: [signup-forms]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/signup-form:
+    get:
+      operationId: getPublicSignupForm
+      summary: A signup form, for its public page
+      description: >-
+        Public. What the page shows: the form's title and introduction in
+        English and French, whether it asks for a phone number, and who is
+        asking for consent (name, postal address and email address, as
+        Canada's anti-spam law requires). `404` for a form that does not
+        exist or is closed.
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupFormKey"
+      responses:
+        "200":
+          description: The form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicSignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/signup:
+    post:
+      operationId: signUp
+      summary: Ask to get a tenant's email
+      description: >-
+        Public. Sends a link to the address given; nothing is added until
+        it is followed (`POST /v1/signup/confirm`). The answer is the same
+        whether or not the address is already known, and asking again
+        within a day sends nothing more. Limited per caller address.
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupFormKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "202":
+          description: Received; a link is on its way.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/signup/confirm:
+    get:
+      operationId: getSignupConfirmation
+      summary: What a confirmation link is for
+      description: >-
+        Public. Says who the person asked to hear from and whether they
+        have confirmed, for the page the link opens. Changes nothing: mail
+        programs open links. `404` for a link that is unknown or more than
+        7 days old.
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupToken"
+      responses:
+        "200":
+          description: What the link is for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: confirmSignup
+      summary: Confirm a signup
+      description: >-
+        Public. Adds the person, or finds them by email address if they
+        are already known (and then changes nothing about them but this),
+        records their consent to email (source `signup_form`) and gives
+        them the form's tags. Doing it again changes nothing.
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupToken"
+      responses:
+        "200":
+          description: Confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-accounts:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listSocialAccounts
+      summary: The tenant's Facebook Pages and Instagram accounts
+      description: >-
+        Connected and disconnected ones, oldest first. Owners, admins and
+        staff.
+      tags: [social]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of accounts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialAccountPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-accounts/connect:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: connectSocialAccounts
+      summary: Connect Facebook Pages and Instagram accounts
+      description: >-
+        Finishes signing in with Meta: the web app sends the code Meta gave
+        it, and every Page (with its Instagram account) the person allowed
+        is connected to this tenant, so its messages come to the tenant's
+        inbox. A Page or account already connected to another tenant is not
+        connected and is listed in `taken`: one account's messages go to one
+        tenant only. Connecting one again after it was disconnected keeps
+        its conversations. `503` when this server is not set up for Meta.
+        Owners and admins only.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectSocialAccountsRequest"
+      responses:
+        "200":
+          description: What was connected, and what was not.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectSocialAccountsResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-accounts/{account_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialAccountId"
+    delete:
+      operationId: disconnectSocialAccount
+      summary: Disconnect a Page or Instagram account
+      description: >-
+        Writ forgets the account's access token and stops taking its
+        messages. Its conversations stay. Owners and admins only.
+      tags: [social]
+      responses:
+        "204":
+          description: Disconnected.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-threads:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listSocialThreads
+      summary: The inbox
+      description: >-
+        Conversations with people on Facebook and Instagram, the most
+        recent message first. Owners, admins and staff.
+      tags: [social]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Only conversations with this status.
+          schema:
+            $ref: "#/components/schemas/SocialThreadStatus"
+        - name: account_id
+          in: query
+          required: false
+          description: Only conversations with this Page or account.
+          schema:
+            type: string
+            format: uuid
+        - name: person_id
+          in: query
+          required: false
+          description: Only conversations linked to this person.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of conversations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialThreadPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-threads/{thread_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialThreadId"
+    get:
+      operationId: getSocialThread
+      summary: One conversation
+      description: Owners, admins and staff.
+      tags: [social]
+      responses:
+        "200":
+          description: The conversation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialThread"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateSocialThread
+      summary: Change a conversation
+      description: >-
+        Mark it done or open again, read or unread, or link it to a person
+        of the tenant. `clear` unlinks. Fields left out are unchanged. A new
+        message opens a done conversation again and marks it unread.
+        Owners, admins and staff.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSocialThreadRequest"
+      responses:
+        "200":
+          description: The conversation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialThread"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteSocialThread
+      summary: Delete a conversation
+      description: >-
+        For a person who asks to be forgotten and is not one of the
+        tenant's people. The conversation and its messages are removed for
+        good by the retention purge. A new message from the same person
+        starts a new conversation. Owners and admins only.
+      tags: [social]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialThreadId"
+    get:
+      operationId: listSocialMessages
+      summary: A conversation's messages
+      description: Newest first. Owners, admins and staff.
+      tags: [social]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of messages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialMessagePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: replySocialThread
+      summary: Reply
+      description: >-
+        Sends a text reply through Meta, in the background. Meta allows
+        replies only within 24 hours of the person's last message
+        (`reply_until` on the conversation); after that, `409
+        reply_window_closed`. `409 conflict` when the Page or account has
+        been disconnected; `503` when this server is not set up for Meta.
+        Owners, admins and staff.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplySocialThreadRequest"
+      responses:
+        "202":
+          description: The reply, queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-posts:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listSocialPosts
+      summary: Posts to the tenant's Facebook Pages
+      description: >-
+        Drafts, posts waiting for approval, scheduled and published ones,
+        newest first. Owners, admins and staff.
+      tags: [social]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Only posts with this status.
+          schema:
+            $ref: "#/components/schemas/SocialPostStatus"
+        - name: account_id
+          in: query
+          required: false
+          description: Only posts to this Page.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of posts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPostPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createSocialPost
+      summary: Write a post
+      description: >-
+        A draft, to a connected Facebook Page. Nothing is published until
+        an owner or admin approves it. Instagram needs a picture, which
+        Writ cannot attach yet. Owners, admins and staff.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSocialPostRequest"
+      responses:
+        "201":
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-posts/{post_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialPostId"
+    get:
+      operationId: getSocialPost
+      summary: One post
+      description: Owners, admins and staff.
+      tags: [social]
+      responses:
+        "200":
+          description: The post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateSocialPost
+      summary: Change a post
+      description: >-
+        Fields left out are unchanged; `clear` empties `link` or
+        `scheduled_for`. Any change sends the post back to draft, to be
+        approved again: one waiting for approval, scheduled or failed too.
+        One being published or published cannot be changed (`409`). Owners,
+        admins and staff.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSocialPostRequest"
+      responses:
+        "200":
+          description: The post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteSocialPost
+      summary: Delete a post
+      description: >-
+        Removes it from Writ, and stops it being published if it was
+        scheduled. A published post stays on Facebook. One being published
+        cannot be deleted (`409`). Owners, admins and staff.
+      tags: [social]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-posts/{post_id}/submit:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialPostId"
+    post:
+      operationId: submitSocialPost
+      summary: Ask for approval
+      description: >-
+        A draft waits for an owner or admin to approve it. `409` unless it is a
+        draft. Owners, admins and staff.
+      tags: [social]
+      responses:
+        "200":
+          description: The post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-posts/{post_id}/approve:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialPostId"
+    post:
+      operationId: approveSocialPost
+      summary: Approve and schedule a post
+      description: >-
+        Schedules a draft, or a post waiting for approval, to be published at
+        `scheduled_for`, or at once if it has none. `422` if `scheduled_for` has
+        passed; `409` if the post is not a draft or waiting, or its Page has been
+        disconnected; `503` when this server is not set up for Meta. Owners and
+        admins only, their own posts included: the audit log says who approved
+        what.
+      tags: [social]
+      responses:
+        "200":
+          description: The post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-posts/{post_id}/reject:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialPostId"
+    post:
+      operationId: rejectSocialPost
+      summary: Send a post back
+      description: >-
+        A post waiting for approval goes back to draft, with a note saying why.
+        `409` unless it is waiting. Owners and admins only.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectSocialPostRequest"
+      responses:
+        "200":
+          description: The post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/webhooks/meta:
+    get:
+      operationId: verifyMetaWebhook
+      summary: Meta's webhook check
+      description: >-
+        Public. Meta calls it once when the webhook is set up in the app's
+        dashboard, and expects the challenge back. `403` unless the verify
+        token is this server's (META_VERIFY_TOKEN).
+      tags: [webhooks]
+      security: []
+      parameters:
+        - name: hub.mode
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: hub.verify_token
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+        - name: hub.challenge
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: The challenge, as sent.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: receiveMetaWebhook
+      summary: Messages from Meta
+      description: >-
+        Public. Meta sends new messages on the connected Pages and
+        Instagram accounts, and echoes of messages they sent. The body must
+        be signed with the app's secret (`X-Hub-Signature-256`), or `403`.
+        Messages for accounts no tenant has connected are ignored. `200`
+        once everything in the body is recorded; Meta sends it again
+        otherwise. Not rate limited: Meta sends from many addresses, and the
+        signature is checked first.
+      tags: [webhooks]
+      security: []
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MetaWebhook"
+      responses:
+        "200":
+          description: Recorded.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts/lock:
+    post:
+      operationId: lockAccount
+      summary: Lock an account
+      description: >-
+        Locks the account with this email address, so that every request it
+        makes is refused with code `account_disabled` until it is unlocked.
+        Only a platform administrator whose own account is not locked may do
+        this, and never to their own account. The change is recorded as a
+        security event of the account, with who made it and the reason.
+        Locking does not end the account's sessions at the identity provider;
+        its access tokens stop working at once because the API checks the lock
+        on every request. Doing it again changes nothing.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountLockRequest"
+            example:
+              email: sam.example@example.test
+              reason: Ticket 1042
+      responses:
+        "200":
+          description: The account is locked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountLockResult"
+              example:
+                user_id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
+                locked: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts/unlock:
+    post:
+      operationId: unlockAccount
+      summary: Unlock an account
+      description: >-
+        Unlocks the account with this email address, so that it can use Writ
+        again. Only a platform administrator whose own account is not locked
+        may do this, and never to their own account. The change is recorded as
+        a security event of the account, with who made it and the reason.
+        Doing it again changes nothing.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountLockRequest"
+            example:
+              email: sam.example@example.test
+              reason: Ticket 1042
+      responses:
+        "200":
+          description: The account is unlocked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountLockResult"
+              example:
+                user_id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
+                locked: false
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /healthz:
     get:
       operationId: getHealthz
@@ -2414,6 +3966,77 @@ components:
       schema:
         type: string
         format: uuid
+    ExportId:
+      name: export_id
+      in: path
+      required: true
+      description: An export's `id`. `404` unless it is an export of this tenant.
+      schema:
+        type: string
+        format: uuid
+    MailingId:
+      name: mailing_id
+      in: path
+      required: true
+      description: A mailing's `id`. `404` unless it is a mailing of this tenant.
+      schema:
+        type: string
+        format: uuid
+    SignupFormId:
+      name: form_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SignupFormKey:
+      name: key
+      in: query
+      required: true
+      description: The form's public key, from its link.
+      schema:
+        type: string
+        maxLength: 40
+    SignupToken:
+      name: token
+      in: query
+      required: true
+      description: The token from a confirmation link.
+      schema:
+        type: string
+        maxLength: 100
+    SocialAccountId:
+      name: account_id
+      in: path
+      required: true
+      description: A connected account's `id`. `404` unless it is one of this tenant's.
+      schema:
+        type: string
+        format: uuid
+    SocialPostId:
+      name: post_id
+      in: path
+      required: true
+      description: A post's `id`. `404` unless it is one of this tenant's.
+      schema:
+        type: string
+        format: uuid
+    SocialThreadId:
+      name: thread_id
+      in: path
+      required: true
+      description: A conversation's `id`. `404` unless it is one of this tenant's.
+      schema:
+        type: string
+        format: uuid
+    UnsubscribeToken:
+      name: token
+      in: query
+      required: true
+      description: The token from an unsubscribe link.
+      schema:
+        type: string
+        maxLength: 100
     ListId:
       name: list_id
       in: path
@@ -2606,6 +4229,831 @@ components:
           type: string
           enum: [en, fr]
           description: The language the user prefers for the interface.
+    AccountLockRequest:
+      type: object
+      description: Which account to lock or unlock, and why.
+      required: [email, reason]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          description: >-
+            The account's email address, as verified by the identity
+            provider. Compared without regard to case. More than one
+            account with the address is a conflict.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: >-
+            Why, for the account's security events: a ticket number or a
+            short note. Never personal data.
+    AccountLockResult:
+      type: object
+      description: The account that was changed, and whether it is now locked.
+      required: [user_id, locked]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        locked:
+          type: boolean
+    MailSettings:
+      type: object
+      required: [configured, from_name, reply_to, postal_address, updated_at]
+      properties:
+        configured:
+          type: boolean
+          description: False until the settings are set; the other fields are then null.
+        from_name:
+          type: [string, "null"]
+          description: The name recipients see the email from, such as the office's name.
+        reply_to:
+          type: [string, "null"]
+          description: Where replies go.
+        postal_address:
+          type: [string, "null"]
+          description: The postal address printed in every message, one line per line.
+        updated_at:
+          type: [string, "null"]
+          format: date-time
+    MailSettingsInput:
+      type: object
+      required: [from_name, reply_to, postal_address]
+      properties:
+        from_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        reply_to:
+          type: string
+          maxLength: 254
+        postal_address:
+          type: string
+          minLength: 1
+          maxLength: 300
+    MailingStatus:
+      type: string
+      description: >-
+        `draft`, `sending` (going out in the background), `sent`, or
+        `cancelled` (stopped while sending).
+      enum: [draft, sending, sent, cancelled]
+    MailingContent:
+      type: object
+      description: One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+      required: [subject, body]
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 50000
+    MailingStats:
+      type: object
+      description: >-
+        What happened to the recipients. `waiting` are not sent yet;
+        `failed` could not be sent; `cancelled` were not sent because the
+        mailing was stopped. The rest count people, once each, as the mail
+        provider reports them.
+      required: [waiting, sent, failed, cancelled, delivered, bounced, complained, opened, clicked, unsubscribed]
+      properties:
+        waiting:
+          type: integer
+          format: int32
+        sent:
+          type: integer
+          format: int32
+        failed:
+          type: integer
+          format: int32
+        cancelled:
+          type: integer
+          format: int32
+        delivered:
+          type: integer
+          format: int32
+        bounced:
+          type: integer
+          format: int32
+        complained:
+          type: integer
+          format: int32
+        opened:
+          type: integer
+          format: int32
+        clicked:
+          type: integer
+          format: int32
+        unsubscribed:
+          type: integer
+          format: int32
+    Mailing:
+      type: object
+      required: [id, name, status, en, fr, list_id, require_opt_in, recipient_count, stats, created_by,
+        sent_by, started_at, finished_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: The team's own name for it; recipients never see it.
+        status:
+          $ref: "#/components/schemas/MailingStatus"
+        en:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        fr:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        list_id:
+          type: [string, "null"]
+          format: uuid
+          description: The list it goes to, or null for everyone.
+        require_opt_in:
+          type: boolean
+          description: >-
+            Only people who opted in to email get it. When false, everyone
+            who has not opted out does: use that only for messages the
+            anti-spam law does not cover.
+        recipient_count:
+          type: [integer, "null"]
+          format: int32
+          description: How many people it was sent to, once sent.
+        stats:
+          oneOf:
+            - $ref: "#/components/schemas/MailingStats"
+            - type: "null"
+        created_by:
+          type: string
+          format: uuid
+        sent_by:
+          type: [string, "null"]
+          format: uuid
+        started_at:
+          type: [string, "null"]
+          format: date-time
+        finished_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MailingPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Mailing"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateMailingRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/MailingContent"
+        fr:
+          $ref: "#/components/schemas/MailingContent"
+        list_id:
+          type: string
+          format: uuid
+          description: Left out for everyone.
+        require_opt_in:
+          type: boolean
+          default: true
+    MailingClearableField:
+      type: string
+      enum: [en, fr, list_id]
+    UpdateMailingRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/MailingContent"
+        fr:
+          $ref: "#/components/schemas/MailingContent"
+        list_id:
+          type: string
+          format: uuid
+        require_opt_in:
+          type: boolean
+        clear:
+          type: array
+          description: Fields to empty; `list_id` means everyone. A field may not be both set and cleared.
+          items:
+            $ref: "#/components/schemas/MailingClearableField"
+    Unsubscription:
+      type: object
+      required: [from_name, language, unsubscribed]
+      properties:
+        from_name:
+          type: string
+          description: Who sent the email.
+        language:
+          type: string
+          enum: [en, fr, both]
+          description: The language of the email, for the page.
+        unsubscribed:
+          type: boolean
+    SignupFormContent:
+      type: object
+      description: One language's text of a form.
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        intro:
+          type: string
+          maxLength: 2000
+          description: Shown above the form. Plain text; blank lines separate paragraphs. Empty for none.
+    SignupFormStatus:
+      type: string
+      enum: [open, closed]
+    SignupFormStats:
+      type: object
+      required: [pending, confirmed]
+      properties:
+        pending:
+          type: integer
+          format: int32
+          description: Asked in the last 7 days and not yet confirmed.
+        confirmed:
+          type: integer
+          format: int32
+    SignupForm:
+      type: object
+      required: [id, key, name, status, en, fr, ask_phone, tag_ids, stats, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: The form's public key; its page is /{locale}/forms/{key} in the web app.
+        name:
+          type: string
+          description: The team's own name for it; the public never sees it.
+        status:
+          $ref: "#/components/schemas/SignupFormStatus"
+        en:
+          $ref: "#/components/schemas/SignupFormContent"
+        fr:
+          $ref: "#/components/schemas/SignupFormContent"
+        ask_phone:
+          type: boolean
+          description: Whether the form asks for a phone number (never required).
+        tag_ids:
+          type: array
+          description: Tags given to everyone who confirms.
+          items:
+            type: string
+            format: uuid
+        stats:
+          $ref: "#/components/schemas/SignupFormStats"
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SignupFormPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SignupForm"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateSignupFormRequest:
+      type: object
+      required: [name, en, fr]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/SignupFormContent"
+        fr:
+          $ref: "#/components/schemas/SignupFormContent"
+        ask_phone:
+          type: boolean
+          default: false
+        tag_ids:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        status:
+          $ref: "#/components/schemas/SignupFormStatus"
+    UpdateSignupFormRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/SignupFormContent"
+        fr:
+          $ref: "#/components/schemas/SignupFormContent"
+        ask_phone:
+          type: boolean
+        tag_ids:
+          type: array
+          maxItems: 20
+          description: Replaces the form's tags.
+          items:
+            type: string
+            format: uuid
+        status:
+          $ref: "#/components/schemas/SignupFormStatus"
+    SignupOrganisation:
+      type: object
+      description: Who is asking for consent.
+      required: [name, postal_address, email]
+      properties:
+        name:
+          type: string
+        postal_address:
+          type: string
+          description: One line per line.
+        email:
+          type: string
+    PublicSignupForm:
+      type: object
+      required: [key, en, fr, ask_phone, organisation]
+      properties:
+        key:
+          type: string
+        en:
+          $ref: "#/components/schemas/SignupFormContent"
+        fr:
+          $ref: "#/components/schemas/SignupFormContent"
+        ask_phone:
+          type: boolean
+        organisation:
+          $ref: "#/components/schemas/SignupOrganisation"
+    SignupRequest:
+      type: object
+      required: [first_name, email, language, consent]
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+          description: Only on a form that asks for it.
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language of the page, used for the link and for the person.
+        consent:
+          type: boolean
+          description: The person ticked the box agreeing to get email. Must be true.
+        website:
+          type: string
+          maxLength: 200
+          description: Leave empty. A form a program fills in fills it in, and is then quietly ignored.
+    SignupConfirmation:
+      type: object
+      required: [organisation_name, title, language, confirmed]
+      properties:
+        organisation_name:
+          type: string
+        title:
+          type: string
+          description: The form's title, in the person's language.
+        language:
+          type: string
+          enum: [en, fr]
+        confirmed:
+          type: boolean
+    SocialPlatform:
+      type: string
+      enum: [facebook, instagram]
+    SocialAccountStatus:
+      type: string
+      description: >-
+        `disconnected` when someone on the team disconnected it; Writ no
+        longer holds its token or takes its messages.
+      enum: [connected, disconnected]
+    SocialAccount:
+      type: object
+      description: A Facebook Page or an Instagram professional account.
+      required: [id, platform, external_id, name, status, connected_by, connected_at, disconnected_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        external_id:
+          type: string
+          description: Meta's ID for the Page or account.
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/SocialAccountStatus"
+        connected_by:
+          type: string
+          format: uuid
+          description: The user who last connected it.
+        connected_at:
+          type: string
+          format: date-time
+        disconnected_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SocialAccountPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialAccount"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    ConnectSocialAccountsRequest:
+      type: object
+      required: [code, redirect_uri]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: The code Meta gave the web app after signing in.
+        redirect_uri:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: The address the web app gave Meta, exactly.
+    TakenSocialAccount:
+      type: object
+      description: A Page or account connected to another tenant, and so not to this one.
+      required: [platform, external_id, name]
+      properties:
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        external_id:
+          type: string
+        name:
+          type: string
+    ConnectSocialAccountsResult:
+      type: object
+      required: [connected, taken]
+      properties:
+        connected:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialAccount"
+        taken:
+          type: array
+          items:
+            $ref: "#/components/schemas/TakenSocialAccount"
+    SocialThreadStatus:
+      type: string
+      enum: [open, done]
+    LinkedPerson:
+      type: object
+      description: >-
+        The tenant's person a conversation is linked to. When their record
+        has been deleted, `deleted` is true and the names are empty.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    SocialThread:
+      type: object
+      description: A conversation with one person on one Page or Instagram account.
+      required: [id, account_id, platform, participant_name, person, status, unread, preview, last_message_at, reply_until, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        participant_name:
+          type: [string, "null"]
+          description: The person's name on Facebook or Instagram, once Writ has it.
+        person:
+          oneOf:
+            - $ref: "#/components/schemas/LinkedPerson"
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/SocialThreadStatus"
+        unread:
+          type: boolean
+        preview:
+          type: [string, "null"]
+          description: The start of the last message with text.
+        last_message_at:
+          type: string
+          format: date-time
+        reply_until:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When Meta stops allowing replies: 24 hours after the person's
+            last message. Null if they have never written.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SocialThreadPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialThread"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    UpdateSocialThreadRequest:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/SocialThreadStatus"
+        unread:
+          type: boolean
+        person_id:
+          type: string
+          format: uuid
+          description: Links the conversation to this person of the tenant.
+        clear:
+          type: array
+          description: Fields to empty.
+          items:
+            type: string
+            enum: [person_id]
+    SocialMessageDirection:
+      type: string
+      description: "`in` from the person; `out` from the Page or account."
+      enum: [in, out]
+    SocialMessageStatus:
+      type: string
+      description: >-
+        `received` for a message from the person. A reply is `queued`,
+        then `sending`, then `sent` or `failed`. A message the Page sent
+        some other way, such as from Meta Business Suite, is `sent`.
+      enum: [received, queued, sending, sent, failed]
+    SocialMessageFailure:
+      type: string
+      description: >-
+        Why a reply was not sent: `window_closed` (more than 24 hours after
+        the person's last message), `rejected` (Meta refused it),
+        `disconnected` (the account was disconnected first), `unknown` (Writ
+        cannot tell whether it went).
+      enum: [window_closed, rejected, disconnected, unknown]
+    SocialMessage:
+      type: object
+      required: [id, thread_id, direction, text, attachments, status, failure, sent_by, occurred_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        direction:
+          $ref: "#/components/schemas/SocialMessageDirection"
+        text:
+          type: [string, "null"]
+        attachments:
+          type: array
+          description: The kinds of what was attached, such as `image`. Writ does not keep the files.
+          items:
+            type: string
+        status:
+          $ref: "#/components/schemas/SocialMessageStatus"
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/SocialMessageFailure"
+            - type: "null"
+        sent_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: Who on the team wrote a reply sent through Writ.
+        occurred_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    SocialMessagePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialMessage"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    ReplySocialThreadRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Plain text. Instagram allows 1000 characters.
+    SocialPostStatus:
+      type: string
+      description: >-
+        `draft`, then `pending` (waiting for approval), then `scheduled`
+        (approved), `publishing` and `published`, or `failed`.
+      enum: [draft, pending, scheduled, publishing, published, failed]
+    SocialPostFailure:
+      type: string
+      description: >-
+        Why a post was not published: `rejected` (Meta refused it),
+        `disconnected` (the Page was disconnected first), `unknown` (Writ
+        cannot tell whether it went: check the Page before trying again).
+      enum: [rejected, disconnected, unknown]
+    SocialPost:
+      type: object
+      required: [id, account_id, platform, text, link, scheduled_for, status, failure, review_note, created_by,
+        submitted_by, submitted_at, approved_by, approved_at, external_id, published_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        text:
+          type: string
+        link:
+          type: [string, "null"]
+          description: A web address shown with the post.
+        scheduled_for:
+          type: [string, "null"]
+          format: date-time
+          description: When to publish it; null for as soon as it is approved.
+        status:
+          $ref: "#/components/schemas/SocialPostStatus"
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/SocialPostFailure"
+            - type: "null"
+        review_note:
+          type: [string, "null"]
+          description: Why an owner or admin sent it back, until it is next asked for approval.
+        created_by:
+          $ref: "#/components/schemas/Teammate"
+        submitted_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        submitted_at:
+          type: [string, "null"]
+          format: date-time
+        approved_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        approved_at:
+          type: [string, "null"]
+          format: date-time
+        external_id:
+          type: [string, "null"]
+          description: Meta's id for the published post.
+        published_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SocialPostPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialPost"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateSocialPostRequest:
+      type: object
+      required: [account_id, text]
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          description: A connected Facebook Page of the tenant.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        link:
+          type: string
+          maxLength: 2000
+          description: An http or https address.
+        scheduled_for:
+          type: string
+          format: date-time
+          description: When to publish it, in the future. Left out, it is published when approved.
+    UpdateSocialPostRequest:
+      type: object
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        link:
+          type: string
+          maxLength: 2000
+        scheduled_for:
+          type: string
+          format: date-time
+        clear:
+          type: array
+          description: Fields to empty.
+          items:
+            type: string
+            enum: [link, scheduled_for]
+    RejectSocialPostRequest:
+      type: object
+      required: [note]
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Why, for the author.
+    MetaWebhook:
+      type: object
+      description: >-
+        What Meta sends: see Meta's documentation for the Messenger
+        Platform and Instagram messaging webhooks. Only `messages` and
+        `message_echoes` are used.
+      additionalProperties: true
     Error:
       type: object
       description: The body of every error response.
@@ -2662,6 +5110,9 @@ components:
         - already_member
         - too_many_invitations
         - validation_failed
+        - mail_settings_required
+        - no_recipients
+        - reply_window_closed
         - rate_limited
         - internal_error
         - service_unavailable
@@ -3170,10 +5621,11 @@ components:
     ConsentSource:
       type: string
       description: >-
-        How the person gave or withdrew consent. `import` and
-        `unsubscribe_link` are recorded by Writ itself, never sent by a
-        client.
-      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, other]
+        How the person gave or withdrew consent. `import`,
+        `unsubscribe_link` and `spam_complaint` (the person reported an
+        email as spam to their mail provider) are recorded by Writ itself,
+        never sent by a client.
+      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, spam_complaint, other]
     Consent:
       type: object
       description: A person's consent now, on every channel.
@@ -3952,9 +6404,12 @@ components:
       type: string
       description: >-
         `uploaded`, `checked`, `committing` (being written in the
-        background), `committed`, `undone`, or `failed` (the commit failed
-        and wrote nothing).
-      enum: [uploaded, checked, committing, committed, undone, failed]
+        background), `committed`, `undone`, `failed` (the commit failed
+        and wrote nothing), or `expired` (never committed, and the file was
+        removed: 30 days after it last changed, or when a person was
+        erased). Thirty days after an import finishes, its file and preview
+        are removed too; its counts stay.
+      enum: [uploaded, checked, committing, committed, undone, failed, expired]
     ImportTarget:
       type: string
       description: >-
@@ -4141,6 +6596,87 @@ components:
             $ref: "#/components/schemas/Import"
         page:
           $ref: "#/components/schemas/PageInfo"
+    ExportStatus:
+      type: string
+      description: >-
+        `preparing` (the file is being written), `ready` (it can be
+        downloaded until `expires_at`), `failed`, or `expired` (the file
+        has been deleted).
+      enum: [preparing, ready, failed, expired]
+    ExportFailure:
+      type: string
+      description: >-
+        Why an export failed: `too_large` (over 50 MB), `not_allowed` (the
+        person who asked is no longer an owner or admin), `list_deleted`,
+        or `error`.
+      enum: [too_large, not_allowed, list_deleted, error]
+    Export:
+      type: object
+      description: A spreadsheet of people. It holds no personal data; its file does.
+      required: [id, status, list_id, language, people_count, size_bytes, failure, ready_at, expires_at,
+        created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/ExportStatus"
+        list_id:
+          type: [string, "null"]
+          format: uuid
+          description: The list exported, or null for everyone.
+        language:
+          $ref: "#/components/schemas/Locale"
+        people_count:
+          type: [integer, "null"]
+          format: int32
+          description: People in the file, once it is ready.
+        size_bytes:
+          type: [integer, "null"]
+          format: int32
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/ExportFailure"
+            - type: "null"
+        ready_at:
+          type: [string, "null"]
+          format: date-time
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the file is deleted, 24 hours after it is ready.
+        created_by:
+          type: string
+          format: uuid
+          description: Who asked for it, and the only person who may download it.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ExportPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Export"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateExportRequest:
+      type: object
+      properties:
+        list_id:
+          type: [string, "null"]
+          format: uuid
+          description: A list of this tenant, or null or absent for everyone.
+        language:
+          $ref: "#/components/schemas/Locale"
+          description: >-
+            The language of the column headings and of words such as yes
+            and no in the cells. Absent means the caller's own.
     CheckImportRequest:
       type: object
       required: [mapping]

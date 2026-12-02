@@ -45,31 +45,45 @@ func TestLoadDefaults(t *testing.T) {
 
 func TestLoadOverrides(t *testing.T) {
 	cfg, err := Load(required(map[string]string{
-		"PORT":             "9090",
-		"LOG_LEVEL":        "debug",
-		"SHUTDOWN_TIMEOUT": "30s",
+		"PORT":               "9090",
+		"LOG_LEVEL":          "debug",
+		"SHUTDOWN_TIMEOUT":   "30s",
+		"REDIS_URL":          "redis://localhost:6379/0",
+		"TRUSTED_PROXY_HOPS": "1",
+		"MAIL_FROM":          "mail@example.org",
+		"WEB_URL":            "https://App.example.org/",
 	}))
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
-	if cfg.Port != 9090 || cfg.LogLevel != slog.LevelDebug || cfg.ShutdownTimeout != 30*time.Second {
+	if cfg.Port != 9090 || cfg.LogLevel != slog.LevelDebug || cfg.ShutdownTimeout != 30*time.Second ||
+		cfg.RedisURL != "redis://localhost:6379/0" || cfg.TrustedProxyHops != 1 || cfg.MailFrom != "mail@example.org" ||
+		cfg.WebOrigin != "https://app.example.org" {
 		t.Errorf("unexpected config: %+v", cfg)
 	}
 }
 
 func TestLoadReportsAllInvalidValues(t *testing.T) {
 	_, err := Load(env(map[string]string{
-		"PORT":             "70000",
-		"LOG_LEVEL":        "loud",
-		"SHUTDOWN_TIMEOUT": "-1s",
+		"PORT":               "70000",
+		"LOG_LEVEL":          "loud",
+		"SHUTDOWN_TIMEOUT":   "-1s",
+		"REDIS_URL":          "http://:secret@localhost:6379",
+		"TRUSTED_PROXY_HOPS": "-1",
+		"MAIL_FROM":          "Writ <mail@example.org>",
+		"WEB_URL":            "https://app.example.org/en",
 	}))
 	if err == nil {
 		t.Fatal("Load() error = nil, want error")
 	}
-	for _, name := range []string{"DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "PORT", "LOG_LEVEL", "SHUTDOWN_TIMEOUT"} {
+	for _, name := range []string{"DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "PORT", "LOG_LEVEL", "SHUTDOWN_TIMEOUT",
+		"REDIS_URL", "TRUSTED_PROXY_HOPS", "MAIL_FROM", "WEB_URL"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error %q does not mention %s", err, name)
 		}
+	}
+	if strings.Contains(err.Error(), "secret") {
+		t.Errorf("the error echoes the Redis password: %v", err)
 	}
 }
 
@@ -181,5 +195,46 @@ func TestLoadEnvironment(t *testing.T) {
 	}
 	if _, err := Load(required(map[string]string{"ENVIRONMENT": "prod"})); err == nil || !strings.Contains(err.Error(), "ENVIRONMENT") {
 		t.Errorf("Load() error = %v, want one naming ENVIRONMENT", err)
+	}
+}
+
+func TestLoadSocial(t *testing.T) {
+	// A fictional key: 32 bytes of 0x01.
+	const key = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+	cfg, err := Load(required(map[string]string{ //nolint:gosec // fictional values
+		"META_APP_SECRET":   "not-a-real-secret",
+		"META_VERIFY_TOKEN": "a-verify-token-of-test",
+		"SOCIAL_DIR":        "/tmp/social",
+		"SOCIAL_TOKEN_KEY":  key,
+	}))
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.MetaAppSecret != "not-a-real-secret" || cfg.MetaVerifyToken != "a-verify-token-of-test" ||
+		cfg.SocialDir != "/tmp/social" || len(cfg.SocialTokenKey) != 32 {
+		t.Errorf("unexpected social settings")
+	}
+
+	cfg, err = Load(required(nil))
+	if err != nil || cfg.MetaAppSecret != "" || cfg.SocialDir != "" || cfg.SocialTokenKey != nil {
+		t.Errorf("by default Meta should be off: %v", err)
+	}
+
+	for name, overrides := range map[string]map[string]string{
+		"META_APP_SECRET":   {"META_APP_SECRET": "not-a-real-secret"},                               //nolint:gosec // fictional
+		"META_VERIFY_TOKEN": {"META_APP_SECRET": "not-a-real-secret", "META_VERIFY_TOKEN": "short"}, //nolint:gosec // fictional
+		"SOCIAL_TOKEN_KEY":  {"SOCIAL_DIR": "/tmp/social"},
+	} {
+		_, err := Load(required(overrides))
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("Load(%v) error = %v, want one about %s", overrides, err, name)
+		}
+		if err != nil && strings.Contains(err.Error(), "not-a-real-secret") {
+			t.Errorf("the error echoes the app secret: %v", err)
+		}
+	}
+	_, err = Load(required(map[string]string{"SOCIAL_TOKEN_KEY": "c2hvcnQ="})) //nolint:gosec // fictional
+	if err == nil || !strings.Contains(err.Error(), "SOCIAL_TOKEN_KEY") || strings.Contains(err.Error(), "c2hvcnQ") {
+		t.Errorf("a short key: error = %v", err)
 	}
 }

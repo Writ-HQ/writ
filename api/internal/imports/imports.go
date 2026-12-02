@@ -60,7 +60,8 @@ func invalid(field, format string, args ...any) *InvalidError {
 type Status string
 
 // The statuses, in order. Failed means the commit failed and changed
-// nothing.
+// nothing. Expired means the import was never committed and the purge
+// tool removed its file.
 const (
 	StatusUploaded   Status = "uploaded"
 	StatusChecked    Status = "checked"
@@ -68,6 +69,7 @@ const (
 	StatusCommitted  Status = "committed"
 	StatusUndone     Status = "undone"
 	StatusFailed     Status = "failed"
+	StatusExpired    Status = "expired"
 )
 
 // Target is what a column holds.
@@ -219,6 +221,7 @@ func (s *Service) Upload(ctx context.Context, user auth.User, m tenants.Membersh
 	if isOfficeExport(data) && m.Tenant.Kind == tenants.KindCampaign {
 		return Import{}, invalid("file", "%s A campaign cannot import it.", capitalise(errOfficeExport.Error()))
 	}
+	data = withoutMarker(data)
 	delimiter := delimiterOf(data)
 	header, rows, err := parse(data, delimiter)
 	if err != nil {

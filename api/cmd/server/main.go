@@ -18,10 +18,15 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/config"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/ratelimit"
+	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
@@ -68,23 +73,49 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	tenantService := tenants.NewService(pool, tenants.Options{SelfServe: cfg.TenantSelfServe})
 	caseService := cases.NewService(pool)
 	contactService := contacts.NewService(pool)
-	// A merge of two people moves the duplicate's cases, in the same
-	// transaction.
+	// A merge of two people moves the duplicate's cases and
+	// conversations, in the same transaction.
 	contactService.OnMerge(cases.MovePersonCases)
+	contactService.OnMerge(social.MovePersonThreads)
 	// The API only enqueues jobs; cmd/worker works them.
 	inserter, err := jobs.NewInserter(pool, logger)
 	if err != nil {
 		return err
 	}
+	// Rate limiting needs Redis; without REDIS_URL it is off. Redis is not
+	// a readiness check: if it fails, requests are let through.
+	var limiter ratelimit.Limiter
+	if cfg.RedisURL != "" {
+		redisLimiter, err := ratelimit.NewRedis(cfg.RedisURL)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = redisLimiter.Close() }()
+		limiter = redisLimiter
+	}
+	// Until Writ's Meta app is set up, a stand-in connects accounts and
+	// takes replies (SOCIAL_DIR); without it both are off.
+	socialOpts := social.Options{AppSecret: cfg.MetaAppSecret, VerifyToken: cfg.MetaVerifyToken}
+	if cfg.SocialDir != "" {
+		if socialOpts.Sealer, err = social.NewSealer(cfg.SocialTokenKey); err != nil {
+			return err
+		}
+		socialOpts.Meta = social.StandIn{Dir: cfg.SocialDir}
+	}
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
-		Account:  auth.NewHandler(),
+		Account:  auth.NewHandler(auth.NewAccounts(pool)),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
 		Imports:  imports.NewHandler(imports.NewService(pool, inserter)),
-	}, httpserver.Options{Docs: cfg.DocsEnabled()})
+		Exports:  exports.NewHandler(exports.NewService(pool, inserter)),
+		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),
+		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "")),
+		Social:   social.NewHandler(social.NewService(pool, inserter, socialOpts)),
+	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
+		WebOrigin: cfg.WebOrigin})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 
 	var lc net.ListenConfig
@@ -97,7 +128,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	go func() { serveErr <- srv.Serve(ln) }()
 	logger.Info("server started", "addr", ln.Addr().String(),
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "docs", cfg.DocsEnabled(),
-		"tenant_self_serve", cfg.TenantSelfServe)
+		"tenant_self_serve", cfg.TenantSelfServe, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
+		"social", socialOpts.Meta != nil, "meta_webhook", cfg.MetaAppSecret != "")
 
 	select {
 	case err := <-serveErr:

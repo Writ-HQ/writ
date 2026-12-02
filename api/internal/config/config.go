@@ -2,9 +2,12 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/mail"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -54,6 +57,40 @@ type Config struct {
 	// ShutdownTimeout bounds how long in-flight requests may take to finish
 	// after a shutdown signal (SHUTDOWN_TIMEOUT, default 15s).
 	ShutdownTimeout time.Duration
+	// RedisURL is where request counts for rate limiting are kept
+	// (REDIS_URL, such as redis://localhost:6379/0). Empty turns rate
+	// limiting off. It may hold a password: never log it.
+	RedisURL string
+	// TrustedProxyHops is how many proxies in front of the API append to
+	// X-Forwarded-For (TRUSTED_PROXY_HOPS, default 0). Behind one load
+	// balancer it is 1: the caller's address is the last one it added.
+	// With 0 the connection's own address is used.
+	TrustedProxyHops int
+	// MailFrom is the address Writ sends email from (MAIL_FROM, such as
+	// mail@example.org). Empty turns sending off: mailings can be written
+	// but not sent.
+	MailFrom string
+	// WebOrigin is the web app's origin (WEB_URL, such as
+	// https://app.example.org), the one site whose pages may call the
+	// public signup and unsubscribe operations from the browser. Empty
+	// allows none.
+	WebOrigin string
+	// MetaAppSecret is the Meta app's secret (META_APP_SECRET), which
+	// signs the webhooks Meta sends, and MetaVerifyToken is what Meta's
+	// dashboard was told when the webhook was set up (META_VERIFY_TOKEN, at
+	// least 16 characters). Both or neither; without them the webhook is
+	// refused. Secrets: never log them.
+	MetaAppSecret   string
+	MetaVerifyToken string
+	// SocialDir is where the stand-in for Meta writes replies (SOCIAL_DIR,
+	// decision 0024). Until Writ's Meta app is set up, it is the only way
+	// to connect accounts and reply; empty turns both off. It needs
+	// SocialTokenKey.
+	SocialDir string
+	// SocialTokenKey seals the Pages' access tokens in the database
+	// (SOCIAL_TOKEN_KEY: 32 random bytes in base64). The worker needs the
+	// same key. Secret: never log it.
+	SocialTokenKey []byte
 }
 
 // Values of Config.Environment.
@@ -165,8 +202,70 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 	}
 
+	cfg.RedisURL = strings.TrimSpace(getenv("REDIS_URL"))
+	if cfg.RedisURL != "" && !strings.HasPrefix(cfg.RedisURL, "redis://") && !strings.HasPrefix(cfg.RedisURL, "rediss://") {
+		// The value may hold a password, so it is not repeated.
+		errs = append(errs, errors.New("REDIS_URL: must start with redis:// or rediss://"))
+	}
+
+	if v := strings.TrimSpace(getenv("TRUSTED_PROXY_HOPS")); v != "" {
+		hops, err := strconv.Atoi(v)
+		if err != nil || hops < 0 || hops > 5 {
+			errs = append(errs, fmt.Errorf("TRUSTED_PROXY_HOPS: %q is not a whole number from 0 to 5", v))
+		} else {
+			cfg.TrustedProxyHops = hops
+		}
+	}
+
+	cfg.MailFrom = strings.TrimSpace(getenv("MAIL_FROM"))
+	if cfg.MailFrom != "" {
+		if a, err := mail.ParseAddress(cfg.MailFrom); err != nil || a.Address != cfg.MailFrom {
+			errs = append(errs, fmt.Errorf("MAIL_FROM: %q is not a bare email address", cfg.MailFrom))
+		}
+	}
+
+	if v := strings.TrimSpace(getenv("WEB_URL")); v != "" {
+		origin, err := webOrigin(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("WEB_URL: %w", err))
+		}
+		cfg.WebOrigin = origin
+	}
+
+	cfg.MetaAppSecret = strings.TrimSpace(getenv("META_APP_SECRET"))
+	cfg.MetaVerifyToken = strings.TrimSpace(getenv("META_VERIFY_TOKEN"))
+	switch {
+	case (cfg.MetaAppSecret == "") != (cfg.MetaVerifyToken == ""):
+		errs = append(errs, errors.New("META_APP_SECRET and META_VERIFY_TOKEN: set both or neither"))
+	case cfg.MetaVerifyToken != "" && len(cfg.MetaVerifyToken) < 16:
+		errs = append(errs, errors.New("META_VERIFY_TOKEN: must be at least 16 characters"))
+	}
+
+	cfg.SocialDir = strings.TrimSpace(getenv("SOCIAL_DIR"))
+	if v := strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")); v != "" {
+		key, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(key) != 32 {
+			errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: must be 32 bytes in base64 (openssl rand -base64 32)"))
+		}
+		cfg.SocialTokenKey = key
+	}
+	if cfg.SocialDir != "" && cfg.SocialTokenKey == nil {
+		errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with SOCIAL_DIR"))
+	}
+
 	if len(errs) > 0 {
 		return Config{}, fmt.Errorf("invalid configuration: %w", errors.Join(errs...))
 	}
 	return cfg, nil
+}
+
+// webOrigin returns the origin of the web app's address: a scheme and a
+// host, with nothing after it.
+func webOrigin(v string) (string, error) {
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("%q is not a web address with nothing after the host, such as https://app.example.org", v)
+	}
+	return u.Scheme + "://" + strings.ToLower(u.Host), nil
 }

@@ -1,0 +1,752 @@
+// Package messaging is the messaging module: email to the people of a
+// tenant (decision 0022). The team writes a mailing in English, French or
+// both; an owner or admin sends it to a list, or to everyone, who can be
+// emailed; the background worker sends it one person at a time through a
+// Sender, with one-click unsubscribe. Bounces and complaints the mail
+// provider reports stop further email to that address.
+//
+// It owns the tables mail_settings, mailings, mailing_recipients and
+// email_suppressions. People are read through package contacts. Message
+// text and addresses are personal data: never log them.
+package messaging
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"net/mail"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/Writ-HQ/writ/api/internal/audit"
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/contacts"
+	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
+)
+
+// Errors from the service.
+var (
+	ErrNotFound      = errors.New("messaging: not found")
+	ErrForbidden     = errors.New("messaging: not allowed")
+	ErrInvalidCursor = errors.New("messaging: invalid cursor")
+	// ErrMailOff means this deployment has no mail provider (MAIL_FROM).
+	ErrMailOff = errors.New("messaging: email is not set up on this server")
+	// ErrNoSettings means the tenant has not said who its email is from.
+	ErrNoSettings = errors.New("messaging: the tenant's mail settings are not set")
+	// ErrNotDraft means the mailing has been sent, or is being sent.
+	ErrNotDraft = errors.New("messaging: the mailing is not a draft")
+	// ErrNotSending means the mailing is not being sent, so it cannot be
+	// stopped.
+	ErrNotSending = errors.New("messaging: the mailing is not being sent")
+	// ErrNoRecipients means no one in the audience can be emailed.
+	ErrNoRecipients = errors.New("messaging: no one in the audience can be emailed")
+	// ErrNoAddress means the caller has no verified address for a test.
+	ErrNoAddress = errors.New("messaging: the caller has no verified email address")
+)
+
+// InvalidError reports input that failed validation. It never repeats the
+// value.
+type InvalidError struct {
+	Field   string
+	Message string
+}
+
+func (e *InvalidError) Error() string { return "messaging: " + e.Message }
+
+func invalid(field, message string) error { return &InvalidError{Field: field, Message: message} }
+
+// Limits.
+const (
+	MaxNameRunes    = 200
+	MaxSubjectRunes = 200
+	MaxBodyRunes    = 50000
+	DefaultPageSize = 25
+	MaxPageSize     = 100
+	// audienceBatch is how many people are read at a time when sending.
+	audienceBatch = 500
+)
+
+// Settings say who a tenant's email is from.
+type Settings struct {
+	FromName      string
+	ReplyTo       string
+	PostalAddress string
+	UpdatedAt     time.Time
+}
+
+// Status is where a mailing is.
+type Status string
+
+// The statuses.
+const (
+	StatusDraft     Status = "draft"
+	StatusSending   Status = "sending"
+	StatusSent      Status = "sent"
+	StatusCancelled Status = "cancelled"
+)
+
+// Content is one language's version of a mailing.
+type Content struct {
+	Subject string
+	Body    string
+}
+
+// Stats count what happened to a mailing's recipients.
+type Stats struct {
+	Waiting, Sent, Failed, Cancelled                              int
+	Delivered, Bounced, Complained, Opened, Clicked, Unsubscribed int
+}
+
+// Mailing is one mailing.
+type Mailing struct {
+	ID     uuid.UUID
+	Name   string
+	Status Status
+	// EN and FR are nil for a language not written.
+	EN, FR *Content
+	// ListID is uuid.Nil for everyone.
+	ListID         uuid.UUID
+	RequireOptIn   bool
+	RecipientCount *int
+	// Stats is nil for a draft.
+	Stats      *Stats
+	CreatedBy  uuid.UUID
+	SentBy     uuid.UUID
+	StartedAt  *time.Time
+	FinishedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+// Draft is a new mailing.
+type Draft struct {
+	Name         string
+	EN, FR       *Content
+	ListID       uuid.UUID
+	RequireOptIn bool
+}
+
+// Patch changes a draft. Nil fields are left alone; the Clear fields
+// empty the optional ones.
+type Patch struct {
+	Name         *string
+	EN, FR       *Content
+	ListID       *uuid.UUID
+	RequireOptIn *bool
+	ClearEN      bool
+	ClearFR      bool
+	ClearList    bool
+}
+
+// DB is what the service needs from the database.
+type DB interface {
+	database.Beginner
+}
+
+// Service implements the messaging module's API side.
+type Service struct {
+	db       DB
+	inserter jobs.Inserter
+	mailOn   bool
+}
+
+// NewService returns a Service. db is the application pool; inserter
+// enqueues the sending jobs. mailOn says whether this deployment can send
+// email at all (MAIL_FROM is set); without it, drafts can be written but
+// nothing sent.
+func NewService(db DB, inserter jobs.Inserter, mailOn bool) *Service {
+	return &Service{db: db, inserter: inserter, mailOn: mailOn}
+}
+
+func allowed(m tenants.Membership, p tenants.Permission) error {
+	if !m.Role.Can(p) {
+		return ErrForbidden
+	}
+	return nil
+}
+
+// GetSettings returns the tenant's mail settings, or nil if they are not
+// set.
+func (s *Service) GetSettings(ctx context.Context, user auth.User, m tenants.Membership) (*Settings, error) {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return nil, err
+	}
+	var out *Settings
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		row, err := messagingdb.New(tx).GetMailSettings(ctx)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		out = ptr(toSettings(row))
+		return nil
+	})
+	return out, wrap("reading mail settings", err)
+}
+
+// PutSettings sets the tenant's mail settings.
+func (s *Service) PutSettings(ctx context.Context, user auth.User, m tenants.Membership, in Settings) (Settings, error) {
+	if err := allowed(m, tenants.MailSettingsManage); err != nil {
+		return Settings{}, err
+	}
+	in.FromName = strings.TrimSpace(in.FromName)
+	in.ReplyTo = strings.TrimSpace(in.ReplyTo)
+	in.PostalAddress = strings.Join(lines(in.PostalAddress), "\n")
+	switch {
+	case in.FromName == "" || utf8.RuneCountInString(in.FromName) > 100 || hasControl(in.FromName):
+		return Settings{}, invalid("from_name", "from_name must be 1 to 100 characters on one line.")
+	case !validAddress(in.ReplyTo):
+		return Settings{}, invalid("reply_to", "reply_to must be an email address.")
+	case in.PostalAddress == "" || utf8.RuneCountInString(in.PostalAddress) > 300:
+		return Settings{}, invalid("postal_address", "postal_address must be 1 to 300 characters.")
+	}
+	var out Settings
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		row, err := messagingdb.New(tx).PutMailSettings(ctx, messagingdb.PutMailSettingsParams{
+			FromName: in.FromName, ReplyTo: in.ReplyTo, PostalAddress: in.PostalAddress, UpdatedBy: user.ID,
+		})
+		if err != nil {
+			return err
+		}
+		out = toSettings(row)
+		return audit.Record(ctx, tx, audit.Event{
+			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "mail_settings.updated",
+			EntityType: "tenant", EntityID: m.Tenant.ID,
+		})
+	})
+	return out, wrap("setting mail settings", err)
+}
+
+// Create writes a new draft.
+func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membership, d Draft) (Mailing, error) {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return Mailing{}, err
+	}
+	d.Name = strings.TrimSpace(d.Name)
+	if err := validDraft(d.Name, d.EN, d.FR); err != nil {
+		return Mailing{}, err
+	}
+	var out Mailing
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		if err := liveList(ctx, tx, d.ListID); err != nil {
+			return err
+		}
+		enS, enB := contentArgs(d.EN)
+		frS, frB := contentArgs(d.FR)
+		row, err := messagingdb.New(tx).CreateMailing(ctx, messagingdb.CreateMailingParams{
+			Name: d.Name, SubjectEn: enS, BodyEn: enB, SubjectFr: frS, BodyFr: frB,
+			ListID: nullUUID(d.ListID), RequireOptIn: d.RequireOptIn, CreatedBy: user.ID,
+		})
+		if err != nil {
+			return err
+		}
+		out = toMailing(row, nil)
+		return nil
+	})
+	return out, wrap("creating a mailing", err)
+}
+
+// Get returns one mailing.
+func (s *Service) Get(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Mailing, error) {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return Mailing{}, err
+	}
+	var out Mailing
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		row, err := messagingdb.New(tx).GetMailing(ctx, id)
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		withStats, err := attachStats(ctx, tx, []messagingdb.Mailing{row})
+		out = withStats[0]
+		return err
+	})
+	return out, wrap("reading a mailing", err)
+}
+
+// List returns one page of mailings, newest first, and the cursor for the
+// next page, "" on the last.
+func (s *Service) List(ctx context.Context, user auth.User, m tenants.Membership, cursor string, limit int) ([]Mailing, string, error) {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return nil, "", err
+	}
+	if limit == 0 {
+		limit = DefaultPageSize
+	}
+	after, err := decodeCursor(cursor)
+	if err != nil {
+		return nil, "", err
+	}
+	var out []Mailing
+	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		rows, err := messagingdb.New(tx).ListMailings(ctx, messagingdb.ListMailingsParams{
+			After: after, PageSize: int32(limit + 1), //nolint:gosec // at most MaxPageSize+1
+		})
+		if err != nil {
+			return err
+		}
+		out, err = attachStats(ctx, tx, rows)
+		return err
+	})
+	if err != nil {
+		return nil, "", wrap("listing mailings", err)
+	}
+	next := ""
+	if len(out) > limit {
+		out = out[:limit]
+		next = encodeCursor(out[limit-1].ID)
+	}
+	return out, next, nil
+}
+
+// Update changes a draft.
+func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, p Patch) (Mailing, error) {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return Mailing{}, err
+	}
+	if (p.EN != nil && p.ClearEN) || (p.FR != nil && p.ClearFR) || (p.ListID != nil && p.ClearList) {
+		return Mailing{}, invalid("clear", "clear names a field that is also being set.")
+	}
+	var out Mailing
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		row, err := q.GetMailingForUpdate(ctx, id)
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		if Status(row.Status) != StatusDraft {
+			return ErrNotDraft
+		}
+		cur := toMailing(row, nil)
+		name, en, fr, list, optIn := cur.Name, cur.EN, cur.FR, cur.ListID, cur.RequireOptIn
+		if p.Name != nil {
+			name = strings.TrimSpace(*p.Name)
+		}
+		switch {
+		case p.EN != nil:
+			en = p.EN
+		case p.ClearEN:
+			en = nil
+		}
+		switch {
+		case p.FR != nil:
+			fr = p.FR
+		case p.ClearFR:
+			fr = nil
+		}
+		switch {
+		case p.ListID != nil:
+			list = *p.ListID
+			if err := liveList(ctx, tx, list); err != nil {
+				return err
+			}
+		case p.ClearList:
+			list = uuid.Nil
+		}
+		if p.RequireOptIn != nil {
+			optIn = *p.RequireOptIn
+		}
+		if err := validDraft(name, en, fr); err != nil {
+			return err
+		}
+		enS, enB := contentArgs(en)
+		frS, frB := contentArgs(fr)
+		row, err = q.UpdateDraft(ctx, messagingdb.UpdateDraftParams{
+			ID: id, Name: name, SubjectEn: enS, BodyEn: enB, SubjectFr: frS, BodyFr: frB,
+			ListID: nullUUID(list), RequireOptIn: optIn,
+		})
+		if err != nil {
+			return err
+		}
+		out = toMailing(row, nil)
+		return nil
+	})
+	return out, wrap("changing a mailing", err)
+}
+
+// Delete deletes a draft. A mailing that was sent stays, as a record.
+func (s *Service) Delete(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) error {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return err
+	}
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		row, err := q.GetMailingForUpdate(ctx, id)
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		if Status(row.Status) != StatusDraft {
+			return ErrNotDraft
+		}
+		_, err = q.DeleteDraft(ctx, id)
+		return err
+	})
+	return wrap("deleting a mailing", err)
+}
+
+// Send sends a draft to its audience: everyone on its list (or in the
+// tenant) with an email address, who has not opted out of email (and has
+// opted in, if the mailing requires it), whose address has not bounced or
+// complained. The audience is fixed now; the worker sends in the
+// background.
+func (s *Service) Send(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Mailing, error) {
+	if err := allowed(m, tenants.MailingSend); err != nil {
+		return Mailing{}, err
+	}
+	if !s.mailOn {
+		return Mailing{}, ErrMailOff
+	}
+	var out Mailing
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		row, err := q.GetMailingForUpdate(ctx, id)
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		if Status(row.Status) != StatusDraft {
+			return ErrNotDraft
+		}
+		if _, err := q.GetMailSettings(ctx); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNoSettings
+			}
+			return err
+		}
+		mailing := toMailing(row, nil)
+		if mailing.EN == nil && mailing.FR == nil {
+			return invalid("en", "Write the mailing in English, French or both before sending it.")
+		}
+		count, err := addAudience(ctx, tx, m.Tenant.ID, mailing)
+		if err != nil {
+			return err
+		}
+		if count == 0 {
+			return ErrNoRecipients
+		}
+		row, err = q.StartSending(ctx, messagingdb.StartSendingParams{
+			ID: id, SentBy: nullUUID(user.ID), RecipientCount: pgtype.Int4{Int32: int32(count), Valid: true}, //nolint:gosec // bounded by the tenant's people
+		})
+		if err != nil {
+			return err
+		}
+		metadata := map[string]any{"recipients": count, "require_opt_in": mailing.RequireOptIn}
+		if mailing.ListID != uuid.Nil {
+			metadata["list_id"] = mailing.ListID
+		}
+		if err := audit.Record(ctx, tx, audit.Event{
+			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "mailing.sent", EntityType: "mailing",
+			EntityID: id, Metadata: metadata,
+		}); err != nil {
+			return err
+		}
+		if _, err := s.inserter.InsertTx(ctx, tx, SendArgs{TenantID: m.Tenant.ID, MailingID: id, UserID: user.ID}, nil); err != nil {
+			return fmt.Errorf("enqueueing the mailing: %w", err)
+		}
+		withStats, err := attachStats(ctx, tx, []messagingdb.Mailing{row})
+		out = withStats[0]
+		return err
+	})
+	return out, wrap("sending a mailing", err)
+}
+
+// addAudience copies the mailing's audience into its recipients and says
+// how many there are.
+func addAudience(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, mailing Mailing) (int, error) {
+	q := messagingdb.New(tx)
+	total := 0
+	err := contacts.EachPerson(ctx, tx, mailing.ListID, audienceBatch, func(people []contacts.Person) error {
+		var ids []uuid.UUID
+		var emails, languages []string
+		var hashes [][]byte
+		for _, p := range people {
+			if len(p.Emails) == 0 {
+				continue
+			}
+			switch p.Consent[contacts.ChannelEmail] {
+			case contacts.OptedOut:
+				continue
+			case contacts.OptedIn:
+			default:
+				if mailing.RequireOptIn {
+					continue
+				}
+			}
+			ids = append(ids, p.ID)
+			emails = append(emails, p.Emails[0])
+			languages = append(languages, recipientLanguage(p.Language, mailing.EN != nil, mailing.FR != nil))
+			hashes = append(hashes, addressHash(tenantID, p.Emails[0]))
+		}
+		if len(ids) == 0 {
+			return nil
+		}
+		suppressed, err := q.SuppressedAmong(ctx, hashes)
+		if err != nil {
+			return err
+		}
+		skip := make(map[string]bool, len(suppressed))
+		for _, h := range suppressed {
+			skip[string(h)] = true
+		}
+		var keepIDs []uuid.UUID
+		var keepEmails, keepLanguages []string
+		for i := range ids {
+			if !skip[string(hashes[i])] {
+				keepIDs = append(keepIDs, ids[i])
+				keepEmails = append(keepEmails, emails[i])
+				keepLanguages = append(keepLanguages, languages[i])
+			}
+		}
+		if len(keepIDs) == 0 {
+			return nil
+		}
+		n, err := q.AddRecipients(ctx, messagingdb.AddRecipientsParams{
+			MailingID: mailing.ID, PersonIds: keepIDs, Emails: keepEmails, Languages: keepLanguages,
+		})
+		total += int(n)
+		return err
+	})
+	if errors.Is(err, contacts.ErrNotFound) {
+		return 0, invalid("list_id", "The mailing's list has been deleted; choose another.")
+	}
+	return total, err
+}
+
+// recipientLanguage is the version a person gets: their own if it was
+// written, both when their language is not known and both were written,
+// or else whichever was written.
+func recipientLanguage(lang contacts.Language, hasEN, hasFR bool) string {
+	switch {
+	case lang == contacts.LanguageFrench && hasFR, !hasEN:
+		return "fr"
+	case lang == contacts.LanguageEnglish && hasEN, !hasFR:
+		return "en"
+	default:
+		return "both"
+	}
+}
+
+// Cancel stops a mailing being sent. Whoever has not been sent it yet
+// will not be.
+func (s *Service) Cancel(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Mailing, error) {
+	if err := allowed(m, tenants.MailingSend); err != nil {
+		return Mailing{}, err
+	}
+	var out Mailing
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		row, err := q.GetMailingForUpdate(ctx, id)
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		if Status(row.Status) != StatusSending {
+			return ErrNotSending
+		}
+		n, err := q.CancelQueued(ctx, id)
+		if err != nil {
+			return err
+		}
+		if row, err = q.CancelSending(ctx, id); err != nil {
+			return err
+		}
+		if err := audit.Record(ctx, tx, audit.Event{
+			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "mailing.cancelled", EntityType: "mailing",
+			EntityID: id, Metadata: map[string]any{"not_sent": n},
+		}); err != nil {
+			return err
+		}
+		withStats, err := attachStats(ctx, tx, []messagingdb.Mailing{row})
+		out = withStats[0]
+		return err
+	})
+	return out, wrap("cancelling a mailing", err)
+}
+
+// SendTest sends the mailing, in every language it is written in, to the
+// caller's own verified address, marked as a test. Its unsubscribe link
+// does nothing.
+func (s *Service) SendTest(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) error {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return err
+	}
+	if !s.mailOn {
+		return ErrMailOff
+	}
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		row, err := q.GetMailing(ctx, id)
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		if user.Email == nil {
+			return ErrNoAddress
+		}
+		if row.SubjectEn == nil && row.SubjectFr == nil {
+			return invalid("en", "Write the mailing in English, French or both before testing it.")
+		}
+		if _, err := q.GetMailSettings(ctx); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNoSettings
+			}
+			return err
+		}
+		_, err = s.inserter.InsertTx(ctx, tx, TestArgs{TenantID: m.Tenant.ID, MailingID: id, UserID: user.ID}, nil)
+		return err
+	})
+	return wrap("testing a mailing", err)
+}
+
+func validDraft(name string, en, fr *Content) error {
+	if name == "" || utf8.RuneCountInString(name) > MaxNameRunes {
+		return invalid("name", "name must be 1 to 200 characters.")
+	}
+	for field, c := range map[string]*Content{"en": en, "fr": fr} {
+		if c == nil {
+			continue
+		}
+		c.Subject = strings.TrimSpace(c.Subject)
+		c.Body = strings.TrimSpace(normalise(c.Body))
+		if c.Subject == "" || utf8.RuneCountInString(c.Subject) > MaxSubjectRunes || hasControl(c.Subject) {
+			return invalid(field+".subject", field+".subject must be 1 to 200 characters on one line.")
+		}
+		if c.Body == "" || utf8.RuneCountInString(c.Body) > MaxBodyRunes {
+			return invalid(field+".body", field+".body must be 1 to 50000 characters.")
+		}
+	}
+	return nil
+}
+
+func liveList(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	if id == uuid.Nil {
+		return nil
+	}
+	live, err := contacts.LiveList(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if !live {
+		return invalid("list_id", "list_id is not one of this tenant's lists.")
+	}
+	return nil
+}
+
+func validAddress(s string) bool {
+	if s == "" || len(s) > 254 || strings.ContainsAny(s, " \t\r\n") {
+		return false
+	}
+	a, err := mail.ParseAddress(s)
+	return err == nil && a.Address == s && a.Name == ""
+}
+
+func hasControl(s string) bool {
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+// addressHash is how an address is kept in email_suppressions: a hash of
+// the tenant and the address in lower case.
+func addressHash(tenantID uuid.UUID, address string) []byte {
+	sum := sha256.Sum256([]byte(tenantID.String() + "\x00" + strings.ToLower(strings.TrimSpace(address))))
+	return sum[:]
+}
+
+func attachStats(ctx context.Context, tx pgx.Tx, rows []messagingdb.Mailing) ([]Mailing, error) {
+	var ids []uuid.UUID
+	for _, row := range rows {
+		if Status(row.Status) != StatusDraft {
+			ids = append(ids, row.ID)
+		}
+	}
+	stats := map[uuid.UUID]*Stats{}
+	if len(ids) > 0 {
+		counted, err := messagingdb.New(tx).MailingStats(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range counted {
+			stats[c.MailingID] = &Stats{
+				Waiting: int(c.Waiting), Sent: int(c.Sent), Failed: int(c.Failed), Cancelled: int(c.Cancelled),
+				Delivered: int(c.Delivered), Bounced: int(c.Bounced), Complained: int(c.Complained),
+				Opened: int(c.Opened), Clicked: int(c.Clicked), Unsubscribed: int(c.Unsubscribed),
+			}
+		}
+	}
+	out := make([]Mailing, len(rows))
+	for i, row := range rows {
+		st := stats[row.ID]
+		if st == nil && Status(row.Status) != StatusDraft {
+			st = &Stats{}
+		}
+		out[i] = toMailing(row, st)
+	}
+	return out, nil
+}
+
+func toSettings(row messagingdb.MailSetting) Settings {
+	return Settings{FromName: row.FromName, ReplyTo: row.ReplyTo, PostalAddress: row.PostalAddress, UpdatedAt: row.UpdatedAt}
+}
+
+func toMailing(row messagingdb.Mailing, stats *Stats) Mailing {
+	out := Mailing{
+		ID: row.ID, Name: row.Name, Status: Status(row.Status), ListID: row.ListID.UUID,
+		RequireOptIn: row.RequireOptIn, Stats: stats, CreatedBy: row.CreatedBy, SentBy: row.SentBy.UUID,
+		StartedAt: row.StartedAt, FinishedAt: row.FinishedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+	}
+	if row.SubjectEn != nil && row.BodyEn != nil {
+		out.EN = &Content{Subject: *row.SubjectEn, Body: *row.BodyEn}
+	}
+	if row.SubjectFr != nil && row.BodyFr != nil {
+		out.FR = &Content{Subject: *row.SubjectFr, Body: *row.BodyFr}
+	}
+	if row.RecipientCount.Valid {
+		out.RecipientCount = ptr(int(row.RecipientCount.Int32))
+	}
+	return out
+}
+
+func contentArgs(c *Content) (*string, *string) {
+	if c == nil {
+		return nil, nil
+	}
+	return &c.Subject, &c.Body
+}
+
+func nullUUID(id uuid.UUID) uuid.NullUUID { return uuid.NullUUID{UUID: id, Valid: id != uuid.Nil} }
+
+func ptr[T any](v T) *T { return &v }
+
+func notFoundIfNoRows(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
+}
+
+// wrap adds context to unexpected errors and passes the module's own
+// through unchanged.
+func wrap(what string, err error) error {
+	var invalidErr *InvalidError
+	switch {
+	case err == nil,
+		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
+		errors.Is(err, ErrMailOff), errors.Is(err, ErrNoSettings), errors.Is(err, ErrNotDraft),
+		errors.Is(err, ErrNotSending), errors.Is(err, ErrNoRecipients), errors.Is(err, ErrNoAddress),
+		errors.As(err, &invalidErr):
+		return err
+	}
+	return fmt.Errorf("messaging: %s: %w", what, err)
+}

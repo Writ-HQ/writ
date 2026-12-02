@@ -25,6 +25,14 @@ type Authenticator interface {
 var publicOperations = []string{
 	"GET /healthz",
 	"GET /readyz",
+	"GET /v1/signup-form",
+	"POST /v1/signup",
+	"GET /v1/signup/confirm",
+	"POST /v1/signup/confirm",
+	"GET /v1/unsubscribe",
+	"POST /v1/unsubscribe",
+	"GET /v1/webhooks/meta",
+	"POST /v1/webhooks/meta",
 }
 
 // Authenticate requires a valid bearer access token on every request that

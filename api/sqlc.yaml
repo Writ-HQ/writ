@@ -107,3 +107,43 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
         omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/exports/queries
+    gen:
+      go:
+        package: exportsdb
+        out: internal/exports/exportsdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/messaging/queries
+    gen:
+      go:
+        package: messagingdb
+        out: internal/messaging/messagingdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/forms/queries
+    gen:
+      go:
+        package: formsdb
+        out: internal/forms/formsdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/social/queries
+    gen:
+      go:
+        package: socialdb
+        out: internal/social/socialdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true

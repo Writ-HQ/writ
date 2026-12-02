@@ -26,6 +26,23 @@ func (q *Queries) AddPersonTag(ctx context.Context, arg AddPersonTagParams) erro
 	return err
 }
 
+const addPersonTagIfMissing = `-- name: AddPersonTagIfMissing :exec
+INSERT INTO person_tags (tenant_id, person_id, tag_id)
+VALUES (current_tenant_id(), $1, $2)
+ON CONFLICT DO NOTHING
+`
+
+type AddPersonTagIfMissingParams struct {
+	PersonID uuid.UUID
+	TagID    uuid.UUID
+}
+
+// AddPersonTagIfMissing gives a person a tag they may already have.
+func (q *Queries) AddPersonTagIfMissing(ctx context.Context, arg AddPersonTagIfMissingParams) error {
+	_, err := q.db.Exec(ctx, addPersonTagIfMissing, arg.PersonID, arg.TagID)
+	return err
+}
+
 const countLiveTags = `-- name: CountLiveTags :one
 SELECT count(*) FROM tags WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL
 `

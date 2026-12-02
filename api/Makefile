@@ -29,7 +29,8 @@ OIDC_AUDIENCE ?= writ-local
 # local turns on the interactive API docs at /docs. The MFA variables are
 # passed through when set; see docs/runbooks/zitadel-smoke-test.md.
 ENVIRONMENT ?= local
-export OIDC_REQUIRE_MFA OIDC_MFA_CLAIM OIDC_MFA_METHODS OIDC_JWKS_URL TENANT_SELF_SERVE
+export OIDC_REQUIRE_MFA OIDC_MFA_CLAIM OIDC_MFA_METHODS OIDC_JWKS_URL TENANT_SELF_SERVE REDIS_URL TRUSTED_PROXY_HOPS
+export MAIL_FROM MAIL_DIR PUBLIC_API_URL WEB_URL
 
 .PHONY: run worker test lint vuln generate migrate migrate-status devtoken
 
@@ -37,7 +38,8 @@ run:
 	DATABASE_URL="$(DATABASE_URL)" OIDC_ISSUER="$(OIDC_ISSUER)" OIDC_AUDIENCE="$(OIDC_AUDIENCE)" \
 		ENVIRONMENT="$(ENVIRONMENT)" go run ./cmd/server
 
-# Work background jobs (CSV imports) against the local database.
+# Work background jobs (imports, exports, email) against the local
+# database. With MAIL_FROM set, email is written to files in MAIL_DIR.
 worker:
 	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/worker
 

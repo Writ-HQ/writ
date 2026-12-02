@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Writ-HQ/writ/api/internal/audit/auditdb"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -22,7 +23,11 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts/contactsdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
+	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
+	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
+	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
+	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
 
@@ -79,6 +84,26 @@ type tenantData struct {
 	note    casesdb.CaseNote
 	// imported is an uploaded import.
 	imported importsdb.Import
+	// exported is an export being prepared.
+	exported exportsdb.CreateExportRow
+	// mailing is being sent to person, the recipient; tokenHash is the
+	// recipient's unsubscribe token hash. The tenant also has mail
+	// settings and one suppressed address.
+	mailing   messagingdb.Mailing
+	recipient messagingdb.MailingRecipient
+	tokenHash []byte
+	// form is an open signup form; signup is a request through it that
+	// person confirmed, by the link whose token hash is signupHash.
+	form       formsdb.SignupForm
+	signup     formsdb.SignupSubmission
+	signupHash []byte
+	// account is a connected Facebook Page; thread is a conversation on
+	// it, linked to person, holding message, from them; post is a draft
+	// for the Page.
+	account socialdb.SocialAccount
+	thread  socialdb.SocialThread
+	message socialdb.SocialMessage
+	post    socialdb.SocialPost
 }
 
 func newFixture(t *testing.T) fixture {
@@ -132,12 +157,69 @@ func seedTenant(t *testing.T) tenantData {
 			File: []byte("first\nAlex\n"), Delimiter: ",", Columns: []byte(`[{"index":0,"name":"first"}]`),
 			RowCount: 1, CreatedBy: d.user.ID,
 		})
+		if err != nil {
+			return err
+		}
+		d.exported, err = exportsdb.New(tx).CreateExport(ctx, exportsdb.CreateExportParams{Language: "en", CreatedBy: d.user.ID})
 		return err
 	})
 	if err != nil {
 		t.Fatalf("seeding an import: %v", err)
 	}
+	seedMailing(t, &d)
+	seedForm(t, &d)
+	seedSocial(t, &d)
 	return d
+}
+
+func seedMailing(t *testing.T, d *tenantData) {
+	t.Helper()
+	ctx := t.Context()
+	d.tokenHash = make([]byte, 32)
+	_, _ = rand.Read(d.tokenHash)
+	suppressed := make([]byte, 32)
+	_, _ = rand.Read(suppressed)
+	err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		_, err := q.PutMailSettings(ctx, messagingdb.PutMailSettingsParams{
+			FromName: "Example Campaign", ReplyTo: "office@example.test", PostalAddress: "1 Example St", UpdatedBy: d.user.ID,
+		})
+		if err != nil {
+			return fmt.Errorf("settings: %w", err)
+		}
+		subject, body := "Town hall", "Join us on Monday."
+		if d.mailing, err = q.CreateMailing(ctx, messagingdb.CreateMailingParams{
+			Name: "Town hall", SubjectEn: &subject, BodyEn: &body, RequireOptIn: true, CreatedBy: d.user.ID,
+		}); err != nil {
+			return fmt.Errorf("mailing: %w", err)
+		}
+		if d.mailing, err = q.StartSending(ctx, messagingdb.StartSendingParams{
+			ID: d.mailing.ID, SentBy: uuid.NullUUID{UUID: d.user.ID, Valid: true}, RecipientCount: pgtype.Int4{Int32: 1, Valid: true},
+		}); err != nil {
+			return fmt.Errorf("sending: %w", err)
+		}
+		if _, err := q.AddRecipients(ctx, messagingdb.AddRecipientsParams{
+			MailingID: d.mailing.ID, PersonIds: []uuid.UUID{d.person.ID}, Emails: []string{"alex@example.test"}, Languages: []string{"fr"},
+		}); err != nil {
+			return fmt.Errorf("recipients: %w", err)
+		}
+		ids, err := q.NextQueued(ctx, messagingdb.NextQueuedParams{MailingID: d.mailing.ID, Batch: 10})
+		if err != nil {
+			return fmt.Errorf("queue: %w", err)
+		}
+		claimed, err := q.Claim(ctx, messagingdb.ClaimParams{Ids: ids, Hashes: [][]byte{d.tokenHash}})
+		if err != nil {
+			return fmt.Errorf("claim: %w", err)
+		}
+		if len(claimed) != 1 {
+			return fmt.Errorf("claimed %d recipients, want 1", len(claimed))
+		}
+		d.recipient = claimed[0]
+		return q.Suppress(ctx, messagingdb.SuppressParams{AddressHash: suppressed, Reason: "bounced"})
+	})
+	if err != nil {
+		t.Fatalf("seeding a mailing: %v", err)
+	}
 }
 
 // seedCase adds d's case, all fictional.
@@ -327,9 +409,12 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "households", "imports", "invitations", "list_assignments", "lists", "memberships", "people", "person_emails",
+	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
+	"email_suppressions", "exports", "households", "imports", "invitations", "list_assignments", "lists",
+	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
-	"person_tags", "security_events", "tags", "tenants", "users",
+	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_messages",
+	"social_posts", "social_threads", "tags", "tenants", "users",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -1329,18 +1414,65 @@ func TestProvisionUser(t *testing.T) {
 			t.Errorf("function settings = %v, want a fixed search_path", config)
 		}
 
-		// It is the only SECURITY DEFINER function in the schema.
-		var n int
+		// The only other SECURITY DEFINER functions in the schema are
+		// set_account_disabled, find_unsubscribe, find_signup_form,
+		// find_signup and find_social_account, locked down the same way
+		// (TestSetAccountDisabledIsLockedDown, TestFindUnsubscribeIsLockedDown,
+		// TestSignupLookupsAreLockedDown and TestSocialAccountLookupIsLockedDown).
+		var names []string
 		err = db.Superuser.QueryRow(ctx, `
-			SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-			WHERE n.nspname = 'public' AND p.prosecdef`).Scan(&n)
+			SELECT array_agg(p.proname::text ORDER BY p.proname)
+			FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+			WHERE n.nspname = 'public' AND p.prosecdef`).Scan(&names)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if n != 1 {
-			t.Errorf("%d SECURITY DEFINER functions in public, want only provision_user", n)
+		want := []string{"find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
+			"set_account_disabled"}
+		if !slices.Equal(names, want) {
+			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}
 	})
+}
+
+func TestSetAccountDisabledIsLockedDown(t *testing.T) {
+	ctx := t.Context()
+	var owner string
+	var securityDefiner, appCanExecute, publicCanExecute bool
+	var config []string
+	err := db.Superuser.QueryRow(ctx, `
+		SELECT pg_get_userbyid(p.proowner), p.prosecdef, p.proconfig,
+		       has_function_privilege('writ_app', p.oid, 'EXECUTE'),
+		       EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0)
+		FROM pg_proc p
+		WHERE p.oid = 'public.set_account_disabled(text, boolean, text)'::regprocedure`,
+	).Scan(&owner, &securityDefiner, &config, &appCanExecute, &publicCanExecute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if owner != "writ_owner" || !securityDefiner || !appCanExecute || publicCanExecute {
+		t.Errorf("owner=%s security definer=%v writ_app execute=%v public execute=%v",
+			owner, securityDefiner, appCanExecute, publicCanExecute)
+	}
+	if !slices.Contains(config, "search_path=pg_catalog, pg_temp") {
+		t.Errorf("function settings = %v, want a fixed search_path", config)
+	}
+
+	// The lookup policy it uses shows writ_app nothing, even with the
+	// setting it reads set by hand.
+	user := provisionUser(t)
+	err = database.WithUser(ctx, db.App, uuid.New(), func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SELECT set_config('app.account_lookup_email', $1, true)", user.Email); err != nil {
+			return err
+		}
+		if n := visibleRows(t, tx)["users"]; n != 0 {
+			t.Errorf("writ_app sees %d users by setting the lookup setting itself", n)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestAuditLogIsAppendOnly(t *testing.T) {
@@ -2120,6 +2252,46 @@ func TestTenantCannotReadOrWriteAnotherTenantsImports(t *testing.T) {
 	// Limits the database keeps.
 	requireSQLState(t, inA(t, "UPDATE imports SET status = 'lost' WHERE id = $1", f.a.imported.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE imports SET row_count = 10001 WHERE id = $1", f.a.imported.ID), "23514")
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsExports(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		if _, err := exportsdb.New(tx).GetExport(ctx, f.b.exported.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's export: err = %v", err)
+		}
+		if _, err := exportsdb.New(tx).GetExportFile(ctx, f.b.exported.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's file: err = %v", err)
+		}
+		tag, err := tx.Exec(ctx, "UPDATE exports SET status = 'failed', failure = 'error' WHERE tenant_id = $1", f.b.tenant.ID)
+		if err == nil && tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d of tenant B's exports", tag.RowsAffected())
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	insert := "INSERT INTO exports (tenant_id, status, language, created_by) VALUES ($1, 'preparing', 'en', $2)"
+	requireSQLState(t, inA(t, insert, f.b.tenant.ID, f.a.user.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "UPDATE exports SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "DELETE FROM exports WHERE tenant_id = $1", f.a.tenant.ID), insufficientPrivilege)
+	// An export cannot name another tenant's list.
+	requireSQLState(t, inA(t, "UPDATE exports SET list_id = $1 WHERE id = $2", f.b.list.ID, f.a.exported.ID), "23503")
+	// Limits the database keeps: only a ready export holds a file, and
+	// only a failed one a reason.
+	requireSQLState(t, inA(t, "UPDATE exports SET file = 'x' WHERE id = $1", f.a.exported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE exports SET status = 'ready' WHERE id = $1", f.a.exported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE exports SET status = 'failed' WHERE id = $1", f.a.exported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE exports SET language = 'de' WHERE id = $1", f.a.exported.ID), "23514")
 }
 
 func TestPeopleConstraints(t *testing.T) {

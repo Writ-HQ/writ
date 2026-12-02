@@ -11,9 +11,14 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
+	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/ratelimit"
+	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
@@ -27,6 +32,10 @@ type Handlers struct {
 	Cases    *cases.Handler
 	Today    *today.Handler
 	Imports  *imports.Handler
+	Exports  *exports.Handler
+	Mail     *messaging.Handler
+	Forms    *forms.Handler
+	Social   *social.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -39,17 +48,25 @@ type api struct {
 	*casesHandler
 	*todayHandler
 	*importsHandler
+	*exportsHandler
+	*messagingHandler
+	*formsHandler
+	*socialHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
 // called Handler.
 type (
-	accountHandler  = auth.Handler
-	tenantsHandler  = tenants.Handler
-	contactsHandler = contacts.Handler
-	casesHandler    = cases.Handler
-	todayHandler    = today.Handler
-	importsHandler  = imports.Handler
+	accountHandler   = auth.Handler
+	tenantsHandler   = tenants.Handler
+	contactsHandler  = contacts.Handler
+	casesHandler     = cases.Handler
+	todayHandler     = today.Handler
+	importsHandler   = imports.Handler
+	exportsHandler   = exports.Handler
+	messagingHandler = messaging.Handler
+	formsHandler     = forms.Handler
+	socialHandler    = social.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -59,6 +76,15 @@ type Options struct {
 	// Docs serves interactive API documentation at /docs, without
 	// authentication. For non-production environments only.
 	Docs bool
+	// Limiter limits how often a caller may call the API; nil limits
+	// nothing.
+	Limiter ratelimit.Limiter
+	// TrustedProxyHops is how many proxies in front of the API append to
+	// X-Forwarded-For.
+	TrustedProxyHops int
+	// WebOrigin is the web app's origin, whose pages may call the public
+	// signup and unsubscribe operations from the browser (CORS).
+	WebOrigin string
 }
 
 // NewRouter returns the root router with the shared middleware and every
@@ -77,11 +103,19 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	r.Use(RequestID)
 	r.Use(AccessLog(logger))
 	r.Use(Recover(logger))
+	// The browser's preflight for the public pages is answered here,
+	// before it could be counted or refused for having no token.
+	r.Use(CORS(opts.WebOrigin))
+	// Callers without a token are limited by address before anything else
+	// is done for them; signed-in users by account once they are known.
+	r.Use(RateLimitByAddress(logger, opts.Limiter, opts.TrustedProxyHops))
 	var alsoPublic []string
 	if opts.Docs {
 		alsoPublic = docsEndpoints
 	}
 	r.Use(Authenticate(logger, authenticator, alsoPublic...))
+	r.Use(RateLimitByUser(logger, opts.Limiter))
+	r.Use(CaptureWebhookBody)
 
 	r.NotFound(notFound)
 	r.MethodNotAllowed(methodNotAllowed)
@@ -93,6 +127,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	strict := oapi.NewStrictHandlerWithOptions(api{
 		Handler: h.Health, accountHandler: h.Account, tenantsHandler: h.Tenants, contactsHandler: h.Contacts,
 		casesHandler: h.Cases, todayHandler: h.Today, importsHandler: h.Imports,
+		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger),
