@@ -190,3 +190,12 @@ WHERE p.import_id = sqlc.arg(import_id)::uuid AND p.deleted_at IS NULL;
 -- package messaging to follow a merged person to the one kept.
 -- name: GetAnyPersonForUpdate :one
 SELECT * FROM people WHERE id = $1 FOR UPDATE;
+
+-- FindPersonByEmail returns the earliest added live person with this
+-- address, compared in lower case.
+-- name: FindPersonByEmail :one
+SELECT p.id FROM people p
+JOIN person_emails e ON e.person_id = p.id AND e.deleted_at IS NULL
+WHERE p.deleted_at IS NULL AND lower(e.email) = lower(sqlc.arg(email)::text)
+ORDER BY p.id
+LIMIT 1;

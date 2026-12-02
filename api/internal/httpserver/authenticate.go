@@ -25,6 +25,10 @@ type Authenticator interface {
 var publicOperations = []string{
 	"GET /healthz",
 	"GET /readyz",
+	"GET /v1/signup-form",
+	"POST /v1/signup",
+	"GET /v1/signup/confirm",
+	"POST /v1/signup/confirm",
 	"GET /v1/unsubscribe",
 	"POST /v1/unsubscribe",
 }

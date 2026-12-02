@@ -127,13 +127,13 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	}
 	after := visibleRows(t, db.Superuser)
 	// The person, their email, phone, tag, field value, consent, case,
-	// note and history, their place among a mailing's recipients, and
-	// their household, which no one else lives in. One audit event is
-	// added. The mailing itself stays.
+	// note and history, their place among a mailing's recipients, the
+	// signup they confirmed, and their household, which no one else lives
+	// in. One audit event is added. The mailing and the form stay.
 	for table, gone := range map[string]int{
 		"people": 1, "person_emails": 1, "person_phones": 1, "person_tags": 1, "person_field_values": 1,
 		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "mailing_recipients": 1, "audit_log": -1,
-		"mailings": 0, "email_suppressions": 0,
+		"signup_submissions": 1, "mailings": 0, "email_suppressions": 0, "signup_forms": 0,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
@@ -183,14 +183,19 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
 	// Tenant a's person was deleted 91 days ago; tenant b's 89 days ago.
-	// Tenant a's audit event is three years old.
+	// Tenant a's audit event is three years old. Tenant a's unconfirmed
+	// request expired a minute ago; tenant b's is still within its 7 days.
 	now := time.Now()
+	expired := addPendingSignup(t, f.a, "sam@example.test")
+	waiting := addPendingSignup(t, f.b, "sam@example.test")
 	for _, step := range []struct {
 		sql  string
 		args []any
 	}{
 		{"UPDATE people SET deleted_at = $2 WHERE id = $1", []any{f.a.person.ID, now.Add(-91 * 24 * time.Hour)}},
 		{"UPDATE people SET deleted_at = $2 WHERE id = $1", []any{f.b.person.ID, now.Add(-89 * 24 * time.Hour)}},
+		{"UPDATE signup_submissions SET created_at = $2, expires_at = $3 WHERE id = $1",
+			[]any{expired.ID, now.Add(-7*24*time.Hour - time.Minute), now.Add(-time.Minute)}},
 	} {
 		if _, err := db.Superuser.Exec(ctx, step.sql, step.args...); err != nil {
 			t.Fatal(err)
@@ -211,7 +216,7 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if purged.People < 1 || purged.AuditEvents < 1 || purged.Tenants < 2 {
+	if purged.People < 1 || purged.AuditEvents < 1 || purged.Signups < 1 || purged.Tenants < 2 {
 		t.Errorf("purged = %+v", purged)
 	}
 	exists := func(sql string, id uuid.UUID) bool {
@@ -229,6 +234,18 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	}
 	if !exists("SELECT EXISTS (SELECT 1 FROM people WHERE id = $1)", f.b.person.ID) {
 		t.Error("tenant b's person deleted 89 days ago is gone")
+	}
+	if exists("SELECT EXISTS (SELECT 1 FROM signup_submissions WHERE id = $1)", expired.ID) {
+		t.Error("tenant a's expired request is still there")
+	}
+	if exists("SELECT EXISTS (SELECT 1 FROM signup_submissions WHERE id = $1)", f.a.signup.ID) {
+		t.Error("the request tenant a's purged person confirmed is still there")
+	}
+	if !exists("SELECT EXISTS (SELECT 1 FROM signup_submissions WHERE id = $1)", waiting.ID) {
+		t.Error("tenant b's request within its 7 days is gone")
+	}
+	if !exists("SELECT EXISTS (SELECT 1 FROM signup_submissions WHERE id = $1)", f.b.signup.ID) {
+		t.Error("tenant b's confirmed request is gone")
 	}
 	if exists("SELECT EXISTS (SELECT 1 FROM audit_log WHERE id = $1)", oldEvent) {
 		t.Error("the three-year-old audit event is still there")

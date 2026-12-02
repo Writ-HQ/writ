@@ -77,19 +77,19 @@ func (e CaseEventAction) Valid() bool {
 
 // Defines values for CaseStatus.
 const (
-	Closed  CaseStatus = "closed"
-	Open    CaseStatus = "open"
-	Waiting CaseStatus = "waiting"
+	CaseStatusClosed  CaseStatus = "closed"
+	CaseStatusOpen    CaseStatus = "open"
+	CaseStatusWaiting CaseStatus = "waiting"
 )
 
 // Valid indicates whether the value is a known member of the CaseStatus enum.
 func (e CaseStatus) Valid() bool {
 	switch e {
-	case Closed:
+	case CaseStatusClosed:
 		return true
-	case Open:
+	case CaseStatusOpen:
 		return true
-	case Waiting:
+	case CaseStatusWaiting:
 		return true
 	default:
 		return false
@@ -672,6 +672,60 @@ func (e Role) Valid() bool {
 	}
 }
 
+// Defines values for SignupConfirmationLanguage.
+const (
+	SignupConfirmationLanguageEn SignupConfirmationLanguage = "en"
+	SignupConfirmationLanguageFr SignupConfirmationLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the SignupConfirmationLanguage enum.
+func (e SignupConfirmationLanguage) Valid() bool {
+	switch e {
+	case SignupConfirmationLanguageEn:
+		return true
+	case SignupConfirmationLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignupFormStatus.
+const (
+	SignupFormStatusClosed SignupFormStatus = "closed"
+	SignupFormStatusOpen   SignupFormStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the SignupFormStatus enum.
+func (e SignupFormStatus) Valid() bool {
+	switch e {
+	case SignupFormStatusClosed:
+		return true
+	case SignupFormStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignupRequestLanguage.
+const (
+	SignupRequestLanguageEn SignupRequestLanguage = "en"
+	SignupRequestLanguageFr SignupRequestLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the SignupRequestLanguage enum.
+func (e SignupRequestLanguage) Valid() bool {
+	switch e {
+	case SignupRequestLanguageEn:
+		return true
+	case SignupRequestLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TenantKind.
 const (
 	Advocacy TenantKind = "advocacy"
@@ -1108,6 +1162,20 @@ type CreatePersonRequest struct {
 	Phones *[]PhoneInput `json:"phones,omitempty"`
 
 	// TagIds Up to 50 of the tenant's tags.
+	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`
+}
+
+// CreateSignupFormRequest defines model for CreateSignupFormRequest.
+type CreateSignupFormRequest struct {
+	AskPhone *bool `json:"ask_phone,omitempty"`
+
+	// En One language's text of a form.
+	En SignupFormContent `json:"en"`
+
+	// Fr One language's text of a form.
+	Fr     SignupFormContent     `json:"fr"`
+	Name   string                `json:"name"`
+	Status *SignupFormStatus     `json:"status,omitempty"`
 	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`
 }
 
@@ -1735,6 +1803,21 @@ type PhoneInput struct {
 // PhoneKind defines model for PhoneKind.
 type PhoneKind string
 
+// PublicSignupForm defines model for PublicSignupForm.
+type PublicSignupForm struct {
+	AskPhone bool `json:"ask_phone"`
+
+	// En One language's text of a form.
+	En SignupFormContent `json:"en"`
+
+	// Fr One language's text of a form.
+	Fr  SignupFormContent `json:"fr"`
+	Key string            `json:"key"`
+
+	// Organisation Who is asking for consent.
+	Organisation SignupOrganisation `json:"organisation"`
+}
+
 // RecordConsentRequest defines model for RecordConsentRequest.
 type RecordConsentRequest struct {
 	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
@@ -1788,6 +1871,102 @@ type SetListAssigneesRequest struct {
 	// UserIds Up to 100 members, by user ID.
 	UserIds []openapi_types.UUID `json:"user_ids"`
 }
+
+// SignupConfirmation defines model for SignupConfirmation.
+type SignupConfirmation struct {
+	Confirmed        bool                       `json:"confirmed"`
+	Language         SignupConfirmationLanguage `json:"language"`
+	OrganisationName string                     `json:"organisation_name"`
+
+	// Title The form's title, in the person's language.
+	Title string `json:"title"`
+}
+
+// SignupConfirmationLanguage defines model for SignupConfirmation.Language.
+type SignupConfirmationLanguage string
+
+// SignupForm defines model for SignupForm.
+type SignupForm struct {
+	// AskPhone Whether the form asks for a phone number (never required).
+	AskPhone  bool               `json:"ask_phone"`
+	CreatedAt time.Time          `json:"created_at"`
+	CreatedBy openapi_types.UUID `json:"created_by"`
+
+	// En One language's text of a form.
+	En SignupFormContent `json:"en"`
+
+	// Fr One language's text of a form.
+	Fr SignupFormContent  `json:"fr"`
+	Id openapi_types.UUID `json:"id"`
+
+	// Key The form's public key; its page is /{locale}/forms/{key} in the web app.
+	Key string `json:"key"`
+
+	// Name The team's own name for it; the public never sees it.
+	Name   string           `json:"name"`
+	Stats  SignupFormStats  `json:"stats"`
+	Status SignupFormStatus `json:"status"`
+
+	// TagIds Tags given to everyone who confirms.
+	TagIds    []openapi_types.UUID `json:"tag_ids"`
+	UpdatedAt time.Time            `json:"updated_at"`
+}
+
+// SignupFormContent One language's text of a form.
+type SignupFormContent struct {
+	// Intro Shown above the form. Plain text; blank lines separate paragraphs. Empty for none.
+	Intro *string `json:"intro,omitempty"`
+	Title string  `json:"title"`
+}
+
+// SignupFormPage defines model for SignupFormPage.
+type SignupFormPage struct {
+	Data []SignupForm `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// SignupFormStats defines model for SignupFormStats.
+type SignupFormStats struct {
+	Confirmed int32 `json:"confirmed"`
+
+	// Pending Asked in the last 7 days and not yet confirmed.
+	Pending int32 `json:"pending"`
+}
+
+// SignupFormStatus defines model for SignupFormStatus.
+type SignupFormStatus string
+
+// SignupOrganisation Who is asking for consent.
+type SignupOrganisation struct {
+	Email string `json:"email"`
+	Name  string `json:"name"`
+
+	// PostalAddress One line per line.
+	PostalAddress string `json:"postal_address"`
+}
+
+// SignupRequest defines model for SignupRequest.
+type SignupRequest struct {
+	// Consent The person ticked the box agreeing to get email. Must be true.
+	Consent   bool   `json:"consent"`
+	Email     string `json:"email"`
+	FirstName string `json:"first_name"`
+
+	// Language The language of the page, used for the link and for the person.
+	Language SignupRequestLanguage `json:"language"`
+	LastName *string               `json:"last_name,omitempty"`
+
+	// Phone Only on a form that asks for it.
+	Phone *string `json:"phone,omitempty"`
+
+	// Website Leave empty. A form a program fills in fills it in, and is then quietly ignored.
+	Website *string `json:"website,omitempty"`
+}
+
+// SignupRequestLanguage The language of the page, used for the link and for the person.
+type SignupRequestLanguage string
 
 // Tag defines model for Tag.
 type Tag struct {
@@ -1975,6 +2154,22 @@ type UpdatePersonRequest struct {
 	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`
 }
 
+// UpdateSignupFormRequest defines model for UpdateSignupFormRequest.
+type UpdateSignupFormRequest struct {
+	AskPhone *bool `json:"ask_phone,omitempty"`
+
+	// En One language's text of a form.
+	En *SignupFormContent `json:"en,omitempty"`
+
+	// Fr One language's text of a form.
+	Fr     *SignupFormContent `json:"fr,omitempty"`
+	Name   *string            `json:"name,omitempty"`
+	Status *SignupFormStatus  `json:"status,omitempty"`
+
+	// TagIds Replaces the form's tags.
+	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`
+}
+
 // UpdateTenantRequest At least one field is required.
 type UpdateTenantRequest struct {
 	// DefaultLocale A language the interface supports.
@@ -2020,6 +2215,15 @@ type MemberId = openapi_types.UUID
 // PersonId defines model for PersonId.
 type PersonId = openapi_types.UUID
 
+// SignupFormId defines model for SignupFormId.
+type SignupFormId = openapi_types.UUID
+
+// SignupFormKey defines model for SignupFormKey.
+type SignupFormKey = string
+
+// SignupToken defines model for SignupToken.
+type SignupToken = string
+
 // TagId defines model for TagId.
 type TagId = openapi_types.UUID
 
@@ -2058,6 +2262,30 @@ type Unauthorized = Error
 
 // ValidationFailed The body of every error response.
 type ValidationFailed = Error
+
+// SignUpParams defines parameters for SignUp.
+type SignUpParams struct {
+	// Key The form's public key, from its link.
+	Key SignupFormKey `form:"key" json:"key"`
+}
+
+// GetPublicSignupFormParams defines parameters for GetPublicSignupForm.
+type GetPublicSignupFormParams struct {
+	// Key The form's public key, from its link.
+	Key SignupFormKey `form:"key" json:"key"`
+}
+
+// GetSignupConfirmationParams defines parameters for GetSignupConfirmation.
+type GetSignupConfirmationParams struct {
+	// Token The token from a confirmation link.
+	Token SignupToken `form:"token" json:"token"`
+}
+
+// ConfirmSignupParams defines parameters for ConfirmSignup.
+type ConfirmSignupParams struct {
+	// Token The token from a confirmation link.
+	Token SignupToken `form:"token" json:"token"`
+}
 
 // ListTenantsParams defines parameters for ListTenants.
 type ListTenantsParams struct {
@@ -2221,6 +2449,15 @@ type ListConsentHistoryParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListSignupFormsParams defines parameters for ListSignupForms.
+type ListSignupFormsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListTagsParams defines parameters for ListTags.
 type ListTagsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -2253,6 +2490,9 @@ type AcceptInvitationJSONRequestBody = InvitationToken
 
 // PreviewInvitationJSONRequestBody defines body for PreviewInvitation for application/json ContentType.
 type PreviewInvitationJSONRequestBody = InvitationToken
+
+// SignUpJSONRequestBody defines body for SignUp for application/json ContentType.
+type SignUpJSONRequestBody = SignupRequest
 
 // CreateTenantJSONRequestBody defines body for CreateTenant for application/json ContentType.
 type CreateTenantJSONRequestBody = CreateTenantRequest
@@ -2332,6 +2572,12 @@ type MovePersonJSONRequestBody = MovePersonRequest
 // MergePersonJSONRequestBody defines body for MergePerson for application/json ContentType.
 type MergePersonJSONRequestBody = MergePersonRequest
 
+// CreateSignupFormJSONRequestBody defines body for CreateSignupForm for application/json ContentType.
+type CreateSignupFormJSONRequestBody = CreateSignupFormRequest
+
+// UpdateSignupFormJSONRequestBody defines body for UpdateSignupForm for application/json ContentType.
+type UpdateSignupFormJSONRequestBody = UpdateSignupFormRequest
+
 // CreateTagJSONRequestBody defines body for CreateTag for application/json ContentType.
 type CreateTagJSONRequestBody = TagRequest
 
@@ -2361,6 +2607,18 @@ type ServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// SignUp Ask to get a tenant's email
+	// (POST /v1/signup)
+	SignUp(w http.ResponseWriter, r *http.Request, params SignUpParams)
+	// GetPublicSignupForm A signup form, for its public page
+	// (GET /v1/signup-form)
+	GetPublicSignupForm(w http.ResponseWriter, r *http.Request, params GetPublicSignupFormParams)
+	// GetSignupConfirmation What a confirmation link is for
+	// (GET /v1/signup/confirm)
+	GetSignupConfirmation(w http.ResponseWriter, r *http.Request, params GetSignupConfirmationParams)
+	// ConfirmSignup Confirm a signup
+	// (POST /v1/signup/confirm)
+	ConfirmSignup(w http.ResponseWriter, r *http.Request, params ConfirmSignupParams)
 	// ListTenants The signed-in user's tenants
 	// (GET /v1/tenants)
 	ListTenants(w http.ResponseWriter, r *http.Request, params ListTenantsParams)
@@ -2565,6 +2823,21 @@ type ServerInterface interface {
 	// RestorePerson Undo deleting a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 	RestorePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListSignupForms The tenant's signup forms
+	// (GET /v1/tenants/{tenant_id}/signup-forms)
+	ListSignupForms(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSignupFormsParams)
+	// CreateSignupForm Make a signup form
+	// (POST /v1/tenants/{tenant_id}/signup-forms)
+	CreateSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteSignupForm Delete a signup form
+	// (DELETE /v1/tenants/{tenant_id}/signup-forms/{form_id})
+	DeleteSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId)
+	// GetSignupForm One signup form
+	// (GET /v1/tenants/{tenant_id}/signup-forms/{form_id})
+	GetSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId)
+	// UpdateSignupForm Change a signup form
+	// (PATCH /v1/tenants/{tenant_id}/signup-forms/{form_id})
+	UpdateSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId)
 	// ListTags The tenant's tags
 	// (GET /v1/tenants/{tenant_id}/tags)
 	ListTags(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListTagsParams)
@@ -2631,6 +2904,30 @@ func (_ Unimplemented) PreviewInvitation(w http.ResponseWriter, r *http.Request)
 // GetMe The signed-in user
 // (GET /v1/me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignUp Ask to get a tenant's email
+// (POST /v1/signup)
+func (_ Unimplemented) SignUp(w http.ResponseWriter, r *http.Request, params SignUpParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPublicSignupForm A signup form, for its public page
+// (GET /v1/signup-form)
+func (_ Unimplemented) GetPublicSignupForm(w http.ResponseWriter, r *http.Request, params GetPublicSignupFormParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSignupConfirmation What a confirmation link is for
+// (GET /v1/signup/confirm)
+func (_ Unimplemented) GetSignupConfirmation(w http.ResponseWriter, r *http.Request, params GetSignupConfirmationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfirmSignup Confirm a signup
+// (POST /v1/signup/confirm)
+func (_ Unimplemented) ConfirmSignup(w http.ResponseWriter, r *http.Request, params ConfirmSignupParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3042,6 +3339,36 @@ func (_ Unimplemented) RestorePerson(w http.ResponseWriter, r *http.Request, ten
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListSignupForms The tenant's signup forms
+// (GET /v1/tenants/{tenant_id}/signup-forms)
+func (_ Unimplemented) ListSignupForms(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSignupFormsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSignupForm Make a signup form
+// (POST /v1/tenants/{tenant_id}/signup-forms)
+func (_ Unimplemented) CreateSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteSignupForm Delete a signup form
+// (DELETE /v1/tenants/{tenant_id}/signup-forms/{form_id})
+func (_ Unimplemented) DeleteSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSignupForm One signup form
+// (GET /v1/tenants/{tenant_id}/signup-forms/{form_id})
+func (_ Unimplemented) GetSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSignupForm Change a signup form
+// (PATCH /v1/tenants/{tenant_id}/signup-forms/{form_id})
+func (_ Unimplemented) UpdateSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListTags The tenant's tags
 // (GET /v1/tenants/{tenant_id}/tags)
 func (_ Unimplemented) ListTags(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListTagsParams) {
@@ -3182,6 +3509,138 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignUp operation middleware
+func (siw *ServerInterfaceWrapper) SignUp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SignUpParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignUp(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicSignupForm operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicSignupForm(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPublicSignupFormParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicSignupForm(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSignupConfirmation operation middleware
+func (siw *ServerInterfaceWrapper) GetSignupConfirmation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSignupConfirmationParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSignupConfirmation(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmSignup operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmSignup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmSignupParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmSignup(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5868,6 +6327,192 @@ func (siw *ServerInterfaceWrapper) RestorePerson(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListSignupForms operation middleware
+func (siw *ServerInterfaceWrapper) ListSignupForms(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSignupFormsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSignupForms(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSignupForm operation middleware
+func (siw *ServerInterfaceWrapper) CreateSignupForm(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSignupForm(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSignupForm operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSignupForm(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "form_id" -------------
+	var formId SignupFormId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "form_id", chi.URLParam(r, "form_id"), &formId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "form_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSignupForm(w, r, tenantId, formId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSignupForm operation middleware
+func (siw *ServerInterfaceWrapper) GetSignupForm(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "form_id" -------------
+	var formId SignupFormId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "form_id", chi.URLParam(r, "form_id"), &formId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "form_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSignupForm(w, r, tenantId, formId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSignupForm operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSignupForm(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "form_id" -------------
+	var formId SignupFormId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "form_id", chi.URLParam(r, "form_id"), &formId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "form_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSignupForm(w, r, tenantId, formId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTags operation middleware
 func (siw *ServerInterfaceWrapper) ListTags(w http.ResponseWriter, r *http.Request) {
 
@@ -6457,6 +7102,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/unsubscribe", wrapper.Unsubscribe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/signup-forms", wrapper.ListSignupForms)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/signup-forms", wrapper.CreateSignupForm)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/signup-forms/{form_id}", wrapper.DeleteSignupForm)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/signup-forms/{form_id}", wrapper.GetSignupForm)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/signup-forms/{form_id}", wrapper.UpdateSignupForm)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/signup-form", wrapper.GetPublicSignupForm)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/signup", wrapper.SignUp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/signup/confirm", wrapper.GetSignupConfirmation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/signup/confirm", wrapper.ConfirmSignup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/admin/accounts/lock", wrapper.LockAccount)
@@ -7101,6 +7773,395 @@ func (response GetMe500JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 type GetMe503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response GetMe503JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUpRequestObject struct {
+	Params SignUpParams
+	Body   *SignUpJSONRequestBody
+}
+
+type SignUpResponseObject interface {
+	VisitSignUpResponse(w http.ResponseWriter) error
+}
+
+type SignUp202Response struct {
+}
+
+func (response SignUp202Response) VisitSignUpResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type SignUp400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SignUp400JSONResponse) VisitSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUp404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SignUp404JSONResponse) VisitSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUp422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SignUp422JSONResponse) VisitSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUp429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response SignUp429JSONResponse) VisitSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUp500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SignUp500JSONResponse) VisitSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUp503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SignUp503JSONResponse) VisitSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupFormRequestObject struct {
+	Params GetPublicSignupFormParams
+}
+
+type GetPublicSignupFormResponseObject interface {
+	VisitGetPublicSignupFormResponse(w http.ResponseWriter) error
+}
+
+type GetPublicSignupForm200JSONResponse PublicSignupForm
+
+func (response GetPublicSignupForm200JSONResponse) VisitGetPublicSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupForm400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPublicSignupForm400JSONResponse) VisitGetPublicSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupForm404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPublicSignupForm404JSONResponse) VisitGetPublicSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupForm429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPublicSignupForm429JSONResponse) VisitGetPublicSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupForm500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPublicSignupForm500JSONResponse) VisitGetPublicSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupForm503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetPublicSignupForm503JSONResponse) VisitGetPublicSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupConfirmationRequestObject struct {
+	Params GetSignupConfirmationParams
+}
+
+type GetSignupConfirmationResponseObject interface {
+	VisitGetSignupConfirmationResponse(w http.ResponseWriter) error
+}
+
+type GetSignupConfirmation200JSONResponse SignupConfirmation
+
+func (response GetSignupConfirmation200JSONResponse) VisitGetSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupConfirmation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetSignupConfirmation400JSONResponse) VisitGetSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupConfirmation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetSignupConfirmation404JSONResponse) VisitGetSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupConfirmation429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetSignupConfirmation429JSONResponse) VisitGetSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupConfirmation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetSignupConfirmation500JSONResponse) VisitGetSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupConfirmation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetSignupConfirmation503JSONResponse) VisitGetSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignupRequestObject struct {
+	Params ConfirmSignupParams
+}
+
+type ConfirmSignupResponseObject interface {
+	VisitConfirmSignupResponse(w http.ResponseWriter) error
+}
+
+type ConfirmSignup200JSONResponse SignupConfirmation
+
+func (response ConfirmSignup200JSONResponse) VisitConfirmSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignup400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ConfirmSignup400JSONResponse) VisitConfirmSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignup404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ConfirmSignup404JSONResponse) VisitConfirmSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignup429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ConfirmSignup429JSONResponse) VisitConfirmSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignup500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ConfirmSignup500JSONResponse) VisitConfirmSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignup503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ConfirmSignup503JSONResponse) VisitConfirmSignupResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14898,6 +15959,564 @@ func (response RestorePerson503JSONResponse) VisitRestorePersonResponse(w http.R
 	return err
 }
 
+type ListSignupFormsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListSignupFormsParams
+}
+
+type ListSignupFormsResponseObject interface {
+	VisitListSignupFormsResponse(w http.ResponseWriter) error
+}
+
+type ListSignupForms200JSONResponse SignupFormPage
+
+func (response ListSignupForms200JSONResponse) VisitListSignupFormsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSignupForms400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListSignupForms400JSONResponse) VisitListSignupFormsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSignupForms401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListSignupForms401JSONResponse) VisitListSignupFormsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSignupForms403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListSignupForms403JSONResponse) VisitListSignupFormsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSignupForms404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListSignupForms404JSONResponse) VisitListSignupFormsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSignupForms500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListSignupForms500JSONResponse) VisitListSignupFormsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSignupForms503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListSignupForms503JSONResponse) VisitListSignupFormsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupFormRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateSignupFormJSONRequestBody
+}
+
+type CreateSignupFormResponseObject interface {
+	VisitCreateSignupFormResponse(w http.ResponseWriter) error
+}
+
+type CreateSignupForm201JSONResponse SignupForm
+
+func (response CreateSignupForm201JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupForm400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateSignupForm400JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupForm401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateSignupForm401JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupForm403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateSignupForm403JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupForm404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateSignupForm404JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupForm409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateSignupForm409JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupForm422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateSignupForm422JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupForm500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateSignupForm500JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignupForm503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateSignupForm503JSONResponse) VisitCreateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSignupFormRequestObject struct {
+	TenantId TenantId     `json:"tenant_id"`
+	FormId   SignupFormId `json:"form_id"`
+}
+
+type DeleteSignupFormResponseObject interface {
+	VisitDeleteSignupFormResponse(w http.ResponseWriter) error
+}
+
+type DeleteSignupForm204Response struct {
+}
+
+func (response DeleteSignupForm204Response) VisitDeleteSignupFormResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSignupForm401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteSignupForm401JSONResponse) VisitDeleteSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSignupForm403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteSignupForm403JSONResponse) VisitDeleteSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSignupForm404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteSignupForm404JSONResponse) VisitDeleteSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSignupForm500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteSignupForm500JSONResponse) VisitDeleteSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSignupForm503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteSignupForm503JSONResponse) VisitDeleteSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupFormRequestObject struct {
+	TenantId TenantId     `json:"tenant_id"`
+	FormId   SignupFormId `json:"form_id"`
+}
+
+type GetSignupFormResponseObject interface {
+	VisitGetSignupFormResponse(w http.ResponseWriter) error
+}
+
+type GetSignupForm200JSONResponse SignupForm
+
+func (response GetSignupForm200JSONResponse) VisitGetSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupForm401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetSignupForm401JSONResponse) VisitGetSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupForm403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetSignupForm403JSONResponse) VisitGetSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupForm404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetSignupForm404JSONResponse) VisitGetSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupForm500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetSignupForm500JSONResponse) VisitGetSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignupForm503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetSignupForm503JSONResponse) VisitGetSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupFormRequestObject struct {
+	TenantId TenantId     `json:"tenant_id"`
+	FormId   SignupFormId `json:"form_id"`
+	Body     *UpdateSignupFormJSONRequestBody
+}
+
+type UpdateSignupFormResponseObject interface {
+	VisitUpdateSignupFormResponse(w http.ResponseWriter) error
+}
+
+type UpdateSignupForm200JSONResponse SignupForm
+
+func (response UpdateSignupForm200JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupForm400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateSignupForm400JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupForm401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateSignupForm401JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupForm403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateSignupForm403JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupForm404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateSignupForm404JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupForm409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateSignupForm409JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupForm422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateSignupForm422JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupForm500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateSignupForm500JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSignupForm503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateSignupForm503JSONResponse) VisitUpdateSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTagsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListTagsParams
@@ -15682,6 +17301,18 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// SignUp Ask to get a tenant's email
+	// (POST /v1/signup)
+	SignUp(ctx context.Context, request SignUpRequestObject) (SignUpResponseObject, error)
+	// GetPublicSignupForm A signup form, for its public page
+	// (GET /v1/signup-form)
+	GetPublicSignupForm(ctx context.Context, request GetPublicSignupFormRequestObject) (GetPublicSignupFormResponseObject, error)
+	// GetSignupConfirmation What a confirmation link is for
+	// (GET /v1/signup/confirm)
+	GetSignupConfirmation(ctx context.Context, request GetSignupConfirmationRequestObject) (GetSignupConfirmationResponseObject, error)
+	// ConfirmSignup Confirm a signup
+	// (POST /v1/signup/confirm)
+	ConfirmSignup(ctx context.Context, request ConfirmSignupRequestObject) (ConfirmSignupResponseObject, error)
 	// ListTenants The signed-in user's tenants
 	// (GET /v1/tenants)
 	ListTenants(ctx context.Context, request ListTenantsRequestObject) (ListTenantsResponseObject, error)
@@ -15886,6 +17517,21 @@ type StrictServerInterface interface {
 	// RestorePerson Undo deleting a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 	RestorePerson(ctx context.Context, request RestorePersonRequestObject) (RestorePersonResponseObject, error)
+	// ListSignupForms The tenant's signup forms
+	// (GET /v1/tenants/{tenant_id}/signup-forms)
+	ListSignupForms(ctx context.Context, request ListSignupFormsRequestObject) (ListSignupFormsResponseObject, error)
+	// CreateSignupForm Make a signup form
+	// (POST /v1/tenants/{tenant_id}/signup-forms)
+	CreateSignupForm(ctx context.Context, request CreateSignupFormRequestObject) (CreateSignupFormResponseObject, error)
+	// DeleteSignupForm Delete a signup form
+	// (DELETE /v1/tenants/{tenant_id}/signup-forms/{form_id})
+	DeleteSignupForm(ctx context.Context, request DeleteSignupFormRequestObject) (DeleteSignupFormResponseObject, error)
+	// GetSignupForm One signup form
+	// (GET /v1/tenants/{tenant_id}/signup-forms/{form_id})
+	GetSignupForm(ctx context.Context, request GetSignupFormRequestObject) (GetSignupFormResponseObject, error)
+	// UpdateSignupForm Change a signup form
+	// (PATCH /v1/tenants/{tenant_id}/signup-forms/{form_id})
+	UpdateSignupForm(ctx context.Context, request UpdateSignupFormRequestObject) (UpdateSignupFormResponseObject, error)
 	// ListTags The tenant's tags
 	// (GET /v1/tenants/{tenant_id}/tags)
 	ListTags(ctx context.Context, request ListTagsRequestObject) (ListTagsResponseObject, error)
@@ -16137,6 +17783,117 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMeResponseObject); ok {
 		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SignUp operation middleware
+func (sh *strictHandler) SignUp(w http.ResponseWriter, r *http.Request, params SignUpParams) {
+	var request SignUpRequestObject
+
+	request.Params = params
+
+	var body SignUpJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SignUp(ctx, request.(SignUpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SignUp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SignUpResponseObject); ok {
+		if err := validResponse.VisitSignUpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicSignupForm operation middleware
+func (sh *strictHandler) GetPublicSignupForm(w http.ResponseWriter, r *http.Request, params GetPublicSignupFormParams) {
+	var request GetPublicSignupFormRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicSignupForm(ctx, request.(GetPublicSignupFormRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicSignupForm")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicSignupFormResponseObject); ok {
+		if err := validResponse.VisitGetPublicSignupFormResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSignupConfirmation operation middleware
+func (sh *strictHandler) GetSignupConfirmation(w http.ResponseWriter, r *http.Request, params GetSignupConfirmationParams) {
+	var request GetSignupConfirmationRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSignupConfirmation(ctx, request.(GetSignupConfirmationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSignupConfirmation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSignupConfirmationResponseObject); ok {
+		if err := validResponse.VisitGetSignupConfirmationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmSignup operation middleware
+func (sh *strictHandler) ConfirmSignup(w http.ResponseWriter, r *http.Request, params ConfirmSignupParams) {
+	var request ConfirmSignupRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmSignup(ctx, request.(ConfirmSignupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmSignup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmSignupResponseObject); ok {
+		if err := validResponse.VisitConfirmSignupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -18143,6 +19900,154 @@ func (sh *strictHandler) RestorePerson(w http.ResponseWriter, r *http.Request, t
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestorePersonResponseObject); ok {
 		if err := validResponse.VisitRestorePersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSignupForms operation middleware
+func (sh *strictHandler) ListSignupForms(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSignupFormsParams) {
+	var request ListSignupFormsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSignupForms(ctx, request.(ListSignupFormsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSignupForms")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSignupFormsResponseObject); ok {
+		if err := validResponse.VisitListSignupFormsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSignupForm operation middleware
+func (sh *strictHandler) CreateSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateSignupFormRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateSignupFormJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSignupForm(ctx, request.(CreateSignupFormRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSignupForm")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSignupFormResponseObject); ok {
+		if err := validResponse.VisitCreateSignupFormResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSignupForm operation middleware
+func (sh *strictHandler) DeleteSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	var request DeleteSignupFormRequestObject
+
+	request.TenantId = tenantId
+	request.FormId = formId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteSignupForm(ctx, request.(DeleteSignupFormRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSignupForm")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSignupFormResponseObject); ok {
+		if err := validResponse.VisitDeleteSignupFormResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSignupForm operation middleware
+func (sh *strictHandler) GetSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	var request GetSignupFormRequestObject
+
+	request.TenantId = tenantId
+	request.FormId = formId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSignupForm(ctx, request.(GetSignupFormRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSignupForm")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSignupFormResponseObject); ok {
+		if err := validResponse.VisitGetSignupFormResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSignupForm operation middleware
+func (sh *strictHandler) UpdateSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	var request UpdateSignupFormRequestObject
+
+	request.TenantId = tenantId
+	request.FormId = formId
+
+	var body UpdateSignupFormJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateSignupForm(ctx, request.(UpdateSignupFormRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSignupForm")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSignupFormResponseObject); ok {
+		if err := validResponse.VisitUpdateSignupFormResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

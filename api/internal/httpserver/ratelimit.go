@@ -25,10 +25,14 @@ var (
 	AddressLimit = ratelimit.PerMinute(120)
 	// UserLimit applies to each signed-in user.
 	UserLimit = ratelimit.PerMinute(600)
+	// SignupLimit applies to each address, on top of AddressLimit, for
+	// asking to join through a signup form: each request sends an email.
+	// It allows a tablet at an event, not a script.
+	SignupLimit = ratelimit.Limit{Rate: 30, Burst: 30, Period: time.Hour}
 )
 
 // RateLimitByAddress limits requests without an Authorization header per
-// client address. The probes are never limited: the load balancer calls
+// client address, and signups through a form further (SignupLimit). The probes are never limited: the load balancer calls
 // them. hops is the number of trusted proxies in front of the API (see
 // clientAddress). A nil limiter limits nothing.
 func RateLimitByAddress(logger *slog.Logger, limiter ratelimit.Limiter, hops int) func(http.Handler) http.Handler {
@@ -42,9 +46,15 @@ func RateLimitByAddress(logger *slog.Logger, limiter ratelimit.Limiter, hops int
 				next.ServeHTTP(w, r)
 				return
 			}
-			if allowed(w, r, warn, limiter, "address", clientAddress(r, hops), AddressLimit) {
-				next.ServeHTTP(w, r)
+			address := clientAddress(r, hops)
+			if !allowed(w, r, warn, limiter, "address", address, AddressLimit) {
+				return
 			}
+			if r.Method == http.MethodPost && r.URL.Path == "/v1/signup" &&
+				!allowed(w, r, warn, limiter, "signup", address, SignupLimit) {
+				return
+			}
+			next.ServeHTTP(w, r)
 		})
 	}
 }

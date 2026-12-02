@@ -12,6 +12,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
@@ -32,6 +33,7 @@ type Handlers struct {
 	Imports  *imports.Handler
 	Exports  *exports.Handler
 	Mail     *messaging.Handler
+	Forms    *forms.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -46,6 +48,7 @@ type api struct {
 	*importsHandler
 	*exportsHandler
 	*messagingHandler
+	*formsHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
@@ -59,6 +62,7 @@ type (
 	importsHandler   = imports.Handler
 	exportsHandler   = exports.Handler
 	messagingHandler = messaging.Handler
+	formsHandler     = forms.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -74,6 +78,9 @@ type Options struct {
 	// TrustedProxyHops is how many proxies in front of the API append to
 	// X-Forwarded-For.
 	TrustedProxyHops int
+	// WebOrigin is the web app's origin, whose pages may call the public
+	// signup and unsubscribe operations from the browser (CORS).
+	WebOrigin string
 }
 
 // NewRouter returns the root router with the shared middleware and every
@@ -92,6 +99,9 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	r.Use(RequestID)
 	r.Use(AccessLog(logger))
 	r.Use(Recover(logger))
+	// The browser's preflight for the public pages is answered here,
+	// before it could be counted or refused for having no token.
+	r.Use(CORS(opts.WebOrigin))
 	// Callers without a token are limited by address before anything else
 	// is done for them; signed-in users by account once they are known.
 	r.Use(RateLimitByAddress(logger, opts.Limiter, opts.TrustedProxyHops))
@@ -112,7 +122,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	strict := oapi.NewStrictHandlerWithOptions(api{
 		Handler: h.Health, accountHandler: h.Account, tenantsHandler: h.Tenants, contactsHandler: h.Contacts,
 		casesHandler: h.Cases, todayHandler: h.Today, importsHandler: h.Imports,
-		exportsHandler: h.Exports, messagingHandler: h.Mail,
+		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger),

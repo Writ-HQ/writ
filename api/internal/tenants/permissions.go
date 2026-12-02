@@ -75,6 +75,12 @@ const (
 	// MailSettingsManage: set who the tenant's email is from, where
 	// replies go, and the postal address every message carries.
 	MailSettingsManage Permission = "mail_settings.manage"
+	// FormRead: see the tenant's signup forms and how many people have
+	// asked through each.
+	FormRead Permission = "form.read"
+	// FormManage: make, change, close and delete signup forms: public
+	// pages, under the tenant's name, that add people who confirm.
+	FormManage Permission = "form.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -85,14 +91,14 @@ var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
-		MailingWrite, MailingSend, MailSettingsManage},
+		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
-		MailingWrite, MailingSend, MailSettingsManage},
+		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
-		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite},
+		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},
