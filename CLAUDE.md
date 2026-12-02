@@ -210,8 +210,14 @@ people by hand, and replies within Meta's 24 hours sent at most once by a
 River job through social.Meta, which only StandIn (SOCIAL_DIR)
 implements until Writ has a Meta app. Page tokens are sealed with
 SOCIAL_TOKEN_KEY. inbox.read and inbox.reply are owners, admins and
-staff; social.manage is owners and admins. See /docs/decisions/0024. Not
-yet done: the People, Cases, Today, mailing, signup form and inbox
+staff; social.manage is owners and admins. See /docs/decisions/0024.
+Scheduled posts are in (/v1/tenants/{tenant_id}/social-posts): posts to
+a connected Facebook Page (Instagram needs pictures, not yet), written
+as drafts and submitted (post.write: owners, admins, staff), approved or
+sent back with a note (post.approve: owners, admins), and published at
+their time by a River job named by its approval, at most once, through
+social.Meta's Publish. Any change returns a post to draft. See
+/docs/decisions/0025. Not yet done: the People, Cases, Today, mailing, signup form and inbox
 screens, SES, the Graph API client.
 
 ## Stack

@@ -138,7 +138,9 @@ type Purged struct {
 	Signups int64
 	// Conversations are the social inbox's: deleted ones, and those of
 	// people purged.
-	Conversations  int64
+	Conversations int64
+	// Posts are scheduled posts deleted earlier than Periods.Deleted ago.
+	Posts          int64
 	AuditEvents    int64
 	SecurityEvents int64
 }
@@ -146,8 +148,9 @@ type Purged struct {
 // Retention removes what has been kept longer than the periods allow, as
 // of now: people and cases deleted earlier than p.Deleted ago, import
 // files unchanged for p.ImportFiles, and audit and security events older
-// than p.Logs. Conversations in the social inbox someone deleted cannot be
-// restored, and go at once. Each tenant is one transaction; a tenant that had
+// than p.Logs, and scheduled posts deleted earlier than p.Deleted ago.
+// Conversations in the social inbox someone deleted cannot be restored,
+// and go at once. Each tenant is one transaction; a tenant that had
 // anything removed gets an audit event saying how much. Running it twice
 // removes nothing the second time.
 func Retention(ctx context.Context, db database.Beginner, now time.Time, p Periods) (Purged, error) {
@@ -172,6 +175,7 @@ func Retention(ctx context.Context, db database.Beginner, now time.Time, p Perio
 		out.ImportFiles += got.ImportFiles
 		out.Signups += got.Signups
 		out.Conversations += got.Conversations
+		out.Posts += got.Posts
 		out.AuditEvents += got.AuditEvents
 	}
 	err = database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
@@ -222,6 +226,9 @@ func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID,
 			return err
 		}
 		out.Conversations += deletedThreads
+		if out.Posts, err = social.PurgeDeletedPosts(ctx, tx, deleted); err != nil {
+			return err
+		}
 		files := now.Add(-p.ImportFiles)
 		if out.ImportFiles, err = imports.ClearFiles(ctx, tx, &files); err != nil {
 			return err
@@ -229,7 +236,7 @@ func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID,
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.ImportFiles+out.Signups+out.Conversations+out.AuditEvents == 0 {
+		if out.People+out.Cases+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.AuditEvents == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
@@ -237,7 +244,7 @@ func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID,
 			Metadata: map[string]any{
 				"people": out.People, "cases": out.Cases,
 				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
-				"audit_events": out.AuditEvents,
+				"posts": out.Posts, "audit_events": out.AuditEvents,
 			},
 		})
 	})

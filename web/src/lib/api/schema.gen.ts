@@ -1569,6 +1569,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/social-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Posts to the tenant's Facebook Pages
+         * @description Drafts, posts waiting for approval, scheduled and published ones, newest first. Owners, admins and staff.
+         */
+        get: operations["listSocialPosts"];
+        put?: never;
+        /**
+         * Write a post
+         * @description A draft, to a connected Facebook Page. Nothing is published until an owner or admin approves it. Instagram needs a picture, which Writ cannot attach yet. Owners, admins and staff.
+         */
+        post: operations["createSocialPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-posts/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One post
+         * @description Owners, admins and staff.
+         */
+        get: operations["getSocialPost"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a post
+         * @description Removes it from Writ, and stops it being published if it was scheduled. A published post stays on Facebook. One being published cannot be deleted (`409`). Owners, admins and staff.
+         */
+        delete: operations["deleteSocialPost"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a post
+         * @description Fields left out are unchanged; `clear` empties `link` or `scheduled_for`. Any change sends the post back to draft, to be approved again: one waiting for approval, scheduled or failed too. One being published or published cannot be changed (`409`). Owners, admins and staff.
+         */
+        patch: operations["updateSocialPost"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-posts/{post_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for approval
+         * @description A draft waits for an owner or admin to approve it. `409` unless it is a draft. Owners, admins and staff.
+         */
+        post: operations["submitSocialPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-posts/{post_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve and schedule a post
+         * @description Schedules a draft, or a post waiting for approval, to be published at `scheduled_for`, or at once if it has none. `422` if `scheduled_for` has passed; `409` if the post is not a draft or waiting, or its Page has been disconnected; `503` when this server is not set up for Meta. Owners and admins only, their own posts included: the audit log says who approved what.
+         */
+        post: operations["approveSocialPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-posts/{post_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a post back
+         * @description A post waiting for approval goes back to draft, with a note saying why. `409` unless it is waiting. Owners and admins only.
+         */
+        post: operations["rejectSocialPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/webhooks/meta": {
         parameters: {
             query?: never;
@@ -2068,6 +2203,83 @@ export interface components {
         ReplySocialThreadRequest: {
             /** @description Plain text. Instagram allows 1000 characters. */
             text: string;
+        };
+        /**
+         * @description `draft`, then `pending` (waiting for approval), then `scheduled` (approved), `publishing` and `published`, or `failed`.
+         * @enum {string}
+         */
+        SocialPostStatus: "draft" | "pending" | "scheduled" | "publishing" | "published" | "failed";
+        /**
+         * @description Why a post was not published: `rejected` (Meta refused it), `disconnected` (the Page was disconnected first), `unknown` (Writ cannot tell whether it went: check the Page before trying again).
+         * @enum {string}
+         */
+        SocialPostFailure: "rejected" | "disconnected" | "unknown";
+        SocialPost: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            account_id: string;
+            platform: components["schemas"]["SocialPlatform"];
+            text: string;
+            /** @description A web address shown with the post. */
+            link: string | null;
+            /**
+             * Format: date-time
+             * @description When to publish it; null for as soon as it is approved.
+             */
+            scheduled_for: string | null;
+            status: components["schemas"]["SocialPostStatus"];
+            failure: components["schemas"]["SocialPostFailure"] | null;
+            /** @description Why an owner or admin sent it back, until it is next asked for approval. */
+            review_note: string | null;
+            created_by: components["schemas"]["Teammate"];
+            submitted_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            approved_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            approved_at: string | null;
+            /** @description Meta's id for the published post. */
+            external_id: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SocialPostPage: {
+            data: components["schemas"]["SocialPost"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreateSocialPostRequest: {
+            /**
+             * Format: uuid
+             * @description A connected Facebook Page of the tenant.
+             */
+            account_id: string;
+            text: string;
+            /** @description An http or https address. */
+            link?: string;
+            /**
+             * Format: date-time
+             * @description When to publish it, in the future. Left out, it is published when approved.
+             */
+            scheduled_for?: string;
+        };
+        UpdateSocialPostRequest: {
+            /** Format: uuid */
+            account_id?: string;
+            text?: string;
+            link?: string;
+            /** Format: date-time */
+            scheduled_for?: string;
+            /** @description Fields to empty. */
+            clear?: ("link" | "scheduled_for")[];
+        };
+        RejectSocialPostRequest: {
+            /** @description Why, for the author. */
+            note: string;
         };
         /** @description What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks. Only `messages` and `message_echoes` are used. */
         MetaWebhook: {
@@ -3269,6 +3481,8 @@ export interface components {
         SignupToken: string;
         /** @description A connected account's `id`. `404` unless it is one of this tenant's. */
         SocialAccountId: string;
+        /** @description A post's `id`. `404` unless it is one of this tenant's. */
+        SocialPostId: string;
         /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
         SocialThreadId: string;
         /** @description The token from an unsubscribe link. */
@@ -6629,6 +6843,274 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SocialMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSocialPosts: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Only posts with this status. */
+                status?: components["schemas"]["SocialPostStatus"];
+                /** @description Only posts to this Page. */
+                account_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of posts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createSocialPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSocialPostRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSocialPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteSocialPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateSocialPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSocialPostRequest"];
+            };
+        };
+        responses: {
+            /** @description The post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    submitSocialPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    approveSocialPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    rejectSocialPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A post's `id`. `404` unless it is one of this tenant's. */
+                post_id: components["parameters"]["SocialPostId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectSocialPostRequest"];
+            };
+        };
+        responses: {
+            /** @description The post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPost"];
                 };
             };
             400: components["responses"]["BadRequest"];

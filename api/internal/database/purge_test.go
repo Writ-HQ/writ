@@ -136,7 +136,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"people": 1, "person_emails": 1, "person_phones": 1, "person_tags": 1, "person_field_values": 1,
 		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "mailing_recipients": 1, "audit_log": -1,
 		"signup_submissions": 1, "mailings": 0, "email_suppressions": 0, "signup_forms": 0,
-		"social_threads": 1, "social_messages": 1, "social_accounts": 0,
+		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
@@ -224,6 +224,9 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		{"UPDATE signup_submissions SET created_at = $2, expires_at = $3 WHERE id = $1",
 			[]any{expired.ID, now.Add(-7*24*time.Hour - time.Minute), now.Add(-time.Minute)}},
 		{"UPDATE social_threads SET deleted_at = $2 WHERE id = $1", []any{deletedThread, now.Add(-time.Minute)}},
+		// Posts deleted 91 and 89 days ago.
+		{"UPDATE social_posts SET deleted_at = $2 WHERE id = $1", []any{f.a.post.ID, now.Add(-91 * 24 * time.Hour)}},
+		{"UPDATE social_posts SET deleted_at = $2 WHERE id = $1", []any{f.b.post.ID, now.Add(-89 * 24 * time.Hour)}},
 	} {
 		if _, err := db.Superuser.Exec(ctx, step.sql, step.args...); err != nil {
 			t.Fatal(err)
@@ -244,7 +247,7 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if purged.People < 1 || purged.AuditEvents < 1 || purged.Signups < 1 || purged.Conversations < 2 || purged.Tenants < 2 {
+	if purged.People < 1 || purged.AuditEvents < 1 || purged.Signups < 1 || purged.Conversations < 2 || purged.Posts < 1 || purged.Tenants < 2 {
 		t.Errorf("purged = %+v", purged)
 	}
 	exists := func(sql string, id uuid.UUID) bool {
@@ -285,6 +288,12 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	}
 	if !exists("SELECT EXISTS (SELECT 1 FROM social_threads WHERE id = $1)", f.b.thread.ID) {
 		t.Error("tenant b's conversation is gone")
+	}
+	if exists("SELECT EXISTS (SELECT 1 FROM social_posts WHERE id = $1)", f.a.post.ID) {
+		t.Error("tenant a's post deleted 91 days ago is still there")
+	}
+	if !exists("SELECT EXISTS (SELECT 1 FROM social_posts WHERE id = $1)", f.b.post.ID) {
+		t.Error("tenant b's post deleted 89 days ago is gone")
 	}
 	if exists("SELECT EXISTS (SELECT 1 FROM audit_log WHERE id = $1)", oldEvent) {
 		t.Error("the three-year-old audit event is still there")

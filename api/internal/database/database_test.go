@@ -98,10 +98,12 @@ type tenantData struct {
 	signup     formsdb.SignupSubmission
 	signupHash []byte
 	// account is a connected Facebook Page; thread is a conversation on
-	// it, linked to person, holding message, from them.
+	// it, linked to person, holding message, from them; post is a draft
+	// for the Page.
 	account socialdb.SocialAccount
 	thread  socialdb.SocialThread
 	message socialdb.SocialMessage
+	post    socialdb.SocialPost
 }
 
 func newFixture(t *testing.T) fixture {
@@ -412,7 +414,7 @@ var allTables = []string{
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
 	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_messages",
-	"social_threads", "tags", "tenants", "users",
+	"social_posts", "social_threads", "tags", "tenants", "users",
 }
 
 // visibleRows counts the rows each table shows to q.

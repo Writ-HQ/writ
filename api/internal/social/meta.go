@@ -32,6 +32,18 @@ type Meta interface {
 	// Profile returns the name of someone who wrote to an account, or ""
 	// if Meta does not say. ErrRejected means Meta will never say.
 	Profile(ctx context.Context, of Recipient) (string, error)
+	// Publish posts text, with link unless it is "", on a Facebook Page,
+	// and returns Meta's id for the post. ErrRejected means Meta refused
+	// it for good; after any other error, whether it was published is
+	// unknown.
+	Publish(ctx context.Context, page PageToken, text, link string) (string, error)
+}
+
+// PageToken is a Facebook Page and its access token.
+type PageToken struct {
+	// PageID is Meta's id for the Page.
+	PageID string
+	Token  string
 }
 
 // Grant is a Page or Instagram account someone allowed Writ to use.
@@ -64,6 +76,7 @@ var ErrRejected = errors.New("social: Meta refused the request")
 //     same code gives the same Page, and a different code another.
 //   - Send writes each message to a file in Dir and returns a made-up id.
 //   - Profile returns no name.
+//   - Publish writes each post to a file in Dir and returns a made-up id.
 type StandIn struct {
 	Dir string
 }
@@ -106,21 +119,49 @@ func (s StandIn) Send(_ context.Context, to Recipient, text string) (string, err
 		return "", err
 	}
 	id := "m_standin_" + hex.EncodeToString(raw[:])
-	body, err := json.MarshalIndent(standInMessage{
+	return id, s.write(id, standInMessage{
 		ID: id, Platform: to.Platform, Account: to.AccountID, Recipient: to.ParticipantID, Text: text, SentAt: time.Now().UTC(),
-	}, "", "  ")
-	if err != nil {
-		return "", err
-	}
-	if err := os.MkdirAll(s.Dir, 0o700); err != nil {
-		return "", fmt.Errorf("social: making the stand-in's folder: %w", err)
-	}
-	name := time.Now().UTC().Format("20060102T150405") + "-" + id + ".json"
-	if err := os.WriteFile(filepath.Join(s.Dir, name), body, 0o600); err != nil {
-		return "", fmt.Errorf("social: writing a message: %w", err)
-	}
-	return id, nil
+	})
 }
 
 // Profile returns no name.
 func (StandIn) Profile(context.Context, Recipient) (string, error) { return "", nil }
+
+// standInPost is what StandIn writes for each post.
+type standInPost struct {
+	ID          string    `json:"id"`
+	Page        string    `json:"page_id"`
+	Text        string    `json:"text"`
+	Link        string    `json:"link,omitempty"`
+	PublishedAt time.Time `json:"published_at"`
+}
+
+// Publish writes the post to a file in Dir. The text "rejected" is
+// refused, for trying what happens then.
+func (s StandIn) Publish(_ context.Context, page PageToken, text, link string) (string, error) {
+	if text == "rejected" {
+		return "", ErrRejected
+	}
+	var raw [8]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
+	}
+	id := page.PageID + "_" + strconv.FormatUint(binary.BigEndian.Uint64(raw[:])%1_000_000_000_000_000, 10)
+	return id, s.write("post-"+id, standInPost{ID: id, Page: page.PageID, Text: text, Link: link, PublishedAt: time.Now().UTC()})
+}
+
+// write writes v as JSON to a file in Dir.
+func (s StandIn) write(id string, v any) error {
+	body, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(s.Dir, 0o700); err != nil {
+		return fmt.Errorf("social: making the stand-in's folder: %w", err)
+	}
+	name := time.Now().UTC().Format("20060102T150405") + "-" + id + ".json"
+	if err := os.WriteFile(filepath.Join(s.Dir, name), body, 0o600); err != nil {
+		return fmt.Errorf("social: writing to the stand-in's folder: %w", err)
+	}
+	return nil
+}

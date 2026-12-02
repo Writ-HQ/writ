@@ -90,6 +90,11 @@ const (
 	// SocialManage: connect and disconnect Pages and accounts, and delete
 	// conversations.
 	SocialManage Permission = "social.manage"
+	// PostWrite: see the tenant's posts, and write, change, delete and
+	// submit them for approval.
+	PostWrite Permission = "post.write"
+	// PostApprove: approve posts to be published, or send them back.
+	PostApprove Permission = "post.approve"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -101,16 +106,16 @@ var rolePermissions = map[Role][]Permission{
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
-		InboxRead, InboxReply, SocialManage},
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
-		InboxRead, InboxReply, SocialManage},
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
-		InboxRead, InboxReply},
+		InboxRead, InboxReply, PostWrite},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},

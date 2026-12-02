@@ -71,7 +71,10 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 			"Meta did not answer. Try again in a few minutes.")
 	case errors.Is(err, ErrDisconnected):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict,
-			"The Page or account has been disconnected. Connect it again to reply.")
+			"The Page or account has been disconnected. Connect it again first.")
+	case errors.Is(err, ErrPostState):
+		return http.StatusConflict, apierror.New(ctx, apierror.Conflict,
+			"The post cannot do that now: see its status.")
 	case errors.Is(err, ErrWindowClosed):
 		return http.StatusConflict, apierror.New(ctx, apierror.ReplyWindowClosed,
 			"Meta allows replies only within 24 hours of the person's last message.")
