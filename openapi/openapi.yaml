@@ -1181,6 +1181,225 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listImports
+      summary: The tenant's imports
+      description: Newest first. Owners and admins only.
+      tags: [imports]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of imports.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: uploadImport
+      summary: Upload a spreadsheet of people
+      description: >-
+        Step 1 of 4. Owners and admins only. The body is the CSV file
+        itself, up to 5 MB and 10,000 people, with a header row. Commas,
+        semicolons and tabs are all understood, and a file that is not
+        UTF-8 is read as Windows-1252. The answer lists the columns and
+        what each header suggests it holds. A campaign tenant refuses a
+        file exported from a constituency office.
+      tags: [imports]
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+      responses:
+        "201":
+          description: The import, uploaded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/{import_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ImportId"
+    get:
+      operationId: getImport
+      summary: One import
+      description: Owners and admins only. Poll it after a commit until `status` is `committed` or `failed`.
+      tags: [imports]
+      responses:
+        "200":
+          description: The import.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/{import_id}/check:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      operationId: checkImport
+      summary: Check an import and preview it
+      description: >-
+        Step 2 of 4. Reads every row with the mapping and options, exactly
+        as the commit will, and returns what it found: how many people
+        can be imported, the rows that cannot and why, how many match
+        someone already known by email or phone, and a preview. Nothing is
+        written but the import itself. It may be run again with another
+        mapping until the import is committed; after that it is `409`.
+      tags: [imports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckImportRequest"
+            example:
+              mapping:
+                - {column: 0, target: first_name}
+                - {column: 1, target: last_name}
+                - {column: 2, target: email}
+              options:
+                on_duplicate: skip
+                consent: {channel: email, status: opted_in}
+      responses:
+        "200":
+          description: The import, checked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/{import_id}/commit:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      operationId: commitImport
+      summary: Import the people
+      description: >-
+        Step 3 of 4. Starts writing a checked import in the background and
+        returns at once with `status` `committing`. The rows are read
+        again, so the result matches the people as they are by then. Rows
+        with problems are skipped, and so are rows matching someone known
+        unless the options say to create them. The import is written whole
+        or not at all. `409` unless the import has been checked. Recorded
+        in the audit log.
+      tags: [imports]
+      responses:
+        "202":
+          description: The import, committing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/{import_id}/undo:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ImportId"
+    post:
+      operationId: undoImport
+      summary: Undo a whole import
+      description: >-
+        Step 4, if needed. Deletes every person the import created, except
+        those other records have since been merged into. Nothing is erased;
+        each can be restored like any deleted person. `409` unless the
+        import is committed. Recorded in the audit log.
+      tags: [imports]
+      responses:
+        "200":
+          description: The import, undone.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/lists:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -2184,6 +2403,14 @@ components:
       in: path
       required: true
       description: A custom field's `id`. `404` unless it is a live field of this tenant.
+      schema:
+        type: string
+        format: uuid
+    ImportId:
+      name: import_id
+      in: path
+      required: true
+      description: An import's `id`. `404` unless it is an import of this tenant.
       schema:
         type: string
         format: uuid
@@ -3721,6 +3948,210 @@ components:
           items:
             type: string
             format: uuid
+    ImportStatus:
+      type: string
+      description: >-
+        `uploaded`, `checked`, `committing` (being written in the
+        background), `committed`, `undone`, or `failed` (the commit failed
+        and wrote nothing).
+      enum: [uploaded, checked, committing, committed, undone, failed]
+    ImportTarget:
+      type: string
+      description: >-
+        What a column holds. `email` and `phone` may be given to several
+        columns; `field` needs `field_id`; `ignore` leaves a column out.
+        Address columns are `line1`, `line2`, `city`, `region` (a province
+        name or code), `postal_code` and `country`.
+      enum: [first_name, last_name, email, phone, language, line1, line2, city, region, postal_code, country, field, ignore]
+    ImportColumn:
+      type: object
+      required: [index, name, suggested]
+      properties:
+        index:
+          type: integer
+          format: int32
+        name:
+          type: string
+          description: The header, as in the file.
+        suggested:
+          description: What the header suggests the column holds, or `null`.
+          oneOf:
+            - $ref: "#/components/schemas/ImportTarget"
+            - type: "null"
+    ImportColumnMapping:
+      type: object
+      required: [column, target]
+      properties:
+        column:
+          type: integer
+          format: int32
+          description: The column's `index`.
+        target:
+          $ref: "#/components/schemas/ImportTarget"
+        field_id:
+          type: string
+          format: uuid
+          description: The custom field, for `field` only.
+    ImportOnDuplicate:
+      type: string
+      description: >-
+        What to do with a row that matches someone already known, or an
+        earlier row, by email or phone: `skip` it (the default) or
+        `create` a new person anyway, to merge by hand later.
+      enum: [skip, create]
+    ImportOptions:
+      type: object
+      description: What applies to every person the import creates.
+      properties:
+        tag_ids:
+          type: array
+          description: Tags to put on every person created. Up to 50.
+          items:
+            type: string
+            format: uuid
+        consent:
+          $ref: "#/components/schemas/ListConsentCondition"
+        on_duplicate:
+          $ref: "#/components/schemas/ImportOnDuplicate"
+    ImportProblem:
+      type: object
+      required: [row, target, message]
+      properties:
+        row:
+          type: integer
+          format: int32
+          description: The row's number among the people in the file, from 1.
+        target:
+          type: string
+          description: The kind of column the problem is in.
+        message:
+          type: string
+          description: For people, in English. It never repeats the cell.
+    ImportPreviewRow:
+      type: object
+      required: [row, first_name, last_name, emails, phones, language, city]
+      properties:
+        row:
+          type: integer
+          format: int32
+        first_name:
+          type: string
+        last_name:
+          type: string
+        emails:
+          type: array
+          items:
+            type: string
+        phones:
+          type: array
+          items:
+            type: string
+        language:
+          $ref: "#/components/schemas/PersonLanguage"
+        city:
+          type: string
+    ImportCheckResult:
+      type: object
+      required: [ok, errors, duplicates, problems, preview]
+      properties:
+        ok:
+          type: integer
+          format: int32
+          description: Rows that can be imported, duplicates included.
+        errors:
+          type: integer
+          format: int32
+          description: Rows that cannot be imported.
+        duplicates:
+          type: integer
+          format: int32
+          description: Rows among `ok` that match someone already known or an earlier row.
+        problems:
+          type: array
+          description: Why rows cannot be imported, the first 200.
+          items:
+            $ref: "#/components/schemas/ImportProblem"
+        preview:
+          type: array
+          description: The first 10 rows that can be imported, as they will be.
+          items:
+            $ref: "#/components/schemas/ImportPreviewRow"
+    Import:
+      type: object
+      description: A spreadsheet import. The preview is personal data.
+      required: [id, status, row_count, columns, mapping, options, check, created_count, skipped_count,
+        undone_count, created_by, committed_at, undone_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/ImportStatus"
+        row_count:
+          type: integer
+          format: int32
+          description: People in the file.
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportColumn"
+        mapping:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/ImportColumnMapping"
+        options:
+          oneOf:
+            - $ref: "#/components/schemas/ImportOptions"
+            - type: "null"
+        check:
+          oneOf:
+            - $ref: "#/components/schemas/ImportCheckResult"
+            - type: "null"
+        created_count:
+          type: [integer, "null"]
+          format: int32
+        skipped_count:
+          type: [integer, "null"]
+          format: int32
+        undone_count:
+          type: [integer, "null"]
+          format: int32
+        created_by:
+          type: string
+          format: uuid
+        committed_at:
+          type: [string, "null"]
+          format: date-time
+        undone_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ImportPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Import"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CheckImportRequest:
+      type: object
+      required: [mapping]
+      properties:
+        mapping:
+          type: array
+          description: What each column holds; columns left out are ignored.
+          items:
+            $ref: "#/components/schemas/ImportColumnMapping"
+        options:
+          $ref: "#/components/schemas/ImportOptions"
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

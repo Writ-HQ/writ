@@ -14,7 +14,7 @@ import (
 const findDuplicatesOf = `-- name: FindDuplicatesOf :many
 
 WITH me AS (
-	SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into FROM people WHERE people.id = $2::uuid AND people.deleted_at IS NULL
+	SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id FROM people WHERE people.id = $2::uuid AND people.deleted_at IS NULL
 ),
 candidates AS (
 	SELECT b.person_id AS id

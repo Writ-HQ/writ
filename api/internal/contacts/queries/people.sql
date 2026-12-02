@@ -100,8 +100,11 @@ SELECT * FROM people WHERE id = $1 AND deleted_at IS NULL FOR UPDATE;
 SELECT * FROM people WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE;
 
 -- name: CreatePerson :one
-INSERT INTO people (tenant_id, household_id, first_name, last_name, language)
-VALUES (current_tenant_id(), sqlc.narg(household_id), sqlc.arg(first_name), sqlc.arg(last_name), sqlc.narg(language))
+INSERT INTO people (tenant_id, household_id, first_name, last_name, language, import_id)
+VALUES (
+	current_tenant_id(), sqlc.narg(household_id), sqlc.arg(first_name), sqlc.arg(last_name), sqlc.narg(language),
+	sqlc.narg(import_id)
+)
 RETURNING *;
 
 -- name: UpdatePerson :one
@@ -154,3 +157,31 @@ VALUES (current_tenant_id(), sqlc.arg(person_id), sqlc.arg(number), sqlc.arg(kin
 -- name: ListNamesOf :many
 SELECT id, first_name, last_name FROM people
 WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND deleted_at IS NULL;
+
+-- MatchEmails returns the live people with any of these addresses,
+-- compared in lower case.
+-- name: MatchEmails :many
+SELECT lower(e.email)::text AS email, e.person_id
+FROM person_emails e
+JOIN people p ON p.id = e.person_id AND p.deleted_at IS NULL
+WHERE e.deleted_at IS NULL AND lower(e.email) = ANY(sqlc.arg(emails)::text[]);
+
+-- MatchPhones returns the live people with any of these numbers.
+-- name: MatchPhones :many
+SELECT ph.number, ph.person_id
+FROM person_phones ph
+JOIN people p ON p.id = ph.person_id AND p.deleted_at IS NULL
+WHERE ph.deleted_at IS NULL AND ph.number = ANY(sqlc.arg(numbers)::text[]);
+
+-- DeleteImported deletes the live people an import created, except those
+-- other records were merged into, who now hold more than the import gave.
+-- name: DeleteImported :execrows
+UPDATE people p SET deleted_at = now()
+WHERE p.import_id = sqlc.arg(import_id)::uuid AND p.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM people m WHERE m.merged_into = p.id);
+
+-- CountKeptFromImport counts the live people an import created that
+-- DeleteImported leaves.
+-- name: CountKeptFromImport :one
+SELECT count(*) FROM people p
+WHERE p.import_id = sqlc.arg(import_id)::uuid AND p.deleted_at IS NULL;

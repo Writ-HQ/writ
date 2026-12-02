@@ -496,6 +496,133 @@ export interface paths {
         patch: operations["updateCustomField"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's imports
+         * @description Newest first. Owners and admins only.
+         */
+        get: operations["listImports"];
+        put?: never;
+        /**
+         * Upload a spreadsheet of people
+         * @description Step 1 of 4. Owners and admins only. The body is the CSV file itself, up to 5 MB and 10,000 people, with a header row. Commas, semicolons and tabs are all understood, and a file that is not UTF-8 is read as Windows-1252. The answer lists the columns and what each header suggests it holds. A campaign tenant refuses a file exported from a constituency office.
+         */
+        post: operations["uploadImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An import's `id`. `404` unless it is an import of this tenant. */
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One import
+         * @description Owners and admins only. Poll it after a commit until `status` is `committed` or `failed`.
+         */
+        get: operations["getImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/imports/{import_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An import's `id`. `404` unless it is an import of this tenant. */
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check an import and preview it
+         * @description Step 2 of 4. Reads every row with the mapping and options, exactly as the commit will, and returns what it found: how many people can be imported, the rows that cannot and why, how many match someone already known by email or phone, and a preview. Nothing is written but the import itself. It may be run again with another mapping until the import is committed; after that it is `409`.
+         */
+        post: operations["checkImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/imports/{import_id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An import's `id`. `404` unless it is an import of this tenant. */
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import the people
+         * @description Step 3 of 4. Starts writing a checked import in the background and returns at once with `status` `committing`. The rows are read again, so the result matches the people as they are by then. Rows with problems are skipped, and so are rows matching someone known unless the options say to create them. The import is written whole or not at all. `409` unless the import has been checked. Recorded in the audit log.
+         */
+        post: operations["commitImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/imports/{import_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An import's `id`. `404` unless it is an import of this tenant. */
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a whole import
+         * @description Step 4, if needed. Deletes every person the import created, except those other records have since been merged into. Nothing is erased; each can be restored like any deleted person. `409` unless the import is committed. Recorded in the audit log.
+         */
+        post: operations["undoImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/lists": {
         parameters: {
             query?: never;
@@ -1777,6 +1904,131 @@ export interface components {
             /** @description Up to 100 members, by user ID. */
             user_ids: string[];
         };
+        /**
+         * @description `uploaded`, `checked`, `committing` (being written in the background), `committed`, `undone`, or `failed` (the commit failed and wrote nothing).
+         * @enum {string}
+         */
+        ImportStatus: "uploaded" | "checked" | "committing" | "committed" | "undone" | "failed";
+        /**
+         * @description What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`.
+         * @enum {string}
+         */
+        ImportTarget: "first_name" | "last_name" | "email" | "phone" | "language" | "line1" | "line2" | "city" | "region" | "postal_code" | "country" | "field" | "ignore";
+        ImportColumn: {
+            /** Format: int32 */
+            index: number;
+            /** @description The header, as in the file. */
+            name: string;
+            /** @description What the header suggests the column holds, or `null`. */
+            suggested: components["schemas"]["ImportTarget"] | null;
+        };
+        ImportColumnMapping: {
+            /**
+             * Format: int32
+             * @description The column's `index`.
+             */
+            column: number;
+            target: components["schemas"]["ImportTarget"];
+            /**
+             * Format: uuid
+             * @description The custom field, for `field` only.
+             */
+            field_id?: string;
+        };
+        /**
+         * @description What to do with a row that matches someone already known, or an earlier row, by email or phone: `skip` it (the default) or `create` a new person anyway, to merge by hand later.
+         * @enum {string}
+         */
+        ImportOnDuplicate: "skip" | "create";
+        /** @description What applies to every person the import creates. */
+        ImportOptions: {
+            /** @description Tags to put on every person created. Up to 50. */
+            tag_ids?: string[];
+            consent?: components["schemas"]["ListConsentCondition"];
+            on_duplicate?: components["schemas"]["ImportOnDuplicate"];
+        };
+        ImportProblem: {
+            /**
+             * Format: int32
+             * @description The row's number among the people in the file, from 1.
+             */
+            row: number;
+            /** @description The kind of column the problem is in. */
+            target: string;
+            /** @description For people, in English. It never repeats the cell. */
+            message: string;
+        };
+        ImportPreviewRow: {
+            /** Format: int32 */
+            row: number;
+            first_name: string;
+            last_name: string;
+            emails: string[];
+            phones: string[];
+            language: components["schemas"]["PersonLanguage"];
+            city: string;
+        };
+        ImportCheckResult: {
+            /**
+             * Format: int32
+             * @description Rows that can be imported, duplicates included.
+             */
+            ok: number;
+            /**
+             * Format: int32
+             * @description Rows that cannot be imported.
+             */
+            errors: number;
+            /**
+             * Format: int32
+             * @description Rows among `ok` that match someone already known or an earlier row.
+             */
+            duplicates: number;
+            /** @description Why rows cannot be imported, the first 200. */
+            problems: components["schemas"]["ImportProblem"][];
+            /** @description The first 10 rows that can be imported, as they will be. */
+            preview: components["schemas"]["ImportPreviewRow"][];
+        };
+        /** @description A spreadsheet import. The preview is personal data. */
+        Import: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ImportStatus"];
+            /**
+             * Format: int32
+             * @description People in the file.
+             */
+            row_count: number;
+            columns: components["schemas"]["ImportColumn"][];
+            mapping: components["schemas"]["ImportColumnMapping"][] | null;
+            options: components["schemas"]["ImportOptions"] | null;
+            check: components["schemas"]["ImportCheckResult"] | null;
+            /** Format: int32 */
+            created_count: number | null;
+            /** Format: int32 */
+            skipped_count: number | null;
+            /** Format: int32 */
+            undone_count: number | null;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            committed_at: string | null;
+            /** Format: date-time */
+            undone_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ImportPage: {
+            data: components["schemas"]["Import"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CheckImportRequest: {
+            /** @description What each column holds; columns left out are ignored. */
+            mapping: components["schemas"]["ImportColumnMapping"][];
+            options?: components["schemas"]["ImportOptions"];
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -1959,6 +2211,8 @@ export interface components {
         HouseholdId: string;
         /** @description A custom field's `id`. `404` unless it is a live field of this tenant. */
         FieldId: string;
+        /** @description An import's `id`. `404` unless it is an import of this tenant. */
+        ImportId: string;
         /** @description A list's `id`. `404` unless it is a live list of this tenant the caller may read. */
         ListId: string;
         /** @description A tag's `id`. `404` unless it is a tag of this tenant. */
@@ -3055,6 +3309,231 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listImports: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of imports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    uploadImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description The import, uploaded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An import's `id`. `404` unless it is an import of this tenant. */
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The import. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    checkImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An import's `id`. `404` unless it is an import of this tenant. */
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "mapping": [
+                 *         {
+                 *           "column": 0,
+                 *           "target": "first_name"
+                 *         },
+                 *         {
+                 *           "column": 1,
+                 *           "target": "last_name"
+                 *         },
+                 *         {
+                 *           "column": 2,
+                 *           "target": "email"
+                 *         }
+                 *       ],
+                 *       "options": {
+                 *         "on_duplicate": "skip",
+                 *         "consent": {
+                 *           "channel": "email",
+                 *           "status": "opted_in"
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["CheckImportRequest"];
+            };
+        };
+        responses: {
+            /** @description The import, checked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    commitImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An import's `id`. `404` unless it is an import of this tenant. */
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The import, committing. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    undoImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An import's `id`. `404` unless it is an import of this tenant. */
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The import, undone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

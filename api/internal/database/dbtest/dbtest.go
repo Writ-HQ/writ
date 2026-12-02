@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"flag"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -28,6 +29,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"github.com/Writ-HQ/writ/api/db/migrations"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
 )
 
 // Image is the PostgreSQL image tests run against. Keep it in step with
@@ -134,6 +136,10 @@ func start(ctx context.Context) (*DB, func(), error) {
 	if _, err := provider.Up(ctx); err != nil {
 		stopAll()
 		return nil, nil, fmt.Errorf("applying migrations: %w", err)
+	}
+	if _, err := jobs.Migrate(ctx, db.Owner, slog.New(slog.DiscardHandler)); err != nil {
+		stopAll()
+		return nil, nil, err
 	}
 
 	return db, stopAll, nil
