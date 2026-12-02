@@ -22,6 +22,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts/contactsdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
+	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
@@ -79,6 +80,8 @@ type tenantData struct {
 	note    casesdb.CaseNote
 	// imported is an uploaded import.
 	imported importsdb.Import
+	// exported is an export being prepared.
+	exported exportsdb.CreateExportRow
 }
 
 func newFixture(t *testing.T) fixture {
@@ -132,6 +135,10 @@ func seedTenant(t *testing.T) tenantData {
 			File: []byte("first\nAlex\n"), Delimiter: ",", Columns: []byte(`[{"index":0,"name":"first"}]`),
 			RowCount: 1, CreatedBy: d.user.ID,
 		})
+		if err != nil {
+			return err
+		}
+		d.exported, err = exportsdb.New(tx).CreateExport(ctx, exportsdb.CreateExportParams{Language: "en", CreatedBy: d.user.ID})
 		return err
 	})
 	if err != nil {
@@ -327,7 +334,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "households", "imports", "invitations", "list_assignments", "lists", "memberships", "people", "person_emails",
+	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields", "exports", "households", "imports", "invitations", "list_assignments", "lists", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
 	"person_tags", "security_events", "tags", "tenants", "users",
 }
@@ -2120,6 +2127,46 @@ func TestTenantCannotReadOrWriteAnotherTenantsImports(t *testing.T) {
 	// Limits the database keeps.
 	requireSQLState(t, inA(t, "UPDATE imports SET status = 'lost' WHERE id = $1", f.a.imported.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE imports SET row_count = 10001 WHERE id = $1", f.a.imported.ID), "23514")
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsExports(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		if _, err := exportsdb.New(tx).GetExport(ctx, f.b.exported.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's export: err = %v", err)
+		}
+		if _, err := exportsdb.New(tx).GetExportFile(ctx, f.b.exported.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's file: err = %v", err)
+		}
+		tag, err := tx.Exec(ctx, "UPDATE exports SET status = 'failed', failure = 'error' WHERE tenant_id = $1", f.b.tenant.ID)
+		if err == nil && tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d of tenant B's exports", tag.RowsAffected())
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	insert := "INSERT INTO exports (tenant_id, status, language, created_by) VALUES ($1, 'preparing', 'en', $2)"
+	requireSQLState(t, inA(t, insert, f.b.tenant.ID, f.a.user.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "UPDATE exports SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "DELETE FROM exports WHERE tenant_id = $1", f.a.tenant.ID), insufficientPrivilege)
+	// An export cannot name another tenant's list.
+	requireSQLState(t, inA(t, "UPDATE exports SET list_id = $1 WHERE id = $2", f.b.list.ID, f.a.exported.ID), "23503")
+	// Limits the database keeps: only a ready export holds a file, and
+	// only a failed one a reason.
+	requireSQLState(t, inA(t, "UPDATE exports SET file = 'x' WHERE id = $1", f.a.exported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE exports SET status = 'ready' WHERE id = $1", f.a.exported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE exports SET status = 'failed' WHERE id = $1", f.a.exported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE exports SET language = 'de' WHERE id = $1", f.a.exported.ID), "23514")
 }
 
 func TestPeopleConstraints(t *testing.T) {

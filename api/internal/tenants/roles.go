@@ -29,3 +29,14 @@ func ActiveRoles(ctx context.Context, tx pgx.Tx, userIDs []uuid.UUID) (map[uuid.
 	}
 	return out, nil
 }
+
+// KindOf returns the kind of the tenant of tx, which must come from
+// database.WithTenant. Background jobs use it, since they have no
+// Membership; a tenant's kind never changes.
+func KindOf(ctx context.Context, tx pgx.Tx) (Kind, error) {
+	kind, err := tenantsdb.New(tx).CurrentTenantKind(ctx)
+	if err != nil {
+		return "", fmt.Errorf("tenants: reading the tenant's kind: %w", err)
+	}
+	return Kind(kind), nil
+}

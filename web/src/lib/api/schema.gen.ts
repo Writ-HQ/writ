@@ -623,6 +623,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's exports
+         * @description Newest first, whoever asked for them. Owners and admins only.
+         */
+        get: operations["listExports"];
+        put?: never;
+        /**
+         * Export people as a spreadsheet
+         * @description Owners and admins only. Exports everyone, or the people a list matches when it is written. The file is written in the background: poll the export until `status` is `ready` or `failed`, then download it. A constituency office's file starts with a marker line that campaign tenants refuse to import. Recorded in the audit log.
+         */
+        post: operations["createExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An export's `id`. `404` unless it is an export of this tenant. */
+                export_id: components["parameters"]["ExportId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One export
+         * @description Owners and admins only.
+         */
+        get: operations["getExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/exports/{export_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An export's `id`. `404` unless it is an export of this tenant. */
+                export_id: components["parameters"]["ExportId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download an export's file
+         * @description Only the person who asked for the export may download it (`403` for anyone else), and only while `status` is `ready` (`409` otherwise). The file is CSV in UTF-8 with a byte order mark. Recorded in the audit log.
+         */
+        get: operations["downloadExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/lists": {
         parameters: {
             query?: never;
@@ -2024,6 +2101,65 @@ export interface components {
             data: components["schemas"]["Import"][];
             page: components["schemas"]["PageInfo"];
         };
+        /**
+         * @description `preparing` (the file is being written), `ready` (it can be downloaded until `expires_at`), `failed`, or `expired` (the file has been deleted).
+         * @enum {string}
+         */
+        ExportStatus: "preparing" | "ready" | "failed" | "expired";
+        /**
+         * @description Why an export failed: `too_large` (over 50 MB), `not_allowed` (the person who asked is no longer an owner or admin), `list_deleted`, or `error`.
+         * @enum {string}
+         */
+        ExportFailure: "too_large" | "not_allowed" | "list_deleted" | "error";
+        /** @description A spreadsheet of people. It holds no personal data; its file does. */
+        Export: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ExportStatus"];
+            /**
+             * Format: uuid
+             * @description The list exported, or null for everyone.
+             */
+            list_id: string | null;
+            language: components["schemas"]["Locale"];
+            /**
+             * Format: int32
+             * @description People in the file, once it is ready.
+             */
+            people_count: number | null;
+            /** Format: int32 */
+            size_bytes: number | null;
+            failure: components["schemas"]["ExportFailure"] | null;
+            /** Format: date-time */
+            ready_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the file is deleted, 24 hours after it is ready.
+             */
+            expires_at: string | null;
+            /**
+             * Format: uuid
+             * @description Who asked for it, and the only person who may download it.
+             */
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ExportPage: {
+            data: components["schemas"]["Export"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreateExportRequest: {
+            /**
+             * Format: uuid
+             * @description A list of this tenant, or null or absent for everyone.
+             */
+            list_id?: string | null;
+            /** @description The language of the column headings and of words such as yes and no in the cells. Absent means the caller's own. */
+            language?: components["schemas"]["Locale"];
+        };
         CheckImportRequest: {
             /** @description What each column holds; columns left out are ignored. */
             mapping: components["schemas"]["ImportColumnMapping"][];
@@ -2213,6 +2349,8 @@ export interface components {
         FieldId: string;
         /** @description An import's `id`. `404` unless it is an import of this tenant. */
         ImportId: string;
+        /** @description An export's `id`. `404` unless it is an export of this tenant. */
+        ExportId: string;
         /** @description A list's `id`. `404` unless it is a live list of this tenant the caller may read. */
         ListId: string;
         /** @description A tag's `id`. `404` unless it is a tag of this tenant. */
@@ -3527,6 +3665,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Import"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listExports: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of exports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExportRequest"];
+            };
+        };
+        responses: {
+            /** @description The export, being written. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An export's `id`. `404` unless it is an export of this tenant. */
+                export_id: components["parameters"]["ExportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    downloadExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description An export's `id`. `404` unless it is an export of this tenant. */
+                export_id: components["parameters"]["ExportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    /** @description Names the file, for example `writ-people-2026-12-02.csv`. */
+                    "Content-Disposition"?: string;
+                    /** @description Always `no-store`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             400: components["responses"]["BadRequest"];

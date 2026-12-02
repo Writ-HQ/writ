@@ -20,6 +20,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 )
@@ -64,6 +65,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &imports.CommitWorker{DB: pool})
+	river.AddWorker(workers, &exports.PrepareWorker{DB: pool})
+	river.AddWorker(workers, &exports.ExpireWorker{DB: pool})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
 	if err != nil {

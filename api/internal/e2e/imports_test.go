@@ -14,6 +14,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -45,6 +46,8 @@ func startWorker(t *testing.T) {
 	t.Helper()
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &imports.CommitWorker{DB: db.App})
+	river.AddWorker(workers, &exports.PrepareWorker{DB: db.App})
+	river.AddWorker(workers, &exports.ExpireWorker{DB: db.App})
 	client, err := jobs.NewWorker(db.App, workers, 2, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)

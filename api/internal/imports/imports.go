@@ -219,6 +219,7 @@ func (s *Service) Upload(ctx context.Context, user auth.User, m tenants.Membersh
 	if isOfficeExport(data) && m.Tenant.Kind == tenants.KindCampaign {
 		return Import{}, invalid("file", "%s A campaign cannot import it.", capitalise(errOfficeExport.Error()))
 	}
+	data = withoutMarker(data)
 	delimiter := delimiterOf(data)
 	header, rows, err := parse(data, delimiter)
 	if err != nil {

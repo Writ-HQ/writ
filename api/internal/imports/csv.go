@@ -57,6 +57,18 @@ func isOfficeExport(data []byte) bool {
 	return bytes.HasPrefix(bytes.TrimSpace(data), []byte(OfficeExportMarker))
 }
 
+// withoutMarker drops the marker line from an office's export, so that an
+// office (or anyone else allowed to) can import it: the headings are on
+// the next line. A spreadsheet program that saved the file again may have
+// added delimiters to the marker line; the whole line goes.
+func withoutMarker(data []byte) []byte {
+	if !isOfficeExport(data) {
+		return data
+	}
+	_, rest, _ := bytes.Cut(bytes.TrimLeft(data, " \t\r\n"), []byte("\n"))
+	return rest
+}
+
 // delimiterOf guesses the delimiter from the header line: a comma, a
 // semicolon (what French spreadsheets use) or a tab, whichever is most
 // common.
@@ -128,7 +140,17 @@ func cell(row []string, column int) string {
 	if column < 0 || column >= len(row) {
 		return ""
 	}
-	return strings.TrimSpace(row[column])
+	return strings.TrimSpace(unescape(strings.TrimSpace(row[column])))
+}
+
+// unescape removes the apostrophe an export puts in front of a cell that a
+// spreadsheet program would read as a formula, such as a phone number
+// starting with +.
+func unescape(s string) string {
+	if len(s) > 1 && s[0] == '\'' && strings.ContainsRune("=+-@\t\r", rune(s[1])) {
+		return s[1:]
+	}
+	return s
 }
 
 // key reduces a header or a word to lower-case letters and digits without
@@ -167,8 +189,19 @@ var headerTargets = map[string]Target{
 }
 
 // suggest guesses what a column holds from its header, or "" for nothing.
+// "Email 2" and "Téléphone 3", an export's further columns, are email and
+// phone columns too.
 func suggest(header string) Target {
-	return headerTargets[key(header)]
+	k := key(header)
+	if t, ok := headerTargets[k]; ok {
+		return t
+	}
+	if trimmed := strings.TrimRight(k, "0123456789"); trimmed != k {
+		if t := headerTargets[trimmed]; t == TargetEmail || t == TargetPhone {
+			return t
+		}
+	}
+	return ""
 }
 
 // provinces maps province and territory names, in English and French and

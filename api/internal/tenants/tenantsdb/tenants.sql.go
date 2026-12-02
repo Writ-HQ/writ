@@ -55,6 +55,18 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 	return i, err
 }
 
+const currentTenantKind = `-- name: CurrentTenantKind :one
+SELECT kind FROM tenants WHERE id = current_tenant_id()
+`
+
+// CurrentTenantKind is the kind of the tenant of the transaction.
+func (q *Queries) CurrentTenantKind(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, currentTenantKind)
+	var kind string
+	err := row.Scan(&kind)
+	return kind, err
+}
+
 const getTenant = `-- name: GetTenant :one
 SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind FROM tenants
 WHERE id = $1 AND deleted_at IS NULL

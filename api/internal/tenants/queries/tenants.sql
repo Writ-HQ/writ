@@ -75,3 +75,7 @@ WHERE id = $1 AND deleted_at IS NULL;
 SELECT id FROM tenants
 WHERE id = current_tenant_id() AND deleted_at IS NULL
 FOR UPDATE;
+
+-- CurrentTenantKind is the kind of the tenant of the transaction.
+-- name: CurrentTenantKind :one
+SELECT kind FROM tenants WHERE id = current_tenant_id();
