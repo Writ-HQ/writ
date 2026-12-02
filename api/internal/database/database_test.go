@@ -1336,18 +1336,61 @@ func TestProvisionUser(t *testing.T) {
 			t.Errorf("function settings = %v, want a fixed search_path", config)
 		}
 
-		// It is the only SECURITY DEFINER function in the schema.
-		var n int
+		// The only other SECURITY DEFINER function in the schema is
+		// set_account_disabled, locked down the same way
+		// (TestSetAccountDisabledIsLockedDown).
+		var names []string
 		err = db.Superuser.QueryRow(ctx, `
-			SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-			WHERE n.nspname = 'public' AND p.prosecdef`).Scan(&n)
+			SELECT array_agg(p.proname::text ORDER BY p.proname)
+			FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+			WHERE n.nspname = 'public' AND p.prosecdef`).Scan(&names)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if n != 1 {
-			t.Errorf("%d SECURITY DEFINER functions in public, want only provision_user", n)
+		if !slices.Equal(names, []string{"provision_user", "set_account_disabled"}) {
+			t.Errorf("SECURITY DEFINER functions in public = %v, want provision_user and set_account_disabled", names)
 		}
 	})
+}
+
+func TestSetAccountDisabledIsLockedDown(t *testing.T) {
+	ctx := t.Context()
+	var owner string
+	var securityDefiner, appCanExecute, publicCanExecute bool
+	var config []string
+	err := db.Superuser.QueryRow(ctx, `
+		SELECT pg_get_userbyid(p.proowner), p.prosecdef, p.proconfig,
+		       has_function_privilege('writ_app', p.oid, 'EXECUTE'),
+		       EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0)
+		FROM pg_proc p
+		WHERE p.oid = 'public.set_account_disabled(text, boolean, text)'::regprocedure`,
+	).Scan(&owner, &securityDefiner, &config, &appCanExecute, &publicCanExecute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if owner != "writ_owner" || !securityDefiner || !appCanExecute || publicCanExecute {
+		t.Errorf("owner=%s security definer=%v writ_app execute=%v public execute=%v",
+			owner, securityDefiner, appCanExecute, publicCanExecute)
+	}
+	if !slices.Contains(config, "search_path=pg_catalog, pg_temp") {
+		t.Errorf("function settings = %v, want a fixed search_path", config)
+	}
+
+	// The lookup policy it uses shows writ_app nothing, even with the
+	// setting it reads set by hand.
+	user := provisionUser(t)
+	err = database.WithUser(ctx, db.App, uuid.New(), func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SELECT set_config('app.account_lookup_email', $1, true)", user.Email); err != nil {
+			return err
+		}
+		if n := visibleRows(t, tx)["users"]; n != 0 {
+			t.Errorf("writ_app sees %d users by setting the lookup setting itself", n)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestAuditLogIsAppendOnly(t *testing.T) {

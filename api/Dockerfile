@@ -9,7 +9,7 @@ RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker ./cmd/purge
 
 # Amazon RDS certificates are signed by Amazon's own RDS authorities, which
 # are not in the public trust store. The bundle lets the API verify the
@@ -26,6 +26,8 @@ COPY --from=build /out/server /server
 COPY --from=build /out/migrate /migrate
 # Works background jobs; run as its own service with ENTRYPOINT ["/worker"].
 COPY --from=build /out/worker /worker
+# The operator's purge tool (decision 0021), run as a scheduled task.
+COPY --from=build /out/purge /purge
 COPY --from=rds-ca /global-bundle.pem /etc/ssl/rds/global-bundle.pem
 ENV PORT=8080
 EXPOSE 8080

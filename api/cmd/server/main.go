@@ -23,6 +23,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
@@ -77,16 +78,27 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
+	// Rate limiting needs Redis; without REDIS_URL it is off. Redis is not
+	// a readiness check: if it fails, requests are let through.
+	var limiter ratelimit.Limiter
+	if cfg.RedisURL != "" {
+		redisLimiter, err := ratelimit.NewRedis(cfg.RedisURL)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = redisLimiter.Close() }()
+		limiter = redisLimiter
+	}
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
-		Account:  auth.NewHandler(),
+		Account:  auth.NewHandler(auth.NewAccounts(pool)),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
 		Imports:  imports.NewHandler(imports.NewService(pool, inserter)),
 		Exports:  exports.NewHandler(exports.NewService(pool, inserter)),
-	}, httpserver.Options{Docs: cfg.DocsEnabled()})
+	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 
 	var lc net.ListenConfig
@@ -99,7 +111,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	go func() { serveErr <- srv.Serve(ln) }()
 	logger.Info("server started", "addr", ln.Addr().String(),
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "docs", cfg.DocsEnabled(),
-		"tenant_self_serve", cfg.TenantSelfServe)
+		"tenant_self_serve", cfg.TenantSelfServe, "rate_limiting", limiter != nil)
 
 	select {
 	case err := <-serveErr:

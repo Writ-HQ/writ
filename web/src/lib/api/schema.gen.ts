@@ -1104,6 +1104,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/accounts/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock an account
+         * @description Locks the account with this email address, so that every request it makes is refused with code `account_disabled` until it is unlocked. Only a platform administrator whose own account is not locked may do this, and never to their own account. The change is recorded as a security event of the account, with who made it and the reason. Locking does not end the account's sessions at the identity provider; its access tokens stop working at once because the API checks the lock on every request. Doing it again changes nothing.
+         */
+        post: operations["lockAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock an account
+         * @description Unlocks the account with this email address, so that it can use Writ again. Only a platform administrator whose own account is not locked may do this, and never to their own account. The change is recorded as a security event of the account, with who made it and the reason. Doing it again changes nothing.
+         */
+        post: operations["unlockAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -1163,6 +1203,19 @@ export interface components {
              * @enum {string}
              */
             locale: "en" | "fr";
+        };
+        /** @description Which account to lock or unlock, and why. */
+        AccountLockRequest: {
+            /** @description The account's email address, as verified by the identity provider. Compared without regard to case. More than one account with the address is a conflict. */
+            email: string;
+            /** @description Why, for the account's security events: a ticket number or a short note. Never personal data. */
+            reason: string;
+        };
+        /** @description The account that was changed, and whether it is now locked. */
+        AccountLockResult: {
+            /** Format: uuid */
+            user_id: string;
+            locked: boolean;
         };
         /** @description The body of every error response. */
         Error: {
@@ -1982,10 +2035,10 @@ export interface components {
             user_ids: string[];
         };
         /**
-         * @description `uploaded`, `checked`, `committing` (being written in the background), `committed`, `undone`, or `failed` (the commit failed and wrote nothing).
+         * @description `uploaded`, `checked`, `committing` (being written in the background), `committed`, `undone`, `failed` (the commit failed and wrote nothing), or `expired` (never committed, and the file was removed: 30 days after it last changed, or when a person was erased). Thirty days after an import finishes, its file and preview are removed too; its counts stay.
          * @enum {string}
          */
-        ImportStatus: "uploaded" | "checked" | "committing" | "committed" | "undone" | "failed";
+        ImportStatus: "uploaded" | "checked" | "committing" | "committed" | "undone" | "failed" | "expired";
         /**
          * @description What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`.
          * @enum {string}
@@ -4761,6 +4814,94 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    lockAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "sam.example@example.test",
+                 *       "reason": "Ticket 1042"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AccountLockRequest"];
+            };
+        };
+        responses: {
+            /** @description The account is locked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "user_id": "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f",
+                     *       "locked": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AccountLockResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unlockAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "sam.example@example.test",
+                 *       "reason": "Ticket 1042"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AccountLockRequest"];
+            };
+        };
+        responses: {
+            /** @description The account is unlocked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "user_id": "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f",
+                     *       "locked": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AccountLockResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

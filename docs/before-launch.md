@@ -42,20 +42,38 @@ and verified, with the date.
       a platform admin still belongs to, and clear it before any real
       campaign data goes in. See decisions/0005.
 - [ ] **Access token lifetime is an hour or less** in the production
-      Zitadel, and the kill switch (`users.disabled_at`) has admin
-      tooling, so that shutting an account out does not need database
-      access. See decisions/0004.
+      Zitadel. See decisions/0004.
+- [x] **The kill switch (`users.disabled_at`) has admin tooling,** so
+      that shutting an account out does not need database access:
+      platform administrators lock and unlock accounts through the API.
+      Done 2026-12-02, tested end to end. See decisions/0021.
 - [ ] **The staging infrastructure has been applied and a deploy has run
       end to end.** It is validated and plan-tested only.
       See decisions/0003.
 - [ ] **Load balancer access logs, a web application firewall and
       alarms** (5xx rate, unhealthy targets, database CPU and storage).
       See decisions/0003.
-- [ ] **Rate limiting** of unauthenticated requests.
-      See decisions/0004.
-- [ ] **A privileged, audited purge path** for privacy deletion requests
+- [x] **Rate limiting** of unauthenticated requests. Per address without a
+      token, per user with one, counted in Redis. Done 2026-12-02, tested
+      with a stand-in Redis. See decisions/0004 and 0021.
+- [ ] **Redis runs in staging and production** (ElastiCache in
+      ca-central-1, encrypted, in the private subnets) and the API has
+      `REDIS_URL` and `TRUSTED_PROXY_HOPS=1`. Without it nothing is rate
+      limited. See decisions/0021.
+- [x] **A privileged, audited purge path** for privacy deletion requests
       and retention limits, covering `audit_log` and `security_events`.
-      See decisions/0002.
+      `cmd/purge`, as writ_owner only. Done 2026-12-02, tested against the
+      database. See decisions/0002 and 0021.
+- [ ] **`purge retention` runs daily** as a scheduled ECS task from the
+      API image (`/purge retention`, `DATABASE_URL` for writ_owner), with
+      an alarm when it fails. See decisions/0021.
+- [ ] **An erased person stays erased.** A later import can add them
+      again. Keep a fingerprint (a hash with the tenant) of each erased
+      address and phone number, and have imports skip matches. See
+      decisions/0021.
+- [ ] **The retention periods are confirmed by a lawyer:** 90 days for
+      deleted people and cases, 30 days for import files, two years for
+      the audit log and security events. See decisions/0021.
 - [ ] **Production uses one NAT gateway per zone and a multi-AZ
       database.** See decisions/0003.
 - [ ] **The worker runs in staging and production** as its own ECS

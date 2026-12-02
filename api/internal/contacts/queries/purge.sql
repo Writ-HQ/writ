@@ -1,0 +1,53 @@
+-- Queries for the purge tool only (cmd/purge, docs/decisions/0021). They
+-- run inside database.WithPurge, as writ_owner; anywhere else the
+-- database refuses them or they find nothing.
+
+-- ErasureSet is the person and everyone merged into them, at any depth:
+-- erasing someone erases the duplicates they absorbed.
+-- name: ErasureSet :many
+WITH RECURSIVE chain (id) AS (
+	SELECT p.id FROM people p
+	WHERE p.tenant_id = current_tenant_id() AND p.id = sqlc.arg(person_id)
+	UNION
+	SELECT p.id FROM people p JOIN chain c ON p.merged_into = c.id
+	WHERE p.tenant_id = current_tenant_id()
+)
+SELECT id FROM chain;
+
+-- name: PeopleDeletedBefore :many
+SELECT id FROM people
+WHERE tenant_id = current_tenant_id() AND deleted_at < sqlc.arg(before)
+ORDER BY id;
+
+-- name: PurgeConsentOfPeople :execrows
+DELETE FROM consent_events
+WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::uuid[]);
+
+-- name: PurgeFieldValuesOfPeople :execrows
+DELETE FROM person_field_values
+WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::uuid[]);
+
+-- name: PurgeTagsOfPeople :execrows
+DELETE FROM person_tags
+WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::uuid[]);
+
+-- name: PurgeEmailsOfPeople :execrows
+DELETE FROM person_emails
+WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::uuid[]);
+
+-- name: PurgePhonesOfPeople :execrows
+DELETE FROM person_phones
+WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::uuid[]);
+
+-- PurgePeople deletes the people and returns their households.
+-- name: PurgePeople :many
+DELETE FROM people
+WHERE tenant_id = current_tenant_id() AND id = ANY(sqlc.arg(person_ids)::uuid[])
+RETURNING household_id;
+
+-- PurgeEmptyHouseholds deletes those of the households no one lives in
+-- any more, deleted or not.
+-- name: PurgeEmptyHouseholds :execrows
+DELETE FROM households h
+WHERE h.tenant_id = current_tenant_id() AND h.id = ANY(sqlc.arg(household_ids)::uuid[])
+	AND NOT EXISTS (SELECT 1 FROM people p WHERE p.tenant_id = h.tenant_id AND p.household_id = h.id);

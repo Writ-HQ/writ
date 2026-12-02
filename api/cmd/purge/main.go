@@ -1,0 +1,100 @@
+// Command purge removes data for good (docs/decisions/0021). Writ itself
+// only marks rows deleted; this operator tool is the one way rows go.
+//
+//	purge erase -tenant ID -person ID -reason TEXT
+//	    erase a person who asked to be, with everyone merged into them
+//	    and their cases, and remove the tenant's import and export files
+//	purge retention
+//	    remove what has been kept longer than the retention periods; run
+//	    it daily
+//
+// It connects with DATABASE_URL, which must be writ_owner: the database
+// allows the deletes to no other role. It prints counts and ids only,
+// never personal data. The reason is kept in the audit log: give a
+// ticket number, not a name.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/purge"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err := run(ctx, os.Args[1:], os.Getenv, os.Stdout, time.Now)
+	stop()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "purge:", err)
+		os.Exit(1)
+	}
+}
+
+var errUsage = errors.New("usage: purge erase -tenant ID -person ID -reason TEXT | purge retention")
+
+func run(ctx context.Context, args []string, getenv func(string) string, out io.Writer, now func() time.Time) error {
+	if len(args) == 0 || (args[0] != "erase" && args[0] != "retention") {
+		return errUsage
+	}
+	var tenantID, personID uuid.UUID
+	var reason string
+	if args[0] == "erase" {
+		flags := flag.NewFlagSet("erase", flag.ContinueOnError)
+		flags.SetOutput(io.Discard)
+		tenant := flags.String("tenant", "", "the tenant's id")
+		person := flags.String("person", "", "the person's id")
+		flags.StringVar(&reason, "reason", "", "why: a ticket number, never personal data")
+		if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 {
+			return errUsage
+		}
+		var err error
+		if tenantID, err = uuid.Parse(*tenant); err != nil {
+			return errors.New("-tenant must be a tenant id")
+		}
+		if personID, err = uuid.Parse(*person); err != nil {
+			return errors.New("-person must be a person id")
+		}
+	} else if len(args) != 1 {
+		return errUsage
+	}
+
+	url := getenv("DATABASE_URL")
+	if url == "" {
+		return errors.New("DATABASE_URL is required")
+	}
+	// database.Open never puts the URL, which holds the password, in an
+	// error.
+	pool, err := database.Open(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	if args[0] == "erase" {
+		erased, err := purge.Erase(ctx, pool, tenantID, personID, reason)
+		if err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintf(out, "erased person %s: %d people (with merged duplicates), %d cases; removed %d import files and %d export files\n",
+			personID, erased.People, erased.Cases, erased.Imports, erased.Exports)
+		return nil
+	}
+	purged, err := purge.Retention(ctx, pool, now(), purge.DefaultPeriods)
+	if err != nil {
+		return err
+	}
+	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d import files, %d audit events, %d security events\n",
+		purged.Tenants, purged.People, purged.Cases, purged.ImportFiles, purged.AuditEvents, purged.SecurityEvents)
+	return nil
+}

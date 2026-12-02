@@ -1,0 +1,257 @@
+package database_test
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/purge"
+)
+
+func TestOnlyTheOwnerPurgesAndOnlyWhilePurging(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+
+	t.Run("the application role cannot", func(t *testing.T) {
+		if err := database.WithPurge(ctx, db.App, f.a.tenant.ID, func(pgx.Tx) error {
+			t.Error("fn ran for writ_app")
+			return nil
+		}); !errors.Is(err, database.ErrNotPurging) {
+			t.Errorf("WithPurge as writ_app = %v, want ErrNotPurging", err)
+		}
+		// Setting the flag by hand changes nothing: no privilege, and
+		// purging() is false.
+		err := inTenant(t, f.a.tenant.ID, func(tx pgx.Tx) error {
+			var purging bool
+			err := tx.QueryRow(ctx, "SELECT set_config('app.purging', 'on', true), purging()").Scan(new(string), &purging)
+			if err == nil && purging {
+				t.Error("purging() is true for writ_app")
+			}
+			if err != nil {
+				return err
+			}
+			_, err = tx.Exec(ctx, "DELETE FROM audit_log WHERE id = $1", f.a.event.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("the owner cannot without the flag", func(t *testing.T) {
+		err := database.WithTenant(ctx, db.Owner, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "DELETE FROM case_events WHERE tenant_id = $1", f.a.tenant.ID)
+			return err
+		})
+		// No policy lets the row go, so nothing is deleted.
+		if err != nil {
+			t.Fatal(err)
+		}
+		var n int
+		if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM case_events WHERE tenant_id = $1", f.a.tenant.ID).Scan(&n); err != nil || n == 0 {
+			t.Errorf("case events left = %d (%v)", n, err)
+		}
+	})
+
+	t.Run("the owner deletes within the tenant while purging", func(t *testing.T) {
+		err := database.WithPurge(ctx, db.Owner, f.a.tenant.ID, func(tx pgx.Tx) error {
+			for _, id := range []uuid.UUID{f.b.event.ID, f.a.event.ID} {
+				tag, err := tx.Exec(ctx, "DELETE FROM audit_log WHERE id = $1", id)
+				if err != nil {
+					return err
+				}
+				if want := int64(map[bool]int{true: 1, false: 0}[id == f.a.event.ID]); tag.RowsAffected() != want {
+					t.Errorf("deleting audit event of tenant %v: %d rows, want %d", id == f.a.event.ID, tag.RowsAffected(), want)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("append-only still refuses update and truncate", func(t *testing.T) {
+		for _, sql := range []string{"UPDATE audit_log SET action = 'tampered'", "TRUNCATE audit_log", "UPDATE security_events SET event_type = 'auth.mfa_required'", "TRUNCATE security_events"} {
+			err := database.WithPurge(ctx, db.Owner, f.b.tenant.ID, func(tx pgx.Tx) error {
+				tag, err := tx.Exec(ctx, sql)
+				if err == nil && tag.RowsAffected() != 0 {
+					t.Errorf("%s changed %d rows", sql, tag.RowsAffected())
+				}
+				return err
+			})
+			if err != nil {
+				requireSQLState(t, err, insufficientPrivilege)
+			} else if sql[0] == 'T' {
+				t.Errorf("%s was allowed", sql)
+			}
+		}
+	})
+
+	t.Run("the owner sees every tenant only while purging", func(t *testing.T) {
+		var ids []uuid.UUID
+		err := database.WithPurge(ctx, db.Owner, uuid.Nil, func(tx pgx.Tx) error {
+			rows, _ := tx.Query(ctx, "SELECT id FROM tenants")
+			var err error
+			ids, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := 0
+		for _, id := range ids {
+			if id == f.a.tenant.ID || id == f.b.tenant.ID {
+				found++
+			}
+		}
+		if found != 2 {
+			t.Errorf("found %d of the fixture's tenants", found)
+		}
+	})
+}
+
+func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	before := visibleRows(t, db.Superuser)
+
+	erased, err := purge.Erase(ctx, db.Owner, f.a.tenant.ID, f.a.person.ID, "Ticket 12")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 {
+		t.Errorf("erased = %+v", erased)
+	}
+	after := visibleRows(t, db.Superuser)
+	// The person, their email, phone, tag, field value, consent, case,
+	// note and history, and their household, which no one else lives in.
+	// One audit event is added.
+	for table, gone := range map[string]int{
+		"people": 1, "person_emails": 1, "person_phones": 1, "person_tags": 1, "person_field_values": 1,
+		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "audit_log": -1,
+	} {
+		if before[table]-after[table] != gone {
+			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
+		}
+	}
+	var events int
+	if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM case_events WHERE case_id = $1", f.a.caseRow.ID).Scan(&events); err != nil || events != 0 {
+		t.Errorf("case events left = %d (%v)", events, err)
+	}
+	// The tenant's import lost its file; the other tenant's kept everything.
+	var status string
+	var file []byte
+	if err := db.Superuser.QueryRow(ctx, "SELECT status, file FROM imports WHERE id = $1", f.a.imported.ID).Scan(&status, &file); err != nil {
+		t.Fatal(err)
+	}
+	if status != "expired" || file != nil {
+		t.Errorf("import = %s with %d bytes", status, len(file))
+	}
+	if err := db.Superuser.QueryRow(ctx, "SELECT status FROM imports WHERE id = $1", f.b.imported.ID).Scan(&status); err != nil || status != "uploaded" {
+		t.Errorf("other tenant's import = %s (%v)", status, err)
+	}
+	for _, id := range []uuid.UUID{f.b.person.ID, f.b.household.ID, f.b.caseRow.ID} {
+		var n int
+		err := db.Superuser.QueryRow(ctx,
+			"SELECT (SELECT count(*) FROM people WHERE id = $1) + (SELECT count(*) FROM households WHERE id = $1) + (SELECT count(*) FROM cases WHERE id = $1)", id).Scan(&n)
+		if err != nil || n != 1 {
+			t.Errorf("other tenant's row %s: %d (%v)", id, n, err)
+		}
+	}
+
+	// The person is not in the other tenant, and is gone from this one.
+	if _, err := purge.Erase(ctx, db.Owner, f.b.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
+		t.Errorf("erasing in the other tenant = %v, want ErrNoSuchPerson", err)
+	}
+	if _, err := purge.Erase(ctx, db.Owner, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
+		t.Errorf("erasing again = %v, want ErrNoSuchPerson", err)
+	}
+	if _, err := purge.Erase(ctx, db.Owner, f.b.tenant.ID, f.b.person.ID, " "); !errors.Is(err, purge.ErrInvalidReason) {
+		t.Errorf("erasing without a reason = %v, want ErrInvalidReason", err)
+	}
+	if _, err := purge.Erase(ctx, db.App, f.b.tenant.ID, f.b.person.ID, "Ticket 12"); !errors.Is(err, database.ErrNotPurging) {
+		t.Errorf("erasing as writ_app = %v, want ErrNotPurging", err)
+	}
+}
+
+func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	// Tenant a's person was deleted 91 days ago; tenant b's 89 days ago.
+	// Tenant a's audit event is three years old.
+	now := time.Now()
+	for _, step := range []struct {
+		sql  string
+		args []any
+	}{
+		{"UPDATE people SET deleted_at = $2 WHERE id = $1", []any{f.a.person.ID, now.Add(-91 * 24 * time.Hour)}},
+		{"UPDATE people SET deleted_at = $2 WHERE id = $1", []any{f.b.person.ID, now.Add(-89 * 24 * time.Hour)}},
+	} {
+		if _, err := db.Superuser.Exec(ctx, step.sql, step.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The audit log refuses UPDATE from everyone, so the old event is
+	// written old. The superuser may insert into it.
+	var oldEvent uuid.UUID
+	err := db.Superuser.QueryRow(ctx, `
+		INSERT INTO audit_log (tenant_id, action, entity_type, metadata, created_at)
+		VALUES ($1, 'tenant.updated', 'tenant', '{}', $2) RETURNING id`,
+		f.a.tenant.ID, now.Add(-3*365*24*time.Hour)).Scan(&oldEvent)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	purged, err := purge.Retention(ctx, db.Owner, now, purge.DefaultPeriods)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if purged.People < 1 || purged.AuditEvents < 1 || purged.Tenants < 2 {
+		t.Errorf("purged = %+v", purged)
+	}
+	exists := func(sql string, id uuid.UUID) bool {
+		var ok bool
+		if err := db.Superuser.QueryRow(ctx, sql, id).Scan(&ok); err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if exists("SELECT EXISTS (SELECT 1 FROM people WHERE id = $1)", f.a.person.ID) {
+		t.Error("tenant a's person deleted 91 days ago is still there")
+	}
+	if exists("SELECT EXISTS (SELECT 1 FROM cases WHERE id = $1)", f.a.caseRow.ID) {
+		t.Error("tenant a's person's case is still there")
+	}
+	if !exists("SELECT EXISTS (SELECT 1 FROM people WHERE id = $1)", f.b.person.ID) {
+		t.Error("tenant b's person deleted 89 days ago is gone")
+	}
+	if exists("SELECT EXISTS (SELECT 1 FROM audit_log WHERE id = $1)", oldEvent) {
+		t.Error("the three-year-old audit event is still there")
+	}
+	if !exists("SELECT EXISTS (SELECT 1 FROM audit_log WHERE id = $1)", f.a.event.ID) {
+		t.Error("a recent audit event is gone")
+	}
+	// The fixture's imports are new, so they keep their files.
+	if !exists("SELECT file IS NOT NULL FROM imports WHERE id = $1", f.a.imported.ID) {
+		t.Error("a new import lost its file")
+	}
+	// Tenant a has a record of the run.
+	if !exists("SELECT EXISTS (SELECT 1 FROM audit_log WHERE entity_id = $1 AND action = 'retention.purged')", f.a.tenant.ID) {
+		t.Error("no retention.purged event")
+	}
+
+	// A second run removes nothing more from these tenants.
+	again, err := purge.Retention(ctx, db.Owner, now, purge.DefaultPeriods)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Tenants < 2 {
+		t.Errorf("second run = %+v", again)
+	}
+	if !exists("SELECT EXISTS (SELECT 1 FROM people WHERE id = $1)", f.b.person.ID) {
+		t.Error("tenant b's person is gone after a second run")
+	}
+}

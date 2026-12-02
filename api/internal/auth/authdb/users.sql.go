@@ -149,6 +149,32 @@ func (q *Queries) ProvisionUser(ctx context.Context, arg ProvisionUserParams) (U
 	return i, err
 }
 
+const setAccountDisabled = `-- name: SetAccountDisabled :one
+SELECT a.user_id::uuid AS user_id, a.locked::boolean AS locked
+FROM set_account_disabled($1::text, $2::boolean, $3::text) AS a
+`
+
+type SetAccountDisabledParams struct {
+	Email    string
+	Disabled bool
+	Reason   string
+}
+
+type SetAccountDisabledRow struct {
+	UserID uuid.UUID
+	Locked bool
+}
+
+// SetAccountDisabled locks or unlocks the account with an email address,
+// for a platform administrator (migration 00022). No row means there is no
+// such account.
+func (q *Queries) SetAccountDisabled(ctx context.Context, arg SetAccountDisabledParams) (SetAccountDisabledRow, error) {
+	row := q.db.QueryRow(ctx, setAccountDisabled, arg.Email, arg.Disabled, arg.Reason)
+	var i SetAccountDisabledRow
+	err := row.Scan(&i.UserID, &i.Locked)
+	return i, err
+}
+
 const syncCurrentUserProfile = `-- name: SyncCurrentUserProfile :one
 UPDATE users
 SET email             = COALESCE($1, email),

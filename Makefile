@@ -4,7 +4,7 @@ GENERATED := api/internal/oapi web/src/lib/api \
 	api/internal/contacts/contactsdb api/internal/cases/casesdb api/internal/imports/importsdb \
 	api/internal/exports/exportsdb
 
-.PHONY: run worker test lint vuln migrate migrate-status devtoken db-up db-down \
+.PHONY: run worker test lint vuln migrate migrate-status devtoken db-up db-down redis-up \
 	generate generate-api generate-web generate-check infra-check
 
 # Every Terraform directory: the two that are applied and the modules.
@@ -21,6 +21,11 @@ devtoken:
 # Start the local PostgreSQL and wait until it accepts connections.
 db-up:
 	docker compose up -d --wait postgres
+
+# Start local Redis, for rate limiting. Then set
+# REDIS_URL=redis://localhost:63790/0 in .env.
+redis-up:
+	docker compose up -d --wait redis
 
 # Stop it. The data volume is kept; `docker compose down -v` removes it.
 db-down:

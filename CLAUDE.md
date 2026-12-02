@@ -173,8 +173,15 @@ list, as a CSV file in English or French written by a River job, that
 only the person who asked may download, for 24 hours; export.manage is
 owners and admins; an office's file starts with the marker campaign
 imports refuse; requests and downloads are audited. See
-/docs/decisions/0020. Not yet done: the People, Cases and Today
-screens, mailings.
+/docs/decisions/0020. Rate limiting is in (Redis through REDIS_URL; off
+without it): per address without a token, per user with one, 429
+rate_limited, and requests go ahead if Redis is down. Platform admins
+lock and unlock accounts (POST /v1/admin/accounts/lock and /unlock)
+through the set_account_disabled database function. cmd/purge (as
+writ_owner) is the only way rows are deleted for good: `erase` a person
+on request, `retention` daily; the database allows it only inside
+database.WithPurge. See /docs/decisions/0021. Not yet done: the People,
+Cases and Today screens, mailings.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -286,6 +293,10 @@ Run from the repo root:
 - make migrate / make migrate-status — apply the goose migrations, then
   River's, to the local database (through /api/cmd/migrate), or list them
 - make worker — work background jobs (CSV imports) locally
+- make redis-up — start local Redis for rate limiting (host port 63790;
+  set REDIS_URL=redis://localhost:63790/0)
+- cd api && DATABASE_URL=<writ_owner URL> go run ./cmd/purge erase|retention
+  — the operator's purge tool (decision 0021)
 - make generate — regenerate code from OpenAPI (Go into
   /api/internal/oapi, TypeScript into /web/src/lib/api) and from SQL
   queries with sqlc (into /api/internal/<module>/<module>db)
