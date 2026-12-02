@@ -1,0 +1,360 @@
+package messaging
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
+
+	"github.com/Writ-HQ/writ/api/internal/audit"
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
+)
+
+// Mailer is what the worker needs to send email.
+type Mailer struct {
+	Sender Sender
+	// From is the platform's sending address (MAIL_FROM). Each tenant
+	// sends as itself by name, from this address, with replies to its
+	// own.
+	From string
+	// APIURL and WebURL are this deployment's public addresses
+	// (PUBLIC_API_URL, WEB_URL), with no trailing slash, for the
+	// unsubscribe links.
+	APIURL string
+	WebURL string
+}
+
+// NewMailer checks a worker's mail settings and returns its Mailer. from
+// is the sending address; dir is where the file sender writes each
+// message, the only sender until SES is set up; apiURL and webURL are
+// absolute http or https addresses.
+func NewMailer(from, dir, apiURL, webURL string) (Mailer, error) {
+	var errs []error
+	if !validAddress(from) {
+		errs = append(errs, errors.New("MAIL_FROM: is not a bare email address"))
+	}
+	if strings.TrimSpace(dir) == "" {
+		errs = append(errs, errors.New("MAIL_DIR: is required (until SES is set up, mail is written to files there)"))
+	}
+	for name, v := range map[string]string{"PUBLIC_API_URL": apiURL, "WEB_URL": webURL} {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+			errs = append(errs, fmt.Errorf("%s: is not an http or https address", name))
+		}
+	}
+	if len(errs) > 0 {
+		return Mailer{}, errors.Join(errs...)
+	}
+	return Mailer{
+		Sender: FileSender{Dir: dir}, From: from,
+		APIURL: strings.TrimRight(apiURL, "/"), WebURL: strings.TrimRight(webURL, "/"),
+	}, nil
+}
+
+// errNoMailer is returned by the jobs on a worker with no mail provider.
+// They are tried again, so a mailing waits for one to be set up.
+var errNoMailer = errors.New("messaging: this worker has no mail provider (MAIL_FROM)")
+
+// sendBatch is how many recipients are taken at a time.
+const sendBatch = 50
+
+// SendArgs is the job that sends a mailing. It names the tenant, the
+// mailing and the person who sent it, and nothing else.
+type SendArgs struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	MailingID uuid.UUID `json:"mailing_id"`
+	UserID    uuid.UUID `json:"user_id"`
+}
+
+// Kind is the job's name.
+func (SendArgs) Kind() string { return "mailing.send" }
+
+// InsertOpts allows many attempts: a mail provider that is down for a
+// while delays the mailing rather than ending it. Each attempt carries on
+// where the last stopped.
+func (SendArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{MaxAttempts: 25} }
+
+// SendWorker sends a mailing to its recipients, a batch at a time, as the
+// person who sent it.
+type SendWorker struct {
+	river.WorkerDefaults[SendArgs]
+	DB     DB
+	Mailer Mailer
+}
+
+// Timeout allows for a large mailing; a mailing not finished in time
+// continues on the next attempt.
+func (w *SendWorker) Timeout(*river.Job[SendArgs]) time.Duration { return 30 * time.Minute }
+
+// Work sends until no one is left to send to, then marks the mailing
+// sent. Each recipient is sent at most once: one taken but not known to
+// have been sent when a worker stops is marked failed, not sent again.
+func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
+	if w.Mailer.Sender == nil {
+		return errNoMailer
+	}
+	for {
+		b, done, err := w.claim(ctx, job.Args)
+		if err != nil || done {
+			return err
+		}
+		if err := w.deliver(ctx, job.Args, b); err != nil {
+			return err
+		}
+	}
+}
+
+// batch is a set of recipients taken for sending, with what they need.
+type batch struct {
+	settings   Settings
+	versions   map[string]Content
+	recipients []messagingdb.MailingRecipient
+	tokens     map[uuid.UUID]string
+}
+
+// claim takes the next recipients, or finishes the mailing when there are
+// none. done means there is nothing more to do.
+func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error) {
+	var b batch
+	done := false
+	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
+		b, done = batch{}, false
+		q := messagingdb.New(tx)
+		row, err := q.GetMailingForUpdate(ctx, a.MailingID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			done = true
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if Status(row.Status) != StatusSending {
+			// Cancelled: whoever an earlier attempt, stopped mid-send, left
+			// being sent to may have been sent it, and is marked failed.
+			done = true
+			_, err := q.FailUnfinished(ctx, a.MailingID)
+			return err
+		}
+		// Someone who stopped being an owner or admin since sending
+		// sends no more.
+		roles, err := tenants.ActiveRoles(ctx, tx, []uuid.UUID{a.UserID})
+		if err != nil {
+			return err
+		}
+		if role, ok := roles[a.UserID]; !ok || !role.Can(tenants.MailingSend) {
+			done = true
+			return stop(ctx, tx, a, "not_allowed")
+		}
+		ids, err := q.NextQueued(ctx, messagingdb.NextQueuedParams{MailingID: a.MailingID, Batch: sendBatch})
+		if err != nil {
+			return err
+		}
+		if len(ids) == 0 {
+			done = true
+			if _, err := q.FailUnfinished(ctx, a.MailingID); err != nil {
+				return err
+			}
+			_, err := q.FinishSending(ctx, a.MailingID)
+			return err
+		}
+		b.tokens = make(map[uuid.UUID]string, len(ids))
+		hashes := make([][]byte, len(ids))
+		for i, id := range ids {
+			token, hash, err := newToken()
+			if err != nil {
+				return err
+			}
+			b.tokens[id], hashes[i] = token, hash
+		}
+		if b.recipients, err = q.Claim(ctx, messagingdb.ClaimParams{Ids: ids, Hashes: hashes}); err != nil {
+			return err
+		}
+		settings, err := q.GetMailSettings(ctx)
+		if err != nil {
+			return err
+		}
+		b.settings = toSettings(settings)
+		b.versions = versionsOf(toMailing(row, nil))
+		return nil
+	})
+	return b, done, err
+}
+
+// stop cancels the rest of a mailing that can no longer be sent.
+func stop(ctx context.Context, tx pgx.Tx, a SendArgs, why string) error {
+	q := messagingdb.New(tx)
+	n, err := q.CancelQueued(ctx, a.MailingID)
+	if err != nil {
+		return err
+	}
+	if _, err := q.CancelSending(ctx, a.MailingID); err != nil {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Event{
+		TenantID: a.TenantID, Action: "mailing.cancelled", EntityType: "mailing", EntityID: a.MailingID,
+		Metadata: map[string]any{"not_sent": n, "reason": why},
+	})
+}
+
+// deliver sends a batch, recording each result as it comes. If the
+// provider fails in a way that may pass, the recipients not yet sent go
+// back in the queue and the job is tried again later.
+func (w *SendWorker) deliver(ctx context.Context, a SendArgs, b batch) error {
+	for i, r := range b.recipients {
+		l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, r.Language, b.tokens[r.ID])
+		msg := render(b.versions, r.Language, b.settings, l.Page, false)
+		providerID, err := w.Mailer.Sender.Send(ctx, Email{
+			From: w.Mailer.From, FromName: b.settings.FromName, ReplyTo: b.settings.ReplyTo, To: r.Email,
+			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Unsubscribe: l.OneClick,
+			Tags: map[string]string{"tenant": a.TenantID.String(), "mailing": a.MailingID.String(), "recipient": r.ID.String()},
+		})
+		if err != nil && !errors.Is(err, ErrRejected) {
+			// Recorded even if the job's own time is up.
+			bg := context.WithoutCancel(ctx)
+			requeueErr := database.WithTenant(bg, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
+				q := messagingdb.New(tx)
+				for _, rest := range b.recipients[i:] {
+					if err := q.Requeue(bg, rest.ID); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+			return errors.Join(fmt.Errorf("messaging: sending: %w", err), requeueErr)
+		}
+		// Recorded even if the job's own time is up: the message went.
+		bg := context.WithoutCancel(ctx)
+		markErr := database.WithTenant(bg, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
+			q := messagingdb.New(tx)
+			if err != nil {
+				return q.MarkFailed(bg, r.ID)
+			}
+			return q.MarkSent(bg, messagingdb.MarkSentParams{ID: r.ID, ProviderID: &providerID})
+		})
+		if markErr != nil {
+			return markErr
+		}
+	}
+	return nil
+}
+
+// TestArgs is the job that sends a test of a mailing to the person who
+// asked for it.
+type TestArgs struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	MailingID uuid.UUID `json:"mailing_id"`
+	UserID    uuid.UUID `json:"user_id"`
+}
+
+// Kind is the job's name.
+func (TestArgs) Kind() string { return "mailing.test" }
+
+// InsertOpts tries a test three times.
+func (TestArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{MaxAttempts: 3} }
+
+// TestWorker sends a test.
+type TestWorker struct {
+	river.WorkerDefaults[TestArgs]
+	DB     DB
+	Mailer Mailer
+}
+
+// Work sends one message per language the mailing is written in, to the
+// asker's verified address as it is now.
+func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
+	if w.Mailer.Sender == nil {
+		return errNoMailer
+	}
+	a := job.Args
+	var to string
+	var settings Settings
+	var versions map[string]Content
+	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		row, err := q.GetMailing(ctx, a.MailingID)
+		if err != nil {
+			return err
+		}
+		s, err := q.GetMailSettings(ctx)
+		if err != nil {
+			return err
+		}
+		people, err := auth.People(ctx, tx, []uuid.UUID{a.UserID})
+		if err != nil {
+			return err
+		}
+		if p, ok := people[a.UserID]; ok && p.Email != nil {
+			to = *p.Email
+		}
+		settings, versions = toSettings(s), versionsOf(toMailing(row, nil))
+		return nil
+	})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && to == "") {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, lang := range []string{"en", "fr"} {
+		if _, ok := versions[lang]; !ok {
+			continue
+		}
+		// A test's unsubscribe link leads to a page that says it is not
+		// a real one.
+		l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, lang, "test")
+		msg := render(versions, lang, settings, l.Page, true)
+		_, err := w.Mailer.Sender.Send(ctx, Email{
+			From: w.Mailer.From, FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: to,
+			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML,
+			Tags: map[string]string{"tenant": a.TenantID.String(), "mailing": a.MailingID.String()},
+		})
+		if err != nil && !errors.Is(err, ErrRejected) {
+			return err
+		}
+	}
+	return nil
+}
+
+func versionsOf(m Mailing) map[string]Content {
+	out := map[string]Content{}
+	if m.EN != nil {
+		out["en"] = *m.EN
+	}
+	if m.FR != nil {
+		out["fr"] = *m.FR
+	}
+	return out
+}
+
+// newToken returns an unsubscribe token and the hash that is kept.
+func newToken() (string, []byte, error) {
+	var raw [32]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", nil, err
+	}
+	sum := sha256.Sum256(raw[:])
+	return base64.RawURLEncoding.EncodeToString(raw[:]), sum[:], nil
+}
+
+// tokenHash returns the hash of a token from a link, or nil if it is not
+// one Writ could have made.
+func tokenHash(token string) []byte {
+	raw, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil || len(raw) != 32 {
+		return nil
+	}
+	sum := sha256.Sum256(raw)
+	return sum[:]
+}

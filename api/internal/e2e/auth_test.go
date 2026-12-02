@@ -32,6 +32,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
@@ -94,6 +95,7 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 		Today:    today.NewHandler(caseService),
 		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t))),
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t))),
+		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
 	}, httpserver.Options{})
 	return api
 }

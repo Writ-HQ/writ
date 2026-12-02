@@ -2,7 +2,7 @@
 GENERATED := api/internal/oapi web/src/lib/api \
 	api/internal/tenants/tenantsdb api/internal/auth/authdb api/internal/audit/auditdb \
 	api/internal/contacts/contactsdb api/internal/cases/casesdb api/internal/imports/importsdb \
-	api/internal/exports/exportsdb
+	api/internal/exports/exportsdb api/internal/messaging/messagingdb
 
 .PHONY: run worker test lint vuln migrate migrate-status devtoken db-up db-down redis-up \
 	generate generate-api generate-web generate-check infra-check

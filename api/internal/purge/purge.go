@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -64,8 +65,8 @@ type Erased struct {
 }
 
 // Erase removes a person for good, with everyone merged into them, their
-// cases, and every import and export file of the tenant that could hold
-// them. reason says why, for the audit log: a ticket number, never
+// cases, their place in past mailings' recipients, and every import and
+// export file of the tenant that could hold them. reason says why, for the audit log: a ticket number, never
 // personal data. The audit log keeps that the person was erased, by id.
 func Erase(ctx context.Context, db database.Beginner, tenantID, personID uuid.UUID, reason string) (Erased, error) {
 	reason = strings.TrimSpace(reason)
@@ -90,6 +91,9 @@ func Erase(ctx context.Context, db database.Beginner, tenantID, personID uuid.UU
 			return ErrNoSuchPerson
 		}
 		if out.Cases, err = cases.PurgeCasesOf(ctx, tx, ids); err != nil {
+			return err
+		}
+		if _, err = messaging.PurgeRecipientsOf(ctx, tx, ids); err != nil {
 			return err
 		}
 		if out.People, err = contacts.PurgePeople(ctx, tx, ids); err != nil {
@@ -178,6 +182,9 @@ func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID,
 			return err
 		}
 		out.Cases += n
+		if _, err = messaging.PurgeRecipientsOf(ctx, tx, people); err != nil {
+			return err
+		}
 		if out.People, err = contacts.PurgePeople(ctx, tx, people); err != nil {
 			return err
 		}

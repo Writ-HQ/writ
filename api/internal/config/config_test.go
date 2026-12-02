@@ -50,12 +50,13 @@ func TestLoadOverrides(t *testing.T) {
 		"SHUTDOWN_TIMEOUT":   "30s",
 		"REDIS_URL":          "redis://localhost:6379/0",
 		"TRUSTED_PROXY_HOPS": "1",
+		"MAIL_FROM":          "mail@example.org",
 	}))
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
 	if cfg.Port != 9090 || cfg.LogLevel != slog.LevelDebug || cfg.ShutdownTimeout != 30*time.Second ||
-		cfg.RedisURL != "redis://localhost:6379/0" || cfg.TrustedProxyHops != 1 {
+		cfg.RedisURL != "redis://localhost:6379/0" || cfg.TrustedProxyHops != 1 || cfg.MailFrom != "mail@example.org" {
 		t.Errorf("unexpected config: %+v", cfg)
 	}
 }
@@ -67,12 +68,13 @@ func TestLoadReportsAllInvalidValues(t *testing.T) {
 		"SHUTDOWN_TIMEOUT":   "-1s",
 		"REDIS_URL":          "http://:secret@localhost:6379",
 		"TRUSTED_PROXY_HOPS": "-1",
+		"MAIL_FROM":          "Writ <mail@example.org>",
 	}))
 	if err == nil {
 		t.Fatal("Load() error = nil, want error")
 	}
 	for _, name := range []string{"DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "PORT", "LOG_LEVEL", "SHUTDOWN_TIMEOUT",
-		"REDIS_URL", "TRUSTED_PROXY_HOPS"} {
+		"REDIS_URL", "TRUSTED_PROXY_HOPS", "MAIL_FROM"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error %q does not mention %s", err, name)
 		}

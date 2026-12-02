@@ -127,11 +127,13 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	}
 	after := visibleRows(t, db.Superuser)
 	// The person, their email, phone, tag, field value, consent, case,
-	// note and history, and their household, which no one else lives in.
-	// One audit event is added.
+	// note and history, their place among a mailing's recipients, and
+	// their household, which no one else lives in. One audit event is
+	// added. The mailing itself stays.
 	for table, gone := range map[string]int{
 		"people": 1, "person_emails": 1, "person_phones": 1, "person_tags": 1, "person_field_values": 1,
-		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "audit_log": -1,
+		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "mailing_recipients": 1, "audit_log": -1,
+		"mailings": 0, "email_suppressions": 0,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)

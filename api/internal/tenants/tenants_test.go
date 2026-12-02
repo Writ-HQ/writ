@@ -21,19 +21,19 @@ func TestPermissionTable(t *testing.T) {
 		RoleOwner: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
 			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: true, FieldManage: true,
 			CaseRead: true, CaseWrite: true, CaseDelete: true, TopicManage: true, ListRead: true, ListManage: true,
-			ImportManage: true, ExportManage: true},
+			ImportManage: true, ExportManage: true, MailingWrite: true, MailingSend: true, MailSettingsManage: true},
 		RoleAdmin: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
 			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: true, FieldManage: true,
 			CaseRead: true, CaseWrite: true, CaseDelete: true, TopicManage: true, ListRead: true, ListManage: true,
-			ImportManage: true, ExportManage: true},
+			ImportManage: true, ExportManage: true, MailingWrite: true, MailingSend: true, MailSettingsManage: true},
 		RoleStaff: {TenantRead: true, TenantUpdate: false, MemberRead: true, MemberManage: false,
 			PersonRead: true, PersonWrite: true, PersonDelete: true, TagManage: false, FieldManage: false,
 			CaseRead: true, CaseWrite: true, CaseDelete: false, TopicManage: false, ListRead: true, ListManage: true,
-			ImportManage: false, ExportManage: false},
+			ImportManage: false, ExportManage: false, MailingWrite: true, MailingSend: false, MailSettingsManage: false},
 		RoleVolunteer: {TenantRead: true, TenantUpdate: false, MemberRead: false, MemberManage: false,
 			PersonRead: false, PersonWrite: false, PersonDelete: false, TagManage: false, FieldManage: false,
 			CaseRead: false, CaseWrite: false, CaseDelete: false, TopicManage: false, ListRead: true, ListManage: false,
-			ImportManage: false, ExportManage: false},
+			ImportManage: false, ExportManage: false, MailingWrite: false, MailingSend: false, MailSettingsManage: false},
 	}
 	if len(rolePermissions) != len(want) {
 		t.Errorf("the table has %d roles, want %d", len(rolePermissions), len(want))
