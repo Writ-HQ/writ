@@ -63,17 +63,18 @@ and verified, with the date.
       `DATABASE_URL` for writ_app and alarms on failed jobs. It is not in
       the Terraform yet; until it is, imports stay `committing`. See
       decisions/0019.
-- [ ] **Imported files move to S3,** under a tenant-prefixed key with
-      presigned uploads, as CLAUDE.md asks. They are kept in the database
-      for now. See decisions/0019.
+- [ ] **Imported and exported files move to S3,** under a
+      tenant-prefixed key with presigned uploads and short-lived signed
+      downloads, as CLAUDE.md asks. They are kept in the database for
+      now. See decisions/0019 and 0020.
 - [ ] **Invitations are sent by email,** in English and French,
       through SES and the background worker, queued in the same
       transaction as the invitation. Until then the person who invites
       copies the link and sends it themselves. See decisions/0010.
-- [ ] **Office data cannot reach a campaign through a spreadsheet.**
+- [x] **Office data cannot reach a campaign through a spreadsheet.**
       Exports from office tenants carry a marker, and imports into
-      campaign tenants refuse a file that has it. Build both with exports
-      and CSV import. See decisions/0008.
+      campaign tenants refuse a file that has it. Done 2026-12-02, tested
+      end to end. See decisions/0008, 0019 and 0020.
 - [ ] **An election lawyer has said which tenant kinds may share data.**
       Decision 0008 blocks office to campaign only; ask whether office to
       advocacy, or advocacy to campaign, need limits too.

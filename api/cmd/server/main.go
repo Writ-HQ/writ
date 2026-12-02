@@ -18,6 +18,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/config"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
@@ -84,6 +85,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
 		Imports:  imports.NewHandler(imports.NewService(pool, inserter)),
+		Exports:  exports.NewHandler(exports.NewService(pool, inserter)),
 	}, httpserver.Options{Docs: cfg.DocsEnabled()})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 

@@ -1400,6 +1400,145 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/exports:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listExports
+      summary: The tenant's exports
+      description: Newest first, whoever asked for them. Owners and admins only.
+      tags: [exports]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of exports.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createExport
+      summary: Export people as a spreadsheet
+      description: >-
+        Owners and admins only. Exports everyone, or the people a list
+        matches when it is written. The file is written in the background:
+        poll the export until `status` is `ready` or `failed`, then download
+        it. A constituency office's file starts with a marker line that
+        campaign tenants refuse to import. Recorded in the audit log.
+      tags: [exports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExportRequest"
+      responses:
+        "202":
+          description: The export, being written.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/exports/{export_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ExportId"
+    get:
+      operationId: getExport
+      summary: One export
+      description: Owners and admins only.
+      tags: [exports]
+      responses:
+        "200":
+          description: The export.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/exports/{export_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ExportId"
+    get:
+      operationId: downloadExport
+      summary: Download an export's file
+      description: >-
+        Only the person who asked for the export may download it (`403`
+        for anyone else), and only while `status` is `ready` (`409`
+        otherwise). The file is CSV in UTF-8 with a byte order mark.
+        Recorded in the audit log.
+      tags: [exports]
+      responses:
+        "200":
+          description: The file.
+          headers:
+            Content-Disposition:
+              description: Names the file, for example `writ-people-2026-12-02.csv`.
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/lists:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -2411,6 +2550,14 @@ components:
       in: path
       required: true
       description: An import's `id`. `404` unless it is an import of this tenant.
+      schema:
+        type: string
+        format: uuid
+    ExportId:
+      name: export_id
+      in: path
+      required: true
+      description: An export's `id`. `404` unless it is an export of this tenant.
       schema:
         type: string
         format: uuid
@@ -4141,6 +4288,87 @@ components:
             $ref: "#/components/schemas/Import"
         page:
           $ref: "#/components/schemas/PageInfo"
+    ExportStatus:
+      type: string
+      description: >-
+        `preparing` (the file is being written), `ready` (it can be
+        downloaded until `expires_at`), `failed`, or `expired` (the file
+        has been deleted).
+      enum: [preparing, ready, failed, expired]
+    ExportFailure:
+      type: string
+      description: >-
+        Why an export failed: `too_large` (over 50 MB), `not_allowed` (the
+        person who asked is no longer an owner or admin), `list_deleted`,
+        or `error`.
+      enum: [too_large, not_allowed, list_deleted, error]
+    Export:
+      type: object
+      description: A spreadsheet of people. It holds no personal data; its file does.
+      required: [id, status, list_id, language, people_count, size_bytes, failure, ready_at, expires_at,
+        created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/ExportStatus"
+        list_id:
+          type: [string, "null"]
+          format: uuid
+          description: The list exported, or null for everyone.
+        language:
+          $ref: "#/components/schemas/Locale"
+        people_count:
+          type: [integer, "null"]
+          format: int32
+          description: People in the file, once it is ready.
+        size_bytes:
+          type: [integer, "null"]
+          format: int32
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/ExportFailure"
+            - type: "null"
+        ready_at:
+          type: [string, "null"]
+          format: date-time
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the file is deleted, 24 hours after it is ready.
+        created_by:
+          type: string
+          format: uuid
+          description: Who asked for it, and the only person who may download it.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ExportPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Export"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateExportRequest:
+      type: object
+      properties:
+        list_id:
+          type: [string, "null"]
+          format: uuid
+          description: A list of this tenant, or null or absent for everyone.
+        language:
+          $ref: "#/components/schemas/Locale"
+          description: >-
+            The language of the column headings and of words such as yes
+            and no in the cells. Absent means the caller's own.
     CheckImportRequest:
       type: object
       required: [mapping]

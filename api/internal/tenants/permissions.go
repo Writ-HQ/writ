@@ -63,6 +63,9 @@ const (
 	// ImportManage: bring people in from a spreadsheet, and undo an
 	// import. Bulk changes to the tenant's data are for owners and admins.
 	ImportManage Permission = "import.manage"
+	// ExportManage: download people as a spreadsheet. Only owners and
+	// admins may take data out of Writ (CLAUDE.md).
+	ExportManage Permission = "export.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -72,10 +75,10 @@ const (
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
-		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage},
+		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage},

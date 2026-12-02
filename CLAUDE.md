@@ -167,8 +167,14 @@ imports, /v1/tenants/{tenant_id}/imports): upload (text/csv, 5 MB,
 10,000 rows, semicolons and Windows-1252 understood), check with a
 mapping and preview, commit as a River job written whole or not at all,
 and undo; import.manage is owners and admins; a campaign refuses a file
-marked as an office export. See /docs/decisions/0019. Not yet done: the
-People, Cases and Today screens, exports, mailings.
+marked as an office export. See /docs/decisions/0019. Exports are in
+(module exports, /v1/tenants/{tenant_id}/exports): everyone or one
+list, as a CSV file in English or French written by a River job, that
+only the person who asked may download, for 24 hours; export.manage is
+owners and admins; an office's file starts with the marker campaign
+imports refuse; requests and downloads are audited. See
+/docs/decisions/0020. Not yet done: the People, Cases and Today
+screens, mailings.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
