@@ -258,6 +258,9 @@ func (h *Handler) RestorePerson(ctx context.Context, req oapi.RestorePersonReque
 	}
 	person, err := h.service.RestorePerson(ctx, user, m, uuid.UUID(req.PersonId))
 	switch {
+	case errors.Is(err, ErrMerged):
+		return oapi.RestorePerson409JSONResponse{ConflictJSONResponse: conflict(ctx,
+			"The person was merged into another and cannot be restored on their own.")}, nil
 	case errors.Is(err, ErrForbidden):
 		return oapi.RestorePerson403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
 	case errors.Is(err, ErrNotFound):

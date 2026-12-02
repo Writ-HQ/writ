@@ -70,6 +70,7 @@ type Person struct {
 	DeletedAt   *time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	MergedInto  uuid.NullUUID
 }
 
 type Tag struct {

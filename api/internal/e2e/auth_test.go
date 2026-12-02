@@ -80,11 +80,13 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 	}), db.App, opts)
 	tenantService := tenants.NewService(db.App, tenantOpts)
 	caseService := cases.NewService(db.App)
+	contactService := contacts.NewService(db.App)
+	contactService.OnMerge(cases.MovePersonCases)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(),
 		Tenants:  tenants.NewHandler(tenantService),
-		Contacts: contacts.NewHandler(contacts.NewService(db.App)),
+		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
 	}, httpserver.Options{})

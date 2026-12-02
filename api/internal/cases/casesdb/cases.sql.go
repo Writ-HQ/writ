@@ -466,6 +466,40 @@ func (q *Queries) ListCases(ctx context.Context, arg ListCasesParams) ([]Case, e
 	return items, nil
 }
 
+const movePersonCases = `-- name: MovePersonCases :many
+UPDATE cases SET person_id = $1::uuid
+WHERE person_id = $2::uuid
+RETURNING id
+`
+
+type MovePersonCasesParams struct {
+	ToPerson   uuid.UUID
+	FromPerson uuid.UUID
+}
+
+// MovePersonCases moves every case of one person to another, deleted
+// cases included, when the two records are merged. It returns the cases
+// moved.
+func (q *Queries) MovePersonCases(ctx context.Context, arg MovePersonCasesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, movePersonCases, arg.ToPerson, arg.FromPerson)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const nextCaseNumber = `-- name: NextCaseNumber :one
 
 INSERT INTO case_counters (tenant_id, last_number) VALUES (current_tenant_id(), 1)

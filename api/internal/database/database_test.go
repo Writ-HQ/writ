@@ -1834,6 +1834,8 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 				[]any{f.a.tenant.ID, f.a.person.ID, b.field.ID}},
 			"a value on tenant B's person": {"INSERT INTO person_field_values (tenant_id, person_id, field_id, value) VALUES ($1, $2, $3, 'true')",
 				[]any{f.a.tenant.ID, b.person.ID, f.a.field.ID}},
+			"a person merged into tenant B's person": {"UPDATE people SET deleted_at = now(), merged_into = $1 WHERE id = $2",
+				[]any{b.person.ID, f.a.person.ID}},
 			"an assignment to tenant B's list": {"INSERT INTO list_assignments (tenant_id, list_id, user_id) VALUES ($1, $2, $3)",
 				[]any{f.a.tenant.ID, b.list.ID, f.a.user.ID}},
 		}
@@ -2147,7 +2149,8 @@ func TestPeopleConstraints(t *testing.T) {
 				[]any{f.a.tenant.ID}},
 			"a choice field with no options": {"INSERT INTO custom_fields (tenant_id, label, kind) VALUES ($1, 'Odd', 'choice')",
 				[]any{f.a.tenant.ID}},
-			"a value that is a list": {"UPDATE person_field_values SET value = '[1]' WHERE field_id = $1", []any{f.a.field.ID}},
+			"a live person merged into another": {"UPDATE people SET merged_into = id WHERE id = $1", []any{f.a.person.ID}},
+			"a value that is a list":            {"UPDATE person_field_values SET value = '[1]' WHERE field_id = $1", []any{f.a.field.ID}},
 			"a Canadian postal code in the wrong form": {"INSERT INTO households (tenant_id, line1, city, region, postal_code, country, address_key) VALUES ($1, '1 Example St', 'Ottawa', 'ON', 'k1a0b1', 'CA', 'k2')",
 				[]any{f.a.tenant.ID}},
 		}

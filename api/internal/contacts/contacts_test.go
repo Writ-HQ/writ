@@ -540,3 +540,21 @@ func TestFilterParams(t *testing.T) {
 		t.Errorf("empty = %+v", none)
 	}
 }
+
+func TestMergeHelpers(t *testing.T) {
+	if got := unionFold([]string{"a@example.test", "b@example.test"}, []string{"A@EXAMPLE.TEST", "c@example.test"}); !slices.Equal(got,
+		[]string{"a@example.test", "b@example.test", "c@example.test"}) {
+		t.Errorf("unionFold = %v", got)
+	}
+	phones := []Phone{{Number: "+16135550101", Kind: PhoneHome}}
+	if !containsNumber(phones, "+16135550101") || containsNumber(phones, "+16135550102") {
+		t.Error("containsNumber")
+	}
+	for _, r := range []Reason{ReasonEmail, ReasonPhone, ReasonName, ReasonHousehold} {
+		switch oapi.DuplicateReason(r) {
+		case oapi.DuplicateReasonEmail, oapi.DuplicateReasonPhone, oapi.DuplicateReasonName, oapi.DuplicateReasonHousehold:
+		default:
+			t.Errorf("reason %s is not in the contract", r)
+		}
+	}
+}

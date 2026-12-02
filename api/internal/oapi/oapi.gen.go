@@ -242,6 +242,30 @@ func (e CustomFieldKind) Valid() bool {
 	}
 }
 
+// Defines values for DuplicateReason.
+const (
+	DuplicateReasonEmail     DuplicateReason = "email"
+	DuplicateReasonHousehold DuplicateReason = "household"
+	DuplicateReasonName      DuplicateReason = "name"
+	DuplicateReasonPhone     DuplicateReason = "phone"
+)
+
+// Valid indicates whether the value is a known member of the DuplicateReason enum.
+func (e DuplicateReason) Valid() bool {
+	switch e {
+	case DuplicateReasonEmail:
+		return true
+	case DuplicateReasonHousehold:
+		return true
+	case DuplicateReasonName:
+		return true
+	case DuplicateReasonPhone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ErrorCode.
 const (
 	ErrorCodeAccountDisabled    ErrorCode = "account_disabled"
@@ -870,6 +894,21 @@ type CustomFieldList struct {
 	Page PageInfo `json:"page"`
 }
 
+// Duplicate defines model for Duplicate.
+type Duplicate struct {
+	// Person Someone the tenant hears from or writes to. Everything here is personal data.
+	Person  Person            `json:"person"`
+	Reasons []DuplicateReason `json:"reasons"`
+}
+
+// DuplicateList defines model for DuplicateList.
+type DuplicateList struct {
+	Data []Duplicate `json:"data"`
+}
+
+// DuplicateReason `email`, `phone` and `name` say why they may be the same; `household` that they also share a household.
+type DuplicateReason string
+
 // Error The body of every error response.
 type Error struct {
 	// Code Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
@@ -1079,6 +1118,12 @@ type MemberList struct {
 
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
+}
+
+// MergePersonRequest defines model for MergePersonRequest.
+type MergePersonRequest struct {
+	// DuplicateId The person to merge into this one. They are deleted.
+	DuplicateId openapi_types.UUID `json:"duplicate_id"`
 }
 
 // MovePersonRequest `address` or `household_id`, not both. Neither takes the person out of any household.
@@ -1666,6 +1711,9 @@ type RecordConsentJSONRequestBody = RecordConsentRequest
 // MovePersonJSONRequestBody defines body for MovePerson for application/json ContentType.
 type MovePersonJSONRequestBody = MovePersonRequest
 
+// MergePersonJSONRequestBody defines body for MergePerson for application/json ContentType.
+type MergePersonJSONRequestBody = MergePersonRequest
+
 // CreateTagJSONRequestBody defines body for CreateTag for application/json ContentType.
 type CreateTagJSONRequestBody = TagRequest
 
@@ -1821,9 +1869,15 @@ type ServerInterface interface {
 	// RecordConsent Record a change of consent
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/consent)
 	RecordConsent(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListDuplicates People who may be the same as this one
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/duplicates)
+	ListDuplicates(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
 	// MovePerson Change where one person lives
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 	MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// MergePerson Merge a duplicate into this person
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/merge)
+	MergePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
 	// RestorePerson Undo deleting a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 	RestorePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
@@ -2142,9 +2196,21 @@ func (_ Unimplemented) RecordConsent(w http.ResponseWriter, r *http.Request, ten
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListDuplicates People who may be the same as this one
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/duplicates)
+func (_ Unimplemented) ListDuplicates(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // MovePerson Change where one person lives
 // (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 func (_ Unimplemented) MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MergePerson Merge a duplicate into this person
+// (POST /v1/tenants/{tenant_id}/people/{person_id}/merge)
+func (_ Unimplemented) MergePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4085,6 +4151,41 @@ func (siw *ServerInterfaceWrapper) RecordConsent(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListDuplicates operation middleware
+func (siw *ServerInterfaceWrapper) ListDuplicates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDuplicates(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MovePerson operation middleware
 func (siw *ServerInterfaceWrapper) MovePerson(w http.ResponseWriter, r *http.Request) {
 
@@ -4111,6 +4212,41 @@ func (siw *ServerInterfaceWrapper) MovePerson(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MovePerson(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MergePerson operation middleware
+func (siw *ServerInterfaceWrapper) MergePerson(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MergePerson(w, r, tenantId, personId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4507,6 +4643,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/restore", wrapper.RestorePerson)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/duplicates", wrapper.ListDuplicates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/merge", wrapper.MergePerson)
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/household", wrapper.MovePerson)
@@ -10000,6 +10142,113 @@ func (response RecordConsent503JSONResponse) VisitRecordConsentResponse(w http.R
 	return err
 }
 
+type ListDuplicatesRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+}
+
+type ListDuplicatesResponseObject interface {
+	VisitListDuplicatesResponse(w http.ResponseWriter) error
+}
+
+type ListDuplicates200JSONResponse DuplicateList
+
+func (response ListDuplicates200JSONResponse) VisitListDuplicatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDuplicates400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListDuplicates400JSONResponse) VisitListDuplicatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDuplicates401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDuplicates401JSONResponse) VisitListDuplicatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDuplicates403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListDuplicates403JSONResponse) VisitListDuplicatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDuplicates404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListDuplicates404JSONResponse) VisitListDuplicatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDuplicates500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListDuplicates500JSONResponse) VisitListDuplicatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDuplicates503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListDuplicates503JSONResponse) VisitListDuplicatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type MovePersonRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	PersonId PersonId `json:"person_id"`
@@ -10122,6 +10371,128 @@ func (response MovePerson503JSONResponse) VisitMovePersonResponse(w http.Respons
 	return err
 }
 
+type MergePersonRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Body     *MergePersonJSONRequestBody
+}
+
+type MergePersonResponseObject interface {
+	VisitMergePersonResponse(w http.ResponseWriter) error
+}
+
+type MergePerson200JSONResponse Person
+
+func (response MergePerson200JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergePerson400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response MergePerson400JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergePerson401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response MergePerson401JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergePerson403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response MergePerson403JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergePerson404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response MergePerson404JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergePerson422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response MergePerson422JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergePerson500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response MergePerson500JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergePerson503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response MergePerson503JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RestorePersonRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	PersonId PersonId `json:"person_id"`
@@ -10197,6 +10568,20 @@ func (response RestorePerson404JSONResponse) VisitRestorePersonResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestorePerson409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RestorePerson409JSONResponse) VisitRestorePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -10949,9 +11334,15 @@ type StrictServerInterface interface {
 	// RecordConsent Record a change of consent
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/consent)
 	RecordConsent(ctx context.Context, request RecordConsentRequestObject) (RecordConsentResponseObject, error)
+	// ListDuplicates People who may be the same as this one
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/duplicates)
+	ListDuplicates(ctx context.Context, request ListDuplicatesRequestObject) (ListDuplicatesResponseObject, error)
 	// MovePerson Change where one person lives
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 	MovePerson(ctx context.Context, request MovePersonRequestObject) (MovePersonResponseObject, error)
+	// MergePerson Merge a duplicate into this person
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/merge)
+	MergePerson(ctx context.Context, request MergePersonRequestObject) (MergePersonResponseObject, error)
 	// RestorePerson Undo deleting a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 	RestorePerson(ctx context.Context, request RestorePersonRequestObject) (RestorePersonResponseObject, error)
@@ -12457,6 +12848,33 @@ func (sh *strictHandler) RecordConsent(w http.ResponseWriter, r *http.Request, t
 	}
 }
 
+// ListDuplicates operation middleware
+func (sh *strictHandler) ListDuplicates(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request ListDuplicatesRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDuplicates(ctx, request.(ListDuplicatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDuplicates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDuplicatesResponseObject); ok {
+		if err := validResponse.VisitListDuplicatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // MovePerson operation middleware
 func (sh *strictHandler) MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
 	var request MovePersonRequestObject
@@ -12484,6 +12902,40 @@ func (sh *strictHandler) MovePerson(w http.ResponseWriter, r *http.Request, tena
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MovePersonResponseObject); ok {
 		if err := validResponse.VisitMovePersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MergePerson operation middleware
+func (sh *strictHandler) MergePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request MergePersonRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	var body MergePersonJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MergePerson(ctx, request.(MergePersonRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MergePerson")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MergePersonResponseObject); ok {
+		if err := validResponse.VisitMergePersonResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

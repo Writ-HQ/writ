@@ -65,11 +65,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	})
 	tenantService := tenants.NewService(pool, tenants.Options{SelfServe: cfg.TenantSelfServe})
 	caseService := cases.NewService(pool)
+	contactService := contacts.NewService(pool)
+	// A merge of two people moves the duplicate's cases, in the same
+	// transaction.
+	contactService.OnMerge(cases.MovePersonCases)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(),
 		Tenants:  tenants.NewHandler(tenantService),
-		Contacts: contacts.NewHandler(contacts.NewService(pool)),
+		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
 	}, httpserver.Options{Docs: cfg.DocsEnabled()})
