@@ -135,8 +135,17 @@ latest change by occurred_at, shown as `consent` on every person. See
 /docs/decisions/0013. Custom fields are in: a tenant defines up to 50
 (text, number, date, yes_no, choice; kind never changes; field.manage is
 owners and admins), and values are `fields` on every person, keyed by
-field id. See /docs/decisions/0014. Not yet done: lists, CSV import,
-/api/cmd/worker, the People screens.
+field id. See /docs/decisions/0014. Cases are in (module cases;
+/v1/tenants/{tenant_id}/cases and /case-topics): one person per case,
+numbered per tenant, status open/waiting/closed, topic, assignee (an
+active member who works on cases), due date, agency, consent to act,
+notes, and an append-only history (case_events). A case needs attention
+when not closed and overdue or quiet for 14 days. PATCH empties optional
+fields through `clear`. Staff open and work cases; deleting cases and
+managing topics is owners and admins. Other modules read people through
+contacts.Names and roles through tenants.ActiveRoles. See
+/docs/decisions/0015. Not yet done: lists, CSV import, /api/cmd/worker,
+the People and Cases screens.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -162,8 +171,8 @@ field id. See /docs/decisions/0014. Not yet done: lists, CSV import,
 - /docs — decisions and notes
 
 ## Architecture rules
-- Modular monolith. Modules: auth, tenants, audit, contacts, imports,
-  messaging, social (more later).
+- Modular monolith. Modules: auth, tenants, audit, contacts, cases,
+  imports, messaging, social (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.

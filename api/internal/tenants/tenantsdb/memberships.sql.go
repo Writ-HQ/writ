@@ -11,6 +11,41 @@ import (
 	"github.com/google/uuid"
 )
 
+const activeRolesOf = `-- name: ActiveRolesOf :many
+SELECT user_id, role FROM memberships
+WHERE tenant_id = current_tenant_id()
+  AND status = 'active'
+  AND deleted_at IS NULL
+  AND user_id = ANY($1::uuid[])
+`
+
+type ActiveRolesOfRow struct {
+	UserID uuid.UUID
+	Role   string
+}
+
+// ActiveRolesOf returns the roles of those of the users who are active
+// members of the current tenant.
+func (q *Queries) ActiveRolesOf(ctx context.Context, userIds []uuid.UUID) ([]ActiveRolesOfRow, error) {
+	rows, err := q.db.Query(ctx, activeRolesOf, userIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ActiveRolesOfRow{}
+	for rows.Next() {
+		var i ActiveRolesOfRow
+		if err := rows.Scan(&i.UserID, &i.Role); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countActiveMembersAmong = `-- name: CountActiveMembersAmong :one
 SELECT count(*) FROM memberships
 WHERE tenant_id = current_tenant_id()

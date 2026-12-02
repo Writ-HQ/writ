@@ -14,6 +14,7 @@ import (
 	"syscall"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/config"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
@@ -67,6 +68,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Account:  auth.NewHandler(),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contacts.NewService(pool)),
+		Cases:    cases.NewHandler(cases.NewService(pool)),
 	}, httpserver.Options{Docs: cfg.DocsEnabled()})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 

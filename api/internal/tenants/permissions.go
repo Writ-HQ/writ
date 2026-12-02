@@ -45,6 +45,16 @@ const (
 	// FieldManage: add, change and delete the custom fields people have.
 	// Setting a person's values is PersonWrite.
 	FieldManage Permission = "field.manage"
+	// CaseRead: see the tenant's cases, their notes and history, and the
+	// case topics.
+	CaseRead Permission = "case.read"
+	// CaseWrite: open cases, change them, add notes, and make topics.
+	CaseWrite Permission = "case.write"
+	// CaseDelete: delete a case, and undo that. Nothing is erased.
+	CaseDelete Permission = "case.delete"
+	// TopicManage: rename or delete a case topic, which changes it for
+	// every case filed under it.
+	TopicManage Permission = "topic.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -53,11 +63,14 @@ const (
 // the table; changing who can do what means changing that test too.
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage},
+		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
+		CaseRead, CaseWrite, CaseDelete, TopicManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage},
+		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
+		CaseRead, CaseWrite, CaseDelete, TopicManage},
 	RoleStaff: {TenantRead, MemberRead,
-		PersonRead, PersonWrite, PersonDelete},
+		PersonRead, PersonWrite, PersonDelete,
+		CaseRead, CaseWrite},
 	// Volunteers will see the lists they are assigned, once there are
 	// lists. Until then, no people at all.
 	RoleVolunteer: {TenantRead},

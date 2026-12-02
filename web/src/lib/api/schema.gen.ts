@@ -502,6 +502,201 @@ export interface paths {
         patch: operations["updateTag"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's cases
+         * @description Cases, newest first. Owners, admins and staff only. Filters combine. `needs_attention` keeps cases that are not closed and are past their due date or have had nothing happen on them for 14 days.
+         */
+        get: operations["listCases"];
+        put?: never;
+        /**
+         * Open a case
+         * @description Owners, admins and staff. The case is numbered after the tenant's last one and starts open. The person must be one of the tenant's; the assignee, a member of the team who works on cases.
+         */
+        post: operations["createCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One case
+         * @description Owners, admins and staff only.
+         */
+        get: operations["getCase"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a case
+         * @description Owners and admins only. The case disappears from lists; nothing is erased, and `POST .../restore` brings it back. Recorded in the audit log.
+         */
+        delete: operations["deleteCase"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a case
+         * @description Owners, admins and staff. Only the fields given change; `clear` names optional fields to empty. Closing a case records when; reopening clears that. Every change is kept in the case's history.
+         */
+        patch: operations["updateCase"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/cases/{case_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo deleting a case
+         * @description Owners and admins only. `404` unless the case is deleted. Recorded in the audit log.
+         */
+        post: operations["restoreCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/cases/{case_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A case's notes
+         * @description Oldest first. Owners, admins and staff only.
+         */
+        get: operations["listCaseNotes"];
+        put?: never;
+        /**
+         * Add a note to a case
+         * @description Owners, admins and staff. Notes are not changed once written. A note counts as activity on the case.
+         */
+        post: operations["addCaseNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/cases/{case_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A case's history
+         * @description Every change to the case, newest first: who did what, and for changes, each field's value before and after. Owners, admins and staff only.
+         */
+        get: operations["listCaseHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/case-topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's case topics
+         * @description In name order. Owners, admins and staff only.
+         */
+        get: operations["listCaseTopics"];
+        put?: never;
+        /**
+         * Make a case topic
+         * @description Owners, admins and staff. Names are unique in a tenant, ignoring case: a name in use is `409` with code `conflict`.
+         */
+        post: operations["createCaseTopic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/case-topics/{topic_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case topic's `id`. `404` unless it is a live topic of this tenant. */
+                topic_id: components["parameters"]["TopicId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a case topic
+         * @description Owners and admins only. The topic can no longer be chosen; cases filed under it keep it. Recorded in the audit log.
+         */
+        delete: operations["deleteCaseTopic"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a case topic
+         * @description Owners and admins only; it changes the topic on every case filed under it. A name in use is `409`. Recorded in the audit log.
+         */
+        patch: operations["updateCaseTopic"];
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -1113,6 +1308,190 @@ export interface components {
              */
             limit?: number;
         };
+        /**
+         * @description `open`, `waiting` (on the agency or the person) or `closed`.
+         * @enum {string}
+         */
+        CaseStatus: "open" | "waiting" | "closed";
+        /**
+         * @description The person's permission for the office to act for them: `none`, `verbal` or `written`.
+         * @enum {string}
+         */
+        ConsentToAct: "none" | "verbal" | "written";
+        /** @description A member of the team, as a case shows them. */
+        Teammate: {
+            /**
+             * Format: uuid
+             * @description The user's ID.
+             */
+            id: string;
+            /** @description Empty for someone no longer on the team. */
+            display_name: string;
+        };
+        /** @description The person a case is for. When their record has been deleted, `deleted` is true and the names are empty; the case stays. */
+        CasePerson: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            deleted: boolean;
+        };
+        /** @description A topic as a case shows it, even one since deleted. */
+        CaseTopicSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /** @description A case. Everything here is personal data. */
+        Case: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description The tenant's own number for the case, from 1.
+             */
+            number: number;
+            person: components["schemas"]["CasePerson"];
+            topic: components["schemas"]["CaseTopicSummary"] | null;
+            summary: string;
+            status: components["schemas"]["CaseStatus"];
+            assignee: components["schemas"]["Teammate"] | null;
+            /** Format: date */
+            due_on: string | null;
+            /** @description The government agency involved. */
+            agency: string | null;
+            /** @description The person to deal with at the agency. */
+            agency_contact: string | null;
+            /** @description The agency's own reference for the file. */
+            agency_reference: string | null;
+            consent_to_act: components["schemas"]["ConsentToAct"];
+            /**
+             * Format: date
+             * @description The day the person gave it; `null` when `consent_to_act` is `none`.
+             */
+            consent_to_act_on: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /**
+             * Format: date-time
+             * @description When anything last happened on the case, a change or a note.
+             */
+            last_activity_at: string;
+            /** @description Not closed, and past its due date or quiet for 14 days. */
+            needs_attention: boolean;
+            created_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CaseList: {
+            data: components["schemas"]["Case"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreateCaseRequest: {
+            /** Format: uuid */
+            person_id: string;
+            /** @description What the person needs, 1 to 200 characters. */
+            summary: string;
+            /** Format: uuid */
+            topic_id?: string;
+            /**
+             * Format: uuid
+             * @description A member of the team who works on cases (a user ID).
+             */
+            assignee_id?: string;
+            /** Format: date */
+            due_on?: string;
+            /** @description Up to 100 characters. */
+            agency?: string;
+            /** @description Up to 200 characters. */
+            agency_contact?: string;
+            /** @description Up to 100 characters. */
+            agency_reference?: string;
+            consent_to_act?: components["schemas"]["ConsentToAct"];
+            /**
+             * Format: date
+             * @description Today when consent is given without a date. Never in the future.
+             */
+            consent_to_act_on?: string;
+        };
+        /** @enum {string} */
+        CaseClearableField: "topic_id" | "assignee_id" | "due_on" | "agency" | "agency_contact" | "agency_reference";
+        /** @description At least one change is required. */
+        UpdateCaseRequest: {
+            summary?: string;
+            status?: components["schemas"]["CaseStatus"];
+            /** Format: uuid */
+            topic_id?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            /** Format: date */
+            due_on?: string;
+            agency?: string;
+            agency_contact?: string;
+            agency_reference?: string;
+            consent_to_act?: components["schemas"]["ConsentToAct"];
+            /** Format: date */
+            consent_to_act_on?: string;
+            /** @description Optional fields to empty. A field may not be both set and cleared. */
+            clear?: components["schemas"]["CaseClearableField"][];
+        };
+        CaseNote: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            author: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CaseNoteList: {
+            data: components["schemas"]["CaseNote"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        AddCaseNoteRequest: {
+            /** @description 1 to 10,000 characters; line breaks allowed. */
+            body: string;
+        };
+        /** @description A field's value before and after a change; `null` for empty. */
+        CaseFieldChange: {
+            from: unknown;
+            to: unknown;
+        };
+        /** @description One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted` or `restored`. */
+        CaseEvent: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            action: "created" | "changed" | "note_added" | "deleted" | "restored";
+            actor: components["schemas"]["Teammate"] | null;
+            changes: {
+                [key: string]: components["schemas"]["CaseFieldChange"];
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        CaseEventList: {
+            data: components["schemas"]["CaseEvent"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CaseTopic: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CaseTopicList: {
+            data: components["schemas"]["CaseTopic"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CaseTopicRequest: {
+            /** @description 1 to 60 characters after trimming spaces. */
+            name: string;
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -1297,6 +1676,10 @@ export interface components {
         FieldId: string;
         /** @description A tag's `id`. `404` unless it is a tag of this tenant. */
         TagId: string;
+        /** @description A case's `id`. `404` unless it is a case of this tenant. */
+        CaseId: string;
+        /** @description A case topic's `id`. `404` unless it is a live topic of this tenant. */
+        TopicId: string;
         /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
         Cursor: string;
         /** @description Maximum number of items to return. */
@@ -2449,6 +2832,485 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Tag"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCases: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Only cases with this status. */
+                status?: components["schemas"]["CaseStatus"];
+                /** @description `false` for cases that are not closed (open or waiting); `true` for closed ones. */
+                closed?: boolean;
+                /** @description Only cases assigned to this member of the team (a user ID). */
+                assignee_id?: string;
+                /** @description `true` for cases assigned to nobody. */
+                unassigned?: boolean;
+                /** @description Only this person's cases. */
+                person_id?: string;
+                /** @description Only cases filed under this topic. */
+                topic_id?: string;
+                /** @description `true` for cases that need attention. */
+                needs_attention?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of cases. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "person_id": "0192f0c4-a1b2-7c3d-8e4f-5a6b7c8d9e0f",
+                 *       "summary": "Passport renewal stuck for six weeks",
+                 *       "due_on": "2026-12-15",
+                 *       "agency": "Passport Program",
+                 *       "consent_to_act": "written"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateCaseRequest"];
+            };
+        };
+        responses: {
+            /** @description The case. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The case. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The case was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "status": "waiting",
+                 *       "clear": [
+                 *         "due_on"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateCaseRequest"];
+            };
+        };
+        responses: {
+            /** @description The case after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    restoreCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The case, restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCaseNotes: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of notes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseNoteList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    addCaseNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "body": "Called the passport office; file is with a supervisor."
+                 *     }
+                 */
+                "application/json": components["schemas"]["AddCaseNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description The note. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseNote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCaseHistory: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of history. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseEventList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCaseTopics: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of topics. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseTopicList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createCaseTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Immigration"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CaseTopicRequest"];
+            };
+        };
+        responses: {
+            /** @description The topic. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseTopic"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteCaseTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case topic's `id`. `404` unless it is a live topic of this tenant. */
+                topic_id: components["parameters"]["TopicId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The topic was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateCaseTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case topic's `id`. `404` unless it is a live topic of this tenant. */
+                topic_id: components["parameters"]["TopicId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseTopicRequest"];
+            };
+        };
+        responses: {
+            /** @description The topic after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseTopic"];
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -21,6 +22,7 @@ type Handlers struct {
 	Account  *auth.Handler
 	Tenants  *tenants.Handler
 	Contacts *contacts.Handler
+	Cases    *cases.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -30,6 +32,7 @@ type api struct {
 	*accountHandler
 	*tenantsHandler
 	*contactsHandler
+	*casesHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
@@ -38,6 +41,7 @@ type (
 	accountHandler  = auth.Handler
 	tenantsHandler  = tenants.Handler
 	contactsHandler = contacts.Handler
+	casesHandler    = cases.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -80,6 +84,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 
 	strict := oapi.NewStrictHandlerWithOptions(api{
 		Handler: h.Health, accountHandler: h.Account, tenantsHandler: h.Tenants, contactsHandler: h.Contacts,
+		casesHandler: h.Cases,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger),

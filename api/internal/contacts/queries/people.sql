@@ -108,3 +108,9 @@ UPDATE person_phones SET deleted_at = now() WHERE person_id = $1 AND deleted_at 
 -- name: AddPhone :exec
 INSERT INTO person_phones (tenant_id, person_id, number, kind, ordinal)
 VALUES (current_tenant_id(), sqlc.arg(person_id), sqlc.arg(number), sqlc.arg(kind), sqlc.arg(ordinal));
+
+-- ListNamesOf returns the names of the people among the ids who have not
+-- been deleted. Other modules show people through it.
+-- name: ListNamesOf :many
+SELECT id, first_name, last_name FROM people
+WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND deleted_at IS NULL;

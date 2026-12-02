@@ -1232,6 +1232,473 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listCases
+      summary: The tenant's cases
+      description: >-
+        Cases, newest first. Owners, admins and staff only. Filters
+        combine. `needs_attention` keeps cases that are not closed and are
+        past their due date or have had nothing happen on them for 14 days.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Only cases with this status.
+          schema:
+            $ref: "#/components/schemas/CaseStatus"
+        - name: closed
+          in: query
+          required: false
+          description: "`false` for cases that are not closed (open or waiting); `true` for closed ones."
+          schema:
+            type: boolean
+        - name: assignee_id
+          in: query
+          required: false
+          description: Only cases assigned to this member of the team (a user ID).
+          schema:
+            type: string
+            format: uuid
+        - name: unassigned
+          in: query
+          required: false
+          description: "`true` for cases assigned to nobody."
+          schema:
+            type: boolean
+        - name: person_id
+          in: query
+          required: false
+          description: Only this person's cases.
+          schema:
+            type: string
+            format: uuid
+        - name: topic_id
+          in: query
+          required: false
+          description: Only cases filed under this topic.
+          schema:
+            type: string
+            format: uuid
+        - name: needs_attention
+          in: query
+          required: false
+          description: "`true` for cases that need attention."
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of cases.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createCase
+      summary: Open a case
+      description: >-
+        Owners, admins and staff. The case is numbered after the tenant's
+        last one and starts open. The person must be one of the tenant's;
+        the assignee, a member of the team who works on cases.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCaseRequest"
+            example:
+              person_id: 0192f0c4-a1b2-7c3d-8e4f-5a6b7c8d9e0f
+              summary: Passport renewal stuck for six weeks
+              due_on: "2026-12-15"
+              agency: Passport Program
+              consent_to_act: written
+      responses:
+        "201":
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: getCase
+      summary: One case
+      description: Owners, admins and staff only.
+      tags: [cases]
+      responses:
+        "200":
+          description: The case.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateCase
+      summary: Change a case
+      description: >-
+        Owners, admins and staff. Only the fields given change; `clear`
+        names optional fields to empty. Closing a case records when;
+        reopening clears that. Every change is kept in the case's history.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCaseRequest"
+            example:
+              status: waiting
+              clear: [due_on]
+      responses:
+        "200":
+          description: The case after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteCase
+      summary: Delete a case
+      description: >-
+        Owners and admins only. The case disappears from lists; nothing is
+        erased, and `POST .../restore` brings it back. Recorded in the
+        audit log.
+      tags: [cases]
+      responses:
+        "204":
+          description: The case was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/restore:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    post:
+      operationId: restoreCase
+      summary: Undo deleting a case
+      description: Owners and admins only. `404` unless the case is deleted. Recorded in the audit log.
+      tags: [cases]
+      responses:
+        "200":
+          description: The case, restored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/notes:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: listCaseNotes
+      summary: A case's notes
+      description: Oldest first. Owners, admins and staff only.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of notes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseNoteList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: addCaseNote
+      summary: Add a note to a case
+      description: >-
+        Owners, admins and staff. Notes are not changed once written. A
+        note counts as activity on the case.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCaseNoteRequest"
+            example:
+              body: Called the passport office; file is with a supervisor.
+      responses:
+        "201":
+          description: The note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseNote"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/history:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: listCaseHistory
+      summary: A case's history
+      description: >-
+        Every change to the case, newest first: who did what, and for
+        changes, each field's value before and after. Owners, admins and
+        staff only.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of history.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseEventList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-topics:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listCaseTopics
+      summary: The tenant's case topics
+      description: In name order. Owners, admins and staff only.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of topics.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseTopicList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createCaseTopic
+      summary: Make a case topic
+      description: >-
+        Owners, admins and staff. Names are unique in a tenant, ignoring
+        case: a name in use is `409` with code `conflict`.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaseTopicRequest"
+            example:
+              name: Immigration
+      responses:
+        "201":
+          description: The topic.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseTopic"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-topics/{topic_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/TopicId"
+    patch:
+      operationId: updateCaseTopic
+      summary: Rename a case topic
+      description: >-
+        Owners and admins only; it changes the topic on every case filed
+        under it. A name in use is `409`. Recorded in the audit log.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaseTopicRequest"
+      responses:
+        "200":
+          description: The topic after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseTopic"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteCaseTopic
+      summary: Delete a case topic
+      description: >-
+        Owners and admins only. The topic can no longer be chosen; cases
+        filed under it keep it. Recorded in the audit log.
+      tags: [cases]
+      responses:
+        "204":
+          description: The topic was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/me:
     get:
       operationId: getMe
@@ -1371,6 +1838,22 @@ components:
       in: path
       required: true
       description: A tag's `id`. `404` unless it is a tag of this tenant.
+      schema:
+        type: string
+        format: uuid
+    CaseId:
+      name: case_id
+      in: path
+      required: true
+      description: A case's `id`. `404` unless it is a case of this tenant.
+      schema:
+        type: string
+        format: uuid
+    TopicId:
+      name: topic_id
+      in: path
+      required: true
+      description: A case topic's `id`. `404` unless it is a live topic of this tenant.
       schema:
         type: string
         format: uuid
@@ -2379,6 +2862,308 @@ components:
           minimum: 1
           maximum: 100
           description: Maximum number of people to return. 25 when left out.
+    CaseStatus:
+      type: string
+      description: "`open`, `waiting` (on the agency or the person) or `closed`."
+      enum: [open, waiting, closed]
+    ConsentToAct:
+      type: string
+      description: >-
+        The person's permission for the office to act for them: `none`,
+        `verbal` or `written`.
+      enum: [none, verbal, written]
+    Teammate:
+      type: object
+      description: A member of the team, as a case shows them.
+      required: [id, display_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The user's ID.
+        display_name:
+          type: string
+          description: Empty for someone no longer on the team.
+    CasePerson:
+      type: object
+      description: >-
+        The person a case is for. When their record has been deleted,
+        `deleted` is true and the names are empty; the case stays.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    CaseTopicSummary:
+      type: object
+      description: A topic as a case shows it, even one since deleted.
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    Case:
+      type: object
+      description: A case. Everything here is personal data.
+      required: [id, number, person, topic, summary, status, assignee, due_on, agency, agency_contact,
+        agency_reference, consent_to_act, consent_to_act_on, closed_at, last_activity_at, needs_attention,
+        created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int64
+          description: The tenant's own number for the case, from 1.
+        person:
+          $ref: "#/components/schemas/CasePerson"
+        topic:
+          oneOf:
+            - $ref: "#/components/schemas/CaseTopicSummary"
+            - type: "null"
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        assignee:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        due_on:
+          type: [string, "null"]
+          format: date
+        agency:
+          type: [string, "null"]
+          description: The government agency involved.
+        agency_contact:
+          type: [string, "null"]
+          description: The person to deal with at the agency.
+        agency_reference:
+          type: [string, "null"]
+          description: The agency's own reference for the file.
+        consent_to_act:
+          $ref: "#/components/schemas/ConsentToAct"
+        consent_to_act_on:
+          type: [string, "null"]
+          format: date
+          description: The day the person gave it; `null` when `consent_to_act` is `none`.
+        closed_at:
+          type: [string, "null"]
+          format: date-time
+        last_activity_at:
+          type: string
+          format: date-time
+          description: When anything last happened on the case, a change or a note.
+        needs_attention:
+          type: boolean
+          description: Not closed, and past its due date or quiet for 14 days.
+        created_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CaseList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Case"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateCaseRequest:
+      type: object
+      required: [person_id, summary]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        summary:
+          type: string
+          description: What the person needs, 1 to 200 characters.
+        topic_id:
+          type: string
+          format: uuid
+        assignee_id:
+          type: string
+          format: uuid
+          description: A member of the team who works on cases (a user ID).
+        due_on:
+          type: string
+          format: date
+        agency:
+          type: string
+          description: Up to 100 characters.
+        agency_contact:
+          type: string
+          description: Up to 200 characters.
+        agency_reference:
+          type: string
+          description: Up to 100 characters.
+        consent_to_act:
+          $ref: "#/components/schemas/ConsentToAct"
+        consent_to_act_on:
+          type: string
+          format: date
+          description: Today when consent is given without a date. Never in the future.
+    CaseClearableField:
+      type: string
+      enum: [topic_id, assignee_id, due_on, agency, agency_contact, agency_reference]
+    UpdateCaseRequest:
+      type: object
+      description: At least one change is required.
+      properties:
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        topic_id:
+          type: string
+          format: uuid
+        assignee_id:
+          type: string
+          format: uuid
+        due_on:
+          type: string
+          format: date
+        agency:
+          type: string
+        agency_contact:
+          type: string
+        agency_reference:
+          type: string
+        consent_to_act:
+          $ref: "#/components/schemas/ConsentToAct"
+        consent_to_act_on:
+          type: string
+          format: date
+        clear:
+          type: array
+          description: Optional fields to empty. A field may not be both set and cleared.
+          items:
+            $ref: "#/components/schemas/CaseClearableField"
+    CaseNote:
+      type: object
+      required: [id, body, author, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        author:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+    CaseNoteList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseNote"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    AddCaseNoteRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          description: 1 to 10,000 characters; line breaks allowed.
+    CaseFieldChange:
+      type: object
+      description: A field's value before and after a change; `null` for empty.
+      required: [from, to]
+      properties:
+        from: {}
+        to: {}
+    CaseEvent:
+      type: object
+      description: >-
+        One entry in a case's history. `action` is `created`, `changed`
+        (with `changes` by field), `note_added` (with `note_id` in
+        `changes`), `deleted` or `restored`.
+      required: [id, action, actor, changes, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [created, changed, note_added, deleted, restored]
+        actor:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        changes:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/CaseFieldChange"
+        created_at:
+          type: string
+          format: date-time
+    CaseEventList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseEvent"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CaseTopic:
+      type: object
+      required: [id, name, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CaseTopicList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseTopic"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CaseTopicRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 1 to 60 characters after trimming spaces.
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.
