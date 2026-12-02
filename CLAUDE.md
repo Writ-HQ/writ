@@ -200,9 +200,19 @@ without changing them, records consent (signup_form) and adds the form's
 tags; form.manage is owners and admins, form.read adds staff. The web
 app's public pages (/[locale]/forms/[key], /forms/confirm,
 /unsubscribe) call the API from the browser (NEXT_PUBLIC_API_URL); the
-API allows only WEB_URL's origin (CORS). See /docs/decisions/0023. Not
-yet done: the People, Cases, Today, mailing and signup form screens,
-SES.
+API allows only WEB_URL's origin (CORS). See /docs/decisions/0023. The
+social inbox is in (module social; /v1/tenants/{tenant_id}/social-accounts
+and /social-threads; public GET and POST /v1/webhooks/meta): Facebook
+Pages and Instagram accounts connected one tenant at a time, messages
+from Meta's signed webhook (META_APP_SECRET, META_VERIFY_TOKEN) routed by
+the find_social_account database function, conversations linked to
+people by hand, and replies within Meta's 24 hours sent at most once by a
+River job through social.Meta, which only StandIn (SOCIAL_DIR)
+implements until Writ has a Meta app. Page tokens are sealed with
+SOCIAL_TOKEN_KEY. inbox.read and inbox.reply are owners, admins and
+staff; social.manage is owners and admins. See /docs/decisions/0024. Not
+yet done: the People, Cases, Today, mailing, signup form and inbox
+screens, SES, the Graph API client.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

@@ -25,6 +25,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/social"
 )
 
 func main() {
@@ -63,6 +64,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		}
 	}
 
+	// Without SOCIAL_DIR there is no stand-in for Meta, and replies wait,
+	// retrying, until a worker with one takes them.
+	meta, sealer, err := social.Setup(strings.TrimSpace(getenv("SOCIAL_DIR")), strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")))
+	if err != nil {
+		return err
+	}
+
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
 
@@ -81,6 +89,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.SendWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.TestWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &forms.LinkWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
 	if err != nil {
@@ -89,7 +99,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err := client.Start(ctx); err != nil {
 		return fmt.Errorf("starting: %w", err)
 	}
-	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil)
+	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil, "social", meta != nil)
 
 	<-ctx.Done()
 	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())

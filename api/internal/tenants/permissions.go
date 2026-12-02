@@ -81,6 +81,15 @@ const (
 	// FormManage: make, change, close and delete signup forms: public
 	// pages, under the tenant's name, that add people who confirm.
 	FormManage Permission = "form.manage"
+	// InboxRead: see the tenant's Facebook Pages and Instagram accounts
+	// and the conversations in its social inbox.
+	InboxRead Permission = "inbox.read"
+	// InboxReply: reply to conversations, and mark them done, read or
+	// linked to a person.
+	InboxReply Permission = "inbox.reply"
+	// SocialManage: connect and disconnect Pages and accounts, and delete
+	// conversations.
+	SocialManage Permission = "social.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -91,14 +100,17 @@ var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
-		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage},
+		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
+		InboxRead, InboxReply, SocialManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
-		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage},
+		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
+		InboxRead, InboxReply, SocialManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
-		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead},
+		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
+		InboxRead, InboxReply},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},

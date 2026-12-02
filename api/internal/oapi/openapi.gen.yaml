@@ -3094,6 +3094,393 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-accounts:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listSocialAccounts
+      summary: The tenant's Facebook Pages and Instagram accounts
+      description: >-
+        Connected and disconnected ones, oldest first. Owners, admins and
+        staff.
+      tags: [social]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of accounts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialAccountPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-accounts/connect:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: connectSocialAccounts
+      summary: Connect Facebook Pages and Instagram accounts
+      description: >-
+        Finishes signing in with Meta: the web app sends the code Meta gave
+        it, and every Page (with its Instagram account) the person allowed
+        is connected to this tenant, so its messages come to the tenant's
+        inbox. A Page or account already connected to another tenant is not
+        connected and is listed in `taken`: one account's messages go to one
+        tenant only. Connecting one again after it was disconnected keeps
+        its conversations. `503` when this server is not set up for Meta.
+        Owners and admins only.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectSocialAccountsRequest"
+      responses:
+        "200":
+          description: What was connected, and what was not.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectSocialAccountsResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-accounts/{account_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialAccountId"
+    delete:
+      operationId: disconnectSocialAccount
+      summary: Disconnect a Page or Instagram account
+      description: >-
+        Writ forgets the account's access token and stops taking its
+        messages. Its conversations stay. Owners and admins only.
+      tags: [social]
+      responses:
+        "204":
+          description: Disconnected.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-threads:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listSocialThreads
+      summary: The inbox
+      description: >-
+        Conversations with people on Facebook and Instagram, the most
+        recent message first. Owners, admins and staff.
+      tags: [social]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Only conversations with this status.
+          schema:
+            $ref: "#/components/schemas/SocialThreadStatus"
+        - name: account_id
+          in: query
+          required: false
+          description: Only conversations with this Page or account.
+          schema:
+            type: string
+            format: uuid
+        - name: person_id
+          in: query
+          required: false
+          description: Only conversations linked to this person.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of conversations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialThreadPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-threads/{thread_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialThreadId"
+    get:
+      operationId: getSocialThread
+      summary: One conversation
+      description: Owners, admins and staff.
+      tags: [social]
+      responses:
+        "200":
+          description: The conversation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialThread"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateSocialThread
+      summary: Change a conversation
+      description: >-
+        Mark it done or open again, read or unread, or link it to a person
+        of the tenant. `clear` unlinks. Fields left out are unchanged. A new
+        message opens a done conversation again and marks it unread.
+        Owners, admins and staff.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSocialThreadRequest"
+      responses:
+        "200":
+          description: The conversation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialThread"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteSocialThread
+      summary: Delete a conversation
+      description: >-
+        For a person who asks to be forgotten and is not one of the
+        tenant's people. The conversation and its messages are removed for
+        good by the retention purge. A new message from the same person
+        starts a new conversation. Owners and admins only.
+      tags: [social]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialThreadId"
+    get:
+      operationId: listSocialMessages
+      summary: A conversation's messages
+      description: Newest first. Owners, admins and staff.
+      tags: [social]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of messages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialMessagePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: replySocialThread
+      summary: Reply
+      description: >-
+        Sends a text reply through Meta, in the background. Meta allows
+        replies only within 24 hours of the person's last message
+        (`reply_until` on the conversation); after that, `409
+        reply_window_closed`. `409 conflict` when the Page or account has
+        been disconnected; `503` when this server is not set up for Meta.
+        Owners, admins and staff.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplySocialThreadRequest"
+      responses:
+        "202":
+          description: The reply, queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/webhooks/meta:
+    get:
+      operationId: verifyMetaWebhook
+      summary: Meta's webhook check
+      description: >-
+        Public. Meta calls it once when the webhook is set up in the app's
+        dashboard, and expects the challenge back. `403` unless the verify
+        token is this server's (META_VERIFY_TOKEN).
+      tags: [webhooks]
+      security: []
+      parameters:
+        - name: hub.mode
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: hub.verify_token
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+        - name: hub.challenge
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: The challenge, as sent.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: receiveMetaWebhook
+      summary: Messages from Meta
+      description: >-
+        Public. Meta sends new messages on the connected Pages and
+        Instagram accounts, and echoes of messages they sent. The body must
+        be signed with the app's secret (`X-Hub-Signature-256`), or `403`.
+        Messages for accounts no tenant has connected are ignored. `200`
+        once everything in the body is recorded; Meta sends it again
+        otherwise. Not rate limited: Meta sends from many addresses, and the
+        signature is checked first.
+      tags: [webhooks]
+      security: []
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MetaWebhook"
+      responses:
+        "200":
+          description: Recorded.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/admin/accounts/lock:
     post:
       operationId: lockAccount
@@ -3344,6 +3731,22 @@ components:
       schema:
         type: string
         maxLength: 100
+    SocialAccountId:
+      name: account_id
+      in: path
+      required: true
+      description: A connected account's `id`. `404` unless it is one of this tenant's.
+      schema:
+        type: string
+        format: uuid
+    SocialThreadId:
+      name: thread_id
+      in: path
+      required: true
+      description: A conversation's `id`. `404` unless it is one of this tenant's.
+      schema:
+        type: string
+        format: uuid
     UnsubscribeToken:
       name: token
       in: query
@@ -3978,6 +4381,264 @@ components:
           enum: [en, fr]
         confirmed:
           type: boolean
+    SocialPlatform:
+      type: string
+      enum: [facebook, instagram]
+    SocialAccountStatus:
+      type: string
+      description: >-
+        `disconnected` when someone on the team disconnected it; Writ no
+        longer holds its token or takes its messages.
+      enum: [connected, disconnected]
+    SocialAccount:
+      type: object
+      description: A Facebook Page or an Instagram professional account.
+      required: [id, platform, external_id, name, status, connected_by, connected_at, disconnected_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        external_id:
+          type: string
+          description: Meta's ID for the Page or account.
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/SocialAccountStatus"
+        connected_by:
+          type: string
+          format: uuid
+          description: The user who last connected it.
+        connected_at:
+          type: string
+          format: date-time
+        disconnected_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SocialAccountPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialAccount"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    ConnectSocialAccountsRequest:
+      type: object
+      required: [code, redirect_uri]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: The code Meta gave the web app after signing in.
+        redirect_uri:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: The address the web app gave Meta, exactly.
+    TakenSocialAccount:
+      type: object
+      description: A Page or account connected to another tenant, and so not to this one.
+      required: [platform, external_id, name]
+      properties:
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        external_id:
+          type: string
+        name:
+          type: string
+    ConnectSocialAccountsResult:
+      type: object
+      required: [connected, taken]
+      properties:
+        connected:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialAccount"
+        taken:
+          type: array
+          items:
+            $ref: "#/components/schemas/TakenSocialAccount"
+    SocialThreadStatus:
+      type: string
+      enum: [open, done]
+    LinkedPerson:
+      type: object
+      description: >-
+        The tenant's person a conversation is linked to. When their record
+        has been deleted, `deleted` is true and the names are empty.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    SocialThread:
+      type: object
+      description: A conversation with one person on one Page or Instagram account.
+      required: [id, account_id, platform, participant_name, person, status, unread, preview, last_message_at, reply_until, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        participant_name:
+          type: [string, "null"]
+          description: The person's name on Facebook or Instagram, once Writ has it.
+        person:
+          oneOf:
+            - $ref: "#/components/schemas/LinkedPerson"
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/SocialThreadStatus"
+        unread:
+          type: boolean
+        preview:
+          type: [string, "null"]
+          description: The start of the last message with text.
+        last_message_at:
+          type: string
+          format: date-time
+        reply_until:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When Meta stops allowing replies: 24 hours after the person's
+            last message. Null if they have never written.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SocialThreadPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialThread"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    UpdateSocialThreadRequest:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/SocialThreadStatus"
+        unread:
+          type: boolean
+        person_id:
+          type: string
+          format: uuid
+          description: Links the conversation to this person of the tenant.
+        clear:
+          type: array
+          description: Fields to empty.
+          items:
+            type: string
+            enum: [person_id]
+    SocialMessageDirection:
+      type: string
+      description: "`in` from the person; `out` from the Page or account."
+      enum: [in, out]
+    SocialMessageStatus:
+      type: string
+      description: >-
+        `received` for a message from the person. A reply is `queued`,
+        then `sending`, then `sent` or `failed`. A message the Page sent
+        some other way, such as from Meta Business Suite, is `sent`.
+      enum: [received, queued, sending, sent, failed]
+    SocialMessageFailure:
+      type: string
+      description: >-
+        Why a reply was not sent: `window_closed` (more than 24 hours after
+        the person's last message), `rejected` (Meta refused it),
+        `disconnected` (the account was disconnected first), `unknown` (Writ
+        cannot tell whether it went).
+      enum: [window_closed, rejected, disconnected, unknown]
+    SocialMessage:
+      type: object
+      required: [id, thread_id, direction, text, attachments, status, failure, sent_by, occurred_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        direction:
+          $ref: "#/components/schemas/SocialMessageDirection"
+        text:
+          type: [string, "null"]
+        attachments:
+          type: array
+          description: The kinds of what was attached, such as `image`. Writ does not keep the files.
+          items:
+            type: string
+        status:
+          $ref: "#/components/schemas/SocialMessageStatus"
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/SocialMessageFailure"
+            - type: "null"
+        sent_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: Who on the team wrote a reply sent through Writ.
+        occurred_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    SocialMessagePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialMessage"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    ReplySocialThreadRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Plain text. Instagram allows 1000 characters.
+    MetaWebhook:
+      type: object
+      description: >-
+        What Meta sends: see Meta's documentation for the Messenger
+        Platform and Instagram messaging webhooks. Only `messages` and
+        `message_echoes` are used.
+      additionalProperties: true
     Error:
       type: object
       description: The body of every error response.
@@ -4036,6 +4697,7 @@ components:
         - validation_failed
         - mail_settings_required
         - no_recipients
+        - reply_window_closed
         - rate_limited
         - internal_error
         - service_unavailable

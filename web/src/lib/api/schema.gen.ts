@@ -1413,6 +1413,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/social-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's Facebook Pages and Instagram accounts
+         * @description Connected and disconnected ones, oldest first. Owners, admins and staff.
+         */
+        get: operations["listSocialAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-accounts/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Facebook Pages and Instagram accounts
+         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. `503` when this server is not set up for Meta. Owners and admins only.
+         */
+        post: operations["connectSocialAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A connected account's `id`. `404` unless it is one of this tenant's. */
+                account_id: components["parameters"]["SocialAccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect a Page or Instagram account
+         * @description Writ forgets the account's access token and stops taking its messages. Its conversations stay. Owners and admins only.
+         */
+        delete: operations["disconnectSocialAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The inbox
+         * @description Conversations with people on Facebook and Instagram, the most recent message first. Owners, admins and staff.
+         */
+        get: operations["listSocialThreads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One conversation
+         * @description Owners, admins and staff.
+         */
+        get: operations["getSocialThread"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a conversation
+         * @description For a person who asks to be forgotten and is not one of the tenant's people. The conversation and its messages are removed for good by the retention purge. A new message from the same person starts a new conversation. Owners and admins only.
+         */
+        delete: operations["deleteSocialThread"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a conversation
+         * @description Mark it done or open again, read or unread, or link it to a person of the tenant. `clear` unlinks. Fields left out are unchanged. A new message opens a done conversation again and marks it unread. Owners, admins and staff.
+         */
+        patch: operations["updateSocialThread"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-threads/{thread_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A conversation's messages
+         * @description Newest first. Owners, admins and staff.
+         */
+        get: operations["listSocialMessages"];
+        put?: never;
+        /**
+         * Reply
+         * @description Sends a text reply through Meta, in the background. Meta allows replies only within 24 hours of the person's last message (`reply_until` on the conversation); after that, `409 reply_window_closed`. `409 conflict` when the Page or account has been disconnected; `503` when this server is not set up for Meta. Owners, admins and staff.
+         */
+        post: operations["replySocialThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meta's webhook check
+         * @description Public. Meta calls it once when the webhook is set up in the app's dashboard, and expects the challenge back. `403` unless the verify token is this server's (META_VERIFY_TOKEN).
+         */
+        get: operations["verifyMetaWebhook"];
+        put?: never;
+        /**
+         * Messages from Meta
+         * @description Public. Meta sends new messages on the connected Pages and Instagram accounts, and echoes of messages they sent. The body must be signed with the app's secret (`X-Hub-Signature-256`), or `403`. Messages for accounts no tenant has connected are ignored. `200` once everything in the body is recorded; Meta sends it again otherwise. Not rate limited: Meta sends from many addresses, and the signature is checked first.
+         */
+        post: operations["receiveMetaWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/accounts/lock": {
         parameters: {
             query?: never;
@@ -1747,6 +1927,152 @@ export interface components {
             language: "en" | "fr";
             confirmed: boolean;
         };
+        /** @enum {string} */
+        SocialPlatform: "facebook" | "instagram";
+        /**
+         * @description `disconnected` when someone on the team disconnected it; Writ no longer holds its token or takes its messages.
+         * @enum {string}
+         */
+        SocialAccountStatus: "connected" | "disconnected";
+        /** @description A Facebook Page or an Instagram professional account. */
+        SocialAccount: {
+            /** Format: uuid */
+            id: string;
+            platform: components["schemas"]["SocialPlatform"];
+            /** @description Meta's ID for the Page or account. */
+            external_id: string;
+            name: string;
+            status: components["schemas"]["SocialAccountStatus"];
+            /**
+             * Format: uuid
+             * @description The user who last connected it.
+             */
+            connected_by: string;
+            /** Format: date-time */
+            connected_at: string;
+            /** Format: date-time */
+            disconnected_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SocialAccountPage: {
+            data: components["schemas"]["SocialAccount"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        ConnectSocialAccountsRequest: {
+            /** @description The code Meta gave the web app after signing in. */
+            code: string;
+            /** @description The address the web app gave Meta, exactly. */
+            redirect_uri: string;
+        };
+        /** @description A Page or account connected to another tenant, and so not to this one. */
+        TakenSocialAccount: {
+            platform: components["schemas"]["SocialPlatform"];
+            external_id: string;
+            name: string;
+        };
+        ConnectSocialAccountsResult: {
+            connected: components["schemas"]["SocialAccount"][];
+            taken: components["schemas"]["TakenSocialAccount"][];
+        };
+        /** @enum {string} */
+        SocialThreadStatus: "open" | "done";
+        /** @description The tenant's person a conversation is linked to. When their record has been deleted, `deleted` is true and the names are empty. */
+        LinkedPerson: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            deleted: boolean;
+        };
+        /** @description A conversation with one person on one Page or Instagram account. */
+        SocialThread: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            account_id: string;
+            platform: components["schemas"]["SocialPlatform"];
+            /** @description The person's name on Facebook or Instagram, once Writ has it. */
+            participant_name: string | null;
+            person: components["schemas"]["LinkedPerson"] | null;
+            status: components["schemas"]["SocialThreadStatus"];
+            unread: boolean;
+            /** @description The start of the last message with text. */
+            preview: string | null;
+            /** Format: date-time */
+            last_message_at: string;
+            /**
+             * Format: date-time
+             * @description When Meta stops allowing replies: 24 hours after the person's last message. Null if they have never written.
+             */
+            reply_until: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SocialThreadPage: {
+            data: components["schemas"]["SocialThread"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        UpdateSocialThreadRequest: {
+            status?: components["schemas"]["SocialThreadStatus"];
+            unread?: boolean;
+            /**
+             * Format: uuid
+             * @description Links the conversation to this person of the tenant.
+             */
+            person_id?: string;
+            /** @description Fields to empty. */
+            clear?: "person_id"[];
+        };
+        /**
+         * @description `in` from the person; `out` from the Page or account.
+         * @enum {string}
+         */
+        SocialMessageDirection: "in" | "out";
+        /**
+         * @description `received` for a message from the person. A reply is `queued`, then `sending`, then `sent` or `failed`. A message the Page sent some other way, such as from Meta Business Suite, is `sent`.
+         * @enum {string}
+         */
+        SocialMessageStatus: "received" | "queued" | "sending" | "sent" | "failed";
+        /**
+         * @description Why a reply was not sent: `window_closed` (more than 24 hours after the person's last message), `rejected` (Meta refused it), `disconnected` (the account was disconnected first), `unknown` (Writ cannot tell whether it went).
+         * @enum {string}
+         */
+        SocialMessageFailure: "window_closed" | "rejected" | "disconnected" | "unknown";
+        SocialMessage: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            thread_id: string;
+            direction: components["schemas"]["SocialMessageDirection"];
+            text: string | null;
+            /** @description The kinds of what was attached, such as `image`. Writ does not keep the files. */
+            attachments: string[];
+            status: components["schemas"]["SocialMessageStatus"];
+            failure: components["schemas"]["SocialMessageFailure"] | null;
+            /** @description Who on the team wrote a reply sent through Writ. */
+            sent_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SocialMessagePage: {
+            data: components["schemas"]["SocialMessage"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        ReplySocialThreadRequest: {
+            /** @description Plain text. Instagram allows 1000 characters. */
+            text: string;
+        };
+        /** @description What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks. Only `messages` and `message_echoes` are used. */
+        MetaWebhook: {
+            [key: string]: unknown;
+        };
         /** @description The body of every error response. */
         Error: {
             code: components["schemas"]["ErrorCode"];
@@ -1768,7 +2094,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "rate_limited" | "internal_error" | "service_unavailable";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "rate_limited" | "internal_error" | "service_unavailable";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -2941,6 +3267,10 @@ export interface components {
         SignupFormKey: string;
         /** @description The token from a confirmation link. */
         SignupToken: string;
+        /** @description A connected account's `id`. `404` unless it is one of this tenant's. */
+        SocialAccountId: string;
+        /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+        SocialThreadId: string;
         /** @description The token from an unsubscribe link. */
         UnsubscribeToken: string;
         /** @description A list's `id`. `404` unless it is a live list of this tenant the caller may read. */
@@ -6004,6 +6334,365 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSocialAccounts: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialAccountPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    connectSocialAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectSocialAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description What was connected, and what was not. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectSocialAccountsResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    disconnectSocialAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A connected account's `id`. `404` unless it is one of this tenant's. */
+                account_id: components["parameters"]["SocialAccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSocialThreads: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Only conversations with this status. */
+                status?: components["schemas"]["SocialThreadStatus"];
+                /** @description Only conversations with this Page or account. */
+                account_id?: string;
+                /** @description Only conversations linked to this person. */
+                person_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of conversations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialThreadPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSocialThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialThread"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteSocialThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateSocialThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSocialThreadRequest"];
+            };
+        };
+        responses: {
+            /** @description The conversation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialThread"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSocialMessages: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialMessagePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    replySocialThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplySocialThreadRequest"];
+            };
+        };
+        responses: {
+            /** @description The reply, queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    verifyMetaWebhook: {
+        parameters: {
+            query: {
+                "hub.mode": string;
+                "hub.verify_token": string;
+                "hub.challenge": string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The challenge, as sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    receiveMetaWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Hub-Signature-256"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetaWebhook"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

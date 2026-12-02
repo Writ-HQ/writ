@@ -18,6 +18,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
+	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
@@ -34,6 +35,7 @@ type Handlers struct {
 	Exports  *exports.Handler
 	Mail     *messaging.Handler
 	Forms    *forms.Handler
+	Social   *social.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -49,6 +51,7 @@ type api struct {
 	*exportsHandler
 	*messagingHandler
 	*formsHandler
+	*socialHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
@@ -63,6 +66,7 @@ type (
 	exportsHandler   = exports.Handler
 	messagingHandler = messaging.Handler
 	formsHandler     = forms.Handler
+	socialHandler    = social.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -111,6 +115,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	}
 	r.Use(Authenticate(logger, authenticator, alsoPublic...))
 	r.Use(RateLimitByUser(logger, opts.Limiter))
+	r.Use(CaptureWebhookBody)
 
 	r.NotFound(notFound)
 	r.MethodNotAllowed(methodNotAllowed)
@@ -122,7 +127,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	strict := oapi.NewStrictHandlerWithOptions(api{
 		Handler: h.Health, accountHandler: h.Account, tenantsHandler: h.Tenants, contactsHandler: h.Contacts,
 		casesHandler: h.Cases, todayHandler: h.Today, importsHandler: h.Imports,
-		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms,
+		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger),

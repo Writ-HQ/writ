@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -74,6 +75,22 @@ type Config struct {
 	// public signup and unsubscribe operations from the browser. Empty
 	// allows none.
 	WebOrigin string
+	// MetaAppSecret is the Meta app's secret (META_APP_SECRET), which
+	// signs the webhooks Meta sends, and MetaVerifyToken is what Meta's
+	// dashboard was told when the webhook was set up (META_VERIFY_TOKEN, at
+	// least 16 characters). Both or neither; without them the webhook is
+	// refused. Secrets: never log them.
+	MetaAppSecret   string
+	MetaVerifyToken string
+	// SocialDir is where the stand-in for Meta writes replies (SOCIAL_DIR,
+	// decision 0024). Until Writ's Meta app is set up, it is the only way
+	// to connect accounts and reply; empty turns both off. It needs
+	// SocialTokenKey.
+	SocialDir string
+	// SocialTokenKey seals the Pages' access tokens in the database
+	// (SOCIAL_TOKEN_KEY: 32 random bytes in base64). The worker needs the
+	// same key. Secret: never log it.
+	SocialTokenKey []byte
 }
 
 // Values of Config.Environment.
@@ -213,6 +230,27 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, fmt.Errorf("WEB_URL: %w", err))
 		}
 		cfg.WebOrigin = origin
+	}
+
+	cfg.MetaAppSecret = strings.TrimSpace(getenv("META_APP_SECRET"))
+	cfg.MetaVerifyToken = strings.TrimSpace(getenv("META_VERIFY_TOKEN"))
+	switch {
+	case (cfg.MetaAppSecret == "") != (cfg.MetaVerifyToken == ""):
+		errs = append(errs, errors.New("META_APP_SECRET and META_VERIFY_TOKEN: set both or neither"))
+	case cfg.MetaVerifyToken != "" && len(cfg.MetaVerifyToken) < 16:
+		errs = append(errs, errors.New("META_VERIFY_TOKEN: must be at least 16 characters"))
+	}
+
+	cfg.SocialDir = strings.TrimSpace(getenv("SOCIAL_DIR"))
+	if v := strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")); v != "" {
+		key, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(key) != 32 {
+			errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: must be 32 bytes in base64 (openssl rand -base64 32)"))
+		}
+		cfg.SocialTokenKey = key
+	}
+	if cfg.SocialDir != "" && cfg.SocialTokenKey == nil {
+		errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with SOCIAL_DIR"))
 	}
 
 	if len(errs) > 0 {

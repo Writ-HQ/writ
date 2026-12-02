@@ -129,6 +129,27 @@ and verified, with the date.
 - [ ] **How long mailing recipients' addresses are kept** is decided and
       enforced by `purge retention`. Today they stay until the person is
       erased or purged. See decisions/0022.
+- [ ] **Writ's Meta app is real.** Write the Graph API client behind
+      `social.Meta` (code exchange for long-lived Page tokens, the Pages'
+      Instagram accounts, subscribing each Page to the webhook on connect
+      and unsubscribing on disconnect, sending, names); register the app
+      with Meta; pass App Review for the messaging permissions
+      (`pages_messaging`, `instagram_manage_messages` and what they need)
+      and Business Verification; set `META_APP_SECRET`,
+      `META_VERIFY_TOKEN` and `SOCIAL_TOKEN_KEY` from Secrets Manager; and
+      run a real Page end to end on staging. Until then `SOCIAL_DIR`'s
+      stand-in is the only Meta. See decisions/0024.
+- [ ] **Meta's terms allow a political or government Page's inbox in
+      Writ,** and the privacy policy names Meta as a source of messages.
+      Check Meta's Platform Terms and its rules for political and issue
+      content before the first real Page is connected. See decisions/0024.
+- [ ] **How long social inbox conversations are kept** is decided and
+      enforced by `purge retention`. Today a conversation stays until it
+      is deleted, or its linked person is erased or purged. See
+      decisions/0024.
+- [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
+      allows 7 days but needs Meta's approval; without it, replies are
+      refused after a day (`reply_window_closed`). See decisions/0024.
 - [x] **Office data cannot reach a campaign through a spreadsheet.**
       Exports from office tenants carry a marker, and imports into
       campaign tenants refuse a file that has it. Done 2026-12-02, tested

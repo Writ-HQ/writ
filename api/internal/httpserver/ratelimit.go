@@ -32,9 +32,12 @@ var (
 )
 
 // RateLimitByAddress limits requests without an Authorization header per
-// client address, and signups through a form further (SignupLimit). The probes are never limited: the load balancer calls
-// them. hops is the number of trusted proxies in front of the API (see
-// clientAddress). A nil limiter limits nothing.
+// client address, and signups through a form further (SignupLimit). The
+// probes are never limited: the load balancer calls them. Nor are
+// messages from Meta's webhook, which come from Meta's many addresses in
+// bursts and are refused unless signed. hops is the number of trusted
+// proxies in front of the API (see clientAddress). A nil limiter limits
+// nothing.
 func RateLimitByAddress(logger *slog.Logger, limiter ratelimit.Limiter, hops int) func(http.Handler) http.Handler {
 	warn := outageWarning(logger)
 	return func(next http.Handler) http.Handler {
@@ -42,7 +45,8 @@ func RateLimitByAddress(logger *slog.Logger, limiter ratelimit.Limiter, hops int
 			return next
 		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Header.Get("Authorization") != "" || r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+			if r.Header.Get("Authorization") != "" || r.URL.Path == "/healthz" || r.URL.Path == "/readyz" ||
+				(r.Method == http.MethodPost && r.URL.Path == metaWebhookPath) {
 				next.ServeHTTP(w, r)
 				return
 			}

@@ -1,0 +1,502 @@
+package e2e
+
+import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/social"
+)
+
+// Everyone here is fictional, and Meta is a stand-in.
+
+const (
+	metaSecret      = "test-app-secret"
+	metaVerifyToken = "test-verify-token-0001"
+)
+
+// recordingMeta is the stand-in for Meta that the API and the worker
+// share: it connects like social.StandIn, and remembers what it sends.
+type recordingMeta struct {
+	social.StandIn
+	mu   sync.Mutex
+	sent []sentReply
+}
+
+type sentReply struct {
+	to   social.Recipient
+	text string
+	id   string
+}
+
+func (m *recordingMeta) Send(_ context.Context, to social.Recipient, text string) (string, error) {
+	if text == "rejected" {
+		return "", social.ErrRejected
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	id := "m_sent_" + uuid.NewString()
+	m.sent = append(m.sent, sentReply{to: to, text: text, id: id})
+	return id, nil
+}
+
+func (m *recordingMeta) Profile(_ context.Context, of social.Recipient) (string, error) {
+	return "Jordan Example " + of.ParticipantID[len(of.ParticipantID)-4:], nil
+}
+
+// sentTo returns what was sent to a participant.
+func (m *recordingMeta) sentTo(participant string) []sentReply {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []sentReply
+	for _, s := range m.sent {
+		if s.to.ParticipantID == participant {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+var testMeta = &recordingMeta{}
+
+func testSealer(t *testing.T) *social.Sealer {
+	t.Helper()
+	s, err := social.NewSealer(bytes.Repeat([]byte{7}, social.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func socialOptions(t *testing.T) social.Options {
+	t.Helper()
+	return social.Options{Meta: testMeta, Sealer: testSealer(t), AppSecret: metaSecret, VerifyToken: metaVerifyToken}
+}
+
+func socialAccountsPath(tenantID uuid.UUID) string {
+	return "/v1/tenants/" + tenantID.String() + "/social-accounts"
+}
+
+func threadsPath(tenantID uuid.UUID) string {
+	return "/v1/tenants/" + tenantID.String() + "/social-threads"
+}
+
+func threadPath(tenantID, threadID uuid.UUID) string {
+	return threadsPath(tenantID) + "/" + threadID.String()
+}
+
+func connectSocial(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, code string) oapi.ConnectSocialAccountsResult {
+	t.Helper()
+	rec := call(t, api, as, http.MethodPost, socialAccountsPath(tenantID)+"/connect",
+		map[string]any{"code": code, "redirect_uri": "https://app.example.test/en/settings/social"})
+	requireStatus(t, rec, http.StatusOK)
+	return decode[oapi.ConnectSocialAccountsResult](t, rec)
+}
+
+// participantID returns a new id of the shape Meta gives people.
+func participantID() string {
+	return strconv.FormatInt(2_000_000_000_000_000+time.Now().UnixNano()%1_000_000_000_000_000, 10)
+}
+
+// metaMessage is one message as Meta's webhook carries it.
+type metaMessage struct {
+	from, to string
+	mid      string
+	text     string
+	echo     bool
+	deleted  bool
+	images   int
+	at       time.Time
+}
+
+// postWebhook sends Meta's webhook for one account, signed with secret.
+func postWebhook(t *testing.T, api http.Handler, object, accountID, secret string, messages ...metaMessage) *httptest.ResponseRecorder {
+	t.Helper()
+	var events []map[string]any
+	for _, m := range messages {
+		msg := map[string]any{"mid": m.mid}
+		if m.text != "" {
+			msg["text"] = m.text
+		}
+		if m.echo {
+			msg["is_echo"] = true
+		}
+		if m.deleted {
+			msg["is_deleted"] = true
+		}
+		var attachments []map[string]any
+		for range m.images {
+			attachments = append(attachments, map[string]any{"type": "image", "payload": map[string]any{"url": "https://example.test/i.jpg"}})
+		}
+		if attachments != nil {
+			msg["attachments"] = attachments
+		}
+		at := m.at
+		if at.IsZero() {
+			at = time.Now()
+		}
+		events = append(events, map[string]any{
+			"sender": map[string]any{"id": m.from}, "recipient": map[string]any{"id": m.to},
+			"timestamp": at.UnixMilli(), "message": msg,
+		})
+	}
+	body, err := json.Marshal(map[string]any{
+		"object": object,
+		"entry":  []map[string]any{{"id": accountID, "time": time.Now().UnixMilli(), "messaging": events}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/webhooks/meta", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(body)
+	req.Header.Set("X-Hub-Signature-256", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+	req.Header.Set("X-Request-ID", "req-tenants")
+	rec := httptest.NewRecorder()
+	api.ServeHTTP(rec, req)
+	return rec
+}
+
+func listThreads(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, query string) []oapi.SocialThread {
+	t.Helper()
+	rec := call(t, api, as, http.MethodGet, threadsPath(tenantID)+query, nil)
+	requireStatus(t, rec, http.StatusOK)
+	return decode[oapi.SocialThreadPage](t, rec).Data
+}
+
+func threadWith(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, participantName string) oapi.SocialThread {
+	t.Helper()
+	for _, th := range listThreads(t, api, as, tenantID, "?limit=100") {
+		if th.ParticipantName != nil && *th.ParticipantName == participantName {
+			return th
+		}
+	}
+	t.Fatalf("no conversation with %s", participantName)
+	return oapi.SocialThread{}
+}
+
+func listMessages(t *testing.T, api http.Handler, as person, tenantID, threadID uuid.UUID) []oapi.SocialMessage {
+	t.Helper()
+	rec := call(t, api, as, http.MethodGet, threadPath(tenantID, threadID)+"/messages?limit=100", nil)
+	requireStatus(t, rec, http.StatusOK)
+	return decode[oapi.SocialMessagePage](t, rec).Data
+}
+
+// waitFor reads until ok says yes.
+func waitFor(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(30 * time.Second)
+	for !ok() {
+		if time.Now().After(deadline) {
+			t.Fatalf("still waiting for %s", what)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// nameOf is the name recordingMeta gives a participant.
+func nameOf(participant string) string {
+	return "Jordan Example " + participant[len(participant)-4:]
+}
+
+func TestSocialInbox(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	startMailWorker(t)
+	tm := newTeam(t, api)
+	admin, staff, volunteer := tm.people["admin"], tm.people["staff"], tm.people["volunteer"]
+	tenant := tm.tenant.Id
+
+	// Volunteers see none of it; staff work the inbox; owners and admins
+	// connect accounts.
+	requireError(t, call(t, api, volunteer, http.MethodGet, socialAccountsPath(tenant), nil), http.StatusForbidden, apierror.PermissionDenied)
+	requireError(t, call(t, api, volunteer, http.MethodGet, threadsPath(tenant), nil), http.StatusForbidden, apierror.PermissionDenied)
+	requireError(t, call(t, api, staff, http.MethodPost, socialAccountsPath(tenant)+"/connect",
+		map[string]any{"code": "x", "redirect_uri": "https://app.example.test/"}), http.StatusForbidden, apierror.PermissionDenied)
+	requireError(t, call(t, api, admin, http.MethodPost, socialAccountsPath(tenant)+"/connect",
+		map[string]any{"code": "rejected", "redirect_uri": "https://app.example.test/"}), http.StatusUnprocessableEntity, apierror.ValidationFailed)
+	requireError(t, call(t, api, admin, http.MethodPost, socialAccountsPath(tenant)+"/connect",
+		map[string]any{"code": "x", "redirect_uri": "not a url"}), http.StatusUnprocessableEntity, apierror.ValidationFailed)
+
+	code := "code-" + uuid.NewString()
+	got := connectSocial(t, api, admin, tenant, code)
+	if len(got.Connected) != 2 || len(got.Taken) != 0 {
+		t.Fatalf("connected = %+v", got)
+	}
+	page, insta := got.Connected[0], got.Connected[1]
+	if page.Platform != oapi.Facebook || insta.Platform != oapi.Instagram || page.Status != oapi.SocialAccountStatusConnected ||
+		page.ConnectedBy != admin.id || page.DisconnectedAt != nil {
+		t.Errorf("accounts = %+v, %+v", page, insta)
+	}
+	rec := call(t, api, staff, http.MethodGet, socialAccountsPath(tenant), nil)
+	requireStatus(t, rec, http.StatusOK)
+	if accounts := decode[oapi.SocialAccountPage](t, rec).Data; len(accounts) != 2 {
+		t.Errorf("staff see %d accounts", len(accounts))
+	}
+	// Connecting again refreshes, and adds nothing.
+	if again := connectSocial(t, api, admin, tenant, code); len(again.Connected) != 2 || again.Connected[0].Id != page.Id {
+		t.Errorf("connecting again = %+v", again)
+	}
+
+	// Another tenant, here a campaign, cannot take the office's Page while
+	// the office has it.
+	outsider := newPlatformAdmin(t, api)
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	taken := connectSocial(t, api, outsider, campaign, code)
+	if len(taken.Connected) != 0 || len(taken.Taken) != 2 || taken.Taken[0].ExternalId != page.ExternalId {
+		t.Errorf("connecting a taken Page = %+v", taken)
+	}
+
+	// Someone writes to the Page.
+	alex := participantID()
+	first := metaMessage{from: alex, to: page.ExternalId, mid: "m_" + uuid.NewString(), text: "Is the office open on Friday?"}
+	requireStatus(t, postWebhook(t, api, "page", page.ExternalId, metaSecret, first), http.StatusOK)
+	// Meta sends it again; it is kept once.
+	requireStatus(t, postWebhook(t, api, "page", page.ExternalId, metaSecret, first), http.StatusOK)
+	waitFor(t, "the participant's name", func() bool {
+		threads := listThreads(t, api, staff, tenant, "?account_id="+page.Id.String())
+		return len(threads) == 1 && threads[0].ParticipantName != nil
+	})
+	thread := threadWith(t, api, staff, tenant, nameOf(alex))
+	if thread.AccountId != page.Id || thread.Platform != oapi.Facebook || !thread.Unread || thread.Status != oapi.SocialThreadStatusOpen ||
+		thread.Preview == nil || *thread.Preview != first.text || thread.ReplyUntil == nil || thread.Person != nil {
+		t.Errorf("thread = %+v", thread)
+	}
+	messages := listMessages(t, api, staff, tenant, thread.Id)
+	if len(messages) != 1 || messages[0].Direction != oapi.In || messages[0].Status != oapi.SocialMessageStatusReceived ||
+		*messages[0].Text != first.text || len(messages[0].Attachments) != 0 || messages[0].SentBy != nil {
+		t.Fatalf("messages = %+v", messages)
+	}
+
+	// Badly signed, or not configured: refused, and nothing is recorded.
+	forged := metaMessage{from: alex, to: page.ExternalId, mid: "m_" + uuid.NewString(), text: "Forged"}
+	requireError(t, postWebhook(t, api, "page", page.ExternalId, "wrong-secret", forged), http.StatusForbidden, apierror.PermissionDenied)
+	if n := len(listMessages(t, api, staff, tenant, thread.Id)); n != 1 {
+		t.Errorf("a forged message was recorded: %d messages", n)
+	}
+
+	// Staff reply; the worker sends it through Meta.
+	rec = call(t, api, staff, http.MethodPost, threadPath(tenant, thread.Id)+"/messages", map[string]any{"text": "Yes, from 9 to 5."})
+	requireStatus(t, rec, http.StatusAccepted)
+	reply := decode[oapi.SocialMessage](t, rec)
+	if reply.Direction != oapi.Out || reply.Status != oapi.SocialMessageStatusQueued || reply.SentBy == nil ||
+		reply.SentBy.Id != staff.id || reply.SentBy.DisplayName != "Example staff" {
+		t.Errorf("reply = %+v", reply)
+	}
+	waitFor(t, "the reply to be sent", func() bool {
+		for _, m := range listMessages(t, api, staff, tenant, thread.Id) {
+			if m.Id == reply.Id {
+				return m.Status == oapi.SocialMessageStatusSent
+			}
+		}
+		return false
+	})
+	sent := testMeta.sentTo(alex)
+	if len(sent) != 1 || sent[0].text != "Yes, from 9 to 5." || sent[0].to.AccountID != page.ExternalId ||
+		sent[0].to.Token == "" || sent[0].to.Platform != social.Facebook {
+		t.Fatalf("sent = %+v", sent)
+	}
+	// Meta echoes the reply back: it is the same message.
+	echo := metaMessage{from: page.ExternalId, to: alex, mid: sent[0].id, text: sent[0].text, echo: true}
+	requireStatus(t, postWebhook(t, api, "page", page.ExternalId, metaSecret, echo), http.StatusOK)
+	// A reply someone sent from Meta's own tools is added.
+	suite := metaMessage{from: page.ExternalId, to: alex, mid: "m_" + uuid.NewString(), text: "Sent from Business Suite.", echo: true}
+	requireStatus(t, postWebhook(t, api, "page", page.ExternalId, metaSecret, suite), http.StatusOK)
+	messages = listMessages(t, api, staff, tenant, thread.Id)
+	if len(messages) != 3 || messages[0].Text == nil || *messages[0].Text != suite.text || messages[0].SentBy != nil ||
+		messages[0].Status != oapi.SocialMessageStatusSent || messages[1].Id != reply.Id {
+		t.Errorf("after the echoes, messages = %+v", messages)
+	}
+	if th := getThread(t, api, staff, tenant, thread.Id); th.Unread {
+		t.Error("replying should mark the conversation read")
+	}
+	// Meta refuses a reply: it is marked so.
+	rec = call(t, api, staff, http.MethodPost, threadPath(tenant, thread.Id)+"/messages", map[string]any{"text": "rejected"})
+	requireStatus(t, rec, http.StatusAccepted)
+	rejected := decode[oapi.SocialMessage](t, rec)
+	waitFor(t, "the refused reply", func() bool {
+		for _, m := range listMessages(t, api, staff, tenant, thread.Id) {
+			if m.Id == rejected.Id {
+				return m.Status == oapi.SocialMessageStatusFailed && m.Failure != nil && *m.Failure == oapi.SocialMessageFailureRejected
+			}
+		}
+		return false
+	})
+	for _, text := range []any{"", " ", string(bytes.Repeat([]byte("a"), 1001)), 12} {
+		rec := call(t, api, staff, http.MethodPost, threadPath(tenant, thread.Id)+"/messages", map[string]any{"text": text})
+		if rec.Code != http.StatusUnprocessableEntity && rec.Code != http.StatusBadRequest {
+			t.Errorf("reply %v = %d", text, rec.Code)
+		}
+	}
+
+	// Linking the conversation to one of the tenant's people.
+	alexRecord := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex", "last_name": "Example"})
+	rec = call(t, api, staff, http.MethodPatch, threadPath(tenant, thread.Id), map[string]any{"person_id": alexRecord.Id, "status": "done"})
+	requireStatus(t, rec, http.StatusOK)
+	if th := decode[oapi.SocialThread](t, rec); th.Person == nil || th.Person.Id != alexRecord.Id || th.Person.FirstName != "Alex" ||
+		th.Person.Deleted || th.Status != oapi.SocialThreadStatusDone {
+		t.Errorf("linked = %+v", th)
+	}
+	requireError(t, call(t, api, staff, http.MethodPatch, threadPath(tenant, thread.Id), map[string]any{"person_id": uuid.New()}),
+		http.StatusUnprocessableEntity, apierror.ValidationFailed)
+	requireError(t, call(t, api, staff, http.MethodPatch, threadPath(tenant, thread.Id), map[string]any{"status": "archived"}),
+		http.StatusUnprocessableEntity, apierror.ValidationFailed)
+	if byPerson := listThreads(t, api, staff, tenant, "?person_id="+alexRecord.Id.String()); len(byPerson) != 1 {
+		t.Errorf("conversations of the person = %d", len(byPerson))
+	}
+	if done := listThreads(t, api, staff, tenant, "?status=done"); len(done) != 1 {
+		t.Errorf("done conversations = %d", len(done))
+	}
+	// A new message opens it again, unread; a photo has no text, so the
+	// preview is still the last message with some (the refused reply).
+	photo := metaMessage{from: alex, to: page.ExternalId, mid: "m_" + uuid.NewString(), images: 2}
+	requireStatus(t, postWebhook(t, api, "page", page.ExternalId, metaSecret, photo), http.StatusOK)
+	th := getThread(t, api, staff, tenant, thread.Id)
+	if th.Status != oapi.SocialThreadStatusOpen || !th.Unread || th.Preview == nil || *th.Preview != "rejected" {
+		t.Errorf("after a new message = %+v", th)
+	}
+	if m := listMessages(t, api, staff, tenant, thread.Id)[0]; m.Text != nil || !slices.Equal(m.Attachments, []string{"image", "image"}) {
+		t.Errorf("the photo = %+v", m)
+	}
+
+	// Merging the person into another moves the link.
+	dup := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alexandra", "last_name": "Example"})
+	requireStatus(t, call(t, api, staff, http.MethodPost, personPath(tenant, dup.Id)+"/merge", map[string]any{"duplicate_id": alexRecord.Id}), http.StatusOK)
+	if th := getThread(t, api, staff, tenant, thread.Id); th.Person == nil || th.Person.Id != dup.Id {
+		t.Errorf("after merging, person = %+v", th.Person)
+	}
+	rec = call(t, api, staff, http.MethodPatch, threadPath(tenant, thread.Id), map[string]any{"clear": []string{"person_id"}, "unread": false})
+	requireStatus(t, rec, http.StatusOK)
+	if th := decode[oapi.SocialThread](t, rec); th.Person != nil || th.Unread {
+		t.Errorf("unlinked = %+v", th)
+	}
+
+	// Someone whose last message is more than a day old cannot be
+	// replied to.
+	sam := participantID()
+	old := metaMessage{from: sam, to: page.ExternalId, mid: "m_" + uuid.NewString(), text: "Hello", at: time.Now().Add(-25 * time.Hour)}
+	requireStatus(t, postWebhook(t, api, "page", page.ExternalId, metaSecret, old), http.StatusOK)
+	waitFor(t, "Sam's conversation", func() bool {
+		for _, th := range listThreads(t, api, staff, tenant, "?limit=100") {
+			if th.ParticipantName != nil && *th.ParticipantName == nameOf(sam) {
+				return true
+			}
+		}
+		return false
+	})
+	samThread := threadWith(t, api, staff, tenant, nameOf(sam))
+	requireError(t, call(t, api, staff, http.MethodPost, threadPath(tenant, samThread.Id)+"/messages", map[string]any{"text": "Sorry for the wait."}),
+		http.StatusConflict, apierror.ReplyWindowClosed)
+	// The inbox is in order of the latest message.
+	if inbox := listThreads(t, api, staff, tenant, ""); len(inbox) != 2 || inbox[0].Id != thread.Id || inbox[1].Id != samThread.Id {
+		t.Errorf("inbox order = %v", inbox)
+	}
+	if page1 := listThreads(t, api, staff, tenant, "?limit=1"); len(page1) != 1 {
+		t.Errorf("a page of one = %d", len(page1))
+	}
+
+	// On Instagram, someone takes a message back.
+	robin := participantID()
+	said := metaMessage{from: robin, to: insta.ExternalId, mid: "m_" + uuid.NewString(), text: "Oops, wrong account"}
+	requireStatus(t, postWebhook(t, api, "instagram", insta.ExternalId, metaSecret, said), http.StatusOK)
+	unsent := said
+	unsent.deleted, unsent.text = true, ""
+	requireStatus(t, postWebhook(t, api, "instagram", insta.ExternalId, metaSecret, unsent), http.StatusOK)
+	igThreads := listThreads(t, api, staff, tenant, "?account_id="+insta.Id.String())
+	if len(igThreads) != 1 || igThreads[0].Platform != oapi.Instagram {
+		t.Fatalf("Instagram conversations = %+v", igThreads)
+	}
+	if m := listMessages(t, api, staff, tenant, igThreads[0].Id); len(m) != 1 || m[0].Text != nil {
+		t.Errorf("the message taken back = %+v", m)
+	}
+
+	// Other tenants see none of it.
+	requireError(t, call(t, api, outsider, http.MethodGet, threadPath(tenant, thread.Id), nil), http.StatusNotFound, apierror.NotFound)
+	requireError(t, call(t, api, outsider, http.MethodGet, threadPath(campaign, thread.Id), nil), http.StatusNotFound, apierror.NotFound)
+	requireError(t, call(t, api, outsider, http.MethodGet, threadPath(campaign, thread.Id)+"/messages", nil), http.StatusNotFound, apierror.NotFound)
+	requireError(t, call(t, api, outsider, http.MethodPost, threadPath(campaign, thread.Id)+"/messages", map[string]any{"text": "Hi"}),
+		http.StatusNotFound, apierror.NotFound)
+	requireError(t, call(t, api, outsider, http.MethodDelete, socialAccountsPath(campaign)+"/"+page.Id.String(), nil),
+		http.StatusNotFound, apierror.NotFound)
+	if n := len(listThreads(t, api, outsider, campaign, "")); n != 0 {
+		t.Errorf("the other tenant sees %d conversations", n)
+	}
+
+	// Disconnecting: no more replies, and no more messages taken.
+	requireError(t, call(t, api, staff, http.MethodDelete, socialAccountsPath(tenant)+"/"+page.Id.String(), nil), http.StatusForbidden, apierror.PermissionDenied)
+	requireStatus(t, call(t, api, admin, http.MethodDelete, socialAccountsPath(tenant)+"/"+page.Id.String(), nil), http.StatusNoContent)
+	requireStatus(t, call(t, api, admin, http.MethodDelete, socialAccountsPath(tenant)+"/"+page.Id.String(), nil), http.StatusNoContent)
+	requireError(t, call(t, api, staff, http.MethodPost, threadPath(tenant, thread.Id)+"/messages", map[string]any{"text": "Still there?"}),
+		http.StatusConflict, apierror.Conflict)
+	late := metaMessage{from: alex, to: page.ExternalId, mid: "m_" + uuid.NewString(), text: "Hello again"}
+	requireStatus(t, postWebhook(t, api, "page", page.ExternalId, metaSecret, late), http.StatusOK)
+	if n := len(listMessages(t, api, staff, tenant, thread.Id)); n != 5 {
+		t.Errorf("after disconnecting, %d messages, want 5", n)
+	}
+	// Now the other tenant may connect it, and starts with no conversations.
+	if moved := connectSocial(t, api, outsider, campaign, code); len(moved.Connected) != 1 || len(moved.Taken) != 1 {
+		t.Errorf("connecting after the first tenant let go = %+v", moved)
+	}
+	if n := len(listThreads(t, api, outsider, campaign, "")); n != 0 {
+		t.Errorf("the other tenant inherited %d conversations", n)
+	}
+
+	// Deleting a conversation.
+	requireError(t, call(t, api, staff, http.MethodDelete, threadPath(tenant, samThread.Id), nil), http.StatusForbidden, apierror.PermissionDenied)
+	requireStatus(t, call(t, api, admin, http.MethodDelete, threadPath(tenant, samThread.Id), nil), http.StatusNoContent)
+	requireError(t, call(t, api, staff, http.MethodGet, threadPath(tenant, samThread.Id), nil), http.StatusNotFound, apierror.NotFound)
+	requireError(t, call(t, api, admin, http.MethodDelete, threadPath(tenant, samThread.Id), nil), http.StatusNotFound, apierror.NotFound)
+
+	actions := auditActions(t, tenant, admin)
+	for _, want := range []string{"social_account.connected", "social_account.disconnected", "social_thread.replied",
+		"social_thread.linked", "social_thread.unlinked", "social_thread.deleted"} {
+		if !slices.ContainsFunc(actions, func(a string) bool { return a == want || strings.HasPrefix(a, want+" ") }) {
+			t.Errorf("audit log %v has no %s", actions, want)
+		}
+	}
+}
+
+func getThread(t *testing.T, api http.Handler, as person, tenantID, threadID uuid.UUID) oapi.SocialThread {
+	t.Helper()
+	rec := call(t, api, as, http.MethodGet, threadPath(tenantID, threadID), nil)
+	requireStatus(t, rec, http.StatusOK)
+	return decode[oapi.SocialThread](t, rec)
+}
+
+func TestMetaWebhookCheck(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	check := func(token string) *httptest.ResponseRecorder {
+		q := url.Values{"hub.mode": {"subscribe"}, "hub.verify_token": {token}, "hub.challenge": {"1158201444"}}
+		return call(t, api, person{}, http.MethodGet, "/v1/webhooks/meta?"+q.Encode(), nil)
+	}
+	rec := check(metaVerifyToken)
+	requireStatus(t, rec, http.StatusOK)
+	if rec.Body.String() != "1158201444" || rec.Header().Get("Content-Type") != "text/plain" {
+		t.Errorf("the check answered %q (%s)", rec.Body.String(), rec.Header().Get("Content-Type"))
+	}
+	requireError(t, check("wrong-token"), http.StatusForbidden, apierror.PermissionDenied)
+	requireStatus(t, call(t, api, person{}, http.MethodGet, "/v1/webhooks/meta", nil), http.StatusBadRequest)
+	// A body that is not JSON is refused before anything is read.
+	rec = call(t, api, person{}, http.MethodPost, "/v1/webhooks/meta", "not json")
+	requireStatus(t, rec, http.StatusBadRequest)
+	// A message for a Page no tenant has is taken, and dropped.
+	nobody := metaMessage{from: participantID(), to: "100", mid: "m_" + uuid.NewString(), text: "Hello"}
+	requireStatus(t, postWebhook(t, api, "page", "100", metaSecret, nobody), http.StatusOK)
+}

@@ -52,6 +52,9 @@ const (
 	MailSettingsRequired Code = oapi.ErrorCodeMailSettingsRequired
 	// NoRecipients: no one in a mailing's audience can be emailed (409).
 	NoRecipients Code = oapi.ErrorCodeNoRecipients
+	// ReplyWindowClosed: Meta allows replies only within 24 hours of the
+	// person's last message (409).
+	ReplyWindowClosed Code = oapi.ErrorCodeReplyWindowClosed
 	// RateLimited: the caller has sent too many requests (429).
 	RateLimited Code = oapi.ErrorCodeRateLimited
 	// InternalError: an unexpected server error (500).
@@ -78,6 +81,7 @@ var Codes = []Code{
 	ValidationFailed,
 	MailSettingsRequired,
 	NoRecipients,
+	ReplyWindowClosed,
 	RateLimited,
 	InternalError,
 	ServiceUnavailable,

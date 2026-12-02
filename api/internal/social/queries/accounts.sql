@@ -1,0 +1,35 @@
+-- name: ListAccounts :many
+SELECT * FROM social_accounts
+WHERE (sqlc.arg(after)::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id > sqlc.arg(after)::uuid)
+ORDER BY id
+LIMIT sqlc.arg(page_size);
+
+-- name: GetAccount :one
+SELECT * FROM social_accounts WHERE id = $1;
+
+-- name: GetAccountByExternalID :one
+SELECT * FROM social_accounts WHERE platform = $1 AND external_id = $2 FOR UPDATE;
+
+-- name: CreateAccount :one
+INSERT INTO social_accounts (tenant_id, platform, external_id, name, access_token, connected_by)
+VALUES (current_tenant_id(), sqlc.arg(platform), sqlc.arg(external_id), sqlc.arg(name), sqlc.arg(access_token),
+	sqlc.arg(connected_by))
+RETURNING *;
+
+-- ReconnectAccount connects an account again, or with a new token.
+-- name: ReconnectAccount :one
+UPDATE social_accounts SET status = 'connected', name = sqlc.arg(name), access_token = sqlc.arg(access_token),
+	connected_by = sqlc.arg(connected_by), connected_at = now(), disconnected_at = NULL
+WHERE id = sqlc.arg(id)
+RETURNING *;
+
+-- name: DisconnectAccount :one
+UPDATE social_accounts SET status = 'disconnected', access_token = NULL, disconnected_at = now()
+WHERE id = $1 AND status = 'connected'
+RETURNING *;
+
+-- FindAccount finds a connected account by Meta's id, in any tenant
+-- (migration 00026). It runs with no tenant set.
+-- name: FindAccount :one
+SELECT f.tenant_id::uuid AS tenant_id, f.account_id::uuid AS account_id
+FROM find_social_account(sqlc.arg(platform)::text, sqlc.arg(external_id)::text) AS f;
