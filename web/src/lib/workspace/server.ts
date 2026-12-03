@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import type { Locale } from "../../i18n/routing";
+import { routing, type Locale } from "../../i18n/routing";
 import { callApi, type ApiResult } from "../api/call";
 import type { ApiClient } from "../api/client";
 import { apiFor } from "../api/server";
@@ -62,6 +62,15 @@ async function listWorkspaces(api: ApiClient): Promise<ApiResult<Tenant[]>> {
     if (!cursor) break;
   }
   return { ok: true, data: all };
+}
+
+/**
+ * For server actions: the workspace context for a locale the action was
+ * given, or null for one that is not a locale (the action then refuses).
+ */
+export async function actionWorkspace(locale: string): Promise<(InWorkspace & { locale: Locale }) | null> {
+  if (!(routing.locales as readonly string[]).includes(locale)) return null;
+  return { ...(await requireWorkspace(locale as Locale)), locale: locale as Locale };
 }
 
 /** Remembers the workspace; only from a server action. */
