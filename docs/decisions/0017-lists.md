@@ -50,3 +50,35 @@ Built while the user was away; review it.
 - Mailings send to a list, and only to people opted in to email.
 - Volunteers may need less than a full person (no notes or fields) on a
   canvassing list; decide with the first campaign tenant.
+
+## Update 2026-12-03
+
+Follow-ups from the review of PR #63 (assignee versions; removed members
+leave their lists):
+
+- **Assigning holds the team.** `PUT /lists/{id}/assignees` checked that
+  each assignee was an active member with a plain read, so a removal
+  committing between that check and the assignment's commit left a live
+  assignment for someone no longer on the team, and inviting them again
+  gave the list back. `SetAssignees` now first takes the tenant row
+  `FOR SHARE` (`tenants.HoldTeam`), before locking the list. Team changes
+  take the same row exclusively first (`LockCurrentTenant`), so the two
+  run one after the other: either the removal is already committed when
+  the membership is read (`422`), or it waits and then takes the member
+  off this list too. Both take the tenant row before any other lock, so
+  they cannot deadlock.
+- **`LockCurrentTenant` is `FOR NO KEY UPDATE`.** A removal now also
+  updates `lists` (below). Under `FOR UPDATE`, a transaction holding a
+  list row (changing or deleting the list) that then writes its audit
+  event would wait on the tenant row for the foreign-key check, while the
+  removal held the tenant row and waited for the list: a deadlock. The
+  weaker lock still serialises team changes and conflicts with
+  `FOR SHARE`, but not with foreign-key checks.
+- **A removal moves `assignees_version` on** for every list the member
+  was on, in the same transaction, so a set chosen before the removal is
+  refused (`409`) and read again.
+- **`UnassignUser` names the tenant** (`tenant_id = current_tenant_id()`)
+  rather than rely on row-level security alone, as team queries do.
+- **`version` must be at least 1.** A missing `version` decoded as 0 and
+  came back as `409 conflict`; it is now `422 validation_failed` on
+  `version`.

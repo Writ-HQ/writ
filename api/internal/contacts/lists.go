@@ -266,11 +266,20 @@ func (s *Service) DeleteList(ctx context.Context, user auth.User, m tenants.Memb
 // read the people in it, so every change is recorded in the audit log,
 // with ids only.
 //
-// version is the AssigneesVersion the caller chose from; when the list
-// has moved on since, nothing changes and the error is ErrConflict.
+// version is the AssigneesVersion the caller chose from (at least 1);
+// when the list has moved on since, nothing changes and the error is
+// ErrConflict.
+//
+// The team is held (tenants.HoldTeam) for the whole transaction, before
+// the list is locked: a member being removed meanwhile is either gone
+// before the check, or removed after this commits, when the removal
+// takes them off this list too.
 func (s *Service) SetAssignees(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, userIDs []uuid.UUID, version int32) (List, error) {
 	if err := allowed(m, tenants.ListManage); err != nil {
 		return List{}, err
+	}
+	if version < 1 {
+		return List{}, invalid("version", "version must be the list's assignees_version, which is at least 1.")
 	}
 	if len(userIDs) > maxAssignees {
 		return List{}, invalid("user_ids", "A list can be assigned to at most %d members.", maxAssignees)
@@ -284,6 +293,12 @@ func (s *Service) SetAssignees(ctx context.Context, user auth.User, m tenants.Me
 	}
 	var out List
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		if err := tenants.HoldTeam(ctx, tx); err != nil {
+			if errors.Is(err, tenants.ErrNotFound) {
+				return ErrNotFound
+			}
+			return err
+		}
 		q := contactsdb.New(tx)
 		row, err := q.GetListForUpdate(ctx, id)
 		if err != nil {
@@ -574,9 +589,15 @@ func toLists(ctx context.Context, tx pgx.Tx, q *contactsdb.Queries, rows []conta
 
 // UnassignMember takes a member who left or was removed off every list in
 // the tenant, inside tx (a tenants.MemberRemovedHook), so that being
-// invited again does not bring their lists back. The removal's own audit
-// event records it.
+// invited again does not bring their lists back. Each list they were on
+// moves its assignees_version on, so a change chosen from the old set is
+// refused (ErrConflict) and read again. The removal's own audit event
+// records it.
 func UnassignMember(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
-	_, err := contactsdb.New(tx).UnassignUser(ctx, userID)
-	return err
+	q := contactsdb.New(tx)
+	lists, err := q.UnassignUser(ctx, userID)
+	if err != nil || len(lists) == 0 {
+		return err
+	}
+	return q.BumpAssigneesVersions(ctx, lists)
 }

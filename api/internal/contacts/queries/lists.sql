@@ -52,10 +52,22 @@ WHERE list_id = sqlc.arg(list_id) AND user_id = ANY(sqlc.arg(user_ids)::uuid[]) 
 INSERT INTO list_assignments (tenant_id, list_id, user_id)
 VALUES (current_tenant_id(), sqlc.arg(list_id), sqlc.arg(user_id));
 
--- UnassignUser takes a user off every list in the tenant.
--- name: UnassignUser :execrows
+-- UnassignUser takes a user off every list in the tenant and returns
+-- those lists. It is keyed by a user, who may be on lists in other
+-- tenants too, so it names the tenant itself rather than rely on
+-- row-level security alone, as team queries do (decision 0009): a policy
+-- that one day shows a user their own assignments everywhere must not
+-- turn leaving one tenant into leaving them all.
+-- name: UnassignUser :many
 UPDATE list_assignments SET deleted_at = now()
-WHERE user_id = sqlc.arg(user_id) AND deleted_at IS NULL;
+WHERE tenant_id = current_tenant_id() AND user_id = sqlc.arg(user_id) AND deleted_at IS NULL
+RETURNING list_id;
+
+-- BumpAssigneesVersions moves on the assignees_version of these lists,
+-- after a change to their assignees made without the caller's version.
+-- name: BumpAssigneesVersions :exec
+UPDATE lists SET assignees_version = assignees_version + 1
+WHERE tenant_id = current_tenant_id() AND id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: BumpAssigneesVersion :one
 UPDATE lists SET assignees_version = assignees_version + 1

@@ -800,7 +800,7 @@ export interface paths {
         get?: never;
         /**
          * Choose who a list is assigned to
-         * @description Owners, admins and staff. Replaces the assignees with these members, each an active member of the team. Assigning a list to a volunteer lets them read the people in it, so every change is recorded in the audit log. `409 conflict` when `version` is no longer the list's `assignees_version`: someone changed the assignees in between; read the list again and choose from there. A member who leaves or is removed from the team is taken off every list.
+         * @description Owners, admins and staff. Replaces the assignees with these members, each an active member of the team. Assigning a list to a volunteer lets them read the people in it, so every change is recorded in the audit log. `409 conflict` when `version` is no longer the list's `assignees_version`: someone changed the assignees in between; read the list again and choose from there. A member who leaves or is removed from the team is taken off every list, which moves those lists' `assignees_version` on; a member removed while this request runs is either refused here (`422`) or taken off the list once it is saved.
          */
         put: operations["setListAssignees"];
         post?: never;
@@ -3178,7 +3178,7 @@ export interface components {
             assignees: components["schemas"]["Teammate"][];
             /**
              * Format: int32
-             * @description Goes up by one each time the assignees change. Send it back when setting them, so that a change made in between is not overwritten.
+             * @description Goes up by one each time the assignees change, including when a member leaves or is removed from the team. Send it back when setting them, so that a change made in between is not overwritten.
              */
             assignees_version: number;
             /** Format: date-time */
@@ -3203,7 +3203,7 @@ export interface components {
         SetListAssigneesRequest: {
             /**
              * Format: int32
-             * @description The list's `assignees_version` these assignees were chosen from.
+             * @description The list's `assignees_version` these assignees were chosen from. Required: a missing version, or one below 1, is `422 validation_failed`.
              */
             version: number;
             /** @description Up to 100 members, by user ID. */
