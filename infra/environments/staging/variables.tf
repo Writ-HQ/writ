@@ -25,6 +25,20 @@ variable "oidc_issuer" {
   type        = string
 }
 
+variable "mail" {
+  description = "Amazon SES settings (see modules/environment), or null to leave sending off."
+  type = object({
+    from              = string
+    identity          = string
+    web_url           = string
+    configuration_set = string
+    events_topic_arn  = string
+    events_queue_url  = string
+    events_queue_arn  = string
+  })
+  default = null
+}
+
 variable "oidc_audience" {
   description = "Audience required in access tokens: the Zitadel project ID or the application's client ID."
   type        = string

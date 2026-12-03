@@ -197,6 +197,42 @@ variable "worker_memory" {
   default = 512
 }
 
+# --- Mail (decision 0028) ---------------------------------------------------
+
+variable "mail" {
+  description = <<-EOT
+    Email through Amazon SES, set up by hand first (docs/decisions/0028-ses.md).
+    Null leaves sending off: mailings can be written but not sent.
+    from: the platform's sending address (MAIL_FROM), on the verified identity.
+    identity: the verified SES domain identity, such as mail.example.ca.
+    web_url: the web app's origin, for the unsubscribe links.
+    configuration_set, events_topic_arn, events_queue_url, events_queue_arn:
+    the configuration set every message uses, the SNS topic it publishes
+    bounces and complaints to, and the SQS queue subscribed to that topic.
+  EOT
+  type = object({
+    from              = string
+    identity          = string
+    web_url           = string
+    configuration_set = string
+    events_topic_arn  = string
+    events_queue_url  = string
+    events_queue_arn  = string
+  })
+  default = null
+
+  validation {
+    condition = var.mail == null || (
+      endswith(lower(try(var.mail.from, "")), "@${lower(try(var.mail.identity, ""))}") &&
+      can(regex("^https://", try(var.mail.web_url, ""))) &&
+      can(regex("^arn:aws:sns:ca-[a-z]+-[0-9]:[0-9]{12}:", try(var.mail.events_topic_arn, ""))) &&
+      can(regex("^https://sqs\\.ca-[a-z]+-[0-9]\\.amazonaws\\.com/[0-9]{12}/", try(var.mail.events_queue_url, ""))) &&
+      can(regex("^arn:aws:sqs:ca-[a-z]+-[0-9]:[0-9]{12}:", try(var.mail.events_queue_arn, "")))
+    )
+    error_message = "mail.from must be on mail.identity, web_url must be https, and the topic and queue must be in a Canadian region."
+  }
+}
+
 # --- Deploys ---------------------------------------------------------------
 
 variable "github_repository" {

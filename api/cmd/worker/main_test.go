@@ -38,9 +38,49 @@ func TestRunChecksTheMailSettings(t *testing.T) {
 	err := run(t.Context(), func(k string) string {
 		return map[string]string{"DATABASE_URL": "postgres://writ_app@localhost/writ", "MAIL_FROM": "mail@example.test"}[k]
 	}, &out)
-	for _, name := range []string{"MAIL_DIR", "PUBLIC_API_URL", "WEB_URL"} {
+	for _, name := range []string{"MAIL_DIR", "SES_CONFIGURATION_SET"} {
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("run without a provider = %v; does not name %s", err, name)
+		}
+	}
+	err = run(t.Context(), func(k string) string {
+		return map[string]string{"DATABASE_URL": "postgres://writ_app@localhost/writ", "MAIL_FROM": "mail@example.test", "MAIL_DIR": "/tmp/mail"}[k]
+	}, &out)
+	for _, name := range []string{"PUBLIC_API_URL", "WEB_URL"} {
 		if err == nil || !strings.Contains(err.Error(), name) {
 			t.Errorf("run without %s = %v", name, err)
+		}
+	}
+}
+
+func TestRunChoosesOneMailProvider(t *testing.T) {
+	ses := map[string]string{
+		"DATABASE_URL":          "postgres://writ_app@localhost/writ",
+		"MAIL_FROM":             "mail@example.test",
+		"SES_CONFIGURATION_SET": "writ-staging",
+		"SES_EVENTS_TOPIC_ARN":  "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events",
+		"SES_EVENTS_QUEUE_URL":  "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events",
+	}
+	for name, tc := range map[string]struct {
+		change map[string]string
+		want   string
+	}{
+		"both providers":   {map[string]string{"MAIL_DIR": "/tmp/mail"}, "set one"},
+		"SES without from": {map[string]string{"MAIL_FROM": ""}, "MAIL_FROM"},
+		"SES in the US":    {map[string]string{"SES_REGION": "us-east-1"}, "SES_REGION"},
+		"no queue":         {map[string]string{"SES_EVENTS_QUEUE_URL": ""}, "SES_EVENTS_QUEUE_URL"},
+	} {
+		m := map[string]string{}
+		for k, v := range ses {
+			m[k] = v
+		}
+		for k, v := range tc.change {
+			m[k] = v
+		}
+		var out bytes.Buffer
+		err := run(t.Context(), func(k string) string { return m[k] }, &out)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: run = %v, want an error naming %q", name, err, tc.want)
 		}
 	}
 }
