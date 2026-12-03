@@ -63,7 +63,9 @@ a real API yet; each has unit tests and a build.
   if invited again.
 - **Posts are ordered by id only,** so "soonest first" holds within one
   page; who sent a post back, and when, is not recorded.
-- **Conversations carry the account's id but not its name,** and there is
-  no unread filter or count.
+- ~~**Conversations carry the account's id but not its name,** and there is
+  no unread filter or count.~~ Done: `account_name` on every
+  conversation, `unread` on the list, and `GET .../inbox-summary` for
+  the sidebar badge (decision 0024).
 - **Signup forms add people to tags only,** not lists; the consent wording
   cannot be set per form.

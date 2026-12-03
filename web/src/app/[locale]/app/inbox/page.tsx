@@ -86,7 +86,7 @@ export default async function InboxPage({ params, searchParams }: Props) {
       {title(accountsLink)}
       {page ? (
         <InboxView
-          rows={page.data.map((th) => toThreadRow(th, accounts ?? []))}
+          rows={page.data.map((th) => toThreadRow(th))}
           nextCursor={page.page.next_cursor ?? null}
           filters={filters}
           accounts={(accounts ?? []).map(({ id, name, platform }) => ({ id, name, platform }))}

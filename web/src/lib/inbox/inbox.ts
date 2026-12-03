@@ -23,6 +23,8 @@ export const MAX_REPLY = 1000;
 
 export type InboxFilters = {
   status: ThreadStatus;
+  /** Unread conversations only. */
+  unread: boolean;
   accountId: string | null;
   cursor: string | null;
 };
@@ -36,6 +38,7 @@ export function filtersFrom(params: Record<string, string | string[] | undefined
   const after = one(params.after);
   return {
     status: status === "done" ? "done" : "open",
+    unread: one(params.unread) === "1",
     accountId: account && isId(account) ? account : null,
     cursor: after && after.length <= 500 ? after : null,
   };
@@ -46,6 +49,7 @@ export function listQuery(f: InboxFilters) {
   return {
     limit: 50,
     status: f.status,
+    ...(f.unread ? { unread: true } : {}),
     ...(f.accountId ? { account_id: f.accountId } : {}),
     ...(f.cursor ? { cursor: f.cursor } : {}),
   };
@@ -55,8 +59,8 @@ export function listQuery(f: InboxFilters) {
 export type ThreadRow = {
   id: string;
   platform: SocialPlatform;
-  /** The Page's or Instagram account's name; null when the page does not know it. */
-  accountName: string | null;
+  /** The Page's or Instagram account's name. */
+  accountName: string;
   /** The person's name on Facebook or Instagram; null until Writ has it. */
   participant: string | null;
   /** The tenant's person it is linked to, if any. */
@@ -67,12 +71,12 @@ export type ThreadRow = {
   lastMessageAt: string;
 };
 
-export function toThreadRow(t: SocialThread, accounts: readonly Pick<SocialAccount, "id" | "name">[]): ThreadRow {
+export function toThreadRow(t: SocialThread): ThreadRow {
   const participant = t.participant_name?.trim() || null;
   return {
     id: t.id,
     platform: t.platform,
-    accountName: accounts.find((a) => a.id === t.account_id)?.name ?? null,
+    accountName: t.account_name,
     participant,
     person: t.person ? { id: t.person.id, name: personName(t.person), deleted: t.person.deleted } : null,
     unread: t.unread,
@@ -84,6 +88,15 @@ export function toThreadRow(t: SocialThread, accounts: readonly Pick<SocialAccou
 
 function personName(p: { first_name: string; last_name: string }): string | null {
   return [p.first_name, p.last_name].map((s) => s.trim()).filter(Boolean).join(" ") || null;
+}
+
+/**
+ * The number beside Inbox in the sidebar: open conversations that are
+ * unread. None (no badge) when there are none, or the count could not be
+ * read.
+ */
+export function unreadBadge(count: number | null | undefined): number | undefined {
+  return count && count > 0 ? count : undefined;
 }
 
 // ---- Replying ----

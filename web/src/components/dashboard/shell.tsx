@@ -243,7 +243,7 @@ export function DashboardShell({
                           slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[9.5px] lg:leading-[14px] lg:text-ink" : ""
                         }`}
                       >
-                        {badges[s.key]}
+                        {(badges[s.key] ?? 0) > 99 ? "99+" : badges[s.key]}
                       </span>
                     )}
                   </Link>

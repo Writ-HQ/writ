@@ -2145,6 +2145,8 @@
         "instagram": "Un compte Instagram"
       },
       "noneOpen": "Aucun message ouvert. Vous êtes à jour.",
+      "noneUnread": "Aucun message non lu ici.",
+      "unreadOnly": "Non lus seulement",
       "noneDone": "Rien n’a encore été marqué comme traité.",
       "noneForAccount": "Aucun message ouvert pour ce compte.",
       "listLabel": "Messages reçus",

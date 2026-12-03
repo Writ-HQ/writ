@@ -59,7 +59,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
     loadAccounts(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/social-threads/{thread_id}/messages", { params: { path, query: { limit: 50, ...(cursor ? { cursor } : {}) } } })),
   ]);
-  const row = toThreadRow(thread, accounts ?? []);
+  const row = toThreadRow(thread);
   const account = accounts?.find((a) => a.id === thread.account_id);
   const who = row.participant ?? t(`someoneOn.${row.platform}`);
   const list = messages.ok ? inReadingOrder(messages.data.data) : null;

@@ -10,7 +10,22 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const countUnreadOpen = `-- name: CountUnreadOpen :one
+SELECT count(*) FROM social_threads
+WHERE deleted_at IS NULL AND status = 'open' AND unread
+`
+
+// CountUnreadOpen is the number beside Inbox: open conversations that
+// are unread.
+func (q *Queries) CountUnreadOpen(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnreadOpen)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
 
 const deleteThread = `-- name: DeleteThread :execrows
 UPDATE social_threads SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL
@@ -83,7 +98,7 @@ func (q *Queries) GetAnyThread(ctx context.Context, id uuid.UUID) (SocialThread,
 }
 
 const getThread = `-- name: GetThread :one
-SELECT t.id, t.tenant_id, t.account_id, t.participant_id, t.participant_name, t.person_id, t.status, t.unread, t.last_message_at, t.last_inbound_at, t.deleted_at, t.created_at, t.updated_at, a.platform,
+SELECT t.id, t.tenant_id, t.account_id, t.participant_id, t.participant_name, t.person_id, t.status, t.unread, t.last_message_at, t.last_inbound_at, t.deleted_at, t.created_at, t.updated_at, a.platform, a.name AS account_name,
 	coalesce((SELECT left(m.text, 200) FROM social_messages m
 	 WHERE m.thread_id = t.id AND m.text IS NOT NULL
 	 ORDER BY m.occurred_at DESC, m.id DESC LIMIT 1), '')::text AS preview
@@ -107,6 +122,7 @@ type GetThreadRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	Platform        string
+	AccountName     string
 	Preview         string
 }
 
@@ -128,6 +144,7 @@ func (q *Queries) GetThread(ctx context.Context, id uuid.UUID) (GetThreadRow, er
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Platform,
+		&i.AccountName,
 		&i.Preview,
 	)
 	return i, err
@@ -159,7 +176,7 @@ func (q *Queries) GetThreadForUpdate(ctx context.Context, id uuid.UUID) (SocialT
 }
 
 const listThreads = `-- name: ListThreads :many
-SELECT t.id, t.tenant_id, t.account_id, t.participant_id, t.participant_name, t.person_id, t.status, t.unread, t.last_message_at, t.last_inbound_at, t.deleted_at, t.created_at, t.updated_at, a.platform,
+SELECT t.id, t.tenant_id, t.account_id, t.participant_id, t.participant_name, t.person_id, t.status, t.unread, t.last_message_at, t.last_inbound_at, t.deleted_at, t.created_at, t.updated_at, a.platform, a.name AS account_name,
 	coalesce((SELECT left(m.text, 200) FROM social_messages m
 	 WHERE m.thread_id = t.id AND m.text IS NOT NULL
 	 ORDER BY m.occurred_at DESC, m.id DESC LIMIT 1), '')::text AS preview
@@ -169,16 +186,18 @@ WHERE t.deleted_at IS NULL
 	AND ($1::text IS NULL OR t.status = $1::text)
 	AND ($2::uuid IS NULL OR t.account_id = $2::uuid)
 	AND ($3::uuid IS NULL OR t.person_id = $3::uuid)
-	AND ($4::uuid IS NULL OR (t.last_message_at, t.id) < (
-		SELECT c.last_message_at, c.id FROM social_threads c WHERE c.id = $4::uuid))
+	AND ($4::boolean IS NULL OR t.unread = $4::boolean)
+	AND ($5::uuid IS NULL OR (t.last_message_at, t.id) < (
+		SELECT c.last_message_at, c.id FROM social_threads c WHERE c.id = $5::uuid))
 ORDER BY t.last_message_at DESC, t.id DESC
-LIMIT $5
+LIMIT $6
 `
 
 type ListThreadsParams struct {
 	Status    *string
 	AccountID uuid.NullUUID
 	PersonID  uuid.NullUUID
+	Unread    pgtype.Bool
 	After     uuid.NullUUID
 	PageSize  int32
 }
@@ -198,17 +217,19 @@ type ListThreadsRow struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	Platform        string
+	AccountName     string
 	Preview         string
 }
 
 // ListThreads returns one page of the inbox, the latest message first,
-// with each thread's platform and the start of its last message with text
-// ("" if none).
+// with each thread's platform and account name and the start of its last
+// message with text ("" if none).
 func (q *Queries) ListThreads(ctx context.Context, arg ListThreadsParams) ([]ListThreadsRow, error) {
 	rows, err := q.db.Query(ctx, listThreads,
 		arg.Status,
 		arg.AccountID,
 		arg.PersonID,
+		arg.Unread,
 		arg.After,
 		arg.PageSize,
 	)
@@ -234,6 +255,7 @@ func (q *Queries) ListThreads(ctx context.Context, arg ListThreadsParams) ([]Lis
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Platform,
+			&i.AccountName,
 			&i.Preview,
 		); err != nil {
 			return nil, err

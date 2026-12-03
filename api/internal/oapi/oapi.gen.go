@@ -1727,6 +1727,12 @@ type ImportStatus string
 // ImportTarget What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`.
 type ImportTarget string
 
+// InboxSummary defines model for InboxSummary.
+type InboxSummary struct {
+	// Unread Open conversations that are unread.
+	Unread int `json:"unread"`
+}
+
 // Invitation An invitation to join a tenant's team.
 type Invitation struct {
 	CreatedAt time.Time `json:"created_at"`
@@ -2351,7 +2357,10 @@ type SocialPostStatus string
 
 // SocialThread A conversation with one person on one Page or Instagram account.
 type SocialThread struct {
-	AccountId     openapi_types.UUID `json:"account_id"`
+	AccountId openapi_types.UUID `json:"account_id"`
+
+	// AccountName The Page's or Instagram account's name, as it was when last connected.
+	AccountName   string             `json:"account_name"`
 	CreatedAt     time.Time          `json:"created_at"`
 	Id            openapi_types.UUID `json:"id"`
 	LastMessageAt time.Time          `json:"last_message_at"`
@@ -2956,6 +2965,9 @@ type ListSocialThreadsParams struct {
 
 	// PersonId Only conversations linked to this person.
 	PersonId *openapi_types.UUID `form:"person_id,omitempty" json:"person_id,omitempty"`
+
+	// Unread Only unread conversations (true) or only read ones (false).
+	Unread *bool `form:"unread,omitempty" json:"unread,omitempty"`
 }
 
 // ListSocialMessagesParams defines parameters for ListSocialMessages.
@@ -3260,6 +3272,9 @@ type ServerInterface interface {
 	// UndoImport Undo a whole import
 	// (POST /v1/tenants/{tenant_id}/imports/{import_id}/undo)
 	UndoImport(w http.ResponseWriter, r *http.Request, tenantId TenantId, importId ImportId)
+	// GetInboxSummary How many conversations need reading
+	// (GET /v1/tenants/{tenant_id}/inbox-summary)
+	GetInboxSummary(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListInvitations Invitations not yet accepted
 	// (GET /v1/tenants/{tenant_id}/invitations)
 	ListInvitations(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListInvitationsParams)
@@ -3725,6 +3740,12 @@ func (_ Unimplemented) CommitImport(w http.ResponseWriter, r *http.Request, tena
 // UndoImport Undo a whole import
 // (POST /v1/tenants/{tenant_id}/imports/{import_id}/undo)
 func (_ Unimplemented) UndoImport(w http.ResponseWriter, r *http.Request, tenantId TenantId, importId ImportId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetInboxSummary How many conversations need reading
+// (GET /v1/tenants/{tenant_id}/inbox-summary)
+func (_ Unimplemented) GetInboxSummary(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5685,6 +5706,32 @@ func (siw *ServerInterfaceWrapper) UndoImport(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UndoImport(w, r, tenantId, importId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetInboxSummary operation middleware
+func (siw *ServerInterfaceWrapper) GetInboxSummary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInboxSummary(w, r, tenantId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7742,6 +7789,19 @@ func (siw *ServerInterfaceWrapper) ListSocialThreads(w http.ResponseWriter, r *h
 		return
 	}
 
+	// ------------- Optional query parameter "unread" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unread", r.URL.Query(), &params.Unread, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unread"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unread", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListSocialThreads(w, r, tenantId, params)
 	}))
@@ -8682,6 +8742,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/{account_id}", wrapper.DisconnectSocialAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/inbox-summary", wrapper.GetInboxSummary)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads", wrapper.ListSocialThreads)
@@ -13537,6 +13600,98 @@ func (response UndoImport500JSONResponse) VisitUndoImportResponse(w http.Respons
 type UndoImport503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UndoImport503JSONResponse) VisitUndoImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInboxSummaryRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetInboxSummaryResponseObject interface {
+	VisitGetInboxSummaryResponse(w http.ResponseWriter) error
+}
+
+type GetInboxSummary200JSONResponse InboxSummary
+
+func (response GetInboxSummary200JSONResponse) VisitGetInboxSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInboxSummary401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetInboxSummary401JSONResponse) VisitGetInboxSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInboxSummary403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetInboxSummary403JSONResponse) VisitGetInboxSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInboxSummary404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetInboxSummary404JSONResponse) VisitGetInboxSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInboxSummary500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetInboxSummary500JSONResponse) VisitGetInboxSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInboxSummary503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetInboxSummary503JSONResponse) VisitGetInboxSummaryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -21051,6 +21206,9 @@ type StrictServerInterface interface {
 	// UndoImport Undo a whole import
 	// (POST /v1/tenants/{tenant_id}/imports/{import_id}/undo)
 	UndoImport(ctx context.Context, request UndoImportRequestObject) (UndoImportResponseObject, error)
+	// GetInboxSummary How many conversations need reading
+	// (GET /v1/tenants/{tenant_id}/inbox-summary)
+	GetInboxSummary(ctx context.Context, request GetInboxSummaryRequestObject) (GetInboxSummaryResponseObject, error)
 	// ListInvitations Invitations not yet accepted
 	// (GET /v1/tenants/{tenant_id}/invitations)
 	ListInvitations(ctx context.Context, request ListInvitationsRequestObject) (ListInvitationsResponseObject, error)
@@ -22558,6 +22716,32 @@ func (sh *strictHandler) UndoImport(w http.ResponseWriter, r *http.Request, tena
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UndoImportResponseObject); ok {
 		if err := validResponse.VisitUndoImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInboxSummary operation middleware
+func (sh *strictHandler) GetInboxSummary(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetInboxSummaryRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetInboxSummary(ctx, request.(GetInboxSummaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInboxSummary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetInboxSummaryResponseObject); ok {
+		if err := validResponse.VisitGetInboxSummaryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
