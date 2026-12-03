@@ -1521,7 +1521,7 @@ export interface paths {
         };
         /**
          * How many conversations need reading
-         * @description The number of open conversations that are unread: what the web app shows beside Inbox. Owners, admins and staff.
+         * @description The number of open conversations that are unread, on Pages and accounts still connected: what the web app shows beside Inbox. Conversations on a disconnected account stay in the inbox but are not counted, since nobody can reply to them. Owners, admins and staff.
          */
         get: operations["getInboxSummary"];
         put?: never;
@@ -1544,7 +1544,7 @@ export interface paths {
         };
         /**
          * The inbox
-         * @description Conversations with people on Facebook and Instagram, the most recent message first. Owners, admins and staff.
+         * @description Conversations with people on Facebook and Instagram, the most recent message first. The next page starts where the last one ended, even if a conversation on it has had a message since. A cursor naming no conversation of this tenant is refused with 400 `invalid_cursor`. Owners, admins and staff.
          */
         get: operations["listSocialThreads"];
         put?: never;
@@ -2194,7 +2194,7 @@ export interface components {
             deleted: boolean;
         };
         InboxSummary: {
-            /** @description Open conversations that are unread. */
+            /** @description Open conversations that are unread, on connected accounts. */
             unread: number;
         };
         /** @description A conversation with one person on one Page or Instagram account. */
@@ -7032,7 +7032,7 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Maximum number of items to return. */
                 limit?: components["parameters"]["Limit"];
-                /** @description `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works with either order. */
+                /** @description `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works only with the order it was given for; another order's cursor, or one naming no post of this tenant, is refused with 400 `invalid_cursor`. */
                 order?: components["schemas"]["SocialPostOrder"];
                 /** @description Only posts with this status. */
                 status?: components["schemas"]["SocialPostStatus"];
