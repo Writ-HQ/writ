@@ -12,10 +12,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	// The time zone database, compiled in: the API's image has none of its
+	// own, and Location needs every zone in TimeZones in every binary that
+	// uses this package (server, worker, tests).
+	_ "time/tzdata"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -67,28 +73,50 @@ type Tenant struct {
 // DefaultTimeZone is a tenant's clock until an owner or admin changes it.
 const DefaultTimeZone = "America/Toronto"
 
-// TimeZones are the zones a tenant may choose: Canada's, as IANA names.
-// The database refuses any other (migration 00030).
+// TimeZones are the zones a tenant may choose: Canada's, as IANA names,
+// with the three places that keep standard time all year (Atikokan,
+// Blanc-Sablon, Creston). The database refuses any other (migrations
+// 00030 and 00032), and a test fails if the contract, the database or the
+// web app lists different ones.
 var TimeZones = []string{
-	"America/St_Johns", "America/Halifax", "America/Toronto", "America/Winnipeg",
-	"America/Regina", "America/Edmonton", "America/Vancouver", "America/Whitehorse",
+	"America/St_Johns", "America/Halifax", "America/Blanc-Sablon", "America/Toronto",
+	"America/Atikokan", "America/Winnipeg", "America/Regina", "America/Edmonton",
+	"America/Creston", "America/Vancouver", "America/Whitehorse",
 }
 
-// Location is the tenant's time zone, or DefaultTimeZone's for one that
-// cannot be loaded (which the database does not allow).
-func (t Tenant) Location() *time.Location {
-	zone := t.TimeZone
-	if zone == "" {
-		zone = DefaultTimeZone
+// locations are TimeZones, loaded when the program starts. The time zone
+// database is compiled in (time/tzdata, imported above), so every binary
+// that uses this package has every zone, whatever the machine has. A zone
+// that does not load is a mistake in TimeZones: the program stops at start
+// rather than run on the wrong clock.
+var locations = loadLocations(TimeZones)
+
+func loadLocations(zones []string) map[string]*time.Location {
+	out := make(map[string]*time.Location, len(zones))
+	for _, zone := range zones {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			panic(fmt.Sprintf("tenants: time zone %q does not load: %v", zone, err))
+		}
+		out[zone] = loc
 	}
-	if loc, err := time.LoadLocation(zone); err == nil {
+	return out
+}
+
+// Location is the tenant's time zone; DefaultTimeZone for a tenant with
+// none (a zero Tenant). A zone not in TimeZones, which the database does
+// not allow, also gives DefaultTimeZone, and is logged with the tenant's
+// id: nothing personal.
+func (t Tenant) Location() *time.Location {
+	if t.TimeZone == "" {
+		return locations[DefaultTimeZone]
+	}
+	if loc, ok := locations[t.TimeZone]; ok {
 		return loc
 	}
-	loc, err := time.LoadLocation(DefaultTimeZone)
-	if err != nil {
-		return time.UTC
-	}
-	return loc
+	slog.Error("tenant time zone not allowed; using the default",
+		"tenant_id", t.ID.String(), "time_zone", t.TimeZone, "default", DefaultTimeZone)
+	return locations[DefaultTimeZone]
 }
 
 // Today is the date on the tenant's clock at now, as midnight UTC: the

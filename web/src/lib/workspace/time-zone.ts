@@ -5,15 +5,23 @@ import type { components } from "../api/schema.gen";
 
 export type TimeZone = components["schemas"]["TimeZone"];
 
-/** Canada's zones, west to east, as the API takes them. */
+/**
+ * Canada's zones, west to east, as the API takes them. Each place on
+ * standard time all year (Creston, Atikokan, Blanc-Sablon) follows the zone
+ * whose standard time it keeps. time-zone.test.ts checks this is the API's
+ * list.
+ */
 export const timeZones = [
   "America/Vancouver",
   "America/Whitehorse",
   "America/Edmonton",
+  "America/Creston",
   "America/Regina",
   "America/Winnipeg",
   "America/Toronto",
+  "America/Atikokan",
   "America/Halifax",
+  "America/Blanc-Sablon",
   "America/St_Johns",
 ] as const satisfies readonly TimeZone[];
 

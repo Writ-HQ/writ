@@ -221,6 +221,17 @@ and verified, with the date.
       can be applied to it. The same answer says when a mailing may go to
       everyone who has not opted out (`require_opt_in` false) rather than
       only to those who opted in. See decisions/0013 and 0022.
+- [ ] **A tenant's time zone is chosen when it is created.** Every new
+      tenant starts on Eastern time and an owner or admin changes it in
+      Settings afterwards; cases opened in between are judged on Eastern
+      time. Ask for the zone in the create-tenant form (and `POST
+      /v1/tenants`). See decisions/0030.
+- [ ] **Emails and exported files use the tenant's time zone.** Dates and
+      times in mailings, invitation and notification emails, and the
+      columns of exported files are not yet on the tenant's clock. Decide
+      each one (the tenant's zone, or UTC with the zone named) before the
+      pilot's offices outside Eastern time rely on them. See
+      decisions/0030.
 - [ ] **Google and Facebook sign-in are connected or removed.** The
       buttons on /login and /signup are not wired. Connecting them means
       adding Google and Facebook as identity providers in Zitadel,
