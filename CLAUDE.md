@@ -193,10 +193,13 @@ lock and unlock accounts (POST /v1/admin/accounts/lock and /unlock)
 through the set_account_disabled database function. cmd/purge (as
 writ_owner) is the only way rows are deleted for good: `erase` a person
 on request, `retention` daily; the database allows it only inside
-database.WithPurge. Erasing keeps fingerprints (SHA-256 with the tenant)
-of the person's emails and phones in erased_fingerprints, and an import
-skips a row that matches one and no one known now (the check's
-`erased`). See /docs/decisions/0021. Mailings are in (module messaging;
+database.WithPurge. Erasing keeps fingerprints (HMAC-SHA256 under
+ERASURE_KEY, with the tenant and kind; the key is never in the database)
+of the person's emails and phones in erased_fingerprints. An import
+skips any row with a value that matches one and that no live person has
+(the check's `erased`), and restoring a deleted record with such a value
+is 409 person_erased. The API, worker and `purge erase` refuse to start
+without ERASURE_KEY. See /docs/decisions/0021. Mailings are in (module messaging;
 /v1/tenants/{tenant_id}/mail-settings and /mailings): a tenant's from
 name, reply-to and postal address; drafts in English, French or both to
 a list or everyone; sending fixes the audience (has an address, not
