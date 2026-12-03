@@ -452,11 +452,6 @@
   },
   "Auth": {
     "home": "Accueil de Writ",
-    "email": "Courriel",
-    "emailPlaceholder": "nom@exemple.ca",
-    "password": "Mot de passe",
-    "showPassword": "Afficher",
-    "hidePassword": "Masquer",
     "notConnected": "Pas encore branché : rien n'a été envoyé.",
     "panel": {
       "title": "Rassemblez toute votre campagne sur Writ."
@@ -465,9 +460,8 @@
       "metaTitle": "Se connecter",
       "title": "Bon retour",
       "subtitle": "Connectez-vous à votre compte Writ.",
-      "forgot": "Mot de passe oublié?",
-      "submit": "Se connecter",
-      "mfaNote": "Vous confirmerez ensuite avec votre deuxième étape.",
+      "continue": "Continuer vers la connexion",
+      "note": "Vous saisirez votre courriel, votre mot de passe et votre deuxième étape sur la page de connexion sécurisée de Writ. Writ ne voit jamais votre mot de passe.",
       "noAccount": "Nouveau sur Writ?",
       "signup": "Créer un compte"
     },
@@ -475,13 +469,9 @@
       "metaTitle": "Créer un compte",
       "title": "Créez votre compte",
       "subtitle": "Configurez Writ pour votre campagne ou votre bureau.",
-      "name": "Nom complet",
-      "email": "Courriel professionnel",
-      "organisation": "Campagne ou bureau",
-      "organisationHint": "Vous pourrez inviter votre équipe une fois la configuration terminée.",
-      "passwordHint": "Au moins 12 caractères.",
-      "terms": "J'accepte les conditions d'utilisation et la politique de confidentialité.",
-      "submit": "Créer le compte",
+      "continue": "Continuer vers l'inscription",
+      "note": "Vous choisirez votre courriel, votre mot de passe et votre deuxième étape sur la page de connexion sécurisée de Writ. Writ ne voit jamais votre mot de passe.",
+      "terms": "En continuant, vous acceptez les <terms>conditions d'utilisation</terms> et la <privacy>politique de confidentialité</privacy>.",
       "hasAccount": "Vous avez déjà un compte?",
       "login": "Se connecter"
     },
@@ -491,6 +481,39 @@
       "or": "ou"
     },
     "backHome": "Accueil"
+  },
+  "SignIn": {
+    "cancelled": {
+      "title": "Connexion annulée",
+      "body": "Vous avez quitté la page de connexion avant la fin. Rien n'a été modifié."
+    },
+    "failed": {
+      "title": "Nous n'avons pas pu vous connecter",
+      "body": "La connexion n'a pas abouti ou a pris plus de dix minutes. Veuillez réessayer."
+    },
+    "not-set-up": {
+      "title": "La connexion n'est pas offerte ici",
+      "body": "Cette copie de Writ n'est pas encore configurée pour la connexion."
+    },
+    "unavailable": {
+      "title": "Writ est injoignable pour le moment",
+      "body": "Writ ou son service de connexion ne répond pas. Patientez un instant, puis réessayez."
+    },
+    "disabled": {
+      "title": "Votre compte est désactivé",
+      "body": "L'accès à Writ a été coupé pour ce compte. Vous reconnecter n'y changera rien. Si vous pensez qu'il s'agit d'une erreur, écrivez-nous."
+    },
+    "rejected": {
+      "title": "Writ n'a pas pu accepter votre connexion",
+      "body": "Votre connexion a réussi, mais Writ n'a pas pu la confirmer. Si vous vous êtes connecté sans votre deuxième étape, reconnectez-vous avec elle."
+    },
+    "actions": {
+      "tryAgain": "Réessayer",
+      "signInAgain": "Se reconnecter",
+      "signOut": "Se déconnecter",
+      "home": "Retour à Writ"
+    },
+    "help": "Besoin d'aide? <link>Écrivez-nous</link>."
   },
   "Dashboard": {
     "nav": {
@@ -533,6 +556,7 @@
     "overview": {
       "eyebrow": "{date} · {office}",
       "title": "Content de vous revoir, {name}",
+      "titleNoName": "Content de vous revoir",
       "summary": "{cases, plural, one {# dossier attend} other {# dossiers attendent}} depuis plus de deux mois, {messages, plural, one {# message attend} other {# messages attendent}} une réponse, et {posts, plural, =0 {aucune publication ne sort} one {# publication sort} other {# publications sortent}} aujourd'hui.",
       "showing": "Les derniers {range}, comparés à la période précédente",
       "range": "Période",

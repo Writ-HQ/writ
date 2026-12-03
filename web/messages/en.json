@@ -452,11 +452,6 @@
   },
   "Auth": {
     "home": "Writ home",
-    "email": "Email",
-    "emailPlaceholder": "name@example.ca",
-    "password": "Password",
-    "showPassword": "Show",
-    "hidePassword": "Hide",
     "notConnected": "Not connected yet: nothing was sent.",
     "panel": {
       "title": "Bring your whole campaign together on Writ."
@@ -465,9 +460,8 @@
       "metaTitle": "Log in",
       "title": "Welcome back",
       "subtitle": "Log in to your Writ account.",
-      "forgot": "Forgot password?",
-      "submit": "Log in",
-      "mfaNote": "You will confirm with your second step next.",
+      "continue": "Continue to log in",
+      "note": "You'll enter your email, password and second step on Writ's secure sign-in page. Writ never sees your password.",
       "noAccount": "New to Writ?",
       "signup": "Create an account"
     },
@@ -475,13 +469,9 @@
       "metaTitle": "Create an account",
       "title": "Create your account",
       "subtitle": "Set up Writ for your campaign or office.",
-      "name": "Full name",
-      "email": "Work email",
-      "organisation": "Campaign or office",
-      "organisationHint": "You can invite your team once it is set up.",
-      "passwordHint": "At least 12 characters.",
-      "terms": "I agree to the Terms of Service and the Privacy Policy.",
-      "submit": "Create account",
+      "continue": "Continue to sign up",
+      "note": "You'll choose your email, password and second step on Writ's secure sign-in page. Writ never sees your password.",
+      "terms": "By continuing, you agree to the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>.",
       "hasAccount": "Already have an account?",
       "login": "Log in"
     },
@@ -491,6 +481,39 @@
       "or": "or"
     },
     "backHome": "Home"
+  },
+  "SignIn": {
+    "cancelled": {
+      "title": "Sign-in cancelled",
+      "body": "You left the sign-in page before finishing. Nothing was changed."
+    },
+    "failed": {
+      "title": "We couldn't sign you in",
+      "body": "The sign-in didn't finish, or took more than ten minutes. Please try again."
+    },
+    "not-set-up": {
+      "title": "Sign-in isn't available here",
+      "body": "This copy of Writ isn't set up for signing in yet."
+    },
+    "unavailable": {
+      "title": "Writ can't be reached right now",
+      "body": "Writ or its sign-in service isn't responding. Wait a moment, then try again."
+    },
+    "disabled": {
+      "title": "Your account is disabled",
+      "body": "Access to Writ has been turned off for this account. Signing in again won't change that. If you think this is a mistake, contact us."
+    },
+    "rejected": {
+      "title": "Writ couldn't accept your sign-in",
+      "body": "Your sign-in worked, but Writ could not confirm it. If you signed in without your second step, sign in again with it."
+    },
+    "actions": {
+      "tryAgain": "Try again",
+      "signInAgain": "Sign in again",
+      "signOut": "Sign out",
+      "home": "Back to Writ"
+    },
+    "help": "Need help? <link>Contact us</link>."
   },
   "Dashboard": {
     "nav": {
@@ -533,6 +556,7 @@
     "overview": {
       "eyebrow": "{date} · {office}",
       "title": "Good to see you, {name}",
+      "titleNoName": "Good to see you",
       "summary": "{cases, plural, one {# case has} other {# cases have}} waited over two months, {messages, plural, one {# message needs} other {# messages need}} a reply, and {posts, plural, =0 {no posts go} one {# post goes} other {# posts go}} out today.",
       "showing": "Last {range}, compared with the period before",
       "range": "Range",

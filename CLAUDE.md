@@ -53,7 +53,18 @@ from /web/src/components/landing (Host Grotesk font, black and white with a pale
 sky gradient; product visuals are coded mock-ups with fictional data, not
 screenshots). Its buttons are not wired to anything yet. A second test
 fails if a French value is identical to the English one unless the key is
-allowlisted. PostgreSQL 18
+allowlisted. Web sign-in is in: authorization code with PKCE against
+Zitadel's hosted login through openid-client (routes /api/auth/login,
+callback and logout in /web/src/lib/auth/routes.ts). Tokens live only in
+an encrypted httpOnly cookie (SESSION_SECRET), refreshed in proxy.ts
+(/web/src/lib/proxy-handler.ts). Server code calls the API as the user
+through /web/src/lib/api/server.ts, which handles the 401 codes and 503
+(/web/src/lib/api/call.ts). /[locale]/app needs sign-in; pages there
+call requireSession (/web/src/lib/auth/server.ts) before reading data.
+The hero frames /[locale]/preview (fictional data, public).
+AUTH_PAGES_ENABLED is read at build time. Nothing has run against a real
+Zitadel yet: /docs/runbooks/zitadel-web-app.md has the console steps and
+checks. See /docs/decisions/0011. PostgreSQL 18
 is in: migrations in /api/db/migrations (tenants, users, memberships,
 audit_log), roles writ_owner and writ_app, sqlc per module, and
 database.WithTenant (sets app.tenant_id and app.user_id) and
@@ -217,8 +228,10 @@ as drafts and submitted (post.write: owners, admins, staff), approved or
 sent back with a note (post.approve: owners, admins), and published at
 their time by a River job named by its approval, at most once, through
 social.Meta's Publish. Any change returns a post to draft. See
-/docs/decisions/0025. Not yet done: the People, Cases, Today, mailing, signup form and inbox
-screens, SES, the Graph API client.
+/docs/decisions/0025. Not yet done: the app's pages beyond sign-in and
+the account row (they show fictional data; the People, Cases, Today,
+mailing, signup form and inbox screens included), SES, the Graph API
+client.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

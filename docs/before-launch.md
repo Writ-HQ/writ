@@ -76,6 +76,16 @@ and verified, with the date.
       the audit log and security events. See decisions/0021.
 - [ ] **Production uses one NAT gateway per zone and a multi-AZ
       database.** See decisions/0003.
+- [ ] **Web sign-in has run end to end against Zitadel, before the
+      pilot.** It is tested against a fake identity provider only. Work
+      through runbooks/zitadel-web-app.md, including the points to
+      confirm (refresh tokens for a PKCE web application, French in the
+      hosted login, sign-out without an ID token). See decisions/0011.
+- [ ] **Production sign-in has its own Zitadel application with
+      Development mode off,** and exact https redirect URIs. The
+      development application allows http and patterns, for localhost
+      and Vercel previews. Each environment has its own SESSION_SECRET.
+      See runbooks/zitadel-web-app.md.
 - [ ] **The worker runs in staging and production** as its own ECS
       service, from the same image with `/worker` as the command, with
       `DATABASE_URL` for writ_app and alarms on failed jobs. It is not in
@@ -212,11 +222,10 @@ and verified, with the date.
   topic. The waitlist database checks above (Canada, rate limiting,
   privacy policy) apply to it too.
 
-- **Dashboard picture in the landing page hero.** The hero shows the
-  real dashboard by framing /app (web/src/components/landing/dashboard-preview.tsx).
-  Once /app needs sign-in, the frame will show the sign-in page instead.
-  Before that, point it at a public route that renders the dashboard with
-  fictional data only, never a real tenant's.
+- **Dashboard picture in the landing page hero.** Done 2026-11-30
+  (decisions/0011): /app needs sign-in, and the hero frames
+  /[locale]/preview, which renders the dashboard with fictional data
+  only and reads no session. Checked on a local production build.
 
 - **Features named on the landing page.** The band
   (web/src/lib/built-with.ts) and the feature grid (Overview in

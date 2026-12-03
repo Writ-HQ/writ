@@ -1,12 +1,14 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { WritMark } from "@/components/ui/logo";
 import { Link, usePathname } from "@/i18n/navigation";
 
-import { account, offices } from "./data";
+import type { Account } from "./account";
+import { offices } from "./data";
 import { Glyph } from "./kit";
 import { sections } from "./sections";
 import { useStored } from "./use-stored";
@@ -21,9 +23,21 @@ function Wordmark({ hideWhenSlim = false }: { hideWhenSlim?: boolean }) {
   );
 }
 
+const AccountContext = createContext<Account | null>(null);
+
+/** The account the shell was given, for pages inside it (the greeting). */
+export function useAccount(): Account {
+  const account = useContext(AccountContext);
+  if (!account) throw new Error("useAccount outside DashboardShell");
+  return account;
+}
+
 /** The account row at the foot of the sidebar, with its own small menu. */
-function AccountRow({ slim }: { slim: boolean }) {
+function AccountRow({ slim, account, signOut }: { slim: boolean; account: Account; signOut: boolean }) {
   const t = useTranslations("Dashboard.shell");
+  const locale = useLocale();
+  // The name, or the email address when the provider gave no name.
+  const label = account.name || account.email;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -46,15 +60,15 @@ function AccountRow({ slim }: { slim: boolean }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        title={slim ? account.name : undefined}
+        title={slim ? label : undefined}
         className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-ink/[0.04] ${slim ? "lg:justify-center lg:px-0" : ""}`}
       >
         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-bright text-[11.5px] font-medium text-ink">
           {account.initials}
         </span>
         <span className={`min-w-0 flex-1 ${slim ? "lg:hidden" : ""}`}>
-          <span className="block truncate text-[13.5px] font-medium">{account.name}</span>
-          <span className="block truncate text-[12px] text-muted">{account.email}</span>
+          <span className="block truncate text-[13.5px] font-medium">{label}</span>
+          {account.name && account.email && <span className="block truncate text-[12px] text-muted">{account.email}</span>}
         </span>
         <Glyph className={`size-3.5 shrink-0 text-faint ${slim ? "lg:hidden" : ""}`} d="M5 10l3 3 3-3M5 6l3-3 3 3" />
       </button>
@@ -67,9 +81,13 @@ function AccountRow({ slim }: { slim: boolean }) {
           <Link href="/app/settings" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
             {t("profile")}
           </Link>
-          <Link href="/login" role="menuitem" className="block border-t border-line/70 px-3 py-2 text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
-            {t("signOut")}
-          </Link>
+          {signOut && (
+            <div className="border-t border-line/70">
+              <SignOutForm locale={locale} role="menuitem" className="block w-full px-3 py-2 text-left text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
+                {t("signOut")}
+              </SignOutForm>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -82,7 +100,17 @@ function AccountRow({ slim }: { slim: boolean }) {
  * drawer opened from a menu button. On large screens it can shrink to its
  * icons, remembered per viewer.
  */
-export function DashboardShell({ children }: { children: ReactNode }) {
+export function DashboardShell({
+  children,
+  account,
+  signOut = false,
+}: {
+  children: ReactNode;
+  /** The signed-in user's, or a fictional one in the preview. */
+  account: Account;
+  /** Offer to sign out: in the app, not in the preview. */
+  signOut?: boolean;
+}) {
   const t = useTranslations("Dashboard");
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
@@ -115,6 +143,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [drawer]);
 
   return (
+    <AccountContext.Provider value={account}>
     <div className="flex min-h-dvh flex-col bg-white lg:flex-row">
       <button
         type="button"
@@ -206,7 +235,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <AccountRow slim={slim} />
+          <AccountRow slim={slim} account={account} signOut={signOut} />
         </div>
       </aside>
 
@@ -257,5 +286,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </main>
       </div>
     </div>
+    </AccountContext.Provider>
   );
 }
