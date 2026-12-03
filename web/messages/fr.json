@@ -980,7 +980,8 @@
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
-      "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant."
+      "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
+      "provider_not_configured": "Cette fonction n’est pas encore configurée sur ce serveur Writ. Adressez-vous à la personne qui gère Writ pour votre organisation."
     },
     "pager": {
       "label": "Pagination",
@@ -2265,7 +2266,7 @@
         "expired": "Cette connexion avec Facebook a expiré ou a été lancée ailleurs. Recommencez.",
         "otherWorkspace": "Vous avez changé d’espace pendant la connexion avec Facebook. Recommencez à partir de cet espace.",
         "rejected": "Meta n’a pas accepté cette connexion. Recommencez.",
-        "metaDown": "Meta n’a pas répondu, ou la connexion n’est pas configurée sur ce serveur. Réessayez dans quelques minutes.",
+        "metaDown": "Meta n’a pas répondu. Réessayez dans quelques minutes.",
         "tryAgain": "Recommencer",
         "toInbox": "Aller à la messagerie",
         "toAccounts": "Voir les comptes connectés"

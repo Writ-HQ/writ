@@ -7,6 +7,8 @@ import type { ApiError } from "./client";
 //   401 mfa_required      sign in again, with a second factor
 //   401 account_disabled  signing in again does not help: say so
 //   503 service_unavailable  not processed; retry, never sign the user out
+//   503 provider_not_configured  this server is not set up for email or
+//                        Meta: retrying does not help; the page says so
 
 export type ApiProblem =
   | "unauthenticated"
@@ -64,7 +66,7 @@ export async function callApi<T>(attempt: Attempt<T>, { delays = RETRY_DELAYS_MS
 
     const { data, error, response } = outcome;
     if (response.ok) return { ok: true, data: data as T };
-    if (response.status === 503 && canRetry) {
+    if (response.status === 503 && canRetry && !notSetUp(error)) {
       await sleep(delays[i]!);
       continue;
     }
@@ -88,8 +90,14 @@ export function problemFor(status: number, code: string | undefined): ApiProblem
     if (code === "account_disabled" || code === "mfa_required") return code;
     return "unauthenticated";
   }
+  if (status === 503 && code === "provider_not_configured") return "failed";
   if (status === 502 || status === 503 || status === 504) return "unavailable";
   return "failed";
+}
+
+/** A 503 saying this server is not set up for a provider, which no retry changes. */
+function notSetUp(error: unknown): boolean {
+  return isApiError(error) && error.code === "provider_not_configured";
 }
 
 /** A token the API refuses within this long of signing in is not sent back to sign in, which would loop. */

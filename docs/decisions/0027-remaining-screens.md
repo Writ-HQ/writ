@@ -56,12 +56,15 @@ a real API yet; each has unit tests and a build.
   time; an office in another province has to convert.~~ Fixed 2026-12-03
   (decision 0030).
 - **No recipient count before sending** a mailing.
-- **`service_unavailable` is ambiguous** for mailings (not set up, or an
-  outage).
-- **List assignees have no version,** so two people changing the same
-  list at once can overwrite each other.
-- **A removed member keeps their list assignments,** and gets them back
-  if invited again.
+- ~~**`service_unavailable` is ambiguous** for mailings (not set up, or an
+  outage).~~ Fixed 2026-12-03: `provider_not_configured` (503, not
+  retried) for email and Meta.
+- ~~**List assignees have no version,** so two people changing the same
+  list at once can overwrite each other.~~ Fixed 2026-12-03:
+  `assignees_version`, 409 on a stale one.
+- ~~**A removed member keeps their list assignments,** and gets them back
+  if invited again.~~ Fixed 2026-12-03: leaving or being removed takes
+  them off every list.
 - **Posts are ordered by id only,** so "soonest first" holds within one
   page; who sent a post back, and when, is not recorded.
 - **Conversations carry the account's id but not its name,** and there is

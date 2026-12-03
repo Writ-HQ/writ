@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
-import { callApi, type ApiResult } from "@/lib/api/call";
+import { callApi } from "@/lib/api/call";
 import { BODY_MAX, NAME_MAX, SUBJECT_MAX } from "@/lib/email/email";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
@@ -45,16 +45,6 @@ async function withRole(locale: string, permission: Permission) {
 }
 const denied = { ok: false, error: "permission_denied" } as const;
 
-/**
- * Sending and testing answer 503 when this server cannot send email at
- * all (decision 0022). callApi has retried by then; say so as the API's
- * own code, which the page words as "email is not set up", rather than as
- * Writ being unreachable.
- */
-function mailOff<T>(got: ApiResult<T>): ActionResult<never> | null {
-  if (got.ok || got.status !== 503 || got.code !== "service_unavailable") return null;
-  return { ok: false, error: "service_unavailable", ...(got.requestId ? { requestId: got.requestId } : {}) };
-}
 
 export async function createMailing(locale: string, body: unknown): Promise<ActionResult<{ id: string }>> {
   const b = create.safeParse(body);
@@ -100,7 +90,7 @@ export async function testMailing(locale: string, mailingId: string): Promise<Ac
   const got = await callApi(() =>
     ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/test", { params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } } }),
   );
-  return mailOff(got) ?? settle(got, ctx.session, ctx.locale, () => null);
+  return settle(got, ctx.session, ctx.locale, () => null);
 }
 
 export async function sendMailing(locale: string, mailingId: string): Promise<ActionResult> {
@@ -111,7 +101,7 @@ export async function sendMailing(locale: string, mailingId: string): Promise<Ac
   const got = await callApi(() =>
     ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/send", { params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } } }),
   );
-  const result = mailOff(got) ?? settle(got, ctx.session, ctx.locale, () => null);
+  const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();
   return result;
 }

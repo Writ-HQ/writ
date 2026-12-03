@@ -272,25 +272,26 @@ func (e DuplicateReason) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
-	ErrorCodeAccountDisabled      ErrorCode = "account_disabled"
-	ErrorCodeAlreadyMember        ErrorCode = "already_member"
-	ErrorCodeBadRequest           ErrorCode = "bad_request"
-	ErrorCodeConflict             ErrorCode = "conflict"
-	ErrorCodeInternalError        ErrorCode = "internal_error"
-	ErrorCodeInvalidCursor        ErrorCode = "invalid_cursor"
-	ErrorCodeLastOwner            ErrorCode = "last_owner"
-	ErrorCodeMailSettingsRequired ErrorCode = "mail_settings_required"
-	ErrorCodeMethodNotAllowed     ErrorCode = "method_not_allowed"
-	ErrorCodeMfaRequired          ErrorCode = "mfa_required"
-	ErrorCodeNoRecipients         ErrorCode = "no_recipients"
-	ErrorCodeNotFound             ErrorCode = "not_found"
-	ErrorCodePermissionDenied     ErrorCode = "permission_denied"
-	ErrorCodeRateLimited          ErrorCode = "rate_limited"
-	ErrorCodeReplyWindowClosed    ErrorCode = "reply_window_closed"
-	ErrorCodeServiceUnavailable   ErrorCode = "service_unavailable"
-	ErrorCodeTooManyInvitations   ErrorCode = "too_many_invitations"
-	ErrorCodeUnauthenticated      ErrorCode = "unauthenticated"
-	ErrorCodeValidationFailed     ErrorCode = "validation_failed"
+	ErrorCodeAccountDisabled       ErrorCode = "account_disabled"
+	ErrorCodeAlreadyMember         ErrorCode = "already_member"
+	ErrorCodeBadRequest            ErrorCode = "bad_request"
+	ErrorCodeConflict              ErrorCode = "conflict"
+	ErrorCodeInternalError         ErrorCode = "internal_error"
+	ErrorCodeInvalidCursor         ErrorCode = "invalid_cursor"
+	ErrorCodeLastOwner             ErrorCode = "last_owner"
+	ErrorCodeMailSettingsRequired  ErrorCode = "mail_settings_required"
+	ErrorCodeMethodNotAllowed      ErrorCode = "method_not_allowed"
+	ErrorCodeMfaRequired           ErrorCode = "mfa_required"
+	ErrorCodeNoRecipients          ErrorCode = "no_recipients"
+	ErrorCodeNotFound              ErrorCode = "not_found"
+	ErrorCodePermissionDenied      ErrorCode = "permission_denied"
+	ErrorCodeProviderNotConfigured ErrorCode = "provider_not_configured"
+	ErrorCodeRateLimited           ErrorCode = "rate_limited"
+	ErrorCodeReplyWindowClosed     ErrorCode = "reply_window_closed"
+	ErrorCodeServiceUnavailable    ErrorCode = "service_unavailable"
+	ErrorCodeTooManyInvitations    ErrorCode = "too_many_invitations"
+	ErrorCodeUnauthenticated       ErrorCode = "unauthenticated"
+	ErrorCodeValidationFailed      ErrorCode = "validation_failed"
 )
 
 // Valid indicates whether the value is a known member of the ErrorCode enum.
@@ -321,6 +322,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNotFound:
 		return true
 	case ErrorCodePermissionDenied:
+		return true
+	case ErrorCodeProviderNotConfigured:
 		return true
 	case ErrorCodeRateLimited:
 		return true
@@ -1526,7 +1529,7 @@ type DuplicateReason string
 
 // Error The body of every error response.
 type Error struct {
-	// Code Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
+	// Code Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
 	Code ErrorCode `json:"code"`
 
 	// Details Field-level problems, present on validation errors.
@@ -1539,7 +1542,7 @@ type Error struct {
 	RequestId string `json:"request_id"`
 }
 
-// ErrorCode Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
+// ErrorCode Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
 type ErrorCode string
 
 // ErrorDetail defines model for ErrorDetail.
@@ -1816,7 +1819,10 @@ type LinkedPerson struct {
 // List A list that updates itself.
 type List struct {
 	Assignees []Teammate `json:"assignees"`
-	CreatedAt time.Time  `json:"created_at"`
+
+	// AssigneesVersion Goes up by one each time the assignees change. Send it back when setting them, so that a change made in between is not overwritten.
+	AssigneesVersion int32     `json:"assignees_version"`
+	CreatedAt        time.Time `json:"created_at"`
 
 	// Filter Who a list matches. Every part is optional and the parts combine; an empty filter matches everyone.
 	Filter    ListFilter         `json:"filter"`
@@ -2167,6 +2173,9 @@ type SearchPeopleRequest struct {
 type SetListAssigneesRequest struct {
 	// UserIds Up to 100 members, by user ID.
 	UserIds []openapi_types.UUID `json:"user_ids"`
+
+	// Version The list's `assignees_version` these assignees were chosen from.
+	Version int32 `json:"version"`
 }
 
 // SignupConfirmation defines model for SignupConfirmation.
@@ -14598,6 +14607,20 @@ func (response SetListAssignees404JSONResponse) VisitSetListAssigneesResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetListAssignees409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SetListAssignees409JSONResponse) VisitSetListAssigneesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }

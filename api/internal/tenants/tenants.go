@@ -144,6 +144,20 @@ type Options struct {
 type Service struct {
 	db   DB
 	opts Options
+	// removedHooks run when a member leaves or is removed.
+	removedHooks []MemberRemovedHook
+}
+
+// MemberRemovedHook runs inside the transaction that takes a member off
+// the team (leaving or removed), with the tenant set, after the
+// membership is gone. Other modules use it to drop what the member held
+// in the tenant (list assignments). Hooks are set when the server is
+// wired, so this module never imports theirs.
+type MemberRemovedHook func(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error
+
+// OnMemberRemoved adds a hook that every removal runs.
+func (s *Service) OnMemberRemoved(hook MemberRemovedHook) {
+	s.removedHooks = append(s.removedHooks, hook)
 }
 
 // NewService returns a Service. db is the application pool.

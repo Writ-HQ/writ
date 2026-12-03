@@ -50,14 +50,15 @@ type Household struct {
 }
 
 type List struct {
-	ID        uuid.UUID
-	TenantID  uuid.UUID
-	Name      string
-	Filter    json.RawMessage
-	CreatedBy uuid.NullUUID
-	DeletedAt *time.Time
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	Name             string
+	Filter           json.RawMessage
+	CreatedBy        uuid.NullUUID
+	DeletedAt        *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	AssigneesVersion int32
 }
 
 type Person struct {

@@ -63,8 +63,10 @@ type List struct {
 	Filter ListFilter
 	// Assignees are the members it is assigned to.
 	Assignees []Assignee
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	// AssigneesVersion goes up by one each time the assignees change.
+	AssigneesVersion int32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
 
 // Assignee is a member a list is assigned to.
@@ -263,7 +265,10 @@ func (s *Service) DeleteList(ctx context.Context, user auth.User, m tenants.Memb
 // active member of the tenant. Assigning a list to a volunteer lets them
 // read the people in it, so every change is recorded in the audit log,
 // with ids only.
-func (s *Service) SetAssignees(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, userIDs []uuid.UUID) (List, error) {
+//
+// version is the AssigneesVersion the caller chose from; when the list
+// has moved on since, nothing changes and the error is ErrConflict.
+func (s *Service) SetAssignees(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, userIDs []uuid.UUID, version int32) (List, error) {
 	if err := allowed(m, tenants.ListManage); err != nil {
 		return List{}, err
 	}
@@ -283,6 +288,9 @@ func (s *Service) SetAssignees(ctx context.Context, user auth.User, m tenants.Me
 		row, err := q.GetListForUpdate(ctx, id)
 		if err != nil {
 			return notFoundIfNoRows(err)
+		}
+		if row.AssigneesVersion != version {
+			return ErrConflict
 		}
 		roles, err := tenants.ActiveRoles(ctx, tx, userIDs)
 		if err != nil {
@@ -321,6 +329,9 @@ func (s *Service) SetAssignees(ctx context.Context, user auth.User, m tenants.Me
 			}
 		}
 		if len(added)+len(removed) > 0 {
+			if row, err = q.BumpAssigneesVersion(ctx, id); err != nil {
+				return err
+			}
 			if err := audit.Record(ctx, tx, audit.Event{
 				TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "list.assignees_changed", EntityType: "list", EntityID: id,
 				Metadata: map[string]any{"added": orEmpty(added), "removed": orEmpty(removed)},
@@ -549,7 +560,7 @@ func toLists(ctx context.Context, tx pgx.Tx, q *contactsdb.Queries, rows []conta
 	}
 	out := make([]List, len(rows))
 	for i, row := range rows {
-		l := List{ID: row.ID, Name: row.Name, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Assignees: []Assignee{}}
+		l := List{ID: row.ID, Name: row.Name, AssigneesVersion: row.AssigneesVersion, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Assignees: []Assignee{}}
 		if err := json.Unmarshal(row.Filter, &l.Filter); err != nil {
 			return nil, errors.New("contacts: a stored list filter does not decode")
 		}
@@ -559,4 +570,13 @@ func toLists(ctx context.Context, tx pgx.Tx, q *contactsdb.Queries, rows []conta
 		out[i] = l
 	}
 	return out, nil
+}
+
+// UnassignMember takes a member who left or was removed off every list in
+// the tenant, inside tx (a tenants.MemberRemovedHook), so that being
+// invited again does not bring their lists back. The removal's own audit
+// event records it.
+func UnassignMember(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
+	_, err := contactsdb.New(tx).UnassignUser(ctx, userID)
+	return err
 }

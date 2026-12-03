@@ -800,7 +800,7 @@ export interface paths {
         get?: never;
         /**
          * Choose who a list is assigned to
-         * @description Owners, admins and staff. Replaces the assignees with these members, each an active member of the team. Assigning a list to a volunteer lets them read the people in it, so every change is recorded in the audit log.
+         * @description Owners, admins and staff. Replaces the assignees with these members, each an active member of the team. Assigning a list to a volunteer lets them read the people in it, so every change is recorded in the audit log. `409 conflict` when `version` is no longer the list's `assignees_version`: someone changed the assignees in between; read the list again and choose from there. A member who leaves or is removed from the team is taken off every list.
          */
         put: operations["setListAssignees"];
         post?: never;
@@ -1207,7 +1207,7 @@ export interface paths {
         put?: never;
         /**
          * Send a mailing
-         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft. `503` when this server cannot send email. Recorded in the audit log.
+         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft. `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
          */
         post: operations["sendMailing"];
         delete?: never;
@@ -1450,7 +1450,7 @@ export interface paths {
         put?: never;
         /**
          * Connect Facebook Pages and Instagram accounts
-         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. `503` when this server is not set up for Meta. Owners and admins only.
+         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. `503 provider_not_configured` when this server is not set up for Meta. Owners and admins only.
          */
         post: operations["connectSocialAccounts"];
         delete?: never;
@@ -1560,7 +1560,7 @@ export interface paths {
         put?: never;
         /**
          * Reply
-         * @description Sends a text reply through Meta, in the background. Meta allows replies only within 24 hours of the person's last message (`reply_until` on the conversation); after that, `409 reply_window_closed`. `409 conflict` when the Page or account has been disconnected; `503` when this server is not set up for Meta. Owners, admins and staff.
+         * @description Sends a text reply through Meta, in the background. Meta allows replies only within 24 hours of the person's last message (`reply_until` on the conversation); after that, `409 reply_window_closed`. `409 conflict` when the Page or account has been disconnected; `503 provider_not_configured` when this server is not set up for Meta. Owners, admins and staff.
          */
         post: operations["replySocialThread"];
         delete?: never;
@@ -1670,7 +1670,7 @@ export interface paths {
         put?: never;
         /**
          * Approve and schedule a post
-         * @description Schedules a draft, or a post waiting for approval, to be published at `scheduled_for`, or at once if it has none. `422` if `scheduled_for` has passed; `409` if the post is not a draft or waiting, or its Page has been disconnected; `503` when this server is not set up for Meta. Owners and admins only, their own posts included: the audit log says who approved what.
+         * @description Schedules a draft, or a post waiting for approval, to be published at `scheduled_for`, or at once if it has none. `422` if `scheduled_for` has passed; `409` if the post is not a draft or waiting, or its Page has been disconnected; `503 provider_not_configured` when this server is not set up for Meta. Owners and admins only, their own posts included: the audit log says who approved what.
          */
         post: operations["approveSocialPost"];
         delete?: never;
@@ -2303,10 +2303,10 @@ export interface components {
             message: string;
         };
         /**
-         * @description Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
+         * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "rate_limited" | "internal_error" | "service_unavailable";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -3087,6 +3087,11 @@ export interface components {
             name: string;
             filter: components["schemas"]["ListFilter"];
             assignees: components["schemas"]["Teammate"][];
+            /**
+             * Format: int32
+             * @description Goes up by one each time the assignees change. Send it back when setting them, so that a change made in between is not overwritten.
+             */
+            assignees_version: number;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -3107,6 +3112,11 @@ export interface components {
             filter?: components["schemas"]["ListFilter"];
         };
         SetListAssigneesRequest: {
+            /**
+             * Format: int32
+             * @description The list's `assignees_version` these assignees were chosen from.
+             */
+            version: number;
             /** @description Up to 100 members, by user ID. */
             user_ids: string[];
         };
@@ -5201,6 +5211,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
