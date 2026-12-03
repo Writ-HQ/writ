@@ -57,8 +57,8 @@ run "defaults" {
     error_message = "Redis is on by default, encrypted at rest and in transit."
   }
   assert {
-    condition     = length(local.execution_secrets.app) == 2
-    error_message = "With Redis on, the API's execution role reads the database and Redis secrets."
+    condition     = length(local.execution_secrets.app) == 3
+    error_message = "With Redis on, the API's execution role reads the database, erasure key and Redis secrets."
   }
   assert {
     condition     = local.api_environment.TRUSTED_PROXY_HOPS == "1" && contains(keys(local.api_secrets), "REDIS_URL") && !contains(keys(local.api_environment), "REDIS_URL")
@@ -80,8 +80,18 @@ run "defaults" {
     error_message = "The purge runs daily on Toronto's clock, from the latest revision, in the private subnets."
   }
   assert {
-    condition     = length(local.execution_secrets.purge) == 1 && module.purge.family == "writ-staging-purge"
-    error_message = "The purge has its own execution role, which reads one secret (the writ_owner URL)."
+    condition     = length(local.execution_secrets.purge) == 2 && module.purge.family == "writ-staging-purge"
+    error_message = "The purge has its own execution role, which reads the writ_owner URL and the erasure key."
+  }
+  assert {
+    condition = (contains(keys(local.api_secrets), "ERASURE_KEY") &&
+      contains(keys(local.worker_secrets), "ERASURE_KEY") &&
+    contains(keys(local.purge_secrets), "ERASURE_KEY"))
+    error_message = "The API, the worker and the purge all get ERASURE_KEY, which they need to start."
+  }
+  assert {
+    condition     = aws_secretsmanager_secret.erasure_key.name == "writ/staging/app/erasure-key" && aws_secretsmanager_secret.erasure_key.recovery_window_in_days == 30
+    error_message = "The erasure key is a secret of its own, kept 30 days after deletion."
   }
   assert {
     condition     = toset([for s in aws_sns_topic_subscription.alarms : s.endpoint]) == toset(["alerts@example.ca"])
@@ -254,8 +264,8 @@ run "redis_off" {
     error_message = "With Redis off, there is no cluster and no REDIS_URL."
   }
   assert {
-    condition     = length(local.execution_secrets.app) == 1
-    error_message = "With Redis off, the API reads only its database secret."
+    condition     = length(local.execution_secrets.app) == 2
+    error_message = "With Redis off, the API reads only its database and erasure key secrets."
   }
 }
 

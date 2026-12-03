@@ -7,6 +7,11 @@ output "public_api_url" {
   value       = local.api_url
 }
 
+output "erasure_key_secret_name" {
+  description = "Put ERASURE_KEY here before the first deploy (see the runbook)."
+  value       = aws_secretsmanager_secret.erasure_key.name
+}
+
 output "alarms_topic_arn" {
   description = "Alarms go here. Each address in alarm_emails must confirm its subscription."
   value       = aws_sns_topic.alarms.arn

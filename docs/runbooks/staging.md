@@ -23,7 +23,7 @@ rolling back by hand need an administrator role.
 | Alarms | SNS topic `writ-staging-alarms`, emailed to `alarm_emails` (or the budget addresses) |
 | Role bootstrap task family | `writ-staging-bootstrap-roles` |
 | Logs | CloudWatch groups `/writ/staging/api`, `/writ/staging/worker`, `/writ/staging/purge`, `/writ/staging/migrate`, `/writ/staging/bootstrap/roles` |
-| Secrets | `writ/staging/database/app-url`, `owner-url`, `role-passwords`, `writ/staging/redis/url`, plus the RDS-managed admin secret |
+| Secrets | `writ/staging/database/app-url`, `owner-url`, `role-passwords`, `writ/staging/redis/url`, `writ/staging/app/erasure-key` (set by hand), plus the RDS-managed admin secret |
 | Deploy role | `writ-staging-github-deploy` |
 
 ## First-time setup, in order
@@ -109,6 +109,24 @@ aws logs tail /writ/staging/bootstrap/roles --region ca-central-1
 The task runs `api/db/initdb/01-roles.sh`, the same script local
 development and the tests use. It is safe to run again. The deploy
 workflow cannot run it.
+
+### 5b. Put the erasure key
+
+The API, the worker and the purge refuse to start without `ERASURE_KEY`
+(decision 0021). Terraform creates the secret empty; put the value once,
+and keep a copy somewhere other than the database's backups (a password
+manager the operators share, for example):
+
+```sh
+key=$(openssl rand -base64 32)
+aws secretsmanager put-secret-value --region ca-central-1 \
+  --secret-id "$(terraform output -raw erasure_key_secret_name)" --secret-string "$key"
+# Store $key in the operators' password manager now, then:
+unset key
+```
+
+Never put a new value in it afterwards: erased people's fingerprints
+would stop matching. Changing it follows the rotation in decision 0021.
 
 ### 6. Connect GitHub and deploy
 

@@ -107,7 +107,9 @@ applies migrations and ships in the API image. Staging also runs the
 worker (deployed after the API), Redis (ElastiCache for Valkey, TLS and a
 password; REDIS_URL is a secret), the daily `purge retention` on
 EventBridge Scheduler, and an SNS alarms topic (failed purges, failed
-jobs, no worker); `web_url` gives the API WEB_URL. Terraform is checked
+jobs, no worker); `web_url` gives the API WEB_URL. ERASURE_KEY is an
+empty Secrets Manager secret Terraform passes to the API, worker and
+purge; a person sets its value once (runbook step 5b). Terraform is checked
 locally with the hashicorp/terraform Docker image when it is not
 installed.
 .github/workflows/deploy-staging.yml deploys on merge to main through

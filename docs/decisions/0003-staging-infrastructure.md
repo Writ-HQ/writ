@@ -89,6 +89,13 @@ Added 2026-12-04, plan-tested only, never applied:
   without a revision, so it runs whatever the last deploy registered.
   The scheduler's role may only run that family in this cluster and pass
   its two roles.
+- **ERASURE_KEY** (decision 0021): Terraform creates an empty secret,
+  `writ/<environment>/app/erasure-key`, and passes it to the API, the
+  worker and the purge (`purge erase` needs it). A person puts the value
+  once and backs it up apart from the database; Terraform never
+  generates it, so it is in no plan or state file, and destroying the
+  secret is refused. Meta's secrets and `SOCIAL_TOKEN_KEY` are not passed
+  yet: they wait for Writ's Meta app.
 - **Alarms**: an SNS topic per environment, emailed to `alarm_emails`
   (the budget addresses by default). It receives: a purge that stopped
   with an error (an EventBridge rule on the task's exit code), a purge

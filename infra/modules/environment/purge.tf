@@ -23,14 +23,18 @@ module "purge" {
   environment = {
     LOG_LEVEL = var.log_level
   }
-  secrets = {
-    DATABASE_URL = aws_secretsmanager_secret.db["owner-url"].arn
-  }
+  secrets = local.purge_secrets
 
   create_service = false
 }
 
 locals {
+  # erase needs the API's erasure key; retention does not use it.
+  purge_secrets = {
+    DATABASE_URL = aws_secretsmanager_secret.db["owner-url"].arn
+    ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
+  }
+
   # The family without a revision: the latest active one.
   purge_task_family_arn = "arn:aws:ecs:${local.region}:${local.account_id}:task-definition/${module.purge.family}"
 }

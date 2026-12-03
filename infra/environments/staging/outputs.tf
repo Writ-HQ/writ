@@ -33,3 +33,7 @@ output "public_api_url" {
 output "alarms_topic_arn" {
   value = module.staging.alarms_topic_arn
 }
+
+output "erasure_key_secret_name" {
+  value = module.staging.erasure_key_secret_name
+}

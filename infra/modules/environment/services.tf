@@ -24,7 +24,14 @@ locals {
   }, local.web_url_environment, local.api_mail_environment)
   api_secrets = merge({
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
+    ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
   }, local.redis_on ? { REDIS_URL = aws_secretsmanager_secret.redis_url[0].arn } : {})
+
+  # Imports check rows against erased people's fingerprints.
+  worker_secrets = {
+    DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
+    ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
+  }
 
   worker_environment = merge({
     LOG_LEVEL      = var.log_level
@@ -111,9 +118,7 @@ module "worker" {
   log_retention_days = var.log_retention_days
 
   environment = local.worker_environment
-  secrets = {
-    DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
-  }
+  secrets     = local.worker_secrets
 
   desired_count      = var.worker_desired_count
   subnet_ids         = module.network.private_subnet_ids
