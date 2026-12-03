@@ -20,6 +20,7 @@ rolling back by hand need an administrator role.
 | Worker service and task family | `writ-staging-worker` |
 | Daily purge task family and schedule | `writ-staging-purge`, schedule `writ-staging-purge-retention` in group `writ-staging` (03:30 Toronto time) |
 | Redis | ElastiCache replication group `writ-staging-redis` (Valkey, one node) |
+| Import and export files | S3 bucket `writ-staging-files-<account id>` (private; exports removed after 2 days, imports after 45; decision 0032) |
 | Alarms | SNS topic `writ-staging-alarms`, emailed to `alarm_emails` (or the budget addresses) |
 | Role bootstrap task family | `writ-staging-bootstrap-roles` |
 | Logs | CloudWatch groups `/writ/staging/api`, `/writ/staging/worker`, `/writ/staging/purge`, `/writ/staging/migrate`, `/writ/staging/bootstrap/roles` |
@@ -235,6 +236,16 @@ aws ecs run-task --region ca-central-1 --cluster writ-staging \
 ```
 
 To pause it, set `purge_schedule_enabled = false` and apply.
+
+`purge erase` deletes the tenant's import and export files from the files
+bucket after the database. If it reports that deleting the files failed,
+the person is erased all the same. Delete the files by hand, or the
+lifecycle rules remove them within 45 days:
+
+```sh
+aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_bucket)/tenants/<tenant id>/imports/"
+aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_bucket)/tenants/<tenant id>/exports/"
+```
 
 ## Rotating the Redis password
 

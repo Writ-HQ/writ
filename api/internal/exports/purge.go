@@ -8,9 +8,10 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
 )
 
-// ExpireAll removes every file of the tenant's that is ready to download,
-// as when a person is erased, and says how many. Only the purge tool
-// calls it, inside database.WithPurge.
-func ExpireAll(ctx context.Context, tx pgx.Tx) (int64, error) {
+// ExpireAll makes every export of the tenant's that is ready to download
+// forget its file, as when a person is erased, and returns the files'
+// keys for the caller to delete from the store once the transaction has
+// committed. Only the purge tool calls it, inside database.WithPurge.
+func ExpireAll(ctx context.Context, tx pgx.Tx) ([]string, error) {
 	return exportsdb.New(tx).ExpireAllExports(ctx)
 }

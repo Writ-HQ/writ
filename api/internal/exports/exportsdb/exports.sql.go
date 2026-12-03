@@ -112,14 +112,14 @@ func (q *Queries) GetExport(ctx context.Context, id uuid.UUID) (GetExportRow, er
 }
 
 const getExportFile = `-- name: GetExportFile :one
-SELECT file FROM exports WHERE id = $1 AND status = 'ready' AND expires_at > now()
+SELECT file_key::text AS file_key FROM exports WHERE id = $1 AND status = 'ready' AND expires_at > now()
 `
 
-func (q *Queries) GetExportFile(ctx context.Context, id uuid.UUID) ([]byte, error) {
+func (q *Queries) GetExportFile(ctx context.Context, id uuid.UUID) (string, error) {
 	row := q.db.QueryRow(ctx, getExportFile, id)
-	var file []byte
-	err := row.Scan(&file)
-	return file, err
+	var file_key string
+	err := row.Scan(&file_key)
+	return file_key, err
 }
 
 const getExportForUpdate = `-- name: GetExportForUpdate :one
@@ -230,18 +230,38 @@ func (q *Queries) ListExports(ctx context.Context, arg ListExportsParams) ([]Lis
 	return items, nil
 }
 
-const setExpired = `-- name: SetExpired :execrows
-UPDATE exports SET status = 'expired', file = NULL
-WHERE id = $1 AND status = 'ready' AND expires_at <= now()
+const setExpired = `-- name: SetExpired :many
+WITH old AS (
+	SELECT x.id, x.file_key FROM exports x
+	WHERE x.id = $1::uuid AND x.status = 'ready' AND x.expires_at <= now()
+	FOR UPDATE
+)
+UPDATE exports e SET status = 'expired', file_key = NULL
+FROM old WHERE e.id = old.id
+RETURNING old.file_key::text AS file_key
 `
 
-// SetExpired empties the file of a ready export whose time is up.
-func (q *Queries) SetExpired(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, setExpired, id)
+// SetExpired forgets the file of a ready export whose time is up, and
+// returns its key for the caller to delete from the store (none if the
+// export was not ready or its time is not up).
+func (q *Queries) SetExpired(ctx context.Context, exportID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, setExpired, exportID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var file_key string
+		if err := rows.Scan(&file_key); err != nil {
+			return nil, err
+		}
+		items = append(items, file_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const setFailed = `-- name: SetFailed :exec
@@ -259,7 +279,7 @@ func (q *Queries) SetFailed(ctx context.Context, arg SetFailedParams) error {
 }
 
 const setReady = `-- name: SetReady :one
-UPDATE exports SET status = 'ready', file = $1, people_count = $2,
+UPDATE exports SET status = 'ready', file_key = $1, people_count = $2,
 	size_bytes = $3, ready_at = $4, expires_at = $5
 WHERE id = $6
 RETURNING id, tenant_id, status, list_id, language, people_count, size_bytes, failure, ready_at, expires_at,
@@ -267,7 +287,7 @@ RETURNING id, tenant_id, status, list_id, language, people_count, size_bytes, fa
 `
 
 type SetReadyParams struct {
-	File        []byte
+	FileKey     *string
 	PeopleCount pgtype.Int4
 	SizeBytes   pgtype.Int4
 	ReadyAt     *time.Time
@@ -293,7 +313,7 @@ type SetReadyRow struct {
 
 func (q *Queries) SetReady(ctx context.Context, arg SetReadyParams) (SetReadyRow, error) {
 	row := q.db.QueryRow(ctx, setReady,
-		arg.File,
+		arg.FileKey,
 		arg.PeopleCount,
 		arg.SizeBytes,
 		arg.ReadyAt,

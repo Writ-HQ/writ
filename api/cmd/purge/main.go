@@ -31,6 +31,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/purge"
 )
 
@@ -82,6 +83,13 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 		}
 	}
 
+	// Import and export files (decision 0032): FILES_BUCKET or FILES_DIR,
+	// the same as the API's and the worker's.
+	store, err := files.FromEnv(ctx, getenv)
+	if err != nil {
+		return err
+	}
+
 	url := getenv("DATABASE_URL")
 	if url == "" {
 		return errors.New("DATABASE_URL is required")
@@ -95,7 +103,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	defer pool.Close()
 
 	if args[0] == "erase" {
-		erased, err := purge.Erase(ctx, pool, key, tenantID, personID, reason)
+		erased, err := purge.Erase(ctx, pool, store, key, tenantID, personID, reason)
 		if err != nil {
 			return err
 		}
@@ -103,7 +111,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 			personID, erased.People, erased.Cases, erased.Conversations, erased.Imports, erased.Exports, erased.Fingerprints)
 		return nil
 	}
-	purged, err := purge.Retention(ctx, pool, now(), purge.DefaultPeriods)
+	purged, err := purge.Retention(ctx, pool, store, now(), purge.DefaultPeriods)
 	if err != nil {
 		return err
 	}

@@ -28,6 +28,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
 	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
@@ -42,7 +43,22 @@ import (
 
 var db *dbtest.DB
 
-func TestMain(m *testing.M) { os.Exit(dbtest.Run(m, &db)) }
+// testFiles is where the API and the worker keep import and export files
+// in these tests, as FILES_DIR does in development.
+var testFiles *files.Dir
+
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "writ-e2e-files-")
+	if err != nil {
+		panic(err)
+	}
+	if testFiles, err = files.NewDir(dir); err != nil {
+		panic(err)
+	}
+	code := dbtest.Run(m, &db)
+	_ = os.RemoveAll(dir)
+	os.Exit(code)
+}
 
 // testAPI is the API wired the way cmd/server wires it, against a fake
 // identity provider and with a clock the test controls.
@@ -96,6 +112,14 @@ func newAPI(t *testing.T, opts auth.Options) *testAPI {
 // server's own hooks whenever a member leaves or is removed.
 func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options, removed ...tenants.MemberRemovedHook) *testAPI {
 	t.Helper()
+	return newAPIFull(t, opts, tenantOpts, linkStore{testFiles}, removed...)
+}
+
+// newAPIFull is newAPIWith with the file store the API uses: newAPIWith's
+// gives download links, as S3 does; testFiles alone has none, so the API
+// sends files itself.
+func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, store files.Store, removed ...tenants.MemberRemovedHook) *testAPI {
+	t.Helper()
 	api := &testAPI{idp: authtest.NewProvider(t), now: time.Now()}
 	logger := slog.New(slog.DiscardHandler)
 
@@ -126,8 +150,8 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options, rem
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
-		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey)),
-		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t))),
+		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
+		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
 		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
 		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true)),
 		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptions(t))),

@@ -2,9 +2,12 @@
 -- own rows only (migration 00020). Every query here runs inside
 -- database.WithTenant.
 
+-- CreateImport records an upload whose file is already in the store under
+-- file_key (files.ImportKey of the tenant and id).
 -- name: CreateImport :one
-INSERT INTO imports (tenant_id, status, file, delimiter, columns, row_count, created_by)
-VALUES (current_tenant_id(), 'uploaded', sqlc.arg(file), sqlc.arg(delimiter), sqlc.arg(columns), sqlc.arg(row_count), sqlc.arg(created_by))
+INSERT INTO imports (id, tenant_id, status, file_key, delimiter, columns, row_count, created_by)
+VALUES (sqlc.arg(id), current_tenant_id(), 'uploaded', sqlc.arg(file_key), sqlc.arg(delimiter), sqlc.arg(columns),
+	sqlc.arg(row_count), sqlc.arg(created_by))
 RETURNING *;
 
 -- name: GetImport :one

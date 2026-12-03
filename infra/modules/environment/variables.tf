@@ -353,3 +353,25 @@ variable "budget_filter_by_environment_tag" {
   type        = bool
   default     = false
 }
+
+variable "files_export_expiry_days" {
+  description = "Days after which the bucket removes an export file the application did not (decision 0032). Exports can be downloaded for one day."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.files_export_expiry_days >= 2 && var.files_export_expiry_days <= 7
+    error_message = "files_export_expiry_days must be 2 to 7: longer than an export's day, not much longer."
+  }
+}
+
+variable "files_import_expiry_days" {
+  description = "Days after which the bucket removes an import file the application did not (decision 0032). The retention purge clears imports 30 days after they last changed."
+  type        = number
+  default     = 45
+
+  validation {
+    condition     = var.files_import_expiry_days >= 31 && var.files_import_expiry_days <= 90
+    error_message = "files_import_expiry_days must be 31 to 90: longer than the 30-day retention period."
+  }
+}

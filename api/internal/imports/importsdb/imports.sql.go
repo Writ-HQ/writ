@@ -15,13 +15,15 @@ import (
 
 const createImport = `-- name: CreateImport :one
 
-INSERT INTO imports (tenant_id, status, file, delimiter, columns, row_count, created_by)
-VALUES (current_tenant_id(), 'uploaded', $1, $2, $3, $4, $5)
-RETURNING id, tenant_id, status, file, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at
+INSERT INTO imports (id, tenant_id, status, file_key, delimiter, columns, row_count, created_by)
+VALUES ($1, current_tenant_id(), 'uploaded', $2, $3, $4,
+	$5, $6)
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
 `
 
 type CreateImportParams struct {
-	File      []byte
+	ID        uuid.UUID
+	FileKey   *string
 	Delimiter string
 	Columns   json.RawMessage
 	RowCount  int32
@@ -31,9 +33,12 @@ type CreateImportParams struct {
 // The imports module's table is under row-level security with the tenant's
 // own rows only (migration 00020). Every query here runs inside
 // database.WithTenant.
+// CreateImport records an upload whose file is already in the store under
+// file_key (files.ImportKey of the tenant and id).
 func (q *Queries) CreateImport(ctx context.Context, arg CreateImportParams) (Import, error) {
 	row := q.db.QueryRow(ctx, createImport,
-		arg.File,
+		arg.ID,
+		arg.FileKey,
 		arg.Delimiter,
 		arg.Columns,
 		arg.RowCount,
@@ -44,7 +49,6 @@ func (q *Queries) CreateImport(ctx context.Context, arg CreateImportParams) (Imp
 		&i.ID,
 		&i.TenantID,
 		&i.Status,
-		&i.File,
 		&i.Delimiter,
 		&i.Columns,
 		&i.RowCount,
@@ -59,12 +63,13 @@ func (q *Queries) CreateImport(ctx context.Context, arg CreateImportParams) (Imp
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FileKey,
 	)
 	return i, err
 }
 
 const getImport = `-- name: GetImport :one
-SELECT id, tenant_id, status, file, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at FROM imports WHERE id = $1
+SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key FROM imports WHERE id = $1
 `
 
 func (q *Queries) GetImport(ctx context.Context, id uuid.UUID) (Import, error) {
@@ -74,7 +79,6 @@ func (q *Queries) GetImport(ctx context.Context, id uuid.UUID) (Import, error) {
 		&i.ID,
 		&i.TenantID,
 		&i.Status,
-		&i.File,
 		&i.Delimiter,
 		&i.Columns,
 		&i.RowCount,
@@ -89,12 +93,13 @@ func (q *Queries) GetImport(ctx context.Context, id uuid.UUID) (Import, error) {
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FileKey,
 	)
 	return i, err
 }
 
 const getImportForUpdate = `-- name: GetImportForUpdate :one
-SELECT id, tenant_id, status, file, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at FROM imports WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key FROM imports WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetImportForUpdate(ctx context.Context, id uuid.UUID) (Import, error) {
@@ -104,7 +109,6 @@ func (q *Queries) GetImportForUpdate(ctx context.Context, id uuid.UUID) (Import,
 		&i.ID,
 		&i.TenantID,
 		&i.Status,
-		&i.File,
 		&i.Delimiter,
 		&i.Columns,
 		&i.RowCount,
@@ -119,12 +123,13 @@ func (q *Queries) GetImportForUpdate(ctx context.Context, id uuid.UUID) (Import,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FileKey,
 	)
 	return i, err
 }
 
 const listImports = `-- name: ListImports :many
-SELECT id, tenant_id, status, file, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at FROM imports
+SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key FROM imports
 WHERE $1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id < $1::uuid
 ORDER BY id DESC
 LIMIT $2
@@ -149,7 +154,6 @@ func (q *Queries) ListImports(ctx context.Context, arg ListImportsParams) ([]Imp
 			&i.ID,
 			&i.TenantID,
 			&i.Status,
-			&i.File,
 			&i.Delimiter,
 			&i.Columns,
 			&i.RowCount,
@@ -164,6 +168,7 @@ func (q *Queries) ListImports(ctx context.Context, arg ListImportsParams) ([]Imp
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.FileKey,
 		); err != nil {
 			return nil, err
 		}
@@ -179,7 +184,7 @@ const setChecked = `-- name: SetChecked :one
 UPDATE imports SET status = 'checked', mapping = $1, options = $2,
 	check_result = $3
 WHERE id = $4
-RETURNING id, tenant_id, status, file, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
 `
 
 type SetCheckedParams struct {
@@ -201,7 +206,6 @@ func (q *Queries) SetChecked(ctx context.Context, arg SetCheckedParams) (Import,
 		&i.ID,
 		&i.TenantID,
 		&i.Status,
-		&i.File,
 		&i.Delimiter,
 		&i.Columns,
 		&i.RowCount,
@@ -216,6 +220,7 @@ func (q *Queries) SetChecked(ctx context.Context, arg SetCheckedParams) (Import,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FileKey,
 	)
 	return i, err
 }
@@ -224,7 +229,7 @@ const setCommitted = `-- name: SetCommitted :one
 UPDATE imports SET status = 'committed', created_count = $1,
 	skipped_count = $2, committed_at = now()
 WHERE id = $3
-RETURNING id, tenant_id, status, file, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
 `
 
 type SetCommittedParams struct {
@@ -240,7 +245,6 @@ func (q *Queries) SetCommitted(ctx context.Context, arg SetCommittedParams) (Imp
 		&i.ID,
 		&i.TenantID,
 		&i.Status,
-		&i.File,
 		&i.Delimiter,
 		&i.Columns,
 		&i.RowCount,
@@ -255,13 +259,14 @@ func (q *Queries) SetCommitted(ctx context.Context, arg SetCommittedParams) (Imp
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FileKey,
 	)
 	return i, err
 }
 
 const setStatus = `-- name: SetStatus :one
 UPDATE imports SET status = $1 WHERE id = $2
-RETURNING id, tenant_id, status, file, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
 `
 
 type SetStatusParams struct {
@@ -276,7 +281,6 @@ func (q *Queries) SetStatus(ctx context.Context, arg SetStatusParams) (Import, e
 		&i.ID,
 		&i.TenantID,
 		&i.Status,
-		&i.File,
 		&i.Delimiter,
 		&i.Columns,
 		&i.RowCount,
@@ -291,6 +295,7 @@ func (q *Queries) SetStatus(ctx context.Context, arg SetStatusParams) (Import, e
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FileKey,
 	)
 	return i, err
 }
@@ -298,7 +303,7 @@ func (q *Queries) SetStatus(ctx context.Context, arg SetStatusParams) (Import, e
 const setUndone = `-- name: SetUndone :one
 UPDATE imports SET status = 'undone', undone_count = $1, undone_at = now()
 WHERE id = $2
-RETURNING id, tenant_id, status, file, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
 `
 
 type SetUndoneParams struct {
@@ -313,7 +318,6 @@ func (q *Queries) SetUndone(ctx context.Context, arg SetUndoneParams) (Import, e
 		&i.ID,
 		&i.TenantID,
 		&i.Status,
-		&i.File,
 		&i.Delimiter,
 		&i.Columns,
 		&i.RowCount,
@@ -328,6 +332,7 @@ func (q *Queries) SetUndone(ctx context.Context, arg SetUndoneParams) (Import, e
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FileKey,
 	)
 	return i, err
 }

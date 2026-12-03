@@ -3,6 +3,9 @@ bin/
 .env
 .env.*
 !.env.example
+# Import and export files in development (FILES_DIR, decision 0032):
+# people's details.
+/.files/
 .DS_Store
 .vscode/
 *.tfstate

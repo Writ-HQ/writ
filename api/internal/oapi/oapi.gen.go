@@ -12767,6 +12767,22 @@ func (response DownloadExport200TextcsvResponse) VisitDownloadExportResponse(w h
 	return err
 }
 
+type DownloadExport303ResponseHeaders struct {
+	CacheControl string
+	Location     string
+}
+
+type DownloadExport303Response struct {
+	Headers DownloadExport303ResponseHeaders
+}
+
+func (response DownloadExport303Response) VisitDownloadExportResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(303)
+	return nil
+}
+
 type DownloadExport400JSONResponse struct{ BadRequestJSONResponse }
 
 func (response DownloadExport400JSONResponse) VisitDownloadExportResponse(w http.ResponseWriter) error {

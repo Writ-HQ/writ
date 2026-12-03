@@ -20,9 +20,9 @@ module "purge" {
   execution_role_arn = aws_iam_role.execution["purge"].arn
   log_retention_days = var.log_retention_days
 
-  environment = {
+  environment = merge({
     LOG_LEVEL = var.log_level
-  }
+  }, local.files_environment)
   secrets = local.purge_secrets
 
   create_service = false

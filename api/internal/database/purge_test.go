@@ -13,6 +13,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/purge"
 	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
 )
@@ -134,8 +135,18 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
 	before := visibleRows(t, db.Superuser)
+	// Each tenant's import file, and a file of tenant a's no row points
+	// at, as a failed upload could leave.
+	store := newStore(t)
+	stray := files.ExportKey(f.a.tenant.ID, uuid.Must(uuid.NewV7()))
+	keys := []string{files.ImportKey(f.a.tenant.ID, f.a.imported.ID), files.ImportKey(f.b.tenant.ID, f.b.imported.ID), stray}
+	for _, key := range keys {
+		if err := store.Put(ctx, key, []byte("first\nAlex\n")); err != nil {
+			t.Fatal(err)
+		}
+	}
 
-	erased, err := purge.Erase(ctx, db.Owner, testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12")
+	erased, err := purge.Erase(ctx, db.Owner, store, testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,14 +174,21 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM case_events WHERE case_id = $1", f.a.caseRow.ID).Scan(&events); err != nil || events != 0 {
 		t.Errorf("case events left = %d (%v)", events, err)
 	}
-	// The tenant's import lost its file; the other tenant's kept everything.
+	// The tenant's import lost its file, in the database and in the
+	// store, and so did the stray file; the other tenant's kept everything.
 	var status string
-	var file []byte
-	if err := db.Superuser.QueryRow(ctx, "SELECT status, file FROM imports WHERE id = $1", f.a.imported.ID).Scan(&status, &file); err != nil {
+	var key *string
+	if err := db.Superuser.QueryRow(ctx, "SELECT status, file_key FROM imports WHERE id = $1", f.a.imported.ID).Scan(&status, &key); err != nil {
 		t.Fatal(err)
 	}
-	if status != "expired" || file != nil {
-		t.Errorf("import = %s with %d bytes", status, len(file))
+	if status != "expired" || key != nil {
+		t.Errorf("import = %s with key %v", status, key)
+	}
+	for i, k := range keys {
+		_, err := store.Get(ctx, k)
+		if gone := errors.Is(err, files.ErrNotFound); gone != (i != 1) {
+			t.Errorf("file %d: gone = %v (%v)", i, gone, err)
+		}
 	}
 	if err := db.Superuser.QueryRow(ctx, "SELECT status FROM imports WHERE id = $1", f.b.imported.ID).Scan(&status); err != nil || status != "uploaded" {
 		t.Errorf("other tenant's import = %s (%v)", status, err)
@@ -185,16 +203,16 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	}
 
 	// The person is not in the other tenant, and is gone from this one.
-	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, f.b.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
+	if _, err := purge.Erase(ctx, db.Owner, newStore(t), testErasureKey, f.b.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
 		t.Errorf("erasing in the other tenant = %v, want ErrNoSuchPerson", err)
 	}
-	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
+	if _, err := purge.Erase(ctx, db.Owner, newStore(t), testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
 		t.Errorf("erasing again = %v, want ErrNoSuchPerson", err)
 	}
-	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, f.b.tenant.ID, f.b.person.ID, " "); !errors.Is(err, purge.ErrInvalidReason) {
+	if _, err := purge.Erase(ctx, db.Owner, newStore(t), testErasureKey, f.b.tenant.ID, f.b.person.ID, " "); !errors.Is(err, purge.ErrInvalidReason) {
 		t.Errorf("erasing without a reason = %v, want ErrInvalidReason", err)
 	}
-	if _, err := purge.Erase(ctx, db.App, testErasureKey, f.b.tenant.ID, f.b.person.ID, "Ticket 12"); !errors.Is(err, database.ErrNotPurging) {
+	if _, err := purge.Erase(ctx, db.App, newStore(t), testErasureKey, f.b.tenant.ID, f.b.person.ID, "Ticket 12"); !errors.Is(err, database.ErrNotPurging) {
 		t.Errorf("erasing as writ_app = %v, want ErrNotPurging", err)
 	}
 }
@@ -202,7 +220,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 func TestErasedFingerprintsAreTheTenantsAndOnlyThePurgeWritesThem(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
-	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); err != nil {
+	if _, err := purge.Erase(ctx, db.Owner, newStore(t), testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); err != nil {
 		t.Fatal(err)
 	}
 	count := func(tenantID uuid.UUID) int {
@@ -254,10 +272,10 @@ func TestErasedFingerprintsAreKeyed(t *testing.T) {
 	ctx := t.Context()
 	tenant := f.a.tenant.ID
 	// Without the key nothing is erased.
-	if _, err := purge.Erase(ctx, db.Owner, contacts.ErasureKey{}, tenant, f.a.person.ID, "Ticket 12"); !errors.Is(err, contacts.ErrNoErasureKey) {
+	if _, err := purge.Erase(ctx, db.Owner, newStore(t), contacts.ErasureKey{}, tenant, f.a.person.ID, "Ticket 12"); !errors.Is(err, contacts.ErrNoErasureKey) {
 		t.Fatalf("erasing without a key = %v", err)
 	}
-	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, tenant, f.a.person.ID, "Ticket 12"); err != nil {
+	if _, err := purge.Erase(ctx, db.Owner, newStore(t), testErasureKey, tenant, f.a.person.ID, "Ticket 12"); err != nil {
 		t.Fatal(err)
 	}
 	rows, err := db.Superuser.Query(ctx,
@@ -386,7 +404,28 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	purged, err := purge.Retention(ctx, db.Owner, now, purge.DefaultPeriods)
+	// Tenant a's import is 31 days old: its file goes. Tenant b's is new.
+	store := newStore(t)
+	oldKey, newKey := files.ImportKey(f.a.tenant.ID, f.a.imported.ID), files.ImportKey(f.b.tenant.ID, f.b.imported.ID)
+	for _, key := range []string{oldKey, newKey} {
+		if err := store.Put(ctx, key, []byte("first\nAlex\n")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The trigger that keeps updated_at current is off for this one
+	// transaction, so the import can be made old.
+	err = pgx.BeginFunc(ctx, db.Superuser, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, "UPDATE imports SET updated_at = $2 WHERE id = $1", f.a.imported.ID, now.Add(-31*24*time.Hour))
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	purged, err := purge.Retention(ctx, db.Owner, store, now, purge.DefaultPeriods)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -444,9 +483,19 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	if !exists("SELECT EXISTS (SELECT 1 FROM audit_log WHERE id = $1)", f.a.event.ID) {
 		t.Error("a recent audit event is gone")
 	}
-	// The fixture's imports are new, so they keep their files.
-	if !exists("SELECT file IS NOT NULL FROM imports WHERE id = $1", f.a.imported.ID) {
+	// The old import lost its file, in the database and in the store; the
+	// new one kept both.
+	if exists("SELECT file_key IS NOT NULL FROM imports WHERE id = $1", f.a.imported.ID) {
+		t.Error("the old import kept its file")
+	}
+	if _, err := store.Get(ctx, oldKey); !errors.Is(err, files.ErrNotFound) {
+		t.Errorf("the old import's file: %v", err)
+	}
+	if !exists("SELECT file_key IS NOT NULL FROM imports WHERE id = $1", f.b.imported.ID) {
 		t.Error("a new import lost its file")
+	}
+	if _, err := store.Get(ctx, newKey); err != nil {
+		t.Errorf("the new import's file: %v", err)
 	}
 	// Tenant a has a record of the run.
 	if !exists("SELECT EXISTS (SELECT 1 FROM audit_log WHERE entity_id = $1 AND action = 'retention.purged')", f.a.tenant.ID) {
@@ -454,7 +503,7 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	}
 
 	// A second run removes nothing more from these tenants.
-	again, err := purge.Retention(ctx, db.Owner, now, purge.DefaultPeriods)
+	again, err := purge.Retention(ctx, db.Owner, store, now, purge.DefaultPeriods)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -464,4 +513,14 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	if !exists("SELECT EXISTS (SELECT 1 FROM people WHERE id = $1)", f.b.person.ID) {
 		t.Error("tenant b's person is gone after a second run")
 	}
+}
+
+// newStore is a file store in a folder of the test's own.
+func newStore(t *testing.T) files.Store {
+	t.Helper()
+	store, err := files.NewDir(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
 }
