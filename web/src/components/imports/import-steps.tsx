@@ -223,6 +223,7 @@ function Review({ imp, commit, onRematch }: { imp: Import; commit: Step; onRemat
         <p className="mt-3 text-[13px] text-muted">
           {imp.options?.on_duplicate === "create" ? t("duplicatesCreated", { count: c.duplicates }) : t("duplicatesSkipped", { count: c.duplicates })}
         </p>
+        {c.erased > 0 && <p className="mt-1 text-[13px] text-muted">{t("erasedSkipped", { count: c.erased })}</p>}
       </Card>
 
       {c.preview.length > 0 && (

@@ -171,12 +171,15 @@ type DB interface {
 // Service implements the contacts module.
 type Service struct {
 	db         DB
+	erasureKey ErasureKey
 	mergeHooks []MergeHook
 }
 
-// NewService returns a Service. db is the application pool.
-func NewService(db DB) *Service {
-	return &Service{db: db}
+// NewService returns a Service. db is the application pool; erasureKey
+// checks a restore against the people erased on request (decision 0021).
+// Without a key, restoring a person fails with ErrNoErasureKey.
+func NewService(db DB, erasureKey ErasureKey) *Service {
+	return &Service{db: db, erasureKey: erasureKey}
 }
 
 func allowed(m tenants.Membership, p tenants.Permission) error {
