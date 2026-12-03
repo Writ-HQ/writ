@@ -48,7 +48,14 @@ export function VolunteersView({
           <h2 id="volunteers-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
             {t("listTitle", { count: volunteers.length })}
           </h2>
-          {canAssign && lists.length === 0 && <p className="mt-1 text-[13.5px] text-muted">{t("noListsYet")}</p>}
+          {canAssign && lists.length === 0 && (
+            <p className="mt-1 text-[13.5px] text-muted">
+              {t("noListsYet")}{" "}
+              <Link href="/app/contacts/lists/new" className="font-medium text-ink underline-offset-2 hover:underline">
+                {t("makeList")}
+              </Link>
+            </p>
+          )}
           <ul className="mt-3 flex flex-col gap-3">
             {volunteers.map((v) => (
               <VolunteerCard key={v.id} volunteer={v} lists={lists} canAssign={canAssign} setListAccess={setListAccess} />
