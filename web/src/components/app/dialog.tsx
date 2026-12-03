@@ -75,7 +75,7 @@ export function ConfirmButton({
   confirmLabel: string;
   onConfirm: () => Promise<boolean>;
   danger?: boolean;
-  variant?: "secondary" | "ghost" | "danger-ghost" | "danger";
+  variant?: "primary" | "secondary" | "ghost" | "danger-ghost" | "danger";
   size?: "sm" | "md";
   disabled?: boolean;
 }) {

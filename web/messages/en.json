@@ -1121,7 +1121,9 @@
       "emptyList": "No one is in this list right now.",
       "noneFiltered": "No one matches these filters.",
       "empty": "No people yet. Add someone, or import a spreadsheet.",
-      "more": "Show more"
+      "more": "Show more",
+      "import": "Import",
+      "export": "Export"
     },
     "person": {
       "metaTitle": "Person",
@@ -1316,6 +1318,170 @@
       "save": "Save changes",
       "added": "The person was added.",
       "saved": "Changes saved."
+    },
+    "imports": {
+      "title": "Import people",
+      "description": "Bring people in from a spreadsheet saved as CSV.",
+      "back": "People",
+      "allImports": "All imports",
+      "newTitle": "New import",
+      "newHint": "Step 1 of 4: choose the file.",
+      "pastTitle": "Earlier imports",
+      "pastError": "Earlier imports couldn’t be loaded.",
+      "pastEmpty": "No imports yet.",
+      "createdCount": "{count, plural, one {# person added} other {# people added}}",
+      "rowCount": "{count, plural, one {# person in the file} other {# people in the file}}",
+      "status": {
+        "uploaded": "Columns to match",
+        "checked": "Ready to import",
+        "committing": "Importing",
+        "committed": "Imported",
+        "undone": "Undone",
+        "failed": "Failed",
+        "expired": "Expired"
+      },
+      "ruleHeader": "The first row names the columns.",
+      "ruleSize": "Up to 5 MB and 10,000 people.",
+      "ruleFormat": "Commas, semicolons or tabs; files saved by Excel are fine.",
+      "ruleConsent": "Only import people who gave you their details, and record the consent they gave.",
+      "file": "CSV file",
+      "upload": "Upload and continue",
+      "problems": {
+        "empty": "Choose a file that isn’t empty.",
+        "too_large": "The file is over 5 MB. Split it into smaller files.",
+        "office_export": "This file was exported from a constituency office. A campaign can’t import it.",
+        "rejected": "Writ couldn’t read this file. Check it’s a CSV with a header row and no more than 10,000 people."
+      },
+      "matchTitle": "Match the columns",
+      "matchHint": "Step 2 of 4: say what each column holds. Columns set to “Leave out” aren’t imported.",
+      "column": "Column in the file",
+      "holds": "Holds",
+      "holdsFor": "What the column {column} holds",
+      "noHeader": "Column {n}",
+      "customFields": "Custom fields",
+      "targets": {
+        "ignore": "Leave out",
+        "first_name": "First name",
+        "last_name": "Last name",
+        "email": "Email",
+        "phone": "Phone",
+        "language": "Language",
+        "line1": "Street address",
+        "line2": "Apartment or unit",
+        "city": "City",
+        "region": "Province or region",
+        "postal_code": "Postal code",
+        "country": "Country",
+        "field": "Custom field",
+        "mapping": "Column matching",
+        "file": "File"
+      },
+      "needSomething": "Match at least one column of names, emails or phones.",
+      "usedTwice": "Only one column can hold this: {columns}.",
+      "optionsTitle": "For everyone imported",
+      "tagEveryone": "Tag them with",
+      "consent": "Consent they gave",
+      "consentNone": "Don’t record consent",
+      "consentYes": "Agreed to {channel}",
+      "consentHint": "Record only what these people actually agreed to.",
+      "duplicates": "Someone already known, or listed twice",
+      "onDuplicate": {
+        "skip": "Skip them (recommended)",
+        "create": "Add them anyway, to merge by hand later"
+      },
+      "checkFile": "Check the file",
+      "reviewTitle": "Step 3 of 4: check what will be imported",
+      "counts": {
+        "ok": "Can be imported",
+        "duplicates": "Already known",
+        "errors": "Can’t be imported"
+      },
+      "duplicatesSkipped": "{count, plural, =0 {No one is already known.} one {# person already known will be skipped.} other {# people already known will be skipped.}}",
+      "duplicatesCreated": "{count, plural, =0 {No one is already known.} one {# person already known will be added again.} other {# people already known will be added again.}}",
+      "previewTitle": "The first rows, as they’ll be imported",
+      "previewHint": "Check names and numbers landed in the right places.",
+      "previewColumns": {
+        "row": "Row",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "language": "Language",
+        "city": "City"
+      },
+      "problemsTitle": "{count, plural, one {# row can’t be imported} other {# rows can’t be imported}}",
+      "problemsHint": "These rows are left out. Fix them in the file and import them separately.",
+      "problemAt": "Row {row}, {column}:",
+      "problemGeneric": "the value isn’t valid.",
+      "moreProblems": "{count, plural, one {And # more.} other {And # more.}}",
+      "rematch": "Change the matching",
+      "commitCount": "{count, plural, one {Import # person} other {Import # people}}",
+      "commitTitle": "{count, plural, one {Import # person?} other {Import # people?}}",
+      "commitBody": "Step 4 of 4. Everyone is added at once, or no one if something goes wrong. You can undo the import afterwards.",
+      "commit": "Import",
+      "committing": "{count, plural, one {Importing # person…} other {Importing # people…}} This page updates by itself.",
+      "doneTitle": "{count, plural, one {# person was added.} other {# people were added.}}",
+      "doneBody": "{skipped, plural, =0 {No rows were skipped.} one {# row was skipped.} other {# rows were skipped.}}",
+      "seePeople": "See people",
+      "undo": "Undo import",
+      "undoTitle": "{count, plural, one {Remove the # person this import added?} other {Remove the # people this import added?}}",
+      "undoBody": "People this import added are deleted, along with anything recorded for them since. People who were skipped aren’t touched.",
+      "undone": "The import was undone.",
+      "ended": {
+        "undone": {
+          "title": "This import was undone",
+          "body": "{count, plural, one {# person was removed.} other {# people were removed.}}"
+        },
+        "failed": {
+          "title": "This import didn’t go through",
+          "body": "Nothing was imported. Try again, and if it fails again, contact support."
+        },
+        "expired": {
+          "title": "This import expired",
+          "body": "Files are kept for a few days only. Upload the file again to import it."
+        }
+      },
+      "startAgain": "Start a new import"
+    },
+    "exports": {
+      "title": "Export people",
+      "description": "Download everyone, or one list, as a spreadsheet.",
+      "officeNote": "Files from an office are marked, so a campaign can’t import them.",
+      "back": "People",
+      "newTitle": "New export",
+      "newHint": "The file is written in the background, usually in a few seconds.",
+      "who": "Who",
+      "everyone": "Everyone",
+      "deletedList": "A deleted list",
+      "language": "Language of the file",
+      "languageHint": "For the column headings and words like yes and no.",
+      "english": "English",
+      "french": "French",
+      "create": "Create the file",
+      "requested": "The file is being written.",
+      "recentTitle": "Recent exports",
+      "recentHint": "Only the person who asked can download a file, for 24 hours. Every download is recorded.",
+      "loadError": "Exports couldn’t be loaded.",
+      "empty": "No exports yet.",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "until": "until {time}",
+      "someoneElse": "asked for by someone else",
+      "download": "Download",
+      "status": {
+        "preparing": "Writing…",
+        "ready": "Ready",
+        "failed": "Failed",
+        "expired": "Deleted"
+      },
+      "failures": {
+        "too_large": "over 50 MB",
+        "not_allowed": "no longer allowed",
+        "list_deleted": "the list was deleted",
+        "error": "something went wrong"
+      },
+      "problems": {
+        "gone": "That file isn’t available any more: it expired, or someone else asked for it. Create a new one.",
+        "unavailable": "The file couldn’t be downloaded. Try again in a moment."
+      }
     }
   }
 }

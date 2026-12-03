@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   // No Next.js button in the corner during development. Build errors still
   // show as an overlay.
   devIndicators: false,
+  experimental: {
+    // An import's CSV file goes through a server action: the API takes up
+    // to 5 MB, and the form's own bytes need a little room.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   // Written into the build, so every page and route sees the same value
   // (src/lib/flags.ts). Changing it takes a new build.
   env: {

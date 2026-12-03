@@ -34,6 +34,8 @@ export function PeopleView({
   canOpen,
   canSearch,
   canAdd,
+  canImport = false,
+  canExport = false,
   everyone,
   search,
 }: {
@@ -47,6 +49,8 @@ export function PeopleView({
   canOpen: boolean;
   canSearch: boolean;
   canAdd: boolean;
+  canImport?: boolean;
+  canExport?: boolean;
   /** Whether "Everyone" is offered (person.read), or only saved lists. */
   everyone: boolean;
   search: Search;
@@ -199,10 +203,24 @@ export function PeopleView({
               ))}
             </Select>
           )}
-          {canAdd && (
-            <Link href="/app/contacts/new" className={cn(buttonStyles({ variant: "primary" }), "ml-auto")}>
-              {t("add")}
-            </Link>
+          {(canAdd || canImport || canExport) && (
+            <div className="ml-auto flex gap-2">
+              {canImport && (
+                <Link href="/app/contacts/import" className={buttonStyles({})}>
+                  {t("import")}
+                </Link>
+              )}
+              {canExport && (
+                <Link href="/app/contacts/export" className={buttonStyles({})}>
+                  {t("export")}
+                </Link>
+              )}
+              {canAdd && (
+                <Link href="/app/contacts/new" className={buttonStyles({ variant: "primary" })}>
+                  {t("add")}
+                </Link>
+              )}
+            </div>
           )}
         </div>
 
