@@ -50,6 +50,18 @@ func (q *Queries) BumpAssigneesVersion(ctx context.Context, id uuid.UUID) (List,
 	return i, err
 }
 
+const bumpAssigneesVersions = `-- name: BumpAssigneesVersions :exec
+UPDATE lists SET assignees_version = assignees_version + 1
+WHERE tenant_id = current_tenant_id() AND id = ANY($1::uuid[])
+`
+
+// BumpAssigneesVersions moves on the assignees_version of these lists,
+// after a change to their assignees made without the caller's version.
+func (q *Queries) BumpAssigneesVersions(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, bumpAssigneesVersions, ids)
+	return err
+}
+
 const createList = `-- name: CreateList :one
 INSERT INTO lists (tenant_id, name, filter, created_by)
 VALUES (current_tenant_id(), $1, $2, $3)
@@ -251,18 +263,36 @@ func (q *Queries) Unassign(ctx context.Context, arg UnassignParams) error {
 	return err
 }
 
-const unassignUser = `-- name: UnassignUser :execrows
+const unassignUser = `-- name: UnassignUser :many
 UPDATE list_assignments SET deleted_at = now()
-WHERE user_id = $1 AND deleted_at IS NULL
+WHERE tenant_id = current_tenant_id() AND user_id = $1 AND deleted_at IS NULL
+RETURNING list_id
 `
 
-// UnassignUser takes a user off every list in the tenant.
-func (q *Queries) UnassignUser(ctx context.Context, userID uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, unassignUser, userID)
+// UnassignUser takes a user off every list in the tenant and returns
+// those lists. It is keyed by a user, who may be on lists in other
+// tenants too, so it names the tenant itself rather than rely on
+// row-level security alone, as team queries do (decision 0009): a policy
+// that one day shows a user their own assignments everywhere must not
+// turn leaving one tenant into leaving them all.
+func (q *Queries) UnassignUser(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, unassignUser, userID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var list_id uuid.UUID
+		if err := rows.Scan(&list_id); err != nil {
+			return nil, err
+		}
+		items = append(items, list_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateList = `-- name: UpdateList :one

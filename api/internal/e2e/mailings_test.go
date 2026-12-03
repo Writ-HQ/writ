@@ -18,6 +18,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -187,6 +188,10 @@ func TestMailings(t *testing.T) {
 	gone := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Gone", "emails": []string{"gone@example.test"}})
 	optIn(gone.Id)
 	requireStatus(t, call(t, api, staff, http.MethodDelete, personPath(tenant, gone.Id), nil), http.StatusNoContent)
+
+	// Mailings read people lightly (contacts.EachEmailable); it must say
+	// what the whole person says, for the same people in the same order.
+	requireEmailableMatchesPeople(t, tenant, staff)
 
 	// Volunteers have nothing to do with mailings.
 	for _, path := range []string{mailSettingsPath(tenant), mailingsPath(tenant)} {
@@ -383,6 +388,26 @@ func TestMailings(t *testing.T) {
 	if notice.RequireOptIn {
 		t.Errorf("notice = %+v", notice)
 	}
+	// The count leaves out the bounced and complained addresses too:
+	// Kim and Sam, not Jo, who opted in again but whose address bounced.
+	audience := func(id uuid.UUID) oapi.MailingAudience {
+		t.Helper()
+		rec := call(t, api, staff, http.MethodGet, mailingPath(tenant, id)+"/audience", nil)
+		requireStatus(t, rec, http.StatusOK)
+		return decode[oapi.MailingAudience](t, rec)
+	}
+	if a := audience(notice.Id); a != (oapi.MailingAudience{Count: 2, En: 2}) {
+		t.Errorf("notice's audience = %+v, want Kim and Sam, in English", a)
+	}
+	// With opt-in required, only the suppression keeps Jo out: Sam alone
+	// (a bounce that may pass suppresses nothing).
+	optedIn := createMailing(t, api, staff, tenant, map[string]any{
+		"name": "Opted in", "en": map[string]any{"subject": "Opted in", "body": "Hello."},
+	})
+	if a := audience(optedIn.Id); a != (oapi.MailingAudience{Count: 1, En: 1}) {
+		t.Errorf("opted-in audience = %+v, want Sam alone", a)
+	}
+	requireStatus(t, call(t, api, staff, http.MethodDelete, mailingPath(tenant, optedIn.Id), nil), http.StatusNoContent)
 	before := box.count()
 	sendMailing(t, api, owner, tenant, notice.Id)
 	if n := waitForMailing(t, api, staff, tenant, notice.Id); n.Status != oapi.MailingStatusSent || *n.RecipientCount != 2 {
@@ -614,6 +639,44 @@ func sendDirectly(t *testing.T, box *outbox, args messaging.SendArgs) error {
 	t.Helper()
 	w := &messaging.SendWorker{DB: db.App, Mailer: box.mailer()}
 	return w.Work(t.Context(), &river.Job[messaging.SendArgs]{Args: args})
+}
+
+// requireEmailableMatchesPeople walks everyone in the tenant both ways,
+// with batches of two so the walk crosses batches, and fails unless
+// contacts.EachEmailable agrees with contacts.EachPerson: the same people
+// in the same order, each with their first address, language and
+// consent to email.
+func requireEmailableMatchesPeople(t *testing.T, tenantID uuid.UUID, p person) {
+	t.Helper()
+	var people []contacts.Person
+	var light []contacts.Emailable
+	err := database.WithTenant(t.Context(), db.App, tenantID, p.id, func(tx pgx.Tx) error {
+		if err := contacts.EachPerson(t.Context(), tx, uuid.Nil, 2, func(batch []contacts.Person) error {
+			people = append(people, batch...)
+			return nil
+		}); err != nil {
+			return err
+		}
+		return contacts.EachEmailable(t.Context(), tx, uuid.Nil, 2, func(batch []contacts.Emailable) error {
+			light = append(light, batch...)
+			return nil
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(people) < 3 || len(light) != len(people) {
+		t.Fatalf("%d people read lightly, %d in full", len(light), len(people))
+	}
+	for i, full := range people {
+		want := contacts.Emailable{ID: full.ID, Language: full.Language, Consent: full.Consent[contacts.ChannelEmail]}
+		if len(full.Emails) > 0 {
+			want.Email = full.Emails[0]
+		}
+		if light[i] != want {
+			t.Errorf("person %d: read lightly as %+v, want %+v", i, light[i], want)
+		}
+	}
 }
 
 func recipientStatuses(t *testing.T, tenantID uuid.UUID, p person, mailingID uuid.UUID) map[string]int {

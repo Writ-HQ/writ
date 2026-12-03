@@ -206,7 +206,8 @@ consent to email. messaging.ApplyEvents records what the provider
 reports; bounces and complaints suppress the address. Sending needs
 MAIL_FROM (503 without it). Owners and admins send; staff write drafts. GET
 .../mailings/{id}/audience counts who a draft would go to now, by the
-same walk sending uses (eachRecipient).
+same walk sending uses (eachRecipient over contacts.EachEmailable), in
+ten seconds at most; the one total count in the API (decision 0031).
 See /docs/decisions/0022. Signup forms are in (module forms;
 /v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
 /v1/signup, GET and POST /v1/signup/confirm): double opt-in, where

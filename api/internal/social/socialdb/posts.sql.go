@@ -238,7 +238,7 @@ type ListPostsRow struct {
 
 // ListPosts returns one page of the tenant's posts, newest first, with
 // each one's platform. The cursor is the id of the last post on the page
-// before.
+// before, which never changes.
 func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPostsRow, error) {
 	rows, err := q.db.Query(ctx, listPosts,
 		arg.Status,
@@ -294,16 +294,17 @@ JOIN social_accounts a ON a.id = p.account_id
 WHERE p.deleted_at IS NULL
 	AND ($1::text IS NULL OR p.status = $1::text)
 	AND ($2::uuid IS NULL OR p.account_id = $2::uuid)
-	AND ($3::uuid IS NULL OR (coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id) > (
-		SELECT coalesce(c.scheduled_for, '-infinity'::timestamptz), c.id FROM social_posts c WHERE c.id = $3::uuid))
+	AND ($3::uuid IS NULL OR (coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id) >
+		(coalesce($4::timestamptz, '-infinity'::timestamptz), $3::uuid))
 ORDER BY coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id
-LIMIT $4
+LIMIT $5
 `
 
 type ListPostsByScheduleParams struct {
 	Status    *string
 	AccountID uuid.NullUUID
-	After     uuid.NullUUID
+	AfterID   uuid.NullUUID
+	AfterAt   *time.Time
 	PageSize  int32
 }
 
@@ -334,12 +335,15 @@ type ListPostsByScheduleRow struct {
 
 // ListPostsBySchedule is ListPosts with the next to go out first: posts
 // with no time (they go as soon as they are approved), then by time. The
-// next page starts after where the cursor's post is now.
+// cursor carries the last post's id and time (after_at, NULL for none) as
+// they were when its page was read, so the next page starts there even if
+// that post has been moved or deleted since.
 func (q *Queries) ListPostsBySchedule(ctx context.Context, arg ListPostsByScheduleParams) ([]ListPostsByScheduleRow, error) {
 	rows, err := q.db.Query(ctx, listPostsBySchedule,
 		arg.Status,
 		arg.AccountID,
-		arg.After,
+		arg.AfterID,
+		arg.AfterAt,
 		arg.PageSize,
 	)
 	if err != nil {
@@ -423,6 +427,19 @@ UPDATE social_posts SET status = 'publishing' WHERE id = $1
 func (q *Queries) MarkPostPublishing(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, markPostPublishing, id)
 	return err
+}
+
+const postEverExisted = `-- name: PostEverExisted :one
+SELECT EXISTS (SELECT 1 FROM social_posts WHERE id = $1)
+`
+
+// PostEverExisted is whether a cursor names one of the tenant's posts,
+// deleted or not.
+func (q *Queries) PostEverExisted(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, postEverExisted, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const purgeDeletedPosts = `-- name: PurgeDeletedPosts :execrows

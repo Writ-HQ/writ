@@ -1918,7 +1918,8 @@
           "unsaved": "Save your changes first: a draft is tested and sent as saved.",
           "noVersion": "Write the English version, the French version or both before testing or sending.",
           "listGone": "The list this was going to has been deleted. Choose another, or send it to everyone.",
-          "nobody": "No one in this audience can be emailed right now: check who has an email address and has opted in."
+          "nobodyOptedIn": "No one in this audience can be emailed right now: to get it, a person needs an email address, must have opted in, and can’t have had email bounce or marked it as spam.",
+          "nobodyNotOptedOut": "No one in this audience can be emailed right now: each person in it has opted out, has no email address, or had email bounce or marked it as spam."
         },
         "test": "Send me a test",
         "testHint": "Goes to your own email address, once for each language written, marked as a test.",
@@ -1939,6 +1940,9 @@
         "deleteTitle": "Delete the draft “{name}”?",
         "deleteBody": "It hasn’t been sent, and it can’t be brought back.",
         "deleted": "Draft deleted.",
+        "counting": "Counting who it would go to…",
+        "countFailed": "Couldn’t count who it would go to, so it can’t be sent yet.",
+        "countRetry": "Try again",
         "reach": "{count, plural, one {Right now it would go to # person} other {Right now it would go to # people}}",
         "reachIn": {
           "en": "{count} in English",

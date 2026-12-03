@@ -1,3 +1,6 @@
+-- ListMessages returns one page of a conversation's messages, newest
+-- first. The cursor is the id of the last message on the page before:
+-- when a message was sent never changes.
 -- name: ListMessages :many
 SELECT m.* FROM social_messages m
 WHERE m.thread_id = sqlc.arg(thread_id)
@@ -5,6 +8,11 @@ WHERE m.thread_id = sqlc.arg(thread_id)
 		SELECT c.occurred_at, c.id FROM social_messages c WHERE c.id = sqlc.narg(after)::uuid))
 ORDER BY m.occurred_at DESC, m.id DESC
 LIMIT sqlc.arg(page_size);
+
+-- MessageInThread is whether a cursor names one of this conversation's
+-- messages.
+-- name: MessageInThread :one
+SELECT EXISTS (SELECT 1 FROM social_messages WHERE id = sqlc.arg(id) AND thread_id = sqlc.arg(thread_id));
 
 -- AddReceived records a message from Meta, once.
 -- name: AddReceived :one

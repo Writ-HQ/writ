@@ -23,7 +23,7 @@ Date: 2026-11-12
 - **Cursor pagination only.** List endpoints take `cursor` and `limit` and
   return `{ data, page: { next_cursor } }`. Cursors are opaque. No offsets
   and no total counts, which are slow under row-level security and leak
-  list sizes.
+  list sizes. One exception: a draft mailing's audience count (0031).
 - **Generated code is committed.** `make generate` writes
   `api/internal/oapi/oapi.gen.go` (oapi-codegen, chi strict server) and
   `web/src/lib/api/schema.gen.ts` (openapi-typescript). CI runs
