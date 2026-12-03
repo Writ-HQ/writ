@@ -107,19 +107,112 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 	cancel()
 	// What happened is recorded even if the worker is stopping.
 	done := context.WithoutCancel(ctx)
-	return database.WithSystem(done, w.DB, a.TenantID, func(tx pgx.Tx) error {
+	retry := false
+	err = database.WithSystem(done, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		q := socialdb.New(tx)
 		if sendErr == nil {
 			return q.MarkSent(done, socialdb.MarkSentParams{ID: a.MessageID, ExternalID: mid})
 		}
-		f := FailUnknown
-		if errors.Is(sendErr, ErrRejected) {
-			f = FailRejected
-		} else {
+		if errors.Is(sendErr, ErrThrottled) && job.Attempt < job.MaxAttempts {
+			// Meta sent nothing: queue it again, for River to try later.
+			retry = true
+			return q.RequeueReply(done, a.MessageID)
+		}
+		f := failureFor(sendErr)
+		if f == FailUnknown {
 			slog.WarnContext(done, "social: a reply may not have been sent", "message_id", a.MessageID, "error", sendErr.Error())
+		} else if errors.Is(sendErr, ErrNeedsReconnect) {
+			slog.WarnContext(done, "social: an account must be connected again", "message_id", a.MessageID, "error", sendErr.Error())
 		}
 		return q.MarkFailed(done, socialdb.MarkFailedParams{ID: a.MessageID, Failure: (*string)(&f)})
 	})
+	if err == nil && retry {
+		return sendErr
+	}
+	return err
+}
+
+// failureFor is why Meta did not take a reply or post: the 24 hours had
+// passed, Meta refused it (or kept asking Writ to slow down), or it is
+// not known whether it went.
+func failureFor(err error) Failure {
+	switch {
+	case errors.Is(err, ErrWindowClosed):
+		return FailWindowClosed
+	case errors.Is(err, ErrRejected), errors.Is(err, ErrThrottled):
+		return FailRejected
+	}
+	return FailUnknown
+}
+
+// UnsubscribeArgs is the job that stops Meta's webhook for a disconnected
+// account's Page. It names the tenant and the account, and nothing else.
+type UnsubscribeArgs struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	AccountID uuid.UUID `json:"account_id"`
+}
+
+// Kind is the job's name.
+func (UnsubscribeArgs) Kind() string { return "social.unsubscribe" }
+
+// InsertOpts allows a few attempts.
+func (UnsubscribeArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{MaxAttempts: 5} }
+
+// UnsubscribeWorker unsubscribes a Page from Meta's webhook once no
+// tenant has it, or an Instagram account linked to it, connected. Meta
+// then stops sending its messages to Writ, which would drop them anyway.
+type UnsubscribeWorker struct {
+	river.WorkerDefaults[UnsubscribeArgs]
+	DB   DB
+	Meta Meta
+}
+
+// Work unsubscribes the Page, if nothing connected uses it.
+func (w *UnsubscribeWorker) Work(ctx context.Context, job *river.Job[UnsubscribeArgs]) error {
+	if w.Meta == nil {
+		return errNoMeta
+	}
+	a := job.Args
+	var pageID string
+	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
+		account, err := socialdb.New(tx).GetAccount(ctx, a.AccountID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil || AccountStatus(account.Status) == Connected {
+			// Connected again since: its Page stays subscribed.
+			return err
+		}
+		switch {
+		case Platform(account.Platform) == Facebook:
+			pageID = account.ExternalID
+		case account.LinkedPageID != nil:
+			pageID = *account.LinkedPageID
+		}
+		return nil
+	})
+	if err != nil || pageID == "" {
+		return err
+	}
+	var inUse bool
+	err = database.WithSystem(ctx, w.DB, uuid.Nil, func(tx pgx.Tx) error {
+		var err error
+		inUse, err = socialdb.New(tx).PageInUse(ctx, pageID)
+		return err
+	})
+	if err != nil || inUse {
+		return err
+	}
+	callCtx, cancel := context.WithTimeout(ctx, sendTimeout)
+	err = w.Meta.Unsubscribe(callCtx, pageID)
+	cancel()
+	if errors.Is(err, ErrRejected) {
+		// Removed from Meta's side already, or the app's access to the
+		// Page is gone: nothing more to do.
+		slog.WarnContext(ctx, "social: Meta refused to unsubscribe a Page", "account_id", a.AccountID, "error", err.Error())
+		return nil
+	}
+	return err
 }
 
 // ProfileArgs is the job that finds the name of someone who started a

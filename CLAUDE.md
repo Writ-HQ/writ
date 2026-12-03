@@ -53,7 +53,18 @@ from /web/src/components/landing (Host Grotesk font, black and white with a pale
 sky gradient; product visuals are coded mock-ups with fictional data, not
 screenshots). Its buttons are not wired to anything yet. A second test
 fails if a French value is identical to the English one unless the key is
-allowlisted. PostgreSQL 18
+allowlisted. Web sign-in is in: authorization code with PKCE against
+Zitadel's hosted login through openid-client (routes /api/auth/login,
+callback and logout in /web/src/lib/auth/routes.ts). Tokens live only in
+an encrypted httpOnly cookie (SESSION_SECRET), refreshed in proxy.ts
+(/web/src/lib/proxy-handler.ts). Server code calls the API as the user
+through /web/src/lib/api/server.ts, which handles the 401 codes and 503
+(/web/src/lib/api/call.ts). /[locale]/app needs sign-in; pages there
+call requireSession (/web/src/lib/auth/server.ts) before reading data.
+The hero frames /[locale]/preview (fictional data, public).
+AUTH_PAGES_ENABLED is read at build time. Nothing has run against a real
+Zitadel yet: /docs/runbooks/zitadel-web-app.md has the console steps and
+checks. See /docs/decisions/0011. PostgreSQL 18
 is in: migrations in /api/db/migrations (tenants, users, memberships,
 audit_log), roles writ_owner and writ_app, sqlc per module, and
 database.WithTenant (sets app.tenant_id and app.user_id) and
@@ -191,7 +202,9 @@ Unsubscribe is public (GET and POST /v1/unsubscribe?token=, one-click
 RFC 8058) through the find_unsubscribe database function, and withdraws
 consent to email. messaging.ApplyEvents records what the provider
 reports; bounces and complaints suppress the address. Sending needs
-MAIL_FROM (503 without it). Owners and admins send; staff write drafts.
+MAIL_FROM (503 without it). Owners and admins send; staff write drafts. GET
+.../mailings/{id}/audience counts who a draft would go to now, by the
+same walk sending uses (eachRecipient).
 See /docs/decisions/0022. Signup forms are in (module forms;
 /v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
 /v1/signup, GET and POST /v1/signup/confirm): double opt-in, where
@@ -210,15 +223,69 @@ people by hand, and replies within Meta's 24 hours sent at most once by a
 River job through social.Meta, which only StandIn (SOCIAL_DIR)
 implements until Writ has a Meta app. Page tokens are sealed with
 SOCIAL_TOKEN_KEY. inbox.read and inbox.reply are owners, admins and
-staff; social.manage is owners and admins. See /docs/decisions/0024.
+staff; social.manage is owners and admins. Conversations carry their
+account's name; the list filters by unread, and GET
+/v1/tenants/{tenant_id}/inbox-summary counts unread open conversations
+for the sidebar badge. See /docs/decisions/0024.
 Scheduled posts are in (/v1/tenants/{tenant_id}/social-posts): posts to
 a connected Facebook Page (Instagram needs pictures, not yet), written
 as drafts and submitted (post.write: owners, admins, staff), approved or
 sent back with a note (post.approve: owners, admins), and published at
 their time by a River job named by its approval, at most once, through
-social.Meta's Publish. Any change returns a post to draft. See
-/docs/decisions/0025. Not yet done: the People, Cases, Today, mailing, signup form and inbox
-screens, SES, the Graph API client.
+social.Meta's Publish. Any change returns a post to draft. A post
+sent back carries who and when (sent_back_by, sent_back_at), and
+order=scheduled lists the next to go out first. See
+/docs/decisions/0025. The web app works in the user's real workspaces
+(cookie writ-workspace, checked on every request; requireWorkspace in
+/web/src/lib/workspace/server.ts), shows only the sections their role
+can use (/web/src/lib/workspace/roles.ts, pinned to permissions.go by a
+test), and has the Team page (Settings), the invite page
+(/[locale]/invite#token) and the contacts screens (/app/contacts: list
+with saved lists, tag and language filters and search through a server
+action; person page with consent, household, cases and duplicates; add
+and edit forms; import as steps at /app/contacts/import/[id]; exports
+at /app/contacts/export, downloaded through the route
+/[locale]/app/contacts/export/[id]/file so the token stays on the
+server), and the casework screens (/app/casework: list filtered by
+status, topic, assignee and needing attention in the URL; case page
+with details, notes and history; opening a case from a person or by
+search; topics for owners and admins), and the overview (/app: Today's
+tasks worded and linked to the cases they count, the week's cases
+opened and closed against the week before, and saved lists). The upload goes through a
+server action, so next.config.ts raises serverActions.bodySizeLimit to 6 MB. Screens are server components; changes are
+server actions that return error codes, worded from App.errors; shared
+building blocks are in /web/src/components/app. See
+/docs/decisions/0026. Every section in the sidebar now has a real page
+(Email, Signup forms, Volunteers, Inbox and Posts too; Auto-replies is
+hidden until it has an API); a test fails if a section has no page. Meta
+login is configured in the web app (META_APP_ID, or META_STAND_IN for
+testing). See /docs/decisions/0027, which also lists the API gaps found.
+Lists are made and changed under Contacts (/app/contacts/lists). Setting a
+list's assignees needs its assignees_version (409 when stale), and a
+member who leaves or is removed is taken off every list
+(tenants.Service.OnMemberRemoved hooks, contacts.UnassignMember). A 503
+with error code provider_not_configured means this server is not set up
+for email or Meta; the web app does not retry it.
+Every tenant has a time_zone (one of Canada's eight; America/Toronto until an
+owner or admin changes it in Settings): "today" and "overdue" for cases
+are on its clock (tenants.Tenant.Today, passed to the cases queries), and
+the web app shows and schedules times in it (the app layout's
+NextIntlClientProvider; server pages pass ws.current.timeZone). See
+/docs/decisions/0030.
+Amazon SES is in (package messaging/ses, worker only): with MAIL_FROM,
+the worker sends through SES v2 in ca-central-1 when
+SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one
+of the two); credentials from the AWS chain; bounces and complaints come
+SES -> SNS -> SQS (SES_EVENTS_TOPIC_ARN, SES_EVENTS_QUEUE_URL), each SNS
+signature and topic checked. See /docs/decisions/0028. The Graph API
+client is in (social.Graph): META_APP_ID turns it on in the API and the
+worker and must equal the web app's; it also needs META_APP_SECRET,
+META_VERIFY_TOKEN and SOCIAL_TOKEN_KEY (META_GRAPH_VERSION defaults to
+v27.0); SOCIAL_DIR still runs the stand-in, and half a setup stops
+start-up. The web app's META_SCOPES must equal the client's permissions
+(a test pins it). See /docs/decisions/0029. Neither has run against real
+AWS or Meta: the account setup, verification and App Review are in
+/docs/before-launch.md.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

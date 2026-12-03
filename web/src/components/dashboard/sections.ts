@@ -1,4 +1,7 @@
-// The app's sections: their keys, paths and 16-unit icon paths. Shared by
+import { can, type Permission, type Role } from "../../lib/workspace/roles";
+
+// The app's sections: their keys, paths and 16-unit icon paths, and the
+// permission a role needs to see each (the API checks it again). Shared by
 // the sidebar (a client component) and the section pages (server).
 
 /**
@@ -7,13 +10,13 @@
  */
 export const sections = [
   { key: "overview", href: "/app", d: "M2 13.5h12M4 11V8M8 11V3.5M12 11V6" },
-  { key: "casework", href: "/app/casework", d: "M2.5 5.5h11v8h-11zM6 5.5V3.5h4v2M2.5 9h11", count: 23 },
-  { key: "contacts", href: "/app/contacts", d: "M6 7a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 6 7zM1.75 13.5c0-2.3 1.9-4 4.25-4s4.25 1.7 4.25 4M11 2.6a2.2 2.2 0 0 1 0 4.3M12.2 9.7c1.2.5 2 1.8 2 3.8" },
-  { key: "inbox", group: "social", href: "/app/inbox", d: "M2.5 3h11v8H7.5l-3 2.5V11h-2zM5.5 6h5M5.5 8h3", count: 12 },
-  { key: "posts", group: "social", href: "/app/posts", d: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M5.5 9.5h2M5.5 11.5h4" },
-  { key: "replies", group: "social", href: "/app/replies", d: "M6.5 4L3 7.5 6.5 11M3 7.5h6.5a3.5 3.5 0 0 1 3.5 3.5v1.5" },
-  { key: "email", group: "outreach", href: "/app/email", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
-  { key: "volunteers", group: "outreach", href: "/app/volunteers", d: "M8 13.5S2.5 10.4 2.5 6.6A2.9 2.9 0 0 1 8 5.2a2.9 2.9 0 0 1 5.5 1.4C13.5 10.4 8 13.5 8 13.5z" },
+  { key: "casework", needs: "case.read", href: "/app/casework", d: "M2.5 5.5h11v8h-11zM6 5.5V3.5h4v2M2.5 9h11" },
+  { key: "contacts", needs: "list.read", href: "/app/contacts", d: "M6 7a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 6 7zM1.75 13.5c0-2.3 1.9-4 4.25-4s4.25 1.7 4.25 4M11 2.6a2.2 2.2 0 0 1 0 4.3M12.2 9.7c1.2.5 2 1.8 2 3.8" },
+  { key: "inbox", needs: "inbox.read", group: "social", href: "/app/inbox", d: "M2.5 3h11v8H7.5l-3 2.5V11h-2zM5.5 6h5M5.5 8h3" },
+  { key: "posts", needs: "post.write", group: "social", href: "/app/posts", d: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M5.5 9.5h2M5.5 11.5h4" },
+  { key: "email", needs: "mailing.write", group: "outreach", href: "/app/email", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
+  { key: "forms", needs: "form.read", group: "outreach", href: "/app/forms", d: "M3.5 3h9v10.5h-9zM6 1.75h4v2.5H6zM6 7.5h4M6 10h2.5" },
+  { key: "volunteers", needs: "member.read", group: "outreach", href: "/app/volunteers", d: "M8 13.5S2.5 10.4 2.5 6.6A2.9 2.9 0 0 1 8 5.2a2.9 2.9 0 0 1 5.5 1.4C13.5 10.4 8 13.5 8 13.5z" },
   {
     key: "settings",
     href: "/app/settings",
@@ -22,4 +25,20 @@ export const sections = [
   },
 ] as const;
 
+// Every section's permission is one the role table knows.
+const checked: readonly { key: string; needs?: Permission }[] = sections;
+void checked;
+
 export type SectionKey = (typeof sections)[number]["key"];
+
+export type Section = (typeof sections)[number];
+
+/**
+ * The sections a role sees: those it has the permission for. With no role
+ * (the public preview) all; with no workspace yet, only those that need
+ * none.
+ */
+export function visibleSections(role: Role | null | undefined): Section[] {
+  if (role === undefined) return [...sections];
+  return sections.filter((s) => !("needs" in s) || (role !== null && can(role, s.needs)));
+}

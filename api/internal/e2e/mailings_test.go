@@ -225,6 +225,16 @@ func TestMailings(t *testing.T) {
 		requireError(t, call(t, api, staff, http.MethodPost, mailingsPath(tenant), body), http.StatusUnprocessableEntity, apierror.ValidationFailed)
 	}
 
+	// Before sending, staff can see who it would go to, by the rules
+	// sending uses: the four who opted in and have an address. Élise in
+	// French, Sam and Ari in English, Jo (language unknown) in both.
+	rec = call(t, api, staff, http.MethodGet, mailingPath(tenant, draft.Id)+"/audience", nil)
+	requireStatus(t, rec, http.StatusOK)
+	if a := decode[oapi.MailingAudience](t, rec); a.Count != 4 || a.En != 2 || a.Fr != 1 || a.Both != 1 {
+		t.Errorf("audience = %+v, want 4: 2 en, 1 fr, 1 both", a)
+	}
+	requireError(t, call(t, api, volunteer, http.MethodGet, mailingPath(tenant, draft.Id)+"/audience", nil), http.StatusForbidden, apierror.PermissionDenied)
+
 	// Only owners and admins send, and only once the settings are set.
 	requireError(t, call(t, api, staff, http.MethodPost, mailingPath(tenant, draft.Id)+"/send", nil), http.StatusForbidden, apierror.PermissionDenied)
 	requireError(t, call(t, api, admin, http.MethodPost, mailingPath(tenant, draft.Id)+"/send", nil), http.StatusConflict, apierror.MailSettingsRequired)
@@ -281,6 +291,8 @@ func TestMailings(t *testing.T) {
 
 	// A sent mailing does not change, and stays.
 	requireError(t, call(t, api, admin, http.MethodPost, mailingPath(tenant, draft.Id)+"/send", nil), http.StatusConflict, apierror.Conflict)
+	// Nor is its audience counted again: recipient_count says who it went to.
+	requireError(t, call(t, api, staff, http.MethodGet, mailingPath(tenant, draft.Id)+"/audience", nil), http.StatusConflict, apierror.Conflict)
 	requireError(t, call(t, api, staff, http.MethodPatch, mailingPath(tenant, draft.Id), map[string]any{"name": "Changed"}), http.StatusConflict, apierror.Conflict)
 	requireError(t, call(t, api, staff, http.MethodDelete, mailingPath(tenant, draft.Id), nil), http.StatusConflict, apierror.Conflict)
 	requireError(t, call(t, api, admin, http.MethodPost, mailingPath(tenant, draft.Id)+"/cancel", nil), http.StatusConflict, apierror.Conflict)
@@ -450,10 +462,26 @@ func TestMailingDrafts(t *testing.T) {
 	if m.Name != "Spring update" || m.En != nil || m.Fr != nil || m.ListId == nil {
 		t.Errorf("created = %+v", m)
 	}
+	// A draft with nothing written yet can still be counted, as if written
+	// in both languages.
+	addPerson(t, api, staff, tenant, map[string]any{"first_name": "Robin", "language": "fr", "emails": []string{"robin@example.test"}})
+	rec := call(t, api, staff, http.MethodGet, mailingPath(tenant, m.Id)+"/audience", nil)
+	requireStatus(t, rec, http.StatusOK)
+	if a := decode[oapi.MailingAudience](t, rec); a != (oapi.MailingAudience{}) {
+		t.Errorf("audience with no one opted in = %+v, want none", a)
+	}
+	requireStatus(t, call(t, api, staff, http.MethodPatch, mailingPath(tenant, m.Id), map[string]any{"require_opt_in": false}), http.StatusOK)
+	rec = call(t, api, staff, http.MethodGet, mailingPath(tenant, m.Id)+"/audience", nil)
+	requireStatus(t, rec, http.StatusOK)
+	if a := decode[oapi.MailingAudience](t, rec); a != (oapi.MailingAudience{Count: 1, Fr: 1}) {
+		t.Errorf("audience without opt-in = %+v, want Robin, in French", a)
+	}
+	requireStatus(t, call(t, api, staff, http.MethodPatch, mailingPath(tenant, m.Id), map[string]any{"require_opt_in": true}), http.StatusOK)
+
 	patch := func(body map[string]any) *httptest.ResponseRecorder {
 		return call(t, api, staff, http.MethodPatch, mailingPath(tenant, m.Id), body)
 	}
-	rec := patch(map[string]any{"en": map[string]any{"subject": "Spring", "body": "Hello\r\nthere"}, "require_opt_in": false})
+	rec = patch(map[string]any{"en": map[string]any{"subject": "Spring", "body": "Hello\r\nthere"}, "require_opt_in": false})
 	requireStatus(t, rec, http.StatusOK)
 	if got := decode[oapi.Mailing](t, rec); got.En == nil || got.En.Body != "Hello\nthere" || got.RequireOptIn || got.Name != "Spring update" || got.ListId == nil {
 		t.Errorf("patched = %+v", got)
@@ -484,6 +512,7 @@ func TestMailingDrafts(t *testing.T) {
 		"name": "Orphan", "list_id": list.Id, "require_opt_in": false, "en": map[string]any{"subject": "s", "body": "b"},
 	})
 	requireStatus(t, call(t, api, staff, http.MethodDelete, listPath(tenant, list.Id), nil), http.StatusNoContent)
+	requireError(t, call(t, api, staff, http.MethodGet, mailingPath(tenant, orphan.Id)+"/audience", nil), http.StatusUnprocessableEntity, apierror.ValidationFailed)
 	requireError(t, call(t, api, tm.people["admin"], http.MethodPost, mailingPath(tenant, orphan.Id)+"/send", nil),
 		http.StatusUnprocessableEntity, apierror.ValidationFailed)
 	// One with nothing written cannot be sent or tested.
@@ -514,6 +543,7 @@ func TestMailingsAreThisTenantsOnly(t *testing.T) {
 		{http.MethodPost, mailingPath(other.Id, m.Id) + "/send"},
 		{http.MethodPost, mailingPath(other.Id, m.Id) + "/cancel"},
 		{http.MethodPost, mailingPath(other.Id, m.Id) + "/test"},
+		{http.MethodGet, mailingPath(other.Id, m.Id) + "/audience"},
 	} {
 		var body any
 		if tc.method == http.MethodPatch {

@@ -59,7 +59,7 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusUnprocessableEntity, apierror.New(ctx, apierror.ValidationFailed, "The request body is invalid.",
 			apierror.Detail(invalidErr.Field, apierror.DetailInvalid, invalidErr.Message))
 	case errors.Is(err, ErrMailOff):
-		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable, "Email is not set up on this server.")
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "Email is not set up on this server.")
 	case errors.Is(err, ErrNoSettings):
 		return http.StatusConflict, apierror.New(ctx, apierror.MailSettingsRequired,
 			"Set who the tenant's email is from, and its postal address, before sending.")
@@ -320,6 +320,32 @@ func (h *Handler) SendMailing(ctx context.Context, req oapi.SendMailingRequestOb
 		}
 	}
 	return oapi.SendMailing202JSONResponse(toAPIMailing(ml)), nil
+}
+
+// GetMailingAudience counts who a draft would go to now.
+func (h *Handler) GetMailingAudience(ctx context.Context, req oapi.GetMailingAudienceRequestObject) (oapi.GetMailingAudienceResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	a, err := h.service.Audience(ctx, user, m, req.MailingId)
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusForbidden:
+			return oapi.GetMailingAudience403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		case http.StatusNotFound:
+			return oapi.GetMailingAudience404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(body)}, nil
+		case http.StatusConflict:
+			return oapi.GetMailingAudience409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(body)}, nil
+		case http.StatusUnprocessableEntity:
+			return oapi.GetMailingAudience422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(body)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.GetMailingAudience200JSONResponse{
+		Count: int32(a.Count), En: int32(a.EN), Fr: int32(a.FR), Both: int32(a.Both), //nolint:gosec // bounded by the tenant's people
+	}, nil
 }
 
 // CancelMailing stops a mailing being sent.

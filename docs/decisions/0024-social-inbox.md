@@ -118,3 +118,18 @@ Messages are personal data, and some will be about the people writing
 - A retention period for conversations not linked to anyone.
 - Meta's `human_agent` tag (7 days to reply), which needs Meta's approval.
 - Rotating `SOCIAL_TOKEN_KEY`.
+
+## Later: account names and unread (2026-12-03)
+
+- Every conversation carries `account_name`, the Page's or Instagram
+  account's name as it was when last connected, so screens no longer
+  look it up in the list of accounts.
+- `GET .../social-threads?unread=true` (or `false`) filters by read
+  state, alongside the other filters.
+- `GET /v1/tenants/{tenant_id}/inbox-summary` returns `{unread}`: open
+  conversations that are unread (a new message reopens a conversation and
+  marks it unread; a reply or opening it marks it read). It needs
+  inbox.read. The web app shows it beside Inbox in the sidebar, as 99+
+  past 99, and shows nothing if the count cannot be read. It is read
+  when a page loads and after each change in the inbox; it does not
+  update on its own while a page is open.

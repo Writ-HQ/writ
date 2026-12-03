@@ -11,15 +11,16 @@ SELECT * FROM social_accounts WHERE id = $1;
 SELECT * FROM social_accounts WHERE platform = $1 AND external_id = $2 FOR UPDATE;
 
 -- name: CreateAccount :one
-INSERT INTO social_accounts (tenant_id, platform, external_id, name, access_token, connected_by)
+INSERT INTO social_accounts (tenant_id, platform, external_id, name, access_token, connected_by, linked_page_id)
 VALUES (current_tenant_id(), sqlc.arg(platform), sqlc.arg(external_id), sqlc.arg(name), sqlc.arg(access_token),
-	sqlc.arg(connected_by))
+	sqlc.arg(connected_by), sqlc.narg(linked_page_id))
 RETURNING *;
 
 -- ReconnectAccount connects an account again, or with a new token.
 -- name: ReconnectAccount :one
 UPDATE social_accounts SET status = 'connected', name = sqlc.arg(name), access_token = sqlc.arg(access_token),
-	connected_by = sqlc.arg(connected_by), connected_at = now(), disconnected_at = NULL
+	connected_by = sqlc.arg(connected_by), connected_at = now(), disconnected_at = NULL,
+	linked_page_id = sqlc.narg(linked_page_id)
 WHERE id = sqlc.arg(id)
 RETURNING *;
 
@@ -33,3 +34,9 @@ RETURNING *;
 -- name: FindAccount :one
 SELECT f.tenant_id::uuid AS tenant_id, f.account_id::uuid AS account_id
 FROM find_social_account(sqlc.arg(platform)::text, sqlc.arg(external_id)::text) AS f;
+
+-- PageInUse reports whether a Facebook Page, or an Instagram account
+-- linked to it, is connected in any tenant (migration 00028). It runs with
+-- no tenant set.
+-- name: PageInUse :one
+SELECT social_page_in_use(sqlc.arg(page_id)::text)::boolean AS in_use;

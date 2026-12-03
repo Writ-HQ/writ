@@ -1,0 +1,131 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+
+import { callApi } from "@/lib/api/call";
+import { badInput, type ActionResult } from "@/lib/actions/result";
+import { settle } from "@/lib/actions/server";
+import { consentKinds, statuses } from "@/lib/cases/cases";
+import { can, type Permission } from "@/lib/workspace/roles";
+import { actionWorkspace } from "@/lib/workspace/server";
+
+// Changes to cases (decision 0015). Each checks its input's shape and the
+// role; the API checks every rule again (the assignee works on cases, a
+// date of consent is not in the future, and so on).
+
+const id = z.uuid();
+const day = z.iso.date();
+const optional = ["topic_id", "assignee_id", "due_on", "agency", "agency_contact", "agency_reference"] as const;
+
+const fields = {
+  summary: z.string().trim().min(1).max(200),
+  topic_id: id,
+  assignee_id: id,
+  due_on: day,
+  agency: z.string().max(100),
+  agency_contact: z.string().max(200),
+  agency_reference: z.string().max(100),
+  consent_to_act: z.enum(consentKinds as [string, ...string[]]),
+  consent_to_act_on: day,
+};
+
+const create = z.object({ person_id: id, ...fields }).partial().required({ person_id: true, summary: true }).strict();
+const update = z
+  .object({ ...fields, status: z.enum(statuses as [string, ...string[]]), clear: z.array(z.enum(optional)).max(optional.length) })
+  .partial()
+  .strict();
+
+async function withRole(locale: string, permission: Permission) {
+  const ctx = await actionWorkspace(locale);
+  if (!ctx) return null;
+  if (!can(ctx.current.role, permission)) return "denied" as const;
+  return ctx;
+}
+const denied = { ok: false, error: "permission_denied" } as const;
+
+export async function createCase(locale: string, body: unknown): Promise<ActionResult<{ id: string }>> {
+  const b = create.safeParse(body);
+  if (!b.success) return badInput;
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() => ctx.api.POST("/v1/tenants/{tenant_id}/cases", { params: { path: { tenant_id: ctx.current.id } }, body: b.data as never }));
+  return settle(got, ctx.session, ctx.locale, (c) => ({ id: c.id }));
+}
+
+export async function updateCase(locale: string, caseId: string, body: unknown): Promise<ActionResult> {
+  const b = update.safeParse(body);
+  if (!id.safeParse(caseId).success || !b.success) return badInput;
+  if (Object.keys(b.data).length === 0) return { ok: true, data: null };
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.PATCH("/v1/tenants/{tenant_id}/cases/{case_id}", { params: { path: { tenant_id: ctx.current.id, case_id: caseId } }, body: b.data as never }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function addNote(locale: string, caseId: string, text: string): Promise<ActionResult> {
+  const body = z.string().trim().min(1).max(10_000).safeParse(text);
+  if (!id.safeParse(caseId).success || !body.success) return badInput;
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/cases/{case_id}/notes", { params: { path: { tenant_id: ctx.current.id, case_id: caseId } }, body: { body: body.data } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function deleteCase(locale: string, caseId: string): Promise<ActionResult> {
+  if (!id.safeParse(caseId).success) return badInput;
+  const ctx = await withRole(locale, "case.delete");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() => ctx.api.DELETE("/v1/tenants/{tenant_id}/cases/{case_id}", { params: { path: { tenant_id: ctx.current.id, case_id: caseId } } }));
+  return settle(got, ctx.session, ctx.locale, () => null);
+}
+
+export async function restoreCase(locale: string, caseId: string): Promise<ActionResult> {
+  if (!id.safeParse(caseId).success) return badInput;
+  const ctx = await withRole(locale, "case.delete");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/cases/{case_id}/restore", { params: { path: { tenant_id: ctx.current.id, case_id: caseId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function createTopic(locale: string, name: string): Promise<ActionResult> {
+  const n = z.string().trim().min(1).max(60).safeParse(name);
+  if (!n.success) return { ok: false, error: "validation_failed", fields: { name: "invalid" } };
+  const ctx = await withRole(locale, "topic.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() => ctx.api.POST("/v1/tenants/{tenant_id}/case-topics", { params: { path: { tenant_id: ctx.current.id } }, body: { name: n.data } }));
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function deleteTopic(locale: string, topicId: string): Promise<ActionResult> {
+  if (!id.safeParse(topicId).success) return badInput;
+  const ctx = await withRole(locale, "topic.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.DELETE("/v1/tenants/{tenant_id}/case-topics/{topic_id}", { params: { path: { tenant_id: ctx.current.id, topic_id: topicId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}

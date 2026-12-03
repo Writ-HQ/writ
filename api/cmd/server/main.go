@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +13,10 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
+	// The image has no time zone database of its own (distroless), and
+	// tenants.Tenant.Location must find every zone in tenants.TimeZones.
+	_ "time/tzdata"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -77,6 +82,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// conversations, in the same transaction.
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
+	// A member who leaves or is removed is taken off every list, in the
+	// same transaction.
+	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	// The API only enqueues jobs; cmd/worker works them.
 	inserter, err := jobs.NewInserter(pool, logger)
 	if err != nil {
@@ -93,14 +101,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		defer func() { _ = redisLimiter.Close() }()
 		limiter = redisLimiter
 	}
-	// Until Writ's Meta app is set up, a stand-in connects accounts and
-	// takes replies (SOCIAL_DIR); without it both are off.
+	// Meta's Graph API with META_APP_ID, the stand-in with SOCIAL_DIR
+	// (decisions 0029 and 0024); with neither, connecting and replying are
+	// off.
 	socialOpts := social.Options{AppSecret: cfg.MetaAppSecret, VerifyToken: cfg.MetaVerifyToken}
-	if cfg.SocialDir != "" {
-		if socialOpts.Sealer, err = social.NewSealer(cfg.SocialTokenKey); err != nil {
-			return err
-		}
-		socialOpts.Meta = social.StandIn{Dir: cfg.SocialDir}
+	if socialOpts.Meta, socialOpts.Sealer, err = social.Setup(social.Settings{
+		Dir: cfg.SocialDir, AppID: cfg.MetaAppID, AppSecret: cfg.MetaAppSecret, GraphVersion: cfg.MetaGraphVersion,
+		TokenKey: base64.StdEncoding.EncodeToString(cfg.SocialTokenKey),
+	}); err != nil {
+		return err
 	}
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
@@ -129,7 +138,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	logger.Info("server started", "addr", ln.Addr().String(),
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "docs", cfg.DocsEnabled(),
 		"tenant_self_serve", cfg.TenantSelfServe, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
-		"social", socialOpts.Meta != nil, "meta_webhook", cfg.MetaAppSecret != "")
+		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "")
 
 	select {
 	case err := <-serveErr:

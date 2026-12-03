@@ -123,16 +123,20 @@ func (h *Handler) UpdateTenant(ctx context.Context, req oapi.UpdateTenantRequest
 		return oapi.UpdateTenant403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(forbidden(ctx))}, nil
 	}
 
-	var name, locale *string
+	var name, locale, zone *string
 	if req.Body != nil {
 		name = req.Body.Name
 		if req.Body.DefaultLocale != nil {
 			v := string(*req.Body.DefaultLocale)
 			locale = &v
 		}
+		if req.Body.TimeZone != nil {
+			v := string(*req.Body.TimeZone)
+			zone = &v
+		}
 	}
 
-	updated, err := h.service.Update(ctx, user, m, name, locale)
+	updated, err := h.service.Update(ctx, user, m, name, locale, zone)
 	var invalid *InvalidError
 	switch {
 	case errors.As(err, &invalid):
@@ -154,6 +158,7 @@ func toAPI(m Membership) oapi.Tenant {
 		Slug:          m.Tenant.Slug,
 		Kind:          oapi.TenantKind(m.Tenant.Kind),
 		DefaultLocale: oapi.Locale(m.Tenant.DefaultLocale),
+		TimeZone:      oapi.TimeZone(m.Tenant.TimeZone),
 		Role:          oapi.Role(m.Role),
 		// The contract says timestamps are in UTC; the database driver
 		// returns them in the server's zone.

@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -36,9 +37,31 @@ const (
 // share: it connects like social.StandIn, and remembers what it sends.
 type recordingMeta struct {
 	social.StandIn
-	mu    sync.Mutex
-	sent  []sentReply
-	posts []publishedPost
+	mu           sync.Mutex
+	sent         []sentReply
+	posts        []publishedPost
+	unsubscribed []string
+	throttled    map[string]bool
+}
+
+func (m *recordingMeta) Unsubscribe(_ context.Context, pageID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.unsubscribed = append(m.unsubscribed, pageID)
+	return nil
+}
+
+// unsubscribedFrom returns how often a Page was unsubscribed.
+func (m *recordingMeta) unsubscribedFrom(pageID string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for _, p := range m.unsubscribed {
+		if p == pageID {
+			n++
+		}
+	}
+	return n
 }
 
 type publishedPost struct {
@@ -51,6 +74,9 @@ type publishedPost struct {
 func (m *recordingMeta) Publish(_ context.Context, page social.PageToken, text, link string) (string, error) {
 	if text == "rejected" {
 		return "", social.ErrRejected
+	}
+	if strings.HasPrefix(text, "throttled once") && m.throttledOnce(text) {
+		return "", social.ErrThrottled
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -78,9 +104,32 @@ type sentReply struct {
 	id   string
 }
 
+// metaOutsideWindow is Meta's answer to a reply after the 24 hours.
+var metaOutsideWindow = &social.GraphError{Doing: "sending a message", Status: 400, Type: "OAuthException", Code: 10, Subcode: 2018278}
+
+// throttledOnce reports whether Meta should ask Writ to slow down for
+// key, which it does the first time only.
+func (m *recordingMeta) throttledOnce(key string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.throttled == nil {
+		m.throttled = map[string]bool{}
+	}
+	if m.throttled[key] {
+		return false
+	}
+	m.throttled[key] = true
+	return true
+}
+
 func (m *recordingMeta) Send(_ context.Context, to social.Recipient, text string) (string, error) {
-	if text == "rejected" {
+	switch {
+	case text == "rejected":
 		return "", social.ErrRejected
+	case text == "outside the window":
+		return "", metaOutsideWindow
+	case strings.HasPrefix(text, "throttled once") && m.throttledOnce(text):
+		return "", social.ErrThrottled
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -143,8 +192,14 @@ func connectSocial(t *testing.T, api http.Handler, as person, tenantID uuid.UUID
 }
 
 // participantID returns a new id of the shape Meta gives people.
+// participantSeq makes each participant's last four digits differ, so
+// their names (nameOf) differ too: a clock that counts in microseconds
+// would often give two the same.
+var participantSeq atomic.Int64
+
 func participantID() string {
-	return strconv.FormatInt(2_000_000_000_000_000+time.Now().UnixNano()%1_000_000_000_000_000, 10)
+	base := time.Now().UnixNano() % 1_000_000_000_000_000 / 10_000 * 10_000
+	return strconv.FormatInt(2_000_000_000_000_000+base+participantSeq.Add(1)%10_000, 10)
 }
 
 // metaMessage is one message as Meta's webhook carries it.
@@ -196,6 +251,12 @@ func postWebhook(t *testing.T, api http.Handler, object, accountID, secret strin
 	if err != nil {
 		t.Fatal(err)
 	}
+	return postRawWebhook(t, api, body, secret)
+}
+
+// postRawWebhook sends a webhook body as it is, signed with secret.
+func postRawWebhook(t *testing.T, api http.Handler, body []byte, secret string) *httptest.ResponseRecorder {
+	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/webhooks/meta", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	mac := hmac.New(sha256.New, []byte(secret))
@@ -212,6 +273,13 @@ func listThreads(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, 
 	rec := call(t, api, as, http.MethodGet, threadsPath(tenantID)+query, nil)
 	requireStatus(t, rec, http.StatusOK)
 	return decode[oapi.SocialThreadPage](t, rec).Data
+}
+
+func unreadCount(t *testing.T, api http.Handler, as person, tenantID uuid.UUID) int {
+	t.Helper()
+	rec := call(t, api, as, http.MethodGet, "/v1/tenants/"+tenantID.String()+"/inbox-summary", nil)
+	requireStatus(t, rec, http.StatusOK)
+	return decode[oapi.InboxSummary](t, rec).Unread
 }
 
 func threadWith(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, participantName string) oapi.SocialThread {
@@ -260,6 +328,8 @@ func TestSocialInbox(t *testing.T) {
 	// connect accounts.
 	requireError(t, call(t, api, volunteer, http.MethodGet, socialAccountsPath(tenant), nil), http.StatusForbidden, apierror.PermissionDenied)
 	requireError(t, call(t, api, volunteer, http.MethodGet, threadsPath(tenant), nil), http.StatusForbidden, apierror.PermissionDenied)
+	requireError(t, call(t, api, volunteer, http.MethodGet, "/v1/tenants/"+tenant.String()+"/inbox-summary", nil),
+		http.StatusForbidden, apierror.PermissionDenied)
 	requireError(t, call(t, api, staff, http.MethodPost, socialAccountsPath(tenant)+"/connect",
 		map[string]any{"code": "x", "redirect_uri": "https://app.example.test/"}), http.StatusForbidden, apierror.PermissionDenied)
 	requireError(t, call(t, api, admin, http.MethodPost, socialAccountsPath(tenant)+"/connect",
@@ -307,10 +377,21 @@ func TestSocialInbox(t *testing.T) {
 		return len(threads) == 1 && threads[0].ParticipantName != nil
 	})
 	thread := threadWith(t, api, staff, tenant, nameOf(alex))
-	if thread.AccountId != page.Id || thread.Platform != oapi.Facebook || !thread.Unread || thread.Status != oapi.SocialThreadStatusOpen ||
+	if thread.AccountId != page.Id || thread.AccountName != page.Name || thread.Platform != oapi.Facebook || !thread.Unread || thread.Status != oapi.SocialThreadStatusOpen ||
 		thread.Preview == nil || *thread.Preview != first.text || thread.ReplyUntil == nil || thread.Person != nil {
 		t.Errorf("thread = %+v", thread)
 	}
+	// It counts as unread, and the unread filter finds it.
+	if n := unreadCount(t, api, staff, tenant); n != 1 {
+		t.Errorf("unread count = %d, want 1", n)
+	}
+	if n := len(listThreads(t, api, staff, tenant, "?unread=true")); n != 1 {
+		t.Errorf("unread conversations = %d, want 1", n)
+	}
+	if n := len(listThreads(t, api, staff, tenant, "?unread=false")); n != 0 {
+		t.Errorf("read conversations = %d, want 0", n)
+	}
+	requireError(t, call(t, api, staff, http.MethodGet, threadsPath(tenant)+"?unread=maybe", nil), http.StatusBadRequest, apierror.BadRequest)
 	messages := listMessages(t, api, staff, tenant, thread.Id)
 	if len(messages) != 1 || messages[0].Direction != oapi.In || messages[0].Status != oapi.SocialMessageStatusReceived ||
 		*messages[0].Text != first.text || len(messages[0].Attachments) != 0 || messages[0].SentBy != nil {
@@ -358,6 +439,12 @@ func TestSocialInbox(t *testing.T) {
 	}
 	if th := getThread(t, api, staff, tenant, thread.Id); th.Unread {
 		t.Error("replying should mark the conversation read")
+	}
+	if n := unreadCount(t, api, staff, tenant); n != 0 {
+		t.Errorf("unread count after replying = %d, want 0", n)
+	}
+	if n := len(listThreads(t, api, staff, tenant, "?unread=false")); n != 1 {
+		t.Errorf("read conversations after replying = %d, want 1", n)
 	}
 	// Meta refuses a reply: it is marked so.
 	rec = call(t, api, staff, http.MethodPost, threadPath(tenant, thread.Id)+"/messages", map[string]any{"text": "rejected"})
@@ -461,6 +548,11 @@ func TestSocialInbox(t *testing.T) {
 
 	// Other tenants see none of it.
 	requireError(t, call(t, api, outsider, http.MethodGet, threadPath(tenant, thread.Id), nil), http.StatusNotFound, apierror.NotFound)
+	requireError(t, call(t, api, outsider, http.MethodGet, "/v1/tenants/"+tenant.String()+"/inbox-summary", nil),
+		http.StatusNotFound, apierror.NotFound)
+	if n := unreadCount(t, api, outsider, campaign); n != 0 {
+		t.Errorf("the campaign's unread count = %d, want 0", n)
+	}
 	requireError(t, call(t, api, outsider, http.MethodGet, threadPath(campaign, thread.Id), nil), http.StatusNotFound, apierror.NotFound)
 	requireError(t, call(t, api, outsider, http.MethodGet, threadPath(campaign, thread.Id)+"/messages", nil), http.StatusNotFound, apierror.NotFound)
 	requireError(t, call(t, api, outsider, http.MethodPost, threadPath(campaign, thread.Id)+"/messages", map[string]any{"text": "Hi"}),

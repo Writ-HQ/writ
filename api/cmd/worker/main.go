@@ -25,6 +25,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/messaging/ses"
 	"github.com/Writ-HQ/writ/api/internal/social"
 )
 
@@ -55,20 +56,59 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return fmt.Errorf("WORKER_CONCURRENCY: %w", err)
 	}
 	// Without MAIL_FROM there is no mailer, and mail jobs wait, retrying,
-	// until a worker with one takes them.
+	// until a worker with one takes them. With it, the worker needs a
+	// provider: Amazon SES, or files for development.
 	var mailer messaging.Mailer
-	if from := strings.TrimSpace(getenv("MAIL_FROM")); from != "" {
-		if mailer, err = messaging.NewMailer(from, strings.TrimSpace(getenv("MAIL_DIR")),
+	var sesCfg ses.Config
+	from := strings.TrimSpace(getenv("MAIL_FROM"))
+	dir := strings.TrimSpace(getenv("MAIL_DIR"))
+	sesCfg, sesOn, err := ses.LoadConfig(getenv)
+	if err != nil {
+		return err
+	}
+	switch {
+	case from == "" && (sesOn || dir != ""):
+		return errors.New("MAIL_FROM: is required with SES_CONFIGURATION_SET or MAIL_DIR")
+	case sesOn && dir != "":
+		return errors.New("MAIL_DIR and SES_CONFIGURATION_SET: set one; MAIL_DIR (files) is for development only")
+	case from == "":
+	case !sesOn && dir == "":
+		return errors.New("MAIL_FROM: needs a mail provider: SES_CONFIGURATION_SET (Amazon SES) or MAIL_DIR (files, development only)")
+	}
+
+	// Meta's Graph API with META_APP_ID, the stand-in with SOCIAL_DIR
+	// (decisions 0029 and 0024). With neither, replies and posts wait,
+	// retrying, until a worker with one takes them.
+	meta, sealer, err := social.Setup(social.Settings{
+		Dir:          strings.TrimSpace(getenv("SOCIAL_DIR")),
+		AppID:        strings.TrimSpace(getenv("META_APP_ID")),
+		AppSecret:    strings.TrimSpace(getenv("META_APP_SECRET")),
+		GraphVersion: strings.TrimSpace(getenv("META_GRAPH_VERSION")),
+		TokenKey:     strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")),
+	})
+	if err != nil {
+		return err
+	}
+
+	// SES's clients take their credentials from the standard AWS chain
+	// (the task role in ECS); Writ keeps no AWS keys.
+	var sender messaging.Sender
+	var queue ses.QueueAPI
+	switch {
+	case sesOn:
+		sesClient, sqsClient, err := ses.Clients(ctx, sesCfg)
+		if err != nil {
+			return err
+		}
+		sender, queue = ses.NewSender(sesClient, sesCfg.ConfigurationSet), sqsClient
+	case dir != "":
+		sender = messaging.FileSender{Dir: dir}
+	}
+	if from != "" {
+		if mailer, err = messaging.NewMailer(from, sender,
 			strings.TrimSpace(getenv("PUBLIC_API_URL")), strings.TrimSpace(getenv("WEB_URL"))); err != nil {
 			return err
 		}
-	}
-
-	// Without SOCIAL_DIR there is no stand-in for Meta, and replies wait,
-	// retrying, until a worker with one takes them.
-	meta, sealer, err := social.Setup(strings.TrimSpace(getenv("SOCIAL_DIR")), strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")))
-	if err != nil {
-		return err
 	}
 
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
@@ -92,6 +132,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.UnsubscribeWorker{DB: pool, Meta: meta})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
 	if err != nil {
@@ -100,7 +141,27 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err := client.Start(ctx); err != nil {
 		return fmt.Errorf("starting: %w", err)
 	}
-	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil, "social", meta != nil)
+	// SES's bounces and complaints, read from their queue alongside the
+	// jobs (decision 0028).
+	intakeDone := make(chan struct{})
+	if queue != nil {
+		intake := &ses.Intake{
+			Queue: queue, QueueURL: sesCfg.QueueURL, TopicARN: sesCfg.TopicARN,
+			Verifier: ses.NewVerifier(sesCfg.Region, nil),
+			Apply: func(ctx context.Context, events []messaging.Event) error {
+				return messaging.ApplyEvents(ctx, pool, events)
+			},
+			Logger: logger,
+		}
+		go func() {
+			defer close(intakeDone)
+			intake.Run(ctx)
+		}()
+	} else {
+		close(intakeDone)
+	}
+	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
+		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta))
 
 	<-ctx.Done()
 	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())
@@ -109,8 +170,23 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err := client.Stop(stopCtx); err != nil {
 		return fmt.Errorf("stopping: %w", err)
 	}
+	select {
+	case <-intakeDone:
+	case <-stopCtx.Done():
+	}
 	logger.Info("shutdown complete")
 	return nil
+}
+
+// mailProvider names the mail provider for the log.
+func mailProvider(sesOn bool, dir string) string {
+	switch {
+	case sesOn:
+		return "ses"
+	case dir != "":
+		return "files"
+	}
+	return "none"
 }
 
 func positive(s string, fallback int) (int, error) {

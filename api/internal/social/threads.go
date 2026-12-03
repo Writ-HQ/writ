@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -42,6 +43,9 @@ func (s *Service) ListThreads(ctx context.Context, user auth.User, m tenants.Mem
 	if f.PersonID != nil {
 		p.PersonID = uuid.NullUUID{UUID: *f.PersonID, Valid: true}
 	}
+	if f.Unread != nil {
+		p.Unread = pgtype.Bool{Bool: *f.Unread, Valid: true}
+	}
 	var out []Thread
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		rows, err := socialdb.New(tx).ListThreads(ctx, p)
@@ -60,6 +64,20 @@ func (s *Service) ListThreads(ctx context.Context, user auth.User, m tenants.Mem
 		next = encodeCursor(out[limit-1].ID)
 	}
 	return out, next, nil
+}
+
+// UnreadCount is the number of open conversations that are unread.
+func (s *Service) UnreadCount(ctx context.Context, user auth.User, m tenants.Membership) (int, error) {
+	if err := allowed(m, tenants.InboxRead); err != nil {
+		return 0, err
+	}
+	var n int64
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		var err error
+		n, err = socialdb.New(tx).CountUnreadOpen(ctx)
+		return err
+	})
+	return int(n), wrap("counting unread conversations", err)
 }
 
 // GetThread returns one conversation.
@@ -293,7 +311,7 @@ func toThreads(ctx context.Context, tx pgx.Tx, rows []socialdb.ListThreadsRow) (
 	out := make([]Thread, len(rows))
 	for i, r := range rows {
 		t := Thread{
-			ID: r.ID, AccountID: r.AccountID, Platform: Platform(r.Platform), ParticipantName: r.ParticipantName,
+			ID: r.ID, AccountID: r.AccountID, AccountName: r.AccountName, Platform: Platform(r.Platform), ParticipantName: r.ParticipantName,
 			Status: ThreadStatus(r.Status), Unread: r.Unread, LastMessageAt: r.LastMessageAt,
 			ReplyUntil: replyUntil(r.LastInboundAt), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		}

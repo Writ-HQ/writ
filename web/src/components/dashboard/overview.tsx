@@ -6,8 +6,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/landing/brand-logos";
 import { Link } from "@/i18n/navigation";
 
+import { firstName } from "./account";
 import {
-  account,
   channels,
   dms,
   issues,
@@ -24,6 +24,7 @@ import {
 import { FlowChart } from "./flow-chart";
 import { Card, CardLink, Delta, Glyph, Initials, Segmented } from "./kit";
 import { bucket, periods, type Grain } from "./range";
+import { useAccount } from "./shell";
 
 // The overview, laid out around the day's work: a banner with the numbers,
 // then a queue of what needs doing and the casework trend, with a rail for
@@ -68,6 +69,7 @@ function PlatformBadge({ platform, size = "md" }: { platform: Platform; size?: "
 
 function Banner({ range, onRange }: { range: Range; onRange: (r: Range) => void }) {
   const t = useTranslations("Dashboard");
+  const name = firstName(useAccount());
   const format = useFormatter();
   const per = useMemo(() => periods(range), [range]);
   const s = useMemo(() => summarize(per.cur), [per]);
@@ -102,7 +104,7 @@ function Banner({ range, onRange }: { range: Range; onRange: (r: Range) => void 
             })}
           </p>
           <h1 className="mt-2 text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[34px]">
-            {t("overview.title", { name: account.name.split(" ")[0]! })}
+            {name ? t("overview.title", { name }) : t("overview.titleNoName")}
           </h1>
           <p className="mt-2 text-[14.5px] leading-[1.55] text-ink/70">{t("overview.summary", counts)}</p>
         </div>
@@ -299,8 +301,6 @@ function UpNext() {
 
 function Channels() {
   const t = useTranslations("Dashboard.channels");
-  const format = useFormatter();
-  const auto = channels.reduce((n, c) => n + c.autoReplied, 0);
   return (
     <Card title={t("title")} action={<CardLink href="/app/settings">{t("manage")}</CardLink>}>
       <ul className="flex flex-col gap-3">
@@ -320,15 +320,6 @@ function Channels() {
           </li>
         ))}
       </ul>
-      <Link href="/app/replies" className="mt-4 flex items-center gap-3 rounded-2xl bg-chrome px-3.5 py-3 hover:bg-mist/60">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-accent">
-          <Glyph d="M6.5 4L3 7.5 6.5 11M3 7.5h6.5a3.5 3.5 0 0 1 3.5 3.5v1.5" />
-        </span>
-        <span className="min-w-0 flex-1 text-[12.5px] leading-[1.4] text-muted">
-          <span className="block text-[18px] leading-none font-semibold text-ink tabular-nums">{format.number(auto)}</span>
-          {t("autoReplies")}
-        </span>
-      </Link>
     </Card>
   );
 }

@@ -1416,9 +1416,11 @@ func TestProvisionUser(t *testing.T) {
 
 		// The only other SECURITY DEFINER functions in the schema are
 		// set_account_disabled, find_unsubscribe, find_signup_form,
-		// find_signup and find_social_account, locked down the same way
-		// (TestSetAccountDisabledIsLockedDown, TestFindUnsubscribeIsLockedDown,
-		// TestSignupLookupsAreLockedDown and TestSocialAccountLookupIsLockedDown).
+		// find_signup, find_social_account and social_page_in_use, locked
+		// down the same way (TestSetAccountDisabledIsLockedDown,
+		// TestFindUnsubscribeIsLockedDown, TestSignupLookupsAreLockedDown,
+		// TestSocialAccountLookupIsLockedDown and
+		// TestSocialPageInUseIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1428,7 +1430,7 @@ func TestProvisionUser(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := []string{"find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
-			"set_account_disabled"}
+			"set_account_disabled", "social_page_in_use"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}

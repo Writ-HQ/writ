@@ -13,7 +13,8 @@ import (
 )
 
 const approvePost = `-- name: ApprovePost :one
-UPDATE social_posts SET status = 'scheduled', approved_by = $1, approved_at = now(), review_note = NULL
+UPDATE social_posts SET status = 'scheduled', approved_by = $1, approved_at = now(), review_note = NULL,
+	sent_back_by = NULL, sent_back_at = NULL
 WHERE id = $2
 RETURNING approved_at
 `
@@ -97,7 +98,7 @@ func (q *Queries) EditPost(ctx context.Context, arg EditPostParams) error {
 }
 
 const getPost = `-- name: GetPost :one
-SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, a.platform
+SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, a.platform
 FROM social_posts p
 JOIN social_accounts a ON a.id = p.account_id
 WHERE p.id = $1 AND p.deleted_at IS NULL
@@ -123,6 +124,8 @@ type GetPostRow struct {
 	DeletedAt    *time.Time
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	SentBackBy   uuid.NullUUID
+	SentBackAt   *time.Time
 	Platform     string
 }
 
@@ -149,13 +152,15 @@ func (q *Queries) GetPost(ctx context.Context, id uuid.UUID) (GetPostRow, error)
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SentBackBy,
+		&i.SentBackAt,
 		&i.Platform,
 	)
 	return i, err
 }
 
 const getPostForUpdate = `-- name: GetPostForUpdate :one
-SELECT id, tenant_id, account_id, text, link, scheduled_for, status, failure, review_note, created_by, submitted_by, submitted_at, approved_by, approved_at, external_id, published_at, deleted_at, created_at, updated_at FROM social_posts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, account_id, text, link, scheduled_for, status, failure, review_note, created_by, submitted_by, submitted_at, approved_by, approved_at, external_id, published_at, deleted_at, created_at, updated_at, sent_back_by, sent_back_at FROM social_posts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetPostForUpdate(ctx context.Context, id uuid.UUID) (SocialPost, error) {
@@ -181,12 +186,14 @@ func (q *Queries) GetPostForUpdate(ctx context.Context, id uuid.UUID) (SocialPos
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SentBackBy,
+		&i.SentBackAt,
 	)
 	return i, err
 }
 
 const listPosts = `-- name: ListPosts :many
-SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, a.platform
+SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, a.platform
 FROM social_posts p
 JOIN social_accounts a ON a.id = p.account_id
 WHERE p.deleted_at IS NULL
@@ -224,11 +231,14 @@ type ListPostsRow struct {
 	DeletedAt    *time.Time
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	SentBackBy   uuid.NullUUID
+	SentBackAt   *time.Time
 	Platform     string
 }
 
 // ListPosts returns one page of the tenant's posts, newest first, with
-// each one's platform.
+// each one's platform. The cursor is the id of the last post on the page
+// before.
 func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPostsRow, error) {
 	rows, err := q.db.Query(ctx, listPosts,
 		arg.Status,
@@ -263,6 +273,104 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPos
 			&i.DeletedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SentBackBy,
+			&i.SentBackAt,
+			&i.Platform,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPostsBySchedule = `-- name: ListPostsBySchedule :many
+SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, a.platform
+FROM social_posts p
+JOIN social_accounts a ON a.id = p.account_id
+WHERE p.deleted_at IS NULL
+	AND ($1::text IS NULL OR p.status = $1::text)
+	AND ($2::uuid IS NULL OR p.account_id = $2::uuid)
+	AND ($3::uuid IS NULL OR (coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id) > (
+		SELECT coalesce(c.scheduled_for, '-infinity'::timestamptz), c.id FROM social_posts c WHERE c.id = $3::uuid))
+ORDER BY coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id
+LIMIT $4
+`
+
+type ListPostsByScheduleParams struct {
+	Status    *string
+	AccountID uuid.NullUUID
+	After     uuid.NullUUID
+	PageSize  int32
+}
+
+type ListPostsByScheduleRow struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	AccountID    uuid.UUID
+	Text         string
+	Link         *string
+	ScheduledFor *time.Time
+	Status       string
+	Failure      *string
+	ReviewNote   *string
+	CreatedBy    uuid.UUID
+	SubmittedBy  uuid.NullUUID
+	SubmittedAt  *time.Time
+	ApprovedBy   uuid.NullUUID
+	ApprovedAt   *time.Time
+	ExternalID   *string
+	PublishedAt  *time.Time
+	DeletedAt    *time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	SentBackBy   uuid.NullUUID
+	SentBackAt   *time.Time
+	Platform     string
+}
+
+// ListPostsBySchedule is ListPosts with the next to go out first: posts
+// with no time (they go as soon as they are approved), then by time. The
+// next page starts after where the cursor's post is now.
+func (q *Queries) ListPostsBySchedule(ctx context.Context, arg ListPostsByScheduleParams) ([]ListPostsByScheduleRow, error) {
+	rows, err := q.db.Query(ctx, listPostsBySchedule,
+		arg.Status,
+		arg.AccountID,
+		arg.After,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPostsByScheduleRow{}
+	for rows.Next() {
+		var i ListPostsByScheduleRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.AccountID,
+			&i.Text,
+			&i.Link,
+			&i.ScheduledFor,
+			&i.Status,
+			&i.Failure,
+			&i.ReviewNote,
+			&i.CreatedBy,
+			&i.SubmittedBy,
+			&i.SubmittedAt,
+			&i.ApprovedBy,
+			&i.ApprovedAt,
+			&i.ExternalID,
+			&i.PublishedAt,
+			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.SentBackBy,
+			&i.SentBackAt,
 			&i.Platform,
 		); err != nil {
 			return nil, err
@@ -331,21 +439,35 @@ func (q *Queries) PurgeDeletedPosts(ctx context.Context, before *time.Time) (int
 }
 
 const rejectPost = `-- name: RejectPost :exec
-UPDATE social_posts SET status = 'draft', review_note = $1 WHERE id = $2
+UPDATE social_posts SET status = 'draft', review_note = $1, sent_back_by = $2, sent_back_at = now()
+WHERE id = $3
 `
 
 type RejectPostParams struct {
-	Note *string
-	ID   uuid.UUID
+	Note   *string
+	UserID uuid.NullUUID
+	ID     uuid.UUID
 }
 
 func (q *Queries) RejectPost(ctx context.Context, arg RejectPostParams) error {
-	_, err := q.db.Exec(ctx, rejectPost, arg.Note, arg.ID)
+	_, err := q.db.Exec(ctx, rejectPost, arg.Note, arg.UserID, arg.ID)
+	return err
+}
+
+const requeuePost = `-- name: RequeuePost :exec
+UPDATE social_posts SET status = 'scheduled' WHERE id = $1 AND status = 'publishing'
+`
+
+// RequeuePost puts back a post Meta asked Writ to publish later,
+// unpublished.
+func (q *Queries) RequeuePost(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, requeuePost, id)
 	return err
 }
 
 const submitPost = `-- name: SubmitPost :exec
-UPDATE social_posts SET status = 'pending', submitted_by = $1, submitted_at = now(), review_note = NULL
+UPDATE social_posts SET status = 'pending', submitted_by = $1, submitted_at = now(), review_note = NULL,
+	sent_back_by = NULL, sent_back_at = NULL
 WHERE id = $2
 `
 

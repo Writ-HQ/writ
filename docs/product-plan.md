@@ -109,7 +109,8 @@ The legal points come from research on 2026-11-24 and must be confirmed
    campaigns, and companies offering political campaigning services,
    from the WhatsApp Business Platform. That rules out Writ connecting
    to it, for any customer. Revisit only if Meta changes the policy. The
-   landing page still names WhatsApp (docs/before-launch.md).
+   landing page no longer names it, and a test keeps it that way
+   (web/src/components/landing/no-whatsapp.test.ts).
 3. **Calls and texts follow CRTC rules and CASL.** Calls to voters by or
    for parties, candidates and nomination contestants need registration
    with the CRTC's Voter Contact Registry (within 48 hours of the first

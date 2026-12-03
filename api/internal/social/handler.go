@@ -64,7 +64,7 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusUnprocessableEntity, apierror.New(ctx, apierror.ValidationFailed, "The request body is invalid.",
 			apierror.Detail(invalidErr.Field, code, invalidErr.Message))
 	case errors.Is(err, ErrOff):
-		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable,
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured,
 			"Facebook and Instagram are not set up on this server.")
 	case errors.Is(err, ErrMetaUnavailable):
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable,
@@ -79,7 +79,7 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusConflict, apierror.New(ctx, apierror.ReplyWindowClosed,
 			"Meta allows replies only within 24 hours of the person's last message.")
 	case errors.Is(err, ErrWebhookOff):
-		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable,
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured,
 			"Meta's webhook is not set up on this server.")
 	case errors.Is(err, ErrBadSignature):
 		return http.StatusForbidden, apierror.New(ctx, apierror.PermissionDenied, "The request is not from Meta.")
@@ -219,6 +219,7 @@ func (h *Handler) ListSocialThreads(ctx context.Context, req oapi.ListSocialThre
 		id := uuid.UUID(*req.Params.PersonId)
 		f.PersonID = &id
 	}
+	f.Unread = req.Params.Unread
 	page, next, err := h.service.ListThreads(ctx, user, m, f, cursor, limit)
 	if err != nil {
 		switch status, body := problem(ctx, err); status {
@@ -258,6 +259,22 @@ func (h *Handler) GetSocialThread(ctx context.Context, req oapi.GetSocialThreadR
 		}
 	}
 	return oapi.GetSocialThread200JSONResponse(toAPIThread(t)), nil
+}
+
+// GetInboxSummary counts the open conversations that are unread.
+func (h *Handler) GetInboxSummary(ctx context.Context, _ oapi.GetInboxSummaryRequestObject) (oapi.GetInboxSummaryResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	n, err := h.service.UnreadCount(ctx, user, m)
+	if err != nil {
+		if status, body := problem(ctx, err); status == http.StatusForbidden {
+			return oapi.GetInboxSummary403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		}
+		return nil, err
+	}
+	return oapi.GetInboxSummary200JSONResponse{Unread: n}, nil
 }
 
 // UpdateSocialThread changes a conversation.
@@ -438,7 +455,7 @@ func toAPIAccount(a Account) oapi.SocialAccount {
 
 func toAPIThread(t Thread) oapi.SocialThread {
 	out := oapi.SocialThread{
-		Id: openapi_types.UUID(t.ID), AccountId: openapi_types.UUID(t.AccountID), Platform: oapi.SocialPlatform(t.Platform),
+		Id: openapi_types.UUID(t.ID), AccountId: openapi_types.UUID(t.AccountID), AccountName: t.AccountName, Platform: oapi.SocialPlatform(t.Platform),
 		ParticipantName: t.ParticipantName, Status: oapi.SocialThreadStatus(t.Status), Unread: t.Unread,
 		Preview: t.Preview, LastMessageAt: t.LastMessageAt.UTC(), ReplyUntil: utc(t.ReplyUntil),
 		CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC(),

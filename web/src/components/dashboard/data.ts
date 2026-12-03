@@ -122,12 +122,16 @@ export const offices = [
   { id: "hillcrest", name: "Hillcrest community office" },
 ] as const;
 
+/** The preview's fictional sidebar badges: open cases and unread messages. */
+export const previewCounts = { casework: 23, inbox: 12 } as const;
+
+/** The fictional account shown in the public preview (/[locale]/preview). */
 export const account = { name: "Jordan Lee", email: "jordan@example.ca", initials: "JL" };
 
 /** Social accounts connected to the office. Handles and numbers are made up. */
 export const channels = [
-  { key: "facebook", handle: "Riverside Centre office", followers: 6840, unread: 8, autoReplied: 41 },
-  { key: "instagram", handle: "@riverside.office", followers: 3215, unread: 4, autoReplied: 17 },
+  { key: "facebook", handle: "Riverside Centre office", followers: 6840, unread: 8 },
+  { key: "instagram", handle: "@riverside.office", followers: 3215, unread: 4 },
 ] as const;
 export type Platform = (typeof channels)[number]["key"];
 

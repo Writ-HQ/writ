@@ -1,0 +1,136 @@
+import { getFormatter, getTranslations } from "next-intl/server";
+
+import { Card, CardLink, Delta, Glyph } from "@/components/dashboard/kit";
+import { Link } from "@/i18n/navigation";
+import type { SavedList } from "@/lib/people/people";
+import { change, taskHref, type CaseFigures, type PeriodCount, type Task } from "@/lib/today/today";
+import { can, type Role } from "@/lib/workspace/roles";
+import type { Workspace } from "@/lib/workspace/workspace";
+
+/** Saved lists shown on the overview; the rest are on the contacts page. */
+const MAX_LISTS = 6;
+
+/**
+ * The signed-in overview: a greeting, what needs the user today, how the
+ * week's casework compares with the one before, and their saved lists.
+ * Everything comes from the API; a role sees only what it may read.
+ */
+export async function WorkspaceOverview({
+  name,
+  workspace,
+  role,
+  today,
+  lists,
+}: {
+  /** The user's first name; empty when the provider gave none. */
+  name: string;
+  workspace: Workspace;
+  role: Role;
+  /** Null when Today could not be loaded. */
+  today: { tasks: Task[]; cases: CaseFigures | null } | null;
+  lists: SavedList[];
+}) {
+  const t = await getTranslations("App.overview");
+  const readsCases = can(role, "case.read");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="bg-sky relative overflow-hidden rounded-[28px] p-6 ring-1 ring-ink/[0.06] sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-xl min-w-0">
+            <p className="text-[13px] font-medium text-ink/55">{workspace.name}</p>
+            <h1 className="mt-2 text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[34px]">{name ? t("title", { name }) : t("titleNoName")}</h1>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {can(role, "person.write") && (
+              <Link href="/app/contacts/new" className="flex h-9 items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-[13px] font-medium ring-1 ring-ink/[0.08] backdrop-blur hover:bg-white">
+                <Glyph className="size-3.5" d="M8 3.5v9M3.5 8h9" />
+                {t("addPerson")}
+              </Link>
+            )}
+            {can(role, "case.write") && (
+              <Link href="/app/casework/new" className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink/85">
+                <Glyph className="size-3.5" d="M8 3.5v9M3.5 8h9" />
+                {t("openCase")}
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        {readsCases && (
+          <Card title={t("todayTitle")} hint={t("todayHint")} action={<CardLink href="/app/casework">{t("allCases")}</CardLink>}>
+            {today === null ? <Quiet>{t("loadError")}</Quiet> : <Tasks tasks={today.tasks} />}
+          </Card>
+        )}
+        {readsCases && today?.cases && <Figures cases={today.cases} />}
+        {(lists.length > 0 || !readsCases) && (
+          <Card title={t("listsTitle")} hint={readsCases ? undefined : t("listsHint")} action={lists.length > MAX_LISTS ? <CardLink href="/app/contacts">{t("allLists")}</CardLink> : undefined}>
+            {lists.length === 0 ? (
+              <Quiet>{t("noLists")}</Quiet>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {lists.slice(0, MAX_LISTS).map((l) => (
+                  <li key={l.id}>
+                    <Link href={`/app/contacts?list=${l.id}`} className="flex items-center justify-between gap-3 py-2.5 text-[13.5px] hover:text-accent">
+                      <span className="truncate">{l.name}</span>
+                      <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
+
+async function Tasks({ tasks }: { tasks: Task[] }) {
+  const t = await getTranslations("App.overview");
+  if (tasks.length === 0) return <Quiet>{t("nothingToDo")}</Quiet>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {tasks.map((task) => (
+        <li key={task.kind}>
+          <Link href={taskHref(task.kind)} className="flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
+            <span className={`size-2 shrink-0 rounded-full ${task.kind === "my_cases_overdue" ? "bg-bad" : "bg-accent"}`} aria-hidden />
+            <span className="min-w-0 flex-1 text-[13.5px]">{t(`tasks.${task.kind}`, { count: task.count })}</span>
+            <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function Figures({ cases }: { cases: CaseFigures }) {
+  const t = await getTranslations("App.overview");
+  const format = await getFormatter();
+  const rows: { key: "opened" | "closed"; value: PeriodCount }[] = [
+    { key: "opened", value: cases.opened },
+    { key: "closed", value: cases.closed },
+  ];
+  return (
+    <Card title={t("figuresTitle")} hint={t("figuresHint", { days: cases.period_days })}>
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-line ring-1 ring-line">
+        {rows.map((r) => (
+          <div key={r.key} className="bg-white px-4 py-4">
+            <dt className="text-[12.5px] text-muted">{t(`figures.${r.key}`)}</dt>
+            <dd className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-[26px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{format.number(r.value.this_period)}</span>
+              <Delta value={change(r.value)} />
+            </dd>
+            <dd className="mt-1.5 text-[12px] text-muted">{t("before", { count: r.value.last_period })}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
+function Quiet({ children }: { children: React.ReactNode }) {
+  return <p className="text-[13.5px] text-muted">{children}</p>;
+}

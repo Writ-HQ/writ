@@ -265,3 +265,13 @@ func (q *Queries) MatchEcho(ctx context.Context, arg MatchEchoParams) (uuid.UUID
 	err := row.Scan(&id)
 	return id, err
 }
+
+const requeueReply = `-- name: RequeueReply :exec
+UPDATE social_messages SET status = 'queued' WHERE id = $1 AND status = 'sending'
+`
+
+// RequeueReply puts back a reply Meta asked Writ to send later, unsent.
+func (q *Queries) RequeueReply(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, requeueReply, id)
+	return err
+}

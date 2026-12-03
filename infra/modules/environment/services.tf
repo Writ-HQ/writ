@@ -28,7 +28,7 @@ module "api" {
   log_retention_days = var.log_retention_days
 
   container_port = local.api_port
-  environment = {
+  environment = merge({
     PORT      = tostring(local.api_port)
     LOG_LEVEL = var.log_level
     # staging or production. Outside production the API serves its
@@ -36,7 +36,7 @@ module "api" {
     ENVIRONMENT   = var.environment
     OIDC_ISSUER   = var.oidc_issuer
     OIDC_AUDIENCE = var.oidc_audience
-  }
+  }, local.api_mail_environment)
   secrets = {
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
   }
@@ -94,9 +94,9 @@ module "worker" {
   memory             = var.worker_memory
   log_retention_days = var.log_retention_days
 
-  environment = {
+  environment = merge({
     LOG_LEVEL = var.log_level
-  }
+  }, local.worker_mail_environment)
   secrets = {
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
   }
