@@ -522,7 +522,6 @@
       "contacts": "Contacts",
       "inbox": "Messagerie",
       "posts": "Publications",
-      "replies": "Réponses automatiques",
       "email": "Courriel",
       "volunteers": "Bénévoles",
       "settings": "Paramètres"
@@ -548,7 +547,6 @@
       "contacts": "Toutes les personnes qui ont joint le bureau, avec leurs listes, leur consentement et leur historique.",
       "inbox": "Tous les messages privés et commentaires de vos comptes sociaux, conservés et associés aux contacts.",
       "posts": "Planifiez vos publications Facebook et Instagram, faites-les approuver et publiez-les à l'heure prévue.",
-      "replies": "Répondez automatiquement aux messages courants, en français et en anglais, et confiez le reste à l'équipe.",
       "email": "Infolettres et mises à jour, avec le désabonnement et le consentement gérés pour vous.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
       "settings": "Le bureau, votre équipe, les comptes sociaux connectés et votre profil."
@@ -597,8 +595,7 @@
       "title": "Réseaux sociaux",
       "manage": "Gérer",
       "followers": "{count, plural, one {# abonné} other {# abonnés}}",
-      "unread": "{count} non lus",
-      "autoReplies": "réponses automatiques cette semaine"
+      "unread": "{count} non lus"
     },
     "status": {
       "title": "Dossiers ouverts",

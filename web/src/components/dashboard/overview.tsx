@@ -301,8 +301,6 @@ function UpNext() {
 
 function Channels() {
   const t = useTranslations("Dashboard.channels");
-  const format = useFormatter();
-  const auto = channels.reduce((n, c) => n + c.autoReplied, 0);
   return (
     <Card title={t("title")} action={<CardLink href="/app/settings">{t("manage")}</CardLink>}>
       <ul className="flex flex-col gap-3">
@@ -322,15 +320,6 @@ function Channels() {
           </li>
         ))}
       </ul>
-      <Link href="/app/replies" className="mt-4 flex items-center gap-3 rounded-2xl bg-chrome px-3.5 py-3 hover:bg-mist/60">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-accent">
-          <Glyph d="M6.5 4L3 7.5 6.5 11M3 7.5h6.5a3.5 3.5 0 0 1 3.5 3.5v1.5" />
-        </span>
-        <span className="min-w-0 flex-1 text-[12.5px] leading-[1.4] text-muted">
-          <span className="block text-[18px] leading-none font-semibold text-ink tabular-nums">{format.number(auto)}</span>
-          {t("autoReplies")}
-        </span>
-      </Link>
     </Card>
   );
 }

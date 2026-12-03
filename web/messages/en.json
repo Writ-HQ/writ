@@ -522,7 +522,6 @@
       "contacts": "Contacts",
       "inbox": "Inbox",
       "posts": "Scheduled posts",
-      "replies": "Auto-replies",
       "email": "Email",
       "volunteers": "Volunteers",
       "settings": "Settings"
@@ -548,7 +547,6 @@
       "contacts": "Everyone the office has heard from, with their lists, consent and history.",
       "inbox": "Every direct message and comment from your social accounts, kept on record and matched to contacts.",
       "posts": "Plan posts for Facebook and Instagram, send them for approval and publish on schedule.",
-      "replies": "Answer common messages automatically, in English and French, and hand the rest to staff.",
       "email": "Newsletters and updates, with unsubscribe and consent handled for you.",
       "volunteers": "The people who help out, and what they are signed up for.",
       "settings": "The office, your team, connected social accounts and your profile."
@@ -597,8 +595,7 @@
       "title": "Social channels",
       "manage": "Manage",
       "followers": "{count, plural, one {# follower} other {# followers}}",
-      "unread": "{count} unread",
-      "autoReplies": "auto-replies sent this week"
+      "unread": "{count} unread"
     },
     "status": {
       "title": "Open cases",
