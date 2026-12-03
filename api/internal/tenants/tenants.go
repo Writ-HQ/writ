@@ -16,11 +16,12 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
+
 	// The time zone database, compiled in: the API's image has none of its
 	// own, and Location needs every zone in TimeZones in every binary that
 	// uses this package (server, worker, tests).
 	_ "time/tzdata"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
