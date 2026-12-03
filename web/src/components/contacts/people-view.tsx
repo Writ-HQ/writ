@@ -36,6 +36,7 @@ export function PeopleView({
   canAdd,
   canImport = false,
   canExport = false,
+  manageLists = false,
   everyone,
   search,
 }: {
@@ -51,6 +52,8 @@ export function PeopleView({
   canAdd: boolean;
   canImport?: boolean;
   canExport?: boolean;
+  /** Whether the role may make and change lists (list.manage): links to the lists' own pages. */
+  manageLists?: boolean;
   /** Whether "Everyone" is offered (person.read), or only saved lists. */
   everyone: boolean;
   search: Search;
@@ -140,7 +143,7 @@ export function PeopleView({
 
   return (
     <div className="mt-6 flex flex-col gap-6 lg:flex-row">
-      {(lists.length > 0 || everyone) && (
+      {(lists.length > 0 || everyone || manageLists) && (
         <nav aria-label={t("listsLabel")} className="lg:w-52 lg:shrink-0">
           <p className="px-2.5 pb-1.5 text-[11.5px] font-medium text-faint">{t("listsTitle")}</p>
           <ul className="flex gap-1 overflow-x-auto lg:flex-col">
@@ -159,6 +162,11 @@ export function PeopleView({
               </li>
             ))}
           </ul>
+          {manageLists && (
+            <Link href="/app/contacts/lists" className="mt-1 block px-2.5 py-[7px] text-[13px] font-medium text-accent underline-offset-2 hover:underline">
+              {t("allLists")}
+            </Link>
+          )}
         </nav>
       )}
 
@@ -223,6 +231,14 @@ export function PeopleView({
             </div>
           )}
         </div>
+
+        {listId && manageLists && (
+          <p className="mt-3 text-[13px]">
+            <Link href={`/app/contacts/lists/${listId}`} className="font-medium text-ink underline-offset-2 hover:underline">
+              {t("aboutList")}
+            </Link>
+          </p>
+        )}
 
         {found && (
           <p role="status" className="mt-4 flex items-center gap-2 text-[13.5px] text-muted">
