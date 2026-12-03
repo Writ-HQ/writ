@@ -45,22 +45,75 @@ func NewSealer(key []byte) (*Sealer, error) {
 	return &Sealer{aead: aead}, nil
 }
 
-// Setup returns the stand-in for Meta and the Sealer, from SOCIAL_DIR and
-// SOCIAL_TOKEN_KEY (32 bytes in base64). With dir empty, Meta is off and
-// both are nil.
-func Setup(dir, key string) (Meta, *Sealer, error) {
-	if dir == "" {
+// Settings choose how this process reaches Meta.
+type Settings struct {
+	// Dir turns on the stand-in, which writes to it (SOCIAL_DIR).
+	Dir string
+	// AppID and AppSecret turn on the Graph API client (META_APP_ID,
+	// META_APP_SECRET), at GraphVersion (META_GRAPH_VERSION, default
+	// DefaultGraphVersion).
+	AppID        string
+	AppSecret    string
+	GraphVersion string
+	// TokenKey seals the Pages' tokens (SOCIAL_TOKEN_KEY: 32 bytes in
+	// base64), needed with either.
+	TokenKey string
+}
+
+// Setup returns Meta and the Sealer from settings: the stand-in with
+// SOCIAL_DIR, the Graph API client with META_APP_ID, and neither (both
+// nil) with neither. Settings that are only half there are an error, so
+// that a process does not start with social features half working.
+func Setup(s Settings) (Meta, *Sealer, error) {
+	var errs []error
+	switch {
+	case s.Dir != "" && s.AppID != "":
+		return nil, nil, errors.New("SOCIAL_DIR and META_APP_ID: set one, not both (the stand-in or the real Meta app)")
+	case s.Dir == "" && s.AppID == "":
+		if s.GraphVersion != "" && !ValidGraphVersion(s.GraphVersion) {
+			return nil, nil, errors.New("META_GRAPH_VERSION: must look like v27.0")
+		}
 		return nil, nil, nil
+	case s.AppID != "":
+		if !validAppID(s.AppID) {
+			errs = append(errs, errors.New("META_APP_ID: must be the Meta app's id, a number"))
+		}
+		if s.AppSecret == "" {
+			errs = append(errs, errors.New("META_APP_SECRET: is required with META_APP_ID"))
+		}
+		if s.GraphVersion != "" && !ValidGraphVersion(s.GraphVersion) {
+			errs = append(errs, errors.New("META_GRAPH_VERSION: must look like v27.0"))
+		}
 	}
-	raw, err := base64.StdEncoding.DecodeString(key)
+	raw, err := base64.StdEncoding.DecodeString(s.TokenKey)
 	if err != nil || len(raw) != KeySize {
-		return nil, nil, errors.New("SOCIAL_TOKEN_KEY: must be 32 bytes in base64 (openssl rand -base64 32), with SOCIAL_DIR")
+		errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: must be 32 bytes in base64 (openssl rand -base64 32), with SOCIAL_DIR or META_APP_ID"))
+	}
+	if len(errs) > 0 {
+		return nil, nil, errors.Join(errs...)
 	}
 	sealer, err := NewSealer(raw)
 	if err != nil {
 		return nil, nil, err
 	}
-	return StandIn{Dir: dir}, sealer, nil
+	if s.Dir != "" {
+		return StandIn{Dir: s.Dir}, sealer, nil
+	}
+	return NewGraph(s.AppID, s.AppSecret, s.GraphVersion), sealer, nil
+}
+
+// Mode names which Meta Setup chose, for logging at start-up: off,
+// stand-in or graph.
+func Mode(m Meta) string {
+	switch m.(type) {
+	case nil:
+		return "off"
+	case StandIn:
+		return "stand-in"
+	case *Graph:
+		return "graph"
+	}
+	return "other"
 }
 
 var errCannotOpen = errors.New("social: an access token could not be opened (has SOCIAL_TOKEN_KEY changed?)")

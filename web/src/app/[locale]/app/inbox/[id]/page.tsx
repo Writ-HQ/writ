@@ -1,0 +1,124 @@
+import type { Metadata } from "next";
+import { hasLocale } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+
+import { buttonStyles } from "@/components/app/button";
+import { RefreshWhile } from "@/components/app/refresh-while";
+import { NoAccess } from "@/components/app/states";
+import { Card } from "@/components/dashboard/kit";
+import { LinkPerson } from "@/components/inbox/link-person";
+import { Messages } from "@/components/inbox/messages";
+import { AccountLabel } from "@/components/inbox/platform";
+import { ReplyBox } from "@/components/inbox/reply-box";
+import { MarkRead, ThreadActions } from "@/components/inbox/thread-actions";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
+import { callApi } from "@/lib/api/call";
+import { anyInFlight, inReadingOrder, toThreadRow } from "@/lib/inbox/inbox";
+import { loadAccounts } from "@/lib/inbox/server";
+import { pageHref } from "@/lib/paging";
+import { orProblem } from "@/lib/people/server";
+import { can } from "@/lib/workspace/roles";
+import { requireWorkspace } from "@/lib/workspace/server";
+import { isId } from "@/lib/workspace/workspace";
+
+import { searchPeople } from "../../contacts/actions";
+import { deleteThread, reply, updateThread } from "../actions";
+
+type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ after?: string | string[] }> };
+
+export async function generateMetadata(): Promise<Metadata> {
+  // The person's name stays out of the title: titles end up in history and tab lists.
+  const t = await getTranslations("App.inbox.thread");
+  return { title: `${t("metaTitle")} — Writ` };
+}
+
+// One conversation: its messages, the reply box with Meta's 24-hour rule,
+// done or open, and who it is with among the workspace's people.
+export default async function ThreadPage({ params, searchParams }: Props) {
+  const { locale, id } = await params;
+  if (!hasLocale(routing.locales, locale) || !isId(id)) notFound();
+  const ws = await requireWorkspace(locale);
+  const ctx = { ...ws, locale };
+  const role = ws.current.role;
+  const t = await getTranslations("App.inbox");
+  if (!can(role, "inbox.read")) {
+    const tx = await getTranslations("App.noAccess");
+    return <NoAccess title={tx("title")} body={tx("body")} />;
+  }
+  const { after } = await searchParams;
+  const cursor = typeof after === "string" && after.length <= 500 ? after : null;
+  const path = { tenant_id: ws.current.id, thread_id: id };
+  const got = await callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/social-threads/{thread_id}", { params: { path } }));
+  if (!got.ok && got.status === 404) notFound();
+  const thread = orProblem(got, ctx);
+  if (!thread) throw new Error("inbox: conversation could not be loaded");
+
+  const [accounts, messages] = await Promise.all([
+    loadAccounts(ctx),
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/social-threads/{thread_id}/messages", { params: { path, query: { limit: 50, ...(cursor ? { cursor } : {}) } } })),
+  ]);
+  const row = toThreadRow(thread);
+  const account = accounts?.find((a) => a.id === thread.account_id);
+  const who = row.participant ?? t(`someoneOn.${row.platform}`);
+  const list = messages.ok ? inReadingOrder(messages.data.data) : null;
+  const older = messages.ok ? (messages.data.page.next_cursor ?? null) : null;
+  const self = `/app/inbox/${id}`;
+  const canReply = can(role, "inbox.reply");
+  const now = new Date().toISOString();
+
+  return (
+    <div>
+      <MarkRead threadId={id} unread={thread.unread && canReply} update={updateThread} />
+      <RefreshWhile active={list !== null && anyInFlight(list)} />
+      <Link href="/app/inbox" className="text-[13px] text-muted hover:text-ink">
+        ← {t("thread.back")}
+      </Link>
+      <div className="mt-3 flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+            <AccountLabel platform={row.platform} name={row.accountName} />
+            <span className={thread.status === "open" ? "rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-medium text-accent-deep" : "rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-medium text-ink/60"}>
+              {t(`statusOnly.${thread.status}`)}
+            </span>
+          </p>
+          <h1 className="mt-1 text-[24px] font-semibold tracking-[-0.02em]">{who}</h1>
+        </div>
+        <ThreadActions threadId={id} status={thread.status} canTriage={canReply} canDelete={can(role, "social.manage")} update={updateThread} remove={deleteThread} />
+      </div>
+
+      <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card title={t("messages.title")}>
+          {cursor && (
+            <Link href={self} className={buttonStyles({ size: "sm", variant: "ghost", className: "mb-3 self-center" })}>
+              {t("messages.latest")}
+            </Link>
+          )}
+          {older && (
+            <Link href={pageHref(self, new URLSearchParams(), older)} className={buttonStyles({ size: "sm", className: "mb-4 self-center" })}>
+              {t("messages.earlier")}
+            </Link>
+          )}
+          {list === null ? <p className="text-[14px] text-bad">{t("messages.loadError")}</p> : <Messages messages={list} who={who} zone={ws.current.timeZone} />}
+          {canReply && !cursor && (
+            <div className="mt-6 border-t border-line pt-5">
+              <ReplyBox threadId={id} replyUntil={thread.reply_until} now={now} disconnected={account?.status === "disconnected"} send={reply} />
+            </div>
+          )}
+        </Card>
+        <Card title={t("link.title")} hint={t("link.cardHint")}>
+          <LinkPerson
+            threadId={id}
+            person={row.person}
+            canLink={canReply}
+            canSearch={can(role, "person.read")}
+            canOpenCase={can(role, "case.write") && can(role, "person.read")}
+            search={searchPeople}
+            update={updateThread}
+          />
+        </Card>
+      </div>
+    </div>
+  );
+}

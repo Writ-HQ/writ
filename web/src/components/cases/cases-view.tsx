@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTimeZone, useTranslations } from "next-intl";
 import { usePathname as useFullPathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -15,6 +15,7 @@ import { useAction } from "@/lib/actions/use-action";
 import { cn } from "@/lib/cn";
 import { statuses, type Case, type CaseFilters, type Teammate, type Topic } from "@/lib/cases/cases";
 import { fullName } from "@/lib/people/people";
+import { DEFAULT_TIME_ZONE, todayIn } from "@/lib/workspace/time-zone";
 
 import { AttentionDot, StatusBadge } from "./status";
 
@@ -49,7 +50,8 @@ export function CasesView({
   const fullPath = useFullPathname();
   const params = useSearchParams();
   const [topicsOpen, setTopicsOpen] = useState(false);
-  const today = new Date().toLocaleDateString("en-CA");
+  // Late is decided on the workspace's clock, as the API decides it.
+  const today = todayIn(useTimeZone() ?? DEFAULT_TIME_ZONE);
 
   const columns = useMemo(
     () =>

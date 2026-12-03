@@ -28,7 +28,8 @@ var (
 	ErrForbidden     = errors.New("social: not allowed")
 	ErrInvalidCursor = errors.New("social: invalid cursor")
 	// ErrOff: this server cannot connect accounts or send replies, as
-	// Meta is not set up (SOCIAL_DIR, SOCIAL_TOKEN_KEY).
+	// Meta is not set up (META_APP_ID or SOCIAL_DIR, with
+	// SOCIAL_TOKEN_KEY).
 	ErrOff = errors.New("social: Meta is not set up on this server")
 	// ErrMetaUnavailable: Meta could not be reached, or answered with an
 	// error that may pass.
@@ -174,6 +175,7 @@ type LinkedPerson struct {
 type Thread struct {
 	ID              uuid.UUID
 	AccountID       uuid.UUID
+	AccountName     string
 	Platform        Platform
 	ParticipantName *string
 	Person          *LinkedPerson
@@ -220,6 +222,8 @@ type ThreadFilter struct {
 	Status    *ThreadStatus
 	AccountID *uuid.UUID
 	PersonID  *uuid.UUID
+	// Unread, when set, keeps only unread (true) or read (false) ones.
+	Unread *bool
 }
 
 // DB is what the service needs from the database.

@@ -70,19 +70,48 @@ func TestSealerOpensOnlyForTheSameAccount(t *testing.T) {
 }
 
 func TestSetup(t *testing.T) {
-	meta, sealer, err := Setup("", "")
-	if meta != nil || sealer != nil || err != nil {
+	const key = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=" //nolint:gosec // fictional
+	meta, sealer, err := Setup(Settings{})
+	if meta != nil || sealer != nil || err != nil || Mode(meta) != "off" {
 		t.Errorf("Setup with nothing = %v, %v, %v; want all off", meta, sealer, err)
 	}
-	if _, _, err := Setup(t.TempDir(), "c2hvcnQ="); err == nil {
-		t.Error("Setup accepted a short key")
-	}
-	meta, sealer, err = Setup("/tmp/x", "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=")
+	meta, sealer, err = Setup(Settings{Dir: "/tmp/x", TokenKey: key})
 	if err != nil || sealer == nil {
 		t.Fatalf("Setup() = %v, %v", sealer, err)
 	}
-	if s, ok := meta.(StandIn); !ok || s.Dir != "/tmp/x" {
+	if s, ok := meta.(StandIn); !ok || s.Dir != "/tmp/x" || Mode(meta) != "stand-in" {
 		t.Errorf("Setup() Meta = %#v", meta)
+	}
+	meta, sealer, err = Setup(Settings{AppID: "1234567890", AppSecret: "not-a-real-secret", TokenKey: key}) //nolint:gosec // fictional
+	if err != nil || sealer == nil {
+		t.Fatalf("Setup(Graph) = %v, %v", sealer, err)
+	}
+	if g, ok := meta.(*Graph); !ok || g.AppID != "1234567890" || g.Version != DefaultGraphVersion || Mode(meta) != "graph" {
+		t.Errorf("Setup(Graph) Meta = %#v", meta)
+	}
+	meta, _, _ = Setup(Settings{AppID: "1234567890", AppSecret: "s", TokenKey: key, GraphVersion: "v26.0"})
+	if g, ok := meta.(*Graph); !ok || g.Version != "v26.0" {
+		t.Errorf("Setup(Graph, v26.0) Meta = %#v", meta)
+	}
+	// Half set up is refused, naming what is missing and never a secret.
+	for name, s := range map[string]Settings{
+		"a short key":       {Dir: t.TempDir(), TokenKey: "c2hvcnQ="}, //nolint:gosec // fictional
+		"no key":            {Dir: t.TempDir()},
+		"both":              {Dir: "/tmp/x", AppID: "1234567890", AppSecret: "s", TokenKey: key},
+		"no secret":         {AppID: "1234567890", TokenKey: key},
+		"no key with app":   {AppID: "1234567890", AppSecret: "s"},
+		"an app id that is": {AppID: "my-app", AppSecret: "s", TokenKey: key},
+		"a bad version":     {AppID: "1234567890", AppSecret: "s", TokenKey: key, GraphVersion: "27"},
+		"a bad version off": {GraphVersion: "latest"},
+	} {
+		meta, sealer, err := Setup(s)
+		if err == nil || meta != nil || sealer != nil {
+			t.Errorf("%s: Setup() = %v, %v, %v; want an error", name, meta, sealer, err)
+			continue
+		}
+		if strings.Contains(err.Error(), key) {
+			t.Errorf("%s: the error repeats the key", name)
+		}
 	}
 }
 
@@ -221,9 +250,15 @@ func TestUsableGrants(t *testing.T) {
 		{Platform: "tiktok", ExternalID: "1002", Name: "x", Token: "t"},
 		{Platform: Facebook, ExternalID: "x", Name: "x", Token: "t"},
 		{Platform: Facebook, ExternalID: "1003", Name: "No token"},
+		{Platform: Facebook, ExternalID: "1004", Name: "A Page that claims a Page", Token: "t", PageID: "1001"},
+		{Platform: Instagram, ExternalID: "1005", Name: "linked", Token: "t", PageID: "1004"},
+		{Platform: Instagram, ExternalID: "1006", Name: "badly linked", Token: "t", PageID: "../x"},
 	})
-	if len(got) != 2 || got[0].Name != "A Page" || got[1].Platform != Instagram || got[1].Name != "1001" {
-		t.Errorf("usableGrants() = %+v", got)
+	if len(got) != 5 || got[0].Name != "A Page" || got[1].Platform != Instagram || got[1].Name != "1001" {
+		t.Fatalf("usableGrants() = %+v", got)
+	}
+	if got[2].PageID != "" || got[3].PageID != "1004" || got[4].PageID != "" {
+		t.Errorf("usableGrants() linked Pages = %q, %q, %q", got[2].PageID, got[3].PageID, got[4].PageID)
 	}
 }
 
@@ -288,6 +323,12 @@ func TestStandIn(t *testing.T) {
 			t.Errorf("a grant Writ cannot use: %+v", g)
 		}
 	}
+	if a[0].PageID != "" || a[1].PageID != a[0].ExternalID {
+		t.Errorf("the Instagram account should be linked to the Page: %+v", a)
+	}
+	if err := s.Unsubscribe(ctx, a[0].ExternalID); err != nil {
+		t.Errorf("Unsubscribe() error = %v", err)
+	}
 	again, _ := s.Connect(ctx, "code-one", "")
 	other, _ := s.Connect(ctx, "code-two", "")
 	if again[0].ExternalID != a[0].ExternalID || other[0].ExternalID == a[0].ExternalID {
@@ -350,11 +391,11 @@ func TestProblem(t *testing.T) {
 		{ErrForbidden, http.StatusForbidden, apierror.PermissionDenied},
 		{ErrInvalidCursor, http.StatusBadRequest, apierror.InvalidCursor},
 		{invalid("text", "x"), http.StatusUnprocessableEntity, apierror.ValidationFailed},
-		{ErrOff, http.StatusServiceUnavailable, apierror.ServiceUnavailable},
+		{ErrOff, http.StatusServiceUnavailable, apierror.ProviderNotConfigured},
 		{wrap("connecting", errors.Join(ErrMetaUnavailable, errors.New("x"))), http.StatusServiceUnavailable, apierror.ServiceUnavailable},
 		{ErrDisconnected, http.StatusConflict, apierror.Conflict},
 		{ErrWindowClosed, http.StatusConflict, apierror.ReplyWindowClosed},
-		{ErrWebhookOff, http.StatusServiceUnavailable, apierror.ServiceUnavailable},
+		{ErrWebhookOff, http.StatusServiceUnavailable, apierror.ProviderNotConfigured},
 		{ErrBadSignature, http.StatusForbidden, apierror.PermissionDenied},
 	} {
 		status, body := problem(ctx, c.err)

@@ -73,3 +73,16 @@ a person does not touch them.
 - Any rule about what an office may post, or when (such as during an
   election period); see docs/before-launch.md.
 - The screens in the web app.
+
+## Later: order and who sent a post back (2026-12-03)
+
+- `GET .../social-posts?order=scheduled` lists the next to go out first:
+  posts with no time (they go as soon as they are approved), then by
+  `scheduled_for`, soonest first, ties by id. The cursor is still a post
+  id; the next page starts after where that post is now. The default,
+  `newest`, is unchanged. The web app uses it for the Waiting for
+  approval and Scheduled tabs, instead of sorting one page in the browser.
+- Sending a post back records `sent_back_by` and `sent_back_at` with the
+  note (migration 00031); asking for approval again, or approving, clears
+  all three. A note written before the migration has no author or time,
+  and the screens fall back to "Sent back:".

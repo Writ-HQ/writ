@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/mail"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -82,9 +83,19 @@ type Config struct {
 	// refused. Secrets: never log them.
 	MetaAppSecret   string
 	MetaVerifyToken string
+	// MetaAppID is the Meta app's id (META_APP_ID), which turns on the
+	// Graph API client (decision 0029): connecting accounts exchanges
+	// Facebook Login's code with it. It must be the same app id as the
+	// web app's META_APP_ID, whose login dialog made the code. It needs
+	// META_APP_SECRET, META_VERIFY_TOKEN and SOCIAL_TOKEN_KEY, and cannot
+	// be set with SOCIAL_DIR.
+	MetaAppID string
+	// MetaGraphVersion is the Graph API version called, such as v27.0
+	// (META_GRAPH_VERSION; empty is the social module's default).
+	MetaGraphVersion string
 	// SocialDir is where the stand-in for Meta writes replies (SOCIAL_DIR,
-	// decision 0024). Until Writ's Meta app is set up, it is the only way
-	// to connect accounts and reply; empty turns both off. It needs
+	// decision 0024), for development: it connects made-up accounts and
+	// takes replies. Empty, and without MetaAppID, both are off. It needs
 	// SocialTokenKey.
 	SocialDir string
 	// SocialTokenKey seals the Pages' access tokens in the database
@@ -253,11 +264,36 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with SOCIAL_DIR"))
 	}
 
+	cfg.MetaAppID = strings.TrimSpace(getenv("META_APP_ID"))
+	if cfg.MetaAppID != "" {
+		if !metaAppIDShape.MatchString(cfg.MetaAppID) {
+			errs = append(errs, fmt.Errorf("META_APP_ID: %q is not a Meta app id (a number)", cfg.MetaAppID))
+		}
+		if cfg.SocialDir != "" {
+			errs = append(errs, errors.New("META_APP_ID and SOCIAL_DIR: set one, not both (the real Meta app or the stand-in)"))
+		}
+		if cfg.MetaAppSecret == "" || cfg.MetaVerifyToken == "" {
+			errs = append(errs, errors.New("META_APP_SECRET and META_VERIFY_TOKEN: are required with META_APP_ID"))
+		}
+		if cfg.SocialTokenKey == nil {
+			errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with META_APP_ID"))
+		}
+	}
+	cfg.MetaGraphVersion = strings.TrimSpace(getenv("META_GRAPH_VERSION"))
+	if cfg.MetaGraphVersion != "" && !graphVersionShape.MatchString(cfg.MetaGraphVersion) {
+		errs = append(errs, fmt.Errorf("META_GRAPH_VERSION: %q is not a Graph API version such as v27.0", cfg.MetaGraphVersion))
+	}
+
 	if len(errs) > 0 {
 		return Config{}, fmt.Errorf("invalid configuration: %w", errors.Join(errs...))
 	}
 	return cfg, nil
 }
+
+var (
+	metaAppIDShape    = regexp.MustCompile(`^[0-9]{5,20}$`)
+	graphVersionShape = regexp.MustCompile(`^v[1-9][0-9]?\.[0-9]$`)
+)
 
 // webOrigin returns the origin of the web app's address: a scheme and a
 // host, with nothing after it.

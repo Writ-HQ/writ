@@ -217,6 +217,36 @@ func TestEmailBytes(t *testing.T) {
 	}
 }
 
+// A long accented subject and name are folded: no line of the message is
+// longer than mail allows, and they read back unchanged.
+func TestEmailBytesFoldsLongHeaders(t *testing.T) {
+	e := Email{
+		From: "mail@example.test", FromName: strings.TrimSpace(strings.Repeat("Député·e ", 12)), To: "alex@example.test",
+		Subject: strings.Repeat("é", 200), Text: "Bonjour",
+	}
+	raw, err := e.Bytes(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(raw), "\r\n") {
+		if len(line) > 998 {
+			t.Fatalf("a line is %d characters long", len(line))
+		}
+	}
+	msg, err := mail.ReadMessage(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, err := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	if err != nil || subject != e.Subject {
+		t.Errorf("subject = %q (%v)", subject, err)
+	}
+	from, err := msg.Header.AddressList("From")
+	if err != nil || len(from) != 1 || from[0].Name != e.FromName {
+		t.Errorf("from = %v (%v)", from, err)
+	}
+}
+
 func TestEmailBytesRefusesBadHeaders(t *testing.T) {
 	good := Email{From: "mail@example.test", FromName: "Office", To: "alex@example.test", Subject: "Hi"}
 	for name, change := range map[string]func(*Email){
@@ -256,15 +286,15 @@ func TestFileSender(t *testing.T) {
 }
 
 func TestNewMailer(t *testing.T) {
-	m, err := NewMailer("mail@example.test", "/tmp/mail", "https://api.example.test/", "http://localhost:3000")
+	m, err := NewMailer("mail@example.test", FileSender{Dir: "/tmp/mail"}, "https://api.example.test/", "http://localhost:3000")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if m.From != "mail@example.test" || m.APIURL != "https://api.example.test" || m.WebURL != "http://localhost:3000" || m.Sender == nil {
 		t.Errorf("mailer = %+v", m)
 	}
-	_, err = NewMailer("Writ <mail@example.test>", "", "ftp://api.example.test", "example.test")
-	for _, name := range []string{"MAIL_FROM", "MAIL_DIR", "PUBLIC_API_URL", "WEB_URL"} {
+	_, err = NewMailer("Writ <mail@example.test>", nil, "ftp://api.example.test", "example.test")
+	for _, name := range []string{"MAIL_FROM", "mail provider", "PUBLIC_API_URL", "WEB_URL"} {
 		if err == nil || !strings.Contains(err.Error(), name) {
 			t.Errorf("error %v does not name %s", err, name)
 		}
@@ -283,7 +313,7 @@ func TestMailOff(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, ok := send.(oapi.SendMailing503JSONResponse)
-	if !ok || got.Code != apierror.ServiceUnavailable {
+	if !ok || got.Code != apierror.ProviderNotConfigured {
 		t.Errorf("send = %#v, want 503", send)
 	}
 	test, err := h.TestMailing(ctx, oapi.TestMailingRequestObject{MailingId: uuid.New()})
@@ -293,7 +323,7 @@ func TestMailOff(t *testing.T) {
 	if _, ok := test.(oapi.TestMailing503JSONResponse); !ok {
 		t.Errorf("test = %#v, want 503", test)
 	}
-	if status, _ := problem(ctx, ErrMailOff); status != http.StatusServiceUnavailable {
-		t.Errorf("status = %d", status)
+	if status, body := problem(ctx, ErrMailOff); status != http.StatusServiceUnavailable || body.Code != apierror.ProviderNotConfigured {
+		t.Errorf("problem(ErrMailOff) = %d %q, want 503 provider_not_configured", status, body.Code)
 	}
 }

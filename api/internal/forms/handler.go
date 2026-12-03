@@ -61,7 +61,7 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusUnprocessableEntity, apierror.New(ctx, apierror.ValidationFailed, "The request body is invalid.",
 			apierror.Detail(invalidErr.Field, code, invalidErr.Message))
 	case errors.Is(err, ErrMailOff):
-		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable, "Email is not set up on this server.")
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "Email is not set up on this server.")
 	case errors.Is(err, ErrNoSettings):
 		return http.StatusConflict, apierror.New(ctx, apierror.MailSettingsRequired,
 			"Set who the tenant's email is from, and its postal address, before opening a form.")

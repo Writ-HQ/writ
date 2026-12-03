@@ -78,7 +78,7 @@ export default async function PersonPage({ params }: Props) {
           <h1 className="truncate text-[26px] font-semibold tracking-[-0.02em]">{name ?? t("unnamed")}</h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
             <span>{t("speaks", { language: person.language })}</span>
-            <span>{t("added", { date: format.dateTime(new Date(person.created_at), { dateStyle: "medium" }) })}</span>
+            <span>{t("added", { date: format.dateTime(new Date(person.created_at), { dateStyle: "medium", timeZone: ws.current.timeZone }) })}</span>
             {person.tags.map((tag) => (
               <span key={tag.id} className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] text-ink/70">
                 {tag.name}

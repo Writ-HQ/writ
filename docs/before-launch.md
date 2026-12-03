@@ -100,18 +100,34 @@ and verified, with the date.
       transaction as the invitation. Until then the person who invites
       copies the link and sends it themselves. The sending path exists
       now (messaging.Sender and the worker). See decisions/0010 and 0022.
-- [ ] **Email goes through Amazon SES in ca-central-1.** Write the SES
-      sender behind messaging.Sender; verify the sending domain with
-      DKIM, SPF and DMARC; leave the SES sandbox; and give the API
-      `MAIL_FROM` and the worker `MAIL_FROM`, `PUBLIC_API_URL` and
-      `WEB_URL` in Terraform. `MAIL_DIR` (the file stand-in) must never be
-      set in a deployed environment. See decisions/0022.
+- [ ] **Email goes through Amazon SES in ca-central-1.** The SES sender
+      is written (package messaging/ses, 2026-12-03, tested against a
+      stand-in only) and Terraform's `mail` variable gives the API
+      `MAIL_FROM` and the worker its settings and task-role permissions
+      (`ses:SendEmail` and `ses:SendRawEmail` on the identity and the
+      configuration set, only from `MAIL_FROM`). Still to do, by a person,
+      following decisions/0028 "Setting up SES for staging": verify the
+      sending domain with DKIM, a custom MAIL FROM domain (SPF) and
+      DMARC; create the configuration set (bounces suppressed, not
+      complaints; no open or click tracking); request production access
+      to leave the sandbox; fill `mail` in Terraform and have a person
+      apply it; send to the SES mailbox simulator and check the results.
+      `MAIL_DIR` (the file stand-in) must never be set in a deployed
+      environment; the worker refuses both at once. See decisions/0022
+      and 0028.
 - [ ] **SES's bounces and complaints reach Writ** before the first real
-      send: SES events through SNS into an SQS queue, read by the worker
-      and passed to messaging.ApplyEvents. Without it, bounced addresses
-      are mailed again and complaints do not opt people out, which harms
-      the domain's reputation and breaks CASL. Add an alarm on the bounce
-      and complaint rates. See decisions/0022.
+      send. The intake is written (2026-12-03, tested against stand-ins
+      only): the worker reads the SQS queue, checks each SNS signature
+      and topic, and passes the events to messaging.ApplyEvents; the
+      worker's role may `sqs:ReceiveMessage` and `sqs:DeleteMessage` on
+      the queue. Still to do: create the SNS topic, the SQS queue with
+      its dead-letter queue and their policies, and the subscription
+      (raw message delivery off), as decisions/0028 lists; add alarms on
+      the bounce and complaint rates and on the dead-letter queue; check
+      with the mailbox simulator that a bounce suppresses and a complaint
+      opts out. Without it, bounced addresses are mailed again and
+      complaints do not opt people out, which harms the domain's
+      reputation and breaks CASL. See decisions/0022 and 0028.
 - [x] **The unsubscribe page exists** at /[locale]/unsubscribe in the web
       app, in English and French: it reads the link with
       `GET /v1/unsubscribe`, unsubscribes only when the person presses a
@@ -139,16 +155,33 @@ and verified, with the date.
 - [ ] **How long mailing recipients' addresses are kept** is decided and
       enforced by `purge retention`. Today they stay until the person is
       erased or purged. See decisions/0022.
-- [ ] **Writ's Meta app is real.** Write the Graph API client behind
-      `social.Meta` (code exchange for long-lived Page tokens, the Pages'
-      Instagram accounts, subscribing each Page to the webhook on connect
-      and unsubscribing on disconnect, sending, names); register the app
-      with Meta; pass App Review for the messaging permissions
-      (`pages_messaging`, `instagram_manage_messages` and what they need)
-      and Business Verification; set `META_APP_SECRET`,
-      `META_VERIFY_TOKEN` and `SOCIAL_TOKEN_KEY` from Secrets Manager; and
-      run a real Page end to end on staging. Until then `SOCIAL_DIR`'s
-      stand-in is the only Meta. See decisions/0024.
+- [ ] **The web app's Meta login is set up.** Set `META_APP_ID` in the
+      web app, register `<APP_URL>/en/app/inbox/connect` and
+      `<APP_URL>/fr/app/inbox/connect` as redirect URIs, and keep the
+      scopes in web/src/lib/inbox/inbox.ts equal to the Graph API client's
+      permissions (decision 0029; a test pins them). `META_STAND_IN` must stay off in production (it is ignored
+      there). See decisions/0027.
+- [ ] **Writ's Meta app is real.** The Graph API client is written
+      (decision 0029) but has never run against Meta. Remaining: create
+      the app in Writ's business portfolio; Business Verification; the
+      redirect URIs, webhook (callback, verify token, Page fields
+      `messages`, `message_echoes`, `standby`, Instagram field `messages`)
+      and "Require App Secret"; App Review for every permission in
+      decision 0029 and the Business Asset User Profile Access feature;
+      publish the app; put `META_APP_ID`, `META_APP_SECRET`,
+      `META_VERIFY_TOKEN` and `SOCIAL_TOKEN_KEY` in Secrets Manager for the
+      API and the worker (the ECS task definitions in /infra pass none of
+      them yet) and `META_APP_ID` in the web app, the same id in both; and
+      run a real Page and Instagram account end to end on staging,
+      checking against real answers: the webhook payloads and signature,
+      the error codes in decision 0029, that subscribing the Page brings
+      Instagram messages, and Messenger names. See decisions/0024 and
+      0029.
+- [ ] **An account whose token stopped working is shown as needing to be
+      connected again.** Today a reply or post with a revoked or expired
+      token fails `rejected` and the log says the account must be
+      connected again; nothing in the API or the screens says so. See
+      decisions/0029.
 - [ ] **Meta's terms allow a political or government Page's inbox in
       Writ,** and the privacy policy names Meta as a source of messages.
       Check Meta's Platform Terms and its rules for political and issue
@@ -160,10 +193,11 @@ and verified, with the date.
 - [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
       allows 7 days but needs Meta's approval; without it, replies are
       refused after a day (`reply_window_closed`). See decisions/0024.
-- [ ] **Posts are published through the real Graph API.** Implement
-      `Publish` in the Graph API client (posting to the Page's feed with
-      its link), pass App Review for `pages_manage_posts`, and publish a
-      real post on a test Page from staging. See decisions/0025.
+- [ ] **Posts are published through the real Graph API.** `Publish` is
+      written (decision 0029; the web app now asks for
+      `pages_manage_posts` and `pages_read_engagement`). Remaining: pass
+      App Review for both, and publish a real post on a test Page from
+      staging. See decisions/0025 and 0029.
 - [ ] **Whether a post needs a second person is decided.** Today an
       owner or admin may approve their own post. Ask the first customers
       whether they want an option that the approver is never the author.
@@ -229,7 +263,7 @@ and verified, with the date.
 
 - **Features named on the landing page.** The band
   (web/src/lib/built-with.ts) and the feature grid (Overview in
-  web/src/components/landing/sections.tsx) name SMS and calls, WhatsApp,
+  web/src/components/landing/sections.tsx) name SMS and calls,
   casework (also on the constituency offices card in Built for),
   surveys, websites, appointments, automatic follow-ups, reviews and
   reputation, and document signing. None of these are built, and some

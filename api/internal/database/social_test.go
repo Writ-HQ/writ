@@ -337,6 +337,109 @@ func TestSocialAccountLookupIsLockedDown(t *testing.T) {
 	}
 }
 
+func TestSocialPageInUseIsLockedDown(t *testing.T) {
+	ctx := t.Context()
+	var owner string
+	var securityDefiner, appCanExecute, publicCanExecute bool
+	var config []string
+	err := db.Superuser.QueryRow(ctx, `
+		SELECT pg_get_userbyid(p.proowner), p.prosecdef, p.proconfig,
+		       has_function_privilege('writ_app', p.oid, 'EXECUTE'),
+		       EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0)
+		FROM pg_proc p
+		WHERE p.oid = 'public.social_page_in_use(text)'::regprocedure`,
+	).Scan(&owner, &securityDefiner, &config, &appCanExecute, &publicCanExecute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if owner != "writ_owner" || !securityDefiner || !appCanExecute || publicCanExecute {
+		t.Errorf("owner=%s security definer=%v writ_app execute=%v public execute=%v",
+			owner, securityDefiner, appCanExecute, publicCanExecute)
+	}
+	if !slices.Contains(config, "search_path=pg_catalog, pg_temp") {
+		t.Errorf("function settings = %v, want a fixed search_path", config)
+	}
+
+	f := newFixture(t)
+	// Tenant B connects an Instagram account linked to a Page of its own,
+	// and one linked to a Page that is then disconnected along with it.
+	pageOfIG, gonePage := metaID(), metaID()
+	var gone socialdb.SocialAccount
+	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		if _, err := q.CreateAccount(ctx, socialdb.CreateAccountParams{
+			Platform: "instagram", ExternalID: metaID(), Name: "example", AccessToken: []byte("sealed"),
+			ConnectedBy: f.b.user.ID, LinkedPageID: &pageOfIG,
+		}); err != nil {
+			return err
+		}
+		row, err := q.CreateAccount(ctx, socialdb.CreateAccountParams{
+			Platform: "instagram", ExternalID: metaID(), Name: "example two", AccessToken: []byte("sealed"),
+			ConnectedBy: f.b.user.ID, LinkedPageID: &gonePage,
+		})
+		if err != nil {
+			return err
+		}
+		gone, err = q.DisconnectAccount(ctx, row.ID)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A Facebook Page cannot claim a linked Page.
+	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		_, err := socialdb.New(tx).CreateAccount(ctx, socialdb.CreateAccountParams{
+			Platform: "facebook", ExternalID: metaID(), Name: "x", AccessToken: []byte("sealed"),
+			ConnectedBy: f.b.user.ID, LinkedPageID: &pageOfIG,
+		})
+		return err
+	})
+	requireSQLState(t, err, "23514")
+
+	// From tenant A, and with no tenant, the answer covers every tenant,
+	// and is only yes or no.
+	for name, tenantID := range map[string]uuid.UUID{"no tenant": uuid.Nil, "tenant A": f.a.tenant.ID} {
+		err = database.WithSystem(ctx, db.App, tenantID, func(tx pgx.Tx) error {
+			q := socialdb.New(tx)
+			for page, want := range map[string]bool{
+				f.b.account.ExternalID: true,  // tenant B's Facebook Page
+				pageOfIG:               true,  // the Page of tenant B's Instagram account
+				gonePage:               false, // its account is disconnected
+				gone.ExternalID:        false, // an Instagram id is not a Page
+				metaID():               false,
+				"%":                    false,
+				"":                     false,
+			} {
+				got, err := q.PageInUse(ctx, page)
+				if err != nil {
+					return err
+				}
+				if got != want {
+					t.Errorf("%s: PageInUse(%q) = %v, want %v", name, page, got, want)
+				}
+			}
+			var setting string
+			if err := tx.QueryRow(ctx, "SELECT current_setting('app.social_page_id', true)").Scan(&setting); err != nil {
+				return err
+			}
+			if setting != "" {
+				t.Errorf("app.social_page_id is left as %q", setting)
+			}
+			// writ_app sees nothing by setting it itself.
+			if _, err := tx.Exec(ctx, "SELECT set_config('app.social_page_id', $1, true)", pageOfIG); err != nil {
+				return err
+			}
+			if n := visibleRows(t, tx)["social_accounts"]; tenantID == uuid.Nil && n != 0 {
+				t.Errorf("writ_app sees %d accounts by setting the lookup setting itself", n)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestTenantCannotReadOrWriteAnotherTenantsPosts(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()

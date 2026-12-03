@@ -1,5 +1,6 @@
 -- ListPosts returns one page of the tenant's posts, newest first, with
--- each one's platform.
+-- each one's platform. The cursor is the id of the last post on the page
+-- before.
 -- name: ListPosts :many
 SELECT p.*, a.platform
 FROM social_posts p
@@ -9,6 +10,21 @@ WHERE p.deleted_at IS NULL
 	AND (sqlc.narg(account_id)::uuid IS NULL OR p.account_id = sqlc.narg(account_id)::uuid)
 	AND (sqlc.narg(after)::uuid IS NULL OR p.id < sqlc.narg(after)::uuid)
 ORDER BY p.id DESC
+LIMIT sqlc.arg(page_size);
+
+-- ListPostsBySchedule is ListPosts with the next to go out first: posts
+-- with no time (they go as soon as they are approved), then by time. The
+-- next page starts after where the cursor's post is now.
+-- name: ListPostsBySchedule :many
+SELECT p.*, a.platform
+FROM social_posts p
+JOIN social_accounts a ON a.id = p.account_id
+WHERE p.deleted_at IS NULL
+	AND (sqlc.narg(status)::text IS NULL OR p.status = sqlc.narg(status)::text)
+	AND (sqlc.narg(account_id)::uuid IS NULL OR p.account_id = sqlc.narg(account_id)::uuid)
+	AND (sqlc.narg(after)::uuid IS NULL OR (coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id) > (
+		SELECT coalesce(c.scheduled_for, '-infinity'::timestamptz), c.id FROM social_posts c WHERE c.id = sqlc.narg(after)::uuid))
+ORDER BY coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id
 LIMIT sqlc.arg(page_size);
 
 -- name: GetPost :one
@@ -35,23 +51,31 @@ UPDATE social_posts SET account_id = sqlc.arg(account_id), text = sqlc.arg(text)
 WHERE id = sqlc.arg(id);
 
 -- name: SubmitPost :exec
-UPDATE social_posts SET status = 'pending', submitted_by = sqlc.arg(user_id), submitted_at = now(), review_note = NULL
+UPDATE social_posts SET status = 'pending', submitted_by = sqlc.arg(user_id), submitted_at = now(), review_note = NULL,
+	sent_back_by = NULL, sent_back_at = NULL
 WHERE id = sqlc.arg(id);
 
 -- ApprovePost returns when, which names the approval to its job.
 -- name: ApprovePost :one
-UPDATE social_posts SET status = 'scheduled', approved_by = sqlc.arg(user_id), approved_at = now(), review_note = NULL
+UPDATE social_posts SET status = 'scheduled', approved_by = sqlc.arg(user_id), approved_at = now(), review_note = NULL,
+	sent_back_by = NULL, sent_back_at = NULL
 WHERE id = sqlc.arg(id)
 RETURNING approved_at;
 
 -- name: RejectPost :exec
-UPDATE social_posts SET status = 'draft', review_note = sqlc.arg(note) WHERE id = sqlc.arg(id);
+UPDATE social_posts SET status = 'draft', review_note = sqlc.arg(note), sent_back_by = sqlc.arg(user_id), sent_back_at = now()
+WHERE id = sqlc.arg(id);
 
 -- name: DeletePost :exec
 UPDATE social_posts SET deleted_at = now() WHERE id = $1;
 
 -- name: MarkPostPublishing :exec
 UPDATE social_posts SET status = 'publishing' WHERE id = $1;
+
+-- RequeuePost puts back a post Meta asked Writ to publish later,
+-- unpublished.
+-- name: RequeuePost :exec
+UPDATE social_posts SET status = 'scheduled' WHERE id = $1 AND status = 'publishing';
 
 -- MarkPostPublished records what Meta said, even over a failure recorded
 -- in the meantime (by a job rescued while this one was publishing): Meta

@@ -1,0 +1,222 @@
+import type { ActionError, FieldProblem } from "../actions/result";
+import type { components } from "../api/schema.gen";
+
+// Mailings as the web app shows and edits them (decision 0022). Pure, so
+// the list, the mailing page and the forms share it, and tests can check it.
+
+type S = components["schemas"];
+export type Mailing = S["Mailing"];
+export type MailingStatus = S["MailingStatus"];
+export type MailingStats = S["MailingStats"];
+export type MailingContent = S["MailingContent"];
+export type MailSettings = S["MailSettings"];
+export type MailingAudience = S["MailingAudience"];
+export type Lang = "en" | "fr";
+
+export const langs: readonly Lang[] = ["en", "fr"];
+export const SUBJECT_MAX = 200;
+export const BODY_MAX = 50_000;
+export const NAME_MAX = 200;
+
+// ---- The list ----
+
+/** The list's cursor from its URL (`after`), ids only; anything odd is the first page. */
+export function cursorFrom(params: Record<string, string | string[] | undefined>): string | null {
+  const after = params.after;
+  return typeof after === "string" && after.length > 0 && after.length <= 500 ? after : null;
+}
+
+/** The API's query for one page of mailings. */
+export function listQuery(cursor: string | null) {
+  return { limit: 50, ...(cursor ? { cursor } : {}) };
+}
+
+/** The languages a mailing is written in, English first. */
+export function languagesOf(m: Pick<Mailing, "en" | "fr">): Lang[] {
+  return langs.filter((l) => m[l] !== null);
+}
+
+/** Whether the page should keep reloading: messages are still going out. */
+export function isSending(status: MailingStatus): boolean {
+  return status === "sending";
+}
+
+/** Who a mailing goes to: everyone, a list the page knows, or a list since deleted. */
+export type Audience = { kind: "everyone" } | { kind: "list"; name: string } | { kind: "deletedList" };
+
+export function audienceOf(listId: string | null, lists: readonly { id: string; name: string }[]): Audience {
+  if (!listId) return { kind: "everyone" };
+  const list = lists.find((l) => l.id === listId);
+  return list ? { kind: "list", name: list.name } : { kind: "deletedList" };
+}
+
+// ---- Progress and results ----
+
+export type Progress = {
+  /** People it is going to. */
+  total: number;
+  /** Handed to the mail provider, failed, or stopped: no longer waiting. */
+  done: number;
+  /** 0 to 100, rounded down, so 100 means every one is done. */
+  percent: number;
+};
+
+/** How far a mailing has got, from its counts. */
+export function progressOf(m: Pick<Mailing, "recipient_count" | "stats">): Progress | null {
+  const s = m.stats;
+  if (!s) return null;
+  const done = s.sent + s.failed + s.cancelled;
+  const total = Math.max(m.recipient_count ?? 0, done + s.waiting);
+  const percent = total === 0 ? 100 : Math.floor((done / total) * 100);
+  return { total, done, percent };
+}
+
+/** The counts the provider reports, in the order the page shows them. */
+export const reportedCounts = ["delivered", "opened", "clicked", "unsubscribed", "bounced", "complained"] as const satisfies readonly (keyof MailingStats)[];
+
+// ---- The draft form ----
+
+/** What the draft form holds: every value as typed; "" for empty, and "" for everyone. */
+export type MailingFormValues = {
+  name: string;
+  en_subject: string;
+  en_body: string;
+  fr_subject: string;
+  fr_body: string;
+  list_id: string;
+  require_opt_in: boolean;
+};
+
+export const emptyMailing: MailingFormValues = {
+  name: "",
+  en_subject: "",
+  en_body: "",
+  fr_subject: "",
+  fr_body: "",
+  list_id: "",
+  require_opt_in: true,
+};
+
+export function mailingToForm(m: Mailing): MailingFormValues {
+  return {
+    name: m.name,
+    en_subject: m.en?.subject ?? "",
+    en_body: m.en?.body ?? "",
+    fr_subject: m.fr?.subject ?? "",
+    fr_body: m.fr?.body ?? "",
+    list_id: m.list_id ?? "",
+    require_opt_in: m.require_opt_in,
+  };
+}
+
+/** One language's version from the form: null when both parts are empty. */
+function versionOf(v: MailingFormValues, l: Lang): MailingContent | null {
+  const subject = v[`${l}_subject`].trim();
+  const body = v[`${l}_body`].trim();
+  return subject || body ? { subject, body } : null;
+}
+
+/**
+ * The form fields that need filling: a version is both a subject and a
+ * body, or left out altogether. Keyed by form field, as "required".
+ */
+export function versionProblems(v: MailingFormValues): Partial<Record<keyof MailingFormValues, "required">> {
+  const out: Partial<Record<keyof MailingFormValues, "required">> = {};
+  for (const l of langs) {
+    const c = versionOf(v, l);
+    if (!c) continue;
+    if (!c.subject) out[`${l}_subject`] = "required";
+    if (!c.body) out[`${l}_body`] = "required";
+  }
+  return out;
+}
+
+export type MailingCreateBody = { name: string; en?: MailingContent; fr?: MailingContent; list_id?: string; require_opt_in: boolean };
+export type MailingUpdateBody = Partial<Omit<MailingCreateBody, "require_opt_in">> & { require_opt_in?: boolean; clear?: ("en" | "fr" | "list_id")[] };
+
+/** A new draft's body: what was typed, leaving out what is empty. */
+export function createBody(v: MailingFormValues): MailingCreateBody {
+  const body: MailingCreateBody = { name: v.name.trim(), require_opt_in: v.require_opt_in };
+  for (const l of langs) {
+    const c = versionOf(v, l);
+    if (c) body[l] = c;
+  }
+  if (v.list_id) body.list_id = v.list_id;
+  return body;
+}
+
+/** An edit's body: only what changed, with emptied versions and "everyone" in `clear`. */
+export function updateBody(v: MailingFormValues, before: MailingFormValues): MailingUpdateBody {
+  const body: MailingUpdateBody = {};
+  const clear: NonNullable<MailingUpdateBody["clear"]> = [];
+  if (v.name.trim() !== before.name.trim()) body.name = v.name.trim();
+  for (const l of langs) {
+    const now = versionOf(v, l);
+    const was = versionOf(before, l);
+    if (now?.subject === was?.subject && now?.body === was?.body) continue;
+    if (now) body[l] = now;
+    else clear.push(l);
+  }
+  if (v.list_id !== before.list_id) {
+    if (v.list_id) body.list_id = v.list_id;
+    else clear.push("list_id");
+  }
+  if (v.require_opt_in !== before.require_opt_in) body.require_opt_in = v.require_opt_in;
+  if (clear.length) body.clear = clear;
+  return body;
+}
+
+// ---- Mail settings ----
+
+export type MailSettingsFormValues = { from_name: string; reply_to: string; postal_address: string };
+
+export function settingsToForm(s: MailSettings | null): MailSettingsFormValues {
+  return { from_name: s?.from_name ?? "", reply_to: s?.reply_to ?? "", postal_address: s?.postal_address ?? "" };
+}
+
+/** The settings as the API takes them: trimmed, the address one line per line with blank lines dropped. */
+export function settingsBody(v: MailSettingsFormValues): MailSettingsFormValues {
+  const postal = v.postal_address
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join("\n");
+  return { from_name: v.from_name.trim(), reply_to: v.reply_to.trim(), postal_address: postal };
+}
+
+// ---- Errors ----
+
+/** What the screen was doing when an action failed: the same code means different things. */
+export type MailStep = "save" | "test" | "send" | "cancel" | "delete" | "settings";
+
+/** Messages the Email screen words itself, under App.email.errors. */
+export type MailProblem = "notConfigured" | "settingsRequired" | "noRecipients" | "noVersion" | "listGone" | "noVerifiedAddress" | "notDraft" | "notSending";
+
+/**
+ * The Email screen's own wording for an action's failure, or null to use
+ * the app's general words (App.errors). `provider_not_configured` from
+ * send or test means this server cannot send email (MAIL_FROM is not set).
+ */
+export function mailProblem(step: MailStep, error: ActionError, fields?: Record<string, FieldProblem>): MailProblem | null {
+  if (error === "provider_not_configured") return "notConfigured";
+  if (error === "mail_settings_required") return "settingsRequired";
+  if (error === "no_recipients") return "noRecipients";
+  if (error === "validation_failed" && (step === "send" || step === "test")) {
+    if (fields && "list_id" in fields) return "listGone";
+    if (fields && ("en" in fields || "fr" in fields)) return "noVersion";
+  }
+  if (error === "conflict") {
+    if (step === "test") return "noVerifiedAddress";
+    if (step === "cancel") return "notSending";
+    if (step === "send" || step === "save" || step === "delete") return "notDraft";
+  }
+  return null;
+}
+
+/**
+ * Who a draft would reach, by version, leaving out the versions no one
+ * would get: for "12 in English, 3 in French".
+ */
+export function audienceParts(a: MailingAudience): { version: "en" | "fr" | "both"; count: number }[] {
+  return (["en", "fr", "both"] as const).filter((v) => a[v] > 0).map((version) => ({ version, count: a[version] }));
+}

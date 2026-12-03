@@ -1,0 +1,200 @@
+import { describe, expect, it } from "vitest";
+
+import { audienceOf, audienceParts, createBody, cursorFrom, emptyMailing, isSending, languagesOf, listQuery, mailProblem, mailingToForm, progressOf, settingsBody, settingsToForm, type Mailing, type MailingStats, updateBody, versionProblems } from "./email";
+
+const L1 = "11111111-1111-4111-8111-111111111111";
+const L2 = "22222222-2222-4222-8222-222222222222";
+
+const zero: MailingStats = { waiting: 0, sent: 0, failed: 0, cancelled: 0, delivered: 0, bounced: 0, complained: 0, opened: 0, clicked: 0, unsubscribed: 0 };
+
+const mailing: Mailing = {
+  id: "m1",
+  name: "Spring newsletter",
+  status: "draft",
+  en: { subject: "Office hours this spring", body: "Hello,\n\nOur office is open." },
+  fr: null,
+  list_id: L1,
+  require_opt_in: true,
+  recipient_count: null,
+  stats: null,
+  created_by: "u1",
+  sent_by: null,
+  started_at: null,
+  finished_at: null,
+  created_at: "2026-11-01T12:00:00Z",
+  updated_at: "2026-11-02T12:00:00Z",
+};
+
+describe("the list", () => {
+  it("reads the cursor from the URL and ignores anything odd", () => {
+    expect(cursorFrom({ after: "c2" })).toBe("c2");
+    expect(cursorFrom({})).toBeNull();
+    expect(cursorFrom({ after: ["a", "b"] })).toBeNull();
+    expect(cursorFrom({ after: "x".repeat(501) })).toBeNull();
+  });
+
+  it("asks for a page of 50, from the cursor when there is one", () => {
+    expect(listQuery(null)).toEqual({ limit: 50 });
+    expect(listQuery("c2")).toEqual({ limit: 50, cursor: "c2" });
+  });
+
+  it("says which languages a mailing is written in, English first", () => {
+    expect(languagesOf(mailing)).toEqual(["en"]);
+    expect(languagesOf({ en: mailing.en, fr: { subject: "Heures", body: "Bonjour" } })).toEqual(["en", "fr"]);
+    expect(languagesOf({ en: null, fr: null })).toEqual([]);
+  });
+
+  it("keeps reloading only while sending", () => {
+    expect(isSending("sending")).toBe(true);
+    for (const s of ["draft", "sent", "cancelled"] as const) expect(isSending(s)).toBe(false);
+  });
+
+  it("names the audience, and a list that no longer exists", () => {
+    const lists = [{ id: L1, name: "Neighbourhood updates" }];
+    expect(audienceOf(null, lists)).toEqual({ kind: "everyone" });
+    expect(audienceOf(L1, lists)).toEqual({ kind: "list", name: "Neighbourhood updates" });
+    expect(audienceOf(L2, lists)).toEqual({ kind: "deletedList" });
+  });
+});
+
+describe("progressOf", () => {
+  it("has nothing to show for a draft", () => {
+    expect(progressOf(mailing)).toBeNull();
+  });
+
+  it("counts sent, failed and stopped as done", () => {
+    expect(progressOf({ recipient_count: 200, stats: { ...zero, sent: 90, failed: 5, cancelled: 5, waiting: 100 } })).toEqual({ total: 200, done: 100, percent: 50 });
+  });
+
+  it("rounds down, so it says 100% only when every one is done", () => {
+    expect(progressOf({ recipient_count: 3, stats: { ...zero, sent: 2, waiting: 1 } })?.percent).toBe(66);
+    expect(progressOf({ recipient_count: 1000, stats: { ...zero, sent: 999, waiting: 1 } })?.percent).toBe(99);
+    expect(progressOf({ recipient_count: 3, stats: { ...zero, sent: 3 } })?.percent).toBe(100);
+  });
+
+  it("copes with no recipients and with counts the total does not cover", () => {
+    expect(progressOf({ recipient_count: 0, stats: zero })).toEqual({ total: 0, done: 0, percent: 100 });
+    expect(progressOf({ recipient_count: null, stats: { ...zero, sent: 4, waiting: 6 } })).toEqual({ total: 10, done: 4, percent: 40 });
+  });
+});
+
+describe("the draft form", () => {
+  it("starts with opt-in required and everyone as the audience", () => {
+    expect(emptyMailing.require_opt_in).toBe(true);
+    expect(emptyMailing.list_id).toBe("");
+  });
+
+  it("reads a mailing into the form", () => {
+    expect(mailingToForm(mailing)).toEqual({
+      name: "Spring newsletter",
+      en_subject: "Office hours this spring",
+      en_body: "Hello,\n\nOur office is open.",
+      fr_subject: "",
+      fr_body: "",
+      list_id: L1,
+      require_opt_in: true,
+    });
+  });
+
+  it("wants a version whole or not at all", () => {
+    expect(versionProblems(emptyMailing)).toEqual({});
+    expect(versionProblems({ ...emptyMailing, en_subject: "Hello" })).toEqual({ en_body: "required" });
+    expect(versionProblems({ ...emptyMailing, fr_body: "  Bonjour  " })).toEqual({ fr_subject: "required" });
+    expect(versionProblems({ ...emptyMailing, en_subject: " ", en_body: " " })).toEqual({});
+  });
+
+  it("creates with only what was typed", () => {
+    expect(createBody({ ...emptyMailing, name: "  Spring  " })).toEqual({ name: "Spring", require_opt_in: true });
+    expect(createBody({ ...emptyMailing, name: "Spring", fr_subject: " Heures ", fr_body: "Bonjour", list_id: L1, require_opt_in: false })).toEqual({
+      name: "Spring",
+      fr: { subject: "Heures", body: "Bonjour" },
+      list_id: L1,
+      require_opt_in: false,
+    });
+  });
+
+  it("sends nothing when nothing changed", () => {
+    const before = mailingToForm(mailing);
+    expect(updateBody({ ...before, name: ` ${before.name} ` }, before)).toEqual({});
+  });
+
+  it("sends a changed version whole, and clears an emptied one", () => {
+    const before = mailingToForm(mailing);
+    expect(updateBody({ ...before, en_body: "New text", fr_subject: "Heures", fr_body: "Bonjour" }, before)).toEqual({
+      en: { subject: "Office hours this spring", body: "New text" },
+      fr: { subject: "Heures", body: "Bonjour" },
+    });
+    expect(updateBody({ ...before, en_subject: "", en_body: "" }, before)).toEqual({ clear: ["en"] });
+  });
+
+  it("clears the list for everyone, and sends the opt-in choice when it changes", () => {
+    const before = mailingToForm(mailing);
+    expect(updateBody({ ...before, list_id: "", require_opt_in: false }, before)).toEqual({ require_opt_in: false, clear: ["list_id"] });
+    expect(updateBody({ ...before, list_id: L2, name: "Renamed" }, before)).toEqual({ name: "Renamed", list_id: L2 });
+  });
+});
+
+describe("mail settings", () => {
+  it("starts empty when not set", () => {
+    expect(settingsToForm(null)).toEqual({ from_name: "", reply_to: "", postal_address: "" });
+    expect(settingsToForm({ configured: false, from_name: null, reply_to: null, postal_address: null, updated_at: null })).toEqual({
+      from_name: "",
+      reply_to: "",
+      postal_address: "",
+    });
+  });
+
+  it("trims, and keeps the postal address one line per line", () => {
+    expect(settingsBody({ from_name: " Riverside Community Office ", reply_to: " office@example.test ", postal_address: " 100 Example St \r\n\n Ottawa ON K1A 0A1 \n" })).toEqual({
+      from_name: "Riverside Community Office",
+      reply_to: "office@example.test",
+      postal_address: "100 Example St\nOttawa ON K1A 0A1",
+    });
+  });
+});
+
+describe("mailProblem", () => {
+  it("says email is not set up when sending or testing is refused with 503", () => {
+    expect(mailProblem("send", "provider_not_configured")).toBe("notConfigured");
+    expect(mailProblem("test", "provider_not_configured")).toBe("notConfigured");
+    // An outage is not "not set up": the app's general words say to try again.
+    expect(mailProblem("send", "service_unavailable")).toBeNull();
+    expect(mailProblem("save", "service_unavailable")).toBeNull();
+  });
+
+  it("words no recipients and missing settings", () => {
+    expect(mailProblem("send", "no_recipients")).toBe("noRecipients");
+    expect(mailProblem("send", "mail_settings_required")).toBe("settingsRequired");
+    expect(mailProblem("test", "mail_settings_required")).toBe("settingsRequired");
+  });
+
+  it("says what is wrong with a draft that cannot go", () => {
+    expect(mailProblem("send", "validation_failed", { list_id: "invalid" })).toBe("listGone");
+    expect(mailProblem("send", "validation_failed", { en: "invalid" })).toBe("noVersion");
+    expect(mailProblem("test", "validation_failed", { en: "invalid" })).toBe("noVersion");
+    expect(mailProblem("save", "validation_failed", { name: "invalid" })).toBeNull();
+  });
+
+  it("reads a conflict by what was being done", () => {
+    expect(mailProblem("test", "conflict")).toBe("noVerifiedAddress");
+    expect(mailProblem("cancel", "conflict")).toBe("notSending");
+    expect(mailProblem("send", "conflict")).toBe("notDraft");
+    expect(mailProblem("save", "conflict")).toBe("notDraft");
+  });
+
+  it("leaves everything else to the app's general words", () => {
+    expect(mailProblem("send", "unavailable")).toBeNull();
+    expect(mailProblem("settings", "permission_denied")).toBeNull();
+  });
+});
+
+describe("audienceParts", () => {
+  it("lists the versions someone would get, in order", () => {
+    expect(audienceParts({ count: 15, en: 12, fr: 3, both: 0 })).toEqual([
+      { version: "en", count: 12 },
+      { version: "fr", count: 3 },
+    ]);
+    expect(audienceParts({ count: 2, en: 0, fr: 0, both: 2 })).toEqual([{ version: "both", count: 2 }]);
+    expect(audienceParts({ count: 0, en: 0, fr: 0, both: 0 })).toEqual([]);
+  });
+});

@@ -27,10 +27,33 @@ func (q *Queries) Assign(ctx context.Context, arg AssignParams) error {
 	return err
 }
 
+const bumpAssigneesVersion = `-- name: BumpAssigneesVersion :one
+UPDATE lists SET assignees_version = assignees_version + 1
+WHERE id = $1
+RETURNING id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at, assignees_version
+`
+
+func (q *Queries) BumpAssigneesVersion(ctx context.Context, id uuid.UUID) (List, error) {
+	row := q.db.QueryRow(ctx, bumpAssigneesVersion, id)
+	var i List
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Filter,
+		&i.CreatedBy,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.AssigneesVersion,
+	)
+	return i, err
+}
+
 const createList = `-- name: CreateList :one
 INSERT INTO lists (tenant_id, name, filter, created_by)
 VALUES (current_tenant_id(), $1, $2, $3)
-RETURNING id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at
+RETURNING id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at, assignees_version
 `
 
 type CreateListParams struct {
@@ -51,6 +74,7 @@ func (q *Queries) CreateList(ctx context.Context, arg CreateListParams) (List, e
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AssigneesVersion,
 	)
 	return i, err
 }
@@ -68,7 +92,7 @@ func (q *Queries) DeleteList(ctx context.Context, id uuid.UUID) (int64, error) {
 }
 
 const getList = `-- name: GetList :one
-SELECT id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at FROM lists WHERE id = $1 AND deleted_at IS NULL
+SELECT id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at, assignees_version FROM lists WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetList(ctx context.Context, id uuid.UUID) (List, error) {
@@ -83,12 +107,13 @@ func (q *Queries) GetList(ctx context.Context, id uuid.UUID) (List, error) {
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AssigneesVersion,
 	)
 	return i, err
 }
 
 const getListForUpdate = `-- name: GetListForUpdate :one
-SELECT id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at FROM lists WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at, assignees_version FROM lists WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetListForUpdate(ctx context.Context, id uuid.UUID) (List, error) {
@@ -103,6 +128,7 @@ func (q *Queries) GetListForUpdate(ctx context.Context, id uuid.UUID) (List, err
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AssigneesVersion,
 	)
 	return i, err
 }
@@ -158,7 +184,7 @@ func (q *Queries) ListAssignees(ctx context.Context, listIds []uuid.UUID) ([]Lis
 
 const listLists = `-- name: ListLists :many
 
-SELECT l.id, l.tenant_id, l.name, l.filter, l.created_by, l.deleted_at, l.created_at, l.updated_at FROM lists l
+SELECT l.id, l.tenant_id, l.name, l.filter, l.created_by, l.deleted_at, l.created_at, l.updated_at, l.assignees_version FROM lists l
 WHERE l.deleted_at IS NULL
   AND ($1::uuid IS NULL OR EXISTS (
 	SELECT 1 FROM list_assignments a
@@ -198,6 +224,7 @@ func (q *Queries) ListLists(ctx context.Context, arg ListListsParams) ([]List, e
 			&i.DeletedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AssigneesVersion,
 		); err != nil {
 			return nil, err
 		}
@@ -224,10 +251,24 @@ func (q *Queries) Unassign(ctx context.Context, arg UnassignParams) error {
 	return err
 }
 
+const unassignUser = `-- name: UnassignUser :execrows
+UPDATE list_assignments SET deleted_at = now()
+WHERE user_id = $1 AND deleted_at IS NULL
+`
+
+// UnassignUser takes a user off every list in the tenant.
+func (q *Queries) UnassignUser(ctx context.Context, userID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, unassignUser, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateList = `-- name: UpdateList :one
 UPDATE lists SET name = $1, filter = $2
 WHERE id = $3 AND deleted_at IS NULL
-RETURNING id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at
+RETURNING id, tenant_id, name, filter, created_by, deleted_at, created_at, updated_at, assignees_version
 `
 
 type UpdateListParams struct {
@@ -248,6 +289,7 @@ func (q *Queries) UpdateList(ctx context.Context, arg UpdateListParams) (List, e
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AssigneesVersion,
 	)
 	return i, err
 }

@@ -142,6 +142,9 @@ func TestPostsRefusedBeforeReading(t *testing.T) {
 	if _, _, err := s.ListPosts(ctx, user, staff, PostFilter{Status: &bad}, "", 0); !errors.As(err, &invalidErr) {
 		t.Errorf("ListPosts() with a bad status error = %v", err)
 	}
+	if _, _, err := s.ListPosts(ctx, user, staff, PostFilter{Order: "oldest"}, "", 0); !errors.As(err, &invalidErr) {
+		t.Errorf("ListPosts() with a bad order error = %v", err)
+	}
 }
 
 func second[T any](_ T, err error) error { return err }
