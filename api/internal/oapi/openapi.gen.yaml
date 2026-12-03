@@ -4807,7 +4807,8 @@ components:
     SocialAccount:
       type: object
       description: A Facebook Page or an Instagram professional account.
-      required: [id, platform, external_id, name, status, connected_by, connected_at, disconnected_at, created_at, updated_at]
+      required: [id, platform, external_id, name, status, connected_by, connected_at, disconnected_at, needs_reconnect_since,
+        created_at, updated_at]
       properties:
         id:
           type: string
@@ -4831,6 +4832,15 @@ components:
         disconnected_at:
           type: [string, "null"]
           format: date-time
+        needs_reconnect_since:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When Meta first refused the account's access token (revoked, expired, or the
+            password changed). Replies and posts through it fail until an owner or admin
+            connects it again, which clears this; so does a reply or post that goes through.
+            An Instagram account uses its Facebook Page's token, so the two are marked and
+            cleared together. Null while the token works, and for a disconnected account.
         created_at:
           type: string
           format: date-time

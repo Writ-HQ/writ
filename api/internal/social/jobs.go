@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
 )
@@ -49,6 +50,7 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 	a := job.Args
 	var to Recipient
 	var text string
+	var use tokenUse
 	send := false
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		q := socialdb.New(tx)
@@ -78,6 +80,7 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 		if err != nil {
 			return err
 		}
+		use = tokenUse{accountID: account.ID, connectedAt: account.ConnectedAt}
 		if AccountStatus(account.Status) != Connected {
 			return fail(FailDisconnected)
 		}
@@ -111,6 +114,9 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 	err = database.WithSystem(done, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		q := socialdb.New(tx)
 		if sendErr == nil {
+			if err := use.worked(done, tx); err != nil {
+				return err
+			}
 			return q.MarkSent(done, socialdb.MarkSentParams{ID: a.MessageID, ExternalID: mid})
 		}
 		if errors.Is(sendErr, ErrThrottled) && job.Attempt < job.MaxAttempts {
@@ -123,6 +129,9 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 			slog.WarnContext(done, "social: a reply may not have been sent", "message_id", a.MessageID, "error", sendErr.Error())
 		} else if errors.Is(sendErr, ErrNeedsReconnect) {
 			slog.WarnContext(done, "social: an account must be connected again", "message_id", a.MessageID, "error", sendErr.Error())
+			if err := use.refused(done, tx, a.TenantID); err != nil {
+				return err
+			}
 		}
 		return q.MarkFailed(done, socialdb.MarkFailedParams{ID: a.MessageID, Failure: (*string)(&f)})
 	})
@@ -130,6 +139,43 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 		return sendErr
 	}
 	return err
+}
+
+// tokenUse is the account whose token a worker read, and when that token
+// was connected. Meta's answer is about that token, so it changes nothing
+// on an account connected again (with a new token) since.
+type tokenUse struct {
+	accountID   uuid.UUID
+	connectedAt time.Time
+}
+
+// refused records that Meta no longer accepts the token: it marks the
+// account, and the accounts sharing its token (a Page and its Instagram
+// accounts), as needing to be connected again, keeping the first time,
+// and audits each newly marked one (as the system).
+func (u tokenUse) refused(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID) error {
+	marked, err := socialdb.New(tx).MarkNeedsReconnect(ctx, socialdb.MarkNeedsReconnectParams{
+		ID: u.accountID, ConnectedAt: u.connectedAt,
+	})
+	if err != nil {
+		return err
+	}
+	for _, id := range marked {
+		if err := audit.Record(ctx, tx, audit.Event{
+			TenantID: tenantID, Action: "social_account.needs_reconnect", EntityType: "social_account", EntityID: id,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// worked records that Meta accepted the token: a mark on the account, and
+// on the accounts sharing its token, is cleared.
+func (u tokenUse) worked(ctx context.Context, tx pgx.Tx) error {
+	return socialdb.New(tx).ClearNeedsReconnect(ctx, socialdb.ClearNeedsReconnectParams{
+		ID: u.accountID, ConnectedAt: u.connectedAt,
+	})
 }
 
 // failureFor is why Meta did not take a reply or post: the 24 hours had
@@ -243,6 +289,7 @@ func (w *ProfileWorker) Work(ctx context.Context, job *river.Job[ProfileArgs]) e
 	}
 	a := job.Args
 	var of Recipient
+	var use tokenUse
 	ask := false
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		q := socialdb.New(tx)
@@ -264,6 +311,7 @@ func (w *ProfileWorker) Work(ctx context.Context, job *river.Job[ProfileArgs]) e
 		if err != nil {
 			return err
 		}
+		use = tokenUse{accountID: account.ID, connectedAt: account.ConnectedAt}
 		of = Recipient{Platform: Platform(account.Platform), AccountID: account.ExternalID,
 			ParticipantID: thread.ParticipantID, Token: token}
 		ask = true
@@ -275,6 +323,11 @@ func (w *ProfileWorker) Work(ctx context.Context, job *river.Job[ProfileArgs]) e
 	callCtx, cancel := context.WithTimeout(ctx, sendTimeout)
 	name, err := w.Meta.Profile(callCtx, of)
 	cancel()
+	if errors.Is(err, ErrNeedsReconnect) {
+		return database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
+			return use.refused(ctx, tx, a.TenantID)
+		})
+	}
 	if errors.Is(err, ErrRejected) {
 		return nil
 	}

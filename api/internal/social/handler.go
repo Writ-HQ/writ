@@ -449,7 +449,8 @@ func toAPIAccount(a Account) oapi.SocialAccount {
 		Id: openapi_types.UUID(a.ID), Platform: oapi.SocialPlatform(a.Platform), ExternalId: a.ExternalID, Name: a.Name,
 		Status: oapi.SocialAccountStatus(a.Status), ConnectedBy: openapi_types.UUID(a.ConnectedBy),
 		ConnectedAt: a.ConnectedAt.UTC(), DisconnectedAt: utc(a.DisconnectedAt),
-		CreatedAt: a.CreatedAt.UTC(), UpdatedAt: a.UpdatedAt.UTC(),
+		NeedsReconnectSince: utc(a.NeedsReconnectSince),
+		CreatedAt:           a.CreatedAt.UTC(), UpdatedAt: a.UpdatedAt.UTC(),
 	}
 }
 

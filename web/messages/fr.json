@@ -2261,6 +2261,12 @@
         "deletedPerson": "La fiche de cette personne a été supprimée.",
         "openCase": "Lui ouvrir un dossier"
       },
+      "reconnect": {
+        "title": "{count, plural, one {{names} doit être connecté de nouveau} other {# comptes doivent être connectés de nouveau : {names}}}",
+        "body": "{count, plural, one {Meta n’accepte plus l’accès de Writ à ce compte, souvent après un changement de mot de passe ou un accès retiré dans Facebook. Les réponses et les publications échouent jusqu’à ce qu’il soit connecté de nouveau. Les publications programmées sur ce compte ne partiront pas d’ici là : celles prévues avant sa reconnexion échouent.} other {Meta n’accepte plus l’accès de Writ à ces comptes, souvent après un changement de mot de passe ou un accès retiré dans Facebook. Les réponses et les publications échouent jusqu’à ce qu’ils soient connectés de nouveau. Les publications programmées sur ces comptes ne partiront pas d’ici là : celles prévues avant leur reconnexion échouent.}}",
+        "action": "{count, plural, one {Le connecter de nouveau} other {Les connecter de nouveau}}",
+        "ask": "{count, plural, one {Demandez à un propriétaire ou à un administrateur de le connecter de nouveau.} other {Demandez à un propriétaire ou à un administrateur de les connecter de nouveau.}}"
+      },
       "accounts": {
         "title": "Comptes connectés",
         "description": "Les pages Facebook et comptes Instagram dont les messages arrivent dans cet espace.",
@@ -2277,7 +2283,9 @@
         "disconnectBody": "Les nouveaux messages n’arriveront plus dans Writ, et personne ne pourra répondre d’ici. Les messages déjà reçus restent. Vous pourrez le reconnecter plus tard.",
         "disconnected": "Déconnecté.",
         "loadError": "Impossible de charger les comptes",
-        "askManager": "Seul un propriétaire ou un administrateur peut connecter ou déconnecter des comptes."
+        "askManager": "Seul un propriétaire ou un administrateur peut connecter ou déconnecter des comptes.",
+        "needsReconnect": "Meta n’accepte plus l’accès de Writ depuis le {date}. Les réponses et les publications échouent jusqu’à ce que vous le connectiez de nouveau ci-dessous.",
+        "needsReconnectStaff": "Meta n’accepte plus l’accès de Writ depuis le {date}. Les réponses et les publications échouent jusqu’à ce qu’un propriétaire ou un administrateur le connecte de nouveau."
       },
       "connect": {
         "title": "Connecter Facebook et Instagram",

@@ -291,7 +291,9 @@ client is in (social.Graph): META_APP_ID turns it on in the API and the
 worker and must equal the web app's; it also needs META_APP_SECRET,
 META_VERIFY_TOKEN and SOCIAL_TOKEN_KEY (META_GRAPH_VERSION defaults to
 v27.0); SOCIAL_DIR still runs the stand-in, and half a setup stops
-start-up. The web app's META_SCOPES must equal the client's permissions
+start-up. An account whose token Meta refuses gets needs_reconnect_since
+(set by the workers, cleared by connecting again or disconnecting), and
+the inbox and posts pages say which accounts need connecting again. The web app's META_SCOPES must equal the client's permissions
 (a test pins it). See /docs/decisions/0029. Neither has run against real
 AWS or Meta: the account setup, verification and App Review are in
 /docs/before-launch.md.

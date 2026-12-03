@@ -58,6 +58,7 @@ const account = (over: Partial<SocialAccount> = {}): SocialAccount => ({
   connected_by: "u1",
   connected_at: "",
   disconnected_at: null,
+  needs_reconnect_since: null,
   created_at: "",
   updated_at: "",
   ...over,

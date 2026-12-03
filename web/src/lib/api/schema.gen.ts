@@ -2158,6 +2158,11 @@ export interface components {
             connected_at: string;
             /** Format: date-time */
             disconnected_at: string | null;
+            /**
+             * Format: date-time
+             * @description When Meta first refused the account's access token (revoked, expired, or the password changed). Replies and posts through it fail until an owner or admin connects it again, which clears this; so does a reply or post that goes through. An Instagram account uses its Facebook Page's token, so the two are marked and cleared together. Null while the token works, and for a disconnected account.
+             */
+            needs_reconnect_since: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */

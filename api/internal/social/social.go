@@ -145,8 +145,12 @@ type Account struct {
 	ConnectedBy    uuid.UUID
 	ConnectedAt    time.Time
 	DisconnectedAt *time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	// NeedsReconnectSince is when Meta first refused the account's token:
+	// replies and posts through it fail until it is connected again. Nil
+	// while the token works, and always for a disconnected account.
+	NeedsReconnectSince *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 // Taken is an account connected to another tenant.
