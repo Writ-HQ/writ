@@ -31,6 +31,9 @@ OIDC_AUDIENCE ?= writ-local
 ENVIRONMENT ?= local
 export OIDC_REQUIRE_MFA OIDC_MFA_CLAIM OIDC_MFA_METHODS OIDC_JWKS_URL TENANT_SELF_SERVE REDIS_URL TRUSTED_PROXY_HOPS
 export MAIL_FROM MAIL_DIR PUBLIC_API_URL WEB_URL
+# Required by the API and the worker (decision 0021); there is no default.
+# Generate one for ../.env with: openssl rand -base64 32
+export ERASURE_KEY
 
 .PHONY: run worker test lint vuln generate migrate migrate-status devtoken
 

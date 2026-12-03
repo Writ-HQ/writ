@@ -23,7 +23,7 @@ describe("errorText", () => {
   it("has words in both languages for every code an action can return", () => {
     const codes: ActionError[] = [
       "unavailable", "failed", "bad_input", "permission_denied", "not_found", "conflict", "last_owner",
-      "already_member", "too_many_invitations", "validation_failed", "rate_limited",
+      "already_member", "too_many_invitations", "validation_failed", "rate_limited", "person_erased",
     ];
     for (const code of codes) {
       expect(en.App.errors).toHaveProperty(code);

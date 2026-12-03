@@ -11,19 +11,20 @@ import (
 )
 
 type SocialAccount struct {
-	ID             uuid.UUID
-	TenantID       uuid.UUID
-	Platform       string
-	ExternalID     string
-	Name           string
-	Status         string
-	AccessToken    []byte
-	ConnectedBy    uuid.UUID
-	ConnectedAt    time.Time
-	DisconnectedAt *time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	LinkedPageID   *string
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	Platform            string
+	ExternalID          string
+	Name                string
+	Status              string
+	AccessToken         []byte
+	ConnectedBy         uuid.UUID
+	ConnectedAt         time.Time
+	DisconnectedAt      *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	LinkedPageID        *string
+	NeedsReconnectSince *time.Time
 }
 
 type SocialMessage struct {

@@ -66,6 +66,9 @@ type Erased struct {
 	// Imports and Exports count the files removed.
 	Imports int64
 	Exports int64
+	// Fingerprints counts the addresses and numbers kept so that imports
+	// skip them (contacts.RememberErased).
+	Fingerprints int64
 }
 
 // Erase removes a person for good, with everyone merged into them, their
@@ -73,7 +76,12 @@ type Erased struct {
 // past mailings' recipients, and every import and export file of the
 // tenant that could hold them. reason says why, for the audit log: a ticket number, never
 // personal data. The audit log keeps that the person was erased, by id.
-func Erase(ctx context.Context, db database.Beginner, tenantID, personID uuid.UUID, reason string) (Erased, error) {
+// key keys the fingerprints kept of their addresses and numbers
+// (ERASURE_KEY, the same key as the API's); without it nothing is erased.
+func Erase(ctx context.Context, db database.Beginner, key contacts.ErasureKey, tenantID, personID uuid.UUID, reason string) (Erased, error) {
+	if !key.IsSet() {
+		return Erased{}, contacts.ErrNoErasureKey
+	}
 	reason = strings.TrimSpace(reason)
 	if reason == "" || utf8.RuneCountInString(reason) > 200 {
 		return Erased{}, ErrInvalidReason
@@ -107,6 +115,11 @@ func Erase(ctx context.Context, db database.Beginner, tenantID, personID uuid.UU
 		if out.Conversations, err = social.PurgeThreadsOf(ctx, tx, ids); err != nil {
 			return err
 		}
+		// Before the people go: their addresses and numbers are read
+		// from them.
+		if out.Fingerprints, err = contacts.RememberErased(ctx, tx, key, tenantID, ids); err != nil {
+			return err
+		}
 		if out.People, err = contacts.PurgePeople(ctx, tx, ids); err != nil {
 			return err
 		}
@@ -120,7 +133,7 @@ func Erase(ctx context.Context, db database.Beginner, tenantID, personID uuid.UU
 			TenantID: tenantID, Action: "person.erased", EntityType: "person", EntityID: personID,
 			Metadata: map[string]any{
 				"reason": reason, "people": out.People, "cases": out.Cases, "conversations": out.Conversations,
-				"imports": out.Imports, "exports": out.Exports,
+				"imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
 			},
 		})
 	})

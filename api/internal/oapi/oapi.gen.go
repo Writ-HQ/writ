@@ -285,6 +285,7 @@ const (
 	ErrorCodeNoRecipients          ErrorCode = "no_recipients"
 	ErrorCodeNotFound              ErrorCode = "not_found"
 	ErrorCodePermissionDenied      ErrorCode = "permission_denied"
+	ErrorCodePersonErased          ErrorCode = "person_erased"
 	ErrorCodeProviderNotConfigured ErrorCode = "provider_not_configured"
 	ErrorCodeRateLimited           ErrorCode = "rate_limited"
 	ErrorCodeReplyWindowClosed     ErrorCode = "reply_window_closed"
@@ -322,6 +323,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNotFound:
 		return true
 	case ErrorCodePermissionDenied:
+		return true
+	case ErrorCodePersonErased:
 		return true
 	case ErrorCodeProviderNotConfigured:
 		return true
@@ -1725,6 +1728,9 @@ type ImportCheckResult struct {
 	// Duplicates Rows among `ok` that match someone already known or an earlier row.
 	Duplicates int32 `json:"duplicates"`
 
+	// Erased Rows that match someone erased on request and no one known now. They are never imported, not counted in `ok`, and left out of the preview.
+	Erased int32 `json:"erased"`
+
 	// Errors Rows that cannot be imported.
 	Errors int32 `json:"errors"`
 
@@ -1829,6 +1835,9 @@ type Invitation struct {
 
 	// Email The address invited, as it was typed.
 	Email string `json:"email"`
+
+	// EmailRejectedAt When the mail provider refused the address for good; null otherwise. Sending again would be refused too: invite another address, or ask for a link.
+	EmailRejectedAt *time.Time `json:"email_rejected_at"`
 
 	// EmailedAt When Writ emailed the link; null until it has (or if the mail provider refused the address), and for a link.
 	EmailedAt *time.Time         `json:"emailed_at"`
@@ -2365,7 +2374,10 @@ type SocialAccount struct {
 	ExternalId string             `json:"external_id"`
 	Id         openapi_types.UUID `json:"id"`
 	Name       string             `json:"name"`
-	Platform   SocialPlatform     `json:"platform"`
+
+	// NeedsReconnectSince When Meta first refused the account's access token (revoked, expired, or the password changed). Replies and posts through it fail until an owner or admin connects it again, which clears this; so does a reply or post that goes through. An Instagram account uses its Facebook Page's token, so the two are marked and cleared together. Null while the token works, and for a disconnected account.
+	NeedsReconnectSince *time.Time     `json:"needs_reconnect_since"`
+	Platform            SocialPlatform `json:"platform"`
 
 	// Status `disconnected` when someone on the team disconnected it; Writ no longer holds its token or takes its messages.
 	Status    SocialAccountStatus `json:"status"`

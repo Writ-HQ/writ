@@ -73,10 +73,26 @@ and verified, with the date.
       Scheduler, 03:30 Toronto time; alarms on a failed run and on a run
       not started) and plan-tested only; still to apply, confirm the alarm
       emails, and watch a first run. See decisions/0003 and 0021.
-- [ ] **An erased person stays erased.** A later import can add them
-      again. Keep a fingerprint (a hash with the tenant) of each erased
-      address and phone number, and have imports skip matches. See
-      decisions/0021.
+- [x] **An erased person stays erased.** Erasing keeps a fingerprint
+      (HMAC-SHA256 under `ERASURE_KEY`, with the tenant) of each address
+      and phone number; an import skips a row with any value that matches
+      one and belongs to no one live, and a restore of a deleted copy
+      with such a value is refused (`person_erased`). Done 2026-12-04,
+      tested end to end and against the database. See decisions/0021.
+- [ ] **`ERASURE_KEY` is provisioned** for staging and production: 32
+      random bytes in base64 (`openssl rand -base64 32`), one per
+      environment, in AWS Secrets Manager, passed to the API, the worker
+      and the `purge` task (the ECS task definitions in /infra pass no
+      application secrets yet). The API and the worker refuse to start
+      without it, so this blocks the first deploy. Back it up with the
+      database's backups but apart from them: losing it means erased
+      people's fingerprints stop matching, and a copy kept with the
+      database defeats it. Never change it except by the rotation in
+      decisions/0021. Terraform now creates the empty secret
+      (`<project>/<environment>/app/erasure-key`, refused on destroy) and
+      passes it to all three (2026-12-04, plan-tested only); still to do
+      by a person: put the value and the backup, as the staging runbook
+      says (step 5b).
 - [ ] **The retention periods are confirmed by a lawyer:** 90 days for
       deleted people and cases, 30 days for import files, two years for
       the audit log and security events. See decisions/0021.
@@ -187,11 +203,19 @@ and verified, with the date.
       the error codes in decision 0029, that subscribing the Page brings
       Instagram messages, and Messenger names. See decisions/0024 and
       0029.
-- [ ] **An account whose token stopped working is shown as needing to be
-      connected again.** Today a reply or post with a revoked or expired
-      token fails `rejected` and the log says the account must be
-      connected again; nothing in the API or the screens says so. See
+- [x] **An account whose token stopped working is shown as needing to be
+      connected again.** The workers mark it (`needs_reconnect_since`),
+      the inbox and posts pages name it, and connecting again clears it.
+      Done 2026-12-04, tested against a stand-in Meta only. See
       decisions/0029.
+- [ ] **Decide whether posts on an account that needs connecting again
+      are held and requeued.** Today a queued or scheduled post on a
+      marked account is still tried and fails `rejected`, and connecting
+      the account again does not queue it again; the notice tells people
+      scheduled posts won't go out until it is connected again. Decide
+      whether to hold such posts while the account is marked and requeue
+      them on reconnecting (and what to do with ones whose time passed).
+      See decisions/0029.
 - [ ] **Meta's terms allow a political or government Page's inbox in
       Writ,** and the privacy policy names Meta as a source of messages.
       Check Meta's Platform Terms and its rules for political and issue

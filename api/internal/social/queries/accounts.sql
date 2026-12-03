@@ -20,14 +20,52 @@ RETURNING *;
 -- name: ReconnectAccount :one
 UPDATE social_accounts SET status = 'connected', name = sqlc.arg(name), access_token = sqlc.arg(access_token),
 	connected_by = sqlc.arg(connected_by), connected_at = now(), disconnected_at = NULL,
-	linked_page_id = sqlc.narg(linked_page_id)
+	linked_page_id = sqlc.narg(linked_page_id), needs_reconnect_since = NULL
 WHERE id = sqlc.arg(id)
 RETURNING *;
 
 -- name: DisconnectAccount :one
-UPDATE social_accounts SET status = 'disconnected', access_token = NULL, disconnected_at = now()
+UPDATE social_accounts SET status = 'disconnected', access_token = NULL, disconnected_at = now(),
+	needs_reconnect_since = NULL
 WHERE id = $1 AND status = 'connected'
 RETURNING *;
+
+-- MarkNeedsReconnect records that Meta no longer accepts the token an
+-- account was connected with at connected_at, keeping the first time it
+-- said so. An account connected again since has a new token, and is left
+-- alone. An Instagram account uses its Page's token (Graph.Connect), so
+-- the Page and the Instagram accounts linked to it that were connected
+-- with that token (in the same connect, so at the same connected_at) are
+-- marked together. It returns the accounts newly marked.
+-- name: MarkNeedsReconnect :many
+WITH failed AS (
+	SELECT CASE WHEN platform = 'facebook' THEN external_id ELSE linked_page_id END AS page_id
+	FROM social_accounts
+	WHERE id = sqlc.arg(id) AND status = 'connected' AND connected_at = sqlc.arg(connected_at)
+)
+UPDATE social_accounts a SET needs_reconnect_since = now()
+FROM failed f
+WHERE a.status = 'connected' AND a.needs_reconnect_since IS NULL AND a.connected_at = sqlc.arg(connected_at)
+	AND (a.id = sqlc.arg(id)
+		OR (a.platform = 'facebook' AND a.external_id = f.page_id)
+		OR (a.platform = 'instagram' AND a.linked_page_id = f.page_id))
+RETURNING a.id;
+
+-- ClearNeedsReconnect removes the mark when Meta accepted the token an
+-- account was connected with at connected_at, from it and from the
+-- accounts sharing that token (see MarkNeedsReconnect).
+-- name: ClearNeedsReconnect :exec
+WITH worked AS (
+	SELECT CASE WHEN platform = 'facebook' THEN external_id ELSE linked_page_id END AS page_id
+	FROM social_accounts
+	WHERE id = sqlc.arg(id) AND status = 'connected' AND connected_at = sqlc.arg(connected_at)
+)
+UPDATE social_accounts a SET needs_reconnect_since = NULL
+FROM worked w
+WHERE a.needs_reconnect_since IS NOT NULL AND a.connected_at = sqlc.arg(connected_at)
+	AND (a.id = sqlc.arg(id)
+		OR (a.platform = 'facebook' AND a.external_id = w.page_id)
+		OR (a.platform = 'instagram' AND a.linked_page_id = w.page_id));
 
 -- FindAccount finds a connected account by Meta's id, in any tenant
 -- (migration 00026). It runs with no tenant set.

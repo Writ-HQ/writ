@@ -388,6 +388,15 @@ func (s *Service) RestorePerson(ctx context.Context, user auth.User, m tenants.M
 		if deleted.MergedInto.Valid {
 			return ErrMerged
 		}
+		// An erased person's own details never come back, not even
+		// through a deleted copy of them that the erasure did not reach.
+		erased, err := holdsErasedValue(ctx, tx, s.erasureKey, m.Tenant.ID, id)
+		if err != nil {
+			return err
+		}
+		if erased {
+			return ErrErased
+		}
 		row, err := q.RestorePerson(ctx, id)
 		if err != nil {
 			return err
@@ -669,7 +678,7 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrTagNameTaken), errors.Is(err, ErrConflict), errors.As(err, &invalidErr),
 		errors.Is(err, ErrFieldLabelTaken), errors.Is(err, ErrTooManyFields), errors.Is(err, ErrOptionInUse),
-		errors.Is(err, ErrListNameTaken), errors.Is(err, ErrMerged):
+		errors.Is(err, ErrListNameTaken), errors.Is(err, ErrMerged), errors.Is(err, ErrErased):
 		return err
 	default:
 		return fmt.Errorf("contacts: %s: %w", what, err)

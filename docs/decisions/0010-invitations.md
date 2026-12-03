@@ -118,3 +118,47 @@ once they have joined. A test runs it end to end.
   again" button for emailed invitations. Each one is an email Writ sends
   to an address an owner or admin typed; the per-user rate limit and the
   100 pending invitations bound it. Watch it during the pilot.
+
+## Update 2026-12-04: review follow-ups to invitation emails
+
+- **At most once.** The job marks the invitation as being sent
+  (`email_sending_at`, migration 00037) in the same transaction that
+  gives it its token, before the email goes, as mailings do (0022). A
+  job tried again after an attempt that may have gone (the provider took
+  it but recording that failed, or the worker stopped) sends nothing: a
+  missing email is better than a second one with another link. The mark
+  is lifted only when the provider says the message did not go, so the
+  retry makes a new token and the one that did not go never works. The
+  Team page shows such an invitation as "Not emailed yet"; inviting
+  again sends a fresh one.
+- **Refused for good** is recorded (`email_rejected_at`, returned as
+  `email_rejected_at` on every invitation), and the Team page then says
+  so and offers no "Send again", which would be refused too.
+- **Nothing goes for a deleted tenant,** and the job checks the inviter
+  again under the team's shared lock: if they are no longer an active
+  member who may invite to that role (only owners invite owners), the
+  invitation is **revoked** (`invitation.revoked`, reason
+  `inviter_not_allowed`, by the system) rather than left open, since
+  nobody holds its token and it could only mislead the Team page.
+- **Leaving the team takes your invitations with you.** Removing a
+  member (or their leaving) revokes their pending invitations, links
+  included; a new role that may no longer send some of them (an owner
+  made admin: invitations to be an owner; anyone made staff or
+  volunteer: all) revokes those. Each is audited as
+  `invitation.revoked` with reason `inviter_removed` or
+  `inviter_role_changed`. Nobody joins on the word of someone who could
+  not invite them today; an owner can invite them again.
+- **Sends are audited:** `invitation.emailed` and
+  `invitation.email_rejected`, with the role and `invited_by`, in the
+  transaction that records the result. If that transaction fails after
+  the provider took the message, neither the mark nor the event is
+  written; the job is not tried again for it (above).
+- **The email gives the date the link expires,** in the tenant's time
+  zone and in both languages, instead of "within 7 days": invitations
+  last 7 days from when they were made, not from the email.
+- **The job tries 8 times over about an hour and 20 minutes** (River's
+  default backoff, attempt⁴ seconds), not "about a day" as its comment
+  said.
+- **The Team page** shows "Send again" and "Revoke" only where the actor
+  may use them (admins never on invitations to be an owner), and each
+  row has its own pending state.

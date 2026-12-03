@@ -51,3 +51,24 @@ RETURNING household_id;
 DELETE FROM households h
 WHERE h.tenant_id = current_tenant_id() AND h.id = ANY(sqlc.arg(household_ids)::uuid[])
 	AND NOT EXISTS (SELECT 1 FROM people p WHERE p.tenant_id = h.tenant_id AND p.household_id = h.id);
+
+-- ErasedValuesOf returns every email address (in lower case) and phone
+-- number the people have or had, deleted or not, for their fingerprints.
+-- Only the purge tool runs this, while erasing.
+-- name: ErasedValuesOf :many
+SELECT 'email'::text AS kind, lower(email)::text AS value FROM person_emails WHERE person_id = ANY(sqlc.arg(ids)::uuid[])
+UNION
+SELECT 'phone'::text AS kind, number::text AS value FROM person_phones WHERE person_id = ANY(sqlc.arg(ids)::uuid[]);
+
+-- AddErasedFingerprints keeps fingerprints, once each. Only the purge
+-- tool runs this, as writ_owner, while erasing.
+-- name: AddErasedFingerprints :execrows
+INSERT INTO erased_fingerprints (tenant_id, kind, fingerprint)
+SELECT current_tenant_id(), unnest(sqlc.arg(kinds)::text[]), unnest(sqlc.arg(fingerprints)::bytea[])
+ON CONFLICT (tenant_id, kind, fingerprint) DO NOTHING;
+
+-- MatchErasedFingerprints returns those of the fingerprints that are kept
+-- for the tenant of the transaction.
+-- name: MatchErasedFingerprints :many
+SELECT kind, fingerprint FROM erased_fingerprints
+WHERE tenant_id = current_tenant_id() AND fingerprint = ANY(sqlc.arg(fingerprints)::bytea[]);

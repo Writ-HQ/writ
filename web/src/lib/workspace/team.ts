@@ -38,3 +38,23 @@ export function tokenFromHash(hash: string): string | null {
 export function isToken(value: unknown): value is string {
   return typeof value === "string" && TOKEN.test(value);
 }
+
+/** What the Team page knows of an open invitation, for deciding what it offers. */
+export type InvitationState = { role: Role; delivery: "email" | "link"; email_rejected_at: string | null };
+
+/**
+ * Whether `actor` may revoke an invitation, or replace it by inviting the
+ * address again: the same rule as inviting (only owners for owners).
+ */
+export function canActOnInvitation(actor: Role, invitation: Pick<InvitationState, "role">): boolean {
+  return invitableRoles(actor).includes(invitation.role);
+}
+
+/**
+ * Whether the Team page offers "Send again": for an emailed invitation the
+ * actor may issue, unless the mail provider refused the address for good
+ * (it would refuse again; a link is the way then).
+ */
+export function canResendInvitation(actor: Role, invitation: InvitationState): boolean {
+  return invitation.delivery === "email" && invitation.email_rejected_at === null && canActOnInvitation(actor, invitation);
+}

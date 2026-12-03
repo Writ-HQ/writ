@@ -55,6 +55,10 @@ const (
 	// ReplyWindowClosed: Meta allows replies only within 24 hours of the
 	// person's last message (409).
 	ReplyWindowClosed Code = oapi.ErrorCodeReplyWindowClosed
+	// PersonErased: a deleted person cannot be restored because they have
+	// an email address or phone number of someone erased on request
+	// (409).
+	PersonErased Code = oapi.ErrorCodePersonErased
 	// RateLimited: the caller has sent too many requests (429).
 	RateLimited Code = oapi.ErrorCodeRateLimited
 	// InternalError: an unexpected server error (500).
@@ -85,6 +89,7 @@ var Codes = []Code{
 	MailSettingsRequired,
 	NoRecipients,
 	ReplyWindowClosed,
+	PersonErased,
 	RateLimited,
 	InternalError,
 	ServiceUnavailable,

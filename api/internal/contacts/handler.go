@@ -261,6 +261,9 @@ func (h *Handler) RestorePerson(ctx context.Context, req oapi.RestorePersonReque
 	case errors.Is(err, ErrMerged):
 		return oapi.RestorePerson409JSONResponse{ConflictJSONResponse: conflict(ctx,
 			"The person was merged into another and cannot be restored on their own.")}, nil
+	case errors.Is(err, ErrErased):
+		return oapi.RestorePerson409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx, apierror.PersonErased,
+			"The person has an email address or phone number of someone erased on request, so they cannot be restored."))}, nil
 	case errors.Is(err, ErrForbidden):
 		return oapi.RestorePerson403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
 	case errors.Is(err, ErrNotFound):

@@ -184,5 +184,9 @@ func toAPIInvitation(inv Invitation) oapi.Invitation {
 		at := inv.EmailedAt.UTC()
 		out.EmailedAt = &at
 	}
+	if inv.EmailRejectedAt != nil {
+		at := inv.EmailRejectedAt.UTC()
+		out.EmailRejectedAt = &at
+	}
 	return out
 }

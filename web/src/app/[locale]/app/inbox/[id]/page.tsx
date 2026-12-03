@@ -10,12 +10,13 @@ import { Card } from "@/components/dashboard/kit";
 import { LinkPerson } from "@/components/inbox/link-person";
 import { Messages } from "@/components/inbox/messages";
 import { AccountLabel } from "@/components/inbox/platform";
+import { ReconnectNotice } from "@/components/inbox/reconnect-notice";
 import { ReplyBox } from "@/components/inbox/reply-box";
 import { MarkRead, ThreadActions } from "@/components/inbox/thread-actions";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { anyInFlight, inReadingOrder, toThreadRow } from "@/lib/inbox/inbox";
+import { anyInFlight, inReadingOrder, threadNeedsReconnect, toThreadRow } from "@/lib/inbox/inbox";
 import { loadAccounts } from "@/lib/inbox/server";
 import { pageHref } from "@/lib/paging";
 import { orProblem } from "@/lib/people/server";
@@ -66,6 +67,8 @@ export default async function ThreadPage({ params, searchParams }: Props) {
   const older = messages.ok ? (messages.data.page.next_cursor ?? null) : null;
   const self = `/app/inbox/${id}`;
   const canReply = can(role, "inbox.reply");
+  // Meta stopped accepting the account's token: say so where replies are written.
+  const reconnect = threadNeedsReconnect(accounts, thread.account_id);
   const now = new Date().toISOString();
 
   return (
@@ -103,6 +106,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
           {list === null ? <p className="text-[14px] text-bad">{t("messages.loadError")}</p> : <Messages messages={list} who={who} zone={ws.current.timeZone} />}
           {canReply && !cursor && (
             <div className="mt-6 border-t border-line pt-5">
+              <ReconnectNotice accounts={reconnect} canManage={can(role, "social.manage")} className="mb-4" />
               <ReplyBox threadId={id} replyUntil={thread.reply_until} now={now} disconnected={account?.status === "disconnected"} send={reply} />
             </div>
           )}

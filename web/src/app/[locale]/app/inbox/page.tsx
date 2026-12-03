@@ -8,16 +8,25 @@ import { buttonStyles } from "@/components/app/button";
 import { EmptyState, LoadError, NoAccess } from "@/components/app/states";
 import { PageTitle } from "@/components/dashboard/kit";
 import { InboxView } from "@/components/inbox/inbox-view";
+import { ReconnectNotice } from "@/components/inbox/reconnect-notice";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { filtersFrom, listQuery, toThreadRow } from "@/lib/inbox/inbox";
+import {
+  filtersFrom,
+  listQuery,
+  needingReconnect,
+  toThreadRow,
+} from "@/lib/inbox/inbox";
 import { loadAccounts } from "@/lib/inbox/server";
 import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Props = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
@@ -38,7 +47,13 @@ export default async function InboxPage({ params, searchParams }: Props) {
       {t("accountsLink")}
     </Link>
   );
-  const title = (action?: ReactNode) => <PageTitle title={tn("nav.inbox")} description={t("description")} action={action} />;
+  const title = (action?: ReactNode) => (
+    <PageTitle
+      title={tn("nav.inbox")}
+      description={t("description")}
+      action={action}
+    />
+  );
   if (!can(ws.current.role, "inbox.read")) {
     const tx = await getTranslations("App.noAccess");
     return (
@@ -54,13 +69,26 @@ export default async function InboxPage({ params, searchParams }: Props) {
   const filters = filtersFrom(await searchParams);
   const [accounts, got] = await Promise.all([
     loadAccounts(ctx),
-    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/social-threads", { params: { path: { tenant_id: ws.current.id }, query: listQuery(filters) } })),
+    callApi(() =>
+      ws.api.GET("/v1/tenants/{tenant_id}/social-threads", {
+        params: {
+          path: { tenant_id: ws.current.id },
+          query: listQuery(filters),
+        },
+      }),
+    ),
   ]);
   const page = orProblem(got, ctx);
   const manage = can(ws.current.role, "social.manage");
 
   // Nothing connected and nothing ever received: say how to start.
-  if (page && accounts && accounts.length === 0 && page.data.length === 0 && !filters.cursor) {
+  if (
+    page &&
+    accounts &&
+    accounts.length === 0 &&
+    page.data.length === 0 &&
+    !filters.cursor
+  ) {
     return (
       <div>
         {title()}
@@ -70,7 +98,10 @@ export default async function InboxPage({ params, searchParams }: Props) {
             body={manage ? t("startBody") : t("startBodyStaff")}
             action={
               manage ? (
-                <Link href="/app/inbox/accounts" className={buttonStyles({ variant: "primary" })}>
+                <Link
+                  href="/app/inbox/accounts"
+                  className={buttonStyles({ variant: "primary" })}
+                >
                   {t("connectFirst")}
                 </Link>
               ) : undefined
@@ -84,12 +115,20 @@ export default async function InboxPage({ params, searchParams }: Props) {
   return (
     <div>
       {title(accountsLink)}
+      <ReconnectNotice
+        accounts={needingReconnect(accounts ?? [])}
+        canManage={manage}
+      />
       {page ? (
         <InboxView
           rows={page.data.map((th) => toThreadRow(th))}
           nextCursor={page.page.next_cursor ?? null}
           filters={filters}
-          accounts={(accounts ?? []).map(({ id, name, platform }) => ({ id, name, platform }))}
+          accounts={(accounts ?? []).map(({ id, name, platform }) => ({
+            id,
+            name,
+            platform,
+          }))}
           now={new Date().toISOString()}
         />
       ) : (

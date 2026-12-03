@@ -843,8 +843,10 @@ paths:
       description: >-
         Owners, admins and staff. Brings back a deleted person with their
         details, tags and household. `404` unless the person is deleted;
-        `409` with code `conflict` for a person merged into another.
-        Recorded in the audit log.
+        `409` with code `conflict` for a person merged into another, and
+        with code `person_erased` when they have an email address or phone
+        number of someone erased on request that no one live has (decision
+        0021). Recorded in the audit log.
       tags: [people]
       responses:
         "200":
@@ -4805,7 +4807,8 @@ components:
     SocialAccount:
       type: object
       description: A Facebook Page or an Instagram professional account.
-      required: [id, platform, external_id, name, status, connected_by, connected_at, disconnected_at, created_at, updated_at]
+      required: [id, platform, external_id, name, status, connected_by, connected_at, disconnected_at, needs_reconnect_since,
+        created_at, updated_at]
       properties:
         id:
           type: string
@@ -4829,6 +4832,15 @@ components:
         disconnected_at:
           type: [string, "null"]
           format: date-time
+        needs_reconnect_since:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When Meta first refused the account's access token (revoked, expired, or the
+            password changed). Replies and posts through it fail until an owner or admin
+            connects it again, which clears this; so does a reply or post that goes through.
+            An Instagram account uses its Facebook Page's token, so the two are marked and
+            cleared together. Null while the token works, and for a disconnected account.
         created_at:
           type: string
           format: date-time
@@ -5275,6 +5287,7 @@ components:
         - mail_settings_required
         - no_recipients
         - reply_window_closed
+        - person_erased
         - rate_limited
         - internal_error
         - service_unavailable
@@ -5461,7 +5474,7 @@ components:
     Invitation:
       type: object
       description: An invitation to join a tenant's team.
-      required: [id, email, role, invited_by, delivery, emailed_at, expires_at, created_at]
+      required: [id, email, role, invited_by, delivery, emailed_at, email_rejected_at, expires_at, created_at]
       properties:
         id:
           type: string
@@ -5477,6 +5490,13 @@ components:
           description: >-
             When Writ emailed the link; null until it has (or if the mail
             provider refused the address), and for a link.
+        email_rejected_at:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When the mail provider refused the address for good; null
+            otherwise. Sending again would be refused too: invite another
+            address, or ask for a link.
         role:
           $ref: "#/components/schemas/Role"
         invited_by:
@@ -5492,6 +5512,9 @@ components:
       example:
         id: 0192f0c4-9b22-7d3e-9f40-5b6c7d8e9fa0
         email: sam.example@example.test
+        delivery: email
+        emailed_at: "2026-11-30T15:04:09Z"
+        email_rejected_at: null
         role: staff
         invited_by: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
         expires_at: "2026-12-07T15:04:05Z"
@@ -6736,7 +6759,7 @@ components:
           type: string
     ImportCheckResult:
       type: object
-      required: [ok, errors, duplicates, problems, preview]
+      required: [ok, errors, duplicates, erased, problems, preview]
       properties:
         ok:
           type: integer
@@ -6750,6 +6773,12 @@ components:
           type: integer
           format: int32
           description: Rows among `ok` that match someone already known or an earlier row.
+        erased:
+          type: integer
+          format: int32
+          description: >-
+            Rows that match someone erased on request and no one known now. They are
+            never imported, not counted in `ok`, and left out of the preview.
         problems:
           type: array
           description: Why rows cannot be imported, the first 200.

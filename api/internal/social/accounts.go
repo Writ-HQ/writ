@@ -216,6 +216,6 @@ func toAccount(r socialdb.SocialAccount) Account {
 	return Account{
 		ID: r.ID, Platform: Platform(r.Platform), ExternalID: r.ExternalID, Name: r.Name, Status: AccountStatus(r.Status),
 		ConnectedBy: r.ConnectedBy, ConnectedAt: r.ConnectedAt, DisconnectedAt: r.DisconnectedAt,
-		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		NeedsReconnectSince: r.NeedsReconnectSince, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }

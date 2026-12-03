@@ -978,6 +978,7 @@
       "mail_settings_required": "Configurez d’abord les paramètres courriel de l’espace de travail.",
       "no_recipients": "Personne ne recevrait ce message.",
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
+      "person_erased": "Cette fiche contient une adresse courriel ou un numéro de téléphone d’une personne qui a demandé à être effacée. Elle ne peut donc pas être rétablie.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
       "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
@@ -1066,6 +1067,7 @@
       "byLink": "Lien",
       "emailed": "Envoyée par courriel le {date}",
       "notEmailedYet": "Courriel pas encore envoyé",
+      "emailRejected": "Courriel refusé par le fournisseur",
       "resend": "Renvoyer",
       "resent": "Une nouvelle invitation a été envoyée à {email}."
     },
@@ -1411,6 +1413,7 @@
       },
       "duplicatesSkipped": "{count, plural, =0 {Personne n’est déjà connu.} one {# personne déjà connue sera ignorée.} other {# personnes déjà connues seront ignorées.}}",
       "duplicatesCreated": "{count, plural, =0 {Personne n’est déjà connu.} one {# personne déjà connue sera ajoutée de nouveau.} other {# personnes déjà connues seront ajoutées de nouveau.}}",
+      "erasedSkipped": "{count, plural, one {# ligne appartient à une personne effacée à sa demande et sera ignorée. Elle n’est pas affichée.} other {# lignes appartiennent à des personnes effacées à leur demande et seront ignorées. Elles ne sont pas affichées.}}",
       "previewTitle": "Les premières lignes, telles qu’elles seront importées",
       "previewHint": "Vérifiez que les noms et les numéros sont au bon endroit.",
       "previewColumns": {
@@ -2259,6 +2262,12 @@
         "deletedPerson": "La fiche de cette personne a été supprimée.",
         "openCase": "Lui ouvrir un dossier"
       },
+      "reconnect": {
+        "title": "{count, plural, one {{names} doit être connecté de nouveau} other {# comptes doivent être connectés de nouveau : {names}}}",
+        "body": "{count, plural, one {Meta n’accepte plus l’accès de Writ à ce compte, souvent après un changement de mot de passe ou un accès retiré dans Facebook. Les réponses et les publications échouent jusqu’à ce qu’il soit connecté de nouveau. Les publications programmées sur ce compte ne partiront pas d’ici là : celles prévues avant sa reconnexion échouent.} other {Meta n’accepte plus l’accès de Writ à ces comptes, souvent après un changement de mot de passe ou un accès retiré dans Facebook. Les réponses et les publications échouent jusqu’à ce qu’ils soient connectés de nouveau. Les publications programmées sur ces comptes ne partiront pas d’ici là : celles prévues avant leur reconnexion échouent.}}",
+        "action": "{count, plural, one {Le connecter de nouveau} other {Les connecter de nouveau}}",
+        "ask": "{count, plural, one {Demandez à un propriétaire ou à un administrateur de le connecter de nouveau.} other {Demandez à un propriétaire ou à un administrateur de les connecter de nouveau.}}"
+      },
       "accounts": {
         "title": "Comptes connectés",
         "description": "Les pages Facebook et comptes Instagram dont les messages arrivent dans cet espace.",
@@ -2275,7 +2284,9 @@
         "disconnectBody": "Les nouveaux messages n’arriveront plus dans Writ, et personne ne pourra répondre d’ici. Les messages déjà reçus restent. Vous pourrez le reconnecter plus tard.",
         "disconnected": "Déconnecté.",
         "loadError": "Impossible de charger les comptes",
-        "askManager": "Seul un propriétaire ou un administrateur peut connecter ou déconnecter des comptes."
+        "askManager": "Seul un propriétaire ou un administrateur peut connecter ou déconnecter des comptes.",
+        "needsReconnect": "Meta n’accepte plus l’accès de Writ depuis le {date}. Les réponses et les publications échouent jusqu’à ce que vous le connectiez de nouveau ci-dessous.",
+        "needsReconnectStaff": "Meta n’accepte plus l’accès de Writ depuis le {date}. Les réponses et les publications échouent jusqu’à ce qu’un propriétaire ou un administrateur le connecte de nouveau."
       },
       "connect": {
         "title": "Connecter Facebook et Instagram",

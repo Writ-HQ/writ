@@ -20,6 +20,10 @@ type readPerson struct {
 	row       int
 	person    contacts.CheckedPerson
 	duplicate bool
+	// erased: one of the row's addresses or numbers belonged to someone
+	// erased on request and belongs to no one live now. It is never
+	// imported, whatever on_duplicate says.
+	erased bool
 }
 
 type readResult struct {
@@ -30,7 +34,7 @@ type readResult struct {
 // and the commit both do: each row is checked as a person, and those that
 // pass are matched against the people already known and the rows before
 // them.
-func read(ctx context.Context, tx pgx.Tx, row importsdb.Import, mapping []ColumnMapping) (readResult, []readPerson, error) {
+func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb.Import, mapping []ColumnMapping) (readResult, []readPerson, error) {
 	delimiter := []rune(row.Delimiter)[0]
 	_, rows, err := parse(row.File, delimiter)
 	if err != nil {
@@ -117,21 +121,45 @@ func read(ctx context.Context, tx pgx.Tx, row importsdb.Import, mapping []Column
 	if err != nil {
 		return readResult{}, nil, err
 	}
+	erasedEmails, erasedNumbers, err := contacts.MatchErased(ctx, tx, key, row.TenantID, emails, numbers)
+	if err != nil {
+		return readResult{}, nil, err
+	}
+	// A row is erased if any one of its values is erased: it matches a
+	// fingerprint and no live person has it (decision 0021). Values are
+	// judged one by one, not the row as a whole, so that a value the
+	// erased person shared with someone live (a household's landline)
+	// neither keeps the row in nor blocks the live person: a row of the
+	// live person's own details is an ordinary duplicate, while a row
+	// carrying any of the erased person's own details is never imported,
+	// even with on_duplicate create. An import never changes a live
+	// person, so skipping such a row takes nothing from them.
 	seenEmail, seenPhone := map[string]bool{}, map[string]bool{}
 	for i := range people {
 		p := &people[i]
+		erased := false
 		for _, e := range p.person.Emails() {
 			k := strings.ToLower(e)
-			if _, ok := byEmail[k]; ok || seenEmail[k] {
+			_, live := byEmail[k]
+			erased = erased || (erasedEmails[k] && !live)
+			if live || seenEmail[k] {
 				p.duplicate = true
 			}
 			seenEmail[k] = true
 		}
 		for _, ph := range p.person.Phones() {
-			if _, ok := byPhone[ph.Number]; ok || seenPhone[ph.Number] {
+			_, live := byPhone[ph.Number]
+			erased = erased || (erasedNumbers[ph.Number] && !live)
+			if live || seenPhone[ph.Number] {
 				p.duplicate = true
 			}
 			seenPhone[ph.Number] = true
+		}
+		if erased {
+			p.erased, p.duplicate = true, false
+			result.Erased++
+			// Their names are not shown again, not even in the preview.
+			continue
 		}
 		result.OK++
 		if p.duplicate {
