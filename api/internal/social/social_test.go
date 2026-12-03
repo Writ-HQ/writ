@@ -373,10 +373,44 @@ func TestDecodeCursor(t *testing.T) {
 	if got, err := decodeCursor(""); err != nil || got.Valid {
 		t.Errorf("empty = %v, %v", got, err)
 	}
-	for _, c := range []string{"%%", "AAAA", encodeCursor(uuid.Nil)} {
+	for _, c := range []string{"%%", "AAAA", encodeCursor(uuid.Nil), encodeKeyedCursor(id, nil)} {
 		if _, err := decodeCursor(c); !errors.Is(err, ErrInvalidCursor) {
 			t.Errorf("decodeCursor(%q) error = %v", c, err)
 		}
+	}
+}
+
+func TestDecodeKeyedCursor(t *testing.T) {
+	id := uuid.New()
+	at := time.Date(2026, 12, 3, 14, 30, 15, 123456000, time.FixedZone("EST", -5*3600))
+	got, err := decodeKeyedCursor(encodeKeyedCursor(id, &at))
+	if err != nil || !got.ID.Valid || got.ID.UUID != id || got.At == nil || !got.At.Equal(at) {
+		t.Errorf("round trip = %+v, %v", got, err)
+	}
+	// No time (a post sent as soon as it is approved) is kept apart from
+	// every time.
+	got, err = decodeKeyedCursor(encodeKeyedCursor(id, nil))
+	if err != nil || got.ID.UUID != id || got.At != nil {
+		t.Errorf("no time = %+v, %v", got, err)
+	}
+	epoch := time.Unix(0, 0)
+	if got, err := decodeKeyedCursor(encodeKeyedCursor(id, &epoch)); err != nil || got.At == nil || !got.At.Equal(epoch) {
+		t.Errorf("epoch = %+v, %v", got, err)
+	}
+	if got, err := decodeKeyedCursor(""); err != nil || got.ID.Valid || got.At != nil {
+		t.Errorf("empty = %+v, %v", got, err)
+	}
+	// An id-only cursor (from order=newest, or from before keyed cursors)
+	// is refused, as are a nil id and a time no row can have.
+	far := time.Date(20000, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, c := range []string{"%%", "AAAA", encodeCursor(id), encodeKeyedCursor(uuid.Nil, &at), encodeKeyedCursor(id, &far)} {
+		if _, err := decodeKeyedCursor(c); !errors.Is(err, ErrInvalidCursor) {
+			t.Errorf("decodeKeyedCursor(%q) error = %v", c, err)
+		}
+	}
+	// Opaque: the id and the time, nothing else.
+	if c := encodeKeyedCursor(id, &at); len(c) != 32 {
+		t.Errorf("keyed cursor %q is %d characters", c, len(c))
 	}
 }
 

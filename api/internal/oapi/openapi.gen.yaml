@@ -3244,8 +3244,11 @@ paths:
       operationId: getInboxSummary
       summary: How many conversations need reading
       description: >-
-        The number of open conversations that are unread: what the web app
-        shows beside Inbox. Owners, admins and staff.
+        The number of open conversations that are unread, on Pages and
+        accounts still connected: what the web app shows beside Inbox.
+        Conversations on a disconnected account stay in the inbox but are
+        not counted, since nobody can reply to them. Owners, admins and
+        staff.
       tags: [social]
       responses:
         "200":
@@ -3272,7 +3275,10 @@ paths:
       summary: The inbox
       description: >-
         Conversations with people on Facebook and Instagram, the most
-        recent message first. Owners, admins and staff.
+        recent message first. The next page starts where the last one
+        ended, even if a conversation on it has had a message since. A
+        cursor naming no conversation of this tenant is refused with 400
+        `invalid_cursor`. Owners, admins and staff.
       tags: [social]
       parameters:
         - $ref: "#/components/parameters/Cursor"
@@ -3497,7 +3503,9 @@ paths:
           description: >-
             `newest` (the default): newest first. `scheduled`: posts with no
             time first (they go out as soon as they are approved), then by
-            scheduled_for, soonest first. A cursor works with either order.
+            scheduled_for, soonest first. A cursor works only with the order
+            it was given for; another order's cursor, or one naming no post
+            of this tenant, is refused with 400 `invalid_cursor`.
           schema:
             $ref: "#/components/schemas/SocialPostOrder"
         - name: status
@@ -4889,7 +4897,7 @@ components:
         unread:
           type: integer
           minimum: 0
-          description: Open conversations that are unread.
+          description: Open conversations that are unread, on connected accounts.
     SocialThread:
       type: object
       description: A conversation with one person on one Page or Instagram account.
