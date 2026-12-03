@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTimeZone, useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/app/button";
@@ -10,7 +10,8 @@ import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
 import { cn } from "@/lib/cn";
 import { checkForm, createBody, MAX_LINK, MAX_TEXT, updateBody, type PostFormValues, type PostProblem, type SocialAccount } from "@/lib/posts/posts";
-import { fromWallClock, POST_TIME_FORMAT, toWallClock } from "@/lib/posts/time";
+import { fromWallClock, postTimeFormat, toWallClock } from "@/lib/posts/time";
+import { DEFAULT_TIME_ZONE } from "@/lib/workspace/time-zone";
 
 import { PlatformMark } from "./status";
 
@@ -40,6 +41,8 @@ export function PostForm({
   const t = useTranslations("App.postForm");
   const locale = useLocale();
   const format = useFormatter();
+  // The workspace's clock, which the app layout gives every client component.
+  const zone = useTimeZone() ?? DEFAULT_TIME_ZONE;
   const router = useRouter();
   const editing = postId !== null;
   const save = useAction(async (l: string, body: unknown) =>
@@ -53,21 +56,21 @@ export function PostForm({
     return m ? t(`errors.${m}`) : undefined;
   };
   const length = [...(text ?? "")].length;
-  const today = toWallClock(new Date().toISOString())?.date;
-  const at = when === "at" && date && time ? fromWallClock({ date, time }) : null;
+  const today = toWallClock(new Date().toISOString(), zone)?.date;
+  const at = when === "at" && date && time ? fromWallClock({ date, time }, zone) : null;
 
   const facebook = accounts.filter((a) => a.platform === "facebook" && (a.status === "connected" || a.id === initial.account_id));
   const instagram = accounts.filter((a) => a.platform === "instagram" && a.status === "connected");
 
   const submit = form.handleSubmit(async (values) => {
     form.clearErrors();
-    const problems = checkForm(values, new Date());
+    const problems = checkForm(values, new Date(), zone);
     const fields = Object.entries(problems) as [keyof PostFormValues, PostProblem][];
     if (fields.length) {
       for (const [field, problem] of fields) form.setError(field, { message: problem });
       return;
     }
-    const body = editing ? updateBody(values, initial) : createBody(values);
+    const body = editing ? updateBody(values, initial, zone) : createBody(values, zone);
     if (editing && Object.keys(body).length === 0) return;
     const result = await save.run([locale, body], editing ? t("saved") : t("created"));
     if (!result.ok) {
@@ -151,7 +154,7 @@ export function PostForm({
             <Field label={t("time")} hint={t("zone")} error={msg("time")}>
               {(ids) => <Input type="time" step={60} {...ids} {...form.register("time")} />}
             </Field>
-            {at && <p className="text-[12.5px] text-muted sm:col-span-2">{t("goesOut", { when: format.dateTime(new Date(at), POST_TIME_FORMAT) })}</p>}
+            {at && <p className="text-[12.5px] text-muted sm:col-span-2">{t("goesOut", { when: format.dateTime(new Date(at), postTimeFormat(zone)) })}</p>}
           </div>
         )}
         <p className="text-[12.5px] text-muted">{t("whenHint")}</p>

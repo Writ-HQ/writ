@@ -3,12 +3,10 @@
 // RFC 3339 timestamp, sent in UTC with a Z). Pure, with the zone passed in,
 // so tests can check the change to and from daylight saving time.
 //
-// The workspace has no time zone of its own yet, so posts use the app's
-// (POST_TIME_ZONE, the same one src/i18n/request.ts formats every date in)
-// and the screens name it beside every time.
+// Posts are written and shown on the workspace's clock (its time zone,
+// set in Settings), and the screens name the zone beside every time.
 
-/** The zone posts are written and shown in. Keep in step with src/i18n/request.ts. */
-export const POST_TIME_ZONE = "America/Toronto";
+import { DEFAULT_TIME_ZONE } from "../workspace/time-zone";
 
 export type WallClock = { date: string; time: string };
 
@@ -40,7 +38,7 @@ function offsetAt(ms: number, zone: string): number {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** An instant as the day and time on `zone`'s wall clock. */
-export function toWallClock(iso: string, zone: string = POST_TIME_ZONE): WallClock | null {
+export function toWallClock(iso: string, zone: string = DEFAULT_TIME_ZONE): WallClock | null {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return null;
   const p = wallParts(ms, zone);
@@ -53,7 +51,7 @@ export function toWallClock(iso: string, zone: string = POST_TIME_ZONE): WallClo
  * daylight saving time begins (2:30 a.m. on that Sunday never happens).
  * A time that happens twice, when it ends, is the first of the two.
  */
-export function fromWallClock({ date, time }: WallClock, zone: string = POST_TIME_ZONE): string | null {
+export function fromWallClock({ date, time }: WallClock, zone: string = DEFAULT_TIME_ZONE): string | null {
   const d = DATE.exec(date);
   const t = TIME.exec(time);
   if (!d || !t) return null;
@@ -74,19 +72,22 @@ export function fromWallClock({ date, time }: WallClock, zone: string = POST_TIM
 }
 
 /**
- * How a post's times are shown: the day, the time and the zone's short
- * name (EST or EDT; HNE or HAE in French), so no one has to guess.
+ * How a post's times are shown on `zone`'s clock: the day, the time and the
+ * zone's short name (EST or EDT; HNE or HAE in French), so no one has to
+ * guess.
  */
-export const POST_TIME_FORMAT = {
-  weekday: "short",
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZoneName: "short",
-  timeZone: POST_TIME_ZONE,
-} as const satisfies Intl.DateTimeFormatOptions;
+export function postTimeFormat(zone: string) {
+  return {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+    timeZone: zone,
+  } as const satisfies Intl.DateTimeFormatOptions;
+}
 
 /** Whether an instant is still ahead of `now`, with a minute's margin for the time it takes to send. */
 export function isFuture(iso: string, now: Date, marginMs = 60_000): boolean {

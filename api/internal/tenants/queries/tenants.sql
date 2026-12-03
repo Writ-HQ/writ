@@ -57,7 +57,8 @@ LIMIT sqlc.arg(page_size);
 -- name: UpdateTenant :one
 UPDATE tenants
 SET name           = COALESCE(sqlc.narg(name), name),
-    default_locale = COALESCE(sqlc.narg(default_locale), default_locale)
+    default_locale = COALESCE(sqlc.narg(default_locale), default_locale),
+    time_zone      = COALESCE(sqlc.narg(time_zone), time_zone)
 WHERE id = current_tenant_id() AND deleted_at IS NULL
 RETURNING *;
 
