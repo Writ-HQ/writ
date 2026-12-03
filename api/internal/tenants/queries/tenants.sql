@@ -72,10 +72,29 @@ WHERE id = $1 AND deleted_at IS NULL;
 -- this lock first, so changes in one tenant run one after another: two
 -- owners demoting each other at the same moment cannot leave the tenant
 -- with no owner. No row means the tenant has been deleted.
+--
+-- It is FOR NO KEY UPDATE, not FOR UPDATE: a team change never changes
+-- the tenant's key, and the weaker lock does not stop the foreign-key
+-- checks (FOR KEY SHARE) of rows written in the tenant meanwhile, such as
+-- audit events. Under FOR UPDATE, a transaction holding a list row and
+-- writing its audit event would wait for a removal that waits for that
+-- list row (UnassignUser moves the list's assignees_version on): a
+-- deadlock.
 -- name: LockCurrentTenant :one
 SELECT id FROM tenants
 WHERE id = current_tenant_id() AND deleted_at IS NULL
-FOR UPDATE;
+FOR NO KEY UPDATE;
+
+-- ShareCurrentTenantLock takes LockCurrentTenant's lock shared, until the
+-- transaction ends: it waits for a team change in progress to commit,
+-- and no team change can start until the transaction ends. A change that
+-- relies on someone staying on the team (assigning them a list) takes it
+-- before any other lock, as team changes do, so the two cannot deadlock.
+-- No row means the tenant has been deleted.
+-- name: ShareCurrentTenantLock :one
+SELECT id FROM tenants
+WHERE id = current_tenant_id() AND deleted_at IS NULL
+FOR SHARE;
 
 -- CurrentTenantKind is the kind of the tenant of the transaction.
 -- name: CurrentTenantKind :one

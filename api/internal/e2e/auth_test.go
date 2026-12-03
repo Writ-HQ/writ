@@ -71,7 +71,9 @@ func newAPI(t *testing.T, opts auth.Options) *testAPI {
 	return newAPIWith(t, opts, tenants.Options{})
 }
 
-func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *testAPI {
+// newAPIWith is newAPI with tenant options, and with removed run after the
+// server's own hooks whenever a member leaves or is removed.
+func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options, removed ...tenants.MemberRemovedHook) *testAPI {
 	t.Helper()
 	api := &testAPI{idp: authtest.NewProvider(t), now: time.Now()}
 	logger := slog.New(slog.DiscardHandler)
@@ -90,6 +92,9 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
+	for _, hook := range removed {
+		tenantService.OnMemberRemoved(hook)
+	}
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(auth.NewAccounts(db.App)),
