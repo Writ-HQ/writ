@@ -523,6 +523,7 @@
       "inbox": "Inbox",
       "posts": "Scheduled posts",
       "email": "Email",
+      "forms": "Signup forms",
       "volunteers": "Volunteers",
       "settings": "Settings"
     },
@@ -548,6 +549,7 @@
       "inbox": "Every direct message and comment from your social accounts, kept on record and matched to contacts.",
       "posts": "Plan posts for Facebook and Instagram, send them for approval and publish on schedule.",
       "email": "Newsletters and updates, with unsubscribe and consent handled for you.",
+      "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
       "volunteers": "The people who help out, and what they are signed up for.",
       "settings": "The office, your team, connected social accounts and your profile."
     },
@@ -1657,6 +1659,106 @@
       "listsHint": "The lists you’ve been given to work on.",
       "allLists": "All lists",
       "noLists": "No lists have been shared with you yet."
+    },
+    "forms": {
+      "new": "New form",
+      "loadError": "Couldn’t load the signup forms",
+      "loadErrorBody": "Writ can’t be reached right now. Reload the page in a moment.",
+      "needsMail": "Set up the workspace’s email settings before you open a form: its page says who is asking, and the confirmation email is sent in your name. Until then, forms can be saved closed.",
+      "emptyTitle": "No signup forms yet",
+      "emptyBody": "Make a form, then share its link on your website, in posts or at events.",
+      "emptyBodyStaff": "An owner or admin can make one.",
+      "empty": "No forms on this page.",
+      "tableLabel": "Signup forms",
+      "columns": {
+        "name": "Name",
+        "title": "Title",
+        "confirmed": "Confirmed",
+        "pending": "Waiting",
+        "status": "Status"
+      },
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "link": {
+        "en": "English page",
+        "fr": "French page",
+        "copy": "Copy",
+        "copied": "Copied",
+        "open": "Open"
+      },
+      "editor": {
+        "newTitle": "New signup form",
+        "newDescription": "People fill it in, then confirm by a link sent to their email. Only then are they added, with their consent recorded.",
+        "back": "All signup forms",
+        "about": "The form",
+        "name": "Name",
+        "nameHint": "For your team only. The public never sees it.",
+        "statusLabel": "Status",
+        "statusHint": "An open form takes signups as soon as you share its link.",
+        "statusNeedsMail": "It can open once the workspace’s email settings are set.",
+        "text": {
+          "en": "In English",
+          "fr": "In French"
+        },
+        "textHint": "What the page says above the form.",
+        "title": "Title",
+        "intro": "Introduction",
+        "introHint": "Optional. Leave a blank line between paragraphs.",
+        "asks": "What it asks",
+        "asksHint": "Every form asks for a first name and an email address; a last name is optional.",
+        "askPhone": "Ask for a phone number",
+        "askPhoneHint": "Never required.",
+        "consentTitle": "The consent box",
+        "consentHint": "People must tick it to sign up. Its words are the same on every form:",
+        "tags": "Tags",
+        "tagsHint": "Given to everyone who confirms, so you can find them later. Up to 20.",
+        "noTags": "No tags yet. Make them in Contacts.",
+        "cancel": "Cancel",
+        "create": "Make form",
+        "save": "Save changes",
+        "created": "Form made",
+        "saved": "Changes saved",
+        "errors": {
+          "required": "Fill this in.",
+          "tooLong": "This is too long.",
+          "tooManyTags": "Choose at most 20 tags.",
+          "invalid": "Check this."
+        }
+      },
+      "form": {
+        "metaTitle": "Signup form",
+        "back": "All signup forms",
+        "openNote": "Open: anyone with the link can sign up.",
+        "closedNote": "Closed: its page says the form isn’t available. People who already signed up can still confirm.",
+        "needsMail": "Set up the workspace’s email settings to open this form.",
+        "linkTitle": "Share the link",
+        "linkHint": "Post it on your website or social accounts, or print it as a QR code. Each page also lets visitors switch language.",
+        "countsTitle": "Signups",
+        "confirmed": "Confirmed",
+        "pending": "Waiting",
+        "countsHint": "Waiting: asked in the last 7 days and not yet confirmed.",
+        "open": "Open form",
+        "opened": "Form opened",
+        "close": "Close form",
+        "closed": "Form closed",
+        "closeTitle": "Close this form?",
+        "closeBody": "Its page will stop taking signups. People who already asked can still confirm. You can open it again later.",
+        "delete": "Delete",
+        "deleteTitle": "Delete “{name}”?",
+        "deleteBody": "Its page stops working at once and its link can’t be used again. People who already asked can still confirm. This can’t be undone.",
+        "deleted": "“{name}” deleted",
+        "text": {
+          "en": "In English",
+          "fr": "In French"
+        },
+        "givesTitle": "What it asks and gives",
+        "asksPhone": "Asks for a phone number (optional).",
+        "noPhone": "Doesn’t ask for a phone number.",
+        "tags": "Tags given on confirming: {tags}",
+        "noTags": "Gives no tags."
+      }
     }
   }
 }
