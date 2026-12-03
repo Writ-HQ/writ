@@ -1,0 +1,96 @@
+import type { components } from "../api/schema.gen";
+
+// What each role may do, for deciding what the web app shows. The API
+// decides what is allowed (api/internal/tenants/permissions.go); this copy
+// only hides what would be refused. roles.test.ts fails if the two differ.
+
+export type Role = components["schemas"]["Role"];
+
+export type Permission =
+  | "tenant.read"
+  | "tenant.update"
+  | "member.read"
+  | "member.manage"
+  | "person.read"
+  | "person.write"
+  | "person.delete"
+  | "tag.manage"
+  | "field.manage"
+  | "case.read"
+  | "case.write"
+  | "case.delete"
+  | "topic.manage"
+  | "list.read"
+  | "list.manage"
+  | "import.manage"
+  | "export.manage"
+  | "mailing.write"
+  | "mailing.send"
+  | "mail_settings.manage"
+  | "form.read"
+  | "form.manage"
+  | "inbox.read"
+  | "inbox.reply"
+  | "social.manage"
+  | "post.write"
+  | "post.approve";
+
+const manager: readonly Permission[] = [
+  "tenant.read",
+  "tenant.update",
+  "member.read",
+  "member.manage",
+  "person.read",
+  "person.write",
+  "person.delete",
+  "tag.manage",
+  "field.manage",
+  "case.read",
+  "case.write",
+  "case.delete",
+  "topic.manage",
+  "list.read",
+  "list.manage",
+  "import.manage",
+  "export.manage",
+  "mailing.write",
+  "mailing.send",
+  "mail_settings.manage",
+  "form.read",
+  "form.manage",
+  "inbox.read",
+  "inbox.reply",
+  "social.manage",
+  "post.write",
+  "post.approve",
+];
+
+export const rolePermissions: Record<Role, readonly Permission[]> = {
+  owner: manager,
+  admin: manager,
+  staff: [
+    "tenant.read",
+    "member.read",
+    "person.read",
+    "person.write",
+    "person.delete",
+    "case.read",
+    "case.write",
+    "list.read",
+    "list.manage",
+    "mailing.write",
+    "form.read",
+    "inbox.read",
+    "inbox.reply",
+    "post.write",
+  ],
+  volunteer: ["tenant.read", "list.read"],
+};
+
+/** Whether a role may do something. Anything else is refused by the API. */
+export function can(role: Role, permission: Permission): boolean {
+  return rolePermissions[role].includes(permission);
+}
+
+/** Roles from most to least access, for lists and pickers. */
+export const roles: readonly Role[] = ["owner", "admin", "staff", "volunteer"];

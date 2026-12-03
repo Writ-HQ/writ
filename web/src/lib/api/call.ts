@@ -19,7 +19,20 @@ export type ApiProblem =
   /** Any other error: a bug, or a request the API refused. */
   | "failed";
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; problem: ApiProblem; status?: number; requestId?: string };
+export type ApiResult<T> = { ok: true; data: T } | ApiFailure;
+
+/**
+ * A request that did not succeed. `code` and `details` are the API's error
+ * body, when there was one: what a form needs to say which field is wrong.
+ */
+export type ApiFailure = {
+  ok: false;
+  problem: ApiProblem;
+  status?: number;
+  requestId?: string;
+  code?: ApiError["code"];
+  details?: NonNullable<ApiError["details"]>;
+};
 
 /** One request, as openapi-fetch returns it. */
 export type Attempt<T> = () => Promise<{ data?: T; error?: unknown; response: Response }>;
@@ -60,7 +73,13 @@ export async function callApi<T>(attempt: Attempt<T>, { delays = RETRY_DELAYS_MS
     const problem = problemFor(response.status, body?.code);
     // The request ID ties this to the API's own log. No body, no token.
     console.warn("api: error response", { status: response.status, code: body?.code, requestId: body?.request_id });
-    return { ok: false, problem, status: response.status, ...(body ? { requestId: body.request_id } : {}) };
+    return {
+      ok: false,
+      problem,
+      status: response.status,
+      ...(body ? { requestId: body.request_id, code: body.code } : {}),
+      ...(body?.details ? { details: body.details } : {}),
+    };
   }
 }
 

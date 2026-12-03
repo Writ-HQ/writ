@@ -954,5 +954,129 @@
       "title": "Ceci est un essai",
       "body": "Ce lien vient d’un courriel d’essai et ne fait rien. Dans un vrai courriel, il permet à la personne de se désabonner."
     }
+  },
+  "App": {
+    "common": {
+      "close": "Fermer",
+      "cancel": "Annuler"
+    },
+    "errors": {
+      "failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
+      "unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
+      "bad_input": "Un élément de la demande n’était pas valide. Rechargez la page et réessayez.",
+      "reference": "Référence : {id}",
+      "bad_request": "Un élément de la demande n’était pas valide. Rechargez la page et réessayez.",
+      "invalid_cursor": "Cette page de résultats a expiré. Revenez à la première page.",
+      "unauthenticated": "Votre session a pris fin. Reconnectez-vous pour continuer.",
+      "account_disabled": "Votre compte est désactivé.",
+      "mfa_required": "Connectez-vous avec la vérification en deux étapes pour continuer.",
+      "permission_denied": "Votre rôle dans cet espace de travail ne le permet pas.",
+      "not_found": "Cet élément n’existe plus, ou vous n’y avez plus accès.",
+      "conflict": "Quelqu’un a modifié ceci en même temps. Rechargez la page et réessayez.",
+      "last_owner": "Chaque espace de travail doit avoir un propriétaire. Nommez d’abord quelqu’un d’autre propriétaire.",
+      "already_member": "Cette personne fait déjà partie de l’équipe.",
+      "too_many_invitations": "Cet espace de travail a trop d’invitations en attente. Révoquez-en d’abord quelques-unes.",
+      "validation_failed": "Certains renseignements doivent être corrigés.",
+      "mail_settings_required": "Configurez d’abord les paramètres courriel de l’espace de travail.",
+      "no_recipients": "Personne ne recevrait ce message.",
+      "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
+      "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
+      "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
+      "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant."
+    },
+    "pager": {
+      "label": "Pagination",
+      "first": "Première page",
+      "next": "Page suivante"
+    },
+    "noAccess": {
+      "title": "Non disponible pour votre rôle",
+      "body": "Adressez-vous à un propriétaire ou à un administrateur de cet espace de travail si vous en avez besoin."
+    },
+    "noWorkspace": {
+      "title": "Bienvenue dans Writ",
+      "description": "Vous êtes connecté, mais vous ne faites encore partie d’aucun espace de travail.",
+      "emptyTitle": "Rejoignez un espace de travail sur invitation",
+      "body": "Demandez à un propriétaire ou à un administrateur de votre bureau, campagne ou groupe de vous inviter, puis ouvrez le lien reçu.",
+      "bodyWithEmail": "Demandez à un propriétaire ou à un administrateur de votre bureau, campagne ou groupe d’inviter {email}, puis ouvrez le lien reçu."
+    },
+    "roles": {
+      "owner": "Propriétaire",
+      "admin": "Administrateur",
+      "staff": "Personnel",
+      "volunteer": "Bénévole"
+    },
+    "kinds": {
+      "office": "bureau",
+      "campaign": "campagne",
+      "advocacy": "groupe de défense"
+    },
+    "team": {
+      "title": "Équipe",
+      "loadError": "Impossible de charger l’équipe",
+      "loadErrorBody": "Writ est injoignable pour le moment. Rechargez la page dans un instant.",
+      "yourRole": "Votre rôle dans {workspace} : {role}.",
+      "volunteerNote": "Les bénévoles travaillent avec les listes qui leur sont attribuées. Un propriétaire ou un administrateur gère l’équipe.",
+      "columns": {
+        "person": "Personne",
+        "role": "Rôle",
+        "joined": "Arrivée",
+        "actions": "Actions possibles"
+      },
+      "unnamed": "Sans nom",
+      "you": "(vous)",
+      "membersLabel": "Membres de l’équipe",
+      "roleFor": "Rôle de {name}",
+      "roleChanged": "Le rôle de {name} a été modifié.",
+      "leaveTitle": "Quitter cet espace de travail?",
+      "leaveBody": "Vous perdrez immédiatement l’accès à ses données. Pour revenir, quelqu’un devra vous inviter de nouveau.",
+      "leave": "Quitter",
+      "removeTitle": "Retirer {name}?",
+      "removeBody": "Cette personne perdra immédiatement l’accès à cet espace de travail. Son travail passé reste consigné.",
+      "remove": "Retirer",
+      "removed": "{name} a été retiré de l’équipe.",
+      "pendingTitle": "Invitations en attente",
+      "pendingEmpty": "Aucune invitation en attente.",
+      "expires": "Expire le {date}",
+      "revokeTitle": "Révoquer l’invitation de {email}?",
+      "revokeBody": "Le lien cessera de fonctionner. Vous pourrez inviter cette personne de nouveau plus tard.",
+      "revoke": "Révoquer",
+      "revoked": "L’invitation a été révoquée.",
+      "invite": "Inviter quelqu’un",
+      "inviteTitle": "Inviter quelqu’un",
+      "inviteBody": "La personne rejoindra l’équipe en ouvrant le lien et en se connectant avec cette adresse.",
+      "linkTitle": "Envoyez ce lien",
+      "linkBody": "Writ n’envoie pas encore les courriels d’invitation : envoyez ce lien vous-même.",
+      "email": "Adresse courriel",
+      "role": "Rôle",
+      "roleHint": "Vous pourrez le modifier plus tard.",
+      "emailInvalid": "Entrez une adresse courriel valide.",
+      "alreadyMember": "Cette personne fait déjà partie de l’équipe.",
+      "createLink": "Créer le lien d’invitation",
+      "linkLabel": "Lien d’invitation",
+      "linkOnce": "Ce lien n’est affiché qu’une fois et reste valide 7 jours. Quiconque l’a peut voir l’invitation, mais seule l’adresse invitée peut l’accepter.",
+      "copy": "Copier le lien",
+      "copied": "Copié",
+      "done": "Terminé"
+    },
+    "invite": {
+      "title": "Vous êtes invité",
+      "subtitle": "Rejoignez votre équipe dans Writ.",
+      "footer": "Une invitation ne fonctionne que pour l’adresse à laquelle elle a été envoyée.",
+      "checking": "Vérification de votre invitation…",
+      "noTokenTitle": "Ce lien est incomplet",
+      "noTokenBody": "Ouvrez le lien d’invitation tel qu’il vous a été envoyé, ou demandez-en un nouveau.",
+      "signInFirst": "Connectez-vous, ou créez un compte, avec l’adresse courriel à laquelle l’invitation a été envoyée.",
+      "signIn": "Se connecter",
+      "signUp": "Créer un compte",
+      "notFoundTitle": "Cette invitation ne peut pas être utilisée",
+      "notFoundBody": "Elle a peut-être expiré, déjà servi ou été révoquée, ou elle a été envoyée à une autre adresse. Demandez-en une nouvelle.",
+      "notFoundBodyWithEmail": "Elle a peut-être expiré, déjà servi ou été révoquée, ou elle a été envoyée à une autre adresse que {email}. Demandez-en une nouvelle.",
+      "problemTitle": "Un problème est survenu",
+      "offer": "Invitation à rejoindre cette équipe ({kind}) avec le rôle {role}.",
+      "expires": "Expire le {date}",
+      "joiningAs": "Vous rejoindrez l’équipe en tant que {email}.",
+      "accept": "Accepter et ouvrir l’espace de travail"
+    }
   }
 }

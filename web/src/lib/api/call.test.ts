@@ -42,6 +42,22 @@ describe("callApi", () => {
     expect(await callApi(async () => fail(401, "unauthenticated"), { sleep })).toMatchObject({ requestId: "req-1" });
   });
 
+  it("keeps the error's code and field details, for forms to show", async () => {
+    const details = [{ field: "email", code: "invalid", message: "English text, never shown" }];
+    const attempt: Attempt<typeof user> = async () => ({
+      error: { code: "validation_failed", message: "English text, never shown", request_id: "req-2", details },
+      response: new Response(null, { status: 422 }),
+    });
+    expect(await callApi(attempt, { sleep })).toEqual({
+      ok: false,
+      problem: "failed",
+      status: 422,
+      requestId: "req-2",
+      code: "validation_failed",
+      details,
+    });
+  });
+
   it("retries a 503, which the API did not process, then succeeds", async () => {
     const attempt = vi.fn<Attempt<typeof user>>().mockResolvedValueOnce(fail(503, "service_unavailable")).mockResolvedValueOnce(ok());
     expect(await callApi(attempt, { sleep })).toEqual({ ok: true, data: user });

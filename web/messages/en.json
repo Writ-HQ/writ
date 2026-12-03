@@ -954,5 +954,129 @@
       "title": "This is a test",
       "body": "This link is from a test email, so it does nothing. In a real email it lets the person unsubscribe."
     }
+  },
+  "App": {
+    "common": {
+      "close": "Close",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "failed": "That didn’t work. Please try again.",
+      "unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment.",
+      "bad_input": "Something in that request wasn’t right. Reload the page and try again.",
+      "reference": "Reference: {id}",
+      "bad_request": "Something in that request wasn’t right. Reload the page and try again.",
+      "invalid_cursor": "That page of results has expired. Go back to the first page.",
+      "unauthenticated": "Your session has ended. Sign in again to continue.",
+      "account_disabled": "Your account is disabled.",
+      "mfa_required": "Sign in with two-step verification to continue.",
+      "permission_denied": "Your role in this workspace doesn’t allow that.",
+      "not_found": "That no longer exists, or you no longer have access to it.",
+      "conflict": "Someone changed this at the same time. Reload the page and try again.",
+      "last_owner": "Every workspace needs an owner. Make someone else an owner first.",
+      "already_member": "That person is already on the team.",
+      "too_many_invitations": "This workspace has too many open invitations. Revoke some first.",
+      "validation_failed": "Some details need fixing.",
+      "mail_settings_required": "Set up the workspace’s email settings first.",
+      "no_recipients": "No one would receive this.",
+      "reply_window_closed": "Meta only allows replies within 24 hours of the person’s last message.",
+      "rate_limited": "Too many requests. Wait a moment and try again.",
+      "internal_error": "Something went wrong on our side. Please try again.",
+      "service_unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment."
+    },
+    "pager": {
+      "label": "Pages",
+      "first": "First page",
+      "next": "Next page"
+    },
+    "noAccess": {
+      "title": "Not available with your role",
+      "body": "Ask an owner or admin of this workspace if you need it."
+    },
+    "noWorkspace": {
+      "title": "Welcome to Writ",
+      "description": "You’re signed in, but you’re not part of a workspace yet.",
+      "emptyTitle": "Join a workspace with an invitation",
+      "body": "Ask an owner or admin of your office, campaign or group to invite you, then open the link they send.",
+      "bodyWithEmail": "Ask an owner or admin of your office, campaign or group to invite {email}, then open the link they send."
+    },
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "staff": "Staff",
+      "volunteer": "Volunteer"
+    },
+    "kinds": {
+      "office": "office",
+      "campaign": "campaign",
+      "advocacy": "advocacy group"
+    },
+    "team": {
+      "title": "Team",
+      "loadError": "The team couldn’t be loaded",
+      "loadErrorBody": "Writ can’t be reached right now. Reload the page in a moment.",
+      "yourRole": "You are {role} in {workspace}.",
+      "volunteerNote": "Volunteers work with the lists assigned to them. An owner or admin manages the team.",
+      "columns": {
+        "person": "Person",
+        "role": "Role",
+        "joined": "Joined",
+        "actions": "Actions"
+      },
+      "unnamed": "Unnamed",
+      "you": "(you)",
+      "membersLabel": "Team members",
+      "roleFor": "Role for {name}",
+      "roleChanged": "{name}’s role was changed.",
+      "leaveTitle": "Leave this workspace?",
+      "leaveBody": "You’ll lose access to its data straight away. To come back, someone will have to invite you again.",
+      "leave": "Leave",
+      "removeTitle": "Remove {name}?",
+      "removeBody": "They’ll lose access to this workspace straight away. Their past work stays on record.",
+      "remove": "Remove",
+      "removed": "{name} was removed.",
+      "pendingTitle": "Open invitations",
+      "pendingEmpty": "No invitations are waiting.",
+      "expires": "Expires {date}",
+      "revokeTitle": "Revoke the invitation for {email}?",
+      "revokeBody": "The link stops working. You can invite them again later.",
+      "revoke": "Revoke",
+      "revoked": "The invitation was revoked.",
+      "invite": "Invite someone",
+      "inviteTitle": "Invite someone",
+      "inviteBody": "They’ll join when they open the link and sign in with this address.",
+      "linkTitle": "Send this link",
+      "linkBody": "Writ doesn’t send invitation emails yet, so send this link yourself.",
+      "email": "Email address",
+      "role": "Role",
+      "roleHint": "You can change it later.",
+      "emailInvalid": "Enter a valid email address.",
+      "alreadyMember": "That person is already on the team.",
+      "createLink": "Create invitation link",
+      "linkLabel": "Invitation link",
+      "linkOnce": "This link is shown only once and works for 7 days. Anyone with it can see the invitation, but only the invited address can accept.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "done": "Done"
+    },
+    "invite": {
+      "title": "You’re invited",
+      "subtitle": "Join your team on Writ.",
+      "footer": "Invitations work only for the address they were sent to.",
+      "checking": "Checking your invitation…",
+      "noTokenTitle": "This link is incomplete",
+      "noTokenBody": "Open the invitation link exactly as it was sent to you, or ask for a new one.",
+      "signInFirst": "Sign in, or create an account, with the email address the invitation was sent to.",
+      "signIn": "Sign in",
+      "signUp": "Create an account",
+      "notFoundTitle": "This invitation can’t be used",
+      "notFoundBody": "It may have expired, been used or been revoked, or it was sent to a different address. Ask for a new one.",
+      "notFoundBodyWithEmail": "It may have expired, been used or been revoked, or it was sent to an address other than {email}. Ask for a new one.",
+      "problemTitle": "Something went wrong",
+      "offer": "An invitation to join this {kind} as {role}.",
+      "expires": "Expires {date}",
+      "joiningAs": "You’ll join as {email}.",
+      "accept": "Accept and open the workspace"
+    }
   }
 }

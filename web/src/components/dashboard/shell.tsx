@@ -1,16 +1,20 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import { SignOutForm } from "@/components/auth/sign-out-form";
 import { WritMark } from "@/components/ui/logo";
 import { Link, usePathname } from "@/i18n/navigation";
+import { errorText } from "@/lib/actions/errors";
+import type { ActionResult } from "@/lib/actions/result";
+import type { Role } from "@/lib/workspace/roles";
 
 import type { Account } from "./account";
-import { offices } from "./data";
+import { offices, previewCounts } from "./data";
 import { Glyph } from "./kit";
-import { sections } from "./sections";
+import { visibleSections, type SectionKey } from "./sections";
 import { useStored } from "./use-stored";
 
 
@@ -104,17 +108,30 @@ export function DashboardShell({
   children,
   account,
   signOut = false,
+  workspace,
+  switchWorkspace,
+  counts,
 }: {
   children: ReactNode;
   /** The signed-in user's, or a fictional one in the preview. */
   account: Account;
   /** Offer to sign out: in the app, not in the preview. */
   signOut?: boolean;
+  /**
+   * The user's workspaces, the current one and their role in it. Left out
+   * in the preview, which shows fictional offices and every section.
+   */
+  workspace?: ShellWorkspace;
+  /** The server action that switches workspace. */
+  switchWorkspace?: (locale: string, id: string) => Promise<ActionResult>;
+  /** Badges beside sections (the preview's are fictional). */
+  counts?: Partial<Record<SectionKey, number>>;
 }) {
   const t = useTranslations("Dashboard");
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
-  const [office, setOffice] = useState<string>(offices[0].id);
+  const shown = visibleSections(workspace ? workspace.role : undefined);
+  const badges: Partial<Record<SectionKey, number>> = counts ?? (workspace ? {} : previewCounts);
   const [sidebar, setSidebar] = useStored("writ-sidebar");
   const slim = sidebar === "slim";
   const toggleSlim = () => setSidebar(slim ? "wide" : "slim");
@@ -188,9 +205,9 @@ export function DashboardShell({
           </div>
 
           <nav aria-label={t("shell.sections")} className="mt-7 flex min-h-0 flex-1 flex-col gap-0.5">
-            {sections.map((s, i) => {
+            {shown.map((s, i) => {
               const group = "group" in s ? s.group : null;
-              const prev = sections[i - 1];
+              const prev = shown[i - 1];
               const starts = group && (!prev || !("group" in prev) || prev.group !== group);
               const on = s.href === "/app" ? pathname === "/app" : pathname.startsWith(s.href);
               const last = s.key === "settings";
@@ -220,13 +237,13 @@ export function DashboardShell({
                       <Glyph d={s.d} vb={"vb" in s ? s.vb : 16} />
                     </span>
                     <span className={slim ? "lg:sr-only" : ""}>{label}</span>
-                    {"count" in s && (
+                    {badges[s.key] !== undefined && (
                       <span
                         className={`ml-auto rounded-full bg-ink/[0.06] px-1.5 text-[11px] font-medium text-ink/65 ${
                           slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[9.5px] lg:leading-[14px] lg:text-ink" : ""
                         }`}
                       >
-                        {s.count}
+                        {badges[s.key]}
                       </span>
                     )}
                   </Link>
@@ -257,21 +274,11 @@ export function DashboardShell({
             </Link>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <label className="relative">
-              <span className="sr-only">{t("shell.office")}</span>
-              <select
-                value={office}
-                onChange={(e) => setOffice(e.target.value)}
-                className="h-9 cursor-pointer appearance-none rounded-md border border-ink/10 bg-gradient-to-b from-white to-ink/[0.04] pr-9 pl-3.5 text-[13.5px] font-medium shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-              >
-                {offices.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-              <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted" d="M4 6l4 4 4-4" />
-            </label>
+            {workspace ? (
+              workspace.list.length > 0 && workspace.current && <WorkspaceSwitcher workspace={workspace} switchTo={switchWorkspace} />
+            ) : (
+              <PreviewOffices />
+            )}
           </div>
           {/* The concave corner where the content meets the chrome. */}
           <span
@@ -287,5 +294,66 @@ export function DashboardShell({
       </div>
     </div>
     </AccountContext.Provider>
+  );
+}
+
+/** What the shell needs to know about the user's workspaces. */
+export type ShellWorkspace = {
+  list: { id: string; name: string }[];
+  /** Null for someone who belongs to no workspace yet. */
+  current: string | null;
+  role: Role | null;
+};
+
+const switcherClass =
+  "h-9 max-w-[60vw] cursor-pointer appearance-none truncate rounded-md border border-ink/10 bg-gradient-to-b from-white to-ink/[0.04] pr-9 pl-3.5 text-[13.5px] font-medium shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 sm:max-w-xs";
+
+/** The workspace picker in the top bar. Switching opens the new workspace's home. */
+function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace; switchTo?: (locale: string, id: string) => Promise<ActionResult> }) {
+  const t = useTranslations("Dashboard.shell");
+  const te = useTranslations("App.errors");
+  const locale = useLocale();
+  const [pending, startTransition] = useTransition();
+  const current = workspace.current ?? "";
+  if (workspace.list.length === 1 || !switchTo) {
+    return <span className="max-w-[60vw] truncate px-1 text-[13.5px] font-medium sm:max-w-xs">{workspace.list.find((w) => w.id === current)?.name}</span>;
+  }
+  const change = (id: string) =>
+    startTransition(async () => {
+      const result = await switchTo(locale, id);
+      // On success the action redirects, so only a refusal comes back.
+      if (!result.ok) toast.error(errorText(te, result.error));
+    });
+  return (
+    <label className="relative">
+      <span className="sr-only">{t("office")}</span>
+      <select value={current} disabled={pending} onChange={(e) => change(e.target.value)} className={switcherClass}>
+        {workspace.list.map((w) => (
+          <option key={w.id} value={w.id}>
+            {w.name}
+          </option>
+        ))}
+      </select>
+      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted" d="M4 6l4 4 4-4" />
+    </label>
+  );
+}
+
+/** The preview's fictional offices: switching changes nothing but the name. */
+function PreviewOffices() {
+  const t = useTranslations("Dashboard.shell");
+  const [office, setOffice] = useState<string>(offices[0].id);
+  return (
+    <label className="relative">
+      <span className="sr-only">{t("office")}</span>
+      <select value={office} onChange={(e) => setOffice(e.target.value)} className={switcherClass}>
+        {offices.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted" d="M4 6l4 4 4-4" />
+    </label>
   );
 }
