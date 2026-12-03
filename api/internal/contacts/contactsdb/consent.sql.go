@@ -47,6 +47,45 @@ func (q *Queries) CurrentConsentOf(ctx context.Context, personIds []uuid.UUID) (
 	return items, nil
 }
 
+const currentConsentOn = `-- name: CurrentConsentOn :many
+SELECT DISTINCT ON (person_id) person_id, status
+FROM consent_events
+WHERE person_id = ANY($1::uuid[]) AND channel = $2::text
+ORDER BY person_id, occurred_at DESC, id DESC
+`
+
+type CurrentConsentOnParams struct {
+	PersonIds []uuid.UUID
+	Channel   string
+}
+
+type CurrentConsentOnRow struct {
+	PersonID uuid.UUID
+	Status   string
+}
+
+// CurrentConsentOn is CurrentConsentOf for one channel: each person's
+// latest change there. People with no row are not_asked.
+func (q *Queries) CurrentConsentOn(ctx context.Context, arg CurrentConsentOnParams) ([]CurrentConsentOnRow, error) {
+	rows, err := q.db.Query(ctx, currentConsentOn, arg.PersonIds, arg.Channel)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CurrentConsentOnRow{}
+	for rows.Next() {
+		var i CurrentConsentOnRow
+		if err := rows.Scan(&i.PersonID, &i.Status); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listConsentHistory = `-- name: ListConsentHistory :many
 SELECT id, tenant_id, person_id, channel, status, source, note, occurred_at, recorded_by, created_at FROM consent_events c
 WHERE c.person_id = $1

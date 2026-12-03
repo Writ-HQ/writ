@@ -42,7 +42,8 @@ Built while the user was away; review it.
   with the user ids added and removed. Deleting a list records
   `list.deleted`.
 - **No counts.** A list does not say how many people it has; the API's
-  rule is no total counts. A count can come if offices need it.
+  rule is no total counts. A count can come if offices need it. (A
+  draft mailing's audience is counted, list or not: see 0031.)
 
 ## Follow-ups
 

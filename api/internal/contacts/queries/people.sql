@@ -133,6 +133,13 @@ SELECT person_id, email FROM person_emails
 WHERE person_id = ANY(sqlc.arg(person_ids)::uuid[]) AND deleted_at IS NULL
 ORDER BY person_id, ordinal;
 
+-- FirstEmailsOf returns each person's first address, for mail: the
+-- address ListEmailsOf would list first.
+-- name: FirstEmailsOf :many
+SELECT DISTINCT ON (person_id) person_id, email FROM person_emails
+WHERE person_id = ANY(sqlc.arg(person_ids)::uuid[]) AND deleted_at IS NULL
+ORDER BY person_id, ordinal;
+
 -- name: RemoveEmailsOf :exec
 UPDATE person_emails SET deleted_at = now() WHERE person_id = $1 AND deleted_at IS NULL;
 

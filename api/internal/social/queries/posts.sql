@@ -1,6 +1,6 @@
 -- ListPosts returns one page of the tenant's posts, newest first, with
 -- each one's platform. The cursor is the id of the last post on the page
--- before.
+-- before, which never changes.
 -- name: ListPosts :many
 SELECT p.*, a.platform
 FROM social_posts p
@@ -14,7 +14,9 @@ LIMIT sqlc.arg(page_size);
 
 -- ListPostsBySchedule is ListPosts with the next to go out first: posts
 -- with no time (they go as soon as they are approved), then by time. The
--- next page starts after where the cursor's post is now.
+-- cursor carries the last post's id and time (after_at, NULL for none) as
+-- they were when its page was read, so the next page starts there even if
+-- that post has been moved or deleted since.
 -- name: ListPostsBySchedule :many
 SELECT p.*, a.platform
 FROM social_posts p
@@ -22,10 +24,15 @@ JOIN social_accounts a ON a.id = p.account_id
 WHERE p.deleted_at IS NULL
 	AND (sqlc.narg(status)::text IS NULL OR p.status = sqlc.narg(status)::text)
 	AND (sqlc.narg(account_id)::uuid IS NULL OR p.account_id = sqlc.narg(account_id)::uuid)
-	AND (sqlc.narg(after)::uuid IS NULL OR (coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id) > (
-		SELECT coalesce(c.scheduled_for, '-infinity'::timestamptz), c.id FROM social_posts c WHERE c.id = sqlc.narg(after)::uuid))
+	AND (sqlc.narg(after_id)::uuid IS NULL OR (coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id) >
+		(coalesce(sqlc.narg(after_at)::timestamptz, '-infinity'::timestamptz), sqlc.narg(after_id)::uuid))
 ORDER BY coalesce(p.scheduled_for, '-infinity'::timestamptz), p.id
 LIMIT sqlc.arg(page_size);
+
+-- PostEverExisted is whether a cursor names one of the tenant's posts,
+-- deleted or not.
+-- name: PostEverExisted :one
+SELECT EXISTS (SELECT 1 FROM social_posts WHERE id = $1);
 
 -- name: GetPost :one
 SELECT p.*, a.platform

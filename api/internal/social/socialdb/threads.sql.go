@@ -14,12 +14,14 @@ import (
 )
 
 const countUnreadOpen = `-- name: CountUnreadOpen :one
-SELECT count(*) FROM social_threads
-WHERE deleted_at IS NULL AND status = 'open' AND unread
+SELECT count(*) FROM social_threads t
+JOIN social_accounts a ON a.id = t.account_id
+WHERE t.deleted_at IS NULL AND t.status = 'open' AND t.unread AND a.status = 'connected'
 `
 
 // CountUnreadOpen is the number beside Inbox: open conversations that
-// are unread.
+// are unread, on accounts still connected (nobody can reply on the
+// others).
 func (q *Queries) CountUnreadOpen(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, countUnreadOpen)
 	var count int64
@@ -187,10 +189,9 @@ WHERE t.deleted_at IS NULL
 	AND ($2::uuid IS NULL OR t.account_id = $2::uuid)
 	AND ($3::uuid IS NULL OR t.person_id = $3::uuid)
 	AND ($4::boolean IS NULL OR t.unread = $4::boolean)
-	AND ($5::uuid IS NULL OR (t.last_message_at, t.id) < (
-		SELECT c.last_message_at, c.id FROM social_threads c WHERE c.id = $5::uuid))
+	AND ($5::uuid IS NULL OR (t.last_message_at, t.id) < ($6::timestamptz, $5::uuid))
 ORDER BY t.last_message_at DESC, t.id DESC
-LIMIT $6
+LIMIT $7
 `
 
 type ListThreadsParams struct {
@@ -198,7 +199,8 @@ type ListThreadsParams struct {
 	AccountID uuid.NullUUID
 	PersonID  uuid.NullUUID
 	Unread    pgtype.Bool
-	After     uuid.NullUUID
+	AfterID   uuid.NullUUID
+	AfterAt   time.Time
 	PageSize  int32
 }
 
@@ -223,14 +225,18 @@ type ListThreadsRow struct {
 
 // ListThreads returns one page of the inbox, the latest message first,
 // with each thread's platform and account name and the start of its last
-// message with text ("" if none).
+// message with text ("" if none). The cursor carries the last thread's
+// id and last_message_at as they were when its page was read: a new
+// message moves a conversation to the top, and the next page still starts
+// where the previous one ended.
 func (q *Queries) ListThreads(ctx context.Context, arg ListThreadsParams) ([]ListThreadsRow, error) {
 	rows, err := q.db.Query(ctx, listThreads,
 		arg.Status,
 		arg.AccountID,
 		arg.PersonID,
 		arg.Unread,
-		arg.After,
+		arg.AfterID,
+		arg.AfterAt,
 		arg.PageSize,
 	)
 	if err != nil {
@@ -366,6 +372,19 @@ func (q *Queries) StartThread(ctx context.Context, arg StartThreadParams) (uuid.
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const threadEverExisted = `-- name: ThreadEverExisted :one
+SELECT EXISTS (SELECT 1 FROM social_threads WHERE id = $1)
+`
+
+// ThreadEverExisted is whether a cursor names one of the tenant's
+// conversations, deleted or not.
+func (q *Queries) ThreadEverExisted(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, threadEverExisted, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const threadExists = `-- name: ThreadExists :one

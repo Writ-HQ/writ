@@ -220,3 +220,51 @@ export function mailProblem(step: MailStep, error: ActionError, fields?: Record<
 export function audienceParts(a: MailingAudience): { version: "en" | "fr" | "both"; count: number }[] {
   return (["en", "fr", "both"] as const).filter((v) => a[v] > 0).map((version) => ({ version, count: a[version] }));
 }
+
+// ---- Who a saved draft would reach (decision 0031) ----
+
+/** The languages a saved draft is written in. */
+export function writtenIn(saved: MailingFormValues): Lang[] {
+  return langs.filter((l) => saved[`${l}_subject`].trim() !== "" && saved[`${l}_body`].trim() !== "");
+}
+
+/**
+ * What decides who a saved draft goes to, and in which language: its
+ * list, whether it needs opt-in, and which versions are written. The send
+ * panel counts again only when this changes, not on every save.
+ */
+export function audienceKey(saved: MailingFormValues): string {
+  return JSON.stringify([saved.list_id, saved.require_opt_in, writtenIn(saved)]);
+}
+
+/** The count as the send panel has it: being counted, counted, or not to be had. */
+export type Reach = { state: "counting" } | { state: "known"; audience: MailingAudience } | { state: "failed" };
+
+/** Why a test can't be sent yet. */
+export type TestBlocker = "settings" | "unsaved" | "noVersion";
+/**
+ * Why the draft can't be sent yet. "counting" and "countFailed" are shown
+ * where the count goes, not as a notice.
+ */
+export type SendBlocker = TestBlocker | "listGone" | "counting" | "countFailed" | "nobodyOptedIn" | "nobodyNotOptedOut";
+
+type Draft = { configured: boolean; dirty: boolean; written: number };
+
+export function testBlocker(d: Draft): TestBlocker | null {
+  return !d.configured ? "settings" : d.dirty ? "unsaved" : d.written === 0 ? "noVersion" : null;
+}
+
+/**
+ * Why Send is disabled, or null. It stays disabled until the count is
+ * known and above zero. At zero, the reason worded depends on whether
+ * the draft needs opt-in, since that changes who could be missing.
+ */
+export function sendBlocker(d: Draft & { listMissing: boolean; requireOptIn: boolean; reach: Reach }): SendBlocker | null {
+  const first = testBlocker(d);
+  if (first) return first;
+  if (d.listMissing) return "listGone";
+  if (d.reach.state === "counting") return "counting";
+  if (d.reach.state === "failed") return "countFailed";
+  if (d.reach.audience.count === 0) return d.requireOptIn ? "nobodyOptedIn" : "nobodyNotOptedOut";
+  return null;
+}
