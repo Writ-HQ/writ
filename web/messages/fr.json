@@ -2002,13 +2002,15 @@
       "listLabel": "Publications",
       "unknownPage": "Une page qui n’est plus connectée",
       "disconnected": "déconnectée",
+      "formerMember": "Un ancien membre de l’équipe",
       "line": {
         "published": "Publiée le {when}",
         "publishing": "Publication en cours",
         "scheduled": "Sera publiée le {when}",
         "scheduledNow": "Sera publiée dans un instant",
         "planned": "Prévue le {when}",
-        "whenApproved": "Sera publiée dès son approbation"
+        "whenApproved": "Sera publiée dès son approbation",
+        "sentBack": "Renvoyée par {who}"
       },
       "failure": {
         "rejected": "Facebook l’a refusée",
@@ -2062,6 +2064,7 @@
       "deleted": "Publication supprimée.",
       "status": {
         "sentBack": "Renvoyée :",
+        "sentBackBy": "Renvoyée par {who}, le {when} :",
         "sentBackNext": "Modifiez-la, puis demandez de nouveau l’approbation.",
         "draft": "Un brouillon. Rien n’est publié tant que vous n’avez pas demandé l’approbation et qu’un propriétaire ou un administrateur ne l’a pas approuvée.",
         "draftApprover": "Un brouillon. Rien n’est publié sans l’approbation d’un propriétaire ou d’un administrateur. Vous pouvez l’approuver vous-même.",

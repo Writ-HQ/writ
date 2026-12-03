@@ -13,7 +13,6 @@ import {
   filtersFrom,
   isLink,
   listQuery,
-  orderForView,
   postableAccounts,
   postToForm,
   stateOf,
@@ -36,6 +35,8 @@ const post = (over: Partial<Post> = {}): Post => ({
   status: "draft",
   failure: null,
   review_note: null,
+  sent_back_by: null,
+  sent_back_at: null,
   created_by: { id: "u1", display_name: "Sam Example" },
   submitted_by: null,
   submitted_at: null,
@@ -95,16 +96,11 @@ describe("the list", () => {
     expect(filtersFrom({ status: "pending", after: "c2" })).toEqual({ status: "pending", cursor: "c2" });
     expect(filtersFrom({ status: "rejected", after: "x".repeat(501) })).toEqual({ status: "all", cursor: null });
     expect(listQuery(filtersFrom({}))).toEqual({ limit: 50 });
-    expect(listQuery(filtersFrom({ status: "scheduled", after: "c2" }))).toEqual({ limit: 50, cursor: "c2", status: "scheduled" });
+    expect(listQuery(filtersFrom({ status: "scheduled", after: "c2" }))).toEqual({ limit: 50, cursor: "c2", status: "scheduled", order: "scheduled" });
+    expect(listQuery(filtersFrom({ status: "pending" }))).toEqual({ limit: 50, status: "pending", order: "scheduled" });
+    expect(listQuery(filtersFrom({ status: "published" }))).toEqual({ limit: 50, status: "published" });
   });
 
-  it("shows scheduled posts soonest first, and the rest as the API gives them", () => {
-    const later = post({ id: "later", status: "scheduled", scheduled_for: "2026-12-10T15:00:00Z" });
-    const sooner = post({ id: "sooner", status: "scheduled", scheduled_for: "2026-12-05T15:00:00Z" });
-    const now = post({ id: "now", status: "scheduled", scheduled_for: null });
-    expect(orderForView([later, sooner, now], "scheduled").map((p) => p.id)).toEqual(["now", "sooner", "later"]);
-    expect(orderForView([later, sooner, now], "all").map((p) => p.id)).toEqual(["later", "sooner", "now"]);
-  });
 
   it("offers only connected Facebook Pages", () => {
     const list = [account(), account({ id: PAGE2, status: "disconnected" }), account({ id: "ig", platform: "instagram" })];

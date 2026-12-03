@@ -68,8 +68,10 @@ a real API yet; each has unit tests and a build.
 - ~~**A removed member keeps their list assignments,** and gets them back
   if invited again.~~ Fixed 2026-12-03: leaving or being removed takes
   them off every list.
-- **Posts are ordered by id only,** so "soonest first" holds within one
-  page; who sent a post back, and when, is not recorded.
+- ~~**Posts are ordered by id only,** so "soonest first" holds within one
+  page; who sent a post back, and when, is not recorded.~~ Fixed
+  2026-12-03: `order=scheduled` lists the next to go out first across
+  pages, and posts carry `sent_back_by` and `sent_back_at` (decision 0025).
 - **Conversations carry the account's id but not its name,** and there is
   no unread filter or count.
 - **Signup forms add people to tags only,** not lists; the consent wording

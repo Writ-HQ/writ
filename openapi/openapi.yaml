@@ -3452,11 +3452,21 @@ paths:
       summary: Posts to the tenant's Facebook Pages
       description: >-
         Drafts, posts waiting for approval, scheduled and published ones,
-        newest first. Owners, admins and staff.
+        newest first, or with `order=scheduled` the next to go out first.
+        Owners, admins and staff.
       tags: [social]
       parameters:
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
+        - name: order
+          in: query
+          required: false
+          description: >-
+            `newest` (the default): newest first. `scheduled`: posts with no
+            time first (they go out as soon as they are approved), then by
+            scheduled_for, soonest first. A cursor works with either order.
+          schema:
+            $ref: "#/components/schemas/SocialPostOrder"
         - name: status
           in: query
           required: false
@@ -4995,10 +5005,15 @@ components:
         `disconnected` (the Page was disconnected first), `unknown` (Writ
         cannot tell whether it went: check the Page before trying again).
       enum: [rejected, disconnected, unknown]
+    SocialPostOrder:
+      type: string
+      description: The order of a list of posts.
+      enum: [newest, scheduled]
     SocialPost:
       type: object
-      required: [id, account_id, platform, text, link, scheduled_for, status, failure, review_note, created_by,
-        submitted_by, submitted_at, approved_by, approved_at, external_id, published_at, created_at, updated_at]
+      required: [id, account_id, platform, text, link, scheduled_for, status, failure, review_note, sent_back_by,
+        sent_back_at, created_by, submitted_by, submitted_at, approved_by, approved_at, external_id, published_at,
+        created_at, updated_at]
       properties:
         id:
           type: string
@@ -5026,6 +5041,17 @@ components:
         review_note:
           type: [string, "null"]
           description: Why an owner or admin sent it back, until it is next asked for approval.
+        sent_back_by:
+          description: >-
+            Who sent it back, while review_note is set. Null for a post sent
+            back before Writ recorded who did.
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        sent_back_at:
+          type: [string, "null"]
+          format: date-time
+          description: When it was sent back, while review_note is set.
         created_by:
           $ref: "#/components/schemas/Teammate"
         submitted_by:

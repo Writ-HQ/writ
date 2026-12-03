@@ -1606,7 +1606,7 @@ export interface paths {
         };
         /**
          * Posts to the tenant's Facebook Pages
-         * @description Drafts, posts waiting for approval, scheduled and published ones, newest first. Owners, admins and staff.
+         * @description Drafts, posts waiting for approval, scheduled and published ones, newest first, or with `order=scheduled` the next to go out first. Owners, admins and staff.
          */
         get: operations["listSocialPosts"];
         put?: never;
@@ -2262,6 +2262,11 @@ export interface components {
          * @enum {string}
          */
         SocialPostFailure: "rejected" | "disconnected" | "unknown";
+        /**
+         * @description The order of a list of posts.
+         * @enum {string}
+         */
+        SocialPostOrder: "newest" | "scheduled";
         SocialPost: {
             /** Format: uuid */
             id: string;
@@ -2280,6 +2285,13 @@ export interface components {
             failure: components["schemas"]["SocialPostFailure"] | null;
             /** @description Why an owner or admin sent it back, until it is next asked for approval. */
             review_note: string | null;
+            /** @description Who sent it back, while review_note is set. Null for a post sent back before Writ recorded who did. */
+            sent_back_by: components["schemas"]["Teammate"] | null;
+            /**
+             * Format: date-time
+             * @description When it was sent back, while review_note is set.
+             */
+            sent_back_at: string | null;
             created_by: components["schemas"]["Teammate"];
             submitted_by: components["schemas"]["Teammate"] | null;
             /** Format: date-time */
@@ -6961,6 +6973,8 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Maximum number of items to return. */
                 limit?: components["parameters"]["Limit"];
+                /** @description `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works with either order. */
+                order?: components["schemas"]["SocialPostOrder"];
                 /** @description Only posts with this status. */
                 status?: components["schemas"]["SocialPostStatus"];
                 /** @description Only posts to this Page. */
