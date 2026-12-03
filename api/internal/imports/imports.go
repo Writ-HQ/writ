@@ -146,11 +146,14 @@ type PreviewRow struct {
 
 // CheckResult is what a check found: how many rows can be imported, how
 // many cannot and why (the first MaxProblems), how many match someone
-// already known, and a preview of the first rows.
+// already known, how many match someone erased on request (never
+// imported, and left out of the preview), and a preview of the first
+// rows.
 type CheckResult struct {
 	OK         int          `json:"ok"`
 	Errors     int          `json:"errors"`
 	Duplicates int          `json:"duplicates"`
+	Erased     int          `json:"erased"`
 	Problems   []Problem    `json:"problems"`
 	Preview    []PreviewRow `json:"preview"`
 }
@@ -524,7 +527,13 @@ func commit(ctx context.Context, tx pgx.Tx, a CommitArgs) error {
 		return err
 	}
 	created, skipped := 0, result.Errors
+	erased := 0
 	for _, p := range people {
+		if p.erased {
+			erased++
+			skipped++
+			continue
+		}
 		if p.duplicate && opts.OnDuplicate != DuplicateCreate {
 			skipped++
 			continue
@@ -541,7 +550,7 @@ func commit(ctx context.Context, tx pgx.Tx, a CommitArgs) error {
 	}
 	return audit.Record(ctx, tx, audit.Event{
 		TenantID: a.TenantID, ActorUserID: a.UserID, Action: "import.committed", EntityType: "import", EntityID: a.ImportID,
-		Metadata: map[string]any{"created": created, "skipped": skipped},
+		Metadata: map[string]any{"created": created, "skipped": skipped, "erased": erased},
 	})
 }
 

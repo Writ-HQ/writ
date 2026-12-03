@@ -6712,7 +6712,7 @@ components:
           type: string
     ImportCheckResult:
       type: object
-      required: [ok, errors, duplicates, problems, preview]
+      required: [ok, errors, duplicates, erased, problems, preview]
       properties:
         ok:
           type: integer
@@ -6726,6 +6726,12 @@ components:
           type: integer
           format: int32
           description: Rows among `ok` that match someone already known or an earlier row.
+        erased:
+          type: integer
+          format: int32
+          description: >-
+            Rows that match someone erased on request and no one known now. They are
+            never imported, not counted in `ok`, and left out of the preview.
         problems:
           type: array
           description: Why rows cannot be imported, the first 200.

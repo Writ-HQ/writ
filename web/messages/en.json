@@ -1400,6 +1400,7 @@
       },
       "duplicatesSkipped": "{count, plural, =0 {No one is already known.} one {# person already known will be skipped.} other {# people already known will be skipped.}}",
       "duplicatesCreated": "{count, plural, =0 {No one is already known.} one {# person already known will be added again.} other {# people already known will be added again.}}",
+      "erasedSkipped": "{count, plural, one {# row belongs to someone erased on request and will be skipped. They aren’t shown.} other {# rows belong to people erased on request and will be skipped. They aren’t shown.}}",
       "previewTitle": "The first rows, as they’ll be imported",
       "previewHint": "Check names and numbers landed in the right places.",
       "previewColumns": {

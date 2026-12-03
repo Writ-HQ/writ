@@ -83,7 +83,38 @@ image as `/purge` and connects as **writ_owner**.
 
 - Redis in the Terraform, and `purge retention` as a daily scheduled
   task: with the rest of the infrastructure.
-- A person who was erased can come back in a later import. Keeping
-  fingerprints of erased addresses for imports to skip is listed in
-  before-launch.md.
 - No screen for locking accounts: platform administrators use the API.
+
+## Later: an erased person stays erased
+
+Before this, someone erased on request came back with the next
+spreadsheet that still had them in it. Now:
+
+- **Erasing keeps fingerprints.** Before the people go, `purge erase`
+  keeps one fingerprint per email address (lower case) and phone number
+  (E.164) they had, in `erased_fingerprints` (migration 00035, module
+  contacts: `contacts.RememberErased`). A fingerprint is SHA-256 over a
+  fixed label, the tenant's id, the kind and the value; the value is not
+  kept. The count is in the tool's output and the `person.erased` audit
+  event (`fingerprints`).
+- **Imports skip them.** A check matches each row's addresses and
+  numbers (`contacts.MatchErased`). A row that matches a fingerprint, and
+  no one known now, is **erased**: counted in the check's `erased`, not in
+  `ok`, left out of the preview (its names are not shown again) and never
+  created; the commit counts it as skipped, and `import.committed` says
+  how many (`erased`). The import screen says how many rows were skipped
+  this way.
+- **Someone known again is not blocked.** If the person is in the tenant
+  again (they signed up through a form, or staff added them by hand), a
+  row with their details is an ordinary duplicate. Signup forms and
+  adding by hand never check fingerprints: both are the person's own new
+  request or a member's deliberate choice, not an old list.
+- **Only the purge writes them.** writ_app may only read its tenant's
+  rows; writ_owner may insert only while purging, in the tenant being
+  erased. Rows are never changed or removed: they are the record that the
+  person asked to be forgotten. Retention purges keep no fingerprints,
+  since deleting a person is not a request to be forgotten.
+- **What it is not.** A fingerprint is not secret from someone who can
+  read the database and guess addresses: it keeps an erased person out,
+  it does not hide that someone was erased. Another tenant's fingerprints
+  never match, since the tenant is part of the hash.

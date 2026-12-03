@@ -297,7 +297,7 @@ func toAPIImport(imp Import) oapi.Import {
 	}
 	if c := imp.Check; c != nil {
 		check := oapi.ImportCheckResult{
-			Ok: int32(c.OK), Errors: int32(c.Errors), Duplicates: int32(c.Duplicates), //nolint:gosec // at most MaxRows
+			Ok: int32(c.OK), Errors: int32(c.Errors), Duplicates: int32(c.Duplicates), Erased: int32(c.Erased), //nolint:gosec // at most MaxRows
 			Problems: make([]oapi.ImportProblem, len(c.Problems)), Preview: make([]oapi.ImportPreviewRow, len(c.Preview)),
 		}
 		for i, p := range c.Problems {

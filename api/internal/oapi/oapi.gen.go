@@ -1704,6 +1704,9 @@ type ImportCheckResult struct {
 	// Duplicates Rows among `ok` that match someone already known or an earlier row.
 	Duplicates int32 `json:"duplicates"`
 
+	// Erased Rows that match someone erased on request and no one known now. They are never imported, not counted in `ok`, and left out of the preview.
+	Erased int32 `json:"erased"`
+
 	// Errors Rows that cannot be imported.
 	Errors int32 `json:"errors"`
 

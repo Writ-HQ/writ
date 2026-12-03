@@ -123,7 +123,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 || erased.Conversations != 1 {
+	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 || erased.Conversations != 1 || erased.Fingerprints != 2 {
 		t.Errorf("erased = %+v", erased)
 	}
 	after := visibleRows(t, db.Superuser)
@@ -131,12 +131,13 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	// note and history, their place among a mailing's recipients, the
 	// signup they confirmed, their conversation on Facebook and its
 	// message, and their household, which no one else lives in. One audit
-	// event is added. The mailing, the form and the Page stay.
+	// event and two fingerprints (the email and the phone) are added. The mailing, the form and the Page stay.
 	for table, gone := range map[string]int{
 		"people": 1, "person_emails": 1, "person_phones": 1, "person_tags": 1, "person_field_values": 1,
 		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "mailing_recipients": 1, "audit_log": -1,
 		"signup_submissions": 1, "mailings": 0, "email_suppressions": 0, "signup_forms": 0,
 		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0,
+		"erased_fingerprints": -2,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
@@ -179,6 +180,53 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	}
 	if _, err := purge.Erase(ctx, db.App, f.b.tenant.ID, f.b.person.ID, "Ticket 12"); !errors.Is(err, database.ErrNotPurging) {
 		t.Errorf("erasing as writ_app = %v, want ErrNotPurging", err)
+	}
+}
+
+func TestErasedFingerprintsAreTheTenantsAndOnlyThePurgeWritesThem(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	if _, err := purge.Erase(ctx, db.Owner, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); err != nil {
+		t.Fatal(err)
+	}
+	count := func(tenantID uuid.UUID) int {
+		t.Helper()
+		var n int
+		if err := inTenant(t, tenantID, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT count(*) FROM erased_fingerprints").Scan(&n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	// Each tenant was seeded with one.
+	if a, b := count(f.a.tenant.ID), count(f.b.tenant.ID); a != 3 || b != 1 {
+		t.Errorf("fingerprints seen by tenant a = %d, b = %d; want 3 and 1", a, b)
+	}
+	// The application role reads its tenant's, and changes nothing.
+	for _, stmt := range []string{
+		"INSERT INTO erased_fingerprints (tenant_id, kind, fingerprint) VALUES (current_tenant_id(), 'email', decode(repeat('00', 32), 'hex'))",
+		"UPDATE erased_fingerprints SET kind = 'phone'",
+		"DELETE FROM erased_fingerprints",
+	} {
+		requireSQLState(t, inTenant(t, f.a.tenant.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, stmt)
+			return err
+		}), insufficientPrivilege)
+	}
+	// The owner adds them only while purging, and only to that tenant.
+	err := database.WithTenant(ctx, db.Owner, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, "INSERT INTO erased_fingerprints (tenant_id, kind, fingerprint) VALUES (current_tenant_id(), 'email', decode(repeat('00', 32), 'hex'))")
+		return err
+	})
+	requireSQLState(t, err, insufficientPrivilege)
+	err = database.WithPurge(ctx, db.Owner, f.a.tenant.ID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, "INSERT INTO erased_fingerprints (tenant_id, kind, fingerprint) VALUES ($1, 'email', decode(repeat('00', 32), 'hex'))", f.b.tenant.ID)
+		return err
+	})
+	requireSQLState(t, err, insufficientPrivilege)
+	if b := count(f.b.tenant.ID); b != 1 {
+		t.Errorf("tenant b has %d fingerprints", b)
 	}
 }
 

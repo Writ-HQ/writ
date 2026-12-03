@@ -207,7 +207,7 @@ func TestImportPeople(t *testing.T) {
 		actions = append(actions, e.action)
 		switch e.action {
 		case "import.committed":
-			if !sameMetadata(e.metadata, map[string]any{"created": float64(2), "skipped": float64(2)}) {
+			if !sameMetadata(e.metadata, map[string]any{"created": float64(2), "skipped": float64(2), "erased": float64(0)}) {
 				t.Errorf("commit event = %+v", e)
 			}
 		case "import.undone":

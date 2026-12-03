@@ -75,3 +75,78 @@ func TestErasingAPersonThroughThePurgeTool(t *testing.T) {
 	}
 	getPerson(t, api, staff, tenant, neighbour.Id)
 }
+
+// checkCSV uploads a file with a first name and an email column and
+// checks it.
+func checkCSV(t *testing.T, api *testAPI, as person, tenant uuid.UUID, file string) oapi.Import {
+	t.Helper()
+	rec := uploadCSV(t, api, as, tenant, file)
+	requireStatus(t, rec, http.StatusCreated)
+	id := decode[oapi.Import](t, rec).Id
+	rec = call(t, api, as, http.MethodPost, importPath(tenant, id)+"/check", map[string]any{
+		"mapping": []map[string]any{{"column": 0, "target": "first_name"}, {"column": 1, "target": "email"}, {"column": 2, "target": "phone"}},
+		"options": map[string]any{"on_duplicate": "skip"},
+	})
+	requireStatus(t, rec, http.StatusOK)
+	return decode[oapi.Import](t, rec)
+}
+
+func TestErasedPeopleAreNotImportedAgain(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	tm := newTeam(t, api)
+	other := newTeam(t, api)
+	staff, admin := tm.people["staff"], tm.people["admin"]
+	tenant := tm.tenant.Id
+	startWorker(t)
+
+	alex := addPerson(t, api, staff, tenant, map[string]any{
+		"first_name": "Alex", "emails": []string{"Alex@Example.test"}, "phones": []map[string]any{{"number": "613-555-0142"}},
+	})
+	erased, err := purge.Erase(t.Context(), db.Owner, tenant, alex.Id, "Ticket 21")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if erased.People != 1 || erased.Fingerprints != 2 {
+		t.Errorf("erased = %+v", erased)
+	}
+
+	// The same spreadsheet, with Alex in it twice: by address (in another
+	// case) and by number alone.
+	const sheet = "First name,Email,Phone\n" +
+		"Alex,ALEX@example.test,\n" +
+		"A.,,613-555-0142\n" +
+		"Riley,riley@example.test,\n"
+	imp := checkCSV(t, api, admin, tenant, sheet)
+	c := imp.Check
+	if c == nil || c.Erased != 2 || c.Ok != 1 || c.Duplicates != 0 || len(c.Preview) != 1 || c.Preview[0].FirstName != "Riley" {
+		t.Fatalf("check = %+v", c)
+	}
+	requireStatus(t, call(t, api, admin, http.MethodPost, importPath(tenant, imp.Id)+"/commit", nil), http.StatusAccepted)
+	done := waitForImport(t, api, admin, tenant, imp.Id)
+	if done.Status != oapi.ImportStatusCommitted || *done.CreatedCount != 1 || *done.SkippedCount != 2 {
+		t.Fatalf("committed = %+v", done)
+	}
+	if got := search(t, api, staff, tenant, map[string]any{"query": "alex@example"}); len(got) != 0 {
+		t.Errorf("Alex was imported again: %v", got)
+	}
+	for _, e := range eventsAbout(t, tenant, admin, "import") {
+		if e.action == "import.committed" && !sameMetadata(e.metadata, map[string]any{"created": float64(1), "skipped": float64(2), "erased": float64(2)}) {
+			t.Errorf("commit event = %+v", e)
+		}
+	}
+
+	// Another tenant's import is not affected.
+	c = checkCSV(t, api, other.people["owner"], other.tenant.Id, sheet).Check
+	if c == nil || c.Erased != 0 || c.Ok != 3 {
+		t.Errorf("other tenant's check = %+v", c)
+	}
+
+	// Someone added again by hand (their own new request) is known again:
+	// a row with their address is a duplicate, not erased. The row with
+	// only their old number is still skipped.
+	addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex", "emails": []string{"alex@example.test"}})
+	c = checkCSV(t, api, admin, tenant, sheet).Check
+	if c == nil || c.Erased != 1 || c.Ok != 2 || c.Duplicates != 2 { // Alex, and Riley from the first import
+		t.Errorf("check with Alex known again = %+v", c)
+	}
+}

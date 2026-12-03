@@ -20,6 +20,9 @@ type readPerson struct {
 	row       int
 	person    contacts.CheckedPerson
 	duplicate bool
+	// erased: the row has an address or number of someone erased on
+	// request, and no one known now has any of its. It is never imported.
+	erased bool
 }
 
 type readResult struct {
@@ -117,21 +120,40 @@ func read(ctx context.Context, tx pgx.Tx, row importsdb.Import, mapping []Column
 	if err != nil {
 		return readResult{}, nil, err
 	}
+	erasedEmails, erasedNumbers, err := contacts.MatchErased(ctx, tx, row.TenantID, emails, numbers)
+	if err != nil {
+		return readResult{}, nil, err
+	}
 	seenEmail, seenPhone := map[string]bool{}, map[string]bool{}
 	for i := range people {
 		p := &people[i]
+		known, erased := false, false
 		for _, e := range p.person.Emails() {
 			k := strings.ToLower(e)
-			if _, ok := byEmail[k]; ok || seenEmail[k] {
+			_, ok := byEmail[k]
+			known = known || ok
+			erased = erased || erasedEmails[k]
+			if ok || seenEmail[k] {
 				p.duplicate = true
 			}
 			seenEmail[k] = true
 		}
 		for _, ph := range p.person.Phones() {
-			if _, ok := byPhone[ph.Number]; ok || seenPhone[ph.Number] {
+			_, ok := byPhone[ph.Number]
+			known = known || ok
+			erased = erased || erasedNumbers[ph.Number]
+			if ok || seenPhone[ph.Number] {
 				p.duplicate = true
 			}
 			seenPhone[ph.Number] = true
+		}
+		// Someone known again (they signed up since, say) is a duplicate,
+		// not erased.
+		if erased && !known {
+			p.erased, p.duplicate = true, false
+			result.Erased++
+			// Their names are not shown again, not even in the preview.
+			continue
 		}
 		result.OK++
 		if p.duplicate {

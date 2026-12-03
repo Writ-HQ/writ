@@ -3289,6 +3289,11 @@ export interface components {
              * @description Rows among `ok` that match someone already known or an earlier row.
              */
             duplicates: number;
+            /**
+             * Format: int32
+             * @description Rows that match someone erased on request and no one known now. They are never imported, not counted in `ok`, and left out of the preview.
+             */
+            erased: number;
             /** @description Why rows cannot be imported, the first 200. */
             problems: components["schemas"]["ImportProblem"][];
             /** @description The first 10 rows that can be imported, as they will be. */

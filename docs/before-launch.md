@@ -67,10 +67,9 @@ and verified, with the date.
 - [ ] **`purge retention` runs daily** as a scheduled ECS task from the
       API image (`/purge retention`, `DATABASE_URL` for writ_owner), with
       an alarm when it fails. See decisions/0021.
-- [ ] **An erased person stays erased.** A later import can add them
-      again. Keep a fingerprint (a hash with the tenant) of each erased
-      address and phone number, and have imports skip matches. See
-      decisions/0021.
+- [x] **An erased person stays erased.** Erasing keeps a fingerprint (a
+      hash with the tenant) of each address and phone number, and imports
+      skip rows that match someone no longer known. See decisions/0021.
 - [ ] **The retention periods are confirmed by a lawyer:** 90 days for
       deleted people and cases, 30 days for import files, two years for
       the audit log and security events. See decisions/0021.
