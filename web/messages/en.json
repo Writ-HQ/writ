@@ -1633,6 +1633,33 @@
       "open": "Open the case",
       "saved": "Changes saved.",
       "opened": "The case was opened."
+    },
+    "overview": {
+      "title": "Good to see you, {name}",
+      "titleNoName": "Good to see you",
+      "addPerson": "Add a person",
+      "openCase": "Open a case",
+      "todayTitle": "Needs you today",
+      "todayHint": "Your cases first, then what the team can pick up.",
+      "allCases": "All cases",
+      "loadError": "Today couldn’t be loaded. Reload the page in a moment.",
+      "nothingToDo": "Nothing needs you right now.",
+      "tasks": {
+        "my_cases_overdue": "{count, plural, one {# of your cases is} other {# of your cases are}} past the due date",
+        "my_cases_quiet": "{count, plural, one {# of your cases has} other {# of your cases have}} had nothing done for two weeks",
+        "unassigned_cases": "{count, plural, one {# case needs} other {# cases need}} someone to take it on"
+      },
+      "figuresTitle": "How you’re doing",
+      "figuresHint": "Cases in the last {days} days, against the {days} before.",
+      "figures": {
+        "opened": "Opened",
+        "closed": "Closed"
+      },
+      "before": "{count, plural, =0 {None} one {# case} other {# cases}} the period before",
+      "listsTitle": "Saved lists",
+      "listsHint": "The lists you’ve been given to work on.",
+      "allLists": "All lists",
+      "noLists": "No lists have been shared with you yet."
     }
   }
 }
