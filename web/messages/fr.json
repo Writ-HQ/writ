@@ -1633,6 +1633,33 @@
       "open": "Ouvrir le dossier",
       "saved": "Modifications enregistrées.",
       "opened": "Le dossier a été ouvert."
+    },
+    "overview": {
+      "title": "Bon retour, {name}",
+      "titleNoName": "Bon retour",
+      "addPerson": "Ajouter une personne",
+      "openCase": "Ouvrir un dossier",
+      "todayTitle": "À faire aujourd’hui",
+      "todayHint": "Vos dossiers d’abord, puis ce que l’équipe peut prendre en charge.",
+      "allCases": "Tous les dossiers",
+      "loadError": "Impossible de charger la journée. Rechargez la page dans un instant.",
+      "nothingToDo": "Rien ne vous attend pour le moment.",
+      "tasks": {
+        "my_cases_overdue": "{count, plural, one {# de vos dossiers a dépassé} other {# de vos dossiers ont dépassé}} l’échéance",
+        "my_cases_quiet": "{count, plural, one {# de vos dossiers est} other {# de vos dossiers sont}} sans suivi depuis deux semaines",
+        "unassigned_cases": "{count, plural, one {# dossier attend} other {# dossiers attendent}} un responsable"
+      },
+      "figuresTitle": "Où vous en êtes",
+      "figuresHint": "Dossiers des {days} derniers jours, comparés aux {days} jours précédents.",
+      "figures": {
+        "opened": "Ouverts",
+        "closed": "Fermés"
+      },
+      "before": "{count, plural, =0 {Aucun} one {# dossier} other {# dossiers}} la période précédente",
+      "listsTitle": "Listes enregistrées",
+      "listsHint": "Les listes qui vous ont été confiées.",
+      "allLists": "Toutes les listes",
+      "noLists": "Aucune liste ne vous a encore été confiée."
     }
   }
 }
