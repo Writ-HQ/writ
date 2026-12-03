@@ -577,6 +577,7 @@ func (w *PublishWorker) Work(ctx context.Context, job *river.Job[PublishArgs]) e
 	var page PageToken
 	var text, link string
 	var approver uuid.UUID
+	var use tokenUse
 	var early time.Duration
 	publish := false
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
@@ -609,6 +610,7 @@ func (w *PublishWorker) Work(ctx context.Context, job *river.Job[PublishArgs]) e
 		if err != nil {
 			return err
 		}
+		use = tokenUse{accountID: account.ID, connectedAt: account.ConnectedAt}
 		if AccountStatus(account.Status) != Connected {
 			return failPost(ctx, tx, a, approver, FailDisconnected)
 		}
@@ -655,8 +657,14 @@ func (w *PublishWorker) Work(ctx context.Context, job *river.Job[PublishArgs]) e
 				slog.WarnContext(done, "social: a post may not have been published", "post_id", a.PostID, "error", pubErr.Error())
 			} else if errors.Is(pubErr, ErrNeedsReconnect) {
 				slog.WarnContext(done, "social: a Page must be connected again", "post_id", a.PostID, "error", pubErr.Error())
+				if err := use.refused(done, tx, a.TenantID); err != nil {
+					return err
+				}
 			}
 			return failPost(done, tx, a, approver, f)
+		}
+		if err := use.worked(done, tx); err != nil {
+			return err
 		}
 		if err := socialdb.New(tx).MarkPostPublished(done, socialdb.MarkPostPublishedParams{ID: a.PostID, ExternalID: &id}); err != nil {
 			return err

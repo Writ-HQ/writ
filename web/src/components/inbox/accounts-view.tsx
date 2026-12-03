@@ -24,7 +24,8 @@ export function AccountsList({
   const format = useFormatter();
   const locale = useLocale();
   const { run } = useAction(disconnect);
-  if (accounts.length === 0) return <p className="text-[14px] text-muted">{t("none")}</p>;
+  if (accounts.length === 0)
+    return <p className="text-[14px] text-muted">{t("none")}</p>;
   return (
     <ul role="list" className="flex flex-col divide-y divide-line text-[14px]">
       {accounts.map((a) => (
@@ -34,9 +35,29 @@ export function AccountsList({
             <span className="block font-medium">{a.name}</span>
             <span className="block text-[12.5px] text-muted">
               {a.status === "connected"
-                ? t("connectedOn", { kind: t(`kinds.${a.platform}`), date: format.dateTime(new Date(a.connected_at), { dateStyle: "medium" }) })
-                : t("disconnectedOn", { kind: t(`kinds.${a.platform}`), date: format.dateTime(new Date(a.disconnected_at ?? a.updated_at), { dateStyle: "medium" }) })}
+                ? t("connectedOn", {
+                    kind: t(`kinds.${a.platform}`),
+                    date: format.dateTime(new Date(a.connected_at), {
+                      dateStyle: "medium",
+                    }),
+                  })
+                : t("disconnectedOn", {
+                    kind: t(`kinds.${a.platform}`),
+                    date: format.dateTime(
+                      new Date(a.disconnected_at ?? a.updated_at),
+                      { dateStyle: "medium" },
+                    ),
+                  })}
             </span>
+            {a.status === "connected" && a.needs_reconnect_since && (
+              <span className="mt-1 block text-[12.5px] font-medium text-warning">
+                {t(canManage ? "needsReconnect" : "needsReconnectStaff", {
+                  date: format.dateTime(new Date(a.needs_reconnect_since), {
+                    dateStyle: "medium",
+                  }),
+                })}
+              </span>
+            )}
           </span>
           {a.status === "connected" && canManage && (
             <ConfirmButton
@@ -45,7 +66,9 @@ export function AccountsList({
               description={t("disconnectBody")}
               confirmLabel={t("disconnect")}
               danger
-              onConfirm={async () => (await run([locale, a.id], t("disconnected"))).ok}
+              onConfirm={async () =>
+                (await run([locale, a.id], t("disconnected"))).ok
+              }
             >
               {t("disconnect")}
             </ConfirmButton>
@@ -61,7 +84,13 @@ export function AccountsList({
  * back to the finishing page. Not set up, it says so instead of offering a
  * button that cannot work.
  */
-export function ConnectAccounts({ mode, start }: { mode: MetaConnect["mode"]; start: (locale: string) => Promise<ActionResult<{ url: string }>> }) {
+export function ConnectAccounts({
+  mode,
+  start,
+}: {
+  mode: MetaConnect["mode"];
+  start: (locale: string) => Promise<ActionResult<{ url: string }>>;
+}) {
   const t = useTranslations("App.inbox.connect");
   const locale = useLocale();
   const { run, pending } = useAction(start);
@@ -80,7 +109,11 @@ export function ConnectAccounts({ mode, start }: { mode: MetaConnect["mode"]; st
         <li>{t("howPages")}</li>
         <li>{t("howOne")}</li>
       </ul>
-      {mode === "stand-in" && <p className="rounded-xl bg-warning/10 px-3.5 py-2.5 text-warning">{t("standIn")}</p>}
+      {mode === "stand-in" && (
+        <p className="rounded-xl bg-warning/10 px-3.5 py-2.5 text-warning">
+          {t("standIn")}
+        </p>
+      )}
       <div>
         <Button
           variant="primary"

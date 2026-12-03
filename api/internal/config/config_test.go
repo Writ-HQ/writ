@@ -9,6 +9,8 @@ import (
 
 const testDatabaseURL = "postgres://writ_app@localhost:5432/writ"
 
+const testErasureKey = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=" //nolint:gosec // fictional
+
 func env(m map[string]string) func(string) string {
 	return func(k string) string { return m[k] }
 }
@@ -19,6 +21,8 @@ func required(overrides map[string]string) func(string) string {
 		"DATABASE_URL":  testDatabaseURL,
 		"OIDC_ISSUER":   "https://auth.example.ca",
 		"OIDC_AUDIENCE": "writ-api",
+		// A fictional key: 32 bytes of 0x02.
+		"ERASURE_KEY": testErasureKey,
 	}
 	for k, v := range overrides {
 		m[k] = v
@@ -77,7 +81,7 @@ func TestLoadReportsAllInvalidValues(t *testing.T) {
 		t.Fatal("Load() error = nil, want error")
 	}
 	for _, name := range []string{"DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "PORT", "LOG_LEVEL", "SHUTDOWN_TIMEOUT",
-		"REDIS_URL", "TRUSTED_PROXY_HOPS", "MAIL_FROM", "WEB_URL"} {
+		"REDIS_URL", "TRUSTED_PROXY_HOPS", "MAIL_FROM", "WEB_URL", "ERASURE_KEY"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error %q does not mention %s", err, name)
 		}
@@ -288,6 +292,31 @@ func TestLoadMetaApp(t *testing.T) {
 		}
 		if err != nil && (strings.Contains(err.Error(), "not-a-real-secret") || strings.Contains(err.Error(), key)) {
 			t.Errorf("the error echoes a secret: %v", err)
+		}
+	}
+}
+
+func TestLoadErasureKey(t *testing.T) {
+	cfg, err := Load(required(nil))
+	if err != nil || len(cfg.ErasureKey) != 32 {
+		t.Fatalf("Load() = %d-byte key, %v", len(cfg.ErasureKey), err)
+	}
+	// Longer keys are fine.
+	cfg, err = Load(required(map[string]string{"ERASURE_KEY": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD"}))
+	if err != nil || len(cfg.ErasureKey) != 63 {
+		t.Errorf("a longer key: %d bytes, %v", len(cfg.ErasureKey), err)
+	}
+	// Missing, short or not base64: the API refuses to start, and the
+	// error never repeats the value.
+	for name, value := range map[string]string{
+		"missing": "", "blank": "   ", "short": "c2hvcnQ=", "not base64": "not-base64-c2hvcnQ!",
+	} {
+		_, err := Load(required(map[string]string{"ERASURE_KEY": value}))
+		if err == nil || !strings.Contains(err.Error(), "ERASURE_KEY") {
+			t.Errorf("%s: Load() error = %v, want one about ERASURE_KEY", name, err)
+		}
+		if err != nil && strings.Contains(err.Error(), "c2hvcnQ") {
+			t.Errorf("%s: the error repeats the key: %v", name, err)
 		}
 	}
 }

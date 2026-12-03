@@ -220,11 +220,25 @@ func TestMetaAnswersInWorkers(t *testing.T) {
 	if n := len(testMeta.sentTo(hello.from)); n != 1 {
 		t.Errorf("sent %d replies, want the throttled one once", n)
 	}
+	// Being asked to slow down says nothing about the token.
+	if a := getAccount(t, api, staff, tenant, page.Id); a.NeedsReconnectSince != nil {
+		t.Errorf("after a throttled reply, the Page = %+v", a)
+	}
 
 	post := writePost(t, api, staff, tenant, map[string]any{"account_id": page.Id, "text": "throttled once " + uuid.NewString()})
 	movePost(t, api, admin, tenant, post.Id, "approve", nil)
 	waitForPost(t, api, staff, tenant, post.Id, oapi.SocialPostStatusPublished)
 	if n := len(testMeta.publishedOn(page.ExternalId)); n != 1 {
 		t.Errorf("published %d posts, want 1", n)
+	}
+	if a := getAccount(t, api, staff, tenant, page.Id); a.NeedsReconnectSince != nil {
+		t.Errorf("after a throttled post, the Page = %+v", a)
+	}
+	// Nor was it marked in between (a reply or post that went through
+	// would have cleared the mark, but not its audit event).
+	for _, e := range eventsAbout(t, tenant, admin, "social_account") {
+		if e.action == "social_account.needs_reconnect" {
+			t.Errorf("a throttled reply or post marked an account: %+v", e)
+		}
 	}
 }

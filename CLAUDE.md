@@ -193,7 +193,13 @@ lock and unlock accounts (POST /v1/admin/accounts/lock and /unlock)
 through the set_account_disabled database function. cmd/purge (as
 writ_owner) is the only way rows are deleted for good: `erase` a person
 on request, `retention` daily; the database allows it only inside
-database.WithPurge. See /docs/decisions/0021. Mailings are in (module messaging;
+database.WithPurge. Erasing keeps fingerprints (HMAC-SHA256 under
+ERASURE_KEY, with the tenant and kind; the key is never in the database)
+of the person's emails and phones in erased_fingerprints. An import
+skips any row with a value that matches one and that no live person has
+(the check's `erased`), and restoring a deleted record with such a value
+is 409 person_erased. The API, worker and `purge erase` refuse to start
+without ERASURE_KEY. See /docs/decisions/0021. Mailings are in (module messaging;
 /v1/tenants/{tenant_id}/mail-settings and /mailings): a tenant's from
 name, reply-to and postal address; drafts in English, French or both to
 a list or everyone; sending fixes the audience (has an address, not
@@ -285,7 +291,9 @@ client is in (social.Graph): META_APP_ID turns it on in the API and the
 worker and must equal the web app's; it also needs META_APP_SECRET,
 META_VERIFY_TOKEN and SOCIAL_TOKEN_KEY (META_GRAPH_VERSION defaults to
 v27.0); SOCIAL_DIR still runs the stand-in, and half a setup stops
-start-up. The web app's META_SCOPES must equal the client's permissions
+start-up. An account whose token Meta refuses gets needs_reconnect_since
+(set by the workers, cleared by connecting again or disconnecting), and
+the inbox and posts pages say which accounts need connecting again. The web app's META_SCOPES must equal the client's permissions
 (a test pins it). See /docs/decisions/0029. Neither has run against real
 AWS or Meta: the account setup, verification and App Review are in
 /docs/before-launch.md.
