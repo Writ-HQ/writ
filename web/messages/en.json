@@ -1993,13 +1993,15 @@
       "listLabel": "Posts",
       "unknownPage": "A Page no longer connected",
       "disconnected": "disconnected",
+      "formerMember": "A former team member",
       "line": {
         "published": "Published {when}",
         "publishing": "Being published now",
         "scheduled": "Goes out {when}",
         "scheduledNow": "Goes out in a moment",
         "planned": "Planned for {when}",
-        "whenApproved": "Goes out as soon as it’s approved"
+        "whenApproved": "Goes out as soon as it’s approved",
+        "sentBack": "Sent back by {who}"
       },
       "failure": {
         "rejected": "Facebook refused it",
@@ -2053,6 +2055,7 @@
       "deleted": "Post deleted.",
       "status": {
         "sentBack": "Sent back:",
+        "sentBackBy": "Sent back by {who}, {when}:",
         "sentBackNext": "Change it, then ask for approval again.",
         "draft": "A draft. Nothing is published until you ask for approval and an owner or admin approves it.",
         "draftApprover": "A draft. Nothing is published until an owner or admin approves it. You can approve it yourself.",

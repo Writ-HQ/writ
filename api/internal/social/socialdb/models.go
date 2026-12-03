@@ -63,6 +63,8 @@ type SocialPost struct {
 	DeletedAt    *time.Time
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	SentBackBy   uuid.NullUUID
+	SentBackAt   *time.Time
 }
 
 type SocialThread struct {

@@ -227,7 +227,9 @@ a connected Facebook Page (Instagram needs pictures, not yet), written
 as drafts and submitted (post.write: owners, admins, staff), approved or
 sent back with a note (post.approve: owners, admins), and published at
 their time by a River job named by its approval, at most once, through
-social.Meta's Publish. Any change returns a post to draft. See
+social.Meta's Publish. Any change returns a post to draft. A post
+sent back carries who and when (sent_back_by, sent_back_at), and
+order=scheduled lists the next to go out first. See
 /docs/decisions/0025. The web app works in the user's real workspaces
 (cookie writ-workspace, checked on every request; requireWorkspace in
 /web/src/lib/workspace/server.ts), shows only the sections their role

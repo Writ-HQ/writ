@@ -59,15 +59,19 @@ type Post struct {
 	Status       PostStatus
 	Failure      *Failure
 	ReviewNote   *string
-	CreatedBy    Teammate
-	SubmittedBy  *Teammate
-	SubmittedAt  *time.Time
-	ApprovedBy   *Teammate
-	ApprovedAt   *time.Time
-	ExternalID   *string
-	PublishedAt  *time.Time
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	// Who sent it back and when, while ReviewNote is set; nil for a
+	// note written before Writ recorded them.
+	SentBackBy  *Teammate
+	SentBackAt  *time.Time
+	CreatedBy   Teammate
+	SubmittedBy *Teammate
+	SubmittedAt *time.Time
+	ApprovedBy  *Teammate
+	ApprovedAt  *time.Time
+	ExternalID  *string
+	PublishedAt *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 // NewPost is a post to write.
@@ -92,7 +96,21 @@ type PostPatch struct {
 type PostFilter struct {
 	Status    *PostStatus
 	AccountID *uuid.UUID
+	// Order is OrderNewest when empty.
+	Order PostOrder
 }
+
+// PostOrder is the order of a list of posts.
+type PostOrder string
+
+// The orders.
+const (
+	// OrderNewest is newest first.
+	OrderNewest PostOrder = "newest"
+	// OrderScheduled is the next to go out first: posts with no time,
+	// which go as soon as they are approved, then by time.
+	OrderScheduled PostOrder = "scheduled"
+)
 
 func validPostStatus(s PostStatus) bool {
 	switch s {
@@ -102,13 +120,16 @@ func validPostStatus(s PostStatus) bool {
 	return false
 }
 
-// ListPosts returns one page of the tenant's posts, newest first.
+// ListPosts returns one page of the tenant's posts, in the filter's order.
 func (s *Service) ListPosts(ctx context.Context, user auth.User, m tenants.Membership, f PostFilter, cursor string, limit int) ([]Post, string, error) {
 	if err := allowed(m, tenants.PostWrite); err != nil {
 		return nil, "", err
 	}
 	if f.Status != nil && !validPostStatus(*f.Status) {
 		return nil, "", invalid("status", "status is not a post status.")
+	}
+	if f.Order != "" && f.Order != OrderNewest && f.Order != OrderScheduled {
+		return nil, "", invalid("order", "order must be newest or scheduled.")
 	}
 	after, err := decodeCursor(cursor)
 	if err != nil {
@@ -125,7 +146,17 @@ func (s *Service) ListPosts(ctx context.Context, user auth.User, m tenants.Membe
 	}
 	var out []Post
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		rows, err := socialdb.New(tx).ListPosts(ctx, p)
+		var rows []socialdb.ListPostsRow
+		var err error
+		if f.Order == OrderScheduled {
+			var got []socialdb.ListPostsByScheduleRow
+			got, err = socialdb.New(tx).ListPostsBySchedule(ctx, socialdb.ListPostsByScheduleParams(p))
+			for _, r := range got {
+				rows = append(rows, socialdb.ListPostsRow(r))
+			}
+		} else {
+			rows, err = socialdb.New(tx).ListPosts(ctx, p)
+		}
 		if err != nil {
 			return err
 		}
@@ -355,7 +386,7 @@ func (s *Service) RejectPost(ctx context.Context, user auth.User, m tenants.Memb
 		if PostStatus(row.Status) != PostStatusPending {
 			return ErrPostState
 		}
-		return q.RejectPost(ctx, socialdb.RejectPostParams{ID: id, Note: &note})
+		return q.RejectPost(ctx, socialdb.RejectPostParams{ID: id, Note: &note, UserID: uuid.NullUUID{UUID: user.ID, Valid: true}})
 	})
 }
 
@@ -440,7 +471,7 @@ func toPosts(ctx context.Context, tx pgx.Tx, rows []socialdb.ListPostsRow) ([]Po
 	var ids []uuid.UUID
 	for _, r := range rows {
 		ids = append(ids, r.CreatedBy)
-		for _, id := range []uuid.NullUUID{r.SubmittedBy, r.ApprovedBy} {
+		for _, id := range []uuid.NullUUID{r.SubmittedBy, r.ApprovedBy, r.SentBackBy} {
 			if id.Valid {
 				ids = append(ids, id.UUID)
 			}
@@ -461,6 +492,7 @@ func toPosts(ctx context.Context, tx pgx.Tx, rows []socialdb.ListPostsRow) ([]Po
 		p := Post{
 			ID: r.ID, AccountID: r.AccountID, Platform: Platform(r.Platform), Text: r.Text, Link: r.Link,
 			ScheduledFor: r.ScheduledFor, Status: PostStatus(r.Status), ReviewNote: r.ReviewNote,
+			SentBackBy: mate(r.SentBackBy), SentBackAt: r.SentBackAt,
 			CreatedBy:   Teammate{ID: r.CreatedBy, DisplayName: team[r.CreatedBy].DisplayName},
 			SubmittedBy: mate(r.SubmittedBy), SubmittedAt: r.SubmittedAt, ApprovedBy: mate(r.ApprovedBy), ApprovedAt: r.ApprovedAt,
 			ExternalID: r.ExternalID, PublishedAt: r.PublishedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,

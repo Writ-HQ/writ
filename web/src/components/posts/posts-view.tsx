@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/app/states";
 import { Pager } from "@/components/app/pager";
 import { Segmented } from "@/components/dashboard/kit";
 import { Link, useRouter } from "@/i18n/navigation";
-import { filters, orderForView, stateOf, type Post, type PostFilter, type SocialAccount } from "@/lib/posts/posts";
+import { filters, stateOf, type Post, type PostFilter, type SocialAccount } from "@/lib/posts/posts";
 import { POST_TIME_FORMAT } from "@/lib/posts/time";
 
 import { PlatformMark, PostStateBadge } from "./status";
@@ -46,6 +46,7 @@ export function PostsView({
   };
 
   const line = (p: Post) => {
+    if (stateOf(p) === "sent_back" && p.sent_back_by) return t("line.sentBack", { who: p.sent_back_by.display_name || t("formerMember") });
     switch (p.status) {
       case "published":
         return p.published_at ? t("line.published", { when: when(p.published_at) }) : t("state.published");
@@ -77,7 +78,7 @@ export function PostsView({
         <EmptyState className="mt-4" title={filter === "all" ? t("empty") : t("noneFiltered")} body={filter === "all" ? t("emptyBody") : undefined} />
       ) : (
         <ul aria-label={t("listLabel")} className="mt-4 flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-white ring-1 ring-line/80">
-          {orderForView(posts, filter).map((p) => {
+          {posts.map((p) => {
             const account = byId.get(p.account_id);
             return (
               <li key={p.id}>

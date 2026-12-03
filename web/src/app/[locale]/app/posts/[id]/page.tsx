@@ -77,7 +77,10 @@ export default async function PostPage({ params }: Props) {
           tone: "warn",
           body: (
             <>
-              <span className="font-medium">{t("status.sentBack")}</span> “{post.review_note}”
+              <span className="font-medium">
+                {post.sent_back_by && post.sent_back_at ? t("status.sentBackBy", { who: who(post.sent_back_by), when: when(post.sent_back_at) }) : t("status.sentBack")}
+              </span>{" "}
+              “{post.review_note}”
               <span className="mt-1 block">{t("status.sentBackNext")}</span>
             </>
           ),

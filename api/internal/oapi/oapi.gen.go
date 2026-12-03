@@ -855,6 +855,24 @@ func (e SocialPostFailure) Valid() bool {
 	}
 }
 
+// Defines values for SocialPostOrder.
+const (
+	SocialPostOrderNewest    SocialPostOrder = "newest"
+	SocialPostOrderScheduled SocialPostOrder = "scheduled"
+)
+
+// Valid indicates whether the value is a known member of the SocialPostOrder enum.
+func (e SocialPostOrder) Valid() bool {
+	switch e {
+	case SocialPostOrderNewest:
+		return true
+	case SocialPostOrderScheduled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SocialPostStatus.
 const (
 	SocialPostStatusDraft      SocialPostStatus = "draft"
@@ -2327,6 +2345,12 @@ type SocialPost struct {
 	// ScheduledFor When to publish it; null for as soon as it is approved.
 	ScheduledFor *time.Time `json:"scheduled_for"`
 
+	// SentBackAt When it was sent back, while review_note is set.
+	SentBackAt *time.Time `json:"sent_back_at"`
+
+	// SentBackBy Who sent it back, while review_note is set. Null for a post sent back before Writ recorded who did.
+	SentBackBy *Teammate `json:"sent_back_by"`
+
 	// Status `draft`, then `pending` (waiting for approval), then `scheduled` (approved), `publishing` and `published`, or `failed`.
 	Status      SocialPostStatus `json:"status"`
 	SubmittedAt *time.Time       `json:"submitted_at"`
@@ -2337,6 +2361,9 @@ type SocialPost struct {
 
 // SocialPostFailure Why a post was not published: `rejected` (Meta refused it), `disconnected` (the Page was disconnected first), `unknown` (Writ cannot tell whether it went: check the Page before trying again).
 type SocialPostFailure string
+
+// SocialPostOrder The order of a list of posts.
+type SocialPostOrder string
 
 // SocialPostPage defines model for SocialPostPage.
 type SocialPostPage struct {
@@ -2932,6 +2959,9 @@ type ListSocialPostsParams struct {
 
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Order `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works with either order.
+	Order *SocialPostOrder `form:"order,omitempty" json:"order,omitempty"`
 
 	// Status Only posts with this status.
 	Status *SocialPostStatus `form:"status,omitempty" json:"status,omitempty"`
@@ -7382,6 +7412,19 @@ func (siw *ServerInterfaceWrapper) ListSocialPosts(w http.ResponseWriter, r *htt
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
 		}
 		return
 	}
