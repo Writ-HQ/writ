@@ -1759,6 +1759,42 @@
         "tags": "Étiquettes attribuées à la confirmation : {tags}",
         "noTags": "N’attribue aucune étiquette."
       }
+    },
+    "volunteers": {
+      "loadError": "Impossible de charger les bénévoles",
+      "loadErrorBody": "Writ est injoignable pour le moment. Rechargez la page dans un instant.",
+      "selfTitle": "Cette page est réservée aux personnes qui coordonnent les bénévoles",
+      "selfBody": "En tant que bénévole, vous voyez seulement les listes qui vous sont attribuées. Vous les trouverez sous Contacts.",
+      "selfAction": "Ouvrir mes listes",
+      "invite": "Inviter un ou une bénévole",
+      "seeTitle": "Ce que les bénévoles peuvent voir",
+      "canTitle": "Ils peuvent voir",
+      "canBody": "Les personnes des listes que vous leur attribuez, avec leurs coordonnées. Une liste se met à jour toute seule : ils voient les personnes qui y figurent aujourd’hui.",
+      "cannotTitle": "Ils ne peuvent pas voir",
+      "cannotBody": "Les personnes hors de ces listes, la recherche, les dossiers, l’équipe ni les paramètres. Ils ne peuvent rien importer ni exporter.",
+      "emptyTitle": "Aucun bénévole pour l’instant",
+      "emptyBody": "Un propriétaire ou un administrateur invite les bénévoles. Une fois la personne arrivée, vous pourrez lui attribuer des listes ici.",
+      "emptyBodyInvite": "Invitez une personne comme bénévole. Une fois arrivée, attribuez-lui les listes sur lesquelles elle travaillera : elle ne verra personne d’autre.",
+      "listTitle": "{count, plural, one {# bénévole} other {# bénévoles}}",
+      "noListsYet": "Cet espace de travail n’a pas encore de liste. Dès qu’il y en aura une, vous pourrez l’attribuer à un ou une bénévole ici.",
+      "unnamed": "Sans nom",
+      "joined": "Arrivée le {date}",
+      "theirLists": "Listes attribuées",
+      "listsOf": "Listes attribuées à {name}",
+      "noLists": "Aucune liste pour l’instant : {name} ne voit personne.",
+      "give": "Attribuer une liste",
+      "giveTitle": "Attribuer une liste à {name}",
+      "whichList": "Liste",
+      "givePreview": "{name} pourra voir toutes les personnes de « {list} », avec leurs coordonnées, tant que la liste lui sera attribuée. Cette personne ne verra toujours personne d’autre.",
+      "giveConfirm": "Attribuer cette liste",
+      "given": "{name} voit maintenant « {list} ».",
+      "takeAwayLabel": "Retirer « {list} » à {name}",
+      "takenAway": "{name} ne voit plus « {list} ».",
+      "undo": "Annuler",
+      "invitedTitle": "Invités, pas encore arrivés",
+      "invitedBody": "Ces personnes s’afficheront plus haut dès qu’elles auront ouvert leur lien et se seront connectées.",
+      "expires": "Le lien expire le {date}",
+      "manageInvitations": "Gérer les invitations dans les paramètres"
     }
   }
 }
