@@ -1657,6 +1657,173 @@
       "listsHint": "The lists you’ve been given to work on.",
       "allLists": "All lists",
       "noLists": "No lists have been shared with you yet."
+    },
+    "email": {
+      "metaTitle": "Mailing",
+      "new": "New mailing",
+      "back": "All mailings",
+      "loadError": "Couldn’t load your mailings",
+      "loadErrorBody": "Writ can’t be reached right now. Reload the page in a moment.",
+      "tableLabel": "Mailings",
+      "empty": "No mailings yet. Write one to send news to the people you work with.",
+      "edited": "Last edited {date}",
+      "sentOn": "Sent {date}",
+      "startedAt": "Sending started {date}",
+      "finishedAt": "finished {date}",
+      "details": "Who it went to",
+      "content": "What it said",
+      "consent": "Consent",
+      "consentOptIn": "Only people who opted in to email",
+      "consentNotOptedOut": "Everyone who hasn’t opted out of email",
+      "columns": {
+        "name": "Name",
+        "status": "Status",
+        "audience": "Sent to",
+        "languages": "Languages",
+        "recipients": "Recipients",
+        "when": "When"
+      },
+      "audience": {
+        "everyone": "Everyone",
+        "deletedList": "A list that was deleted"
+      },
+      "langShort": {
+        "en": "EN",
+        "fr": "FR"
+      },
+      "status": {
+        "draft": "Draft",
+        "sending": "Sending",
+        "sent": "Sent",
+        "cancelled": "Stopped"
+      },
+      "notReady": {
+        "title": "Nothing can be sent yet",
+        "manager": "Email needs a sender name, a reply-to address and a postal address before anything goes out, including tests.",
+        "link": "Set them below.",
+        "staff": "Email needs a sender name, a reply-to address and a postal address before anything goes out, including tests. Ask an owner or admin to set them. You can still write drafts."
+      },
+      "settings": {
+        "title": "Sender details",
+        "hint": "Who your email is from. Every message shows them, as Canada’s anti-spam law requires. Nothing can be sent until they are set.",
+        "loadError": "Couldn’t load the sender details. Reload the page in a moment.",
+        "askManager": "Not set yet. Ask an owner or admin to set them; until then nothing can be sent.",
+        "fromName": "From name",
+        "fromNameHint": "What people see the email is from, such as your office’s name.",
+        "replyTo": "Reply-to address",
+        "replyToHint": "Where replies go. The email itself is sent from Writ’s own address.",
+        "postalAddress": "Postal address",
+        "postalAddressHint": "Printed at the bottom of every message. One line per line.",
+        "save": "Save sender details",
+        "saved": "Sender details saved.",
+        "errors": {
+          "required": "Fill this in.",
+          "tooLong": "That’s too long.",
+          "email": "Enter an email address, like office@example.ca.",
+          "invalid": "This isn’t valid."
+        }
+      },
+      "form": {
+        "newTitle": "New mailing",
+        "newDescription": "Write it in English, French or both. It’s saved as a draft: you can send yourself a test before anyone else gets it.",
+        "draftTitle": "Draft",
+        "name": "Name",
+        "nameHint": "Only your team sees this.",
+        "version": {
+          "en": "English version",
+          "fr": "French version"
+        },
+        "versionHint": "Leave both fields empty to skip this language. People get the version in their language; anyone whose language isn’t known gets both.",
+        "subject": "Subject",
+        "body": "Message",
+        "bodyHint": "Plain text. Leave a blank line between paragraphs; web addresses become links.",
+        "whoTitle": "Who gets it",
+        "audience": "Send to",
+        "audienceHint": "Who is on a list is worked out when you send, not now.",
+        "everyone": "Everyone in this workspace",
+        "deletedList": "A list that was deleted (choose another)",
+        "optIn": "Only people who opted in to email",
+        "optInHint": "Recommended. Canada’s anti-spam law requires consent for most email, so this sends only to people with consent to email on record. People who opted out never get it either way.",
+        "optInOff": "This will go to everyone with an email address who hasn’t opted out, including people who never gave consent. Use it only for messages Canada’s anti-spam law doesn’t cover. Which messages those are is a legal question: check with your legal adviser before you send.",
+        "noVersions": "Nothing was written.",
+        "cancel": "Cancel",
+        "create": "Save draft",
+        "created": "Draft saved.",
+        "save": "Save changes",
+        "saved": "Changes saved.",
+        "errors": {
+          "required": "Fill this in, or leave both fields for this language empty.",
+          "tooLong": "That’s too long.",
+          "oneLine": "Keep the subject on one line.",
+          "invalid": "This isn’t valid."
+        }
+      },
+      "send": {
+        "title": "Send",
+        "hint": "Send yourself a test first: it shows exactly what people will get.",
+        "blocked": {
+          "settings": "The sender details aren’t set yet, so nothing can be sent, not even a test.",
+          "unsaved": "Save your changes first: a draft is tested and sent as saved.",
+          "noVersion": "Write the English version, the French version or both before testing or sending.",
+          "listGone": "The list this was going to has been deleted. Choose another, or send it to everyone."
+        },
+        "test": "Send me a test",
+        "testHint": "Goes to your own email address, once for each language written, marked as a test.",
+        "testSent": "Test on its way. Check your inbox in a minute.",
+        "send": "Send…",
+        "sendHint": "It goes to {who} {consent}.",
+        "askToSend": "Only an owner or admin can send it. Let them know it’s ready.",
+        "whoList": "the people on “{list}”",
+        "whoEveryone": "everyone in this workspace",
+        "whoDeleted": "a list that was deleted",
+        "consentOptIn": "who opted in to email",
+        "consentNotOptedOut": "who haven’t opted out of email",
+        "confirmTitle": "Send “{name}” now?",
+        "confirmBody": "It goes to {who} {consent}, once. After this it can’t be changed or called back.",
+        "confirm": "Send now",
+        "started": "Sending has started.",
+        "delete": "Delete draft",
+        "deleteTitle": "Delete the draft “{name}”?",
+        "deleteBody": "It hasn’t been sent, and it can’t be brought back.",
+        "deleted": "Draft deleted."
+      },
+      "results": {
+        "title": "How it went",
+        "none": "Nothing to show yet.",
+        "going": "Sending: {done, number} of {total, plural, one {# person} other {# people}} so far",
+        "finished": "Finished sending to {total, plural, one {# person} other {# people}}",
+        "stoppedSummary": "Stopped: {sent, number} of {total, plural, one {# person} other {# people}} were sent it",
+        "progressLabel": "Sending progress",
+        "sent": "Sent",
+        "waiting": "Waiting",
+        "failed": "Couldn’t be sent",
+        "cancelled": "Not sent (stopped)",
+        "failedHint": "Messages that couldn’t be sent are not tried again, so no one gets the same email twice.",
+        "reportedTitle": "Reported by the mail provider",
+        "reportedHint": "Counted only when the mail provider reports them. Writ adds no tracking of its own, so these may stay at zero.",
+        "delivered": "Delivered",
+        "opened": "Opened",
+        "clicked": "Clicked a link",
+        "unsubscribed": "Unsubscribed",
+        "bounced": "Bounced",
+        "complained": "Marked as spam",
+        "cancelHint": "Stopping keeps it from anyone who hasn’t been sent it yet.",
+        "cancel": "Stop sending",
+        "cancelTitle": "Stop sending this mailing?",
+        "cancelBody": "No one who hasn’t been sent it yet will get it. What has gone out stays sent. This can’t be undone.",
+        "cancelConfirm": "Stop sending",
+        "stopped": "Sending stopped."
+      },
+      "errors": {
+        "notConfigured": "Email isn’t set up on this Writ server yet, so nothing was sent. Ask whoever runs Writ for your organization.",
+        "settingsRequired": "Set the sender details on the Email page first.",
+        "noRecipients": "No one would get this: no one in this audience has an email address and the consent it needs. It’s still a draft.",
+        "noVersion": "Write the English version, the French version or both first.",
+        "listGone": "The list this was going to has been deleted. Choose another and save.",
+        "noVerifiedAddress": "Your account has no verified email address to send the test to.",
+        "notDraft": "This mailing has already been sent, so it can’t change. Reload the page.",
+        "notSending": "This mailing isn’t being sent any more. Reload the page."
+      }
     }
   }
 }

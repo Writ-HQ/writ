@@ -1657,6 +1657,173 @@
       "listsHint": "Les listes qui vous ont été confiées.",
       "allLists": "Toutes les listes",
       "noLists": "Aucune liste ne vous a encore été confiée."
+    },
+    "email": {
+      "metaTitle": "Envoi",
+      "new": "Nouvel envoi",
+      "back": "Tous les envois",
+      "loadError": "Impossible de charger vos envois",
+      "loadErrorBody": "Writ est injoignable pour le moment. Rechargez la page dans un instant.",
+      "tableLabel": "Envois",
+      "empty": "Aucun envoi pour l’instant. Rédigez-en un pour donner des nouvelles aux gens avec qui vous travaillez.",
+      "edited": "Modifié le {date}",
+      "sentOn": "Envoyé le {date}",
+      "startedAt": "Envoi commencé le {date}",
+      "finishedAt": "terminé le {date}",
+      "details": "Destinataires",
+      "content": "Contenu",
+      "consent": "Consentement",
+      "consentOptIn": "Seulement les personnes qui ont consenti aux courriels",
+      "consentNotOptedOut": "Toutes les personnes qui ne se sont pas désabonnées des courriels",
+      "columns": {
+        "name": "Nom",
+        "status": "Statut",
+        "audience": "Envoyé à",
+        "languages": "Langues",
+        "recipients": "Destinataires",
+        "when": "Date"
+      },
+      "audience": {
+        "everyone": "Tout le monde",
+        "deletedList": "Une liste supprimée"
+      },
+      "langShort": {
+        "en": "ANG",
+        "fr": "FRA"
+      },
+      "status": {
+        "draft": "Brouillon",
+        "sending": "En cours d’envoi",
+        "sent": "Envoyé",
+        "cancelled": "Arrêté"
+      },
+      "notReady": {
+        "title": "Rien ne peut encore être envoyé",
+        "manager": "Il faut un nom d’expéditeur, une adresse de réponse et une adresse postale avant tout envoi, même un essai.",
+        "link": "Indiquez-les plus bas.",
+        "staff": "Il faut un nom d’expéditeur, une adresse de réponse et une adresse postale avant tout envoi, même un essai. Demandez à un propriétaire ou à un administrateur de les indiquer. Vous pouvez quand même rédiger des brouillons."
+      },
+      "settings": {
+        "title": "Expéditeur",
+        "hint": "De qui viennent vos courriels. Chaque message les affiche, comme l’exige la loi canadienne anti-pourriel. Rien ne peut être envoyé tant qu’ils ne sont pas indiqués.",
+        "loadError": "Impossible de charger les renseignements sur l’expéditeur. Rechargez la page dans un instant.",
+        "askManager": "Pas encore indiqués. Demandez à un propriétaire ou à un administrateur de le faire; d’ici là, rien ne peut être envoyé.",
+        "fromName": "Nom de l’expéditeur",
+        "fromNameHint": "Le nom que les gens voient comme expéditeur, comme celui de votre bureau.",
+        "replyTo": "Adresse de réponse",
+        "replyToHint": "Où vont les réponses. Le courriel lui-même part de l’adresse de Writ.",
+        "postalAddress": "Adresse postale",
+        "postalAddressHint": "Imprimée au bas de chaque message. Une ligne par ligne d’adresse.",
+        "save": "Enregistrer l’expéditeur",
+        "saved": "Renseignements sur l’expéditeur enregistrés.",
+        "errors": {
+          "required": "Remplissez ce champ.",
+          "tooLong": "C’est trop long.",
+          "email": "Entrez une adresse courriel, comme bureau@exemple.ca.",
+          "invalid": "Ce n’est pas valide."
+        }
+      },
+      "form": {
+        "newTitle": "Nouvel envoi",
+        "newDescription": "Rédigez-le en anglais, en français ou dans les deux langues. Il est enregistré comme brouillon : vous pouvez vous envoyer un essai avant que quiconque le reçoive.",
+        "draftTitle": "Brouillon",
+        "name": "Nom",
+        "nameHint": "Seule votre équipe le voit.",
+        "version": {
+          "en": "Version anglaise",
+          "fr": "Version française"
+        },
+        "versionHint": "Laissez les deux champs vides pour ne pas écrire dans cette langue. Chaque personne reçoit la version dans sa langue; si sa langue n’est pas connue, elle reçoit les deux.",
+        "subject": "Objet",
+        "body": "Texte du message",
+        "bodyHint": "Texte simple. Laissez une ligne vide entre les paragraphes; les adresses Web deviennent des liens.",
+        "whoTitle": "Destinataires",
+        "audience": "Envoyer à",
+        "audienceHint": "Qui fait partie d’une liste est établi au moment de l’envoi, pas maintenant.",
+        "everyone": "Tout le monde dans cet espace de travail",
+        "deletedList": "Une liste supprimée (choisissez-en une autre)",
+        "optIn": "Seulement les personnes qui ont consenti aux courriels",
+        "optInHint": "Recommandé. La loi canadienne anti-pourriel exige un consentement pour la plupart des courriels : ce choix n’envoie qu’aux personnes dont le consentement aux courriels est inscrit. Les personnes désabonnées ne le reçoivent jamais, dans un cas comme dans l’autre.",
+        "optInOff": "Ce message ira à toutes les personnes ayant une adresse courriel qui ne se sont pas désabonnées, y compris celles qui n’ont jamais donné leur consentement. Faites-le seulement pour les messages que la loi canadienne anti-pourriel ne vise pas. Savoir lesquels est une question juridique : consultez votre conseiller juridique avant d’envoyer.",
+        "noVersions": "Rien n’a été rédigé.",
+        "cancel": "Annuler",
+        "create": "Enregistrer le brouillon",
+        "created": "Brouillon enregistré.",
+        "save": "Enregistrer les modifications",
+        "saved": "Modifications enregistrées.",
+        "errors": {
+          "required": "Remplissez ce champ, ou laissez vides les deux champs de cette langue.",
+          "tooLong": "C’est trop long.",
+          "oneLine": "L’objet doit tenir sur une ligne.",
+          "invalid": "Ce n’est pas valide."
+        }
+      },
+      "send": {
+        "title": "Envoyer",
+        "hint": "Envoyez-vous d’abord un essai : il montre exactement ce que les gens recevront.",
+        "blocked": {
+          "settings": "L’expéditeur n’est pas encore indiqué, donc rien ne peut être envoyé, même pas un essai.",
+          "unsaved": "Enregistrez d’abord vos modifications : un brouillon est testé et envoyé tel qu’il est enregistré.",
+          "noVersion": "Rédigez la version anglaise, la version française ou les deux avant l’essai ou l’envoi.",
+          "listGone": "La liste visée a été supprimée. Choisissez-en une autre ou envoyez à tout le monde."
+        },
+        "test": "M’envoyer un essai",
+        "testHint": "Va à votre propre adresse courriel, une fois par langue rédigée, marqué comme essai.",
+        "testSent": "Essai en route. Vérifiez votre boîte de réception dans une minute.",
+        "send": "Envoyer…",
+        "sendHint": "Il ira {who} {consent}.",
+        "askToSend": "Seul un propriétaire ou un administrateur peut l’envoyer. Prévenez-le qu’il est prêt.",
+        "whoList": "aux personnes de la liste « {list} »",
+        "whoEveryone": "à toutes les personnes de cet espace de travail",
+        "whoDeleted": "à une liste supprimée",
+        "consentOptIn": "qui ont consenti aux courriels",
+        "consentNotOptedOut": "qui ne se sont pas désabonnées des courriels",
+        "confirmTitle": "Envoyer « {name} » maintenant?",
+        "confirmBody": "Il ira {who} {consent}, une seule fois. Il ne pourra ensuite être ni modifié ni rappelé.",
+        "confirm": "Envoyer maintenant",
+        "started": "L’envoi a commencé.",
+        "delete": "Supprimer le brouillon",
+        "deleteTitle": "Supprimer le brouillon « {name} »?",
+        "deleteBody": "Il n’a pas été envoyé, et il ne pourra pas être récupéré.",
+        "deleted": "Brouillon supprimé."
+      },
+      "results": {
+        "title": "Résultats",
+        "none": "Rien à afficher pour l’instant.",
+        "going": "Envoi en cours : {done, number} {total, plural, one {sur # personne} other {sur # personnes}} jusqu’ici",
+        "finished": "Envoi terminé à {total, plural, one {# personne} other {# personnes}}",
+        "stoppedSummary": "Arrêté : envoyé à {sent, number} {total, plural, one {sur # personne} other {sur # personnes}}",
+        "progressLabel": "Progression de l’envoi",
+        "sent": "Envoyés",
+        "waiting": "En attente",
+        "failed": "Non envoyés (échec)",
+        "cancelled": "Non envoyés (arrêt)",
+        "failedHint": "Les messages qui n’ont pas pu partir ne sont pas renvoyés, pour que personne ne reçoive le même courriel deux fois.",
+        "reportedTitle": "Signalé par le fournisseur de courriel",
+        "reportedHint": "Comptés seulement si le fournisseur de courriel les signale. Writ n’ajoute aucun suivi, donc ces chiffres peuvent rester à zéro.",
+        "delivered": "Livrés",
+        "opened": "Ouverts",
+        "clicked": "Lien cliqué",
+        "unsubscribed": "Désabonnements",
+        "bounced": "Retournés",
+        "complained": "Signalés comme pourriel",
+        "cancelHint": "Arrêter l’envoi empêche qu’il parte vers les personnes qui ne l’ont pas encore reçu.",
+        "cancel": "Arrêter l’envoi",
+        "cancelTitle": "Arrêter l’envoi?",
+        "cancelBody": "Les personnes qui ne l’ont pas encore reçu ne le recevront pas. Ce qui est parti reste envoyé. C’est irréversible.",
+        "cancelConfirm": "Arrêter l’envoi",
+        "stopped": "Envoi arrêté."
+      },
+      "errors": {
+        "notConfigured": "Le courriel n’est pas encore configuré sur ce serveur Writ : rien n’a été envoyé. Adressez-vous à la personne qui gère Writ pour votre organisation.",
+        "settingsRequired": "Indiquez d’abord l’expéditeur sur la page Courriel.",
+        "noRecipients": "Personne ne le recevrait : personne dans ce groupe n’a d’adresse courriel avec le consentement requis. Il reste un brouillon.",
+        "noVersion": "Rédigez d’abord la version anglaise, la version française ou les deux.",
+        "listGone": "La liste visée a été supprimée. Choisissez-en une autre et enregistrez.",
+        "noVerifiedAddress": "Votre compte n’a pas d’adresse courriel vérifiée où envoyer l’essai.",
+        "notDraft": "Cet envoi est déjà parti et ne peut plus changer. Rechargez la page.",
+        "notSending": "Cet envoi n’est plus en cours. Rechargez la page."
+      }
     }
   }
 }

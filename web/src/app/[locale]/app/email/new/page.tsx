@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import { hasLocale } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+
+import { NoAccess } from "@/components/app/states";
+import { PageTitle } from "@/components/dashboard/kit";
+import { MailingEditor } from "@/components/email/mailing-editor";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
+import { emptyMailing } from "@/lib/email/email";
+import { loadLists } from "@/lib/people/server";
+import { can } from "@/lib/workspace/roles";
+import { requireWorkspace } from "@/lib/workspace/server";
+
+import { createMailing, deleteMailing, sendMailing, testMailing, updateMailing } from "../actions";
+
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("App.email.form");
+  return { title: `${t("newTitle")} — Writ` };
+}
+
+// Writing a new mailing. It is saved as a draft; testing and sending
+// happen on its own page.
+export default async function NewMailingPage({ params }: Props) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  const ws = await requireWorkspace(locale);
+  const t = await getTranslations("App.email");
+  if (!can(ws.current.role, "mailing.write")) {
+    const tx = await getTranslations("App.noAccess");
+    return <NoAccess title={tx("title")} body={tx("body")} />;
+  }
+  const lists = await loadLists({ ...ws, locale });
+
+  return (
+    <div>
+      <Link href="/app/email" className="text-[13px] text-muted hover:text-ink">
+        ← {t("back")}
+      </Link>
+      <div className="mt-3">
+        <PageTitle title={t("form.newTitle")} description={t("form.newDescription")} />
+      </div>
+      <div className="mt-6 max-w-3xl">
+        <MailingEditor
+          mailingId={null}
+          initial={emptyMailing}
+          lists={lists}
+          canSend={false}
+          configured={false}
+          actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing }}
+        />
+      </div>
+    </div>
+  );
+}
