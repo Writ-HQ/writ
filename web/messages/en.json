@@ -2082,7 +2082,7 @@
       "approvedBy": "Approved by",
       "publishedAt": "Published",
       "byOn": "{who}, {when}",
-      "zoneNote": "Times are Eastern time (Toronto), shown as EST or EDT."
+      "zoneNote": "Times are on the workspace’s time zone (set in Settings), shown with its short name, such as EST."
     },
     "postForm": {
       "newTitle": "Write a post",
@@ -2110,7 +2110,7 @@
       "whenAt": "At a set day and time",
       "date": "Day",
       "time": "Time",
-      "zone": "Eastern time (Toronto)",
+      "zone": "On the workspace’s time zone",
       "goesOut": "It goes out {when}, if it’s approved before then.",
       "whenHint": "Either way, it isn’t published until an owner or admin approves it.",
       "cancel": "Cancel",
@@ -2401,6 +2401,23 @@
       "deleteBody": "Nobody’s details change: only the list goes. No one has been given it. This can’t be undone.",
       "deleteBodyGiven": "Nobody’s details change: only the list goes. {names} will no longer see the people in it. This can’t be undone.",
       "deleted": "“{name}” was deleted."
+    },
+    "clock": {
+      "title": "Time zone",
+      "body": "The workspace’s clock: what “today” and “late” mean for cases, and the time zone that times are shown and posts are scheduled in.",
+      "label": "Time zone",
+      "save": "Save",
+      "saved": "Time zone saved.",
+      "zones": {
+        "Vancouver": "Pacific time (British Columbia)",
+        "Whitehorse": "Yukon time",
+        "Edmonton": "Mountain time (Alberta, Northwest Territories)",
+        "Regina": "Saskatchewan time",
+        "Winnipeg": "Central time (Manitoba)",
+        "Toronto": "Eastern time (Ontario, Quebec)",
+        "Halifax": "Atlantic time (Maritimes)",
+        "St_Johns": "Newfoundland time"
+      }
     }
   }
 }

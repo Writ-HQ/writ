@@ -52,8 +52,9 @@ a real API yet; each has unit tests and a build.
 
 - **No screen makes a list.** Volunteers can only be given lists that
   exist, and the web app cannot create one yet.
-- **Tenants have no time zone.** Posts, due dates and Today use Eastern
-  time; an office in another province has to convert.
+- ~~**Tenants have no time zone.** Posts, due dates and Today use Eastern
+  time; an office in another province has to convert.~~ Fixed 2026-12-03
+  (decision 0030).
 - **No recipient count before sending** a mailing.
 - **`service_unavailable` is ambiguous** for mailings (not set up, or an
   outage).

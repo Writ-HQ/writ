@@ -48,7 +48,7 @@ export default async function MailingPage({ params }: Props) {
   if (!mailing) throw new Error("mailing: could not be loaded");
   const [settings, lists] = await Promise.all([loadMailSettings(ctx), loadLists(ctx)]);
   const format = await getFormatter();
-  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
+  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", timeZone: ws.current.timeZone });
   const audience = audienceOf(mailing.list_id, lists);
   const audienceText = audience.kind === "list" ? audience.name : t(`audience.${audience.kind}`);
 

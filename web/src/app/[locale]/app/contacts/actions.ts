@@ -9,6 +9,7 @@ import { settle } from "@/lib/actions/server";
 import { consentChannels, consentStatuses, languages, phoneKinds, recordableSources, toRow, type PersonRow, type Tag } from "@/lib/people/people";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
+import { todayIn } from "@/lib/workspace/time-zone";
 
 // Changes to people (decision 0012 and those after it). Each checks its
 // input's shape and the role, then lets the API decide the rest: it
@@ -156,7 +157,8 @@ export async function recordConsent(locale: string, personId: string, input: unk
         status: status as "opted_in",
         source: source as "in_person",
         ...(note?.trim() ? { note: note.trim() } : {}),
-        ...(on && on !== new Date().toISOString().slice(0, 10) ? { occurred_at: `${on}T12:00:00Z` } : {}),
+        // Today (on the workspace's clock) is sent as now; an earlier day as its noon UTC.
+        ...(on && on !== todayIn(ctx.current.timeZone) ? { occurred_at: `${on}T12:00:00Z` } : {}),
       },
     }),
   );

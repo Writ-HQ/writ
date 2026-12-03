@@ -5145,10 +5145,28 @@ components:
         organisation; `advocacy` is an advocacy group or a nonprofit. Data
         never moves from an `office` tenant to a `campaign` tenant.
       enum: [office, campaign, advocacy]
+    TimeZone:
+      type: string
+      description: >-
+        A Canadian time zone, as an IANA name: Newfoundland, Atlantic,
+        Eastern, Central, Saskatchewan (no daylight time), Mountain,
+        Pacific, and Yukon (no daylight time). A tenant's time zone is its
+        clock: what "today" and "overdue" mean for its cases, and the zone
+        its screens show times in. `America/Toronto` until an owner or
+        admin changes it.
+      enum:
+        - America/St_Johns
+        - America/Halifax
+        - America/Toronto
+        - America/Winnipeg
+        - America/Regina
+        - America/Edmonton
+        - America/Vancouver
+        - America/Whitehorse
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, kind, default_locale, role, created_at, updated_at]
+      required: [id, name, slug, kind, default_locale, time_zone, role, created_at, updated_at]
       properties:
         id:
           type: string
@@ -5164,6 +5182,8 @@ components:
             the tenant was created. It does not change when the name does.
         default_locale:
           $ref: "#/components/schemas/Locale"
+        time_zone:
+          $ref: "#/components/schemas/TimeZone"
         role:
           $ref: "#/components/schemas/Role"
         created_at:
@@ -5178,6 +5198,7 @@ components:
         slug: example-riding-association-k3x9w2ab
         kind: campaign
         default_locale: fr
+        time_zone: America/Halifax
         role: owner
         created_at: "2026-11-13T15:04:05Z"
         updated_at: "2026-11-13T15:04:05Z"
@@ -5211,6 +5232,8 @@ components:
           description: 1 to 200 characters after trimming spaces.
         default_locale:
           $ref: "#/components/schemas/Locale"
+        time_zone:
+          $ref: "#/components/schemas/TimeZone"
     Member:
       type: object
       description: One person on a tenant's team.

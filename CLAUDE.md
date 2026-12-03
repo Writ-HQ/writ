@@ -253,7 +253,13 @@ building blocks are in /web/src/components/app. See
 hidden until it has an API); a test fails if a section has no page. Meta
 login is configured in the web app (META_APP_ID, or META_STAND_IN for
 testing). See /docs/decisions/0027, which also lists the API gaps found.
-Lists are made and changed under Contacts (/app/contacts/lists).
+Lists are made and changed under Contacts (/app/contacts/lists). Every
+tenant has a time_zone (one of Canada's eight; America/Toronto until an
+owner or admin changes it in Settings): "today" and "overdue" for cases
+are on its clock (tenants.Tenant.Today, passed to the cases queries), and
+the web app shows and schedules times in it (the app layout's
+NextIntlClientProvider; server pages pass ws.current.timeZone). See
+/docs/decisions/0030.
 Amazon SES is in (package messaging/ses, worker only): with MAIL_FROM,
 the worker sends through SES v2 in ca-central-1 when
 SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one

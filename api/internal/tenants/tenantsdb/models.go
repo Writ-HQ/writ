@@ -45,4 +45,5 @@ type Tenant struct {
 	UpdatedAt     time.Time
 	DeletedAt     *time.Time
 	Kind          string
+	TimeZone      string
 }

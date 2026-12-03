@@ -2328,6 +2328,11 @@ export interface components {
          */
         TenantKind: "office" | "campaign" | "advocacy";
         /**
+         * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+         * @enum {string}
+         */
+        TimeZone: "America/St_Johns" | "America/Halifax" | "America/Toronto" | "America/Winnipeg" | "America/Regina" | "America/Edmonton" | "America/Vancouver" | "America/Whitehorse";
+        /**
          * @description A tenant, as seen by one of its members.
          * @example {
          *       "id": "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f",
@@ -2335,6 +2340,7 @@ export interface components {
          *       "slug": "example-riding-association-k3x9w2ab",
          *       "kind": "campaign",
          *       "default_locale": "fr",
+         *       "time_zone": "America/Halifax",
          *       "role": "owner",
          *       "created_at": "2026-11-13T15:04:05Z",
          *       "updated_at": "2026-11-13T15:04:05Z"
@@ -2348,6 +2354,7 @@ export interface components {
             /** @description A short, unique, URL-safe identifier generated from the name when the tenant was created. It does not change when the name does. */
             slug: string;
             default_locale: components["schemas"]["Locale"];
+            time_zone: components["schemas"]["TimeZone"];
             role: components["schemas"]["Role"];
             /** Format: date-time */
             created_at: string;
@@ -2369,6 +2376,7 @@ export interface components {
             /** @description 1 to 200 characters after trimming spaces. */
             name?: string;
             default_locale?: components["schemas"]["Locale"];
+            time_zone?: components["schemas"]["TimeZone"];
         };
         /**
          * @description One person on a tenant's team.

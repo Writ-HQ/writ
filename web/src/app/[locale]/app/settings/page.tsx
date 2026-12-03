@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { LoadError } from "@/components/app/states";
 import { Team, type TeamInvitation, type TeamMember } from "@/components/app/team";
+import { WorkspaceClock } from "@/components/app/workspace-clock";
 import { PageTitle } from "@/components/dashboard/kit";
 import { routing } from "@/i18n/routing";
 import { callApi, type ApiResult } from "@/lib/api/call";
@@ -14,7 +15,7 @@ import { redirectForProblem } from "@/lib/auth/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { changeRole, invite, leaveWorkspace, removeMember, revokeInvitation } from "./actions";
+import { changeRole, invite, leaveWorkspace, removeMember, revokeInvitation, setTimeZone } from "./actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -23,8 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("settings")} — Writ` };
 }
 
-// Settings for the current workspace. For now its team: who is in it and
-// with what role, the invitations still open, and inviting someone.
+// Settings for the current workspace: its time zone, and its team (who is
+// in it and with what role, the invitations still open, and inviting
+// someone).
 export default async function SettingsPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -44,6 +46,9 @@ export default async function SettingsPage({ params }: Props) {
   return (
     <div>
       <PageTitle title={tn("nav.settings")} description={tn("about.settings")} />
+      <section aria-labelledby="clock-heading" className="mt-8">
+        <WorkspaceClock headingId="clock-heading" zone={current.timeZone} canChange={can(current.role, "tenant.update")} save={setTimeZone} />
+      </section>
       <section aria-labelledby="team-heading" className="mt-8">
         {members && !members.ok ? (
           <>

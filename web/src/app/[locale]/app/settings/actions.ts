@@ -7,9 +7,10 @@ import { z } from "zod";
 import { callApi } from "@/lib/api/call";
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
-import { roles } from "@/lib/workspace/roles";
+import { can, roles } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 import { assignableRoles, invitableRoles } from "@/lib/workspace/team";
+import { isTimeZone } from "@/lib/workspace/time-zone";
 
 // The Team page's changes. Each checks its input and the user's role (so
 // it never sends what would be refused), then lets the API decide: it
@@ -78,6 +79,19 @@ export async function revokeInvitation(locale: string, invitationId: string): Pr
     ctx.api.DELETE("/v1/tenants/{tenant_id}/invitations/{invitation_id}", {
       params: { path: { tenant_id: ctx.current.id, invitation_id: input.data } },
     }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Changes the workspace's clock: owners and admins (tenant.update). */
+export async function setTimeZone(locale: string, zone: string): Promise<ActionResult> {
+  const ctx = await actionWorkspace(locale);
+  if (!ctx || !isTimeZone(zone)) return badInput;
+  if (!can(ctx.current.role, "tenant.update")) return { ok: false, error: "permission_denied" };
+  const got = await callApi(() =>
+    ctx.api.PATCH("/v1/tenants/{tenant_id}", { params: { path: { tenant_id: ctx.current.id } }, body: { time_zone: zone } }),
   );
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();

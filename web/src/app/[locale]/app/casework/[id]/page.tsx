@@ -89,8 +89,8 @@ export default async function CasePage({ params }: Props) {
                 ),
             })}
             {" · "}
-            {t("opened", { date: format.dateTime(new Date(kase.created_at), { dateStyle: "medium" }) })}
-            {kase.closed_at && ` · ${t("closed", { date: format.dateTime(new Date(kase.closed_at), { dateStyle: "medium" }) })}`}
+            {t("opened", { date: format.dateTime(new Date(kase.created_at), { dateStyle: "medium", timeZone: ws.current.timeZone }) })}
+            {kase.closed_at && ` · ${t("closed", { date: format.dateTime(new Date(kase.closed_at), { dateStyle: "medium", timeZone: ws.current.timeZone }) })}`}
           </p>
         </div>
         {can(role, "case.delete") && <DeleteCase caseId={id} number={kase.number} remove={deleteCase} restore={restoreCase} />}

@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -57,8 +58,44 @@ type Tenant struct {
 	Slug          string
 	Kind          Kind
 	DefaultLocale string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	// TimeZone is the tenant's clock, one of TimeZones.
+	TimeZone  string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// DefaultTimeZone is a tenant's clock until an owner or admin changes it.
+const DefaultTimeZone = "America/Toronto"
+
+// TimeZones are the zones a tenant may choose: Canada's, as IANA names.
+// The database refuses any other (migration 00030).
+var TimeZones = []string{
+	"America/St_Johns", "America/Halifax", "America/Toronto", "America/Winnipeg",
+	"America/Regina", "America/Edmonton", "America/Vancouver", "America/Whitehorse",
+}
+
+// Location is the tenant's time zone, or DefaultTimeZone's for one that
+// cannot be loaded (which the database does not allow).
+func (t Tenant) Location() *time.Location {
+	zone := t.TimeZone
+	if zone == "" {
+		zone = DefaultTimeZone
+	}
+	if loc, err := time.LoadLocation(zone); err == nil {
+		return loc
+	}
+	loc, err := time.LoadLocation(DefaultTimeZone)
+	if err != nil {
+		return time.UTC
+	}
+	return loc
+}
+
+// Today is the date on the tenant's clock at now, as midnight UTC: the
+// form dates (due dates, days of consent) are kept in.
+func (t Tenant) Today(now time.Time) time.Time {
+	y, m, d := now.In(t.Location()).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }
 
 // Membership is the caller's standing in one tenant: the result of the
@@ -269,16 +306,16 @@ func (s *Service) List(ctx context.Context, user auth.User, cursor string, limit
 	return out, next, nil
 }
 
-// Update changes the tenant's name, default locale, or both; a nil
+// Update changes the tenant's name, default locale and time zone; a nil
 // argument leaves that field alone. m is the caller's resolved membership
 // and must hold TenantUpdate. The change and its audit event are written
 // in one transaction.
-func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name, defaultLocale *string) (Membership, error) {
+func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name, defaultLocale, timeZone *string) (Membership, error) {
 	if !m.Role.Can(TenantUpdate) {
 		return Membership{}, ErrForbidden
 	}
-	if name == nil && defaultLocale == nil {
-		return Membership{}, &InvalidError{Field: "name", Required: true, Message: "Send name, default_locale, or both."}
+	if name == nil && defaultLocale == nil && timeZone == nil {
+		return Membership{}, &InvalidError{Field: "name", Required: true, Message: "Send name, default_locale or time_zone."}
 	}
 	var changed []string
 	if name != nil {
@@ -295,12 +332,18 @@ func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name
 		}
 		changed = append(changed, "default_locale")
 	}
+	if timeZone != nil {
+		if !slices.Contains(TimeZones, *timeZone) {
+			return Membership{}, &InvalidError{Field: "time_zone", Message: "time_zone must be one of Canada's time zones."}
+		}
+		changed = append(changed, "time_zone")
+	}
 
 	var updated tenantsdb.Tenant
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		var err error
 		updated, err = tenantsdb.New(tx).UpdateTenant(ctx, tenantsdb.UpdateTenantParams{
-			Name: name, DefaultLocale: defaultLocale,
+			Name: name, DefaultLocale: defaultLocale, TimeZone: timeZone,
 		})
 		if err != nil {
 			return err
@@ -343,6 +386,6 @@ func validLocale(locale string) error {
 func fromRow(t tenantsdb.Tenant) Tenant {
 	return Tenant{
 		ID: t.ID, Name: t.Name, Slug: t.Slug, Kind: Kind(t.Kind), DefaultLocale: t.DefaultLocale,
-		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
+		TimeZone: t.TimeZone, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
 	}
 }

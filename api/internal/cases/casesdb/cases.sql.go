@@ -83,16 +83,17 @@ func (q *Queries) CountCaseActivity(ctx context.Context, arg CountCaseActivityPa
 
 const countCasesNeedingAttention = `-- name: CountCasesNeedingAttention :one
 SELECT
-	count(*) FILTER (WHERE due_on < current_date) AS overdue,
-	count(*) FILTER (WHERE (due_on IS NULL OR due_on >= current_date)
-		AND last_activity_at < now() - make_interval(days => $1::int)) AS quiet,
+	count(*) FILTER (WHERE due_on < $1::date) AS overdue,
+	count(*) FILTER (WHERE (due_on IS NULL OR due_on >= $1::date)
+		AND last_activity_at < now() - make_interval(days => $2::int)) AS quiet,
 	count(*) FILTER (WHERE assignee_id IS NULL) AS unassigned
 FROM cases
 WHERE deleted_at IS NULL AND status <> 'closed'
-  AND ($2::uuid IS NULL OR assignee_id = $2::uuid)
+  AND ($3::uuid IS NULL OR assignee_id = $3::uuid)
 `
 
 type CountCasesNeedingAttentionParams struct {
+	Today      time.Time
 	QuietDays  int32
 	AssigneeID uuid.NullUUID
 }
@@ -104,11 +105,12 @@ type CountCasesNeedingAttentionRow struct {
 }
 
 // CountCasesNeedingAttention counts the cases that are not closed and are
-// past their due date (overdue), or are not overdue but have had nothing
+// past their due date (before today, on the tenant's clock: overdue), or
+// are not overdue but have had nothing
 // happen for quiet_days (quiet), and the open cases with nobody assigned.
 // With an assignee, only their cases are counted, and unassigned is 0.
 func (q *Queries) CountCasesNeedingAttention(ctx context.Context, arg CountCasesNeedingAttentionParams) (CountCasesNeedingAttentionRow, error) {
-	row := q.db.QueryRow(ctx, countCasesNeedingAttention, arg.QuietDays, arg.AssigneeID)
+	row := q.db.QueryRow(ctx, countCasesNeedingAttention, arg.Today, arg.QuietDays, arg.AssigneeID)
 	var i CountCasesNeedingAttentionRow
 	err := row.Scan(&i.Overdue, &i.Quiet, &i.Unassigned)
 	return i, err
@@ -388,13 +390,13 @@ WHERE c.deleted_at IS NULL
   AND ($6::uuid IS NULL OR c.topic_id = $6::uuid)
   AND (NOT $7::boolean OR (
 	c.status <> 'closed' AND (
-		c.due_on < current_date
-		OR c.last_activity_at < now() - make_interval(days => $8::int)
+		c.due_on < $8::date
+		OR c.last_activity_at < now() - make_interval(days => $9::int)
 	)
   ))
-  AND ($9::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR c.id < $9::uuid)
+  AND ($10::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR c.id < $10::uuid)
 ORDER BY c.id DESC
-LIMIT $10
+LIMIT $11
 `
 
 type ListCasesParams struct {
@@ -405,6 +407,7 @@ type ListCasesParams struct {
 	PersonID       uuid.NullUUID
 	TopicID        uuid.NullUUID
 	NeedsAttention bool
+	Today          time.Time
 	QuietDays      int32
 	After          uuid.UUID
 	PageSize       int32
@@ -412,8 +415,8 @@ type ListCasesParams struct {
 
 // ListCases returns one page of the tenant's cases, newest first, after
 // the case whose id is the cursor. A case needs attention when it is not
-// closed and is past its due date, or nothing has happened on it for
-// quiet_days.
+// closed and is past its due date (before today, the date on the
+// tenant's clock), or nothing has happened on it for quiet_days.
 func (q *Queries) ListCases(ctx context.Context, arg ListCasesParams) ([]Case, error) {
 	rows, err := q.db.Query(ctx, listCases,
 		arg.Status,
@@ -423,6 +426,7 @@ func (q *Queries) ListCases(ctx context.Context, arg ListCasesParams) ([]Case, e
 		arg.PersonID,
 		arg.TopicID,
 		arg.NeedsAttention,
+		arg.Today,
 		arg.QuietDays,
 		arg.After,
 		arg.PageSize,
