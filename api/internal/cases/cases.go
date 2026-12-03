@@ -228,12 +228,12 @@ func day(t time.Time) time.Time {
 }
 
 // needsAttention is the rule ListCases and CountCasesNeedingAttention
-// apply in SQL, for one case.
-func needsAttention(status Status, dueOn *time.Time, lastActivity, now time.Time) bool {
+// apply in SQL, for one case. today is the date on the tenant's clock.
+func needsAttention(status Status, dueOn *time.Time, lastActivity, now, today time.Time) bool {
 	if status == StatusClosed {
 		return false
 	}
-	if dueOn != nil && day(*dueOn).Before(day(now)) {
+	if dueOn != nil && day(*dueOn).Before(day(today)) {
 		return true
 	}
 	return lastActivity.Before(now.AddDate(0, 0, -QuietDays))

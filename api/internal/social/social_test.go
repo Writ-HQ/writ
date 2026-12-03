@@ -391,11 +391,11 @@ func TestProblem(t *testing.T) {
 		{ErrForbidden, http.StatusForbidden, apierror.PermissionDenied},
 		{ErrInvalidCursor, http.StatusBadRequest, apierror.InvalidCursor},
 		{invalid("text", "x"), http.StatusUnprocessableEntity, apierror.ValidationFailed},
-		{ErrOff, http.StatusServiceUnavailable, apierror.ServiceUnavailable},
+		{ErrOff, http.StatusServiceUnavailable, apierror.ProviderNotConfigured},
 		{wrap("connecting", errors.Join(ErrMetaUnavailable, errors.New("x"))), http.StatusServiceUnavailable, apierror.ServiceUnavailable},
 		{ErrDisconnected, http.StatusConflict, apierror.Conflict},
 		{ErrWindowClosed, http.StatusConflict, apierror.ReplyWindowClosed},
-		{ErrWebhookOff, http.StatusServiceUnavailable, apierror.ServiceUnavailable},
+		{ErrWebhookOff, http.StatusServiceUnavailable, apierror.ProviderNotConfigured},
 		{ErrBadSignature, http.StatusForbidden, apierror.PermissionDenied},
 	} {
 		status, body := problem(ctx, c.err)

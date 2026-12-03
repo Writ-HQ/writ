@@ -87,7 +87,7 @@ func (s *Service) ListCases(ctx context.Context, user auth.User, m tenants.Membe
 	}
 	size := pageSize(limit)
 	params := casesdb.ListCasesParams{
-		Unassigned: f.Unassigned, NeedsAttention: f.NeedsAttention, QuietDays: QuietDays,
+		Unassigned: f.Unassigned, NeedsAttention: f.NeedsAttention, QuietDays: QuietDays, Today: m.Tenant.Today(s.now()),
 		After: after, PageSize: int32(size) + 1, //nolint:gosec // size is at most MaxPageSize
 		AssigneeID: nullID(f.AssigneeID), PersonID: nullID(f.PersonID), TopicID: nullID(f.TopicID),
 	}
@@ -113,7 +113,7 @@ func (s *Service) ListCases(ctx context.Context, user auth.User, m tenants.Membe
 			rows = rows[:size]
 			next = encodeCursor(rows[size-1].ID)
 		}
-		page, err = s.load(ctx, tx, rows)
+		page, err = s.load(ctx, tx, rows, m.Tenant.Today(s.now()))
 		return err
 	})
 	if err != nil {
@@ -133,7 +133,7 @@ func (s *Service) GetCase(ctx context.Context, user auth.User, m tenants.Members
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		out, err = s.loadOne(ctx, tx, row)
+		out, err = s.loadOne(ctx, tx, row, m.Tenant.Today(s.now()))
 		return err
 	})
 	if err != nil {
@@ -161,7 +161,7 @@ func (s *Service) CreateCase(ctx context.Context, user auth.User, m tenants.Memb
 	if in.ConsentToAct == "" {
 		in.ConsentToAct = ConsentNone
 	}
-	if in.ConsentToActOn, err = validConsentToAct(in.ConsentToAct, in.ConsentToActOn, nil, now); err != nil {
+	if in.ConsentToActOn, err = validConsentToAct(in.ConsentToAct, in.ConsentToActOn, nil, m.Tenant.Today(now)); err != nil {
 		return Case{}, err
 	}
 	if in.DueOn != nil {
@@ -197,7 +197,7 @@ func (s *Service) CreateCase(ctx context.Context, user auth.User, m tenants.Memb
 		if err := recordEvent(ctx, q, row.ID, user.ID, "created", nil); err != nil {
 			return err
 		}
-		out, err = s.loadOne(ctx, tx, row)
+		out, err = s.loadOne(ctx, tx, row, m.Tenant.Today(s.now()))
 		return err
 	})
 	if err != nil {
@@ -224,7 +224,7 @@ func (s *Service) UpdateCase(ctx context.Context, user auth.User, m tenants.Memb
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		next, err := apply(current, c, now)
+		next, err := apply(current, c, now, m.Tenant.Today(now))
 		if err != nil {
 			return err
 		}
@@ -240,7 +240,7 @@ func (s *Service) UpdateCase(ctx context.Context, user auth.User, m tenants.Memb
 		}
 		changes := diff(current, next)
 		if len(changes) == 0 {
-			out, err = s.loadOne(ctx, tx, current)
+			out, err = s.loadOne(ctx, tx, current, m.Tenant.Today(s.now()))
 			return err
 		}
 		row, err := q.UpdateCase(ctx, casesdb.UpdateCaseParams{
@@ -254,7 +254,7 @@ func (s *Service) UpdateCase(ctx context.Context, user auth.User, m tenants.Memb
 		if err := recordEvent(ctx, q, id, user.ID, "changed", changes); err != nil {
 			return err
 		}
-		out, err = s.loadOne(ctx, tx, row)
+		out, err = s.loadOne(ctx, tx, row, m.Tenant.Today(s.now()))
 		return err
 	})
 	if err != nil {
@@ -311,7 +311,7 @@ func (s *Service) RestoreCase(ctx context.Context, user auth.User, m tenants.Mem
 		}); err != nil {
 			return err
 		}
-		out, err = s.loadOne(ctx, tx, row)
+		out, err = s.loadOne(ctx, tx, row, m.Tenant.Today(s.now()))
 		return err
 	})
 	if err != nil {
@@ -443,7 +443,7 @@ func (s *Service) Attention(ctx context.Context, user auth.User, m tenants.Membe
 	}
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		row, err := casesdb.New(tx).CountCasesNeedingAttention(ctx, casesdb.CountCasesNeedingAttentionParams{
-			QuietDays: QuietDays, AssigneeID: nullID(assignee),
+			QuietDays: QuietDays, AssigneeID: nullID(assignee), Today: m.Tenant.Today(s.now()),
 		})
 		overdue, quiet, unassigned = row.Overdue, row.Quiet, row.Unassigned
 		return err
@@ -482,8 +482,9 @@ func validAgency(agency, contact, reference string) (string, string, string, err
 
 // validConsentToAct checks a consent to act and returns the day it was
 // given: none for ConsentNone, else on, else current (the day already
-// recorded), else today. It may not be in the future.
-func validConsentToAct(kind ConsentToAct, on, current *time.Time, now time.Time) (*time.Time, error) {
+// recorded), else today (the date on the tenant's clock). It may not be
+// after today.
+func validConsentToAct(kind ConsentToAct, on, current *time.Time, today time.Time) (*time.Time, error) {
 	switch kind {
 	case ConsentNone:
 		if on != nil {
@@ -501,9 +502,9 @@ func validConsentToAct(kind ConsentToAct, on, current *time.Time, now time.Time)
 	case current != nil:
 		d = day(*current)
 	default:
-		d = day(now)
+		d = day(today)
 	}
-	if d.After(day(now)) {
+	if d.After(day(today)) {
 		return nil, invalid("consent_to_act_on", "consent_to_act_on cannot be in the future.")
 	}
 	return &d, nil
@@ -562,7 +563,8 @@ func validChange(c *CaseChange) error {
 }
 
 // apply returns the case as it is after the change, without writing it.
-func apply(current casesdb.Case, c CaseChange, now time.Time) (casesdb.Case, error) {
+// today is the date on the tenant's clock, for the day consent was given.
+func apply(current casesdb.Case, c CaseChange, now, today time.Time) (casesdb.Case, error) {
 	next := current
 	if c.Summary != nil {
 		next.Summary = *c.Summary
@@ -621,7 +623,7 @@ func apply(current casesdb.Case, c CaseChange, now time.Time) (casesdb.Case, err
 		if kind == ConsentToAct(current.ConsentToAct) {
 			keep = current.ConsentToActOn
 		}
-		on, err := validConsentToAct(kind, c.ConsentToActOn, keep, now)
+		on, err := validConsentToAct(kind, c.ConsentToActOn, keep, today)
 		if err != nil {
 			return casesdb.Case{}, err
 		}
@@ -732,8 +734,8 @@ func checkAssignee(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	return nil
 }
 
-func (s *Service) loadOne(ctx context.Context, tx pgx.Tx, row casesdb.Case) (Case, error) {
-	out, err := s.load(ctx, tx, []casesdb.Case{row})
+func (s *Service) loadOne(ctx context.Context, tx pgx.Tx, row casesdb.Case, today time.Time) (Case, error) {
+	out, err := s.load(ctx, tx, []casesdb.Case{row}, today)
 	if err != nil {
 		return Case{}, err
 	}
@@ -742,7 +744,8 @@ func (s *Service) loadOne(ctx context.Context, tx pgx.Tx, row casesdb.Case) (Cas
 
 // load fills in the people, topics and teammates of cases, with one query
 // for each, whatever the number of cases.
-func (s *Service) load(ctx context.Context, tx pgx.Tx, rows []casesdb.Case) ([]Case, error) {
+// today is the date on the tenant's clock, for whether a case is overdue.
+func (s *Service) load(ctx context.Context, tx pgx.Tx, rows []casesdb.Case, today time.Time) ([]Case, error) {
 	if len(rows) == 0 {
 		return []Case{}, nil
 	}
@@ -793,7 +796,7 @@ func (s *Service) load(ctx context.Context, tx pgx.Tx, rows []casesdb.Case) ([]C
 			Agency: deref(row.Agency), AgencyContact: deref(row.AgencyContact), AgencyReference: deref(row.AgencyReference),
 			ConsentToAct: ConsentToAct(row.ConsentToAct), ConsentToActOn: row.ConsentToActOn,
 			ClosedAt: row.ClosedAt, LastActivityAt: row.LastActivityAt,
-			NeedsAttention: needsAttention(Status(row.Status), row.DueOn, row.LastActivityAt, now),
+			NeedsAttention: needsAttention(Status(row.Status), row.DueOn, row.LastActivityAt, now, today),
 			CreatedBy:      teammate(row.CreatedBy), CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		}
 		if p, ok := people[row.PersonID]; ok {

@@ -163,7 +163,7 @@ func TestProblem(t *testing.T) {
 		{ErrForbidden, http.StatusForbidden, apierror.PermissionDenied},
 		{ErrInvalidCursor, http.StatusBadRequest, apierror.InvalidCursor},
 		{invalid("name", "bad"), http.StatusUnprocessableEntity, apierror.ValidationFailed},
-		{ErrMailOff, http.StatusServiceUnavailable, apierror.ServiceUnavailable},
+		{ErrMailOff, http.StatusServiceUnavailable, apierror.ProviderNotConfigured},
 		{ErrNoSettings, http.StatusConflict, apierror.MailSettingsRequired},
 	}
 	for _, tt := range tests {

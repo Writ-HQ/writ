@@ -1,5 +1,6 @@
 import type { components } from "../api/schema.gen";
 import type { Role } from "./roles";
+import type { TimeZone } from "./time-zone";
 
 // A workspace is a tenant the user belongs to: an office, a campaign or an
 // advocacy group. The API takes the tenant from each request's path; the
@@ -9,7 +10,7 @@ import type { Role } from "./roles";
 export type Tenant = components["schemas"]["Tenant"];
 export type TenantKind = components["schemas"]["TenantKind"];
 
-export type Workspace = { id: string; name: string; kind: TenantKind; role: Role };
+export type Workspace = { id: string; name: string; kind: TenantKind; role: Role; timeZone: TimeZone };
 
 /** Not secret: a tenant id, which the API checks on every request anyway. */
 export const WORKSPACE_COOKIE = "writ-workspace";
@@ -18,7 +19,7 @@ export const WORKSPACE_COOKIE = "writ-workspace";
 export const WORKSPACE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
 
 export function toWorkspace(t: Tenant): Workspace {
-  return { id: t.id, name: t.name, kind: t.kind, role: t.role };
+  return { id: t.id, name: t.name, kind: t.kind, role: t.role, timeZone: t.time_zone };
 }
 
 /**

@@ -175,6 +175,11 @@ func (s *Service) RemoveMember(ctx context.Context, user auth.User, m Membership
 		if n != 1 {
 			return fmt.Errorf("removed %d memberships, want 1", n)
 		}
+		for _, hook := range s.removedHooks {
+			if err := hook(ctx, tx, target.UserID); err != nil {
+				return err
+			}
+		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: m.Tenant.ID, ActorUserID: user.ID,
 			Action: "member.removed", EntityType: "membership", EntityID: target.ID,

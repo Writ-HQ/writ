@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { fromWallClock, isFuture, POST_TIME_ZONE, toWallClock } from "./time";
+import { fromWallClock, isFuture, toWallClock } from "./time";
+
+const POST_TIME_ZONE = "America/Toronto";
 
 // Daylight saving time in 2026: Ontario's clocks go forward at 2 a.m. on
 // 8 March and back at 2 a.m. on 1 November.

@@ -980,7 +980,8 @@
       "reply_window_closed": "Meta only allows replies within 24 hours of the person’s last message.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "internal_error": "Something went wrong on our side. Please try again.",
-      "service_unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment."
+      "service_unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment.",
+      "provider_not_configured": "This isn’t set up on this Writ server yet. Ask whoever runs Writ for your organization."
     },
     "pager": {
       "label": "Pages",
@@ -2090,7 +2091,7 @@
       "approvedBy": "Approved by",
       "publishedAt": "Published",
       "byOn": "{who}, {when}",
-      "zoneNote": "Times are Eastern time (Toronto), shown as EST or EDT."
+      "zoneNote": "Times are on the workspace’s time zone (set in Settings), shown with its short name, such as EST."
     },
     "postForm": {
       "newTitle": "Write a post",
@@ -2118,7 +2119,7 @@
       "whenAt": "At a set day and time",
       "date": "Day",
       "time": "Time",
-      "zone": "Eastern time (Toronto)",
+      "zone": "On the workspace’s time zone",
       "goesOut": "It goes out {when}, if it’s approved before then.",
       "whenHint": "Either way, it isn’t published until an owner or admin approves it.",
       "cancel": "Cancel",
@@ -2273,7 +2274,7 @@
         "expired": "That sign-in with Facebook expired or was started somewhere else. Start again.",
         "otherWorkspace": "You switched workspace while signing in with Facebook. Start again from this workspace.",
         "rejected": "Meta didn’t accept that sign-in. Start again.",
-        "metaDown": "Meta didn’t answer, or connecting isn’t set up on this server. Try again in a few minutes.",
+        "metaDown": "Meta didn’t answer. Try again in a few minutes.",
         "tryAgain": "Start again",
         "toInbox": "Go to the inbox",
         "toAccounts": "See connected accounts"
@@ -2409,6 +2410,23 @@
       "deleteBody": "Nobody’s details change: only the list goes. No one has been given it. This can’t be undone.",
       "deleteBodyGiven": "Nobody’s details change: only the list goes. {names} will no longer see the people in it. This can’t be undone.",
       "deleted": "“{name}” was deleted."
+    },
+    "clock": {
+      "title": "Time zone",
+      "body": "The workspace’s clock: what “today” and “late” mean for cases, and the time zone that times are shown and posts are scheduled in.",
+      "label": "Time zone",
+      "save": "Save",
+      "saved": "Time zone saved.",
+      "zones": {
+        "Vancouver": "Pacific time (British Columbia)",
+        "Whitehorse": "Yukon time",
+        "Edmonton": "Mountain time (Alberta, Northwest Territories)",
+        "Regina": "Saskatchewan time",
+        "Winnipeg": "Central time (Manitoba)",
+        "Toronto": "Eastern time (Ontario, Quebec)",
+        "Halifax": "Atlantic time (Maritimes)",
+        "St_Johns": "Newfoundland time"
+      }
     }
   }
 }

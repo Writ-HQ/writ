@@ -980,7 +980,8 @@
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
-      "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant."
+      "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
+      "provider_not_configured": "Cette fonction n’est pas encore configurée sur ce serveur Writ. Adressez-vous à la personne qui gère Writ pour votre organisation."
     },
     "pager": {
       "label": "Pagination",
@@ -2090,7 +2091,7 @@
       "approvedBy": "Approuvée par",
       "publishedAt": "Publiée",
       "byOn": "{who}, le {when}",
-      "zoneNote": "Les heures sont à l’heure de l’Est (Toronto), indiquées HNE ou HAE."
+      "zoneNote": "Les heures suivent le fuseau horaire de l’espace de travail (dans les Paramètres), indiqué par son abréviation, par exemple HNE."
     },
     "postForm": {
       "newTitle": "Rédiger une publication",
@@ -2118,7 +2119,7 @@
       "whenAt": "À une date et une heure précises",
       "date": "Date",
       "time": "Heure",
-      "zone": "Heure de l’Est (Toronto)",
+      "zone": "Selon le fuseau horaire de l’espace de travail",
       "goesOut": "Elle sera publiée le {when}, si elle est approuvée d’ici là.",
       "whenHint": "Dans les deux cas, rien n’est publié sans l’approbation d’un propriétaire ou d’un administrateur.",
       "cancel": "Annuler",
@@ -2273,7 +2274,7 @@
         "expired": "Cette connexion avec Facebook a expiré ou a été lancée ailleurs. Recommencez.",
         "otherWorkspace": "Vous avez changé d’espace pendant la connexion avec Facebook. Recommencez à partir de cet espace.",
         "rejected": "Meta n’a pas accepté cette connexion. Recommencez.",
-        "metaDown": "Meta n’a pas répondu, ou la connexion n’est pas configurée sur ce serveur. Réessayez dans quelques minutes.",
+        "metaDown": "Meta n’a pas répondu. Réessayez dans quelques minutes.",
         "tryAgain": "Recommencer",
         "toInbox": "Aller à la messagerie",
         "toAccounts": "Voir les comptes connectés"
@@ -2409,6 +2410,23 @@
       "deleteBody": "Les fiches des personnes ne changent pas : seule la liste disparaît. Elle n’a été confiée à personne. Cette action est irréversible.",
       "deleteBodyGiven": "Les fiches des personnes ne changent pas : seule la liste disparaît. {count, plural, one {{names} ne verra plus} other {{names} ne verront plus}} les personnes qu’elle contient. Cette action est irréversible.",
       "deleted": "« {name} » a été supprimée."
+    },
+    "clock": {
+      "title": "Fuseau horaire",
+      "body": "L’horloge de l’espace de travail : ce que « aujourd’hui » et « en retard » veulent dire pour les dossiers, et le fuseau dans lequel les heures sont affichées et les publications programmées.",
+      "label": "Fuseau horaire",
+      "save": "Enregistrer",
+      "saved": "Fuseau horaire enregistré.",
+      "zones": {
+        "Vancouver": "Heure du Pacifique (Colombie-Britannique)",
+        "Whitehorse": "Heure du Yukon",
+        "Edmonton": "Heure des Rocheuses (Alberta, Territoires du Nord-Ouest)",
+        "Regina": "Heure de la Saskatchewan",
+        "Winnipeg": "Heure du Centre (Manitoba)",
+        "Toronto": "Heure de l’Est (Ontario, Québec)",
+        "Halifax": "Heure de l’Atlantique (Maritimes)",
+        "St_Johns": "Heure de Terre-Neuve"
+      }
     }
   }
 }
