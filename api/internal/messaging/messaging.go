@@ -51,6 +51,9 @@ var (
 	ErrNoRecipients = errors.New("messaging: no one in the audience can be emailed")
 	// ErrNoAddress means the caller has no verified address for a test.
 	ErrNoAddress = errors.New("messaging: the caller has no verified email address")
+	// ErrCountTooSlow means counting a draft's audience took longer than
+	// countTimeout and was stopped. Sending is not limited this way.
+	ErrCountTooSlow = errors.New("messaging: counting the audience took too long")
 )
 
 // InvalidError reports input that failed validation. It never repeats the
@@ -71,8 +74,12 @@ const (
 	MaxBodyRunes    = 50000
 	DefaultPageSize = 25
 	MaxPageSize     = 100
-	// audienceBatch is how many people are read at a time when sending.
+	// audienceBatch is how many people are read at a time when sending
+	// or counting.
 	audienceBatch = 500
+	// countTimeout bounds counting a draft's audience, every query of it
+	// together (decision 0031).
+	countTimeout = 10 * time.Second
 )
 
 // Settings say who a tenant's email is from.
@@ -489,27 +496,18 @@ type recipients struct {
 // suppressed. Sending and counting both use it, so they cannot disagree.
 func eachRecipient(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, mailing Mailing, fn func(recipients) error) error {
 	q := messagingdb.New(tx)
-	err := contacts.EachPerson(ctx, tx, mailing.ListID, audienceBatch, func(people []contacts.Person) error {
+	err := contacts.EachEmailable(ctx, tx, mailing.ListID, audienceBatch, func(people []contacts.Emailable) error {
 		var ids []uuid.UUID
 		var emails, languages []string
 		var hashes [][]byte
 		for _, p := range people {
-			if len(p.Emails) == 0 {
+			if !reachable(p, mailing.RequireOptIn) {
 				continue
-			}
-			switch p.Consent[contacts.ChannelEmail] {
-			case contacts.OptedOut:
-				continue
-			case contacts.OptedIn:
-			default:
-				if mailing.RequireOptIn {
-					continue
-				}
 			}
 			ids = append(ids, p.ID)
-			emails = append(emails, p.Emails[0])
+			emails = append(emails, p.Email)
 			languages = append(languages, recipientLanguage(p.Language, mailing.EN != nil, mailing.FR != nil))
-			hashes = append(hashes, addressHash(tenantID, p.Emails[0]))
+			hashes = append(hashes, addressHash(tenantID, p.Email))
 		}
 		if len(ids) == 0 {
 			return nil
@@ -541,6 +539,23 @@ func eachRecipient(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, mailing M
 	return err
 }
 
+// reachable says whether a mailing may go to a person, before the
+// tenant's suppressed addresses are checked: they have an address, have
+// not opted out of email, and have opted in when the mailing requires it.
+func reachable(p contacts.Emailable, requireOptIn bool) bool {
+	if p.Email == "" {
+		return false
+	}
+	switch p.Consent {
+	case contacts.OptedOut:
+		return false
+	case contacts.OptedIn:
+		return true
+	default:
+		return !requireOptIn
+	}
+}
+
 // Audience is how many people a draft would go to now, and in which
 // language.
 type Audience struct {
@@ -550,11 +565,15 @@ type Audience struct {
 // Audience counts the people a draft would be sent to now, by the rules
 // sending uses. Before either version is written, languages are counted
 // as if both were. A mailing that is no longer a draft is ErrNotDraft.
-func (s *Service) Audience(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Audience, error) {
+// The whole count has countTimeout; past it, ErrCountTooSlow. It walks
+// the audience exactly as Send does (eachRecipient), so the two agree.
+func (s *Service) Audience(caller context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Audience, error) {
 	if err := allowed(m, tenants.MailingWrite); err != nil {
 		return Audience{}, err
 	}
 	var out Audience
+	ctx, cancel := context.WithTimeout(caller, countTimeout)
+	defer cancel()
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		row, err := messagingdb.New(tx).GetMailing(ctx, id)
 		if err != nil {
@@ -583,7 +602,16 @@ func (s *Service) Audience(ctx context.Context, user auth.User, m tenants.Member
 			return nil
 		})
 	})
-	return out, wrap("counting a mailing's audience", err)
+	return out, wrap("counting a mailing's audience", tooSlow(caller, err))
+}
+
+// tooSlow is ErrCountTooSlow when err comes from the count's own deadline
+// running out, not from the caller giving up; otherwise err.
+func tooSlow(caller context.Context, err error) error {
+	if err != nil && errors.Is(err, context.DeadlineExceeded) && caller.Err() == nil {
+		return ErrCountTooSlow
+	}
+	return err
 }
 
 // recipientLanguage is the version a person gets: their own if it was
@@ -809,7 +837,7 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrMailOff), errors.Is(err, ErrNoSettings), errors.Is(err, ErrNotDraft),
 		errors.Is(err, ErrNotSending), errors.Is(err, ErrNoRecipients), errors.Is(err, ErrNoAddress),
-		errors.As(err, &invalidErr):
+		errors.Is(err, ErrCountTooSlow), errors.As(err, &invalidErr):
 		return err
 	}
 	return fmt.Errorf("messaging: %s: %w", what, err)

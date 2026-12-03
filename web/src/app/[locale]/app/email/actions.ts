@@ -6,7 +6,7 @@ import { z } from "zod";
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
 import { callApi } from "@/lib/api/call";
-import { BODY_MAX, NAME_MAX, SUBJECT_MAX } from "@/lib/email/email";
+import { BODY_MAX, NAME_MAX, SUBJECT_MAX, type MailingAudience } from "@/lib/email/email";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 
@@ -69,6 +69,22 @@ export async function updateMailing(locale: string, mailingId: string, body: unk
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();
   return result;
+}
+
+/**
+ * Who a saved draft would go to now (decision 0031). The page asks for it
+ * after it has rendered, so a slow count never holds the page up. Changes
+ * nothing, so nothing is refreshed.
+ */
+export async function countAudience(locale: string, mailingId: string): Promise<ActionResult<MailingAudience>> {
+  if (!id.safeParse(mailingId).success) return badInput;
+  const ctx = await withRole(locale, "mailing.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.GET("/v1/tenants/{tenant_id}/mailings/{mailing_id}/audience", { params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } } }),
+  );
+  return settle(got, ctx.session, ctx.locale, (a) => a);
 }
 
 export async function deleteMailing(locale: string, mailingId: string): Promise<ActionResult> {

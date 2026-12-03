@@ -35,6 +35,19 @@ func ExportFields(ctx context.Context, tx pgx.Tx) ([]FieldDef, error) {
 // people list's order. A list that does not exist or has been deleted is
 // ErrNotFound. An error from fn stops the walk and is returned as it is.
 func EachPerson(ctx context.Context, tx pgx.Tx, listID uuid.UUID, batch int, fn func([]Person) error) error {
+	return eachPersonRow(ctx, tx, listID, batch, func(q *contactsdb.Queries, rows []contactsdb.Person) error {
+		people, err := load(ctx, q, rows)
+		if err != nil {
+			return fmt.Errorf("contacts: loading people: %w", err)
+		}
+		return fn(people)
+	})
+}
+
+// eachPersonRow walks the people the list listID matches now (everyone
+// when it is uuid.Nil), batch rows at a time, in the people list's order,
+// for EachPerson and EachEmailable: both choose people by this one walk.
+func eachPersonRow(ctx context.Context, tx pgx.Tx, listID uuid.UUID, batch int, fn func(*contactsdb.Queries, []contactsdb.Person) error) error {
 	if batch < 1 || batch > 10000 {
 		return fmt.Errorf("contacts: batch of %d people", batch)
 	}
@@ -62,11 +75,7 @@ func EachPerson(ctx context.Context, tx pgx.Tx, listID uuid.UUID, batch int, fn 
 		if len(rows) == 0 {
 			return nil
 		}
-		people, err := load(ctx, q, rows)
-		if err != nil {
-			return fmt.Errorf("contacts: loading people: %w", err)
-		}
-		if err := fn(people); err != nil {
+		if err := fn(q, rows); err != nil {
 			return err
 		}
 		if len(rows) < batch {

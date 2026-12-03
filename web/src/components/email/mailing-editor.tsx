@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { useForm, useWatch, type Path } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -13,17 +14,22 @@ import { Card } from "@/components/dashboard/kit";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import {
+  audienceKey,
   audienceOf,
   audienceParts,
   BODY_MAX,
   createBody,
   langs,
   NAME_MAX,
+  sendBlocker,
   SUBJECT_MAX,
+  testBlocker,
   updateBody,
   versionProblems,
+  writtenIn,
   type MailingAudience,
   type MailingFormValues,
+  type Reach,
 } from "@/lib/email/email";
 
 import { useMailAction } from "./use-mail-action";
@@ -51,6 +57,8 @@ type Actions = {
   test: (locale: string, id: string) => Promise<ActionResult>;
   send: (locale: string, id: string) => Promise<ActionResult>;
   remove: (locale: string, id: string) => Promise<ActionResult>;
+  /** Who the saved draft would go to now (decision 0031). */
+  count: (locale: string, id: string) => Promise<ActionResult<MailingAudience>>;
 };
 
 /**
@@ -65,7 +73,6 @@ export function MailingEditor({
   lists,
   canSend,
   configured,
-  reach = null,
   actions,
 }: {
   mailingId: string | null;
@@ -74,8 +81,6 @@ export function MailingEditor({
   canSend: boolean;
   /** Whether the mail settings are set: nothing can be tested or sent until they are. */
   configured: boolean;
-  /** Who the saved draft would go to now; null when it is new or could not be counted. */
-  reach?: MailingAudience | null;
   actions: Actions;
 }) {
   const t = useTranslations("App.email.form");
@@ -174,7 +179,7 @@ export function MailingEditor({
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <Card title={t("draftTitle")}>{editor}</Card>
-      <SendPanel mailingId={mailingId} saved={initial} lists={lists} dirty={dirty} canSend={canSend} configured={configured} reach={reach} actions={actions} />
+      <SendPanel mailingId={mailingId} saved={initial} lists={lists} dirty={dirty} canSend={canSend} configured={configured} actions={actions} />
     </div>
   );
 }
@@ -186,7 +191,6 @@ function SendPanel({
   dirty,
   canSend,
   configured,
-  reach,
   actions,
 }: {
   mailingId: string;
@@ -195,7 +199,6 @@ function SendPanel({
   dirty: boolean;
   canSend: boolean;
   configured: boolean;
-  reach: MailingAudience | null;
   actions: Actions;
 }) {
   const t = useTranslations("App.email.send");
@@ -206,10 +209,13 @@ function SendPanel({
   const send = useMailAction(actions.send, "send");
   const remove = useMailAction(actions.remove, "delete");
 
-  const written = langs.filter((l) => saved[`${l}_subject`].trim() && saved[`${l}_body`].trim());
   const listMissing = audienceOf(saved.list_id || null, lists).kind === "deletedList";
-  const blocker = !configured ? "settings" : dirty ? "unsaved" : written.length === 0 ? "noVersion" : null;
-  const sendBlocker = blocker ?? (listMissing ? "listGone" : reach?.count === 0 ? "nobody" : null);
+  const reach = useReach(actions.count, locale, mailingId, audienceKey(saved), !listMissing);
+  const draft = { configured, dirty, written: writtenIn(saved).length };
+  const blocker = testBlocker(draft);
+  const sendBlocked = sendBlocker({ ...draft, listMissing, requireOptIn: saved.require_opt_in, reach: reach.reach });
+  const notice = sendBlocked === "counting" || sendBlocked === "countFailed" ? null : sendBlocked;
+  const known = reach.reach.state === "known" ? reach.reach.audience : null;
 
   const audience = audienceOf(saved.list_id || null, lists);
   const who = audience.kind === "list" ? t("whoList", { list: audience.name }) : audience.kind === "everyone" ? t("whoEveryone") : t("whoDeleted");
@@ -219,11 +225,24 @@ function SendPanel({
     <div className="flex flex-col gap-5">
       <Card title={t("title")} hint={t("hint")}>
         <div className="flex flex-col gap-3">
-          {sendBlocker && <p className="rounded-xl bg-panel px-3.5 py-3 text-[13px] leading-[1.55] text-ink/80">{t(`blocked.${sendBlocker}`)}</p>}
-          {reach && reach.count > 0 && !dirty && (
-            <p className="text-[13.5px]">
-              <span className="font-medium">{t("reach", { count: reach.count })}</span>{" "}
-              <span className="text-muted">({format.list(audienceParts(reach).map((p) => t(`reachIn.${p.version}`, { count: p.count })))})</span>
+          {notice && <p className="rounded-xl bg-panel px-3.5 py-3 text-[13px] leading-[1.55] text-ink/80">{t(`blocked.${notice}`)}</p>}
+          {!listMissing && !dirty && (
+            <p className="text-[13.5px]" aria-live="polite">
+              {reach.reach.state === "counting" && <span className="text-muted">{t("counting")}</span>}
+              {reach.reach.state === "failed" && (
+                <>
+                  <span className="text-muted">{t("countFailed")}</span>{" "}
+                  <button type="button" className="font-medium underline underline-offset-2 hover:text-ink" onClick={reach.retry}>
+                    {t("countRetry")}
+                  </button>
+                </>
+              )}
+              {known && known.count > 0 && (
+                <>
+                  <span className="font-medium">{t("reach", { count: known.count })}</span>{" "}
+                  <span className="text-muted">({format.list(audienceParts(known).map((p) => t(`reachIn.${p.version}`, { count: p.count })))})</span>
+                </>
+              )}
             </p>
           )}
           <div className="flex flex-col gap-1.5">
@@ -237,9 +256,9 @@ function SendPanel({
               <ConfirmButton
                 size="md"
                 variant="primary"
-                disabled={sendBlocker !== null}
+                disabled={sendBlocked !== null}
                 title={t("confirmTitle", { name: saved.name })}
-                description={reach ? t("confirmBodyCount", { count: reach.count, who, consent }) : t("confirmBody", { who, consent })}
+                description={known ? t("confirmBodyCount", { count: known.count, who, consent }) : t("confirmBody", { who, consent })}
                 confirmLabel={t("confirm")}
                 onConfirm={async () => {
                   const result = await send.run([locale, mailingId], t("started"));
@@ -275,4 +294,31 @@ function SendPanel({
       </div>
     </div>
   );
+}
+
+/**
+ * Counts who the saved draft would go to, after the page has rendered
+ * (decision 0031): again whenever key (what decides the audience)
+ * changes, and when retry is called after a failure. Not at all when
+ * enabled is false (its list was deleted: the API would refuse).
+ */
+function useReach(count: Actions["count"], locale: string, mailingId: string, key: string, enabled: boolean): { reach: Reach; retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  // The result carries what it was counted for, so a newer key or a retry
+  // reads as "counting" until its own answer comes.
+  const [result, setResult] = useState<{ for: string; reach: Reach } | null>(null);
+  const asked = `${key}#${attempt}`;
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    count(locale, mailingId).then(
+      (r) => live && setResult({ for: asked, reach: r.ok ? { state: "known", audience: r.data } : { state: "failed" } }),
+      () => live && setResult({ for: asked, reach: { state: "failed" } }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [count, locale, mailingId, asked, enabled]);
+  const reach: Reach = result && result.for === asked ? result.reach : { state: "counting" };
+  return { reach, retry: () => setAttempt((a) => a + 1) };
 }

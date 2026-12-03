@@ -1907,7 +1907,8 @@
           "unsaved": "Enregistrez d’abord vos modifications : un brouillon est testé et envoyé tel qu’il est enregistré.",
           "noVersion": "Rédigez la version anglaise, la version française ou les deux avant l’essai ou l’envoi.",
           "listGone": "La liste visée a été supprimée. Choisissez-en une autre ou envoyez à tout le monde.",
-          "nobody": "Personne dans ce public ne peut recevoir de courriel pour le moment : vérifiez qui a une adresse courriel et a consenti."
+          "nobodyOptedIn": "Personne dans ce public ne peut recevoir de courriel pour le moment : il faut une adresse courriel, avoir consenti, et ne pas avoir eu de courriel refusé ni l’avoir signalé comme pourriel.",
+          "nobodyNotOptedOut": "Personne dans ce public ne peut recevoir de courriel pour le moment : chaque personne s’est désabonnée, n’a pas d’adresse courriel, ou a eu un courriel refusé ou l’a signalé comme pourriel."
         },
         "test": "M’envoyer un essai",
         "testHint": "Va à votre propre adresse courriel, une fois par langue rédigée, marqué comme essai.",
@@ -1928,6 +1929,9 @@
         "deleteTitle": "Supprimer le brouillon « {name} »?",
         "deleteBody": "Il n’a pas été envoyé, et il ne pourra pas être récupéré.",
         "deleted": "Brouillon supprimé.",
+        "counting": "Calcul des destinataires…",
+        "countFailed": "Impossible de calculer à qui il irait, donc il ne peut pas encore être envoyé.",
+        "countRetry": "Réessayer",
         "reach": "{count, plural, one {Pour le moment, il irait à # personne} other {Pour le moment, il irait à # personnes}}",
         "reachIn": {
           "en": "{count} en anglais",
