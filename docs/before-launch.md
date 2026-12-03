@@ -139,16 +139,27 @@ and verified, with the date.
 - [ ] **How long mailing recipients' addresses are kept** is decided and
       enforced by `purge retention`. Today they stay until the person is
       erased or purged. See decisions/0022.
-- [ ] **Writ's Meta app is real.** Write the Graph API client behind
-      `social.Meta` (code exchange for long-lived Page tokens, the Pages'
-      Instagram accounts, subscribing each Page to the webhook on connect
-      and unsubscribing on disconnect, sending, names); register the app
-      with Meta; pass App Review for the messaging permissions
-      (`pages_messaging`, `instagram_manage_messages` and what they need)
-      and Business Verification; set `META_APP_SECRET`,
-      `META_VERIFY_TOKEN` and `SOCIAL_TOKEN_KEY` from Secrets Manager; and
-      run a real Page end to end on staging. Until then `SOCIAL_DIR`'s
-      stand-in is the only Meta. See decisions/0024.
+- [ ] **Writ's Meta app is real.** The Graph API client is written
+      (decision 0029) but has never run against Meta. Remaining: create
+      the app in Writ's business portfolio; Business Verification; the
+      redirect URIs, webhook (callback, verify token, Page fields
+      `messages`, `message_echoes`, `standby`, Instagram field `messages`)
+      and "Require App Secret"; App Review for every permission in
+      decision 0029 and the Business Asset User Profile Access feature;
+      publish the app; put `META_APP_ID`, `META_APP_SECRET`,
+      `META_VERIFY_TOKEN` and `SOCIAL_TOKEN_KEY` in Secrets Manager for the
+      API and the worker (the ECS task definitions in /infra pass none of
+      them yet) and `META_APP_ID` in the web app, the same id in both; and
+      run a real Page and Instagram account end to end on staging,
+      checking against real answers: the webhook payloads and signature,
+      the error codes in decision 0029, that subscribing the Page brings
+      Instagram messages, and Messenger names. See decisions/0024 and
+      0029.
+- [ ] **An account whose token stopped working is shown as needing to be
+      connected again.** Today a reply or post with a revoked or expired
+      token fails `rejected` and the log says the account must be
+      connected again; nothing in the API or the screens says so. See
+      decisions/0029.
 - [ ] **Meta's terms allow a political or government Page's inbox in
       Writ,** and the privacy policy names Meta as a source of messages.
       Check Meta's Platform Terms and its rules for political and issue
@@ -160,10 +171,11 @@ and verified, with the date.
 - [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
       allows 7 days but needs Meta's approval; without it, replies are
       refused after a day (`reply_window_closed`). See decisions/0024.
-- [ ] **Posts are published through the real Graph API.** Implement
-      `Publish` in the Graph API client (posting to the Page's feed with
-      its link), pass App Review for `pages_manage_posts`, and publish a
-      real post on a test Page from staging. See decisions/0025.
+- [ ] **Posts are published through the real Graph API.** `Publish` is
+      written (decision 0029; the web app now asks for
+      `pages_manage_posts` and `pages_read_engagement`). Remaining: pass
+      App Review for both, and publish a real post on a test Page from
+      staging. See decisions/0025 and 0029.
 - [ ] **Whether a post needs a second person is decided.** Today an
       owner or admin may approve their own post. Ask the first customers
       whether they want an option that the approver is never the author.

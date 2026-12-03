@@ -53,6 +53,11 @@ UPDATE social_posts SET deleted_at = now() WHERE id = $1;
 -- name: MarkPostPublishing :exec
 UPDATE social_posts SET status = 'publishing' WHERE id = $1;
 
+-- RequeuePost puts back a post Meta asked Writ to publish later,
+-- unpublished.
+-- name: RequeuePost :exec
+UPDATE social_posts SET status = 'scheduled' WHERE id = $1 AND status = 'publishing';
+
 -- MarkPostPublished records what Meta said, even over a failure recorded
 -- in the meantime (by a job rescued while this one was publishing): Meta
 -- has the post.

@@ -48,6 +48,10 @@ SELECT * FROM social_messages WHERE id = $1 FOR UPDATE;
 -- name: MarkSending :exec
 UPDATE social_messages SET status = 'sending' WHERE id = $1;
 
+-- RequeueReply puts back a reply Meta asked Writ to send later, unsent.
+-- name: RequeueReply :exec
+UPDATE social_messages SET status = 'queued' WHERE id = $1 AND status = 'sending';
+
 -- MarkFailed leaves alone a reply an echo has shown was sent.
 -- name: MarkFailed :exec
 UPDATE social_messages SET status = 'failed', failure = sqlc.arg(failure)

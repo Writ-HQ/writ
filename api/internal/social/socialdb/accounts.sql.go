@@ -12,18 +12,19 @@ import (
 )
 
 const createAccount = `-- name: CreateAccount :one
-INSERT INTO social_accounts (tenant_id, platform, external_id, name, access_token, connected_by)
+INSERT INTO social_accounts (tenant_id, platform, external_id, name, access_token, connected_by, linked_page_id)
 VALUES (current_tenant_id(), $1, $2, $3, $4,
-	$5)
-RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at
+	$5, $6)
+RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id
 `
 
 type CreateAccountParams struct {
-	Platform    string
-	ExternalID  string
-	Name        string
-	AccessToken []byte
-	ConnectedBy uuid.UUID
+	Platform     string
+	ExternalID   string
+	Name         string
+	AccessToken  []byte
+	ConnectedBy  uuid.UUID
+	LinkedPageID *string
 }
 
 func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (SocialAccount, error) {
@@ -33,6 +34,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (S
 		arg.Name,
 		arg.AccessToken,
 		arg.ConnectedBy,
+		arg.LinkedPageID,
 	)
 	var i SocialAccount
 	err := row.Scan(
@@ -48,6 +50,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (S
 		&i.DisconnectedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LinkedPageID,
 	)
 	return i, err
 }
@@ -55,7 +58,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (S
 const disconnectAccount = `-- name: DisconnectAccount :one
 UPDATE social_accounts SET status = 'disconnected', access_token = NULL, disconnected_at = now()
 WHERE id = $1 AND status = 'connected'
-RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at
+RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id
 `
 
 func (q *Queries) DisconnectAccount(ctx context.Context, id uuid.UUID) (SocialAccount, error) {
@@ -74,6 +77,7 @@ func (q *Queries) DisconnectAccount(ctx context.Context, id uuid.UUID) (SocialAc
 		&i.DisconnectedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LinkedPageID,
 	)
 	return i, err
 }
@@ -103,7 +107,7 @@ func (q *Queries) FindAccount(ctx context.Context, arg FindAccountParams) (FindA
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at FROM social_accounts WHERE id = $1
+SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id FROM social_accounts WHERE id = $1
 `
 
 func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (SocialAccount, error) {
@@ -122,12 +126,13 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (SocialAccount, 
 		&i.DisconnectedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LinkedPageID,
 	)
 	return i, err
 }
 
 const getAccountByExternalID = `-- name: GetAccountByExternalID :one
-SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at FROM social_accounts WHERE platform = $1 AND external_id = $2 FOR UPDATE
+SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id FROM social_accounts WHERE platform = $1 AND external_id = $2 FOR UPDATE
 `
 
 type GetAccountByExternalIDParams struct {
@@ -151,12 +156,13 @@ func (q *Queries) GetAccountByExternalID(ctx context.Context, arg GetAccountByEx
 		&i.DisconnectedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LinkedPageID,
 	)
 	return i, err
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at FROM social_accounts
+SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id FROM social_accounts
 WHERE ($1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id > $1::uuid)
 ORDER BY id
 LIMIT $2
@@ -189,6 +195,7 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]S
 			&i.DisconnectedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.LinkedPageID,
 		); err != nil {
 			return nil, err
 		}
@@ -200,18 +207,34 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]S
 	return items, nil
 }
 
+const pageInUse = `-- name: PageInUse :one
+SELECT social_page_in_use($1::text)::boolean AS in_use
+`
+
+// PageInUse reports whether a Facebook Page, or an Instagram account
+// linked to it, is connected in any tenant (migration 00028). It runs with
+// no tenant set.
+func (q *Queries) PageInUse(ctx context.Context, pageID string) (bool, error) {
+	row := q.db.QueryRow(ctx, pageInUse, pageID)
+	var in_use bool
+	err := row.Scan(&in_use)
+	return in_use, err
+}
+
 const reconnectAccount = `-- name: ReconnectAccount :one
 UPDATE social_accounts SET status = 'connected', name = $1, access_token = $2,
-	connected_by = $3, connected_at = now(), disconnected_at = NULL
-WHERE id = $4
-RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at
+	connected_by = $3, connected_at = now(), disconnected_at = NULL,
+	linked_page_id = $4
+WHERE id = $5
+RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id
 `
 
 type ReconnectAccountParams struct {
-	Name        string
-	AccessToken []byte
-	ConnectedBy uuid.UUID
-	ID          uuid.UUID
+	Name         string
+	AccessToken  []byte
+	ConnectedBy  uuid.UUID
+	LinkedPageID *string
+	ID           uuid.UUID
 }
 
 // ReconnectAccount connects an account again, or with a new token.
@@ -220,6 +243,7 @@ func (q *Queries) ReconnectAccount(ctx context.Context, arg ReconnectAccountPara
 		arg.Name,
 		arg.AccessToken,
 		arg.ConnectedBy,
+		arg.LinkedPageID,
 		arg.ID,
 	)
 	var i SocialAccount
@@ -236,6 +260,7 @@ func (q *Queries) ReconnectAccount(ctx context.Context, arg ReconnectAccountPara
 		&i.DisconnectedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LinkedPageID,
 	)
 	return i, err
 }

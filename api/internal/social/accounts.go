@@ -140,6 +140,9 @@ func usableGrants(grants []Grant) []Grant {
 		if g.Name = cleanName(g.Name); g.Name == "" {
 			g.Name = g.ExternalID
 		}
+		if g.Platform != Instagram || !validMetaID(g.PageID) {
+			g.PageID = ""
+		}
 		out = append(out, g)
 	}
 	return out
@@ -156,14 +159,19 @@ func connectOne(ctx context.Context, tx pgx.Tx, userID uuid.UUID, g Grant, seale
 		existing, err := q.GetAccountByExternalID(ctx, socialdb.GetAccountByExternalIDParams{
 			Platform: string(g.Platform), ExternalID: g.ExternalID,
 		})
+		var linkedPage *string
+		if g.Platform == Instagram && g.PageID != "" {
+			linkedPage = &g.PageID
+		}
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			row, err = q.CreateAccount(ctx, socialdb.CreateAccountParams{
 				Platform: string(g.Platform), ExternalID: g.ExternalID, Name: g.Name, AccessToken: sealed, ConnectedBy: userID,
+				LinkedPageID: linkedPage,
 			})
 		case err == nil:
 			row, err = q.ReconnectAccount(ctx, socialdb.ReconnectAccountParams{
-				ID: existing.ID, Name: g.Name, AccessToken: sealed, ConnectedBy: userID,
+				ID: existing.ID, Name: g.Name, AccessToken: sealed, ConnectedBy: userID, LinkedPageID: linkedPage,
 			})
 		}
 		return err
@@ -176,7 +184,8 @@ func connectOne(ctx context.Context, tx pgx.Tx, userID uuid.UUID, g Grant, seale
 }
 
 // Disconnect forgets an account's token and stops taking its messages.
-// Its conversations stay.
+// Its conversations stay. A job then unsubscribes its Page from Meta's
+// webhook, unless the Page is still in use (UnsubscribeWorker).
 func (s *Service) Disconnect(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) error {
 	if err := allowed(m, tenants.SocialManage); err != nil {
 		return err
@@ -190,6 +199,9 @@ func (s *Service) Disconnect(ctx context.Context, user auth.User, m tenants.Memb
 			return notFoundIfNoRows(err)
 		}
 		if err != nil {
+			return err
+		}
+		if _, err := s.inserter.InsertTx(ctx, tx, UnsubscribeArgs{TenantID: m.Tenant.ID, AccountID: row.ID}, nil); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Event{

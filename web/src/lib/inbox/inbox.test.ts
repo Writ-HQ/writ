@@ -8,6 +8,7 @@ import {
   filtersFrom,
   inReadingOrder,
   listQuery,
+  META_SCOPES,
   metaLoginUrl,
   readMetaConnect,
   readMetaReturn,
@@ -162,6 +163,19 @@ describe("connecting with Meta", () => {
     expect(url.searchParams.get("response_type")).toBe("code");
     expect(url.searchParams.get("scope")).toContain("pages_messaging");
     expect(url.searchParams.get("scope")).toContain("instagram_manage_messages");
+  });
+
+  it("asks for exactly the permissions the API's Graph API client needs (decision 0029)", () => {
+    expect([...META_SCOPES].sort()).toEqual([
+      "business_management",
+      "instagram_basic",
+      "instagram_manage_messages",
+      "pages_manage_metadata",
+      "pages_manage_posts",
+      "pages_messaging",
+      "pages_read_engagement",
+      "pages_show_list",
+    ]);
   });
 
   it("comes straight back with a made-up code for the stand-in", () => {
