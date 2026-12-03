@@ -843,8 +843,10 @@ paths:
       description: >-
         Owners, admins and staff. Brings back a deleted person with their
         details, tags and household. `404` unless the person is deleted;
-        `409` with code `conflict` for a person merged into another.
-        Recorded in the audit log.
+        `409` with code `conflict` for a person merged into another, and
+        with code `person_erased` when they have an email address or phone
+        number of someone erased on request that no one live has (decision
+        0021). Recorded in the audit log.
       tags: [people]
       responses:
         "200":
@@ -5285,6 +5287,7 @@ components:
         - mail_settings_required
         - no_recipients
         - reply_window_closed
+        - person_erased
         - rate_limited
         - internal_error
         - service_unavailable
@@ -6746,7 +6749,7 @@ components:
           type: string
     ImportCheckResult:
       type: object
-      required: [ok, errors, duplicates, problems, preview]
+      required: [ok, errors, duplicates, erased, problems, preview]
       properties:
         ok:
           type: integer
@@ -6760,6 +6763,12 @@ components:
           type: integer
           format: int32
           description: Rows among `ok` that match someone already known or an earlier row.
+        erased:
+          type: integer
+          format: int32
+          description: >-
+            Rows that match someone erased on request and no one known now. They are
+            never imported, not counted in `ok`, and left out of the preview.
         problems:
           type: array
           description: Why rows cannot be imported, the first 200.

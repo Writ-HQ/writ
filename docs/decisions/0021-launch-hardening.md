@@ -83,7 +83,108 @@ image as `/purge` and connects as **writ_owner**.
 
 - Redis in the Terraform, and `purge retention` as a daily scheduled
   task: with the rest of the infrastructure.
-- A person who was erased can come back in a later import. Keeping
-  fingerprints of erased addresses for imports to skip is listed in
-  before-launch.md.
 - No screen for locking accounts: platform administrators use the API.
+
+## Later: an erased person stays erased
+
+Before this, someone erased on request came back with the next
+spreadsheet that still had them in it. Now:
+
+- **Erasing keeps fingerprints.** Before the people go, `purge erase`
+  keeps one fingerprint per email address (lower case) and phone number
+  (E.164) they had, in `erased_fingerprints` (migration 00035, module
+  contacts: `contacts.RememberErased`). A fingerprint is a keyed MAC of
+  the tenant's id, the kind and the value (see the update below); the
+  value is not kept. The count is in the tool's output and the `person.erased` audit
+  event (`fingerprints`).
+- **Imports skip them.** A check matches each row's addresses and
+  numbers (`contacts.MatchErased`). A row with a value that matches a
+  fingerprint and that no live person has is **erased** (the rule is in
+  the update below): counted in the check's `erased`, not in
+  `ok`, left out of the preview (its names are not shown again) and never
+  created; the commit counts it as skipped, and `import.committed` says
+  how many (`erased`). The import screen says how many rows were skipped
+  this way.
+- **Someone known again is not blocked.** If the person is in the tenant
+  again (they signed up through a form, or staff added them by hand), a
+  row with the details they have now is an ordinary duplicate. Signup forms and
+  adding by hand never check fingerprints: both are the person's own new
+  request or a member's deliberate choice, not an old list.
+- **Only the purge writes them.** writ_app may only read its tenant's
+  rows; writ_owner may insert only while purging, in the tenant being
+  erased. Rows are never changed or removed: they are the record that the
+  person asked to be forgotten. Retention purges keep no fingerprints,
+  since deleting a person is not a request to be forgotten.
+- **What it is not.** It does not hide that someone was erased: the rows
+  are counted per tenant. Another tenant's fingerprints never match,
+  since the tenant is part of the MAC.
+
+## Update 2026-12-04: keyed fingerprints, value by value, and restores
+
+Review of the first version found three gaps. All three are closed in
+the same pull request, before the table was ever deployed, so no
+fingerprint of the first form (`writ-erased-v1`, plain SHA-256) exists
+anywhere and nothing needs converting.
+
+- **Fingerprints are keyed: HMAC-SHA256 under `ERASURE_KEY`.** Plain
+  SHA-256 of a label, the tenant id (stored in the same row) and the
+  value could be reversed from a copy of the database: there are about
+  two billion Canadian numbers in E.164 form, and email addresses fall
+  to a dictionary, so an erased person's details would still be personal
+  information in every backup. Now a fingerprint is
+  HMAC-SHA256(key, `writ-erased-v2` NUL, tenant id, kind NUL value). The
+  key is configuration (`ERASURE_KEY`, base64 of at least 32 random
+  bytes: `openssl rand -base64 32`), held in AWS Secrets Manager when
+  deployed and in `.env` locally, and never in the database; without it
+  a fingerprint cannot be tested against guesses. The tenant id and kind
+  stay in the input so that a fingerprint means nothing in another
+  tenant or as another kind.
+- **Fail closed.** The API (`config.Load`) and the worker (which commits
+  imports) refuse to start without a valid key; `purge erase` refuses to
+  run without it (`purge retention` keeps no fingerprints and does not
+  need it). In code, the zero `contacts.ErasureKey` makes every record,
+  match and restore check fail with `contacts.ErrNoErasureKey`. Nothing
+  ever falls back to an unkeyed hash. All three must have the same key.
+- **Rotating `ERASURE_KEY`.** The values are not kept, so fingerprints
+  cannot be re-keyed: a new key means the old fingerprints stop matching.
+  Rotate only if the key is exposed. The approach, not built yet: give
+  the new key a new label version (`writ-erased-v3`), keep the old key as
+  `ERASURE_KEY_PREVIOUS`, write new fingerprints under the new key only,
+  and check every value under both keys (a `key_version` column, or
+  simply both MACs in the `= ANY` match) for as long as old fingerprints
+  exist, which is for good unless the people are erased again. An
+  exposed old key still lets someone with a backup test guesses against
+  the old rows; that is the cost of the leak, and is a breach to assess.
+- **Value by value, not row by row.** The first version called a row a
+  duplicate, and so not erased, if any of its values belonged to someone
+  live. An erased person's household landline still on another member
+  then let a row with the erased person's name and erased address in,
+  and with `on_duplicate` create, they came back. Now each of a row's
+  addresses and numbers is judged on its own: a value is erased if it
+  matches a fingerprint and no live person in the tenant has it. A row
+  with any erased value is erased (never imported, whatever
+  `on_duplicate` says, and left out of the preview). A value that a live
+  person has counts as theirs, so a row of the live person's own details
+  (Bob, with the shared landline) is an ordinary duplicate, and a row
+  whose only match is the shared landline is too. A row that carries a
+  live person's address and also an erased number is erased: an import
+  never changes a live person, so skipping it takes nothing from them,
+  and importing it would bring the erased number back.
+- **Restores are checked by the same rule.** A deleted record of the
+  same person that was never merged into them is not in the erasure set,
+  and `POST /people/{id}/restore` used to bring it back. Now a restore is
+  refused with `409` and the new code `person_erased` (worded in English
+  and French in the web app) when the record has an email address or
+  phone number that matches a fingerprint and that no live person has.
+  We chose refusing over having the erasure also remove deleted records
+  with the same values: matching other records by value would also catch
+  other people (household members sharing a landline), and erasing them
+  is not something the purge tool should guess at. The refused record
+  stays deleted and the daily retention purge removes it after 90 days,
+  as it does every deleted person.
+- **What the `erased` count tells.** The import check's `erased` count
+  tells an owner or admin of that tenant (only they hold `import.manage`)
+  whether an address or number in their own file was erased in their own
+  tenant; `person_erased` tells staff the same about a deleted record.
+  This is accepted: it is the tenant's own data and its own erasure, and
+  nothing crosses tenants.

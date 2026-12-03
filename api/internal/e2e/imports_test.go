@@ -55,7 +55,7 @@ func startMailWorker(t *testing.T) *outbox {
 	t.Helper()
 	box := &outbox{}
 	workers := river.NewWorkers()
-	river.AddWorker(workers, &imports.CommitWorker{DB: db.App})
+	river.AddWorker(workers, &imports.CommitWorker{DB: db.App, ErasureKey: testErasureKey})
 	river.AddWorker(workers, &exports.PrepareWorker{DB: db.App})
 	river.AddWorker(workers, &exports.ExpireWorker{DB: db.App})
 	river.AddWorker(workers, &messaging.SendWorker{DB: db.App, Mailer: box.mailer()})
@@ -208,7 +208,7 @@ func TestImportPeople(t *testing.T) {
 		actions = append(actions, e.action)
 		switch e.action {
 		case "import.committed":
-			if !sameMetadata(e.metadata, map[string]any{"created": float64(2), "skipped": float64(2)}) {
+			if !sameMetadata(e.metadata, map[string]any{"created": float64(2), "skipped": float64(2), "erased": float64(0)}) {
 				t.Errorf("commit event = %+v", e)
 			}
 		case "import.undone":

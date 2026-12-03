@@ -978,6 +978,7 @@
       "mail_settings_required": "Set up the workspace’s email settings first.",
       "no_recipients": "No one would receive this.",
       "reply_window_closed": "Meta only allows replies within 24 hours of the person’s last message.",
+      "person_erased": "This record has an email address or phone number of someone who asked to be erased, so it can’t be brought back.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "internal_error": "Something went wrong on our side. Please try again.",
       "service_unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment.",
@@ -1411,6 +1412,7 @@
       },
       "duplicatesSkipped": "{count, plural, =0 {No one is already known.} one {# person already known will be skipped.} other {# people already known will be skipped.}}",
       "duplicatesCreated": "{count, plural, =0 {No one is already known.} one {# person already known will be added again.} other {# people already known will be added again.}}",
+      "erasedSkipped": "{count, plural, one {# row belongs to someone erased on request and will be skipped. They aren’t shown.} other {# rows belong to people erased on request and will be skipped. They aren’t shown.}}",
       "previewTitle": "The first rows, as they’ll be imported",
       "previewHint": "Check names and numbers landed in the right places.",
       "previewColumns": {

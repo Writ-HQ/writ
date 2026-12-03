@@ -978,6 +978,7 @@
       "mail_settings_required": "Configurez d’abord les paramètres courriel de l’espace de travail.",
       "no_recipients": "Personne ne recevrait ce message.",
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
+      "person_erased": "Cette fiche contient une adresse courriel ou un numéro de téléphone d’une personne qui a demandé à être effacée. Elle ne peut donc pas être rétablie.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
       "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
@@ -1411,6 +1412,7 @@
       },
       "duplicatesSkipped": "{count, plural, =0 {Personne n’est déjà connu.} one {# personne déjà connue sera ignorée.} other {# personnes déjà connues seront ignorées.}}",
       "duplicatesCreated": "{count, plural, =0 {Personne n’est déjà connu.} one {# personne déjà connue sera ajoutée de nouveau.} other {# personnes déjà connues seront ajoutées de nouveau.}}",
+      "erasedSkipped": "{count, plural, one {# ligne appartient à une personne effacée à sa demande et sera ignorée. Elle n’est pas affichée.} other {# lignes appartiennent à des personnes effacées à leur demande et seront ignorées. Elles ne sont pas affichées.}}",
       "previewTitle": "Les premières lignes, telles qu’elles seront importées",
       "previewHint": "Vérifiez que les noms et les numéros sont au bon endroit.",
       "previewColumns": {

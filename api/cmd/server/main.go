@@ -80,8 +80,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	tenantService := tenants.NewService(pool, tenants.Options{
 		SelfServe: cfg.TenantSelfServe, EmailInvitations: cfg.MailFrom != "", Inserter: inserter,
 	})
+	// Imports and restores are checked against the people erased on
+	// request, with fingerprints keyed by ERASURE_KEY (decision 0021).
+	erasureKey, err := contacts.NewErasureKey(cfg.ErasureKey)
+	if err != nil {
+		return err
+	}
 	caseService := cases.NewService(pool)
-	contactService := contacts.NewService(pool)
+	contactService := contacts.NewService(pool, erasureKey)
 	// A merge of two people moves the duplicate's cases and
 	// conversations, in the same transaction.
 	contactService.OnMerge(cases.MovePersonCases)
@@ -117,7 +123,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
-		Imports:  imports.NewHandler(imports.NewService(pool, inserter)),
+		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey)),
 		Exports:  exports.NewHandler(exports.NewService(pool, inserter)),
 		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),
 		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "")),

@@ -102,6 +102,12 @@ type Config struct {
 	// (SOCIAL_TOKEN_KEY: 32 random bytes in base64). The worker needs the
 	// same key. Secret: never log it.
 	SocialTokenKey []byte
+	// ErasureKey keys the fingerprints of erased people's addresses and
+	// numbers (ERASURE_KEY, required: at least 32 random bytes in base64;
+	// decision 0021). The worker and `purge erase` need the same key, and
+	// it must never change without the rotation in decision 0021. It is
+	// never stored in the database. Secret: never log it.
+	ErasureKey []byte
 }
 
 // Values of Config.Environment.
@@ -264,6 +270,16 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with SOCIAL_DIR"))
 	}
 
+	// Imports and restores check every row and record against the erased
+	// people, so the API does not start without the key.
+	if v := strings.TrimSpace(getenv("ERASURE_KEY")); v == "" {
+		errs = append(errs, errors.New("ERASURE_KEY: is required (at least 32 random bytes in base64: openssl rand -base64 32)"))
+	} else if key, err := base64.StdEncoding.DecodeString(v); err != nil || len(key) < minErasureKeyBytes {
+		errs = append(errs, fmt.Errorf("ERASURE_KEY: must be at least %d random bytes in base64 (openssl rand -base64 32)", minErasureKeyBytes))
+	} else {
+		cfg.ErasureKey = key
+	}
+
 	cfg.MetaAppID = strings.TrimSpace(getenv("META_APP_ID"))
 	if cfg.MetaAppID != "" {
 		if !metaAppIDShape.MatchString(cfg.MetaAppID) {
@@ -289,6 +305,10 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	return cfg, nil
 }
+
+// minErasureKeyBytes is contacts.MinErasureKeyBytes, the shortest key
+// accepted.
+const minErasureKeyBytes = 32
 
 var (
 	metaAppIDShape    = regexp.MustCompile(`^[0-9]{5,20}$`)

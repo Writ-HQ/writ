@@ -146,11 +146,14 @@ type PreviewRow struct {
 
 // CheckResult is what a check found: how many rows can be imported, how
 // many cannot and why (the first MaxProblems), how many match someone
-// already known, and a preview of the first rows.
+// already known, how many match someone erased on request (never
+// imported, and left out of the preview), and a preview of the first
+// rows.
 type CheckResult struct {
 	OK         int          `json:"ok"`
 	Errors     int          `json:"errors"`
 	Duplicates int          `json:"duplicates"`
+	Erased     int          `json:"erased"`
 	Problems   []Problem    `json:"problems"`
 	Preview    []PreviewRow `json:"preview"`
 }
@@ -194,14 +197,17 @@ type DB interface {
 
 // Service implements the imports module.
 type Service struct {
-	db       DB
-	inserter jobs.Inserter
+	db         DB
+	inserter   jobs.Inserter
+	erasureKey contacts.ErasureKey
 }
 
 // NewService returns a Service. db is the application pool; inserter
-// enqueues the commit job.
-func NewService(db DB, inserter jobs.Inserter) *Service {
-	return &Service{db: db, inserter: inserter}
+// enqueues the commit job; erasureKey matches rows against the people
+// erased on request (decision 0021). Without a key, a check fails with
+// contacts.ErrNoErasureKey.
+func NewService(db DB, inserter jobs.Inserter, erasureKey contacts.ErasureKey) *Service {
+	return &Service{db: db, inserter: inserter, erasureKey: erasureKey}
 }
 
 // Upload takes a CSV file and keeps it, with its columns and what their
@@ -362,7 +368,7 @@ func (s *Service) Check(ctx context.Context, user auth.User, m tenants.Membershi
 		if len(live) != len(opts.TagIDs) {
 			return invalid("options.tag_ids", "options.tag_ids contains an id that is not one of this tenant's tags.")
 		}
-		result, _, err := read(ctx, tx, row, mapping)
+		result, _, err := read(ctx, tx, s.erasureKey, row, mapping)
 		if err != nil {
 			return err
 		}
@@ -475,6 +481,10 @@ func (CommitArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{MaxAtt
 type CommitWorker struct {
 	river.WorkerDefaults[CommitArgs]
 	DB DB
+	// ErasureKey matches rows against the people erased on request, as
+	// the check did (ERASURE_KEY, the API's key). Without it every commit
+	// fails, and the import is marked failed after the last attempt.
+	ErasureKey contacts.ErasureKey
 }
 
 // Work writes the import. An import no longer committing is left alone,
@@ -483,7 +493,7 @@ type CommitWorker struct {
 func (w *CommitWorker) Work(ctx context.Context, job *river.Job[CommitArgs]) error {
 	a := job.Args
 	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
-		return commit(ctx, tx, a)
+		return commit(ctx, tx, w.ErasureKey, a)
 	})
 	if err != nil && job.Attempt >= job.MaxAttempts {
 		failErr := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
@@ -495,7 +505,7 @@ func (w *CommitWorker) Work(ctx context.Context, job *river.Job[CommitArgs]) err
 	return err
 }
 
-func commit(ctx context.Context, tx pgx.Tx, a CommitArgs) error {
+func commit(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, a CommitArgs) error {
 	q := importsdb.New(tx)
 	row, err := q.GetImportForUpdate(ctx, a.ImportID)
 	if err != nil {
@@ -519,12 +529,18 @@ func commit(ctx context.Context, tx pgx.Tx, a CommitArgs) error {
 	if err != nil {
 		return err
 	}
-	result, people, err := read(ctx, tx, row, mapping)
+	result, people, err := read(ctx, tx, key, row, mapping)
 	if err != nil {
 		return err
 	}
 	created, skipped := 0, result.Errors
+	erased := 0
 	for _, p := range people {
+		if p.erased {
+			erased++
+			skipped++
+			continue
+		}
 		if p.duplicate && opts.OnDuplicate != DuplicateCreate {
 			skipped++
 			continue
@@ -541,7 +557,7 @@ func commit(ctx context.Context, tx pgx.Tx, a CommitArgs) error {
 	}
 	return audit.Record(ctx, tx, audit.Event{
 		TenantID: a.TenantID, ActorUserID: a.UserID, Action: "import.committed", EntityType: "import", EntityID: a.ImportID,
-		Metadata: map[string]any{"created": created, "skipped": skipped},
+		Metadata: map[string]any{"created": created, "skipped": skipped, "erased": erased},
 	})
 }
 

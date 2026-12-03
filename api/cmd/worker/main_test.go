@@ -84,3 +84,24 @@ func TestRunChoosesOneMailProvider(t *testing.T) {
 		}
 	}
 }
+
+func TestRunNeedsTheErasureKey(t *testing.T) {
+	for name, tc := range map[string]struct {
+		key  string
+		want string
+	}{
+		"no key":    {"", "ERASURE_KEY: is required"},
+		"short key": {"c2hvcnQ=", "ERASURE_KEY: must be"},
+	} {
+		var out bytes.Buffer
+		err := run(t.Context(), func(k string) string {
+			return map[string]string{"DATABASE_URL": "postgres://writ_app@localhost/writ", "ERASURE_KEY": tc.key}[k]
+		}, &out)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: run = %v, want an error about %s", name, err, tc.want)
+		}
+		if err != nil && strings.Contains(err.Error(), "c2hvcnQ") {
+			t.Errorf("%s: the error repeats the key: %v", name, err)
+		}
+	}
+}

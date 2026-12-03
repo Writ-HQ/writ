@@ -169,6 +169,7 @@ func seedTenant(t *testing.T) tenantData {
 	seedMailing(t, &d)
 	seedForm(t, &d)
 	seedSocial(t, &d)
+	seedErasedFingerprint(t, &d)
 	return d
 }
 
@@ -219,6 +220,23 @@ func seedMailing(t *testing.T, d *tenantData) {
 	})
 	if err != nil {
 		t.Fatalf("seeding a mailing: %v", err)
+	}
+}
+
+// seedErasedFingerprint keeps one fingerprint for d, as erasing someone
+// would: as writ_owner, while purging.
+func seedErasedFingerprint(t *testing.T, d *tenantData) {
+	t.Helper()
+	fp := make([]byte, 32)
+	_, _ = rand.Read(fp)
+	err := database.WithPurge(t.Context(), db.Owner, d.tenant.ID, func(tx pgx.Tx) error {
+		_, err := contactsdb.New(tx).AddErasedFingerprints(t.Context(), contactsdb.AddErasedFingerprintsParams{
+			Kinds: []string{"email"}, Fingerprints: [][]byte{fp},
+		})
+		return err
+	})
+	if err != nil {
+		t.Fatalf("seeding a fingerprint: %v", err)
 	}
 }
 
@@ -410,7 +428,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // a table is added without being listed here.
 var allTables = []string{
 	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
-	"email_suppressions", "exports", "households", "imports", "invitations", "list_assignments", "lists",
+	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
 	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_messages",

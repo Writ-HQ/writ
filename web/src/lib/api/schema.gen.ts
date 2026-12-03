@@ -327,7 +327,7 @@ export interface paths {
         put?: never;
         /**
          * Undo deleting a person
-         * @description Owners, admins and staff. Brings back a deleted person with their details, tags and household. `404` unless the person is deleted; `409` with code `conflict` for a person merged into another. Recorded in the audit log.
+         * @description Owners, admins and staff. Brings back a deleted person with their details, tags and household. `404` unless the person is deleted; `409` with code `conflict` for a person merged into another, and with code `person_erased` when they have an email address or phone number of someone erased on request that no one live has (decision 0021). Recorded in the audit log.
          */
         post: operations["restorePerson"];
         delete?: never;
@@ -2400,7 +2400,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "person_erased" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -3310,6 +3310,11 @@ export interface components {
              * @description Rows among `ok` that match someone already known or an earlier row.
              */
             duplicates: number;
+            /**
+             * Format: int32
+             * @description Rows that match someone erased on request and no one known now. They are never imported, not counted in `ok`, and left out of the preview.
+             */
+            erased: number;
             /** @description Why rows cannot be imported, the first 200. */
             problems: components["schemas"]["ImportProblem"][];
             /** @description The first 10 rows that can be imported, as they will be. */

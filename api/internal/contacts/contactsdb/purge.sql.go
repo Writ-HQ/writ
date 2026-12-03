@@ -12,6 +12,61 @@ import (
 	"github.com/google/uuid"
 )
 
+const addErasedFingerprints = `-- name: AddErasedFingerprints :execrows
+INSERT INTO erased_fingerprints (tenant_id, kind, fingerprint)
+SELECT current_tenant_id(), unnest($1::text[]), unnest($2::bytea[])
+ON CONFLICT (tenant_id, kind, fingerprint) DO NOTHING
+`
+
+type AddErasedFingerprintsParams struct {
+	Kinds        []string
+	Fingerprints [][]byte
+}
+
+// AddErasedFingerprints keeps fingerprints, once each. Only the purge
+// tool runs this, as writ_owner, while erasing.
+func (q *Queries) AddErasedFingerprints(ctx context.Context, arg AddErasedFingerprintsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addErasedFingerprints, arg.Kinds, arg.Fingerprints)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const erasedValuesOf = `-- name: ErasedValuesOf :many
+SELECT 'email'::text AS kind, lower(email)::text AS value FROM person_emails WHERE person_id = ANY($1::uuid[])
+UNION
+SELECT 'phone'::text AS kind, number::text AS value FROM person_phones WHERE person_id = ANY($1::uuid[])
+`
+
+type ErasedValuesOfRow struct {
+	Kind  string
+	Value string
+}
+
+// ErasedValuesOf returns every email address (in lower case) and phone
+// number the people have or had, deleted or not, for their fingerprints.
+// Only the purge tool runs this, while erasing.
+func (q *Queries) ErasedValuesOf(ctx context.Context, ids []uuid.UUID) ([]ErasedValuesOfRow, error) {
+	rows, err := q.db.Query(ctx, erasedValuesOf, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ErasedValuesOfRow{}
+	for rows.Next() {
+		var i ErasedValuesOfRow
+		if err := rows.Scan(&i.Kind, &i.Value); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const erasureSet = `-- name: ErasureSet :many
 
 WITH RECURSIVE chain (id) AS (
@@ -42,6 +97,38 @@ func (q *Queries) ErasureSet(ctx context.Context, personID uuid.UUID) ([]uuid.UU
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const matchErasedFingerprints = `-- name: MatchErasedFingerprints :many
+SELECT kind, fingerprint FROM erased_fingerprints
+WHERE tenant_id = current_tenant_id() AND fingerprint = ANY($1::bytea[])
+`
+
+type MatchErasedFingerprintsRow struct {
+	Kind        string
+	Fingerprint []byte
+}
+
+// MatchErasedFingerprints returns those of the fingerprints that are kept
+// for the tenant of the transaction.
+func (q *Queries) MatchErasedFingerprints(ctx context.Context, fingerprints [][]byte) ([]MatchErasedFingerprintsRow, error) {
+	rows, err := q.db.Query(ctx, matchErasedFingerprints, fingerprints)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MatchErasedFingerprintsRow{}
+	for rows.Next() {
+		var i MatchErasedFingerprintsRow
+		if err := rows.Scan(&i.Kind, &i.Fingerprint); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
