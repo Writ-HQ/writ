@@ -2259,6 +2259,12 @@
         "deletedPerson": "This person’s record has been deleted.",
         "openCase": "Open a case for them"
       },
+      "reconnect": {
+        "title": "{count, plural, one {{names} needs connecting again} other {# accounts need connecting again: {names}}}",
+        "body": "{count, plural, one {Meta no longer accepts Writ’s access to it, usually after a password change or when access is removed in Facebook. Replies and posts through it fail until it’s connected again.} other {Meta no longer accepts Writ’s access to them, usually after a password change or when access is removed in Facebook. Replies and posts through them fail until they’re connected again.}}",
+        "action": "{count, plural, one {Connect it again} other {Connect them again}}",
+        "ask": "{count, plural, one {Ask an owner or admin to connect it again.} other {Ask an owner or admin to connect them again.}}"
+      },
       "accounts": {
         "title": "Connected accounts",
         "description": "The Facebook Pages and Instagram accounts whose messages come to this workspace.",
@@ -2275,7 +2281,9 @@
         "disconnectBody": "New messages will stop coming to Writ, and no one can reply from here. The messages already here stay. You can connect it again later.",
         "disconnected": "Disconnected.",
         "loadError": "Accounts couldn’t be loaded",
-        "askManager": "Only an owner or admin can connect or disconnect accounts."
+        "askManager": "Only an owner or admin can connect or disconnect accounts.",
+        "needsReconnect": "Meta stopped accepting Writ’s access on {date}. Replies and posts fail until you connect it again below.",
+        "needsReconnectStaff": "Meta stopped accepting Writ’s access on {date}. Replies and posts fail until an owner or admin connects it again."
       },
       "connect": {
         "title": "Connect Facebook and Instagram",

@@ -73,8 +73,17 @@ callers behave the same:
 | codes 1, 2, `is_transient`, HTTP 5xx, no answer | unknown | Reply or post: failed `unknown`, never sent twice. Connect: 503. Names: tried again. |
 | any other 4xx (permission missing: 10, 200–299; person unavailable: 551; duplicate post: 506; no profile: 2018218; bad code: 100) | `ErrRejected` | Connect: 422. Reply or post: failed `rejected`. Names: given up. Unsubscribe: given up. |
 
-Marking an account "needs reconnecting" in the API and the screens is not
-built; for now the reply fails `rejected` and the log says why.
+**Accounts that need connecting again.** When a reply, a post or a
+name lookup gets `ErrNeedsReconnect`, the worker sets the account's
+`needs_reconnect_since` (migration 00036), keeping the first time, and
+records `social_account.needs_reconnect` (as the system) once. The reply
+or post still fails `rejected`. The account list returns the field;
+connecting the account again, or disconnecting it, clears it. The web app
+names the accounts above the inbox and the posts (only Facebook Pages
+there), with a link to connect again for owners and admins and "ask an
+owner or admin" for staff, and marks them on the accounts page. Nothing
+is refused in advance: a reply to a marked account is still tried, since
+Meta is the one that knows whether the token works.
 
 ## The webhook
 

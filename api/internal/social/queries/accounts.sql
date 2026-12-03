@@ -20,14 +20,22 @@ RETURNING *;
 -- name: ReconnectAccount :one
 UPDATE social_accounts SET status = 'connected', name = sqlc.arg(name), access_token = sqlc.arg(access_token),
 	connected_by = sqlc.arg(connected_by), connected_at = now(), disconnected_at = NULL,
-	linked_page_id = sqlc.narg(linked_page_id)
+	linked_page_id = sqlc.narg(linked_page_id), needs_reconnect_since = NULL
 WHERE id = sqlc.arg(id)
 RETURNING *;
 
 -- name: DisconnectAccount :one
-UPDATE social_accounts SET status = 'disconnected', access_token = NULL, disconnected_at = now()
+UPDATE social_accounts SET status = 'disconnected', access_token = NULL, disconnected_at = now(),
+	needs_reconnect_since = NULL
 WHERE id = $1 AND status = 'connected'
 RETURNING *;
+
+-- MarkNeedsReconnect records that Meta no longer accepts a connected
+-- account's token, keeping the first time it said so. It reports whether
+-- the mark is new.
+-- name: MarkNeedsReconnect :execrows
+UPDATE social_accounts SET needs_reconnect_since = now()
+WHERE id = $1 AND status = 'connected' AND needs_reconnect_since IS NULL;
 
 -- FindAccount finds a connected account by Meta's id, in any tenant
 -- (migration 00026). It runs with no tenant set.

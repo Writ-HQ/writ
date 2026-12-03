@@ -77,6 +77,9 @@ func (m *recordingMeta) Publish(_ context.Context, page social.PageToken, text, 
 	if text == "rejected" {
 		return "", social.ErrRejected
 	}
+	if text == "token expired" {
+		return "", metaTokenExpired
+	}
 	if strings.HasPrefix(text, "throttled once") && m.throttledOnce(text) {
 		return "", social.ErrThrottled
 	}
@@ -106,6 +109,9 @@ type sentReply struct {
 	id   string
 }
 
+// metaTokenExpired is Meta's answer when the Page's token no longer works.
+var metaTokenExpired = &social.GraphError{Doing: "sending a message", Status: 400, Type: "OAuthException", Code: 190, Subcode: 463}
+
 // metaOutsideWindow is Meta's answer to a reply after the 24 hours.
 var metaOutsideWindow = &social.GraphError{Doing: "sending a message", Status: 400, Type: "OAuthException", Code: 10, Subcode: 2018278}
 
@@ -130,6 +136,8 @@ func (m *recordingMeta) Send(_ context.Context, to social.Recipient, text string
 		return "", social.ErrRejected
 	case text == "outside the window":
 		return "", metaOutsideWindow
+	case text == "token expired":
+		return "", metaTokenExpired
 	case strings.HasPrefix(text, "throttled once") && m.throttledOnce(text):
 		return "", social.ErrThrottled
 	}
@@ -808,5 +816,86 @@ func TestInboxPaging(t *testing.T) {
 	}
 	if n := unreadCount(t, api, outsider, campaign); n != 2 {
 		t.Errorf("the campaign's unread = %d, want 2", n)
+	}
+}
+
+// getAccount reads one account from the list.
+func getAccount(t *testing.T, api http.Handler, as person, tenantID, accountID uuid.UUID) oapi.SocialAccount {
+	t.Helper()
+	rec := call(t, api, as, http.MethodGet, socialAccountsPath(tenantID), nil)
+	requireStatus(t, rec, http.StatusOK)
+	for _, a := range decode[oapi.SocialAccountPage](t, rec).Data {
+		if a.Id == accountID {
+			return a
+		}
+	}
+	t.Fatalf("no account %s", accountID)
+	return oapi.SocialAccount{}
+}
+
+func TestAccountsThatNeedConnectingAgain(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	startMailWorker(t)
+	tm := newTeam(t, api)
+	admin, staff := tm.people["admin"], tm.people["staff"]
+	tenant := tm.tenant.Id
+	code := "code-" + uuid.NewString()
+	got := connectSocial(t, api, admin, tenant, code)
+	page, insta := got.Connected[0], got.Connected[1]
+	if page.NeedsReconnectSince != nil {
+		t.Fatalf("a new account needs connecting again: %+v", page)
+	}
+
+	// A reply fails because Meta no longer accepts the Page's token.
+	alex := participantID()
+	requireStatus(t, postWebhook(t, api, "page", page.ExternalId, metaSecret,
+		metaMessage{from: alex, to: page.ExternalId, mid: "m_" + uuid.NewString(), text: "Hello"}), http.StatusOK)
+	waitFor(t, "the conversation", func() bool { return len(listThreads(t, api, staff, tenant, "")) == 1 })
+	thread := listThreads(t, api, staff, tenant, "")[0]
+	rec := call(t, api, staff, http.MethodPost, threadPath(tenant, thread.Id)+"/messages", map[string]any{"text": "token expired"})
+	requireStatus(t, rec, http.StatusAccepted)
+	reply := decode[oapi.SocialMessage](t, rec)
+	waitFor(t, "the refused reply", func() bool {
+		for _, m := range listMessages(t, api, staff, tenant, thread.Id) {
+			if m.Id == reply.Id {
+				return m.Status == oapi.SocialMessageStatusFailed && m.Failure != nil && *m.Failure == oapi.SocialMessageFailureRejected
+			}
+		}
+		return false
+	})
+	marked := getAccount(t, api, staff, tenant, page.Id)
+	if marked.NeedsReconnectSince == nil || marked.Status != oapi.SocialAccountStatusConnected {
+		t.Fatalf("after the refused token, the Page = %+v", marked)
+	}
+	if other := getAccount(t, api, staff, tenant, insta.Id); other.NeedsReconnectSince != nil {
+		t.Errorf("the Instagram account was marked too: %+v", other)
+	}
+
+	// A post refused for the same reason keeps the first time.
+	post := writePost(t, api, staff, tenant, map[string]any{"account_id": page.Id, "text": "token expired"})
+	movePost(t, api, staff, tenant, post.Id, "submit", nil)
+	movePost(t, api, admin, tenant, post.Id, "approve", nil)
+	waitForPost(t, api, admin, tenant, post.Id, oapi.SocialPostStatusFailed)
+	if again := getAccount(t, api, staff, tenant, page.Id); again.NeedsReconnectSince == nil || !again.NeedsReconnectSince.Equal(*marked.NeedsReconnectSince) {
+		t.Errorf("after the refused post, since = %v, want %v", again.NeedsReconnectSince, marked.NeedsReconnectSince)
+	}
+
+	// It is audited once, as the system.
+	var marks []memberEvent
+	for _, e := range eventsAbout(t, tenant, admin, "social_account") {
+		if e.action == "social_account.needs_reconnect" {
+			marks = append(marks, e)
+		}
+	}
+	if len(marks) != 1 || marks[0].entity != page.Id || marks[0].actor != uuid.Nil {
+		t.Errorf("needs_reconnect events = %+v", marks)
+	}
+
+	// Connecting again clears it.
+	if reconnected := connectSocial(t, api, admin, tenant, code); reconnected.Connected[0].NeedsReconnectSince != nil {
+		t.Errorf("connected again, the Page = %+v", reconnected.Connected[0])
+	}
+	if a := getAccount(t, api, staff, tenant, page.Id); a.NeedsReconnectSince != nil {
+		t.Errorf("connected again, the listed Page = %+v", a)
 	}
 }

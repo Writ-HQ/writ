@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
 )
@@ -49,6 +50,7 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 	a := job.Args
 	var to Recipient
 	var text string
+	var accountID uuid.UUID
 	send := false
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		q := socialdb.New(tx)
@@ -78,6 +80,7 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 		if err != nil {
 			return err
 		}
+		accountID = account.ID
 		if AccountStatus(account.Status) != Connected {
 			return fail(FailDisconnected)
 		}
@@ -123,6 +126,9 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 			slog.WarnContext(done, "social: a reply may not have been sent", "message_id", a.MessageID, "error", sendErr.Error())
 		} else if errors.Is(sendErr, ErrNeedsReconnect) {
 			slog.WarnContext(done, "social: an account must be connected again", "message_id", a.MessageID, "error", sendErr.Error())
+			if err := markNeedsReconnect(done, tx, a.TenantID, accountID); err != nil {
+				return err
+			}
 		}
 		return q.MarkFailed(done, socialdb.MarkFailedParams{ID: a.MessageID, Failure: (*string)(&f)})
 	})
@@ -130,6 +136,18 @@ func (w *ReplyWorker) Work(ctx context.Context, job *river.Job[ReplyArgs]) error
 		return sendErr
 	}
 	return err
+}
+
+// markNeedsReconnect records that Meta refused an account's token, and
+// audits it (as the system) the first time.
+func markNeedsReconnect(ctx context.Context, tx pgx.Tx, tenantID, accountID uuid.UUID) error {
+	n, err := socialdb.New(tx).MarkNeedsReconnect(ctx, accountID)
+	if err != nil || n == 0 {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Event{
+		TenantID: tenantID, Action: "social_account.needs_reconnect", EntityType: "social_account", EntityID: accountID,
+	})
 }
 
 // failureFor is why Meta did not take a reply or post: the 24 hours had
@@ -243,6 +261,7 @@ func (w *ProfileWorker) Work(ctx context.Context, job *river.Job[ProfileArgs]) e
 	}
 	a := job.Args
 	var of Recipient
+	var accountID uuid.UUID
 	ask := false
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		q := socialdb.New(tx)
@@ -264,6 +283,7 @@ func (w *ProfileWorker) Work(ctx context.Context, job *river.Job[ProfileArgs]) e
 		if err != nil {
 			return err
 		}
+		accountID = account.ID
 		of = Recipient{Platform: Platform(account.Platform), AccountID: account.ExternalID,
 			ParticipantID: thread.ParticipantID, Token: token}
 		ask = true
@@ -275,6 +295,11 @@ func (w *ProfileWorker) Work(ctx context.Context, job *river.Job[ProfileArgs]) e
 	callCtx, cancel := context.WithTimeout(ctx, sendTimeout)
 	name, err := w.Meta.Profile(callCtx, of)
 	cancel()
+	if errors.Is(err, ErrNeedsReconnect) {
+		return database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
+			return markNeedsReconnect(ctx, tx, a.TenantID, accountID)
+		})
+	}
 	if errors.Is(err, ErrRejected) {
 		return nil
 	}

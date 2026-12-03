@@ -19,6 +19,21 @@ export const threadStatuses: readonly ThreadStatus[] = ["open", "done"];
 /** Instagram's limit, which the API applies to every reply. */
 export const MAX_REPLY = 1000;
 
+// ---- Accounts ----
+
+/**
+ * The connected accounts Meta no longer accepts Writ's access to (decision
+ * 0029): replies and posts through them fail until an owner or admin
+ * connects them again. Disconnected accounts never need it.
+ */
+export function needingReconnect<
+  A extends Pick<SocialAccount, "status" | "needs_reconnect_since">,
+>(accounts: readonly A[]): A[] {
+  return accounts.filter(
+    (a) => a.status === "connected" && a.needs_reconnect_since != null,
+  );
+}
+
 // ---- The list ----
 
 export type InboxFilters = {
@@ -29,10 +44,13 @@ export type InboxFilters = {
   cursor: string | null;
 };
 
-const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+const one = (v: string | string[] | undefined) =>
+  typeof v === "string" ? v : undefined;
 
 /** The list's filters from its URL: open by default; anything not a known value or an id is ignored. */
-export function filtersFrom(params: Record<string, string | string[] | undefined>): InboxFilters {
+export function filtersFrom(
+  params: Record<string, string | string[] | undefined>,
+): InboxFilters {
   const status = one(params.status);
   const account = one(params.account);
   const after = one(params.after);
@@ -78,7 +96,13 @@ export function toThreadRow(t: SocialThread): ThreadRow {
     platform: t.platform,
     accountName: t.account_name,
     participant,
-    person: t.person ? { id: t.person.id, name: personName(t.person), deleted: t.person.deleted } : null,
+    person: t.person
+      ? {
+          id: t.person.id,
+          name: personName(t.person),
+          deleted: t.person.deleted,
+        }
+      : null,
     unread: t.unread,
     status: t.status,
     preview: t.preview?.trim() || null,
@@ -86,8 +110,16 @@ export function toThreadRow(t: SocialThread): ThreadRow {
   };
 }
 
-function personName(p: { first_name: string; last_name: string }): string | null {
-  return [p.first_name, p.last_name].map((s) => s.trim()).filter(Boolean).join(" ") || null;
+function personName(p: {
+  first_name: string;
+  last_name: string;
+}): string | null {
+  return (
+    [p.first_name, p.last_name]
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(" ") || null
+  );
 }
 
 /**
@@ -95,7 +127,9 @@ function personName(p: { first_name: string; last_name: string }): string | null
  * unread. None (no badge) when there are none, or the count could not be
  * read.
  */
-export function unreadBadge(count: number | null | undefined): number | undefined {
+export function unreadBadge(
+  count: number | null | undefined,
+): number | undefined {
   return count && count > 0 ? count : undefined;
 }
 
@@ -140,12 +174,16 @@ export function timeLeft(msLeft: number): { hours: number; minutes: number } {
 // ---- Messages ----
 
 /** The API gives the newest first; a conversation reads oldest first. */
-export function inReadingOrder(newestFirst: readonly SocialMessage[]): SocialMessage[] {
+export function inReadingOrder(
+  newestFirst: readonly SocialMessage[],
+): SocialMessage[] {
   return [...newestFirst].reverse();
 }
 
 /** Whether any reply is still on its way, so the page should look again soon. */
-export function anyInFlight(messages: readonly Pick<SocialMessage, "status">[]): boolean {
+export function anyInFlight(
+  messages: readonly Pick<SocialMessage, "status">[],
+): boolean {
   return messages.some((m) => m.status === "queued" || m.status === "sending");
 }
 
@@ -159,14 +197,20 @@ export function anyInFlight(messages: readonly Pick<SocialMessage, "status">[]):
  *             and never in production.
  *   off       neither is set up: the page says so, with no button
  */
-export type MetaConnect = { mode: "meta"; appId: string } | { mode: "stand-in" } | { mode: "off" };
+export type MetaConnect =
+  { mode: "meta"; appId: string } | { mode: "stand-in" } | { mode: "off" };
 
 type Env = Record<string, string | undefined>;
 
 export function readMetaConnect(env: Env): MetaConnect {
   const appId = env.META_APP_ID?.trim() ?? "";
   if (/^\d{5,20}$/.test(appId)) return { mode: "meta", appId };
-  if (env.META_STAND_IN === "true" && env.ENVIRONMENT !== "production" && env.VERCEL_ENV !== "production") return { mode: "stand-in" };
+  if (
+    env.META_STAND_IN === "true" &&
+    env.ENVIRONMENT !== "production" &&
+    env.VERCEL_ENV !== "production"
+  )
+    return { mode: "stand-in" };
   return { mode: "off" };
 }
 
@@ -194,7 +238,11 @@ export function redirectUriFor(appUrl: URL, locale: string): string {
 }
 
 /** Facebook Login's dialog, which returns a code to `redirectUri`. */
-export function metaLoginUrl(appId: string, redirectUri: string, state: string): string {
+export function metaLoginUrl(
+  appId: string,
+  redirectUri: string,
+  state: string,
+): string {
   const url = new URL("https://www.facebook.com/dialog/oauth");
   url.searchParams.set("client_id", appId);
   url.searchParams.set("redirect_uri", redirectUri);
@@ -208,7 +256,11 @@ export function metaLoginUrl(appId: string, redirectUri: string, state: string):
  * The stand-in's way back: straight to the finishing page with a made-up
  * code, as Meta would send it.
  */
-export function standInReturnUrl(redirectUri: string, state: string, code: string): string {
+export function standInReturnUrl(
+  redirectUri: string,
+  state: string,
+  code: string,
+): string {
   const url = new URL(redirectUri);
   url.searchParams.set("code", code);
   url.searchParams.set("state", state);
@@ -229,7 +281,11 @@ export function stateCookieValue(state: string, tenantId: string): string {
  * this workspace. A different state is someone else's sign-in (or a
  * forged link); a different workspace means the user switched while away.
  */
-export function checkState(cookie: string | undefined, state: string, tenantId: string): "ok" | "mismatch" | "other_workspace" {
+export function checkState(
+  cookie: string | undefined,
+  state: string,
+  tenantId: string,
+): "ok" | "mismatch" | "other_workspace" {
   if (!cookie || !state) return "mismatch";
   const dot = cookie.indexOf(".");
   if (dot < 1) return "mismatch";
@@ -246,13 +302,19 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 /** What Meta put in the address when it sent the person back. */
-export type MetaReturn = { kind: "code"; code: string; state: string } | { kind: "cancelled" } | { kind: "invalid" };
+export type MetaReturn =
+  | { kind: "code"; code: string; state: string }
+  | { kind: "cancelled" }
+  | { kind: "invalid" };
 
-export function readMetaReturn(params: Record<string, string | string[] | undefined>): MetaReturn {
+export function readMetaReturn(
+  params: Record<string, string | string[] | undefined>,
+): MetaReturn {
   const code = one(params.code);
   const state = one(params.state);
   // Meta sends error=access_denied when the person says no.
   if (one(params.error)) return { kind: "cancelled" };
-  if (!code || !state || code.length > 2000 || state.length > 200) return { kind: "invalid" };
+  if (!code || !state || code.length > 2000 || state.length > 200)
+    return { kind: "invalid" };
   return { kind: "code", code, state };
 }
