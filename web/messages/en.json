@@ -2157,6 +2157,8 @@
         "instagram": "An Instagram account"
       },
       "noneOpen": "No open messages. You’re all caught up.",
+      "noneUnread": "No unread messages here.",
+      "unreadOnly": "Unread only",
       "noneDone": "Nothing marked done yet.",
       "noneForAccount": "No open messages for this account.",
       "listLabel": "Messages",

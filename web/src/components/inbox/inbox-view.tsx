@@ -32,7 +32,7 @@ export function InboxView({
   const fullPath = useFullPathname();
   const params = useSearchParams();
 
-  const setFilter = (key: "status" | "account", value: string | null) => {
+  const setFilter = (key: "status" | "account" | "unread", value: string | null) => {
     const next = new URLSearchParams(params);
     next.delete("after");
     if (value) next.set(key, value);
@@ -53,6 +53,17 @@ export function InboxView({
           ]}
           onChange={(v) => setFilter("status", v === "open" ? null : v)}
         />
+        <button
+          type="button"
+          aria-pressed={filters.unread}
+          onClick={() => setFilter("unread", filters.unread ? null : "1")}
+          className={cn(
+            "rounded-full px-3 py-1.5 text-[13px] font-medium ring-1 transition-colors",
+            filters.unread ? "bg-accent-soft text-accent-deep ring-accent-bright/60" : "bg-white text-ink/65 ring-line hover:text-ink",
+          )}
+        >
+          {t("unreadOnly")}
+        </button>
         {accounts.length > 1 && (
           <Select aria-label={t("accountFilter")} value={filters.accountId ?? ""} onChange={(e) => setFilter("account", e.target.value || null)} className="w-auto min-w-[12rem]">
             <option value="">{t("allAccounts")}</option>
@@ -67,7 +78,7 @@ export function InboxView({
 
       {rows.length === 0 ? (
         <p className="mt-4 rounded-[20px] bg-white px-6 py-12 text-center text-[14px] text-muted ring-1 ring-line">
-          {filters.status === "done" ? t("noneDone") : filters.accountId ? t("noneForAccount") : t("noneOpen")}
+          {filters.unread ? t("noneUnread") : filters.status === "done" ? t("noneDone") : filters.accountId ? t("noneForAccount") : t("noneOpen")}
         </p>
       ) : (
         <ul role="list" aria-label={t("listLabel")} className="mt-4 flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-white ring-1 ring-line">

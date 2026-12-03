@@ -3237,6 +3237,33 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/inbox-summary:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getInboxSummary
+      summary: How many conversations need reading
+      description: >-
+        The number of open conversations that are unread: what the web app
+        shows beside Inbox. Owners, admins and staff.
+      tags: [social]
+      responses:
+        "200":
+          description: The count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InboxSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/social-threads:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -3270,6 +3297,12 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: unread
+          in: query
+          required: false
+          description: Only unread conversations (true) or only read ones (false).
+          schema:
+            type: boolean
       responses:
         "200":
           description: One page of conversations.
@@ -4849,10 +4882,19 @@ components:
           type: string
         deleted:
           type: boolean
+    InboxSummary:
+      type: object
+      required: [unread]
+      properties:
+        unread:
+          type: integer
+          minimum: 0
+          description: Open conversations that are unread.
     SocialThread:
       type: object
       description: A conversation with one person on one Page or Instagram account.
-      required: [id, account_id, platform, participant_name, person, status, unread, preview, last_message_at, reply_until, created_at, updated_at]
+      required: [id, account_id, account_name, platform, participant_name, person, status, unread, preview, last_message_at,
+        reply_until, created_at, updated_at]
       properties:
         id:
           type: string
@@ -4860,6 +4902,9 @@ components:
         account_id:
           type: string
           format: uuid
+        account_name:
+          type: string
+          description: The Page's or Instagram account's name, as it was when last connected.
         platform:
           $ref: "#/components/schemas/SocialPlatform"
         participant_name:

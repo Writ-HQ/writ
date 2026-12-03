@@ -175,6 +175,7 @@ type LinkedPerson struct {
 type Thread struct {
 	ID              uuid.UUID
 	AccountID       uuid.UUID
+	AccountName     string
 	Platform        Platform
 	ParticipantName *string
 	Person          *LinkedPerson
@@ -221,6 +222,8 @@ type ThreadFilter struct {
 	Status    *ThreadStatus
 	AccountID *uuid.UUID
 	PersonID  *uuid.UUID
+	// Unread, when set, keeps only unread (true) or read (false) ones.
+	Unread *bool
 }
 
 // DB is what the service needs from the database.

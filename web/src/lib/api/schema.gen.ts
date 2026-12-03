@@ -1509,6 +1509,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/inbox-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * How many conversations need reading
+         * @description The number of open conversations that are unread: what the web app shows beside Inbox. Owners, admins and staff.
+         */
+        get: operations["getInboxSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/social-threads": {
         parameters: {
             query?: never;
@@ -2170,12 +2193,18 @@ export interface components {
             last_name: string;
             deleted: boolean;
         };
+        InboxSummary: {
+            /** @description Open conversations that are unread. */
+            unread: number;
+        };
         /** @description A conversation with one person on one Page or Instagram account. */
         SocialThread: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             account_id: string;
+            /** @description The Page's or Instagram account's name, as it was when last connected. */
+            account_name: string;
             platform: components["schemas"]["SocialPlatform"];
             /** @description The person's name on Facebook or Instagram, once Writ has it. */
             participant_name: string | null;
@@ -6759,6 +6788,34 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getInboxSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listSocialThreads: {
         parameters: {
             query?: {
@@ -6772,6 +6829,8 @@ export interface operations {
                 account_id?: string;
                 /** @description Only conversations linked to this person. */
                 person_id?: string;
+                /** @description Only unread conversations (true) or only read ones (false). */
+                unread?: boolean;
             };
             header?: never;
             path: {

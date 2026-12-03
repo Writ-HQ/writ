@@ -72,7 +72,9 @@ a real API yet; each has unit tests and a build.
   page; who sent a post back, and when, is not recorded.~~ Fixed
   2026-12-03: `order=scheduled` lists the next to go out first across
   pages, and posts carry `sent_back_by` and `sent_back_at` (decision 0025).
-- **Conversations carry the account's id but not its name,** and there is
-  no unread filter or count.
+- ~~**Conversations carry the account's id but not its name,** and there is
+  no unread filter or count.~~ Fixed 2026-12-03: `account_name` on every
+  conversation, `unread` on the list, and `GET .../inbox-summary` for the
+  sidebar badge (decision 0024).
 - **Signup forms add people to tags only,** not lists; the consent wording
   cannot be set per form.

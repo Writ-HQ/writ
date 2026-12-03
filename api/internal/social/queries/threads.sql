@@ -1,8 +1,8 @@
 -- ListThreads returns one page of the inbox, the latest message first,
--- with each thread's platform and the start of its last message with text
--- ("" if none).
+-- with each thread's platform and account name and the start of its last
+-- message with text ("" if none).
 -- name: ListThreads :many
-SELECT t.*, a.platform,
+SELECT t.*, a.platform, a.name AS account_name,
 	coalesce((SELECT left(m.text, 200) FROM social_messages m
 	 WHERE m.thread_id = t.id AND m.text IS NOT NULL
 	 ORDER BY m.occurred_at DESC, m.id DESC LIMIT 1), '')::text AS preview
@@ -12,19 +12,26 @@ WHERE t.deleted_at IS NULL
 	AND (sqlc.narg(status)::text IS NULL OR t.status = sqlc.narg(status)::text)
 	AND (sqlc.narg(account_id)::uuid IS NULL OR t.account_id = sqlc.narg(account_id)::uuid)
 	AND (sqlc.narg(person_id)::uuid IS NULL OR t.person_id = sqlc.narg(person_id)::uuid)
+	AND (sqlc.narg(unread)::boolean IS NULL OR t.unread = sqlc.narg(unread)::boolean)
 	AND (sqlc.narg(after)::uuid IS NULL OR (t.last_message_at, t.id) < (
 		SELECT c.last_message_at, c.id FROM social_threads c WHERE c.id = sqlc.narg(after)::uuid))
 ORDER BY t.last_message_at DESC, t.id DESC
 LIMIT sqlc.arg(page_size);
 
 -- name: GetThread :one
-SELECT t.*, a.platform,
+SELECT t.*, a.platform, a.name AS account_name,
 	coalesce((SELECT left(m.text, 200) FROM social_messages m
 	 WHERE m.thread_id = t.id AND m.text IS NOT NULL
 	 ORDER BY m.occurred_at DESC, m.id DESC LIMIT 1), '')::text AS preview
 FROM social_threads t
 JOIN social_accounts a ON a.id = t.account_id
 WHERE t.id = $1 AND t.deleted_at IS NULL;
+
+-- CountUnreadOpen is the number beside Inbox: open conversations that
+-- are unread.
+-- name: CountUnreadOpen :one
+SELECT count(*) FROM social_threads
+WHERE deleted_at IS NULL AND status = 'open' AND unread;
 
 -- name: GetThreadForUpdate :one
 SELECT * FROM social_threads WHERE id = $1 AND deleted_at IS NULL FOR UPDATE;

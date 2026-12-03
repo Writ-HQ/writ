@@ -18,6 +18,7 @@ import {
   stateCookieValue,
   timeLeft,
   toThreadRow,
+  unreadBadge,
   type SocialMessage,
   type SocialThread,
 } from "./inbox";
@@ -31,13 +32,14 @@ const hours = (h: number) => new Date(NOW.getTime() + h * 3_600_000).toISOString
 describe("the list's filters", () => {
   it("shows open conversations by default", () => {
     const f = filtersFrom({});
-    expect(f).toEqual({ status: "open", accountId: null, cursor: null });
+    expect(f).toEqual({ status: "open", unread: false, accountId: null, cursor: null });
     expect(listQuery(f)).toEqual({ limit: 50, status: "open" });
   });
 
   it("reads done, an account and the cursor, and ignores anything else", () => {
     expect(listQuery(filtersFrom({ status: "done", account: A1, after: "c2" }))).toEqual({ limit: 50, status: "done", account_id: A1, cursor: "c2" });
-    expect(filtersFrom({ status: "nonsense", account: "not-an-id", after: ["a", "b"] })).toEqual({ status: "open", accountId: null, cursor: null });
+    expect(listQuery(filtersFrom({ unread: "1" }))).toEqual({ limit: 50, status: "open", unread: true });
+    expect(filtersFrom({ status: "nonsense", unread: "yes", account: "not-an-id", after: ["a", "b"] })).toEqual({ status: "open", unread: false, accountId: null, cursor: null });
     expect(filtersFrom({ after: "x".repeat(501) }).cursor).toBeNull();
   });
 });
@@ -45,6 +47,7 @@ describe("the list's filters", () => {
 const thread: SocialThread = {
   id: T1,
   account_id: A1,
+  account_name: "Riverside Office",
   platform: "facebook",
   participant_name: "  Sam Example ",
   person: null,
@@ -59,20 +62,19 @@ const thread: SocialThread = {
 
 describe("a conversation as a row", () => {
   it("names the account and the person, and says it is not linked", () => {
-    const row = toThreadRow(thread, [{ id: A1, name: "Riverside Office" }]);
+    const row = toThreadRow(thread);
     expect(row).toMatchObject({ accountName: "Riverside Office", participant: "Sam Example", person: null, unread: true, platform: "facebook" });
   });
 
   it("leaves out what the page does not know", () => {
-    const row = toThreadRow({ ...thread, participant_name: null, preview: "  " }, [{ id: A2, name: "Another Page" }]);
-    expect(row.accountName).toBeNull();
+    const row = toThreadRow({ ...thread, participant_name: null, preview: "  " });
     expect(row.participant).toBeNull();
     expect(row.preview).toBeNull();
   });
 
   it("shows the linked person, and one whose record was deleted", () => {
-    expect(toThreadRow({ ...thread, person: { id: A2, first_name: "Avery", last_name: "Example", deleted: false } }, []).person).toEqual({ id: A2, name: "Avery Example", deleted: false });
-    expect(toThreadRow({ ...thread, person: { id: A2, first_name: "", last_name: "", deleted: true } }, []).person).toEqual({ id: A2, name: null, deleted: true });
+    expect(toThreadRow({ ...thread, person: { id: A2, first_name: "Avery", last_name: "Example", deleted: false } }).person).toEqual({ id: A2, name: "Avery Example", deleted: false });
+    expect(toThreadRow({ ...thread, person: { id: A2, first_name: "", last_name: "", deleted: true } }).person).toEqual({ id: A2, name: null, deleted: true });
   });
 });
 
@@ -199,5 +201,14 @@ describe("connecting with Meta", () => {
     expect(readMetaReturn({ error: "access_denied", state: "s1" })).toEqual({ kind: "cancelled" });
     expect(readMetaReturn({ code: "c1" })).toEqual({ kind: "invalid" });
     expect(readMetaReturn({ code: ["c1", "c2"], state: "s1" })).toEqual({ kind: "invalid" });
+  });
+});
+
+describe("the unread badge", () => {
+  it("shows a count only when there is one", () => {
+    expect(unreadBadge(3)).toBe(3);
+    expect(unreadBadge(0)).toBeUndefined();
+    expect(unreadBadge(null)).toBeUndefined();
+    expect(unreadBadge(undefined)).toBeUndefined();
   });
 });

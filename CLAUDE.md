@@ -223,7 +223,10 @@ people by hand, and replies within Meta's 24 hours sent at most once by a
 River job through social.Meta, which only StandIn (SOCIAL_DIR)
 implements until Writ has a Meta app. Page tokens are sealed with
 SOCIAL_TOKEN_KEY. inbox.read and inbox.reply are owners, admins and
-staff; social.manage is owners and admins. See /docs/decisions/0024.
+staff; social.manage is owners and admins. Conversations carry their
+account's name; the list filters by unread, and GET
+/v1/tenants/{tenant_id}/inbox-summary counts unread open conversations
+for the sidebar badge. See /docs/decisions/0024.
 Scheduled posts are in (/v1/tenants/{tenant_id}/social-posts): posts to
 a connected Facebook Page (Instagram needs pictures, not yet), written
 as drafts and submitted (post.write: owners, admins, staff), approved or
