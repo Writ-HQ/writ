@@ -100,7 +100,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
               {t("messages.earlier")}
             </Link>
           )}
-          {list === null ? <p className="text-[14px] text-bad">{t("messages.loadError")}</p> : <Messages messages={list} who={who} />}
+          {list === null ? <p className="text-[14px] text-bad">{t("messages.loadError")}</p> : <Messages messages={list} who={who} zone={ws.current.timeZone} />}
           {canReply && !cursor && (
             <div className="mt-6 border-t border-line pt-5">
               <ReplyBox threadId={id} replyUntil={thread.reply_until} now={now} disconnected={account?.status === "disconnected"} send={reply} />

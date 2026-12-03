@@ -51,9 +51,11 @@ export function FinishConnect({ code, state, finish }: { code: string; state: st
           ? t("otherWorkspace")
           : result.error === "validation_failed"
             ? t("rejected")
-            : result.error === "service_unavailable"
-              ? t("metaDown")
-              : errorText(te, result.error);
+            : result.error === "provider_not_configured"
+              ? t("offBody")
+              : result.error === "service_unavailable"
+                ? t("metaDown")
+                : errorText(te, result.error);
     return (
       <div className="flex flex-col gap-4 text-[14px]">
         <p role="alert" className="text-bad">

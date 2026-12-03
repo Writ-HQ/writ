@@ -1754,7 +1754,11 @@ paths:
         Owners, admins and staff. Replaces the assignees with these
         members, each an active member of the team. Assigning a list to a
         volunteer lets them read the people in it, so every change is
-        recorded in the audit log.
+        recorded in the audit log. `409 conflict` when `version` is no
+        longer the list's `assignees_version`: someone changed the
+        assignees in between; read the list again and choose from there.
+        A member who leaves or is removed from the team is taken off every
+        list.
       tags: [people]
       requestBody:
         required: true
@@ -1777,6 +1781,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -2657,6 +2663,44 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/audience:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    get:
+      operationId: getMailingAudience
+      summary: How many people a draft would go to
+      description: >-
+        Owners, admins and staff. Counts the people a draft would be sent
+        to if it were sent now, by the same rules as sending: on its list
+        (or everyone), with an email address, not opted out of email (and
+        opted in, when `require_opt_in`), and whose address has not
+        bounced or complained. People change, so the count when it is sent
+        may differ. `409 conflict` when the mailing is no longer a draft
+        (its `recipient_count` says how many it went to); `422` with
+        `list_id` when its list has been deleted.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The draft's audience now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailingAudience"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/mailings/{mailing_id}/send:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -2673,7 +2717,7 @@ paths:
         or both languages when theirs is not known. `409` with code
         `mail_settings_required` until the tenant's mail settings are set,
         `no_recipients` when no one can be emailed, or `conflict` if it
-        is not a draft. `503` when this server cannot send email. Recorded
+        is not a draft. `503 provider_not_configured` when this server cannot send email. Recorded
         in the audit log.
       tags: [mailings]
       responses:
@@ -3139,7 +3183,7 @@ paths:
         inbox. A Page or account already connected to another tenant is not
         connected and is listed in `taken`: one account's messages go to one
         tenant only. Connecting one again after it was disconnected keeps
-        its conversations. `503` when this server is not set up for Meta.
+        its conversations. `503 provider_not_configured` when this server is not set up for Meta.
         Owners and admins only.
       tags: [social]
       requestBody:
@@ -3368,7 +3412,7 @@ paths:
         replies only within 24 hours of the person's last message
         (`reply_until` on the conversation); after that, `409
         reply_window_closed`. `409 conflict` when the Page or account has
-        been disconnected; `503` when this server is not set up for Meta.
+        been disconnected; `503 provider_not_configured` when this server is not set up for Meta.
         Owners, admins and staff.
       tags: [social]
       requestBody:
@@ -3619,7 +3663,7 @@ paths:
         Schedules a draft, or a post waiting for approval, to be published at
         `scheduled_for`, or at once if it has none. `422` if `scheduled_for` has
         passed; `409` if the post is not a draft or waiting, or its Page has been
-        disconnected; `503` when this server is not set up for Meta. Owners and
+        disconnected; `503 provider_not_configured` when this server is not set up for Meta. Owners and
         admins only, their own posts included: the audit log says who approved
         what.
       tags: [social]
@@ -4360,6 +4404,30 @@ components:
         unsubscribed:
           type: integer
           format: int32
+    MailingAudience:
+      type: object
+      description: >-
+        How many people a draft would go to now, and in which language.
+        Before either version is written, the languages are counted as if
+        both were.
+      required: [count, en, fr, both]
+      properties:
+        count:
+          type: integer
+          format: int32
+          description: Everyone it would go to.
+        en:
+          type: integer
+          format: int32
+          description: Of those, how many would get the English version.
+        fr:
+          type: integer
+          format: int32
+          description: How many would get the French version.
+        both:
+          type: integer
+          format: int32
+          description: How many would get both, their language not being known.
     Mailing:
       type: object
       required: [id, name, status, en, fr, list_id, require_opt_in, recipient_count, stats, created_by,
@@ -5119,7 +5187,11 @@ components:
       type: string
       description: >-
         Stable, machine-readable error code. Clients use it to choose a
-        translated message. This list is the complete set the API returns;
+        translated message. `service_unavailable` (503) is a temporary
+        outage and may be retried; `provider_not_configured` (also 503)
+        means this server is not set up for the provider the request needs
+        (email, or Meta for Facebook and Instagram), and retrying does not
+        help. This list is the complete set the API returns;
         the Go constants live in `api/internal/apierror/codes.go`. New codes
         may be added, so clients must handle unknown values.
       enum:
@@ -5142,6 +5214,7 @@ components:
         - rate_limited
         - internal_error
         - service_unavailable
+        - provider_not_configured
     ErrorDetailCode:
       type: string
       description: >-
@@ -5171,10 +5244,28 @@ components:
         organisation; `advocacy` is an advocacy group or a nonprofit. Data
         never moves from an `office` tenant to a `campaign` tenant.
       enum: [office, campaign, advocacy]
+    TimeZone:
+      type: string
+      description: >-
+        A Canadian time zone, as an IANA name: Newfoundland, Atlantic,
+        Eastern, Central, Saskatchewan (no daylight time), Mountain,
+        Pacific, and Yukon (no daylight time). A tenant's time zone is its
+        clock: what "today" and "overdue" mean for its cases, and the zone
+        its screens show times in. `America/Toronto` until an owner or
+        admin changes it.
+      enum:
+        - America/St_Johns
+        - America/Halifax
+        - America/Toronto
+        - America/Winnipeg
+        - America/Regina
+        - America/Edmonton
+        - America/Vancouver
+        - America/Whitehorse
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, kind, default_locale, role, created_at, updated_at]
+      required: [id, name, slug, kind, default_locale, time_zone, role, created_at, updated_at]
       properties:
         id:
           type: string
@@ -5190,6 +5281,8 @@ components:
             the tenant was created. It does not change when the name does.
         default_locale:
           $ref: "#/components/schemas/Locale"
+        time_zone:
+          $ref: "#/components/schemas/TimeZone"
         role:
           $ref: "#/components/schemas/Role"
         created_at:
@@ -5204,6 +5297,7 @@ components:
         slug: example-riding-association-k3x9w2ab
         kind: campaign
         default_locale: fr
+        time_zone: America/Halifax
         role: owner
         created_at: "2026-11-13T15:04:05Z"
         updated_at: "2026-11-13T15:04:05Z"
@@ -5237,6 +5331,8 @@ components:
           description: 1 to 200 characters after trimming spaces.
         default_locale:
           $ref: "#/components/schemas/Locale"
+        time_zone:
+          $ref: "#/components/schemas/TimeZone"
     Member:
       type: object
       description: One person on a tenant's team.
@@ -6370,7 +6466,7 @@ components:
     List:
       type: object
       description: A list that updates itself.
-      required: [id, name, filter, assignees, created_at, updated_at]
+      required: [id, name, filter, assignees, assignees_version, created_at, updated_at]
       properties:
         id:
           type: string
@@ -6383,6 +6479,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Teammate"
+        assignees_version:
+          type: integer
+          format: int32
+          description: >-
+            Goes up by one each time the assignees change. Send it back
+            when setting them, so that a change made in between is not
+            overwritten.
         created_at:
           type: string
           format: date-time
@@ -6418,8 +6521,12 @@ components:
           $ref: "#/components/schemas/ListFilter"
     SetListAssigneesRequest:
       type: object
-      required: [user_ids]
+      required: [user_ids, version]
       properties:
+        version:
+          type: integer
+          format: int32
+          description: The list's `assignees_version` these assignees were chosen from.
         user_ids:
           type: array
           description: Up to 100 members, by user ID.

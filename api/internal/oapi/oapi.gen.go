@@ -272,25 +272,26 @@ func (e DuplicateReason) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
-	ErrorCodeAccountDisabled      ErrorCode = "account_disabled"
-	ErrorCodeAlreadyMember        ErrorCode = "already_member"
-	ErrorCodeBadRequest           ErrorCode = "bad_request"
-	ErrorCodeConflict             ErrorCode = "conflict"
-	ErrorCodeInternalError        ErrorCode = "internal_error"
-	ErrorCodeInvalidCursor        ErrorCode = "invalid_cursor"
-	ErrorCodeLastOwner            ErrorCode = "last_owner"
-	ErrorCodeMailSettingsRequired ErrorCode = "mail_settings_required"
-	ErrorCodeMethodNotAllowed     ErrorCode = "method_not_allowed"
-	ErrorCodeMfaRequired          ErrorCode = "mfa_required"
-	ErrorCodeNoRecipients         ErrorCode = "no_recipients"
-	ErrorCodeNotFound             ErrorCode = "not_found"
-	ErrorCodePermissionDenied     ErrorCode = "permission_denied"
-	ErrorCodeRateLimited          ErrorCode = "rate_limited"
-	ErrorCodeReplyWindowClosed    ErrorCode = "reply_window_closed"
-	ErrorCodeServiceUnavailable   ErrorCode = "service_unavailable"
-	ErrorCodeTooManyInvitations   ErrorCode = "too_many_invitations"
-	ErrorCodeUnauthenticated      ErrorCode = "unauthenticated"
-	ErrorCodeValidationFailed     ErrorCode = "validation_failed"
+	ErrorCodeAccountDisabled       ErrorCode = "account_disabled"
+	ErrorCodeAlreadyMember         ErrorCode = "already_member"
+	ErrorCodeBadRequest            ErrorCode = "bad_request"
+	ErrorCodeConflict              ErrorCode = "conflict"
+	ErrorCodeInternalError         ErrorCode = "internal_error"
+	ErrorCodeInvalidCursor         ErrorCode = "invalid_cursor"
+	ErrorCodeLastOwner             ErrorCode = "last_owner"
+	ErrorCodeMailSettingsRequired  ErrorCode = "mail_settings_required"
+	ErrorCodeMethodNotAllowed      ErrorCode = "method_not_allowed"
+	ErrorCodeMfaRequired           ErrorCode = "mfa_required"
+	ErrorCodeNoRecipients          ErrorCode = "no_recipients"
+	ErrorCodeNotFound              ErrorCode = "not_found"
+	ErrorCodePermissionDenied      ErrorCode = "permission_denied"
+	ErrorCodeProviderNotConfigured ErrorCode = "provider_not_configured"
+	ErrorCodeRateLimited           ErrorCode = "rate_limited"
+	ErrorCodeReplyWindowClosed     ErrorCode = "reply_window_closed"
+	ErrorCodeServiceUnavailable    ErrorCode = "service_unavailable"
+	ErrorCodeTooManyInvitations    ErrorCode = "too_many_invitations"
+	ErrorCodeUnauthenticated       ErrorCode = "unauthenticated"
+	ErrorCodeValidationFailed      ErrorCode = "validation_failed"
 )
 
 // Valid indicates whether the value is a known member of the ErrorCode enum.
@@ -321,6 +322,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNotFound:
 		return true
 	case ErrorCodePermissionDenied:
+		return true
+	case ErrorCodeProviderNotConfigured:
 		return true
 	case ErrorCodeRateLimited:
 		return true
@@ -942,6 +945,42 @@ func (e TenantKind) Valid() bool {
 	}
 }
 
+// Defines values for TimeZone.
+const (
+	AmericaEdmonton   TimeZone = "America/Edmonton"
+	AmericaHalifax    TimeZone = "America/Halifax"
+	AmericaRegina     TimeZone = "America/Regina"
+	AmericaStJohns    TimeZone = "America/St_Johns"
+	AmericaToronto    TimeZone = "America/Toronto"
+	AmericaVancouver  TimeZone = "America/Vancouver"
+	AmericaWhitehorse TimeZone = "America/Whitehorse"
+	AmericaWinnipeg   TimeZone = "America/Winnipeg"
+)
+
+// Valid indicates whether the value is a known member of the TimeZone enum.
+func (e TimeZone) Valid() bool {
+	switch e {
+	case AmericaEdmonton:
+		return true
+	case AmericaHalifax:
+		return true
+	case AmericaRegina:
+		return true
+	case AmericaStJohns:
+		return true
+	case AmericaToronto:
+		return true
+	case AmericaVancouver:
+		return true
+	case AmericaWhitehorse:
+		return true
+	case AmericaWinnipeg:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TodayTaskKind.
 const (
 	MyCasesOverdue  TodayTaskKind = "my_cases_overdue"
@@ -1508,7 +1547,7 @@ type DuplicateReason string
 
 // Error The body of every error response.
 type Error struct {
-	// Code Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
+	// Code Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
 	Code ErrorCode `json:"code"`
 
 	// Details Field-level problems, present on validation errors.
@@ -1521,7 +1560,7 @@ type Error struct {
 	RequestId string `json:"request_id"`
 }
 
-// ErrorCode Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
+// ErrorCode Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
 type ErrorCode string
 
 // ErrorDetail defines model for ErrorDetail.
@@ -1798,7 +1837,10 @@ type LinkedPerson struct {
 // List A list that updates itself.
 type List struct {
 	Assignees []Teammate `json:"assignees"`
-	CreatedAt time.Time  `json:"created_at"`
+
+	// AssigneesVersion Goes up by one each time the assignees change. Send it back when setting them, so that a change made in between is not overwritten.
+	AssigneesVersion int32     `json:"assignees_version"`
+	CreatedAt        time.Time `json:"created_at"`
 
 	// Filter Who a list matches. Every part is optional and the parts combine; an empty filter matches everyone.
 	Filter    ListFilter         `json:"filter"`
@@ -1906,6 +1948,21 @@ type Mailing struct {
 	// Status `draft`, `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
 	Status    MailingStatus `json:"status"`
 	UpdatedAt time.Time     `json:"updated_at"`
+}
+
+// MailingAudience How many people a draft would go to now, and in which language. Before either version is written, the languages are counted as if both were.
+type MailingAudience struct {
+	// Both How many would get both, their language not being known.
+	Both int32 `json:"both"`
+
+	// Count Everyone it would go to.
+	Count int32 `json:"count"`
+
+	// En Of those, how many would get the English version.
+	En int32 `json:"en"`
+
+	// Fr How many would get the French version.
+	Fr int32 `json:"fr"`
 }
 
 // MailingClearableField defines model for MailingClearableField.
@@ -2149,6 +2206,9 @@ type SearchPeopleRequest struct {
 type SetListAssigneesRequest struct {
 	// UserIds Up to 100 members, by user ID.
 	UserIds []openapi_types.UUID `json:"user_ids"`
+
+	// Version The list's `assignees_version` these assignees were chosen from.
+	Version int32 `json:"version"`
 }
 
 // SignupConfirmation defines model for SignupConfirmation.
@@ -2469,7 +2529,10 @@ type Tenant struct {
 	Role Role `json:"role"`
 
 	// Slug A short, unique, URL-safe identifier generated from the name when the tenant was created. It does not change when the name does.
-	Slug      string    `json:"slug"`
+	Slug string `json:"slug"`
+
+	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+	TimeZone  TimeZone  `json:"time_zone"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
@@ -2483,6 +2546,9 @@ type TenantList struct {
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
 }
+
+// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+type TimeZone string
 
 // Today defines model for Today.
 type Today struct {
@@ -2653,6 +2719,9 @@ type UpdateTenantRequest struct {
 
 	// Name 1 to 200 characters after trimming spaces.
 	Name *string `json:"name,omitempty"`
+
+	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+	TimeZone *TimeZone `json:"time_zone,omitempty"`
 }
 
 // CaseId defines model for CaseId.
@@ -3341,6 +3410,9 @@ type ServerInterface interface {
 	// UpdateMailing Change a draft
 	// (PATCH /v1/tenants/{tenant_id}/mailings/{mailing_id})
 	UpdateMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// GetMailingAudience How many people a draft would go to
+	// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/audience)
+	GetMailingAudience(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
 	// CancelMailing Stop sending a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 	CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
@@ -3857,6 +3929,12 @@ func (_ Unimplemented) GetMailing(w http.ResponseWriter, r *http.Request, tenant
 // UpdateMailing Change a draft
 // (PATCH /v1/tenants/{tenant_id}/mailings/{mailing_id})
 func (_ Unimplemented) UpdateMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMailingAudience How many people a draft would go to
+// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/audience)
+func (_ Unimplemented) GetMailingAudience(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6363,6 +6441,41 @@ func (siw *ServerInterfaceWrapper) UpdateMailing(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetMailingAudience operation middleware
+func (siw *ServerInterfaceWrapper) GetMailingAudience(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailingAudience(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CancelMailing operation middleware
 func (siw *ServerInterfaceWrapper) CancelMailing(w http.ResponseWriter, r *http.Request) {
 
@@ -8674,6 +8787,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}", wrapper.UpdateMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/audience", wrapper.GetMailingAudience)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/send", wrapper.SendMailing)
@@ -14600,6 +14716,20 @@ func (response SetListAssignees404JSONResponse) VisitSetListAssigneesResponse(w 
 	return err
 }
 
+type SetListAssignees409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SetListAssignees409JSONResponse) VisitSetListAssigneesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SetListAssignees422JSONResponse struct{ ValidationFailedJSONResponse }
 
 func (response SetListAssignees422JSONResponse) VisitSetListAssigneesResponse(w http.ResponseWriter) error {
@@ -15510,6 +15640,127 @@ func (response UpdateMailing500JSONResponse) VisitUpdateMailingResponse(w http.R
 type UpdateMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UpdateMailing503JSONResponse) VisitUpdateMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingAudienceRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type GetMailingAudienceResponseObject interface {
+	VisitGetMailingAudienceResponse(w http.ResponseWriter) error
+}
+
+type GetMailingAudience200JSONResponse MailingAudience
+
+func (response GetMailingAudience200JSONResponse) VisitGetMailingAudienceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingAudience401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMailingAudience401JSONResponse) VisitGetMailingAudienceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingAudience403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMailingAudience403JSONResponse) VisitGetMailingAudienceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingAudience404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMailingAudience404JSONResponse) VisitGetMailingAudienceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingAudience409JSONResponse struct{ ConflictJSONResponse }
+
+func (response GetMailingAudience409JSONResponse) VisitGetMailingAudienceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingAudience422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response GetMailingAudience422JSONResponse) VisitGetMailingAudienceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingAudience500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMailingAudience500JSONResponse) VisitGetMailingAudienceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingAudience503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMailingAudience503JSONResponse) VisitGetMailingAudienceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -21145,6 +21396,9 @@ type StrictServerInterface interface {
 	// UpdateMailing Change a draft
 	// (PATCH /v1/tenants/{tenant_id}/mailings/{mailing_id})
 	UpdateMailing(ctx context.Context, request UpdateMailingRequestObject) (UpdateMailingResponseObject, error)
+	// GetMailingAudience How many people a draft would go to
+	// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/audience)
+	GetMailingAudience(ctx context.Context, request GetMailingAudienceRequestObject) (GetMailingAudienceResponseObject, error)
 	// CancelMailing Stop sending a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 	CancelMailing(ctx context.Context, request CancelMailingRequestObject) (CancelMailingResponseObject, error)
@@ -23105,6 +23359,33 @@ func (sh *strictHandler) UpdateMailing(w http.ResponseWriter, r *http.Request, t
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateMailingResponseObject); ok {
 		if err := validResponse.VisitUpdateMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMailingAudience operation middleware
+func (sh *strictHandler) GetMailingAudience(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request GetMailingAudienceRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMailingAudience(ctx, request.(GetMailingAudienceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailingAudience")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailingAudienceResponseObject); ok {
+		if err := validResponse.VisitGetMailingAudienceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

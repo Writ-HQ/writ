@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useTimeZone, useTranslations } from "next-intl";
 import { usePathname as useFullPathname, useSearchParams } from "next/navigation";
 
 import { buttonStyles } from "@/components/app/button";
@@ -9,7 +9,8 @@ import { Pager } from "@/components/app/pager";
 import { Segmented } from "@/components/dashboard/kit";
 import { Link, useRouter } from "@/i18n/navigation";
 import { filters, stateOf, type Post, type PostFilter, type SocialAccount } from "@/lib/posts/posts";
-import { POST_TIME_FORMAT } from "@/lib/posts/time";
+import { postTimeFormat } from "@/lib/posts/time";
+import { DEFAULT_TIME_ZONE } from "@/lib/workspace/time-zone";
 
 import { PlatformMark, PostStateBadge } from "./status";
 
@@ -34,7 +35,8 @@ export function PostsView({
   const fullPath = useFullPathname();
   const params = useSearchParams();
   const byId = new Map(accounts.map((a) => [a.id, a]));
-  const when = (iso: string) => format.dateTime(new Date(iso), POST_TIME_FORMAT);
+  const zone = useTimeZone() ?? DEFAULT_TIME_ZONE;
+  const when = (iso: string) => format.dateTime(new Date(iso), postTimeFormat(zone));
 
   const setFilter = (value: PostFilter) => {
     const next = new URLSearchParams(params);

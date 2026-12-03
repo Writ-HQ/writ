@@ -180,11 +180,21 @@ func TestVolunteersSeeOnlyTheirLists(t *testing.T) {
 	requireError(t, call(t, api, volunteer, http.MethodGet, listPath(tenant, french.Id)+"/people", nil), http.StatusNotFound, apierror.NotFound)
 
 	// Assigned one list: they see it and its people, and nothing else.
-	rec := call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{volunteer.id}})
+	if french.AssigneesVersion != 1 {
+		t.Errorf("a new list's assignees_version = %d, want 1", french.AssigneesVersion)
+	}
+	rec := call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{volunteer.id}, "version": 1})
 	requireStatus(t, rec, http.StatusOK)
-	if got := decode[oapi.List](t, rec).Assignees; len(got) != 1 || got[0].Id != volunteer.id || got[0].DisplayName != "Example volunteer" {
+	assigned := decode[oapi.List](t, rec)
+	if got := assigned.Assignees; len(got) != 1 || got[0].Id != volunteer.id || got[0].DisplayName != "Example volunteer" {
 		t.Errorf("assignees = %+v", got)
 	}
+	if assigned.AssigneesVersion != 2 {
+		t.Errorf("assignees_version after a change = %d, want 2", assigned.AssigneesVersion)
+	}
+	// A change made from the old version is refused, and changes nothing.
+	requireError(t, call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{}, "version": 1}),
+		http.StatusConflict, apierror.Conflict)
 	if got := volunteerLists(); !slices.Equal(got, []string{"French speakers"}) {
 		t.Errorf("volunteer sees %v", got)
 	}
@@ -196,19 +206,19 @@ func TestVolunteersSeeOnlyTheirLists(t *testing.T) {
 	requireError(t, call(t, api, volunteer, http.MethodGet, peoplePath(tenant), nil), http.StatusForbidden, apierror.PermissionDenied)
 	// And no managing lists.
 	requireError(t, call(t, api, volunteer, http.MethodPost, listsPath(tenant), map[string]any{"name": "Mine"}), http.StatusForbidden, apierror.PermissionDenied)
-	requireError(t, call(t, api, volunteer, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{}}),
+	requireError(t, call(t, api, volunteer, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{}, "version": 2}),
 		http.StatusForbidden, apierror.PermissionDenied)
 	requireError(t, call(t, api, volunteer, http.MethodDelete, listPath(tenant, french.Id), nil), http.StatusForbidden, apierror.PermissionDenied)
 
 	// Taken off it: 404 again.
-	requireStatus(t, call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{}}), http.StatusOK)
+	requireStatus(t, call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{}, "version": 2}), http.StatusOK)
 	requireError(t, call(t, api, volunteer, http.MethodGet, listPath(tenant, french.Id)+"/people", nil), http.StatusNotFound, apierror.NotFound)
 
 	// Only active members may be assigned.
 	stranger := newPerson(t, api)
-	requireError(t, call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{stranger.id}}),
+	requireError(t, call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{stranger.id}, "version": 3}),
 		http.StatusUnprocessableEntity, apierror.ValidationFailed)
-	requireError(t, call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{volunteer.id, volunteer.id}}),
+	requireError(t, call(t, api, staff, http.MethodPut, listPath(tenant, french.Id)+"/assignees", map[string]any{"user_ids": []uuid.UUID{volunteer.id, volunteer.id}, "version": 3}),
 		http.StatusUnprocessableEntity, apierror.ValidationFailed)
 
 	// Each change of assignees is in the audit log, with ids only.
@@ -226,4 +236,33 @@ func TestVolunteersSeeOnlyTheirLists(t *testing.T) {
 	owner := tm.people["owner"]
 	campaign := createTenant(t, api, owner, "Example Campaign")
 	requireError(t, call(t, api, owner, http.MethodGet, listPath(campaign.Id, french.Id)+"/people", nil), http.StatusNotFound, apierror.NotFound)
+}
+
+// A member who leaves or is removed is taken off every list, so being
+// invited again does not bring the lists back.
+func TestRemovedMembersLoseTheirLists(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	tm := newTeam(t, api)
+	owner, staff, volunteer := tm.people["owner"], tm.people["staff"], tm.people["volunteer"]
+	tenant := tm.tenant.Id
+	list := makeList(t, api, staff, tenant, "Doors to knock", map[string]any{"language": "fr"})
+	requireStatus(t, call(t, api, staff, http.MethodPut, listPath(tenant, list.Id)+"/assignees",
+		map[string]any{"user_ids": []uuid.UUID{volunteer.id, staff.id}, "version": 1}), http.StatusOK)
+
+	requireStatus(t, call(t, api, owner, http.MethodDelete, memberPath(tenant, tm.ids["volunteer"]), nil), http.StatusNoContent)
+
+	rec := call(t, api, staff, http.MethodGet, listPath(tenant, list.Id), nil)
+	requireStatus(t, rec, http.StatusOK)
+	got := decode[oapi.List](t, rec)
+	if len(got.Assignees) != 1 || got.Assignees[0].Id != staff.id {
+		t.Errorf("assignees after removing the volunteer = %+v, want only staff", got.Assignees)
+	}
+
+	// Leaving does the same.
+	requireStatus(t, call(t, api, staff, http.MethodDelete, memberPath(tenant, tm.ids["staff"]), nil), http.StatusNoContent)
+	rec = call(t, api, owner, http.MethodGet, listPath(tenant, list.Id), nil)
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.List](t, rec).Assignees; len(got) != 0 {
+		t.Errorf("assignees after staff left = %+v, want none", got)
+	}
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTimeZone, useTranslations } from "next-intl";
+import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -11,10 +12,11 @@ import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
 import { consentKinds, createBody, statuses, updateBody, type CaseFormValues, type Teammate, type Topic } from "@/lib/cases/cases";
+import { DEFAULT_TIME_ZONE, todayIn } from "@/lib/workspace/time-zone";
 
-const today = () => new Date().toLocaleDateString("en-CA");
-
-const schema = z
+/** The form's rules; `today` is the date on the workspace's clock, which consent may not be after. */
+const schemaFor = (today: string) =>
+  z
   .object({
     summary: z.string().trim().min(1, "required").max(200, "tooLong"),
     status: z.enum(statuses as ["open", "waiting", "closed"]),
@@ -25,7 +27,7 @@ const schema = z
     agency_contact: z.string().max(200, "tooLong"),
     agency_reference: z.string().max(100, "tooLong"),
     consent_to_act: z.enum(consentKinds as ["none", "verbal", "written"]),
-    consent_to_act_on: z.union([z.literal(""), z.iso.date().refine((d) => d <= today(), "future")]),
+    consent_to_act_on: z.union([z.literal(""), z.iso.date().refine((d) => d <= today, "future")]),
   })
   .strict();
 
@@ -59,6 +61,8 @@ export function CaseForm({
   const save = useAction(async (l: string, body: unknown) =>
     editing ? update!(l, caseId, body).then((r) => (r.ok ? { ok: true as const, data: { id: caseId } } : r)) : create!(l, body),
   );
+  const today = todayIn(useTimeZone() ?? DEFAULT_TIME_ZONE);
+  const schema = useMemo(() => schemaFor(today), [today]);
   const form = useForm<CaseFormValues>({ resolver: zodResolver(schema), defaultValues: initial });
   const consent = useWatch({ control: form.control, name: "consent_to_act" });
   const errors = form.formState.errors;
@@ -149,7 +153,7 @@ export function CaseForm({
         </Field>
         {consent !== "none" && (
           <Field label={t("consentOn")} hint={t("consentOnHint")} error={msg(errors.consent_to_act_on?.message)}>
-            {(ids) => <Input type="date" max={today()} {...ids} {...form.register("consent_to_act_on")} />}
+            {(ids) => <Input type="date" max={today} {...ids} {...form.register("consent_to_act_on")} />}
           </Field>
         )}
       </fieldset>

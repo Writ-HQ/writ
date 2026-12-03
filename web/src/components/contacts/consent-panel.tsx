@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useFormatter, useLocale, useTimeZone, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -13,6 +13,7 @@ import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
 import { cn } from "@/lib/cn";
 import { consentChannels, recordableSources, type ConsentChange, type ConsentChannel, type ConsentStatus } from "@/lib/people/people";
+import { DEFAULT_TIME_ZONE, todayIn } from "@/lib/workspace/time-zone";
 
 const tone: Record<ConsentStatus, string> = {
   opted_in: "bg-positive-soft text-good",
@@ -91,24 +92,26 @@ export function ConsentPanel({
   );
 }
 
-const today = () => new Date().toLocaleDateString("en-CA");
-
-const schema = z.object({
+/** `today` is the date on the workspace's clock, which consent may not be after. */
+const schemaFor = (today: string) =>
+  z.object({
   channel: z.enum(consentChannels as [ConsentChannel, ...ConsentChannel[]]),
   status: z.enum(["opted_in", "opted_out"]),
   source: z.enum(recordableSources as [string, ...string[]]),
-  on: z.iso.date().refine((d) => d <= today(), "future"),
+  on: z.iso.date().refine((d) => d <= today, "future"),
   note: z.string().max(500),
 });
-type Values = z.infer<typeof schema>;
+type Values = z.infer<ReturnType<typeof schemaFor>>;
 
 function RecordForm({ personId, record, onDone }: { personId: string; record: (locale: string, personId: string, input: unknown) => Promise<ActionResult>; onDone: () => void }) {
   const t = useTranslations("App.consent");
   const locale = useLocale();
   const { run, pending } = useAction(record);
+  const today = todayIn(useTimeZone() ?? DEFAULT_TIME_ZONE);
+  const schema = useMemo(() => schemaFor(today), [today]);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { channel: "email", status: "opted_in", source: "in_person", on: today(), note: "" },
+    defaultValues: { channel: "email", status: "opted_in", source: "in_person", on: today, note: "" },
   });
   const submit = form.handleSubmit(async (values) => {
     const result = await run([locale, personId, values], t("recorded"));
@@ -149,7 +152,7 @@ function RecordForm({ personId, record, onDone }: { personId: string; record: (l
           )}
         </Field>
         <Field label={t("on")} error={errors.on ? t("onInvalid") : undefined}>
-          {(ids) => <Input type="date" max={today()} {...ids} {...form.register("on")} />}
+          {(ids) => <Input type="date" max={today} {...ids} {...form.register("on")} />}
         </Field>
       </div>
       <Field label={t("note")} hint={t("noteHint")} error={errors.note ? t("noteTooLong") : undefined}>

@@ -52,19 +52,26 @@ a real API yet; each has unit tests and a build.
 
 - **No screen makes a list.** Volunteers can only be given lists that
   exist, and the web app cannot create one yet.
-- **Tenants have no time zone.** Posts, due dates and Today use Eastern
-  time; an office in another province has to convert.
-- **No recipient count before sending** a mailing.
-- **`service_unavailable` is ambiguous** for mailings (not set up, or an
-  outage).
-- **List assignees have no version,** so two people changing the same
-  list at once can overwrite each other.
-- **A removed member keeps their list assignments,** and gets them back
-  if invited again.
+- ~~**Tenants have no time zone.** Posts, due dates and Today use Eastern
+  time; an office in another province has to convert.~~ Fixed 2026-12-03
+  (decision 0030).
+- ~~**No recipient count before sending** a mailing.~~ Fixed 2026-12-03:
+  `GET .../mailings/{id}/audience` counts a draft's audience by the rules
+  sending uses (one shared walk, `eachRecipient`), by version; the Email
+  screen shows it and blocks Send at zero.
+- ~~**`service_unavailable` is ambiguous** for mailings (not set up, or an
+  outage).~~ Fixed 2026-12-03: `provider_not_configured` (503, not
+  retried) for email and Meta.
+- ~~**List assignees have no version,** so two people changing the same
+  list at once can overwrite each other.~~ Fixed 2026-12-03:
+  `assignees_version`, 409 on a stale one.
+- ~~**A removed member keeps their list assignments,** and gets them back
+  if invited again.~~ Fixed 2026-12-03: leaving or being removed takes
+  them off every list.
 - ~~**Posts are ordered by id only,** so "soonest first" holds within one
-  page; who sent a post back, and when, is not recorded.~~ Done:
-  `order=scheduled` lists the next to go out first across pages, and
-  posts carry `sent_back_by` and `sent_back_at` (decision 0025).
+  page; who sent a post back, and when, is not recorded.~~ Fixed
+  2026-12-03: `order=scheduled` lists the next to go out first across
+  pages, and posts carry `sent_back_by` and `sent_back_at` (decision 0025).
 - **Conversations carry the account's id but not its name,** and there is
   no unread filter or count.
 - **Signup forms add people to tags only,** not lists; the consent wording

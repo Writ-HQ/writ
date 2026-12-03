@@ -60,7 +60,7 @@ export default async function EditPostPage({ params }: Props) {
           <LoadError title={t("accountsError")} body={t("accountsErrorBody")} />
         ) : (
           <Card>
-            <PostForm postId={id} initial={postToForm(post)} accounts={accounts} wasApproved={post.status !== "draft"} update={updatePost} />
+            <PostForm postId={id} initial={postToForm(post, ws.current.timeZone)} accounts={accounts} wasApproved={post.status !== "draft"} update={updatePost} />
           </Card>
         )}
       </div>

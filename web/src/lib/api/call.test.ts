@@ -58,6 +58,12 @@ describe("callApi", () => {
     });
   });
 
+  it("does not retry a 503 saying a provider is not set up, and passes its code on", async () => {
+    const attempt = vi.fn<Attempt<typeof user>>().mockResolvedValue(fail(503, "provider_not_configured"));
+    expect(await callApi(attempt, { sleep })).toMatchObject({ ok: false, problem: "failed", status: 503, code: "provider_not_configured" });
+    expect(attempt).toHaveBeenCalledTimes(1);
+  });
+
   it("retries a 503, which the API did not process, then succeeds", async () => {
     const attempt = vi.fn<Attempt<typeof user>>().mockResolvedValueOnce(fail(503, "service_unavailable")).mockResolvedValueOnce(ok());
     expect(await callApi(attempt, { sleep })).toEqual({ ok: true, data: user });

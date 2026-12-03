@@ -105,7 +105,7 @@ export type PostFormValues = {
   text: string;
   link: string;
   when: When;
-  /** YYYY-MM-DD and HH:mm on POST_TIME_ZONE's clock. */
+  /** YYYY-MM-DD and HH:mm on the workspace's clock. */
   date: string;
   time: string;
 };

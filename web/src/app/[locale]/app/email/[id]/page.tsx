@@ -46,9 +46,18 @@ export default async function MailingPage({ params }: Props) {
   if (!got.ok && got.status === 404) notFound();
   const mailing = orProblem(got, ctx);
   if (!mailing) throw new Error("mailing: could not be loaded");
-  const [settings, lists] = await Promise.all([loadMailSettings(ctx), loadLists(ctx)]);
+  const [settings, lists, reach] = await Promise.all([
+    loadMailSettings(ctx),
+    loadLists(ctx),
+    // Who a draft would go to now. Not worth failing the page over: without it the send panel just says less.
+    mailing.status === "draft"
+      ? callApi(() =>
+          ws.api.GET("/v1/tenants/{tenant_id}/mailings/{mailing_id}/audience", { params: { path: { tenant_id: ws.current.id, mailing_id: id } } }),
+        ).then((r) => (r.ok ? r.data : null))
+      : null,
+  ]);
   const format = await getFormatter();
-  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
+  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", timeZone: ws.current.timeZone });
   const audience = audienceOf(mailing.list_id, lists);
   const audienceText = audience.kind === "list" ? audience.name : t(`audience.${audience.kind}`);
 
@@ -77,6 +86,7 @@ export default async function MailingPage({ params }: Props) {
             lists={lists}
             canSend={can(role, "mailing.send")}
             configured={settings?.configured ?? false}
+            reach={reach}
             actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing }}
           />
         ) : (

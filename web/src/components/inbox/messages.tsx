@@ -4,7 +4,8 @@ import { cn } from "@/lib/cn";
 import type { SocialMessage } from "@/lib/inbox/inbox";
 
 /** A conversation's messages, oldest first: theirs on the left, the team's on the right. */
-export function Messages({ messages, who }: { messages: SocialMessage[]; who: string }) {
+/** `zone` is the workspace's time zone; this renders on the server, outside the app's client clock. */
+export function Messages({ messages, who, zone }: { messages: SocialMessage[]; who: string; zone: string }) {
   const t = useTranslations("App.inbox.messages");
   const format = useFormatter();
   if (messages.length === 0) return <p className="text-[14px] text-muted">{t("none")}</p>;
@@ -12,7 +13,7 @@ export function Messages({ messages, who }: { messages: SocialMessage[]; who: st
     <ol className="flex flex-col gap-3" aria-label={t("label")}>
       {messages.map((m) => {
         const out = m.direction === "out";
-        const when = format.dateTime(new Date(m.occurred_at), { dateStyle: "medium", timeStyle: "short" });
+        const when = format.dateTime(new Date(m.occurred_at), { dateStyle: "medium", timeStyle: "short", timeZone: zone });
         return (
           <li key={m.id} className={cn("flex flex-col gap-1", out ? "items-end" : "items-start")}>
             <p className="text-[12px] text-muted">

@@ -689,3 +689,30 @@ func TestTenantKind(t *testing.T) {
 		}
 	})
 }
+
+// A tenant's time zone is Eastern until an owner or admin chooses another
+// of Canada's; staff cannot change it.
+func TestTenantTimeZone(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	tm := newTeam(t, api)
+	path := "/v1/tenants/" + tm.tenant.Id.String()
+	if tm.tenant.TimeZone != oapi.AmericaToronto {
+		t.Errorf("a new tenant's time_zone = %q, want America/Toronto", tm.tenant.TimeZone)
+	}
+
+	rec := call(t, api, tm.people["admin"], http.MethodPatch, path, map[string]any{"time_zone": "America/Halifax"})
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.Tenant](t, rec); got.TimeZone != oapi.AmericaHalifax || got.Name != tm.tenant.Name {
+		t.Errorf("after the change: time_zone %q, name %q", got.TimeZone, got.Name)
+	}
+	rec = call(t, api, tm.people["staff"], http.MethodGet, path, nil)
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.Tenant](t, rec).TimeZone; got != oapi.AmericaHalifax {
+		t.Errorf("staff read time_zone %q, want America/Halifax", got)
+	}
+
+	requireError(t, call(t, api, tm.people["owner"], http.MethodPatch, path, map[string]any{"time_zone": "Europe/Paris"}),
+		http.StatusUnprocessableEntity, apierror.ValidationFailed)
+	requireError(t, call(t, api, tm.people["staff"], http.MethodPatch, path, map[string]any{"time_zone": "America/Vancouver"}),
+		http.StatusForbidden, apierror.PermissionDenied)
+}
