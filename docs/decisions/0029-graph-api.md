@@ -85,6 +85,20 @@ owner or admin" for staff, and marks them on the accounts page. Nothing
 is refused in advance: a reply to a marked account is still tried, since
 Meta is the one that knows whether the token works.
 
+**Update 2026-12-04.** A worker now carries the account's `connected_at`
+from when it read the token, and marks only if it still matches: a call
+that read the old token and failed after an owner connected the account
+again no longer marks the new connection. A reply or post that goes
+through clears the mark. An Instagram account uses its Page's token
+(`Graph.Connect` gives it the Page's), so the Page and the Instagram
+accounts linked to it that were connected with that token (same tenant,
+same `connected_at`) are marked and cleared together, each mark audited;
+connecting again clears both, since one connect reconnects both. Posts
+already queued or scheduled on a marked account are still tried and fail
+`rejected`, and connecting again does not queue them again; the notice
+says so, and whether to hold and requeue them is in before-launch. The
+notice also shows beside a conversation's reply box, for its account.
+
 ## The webhook
 
 Checked against Meta's current webhook payloads: the verification

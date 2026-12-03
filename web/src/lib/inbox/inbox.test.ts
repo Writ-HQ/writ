@@ -17,6 +17,7 @@ import {
   replyWindow,
   standInReturnUrl,
   stateCookieValue,
+  threadNeedsReconnect,
   timeLeft,
   toThreadRow,
   unreadBadge,
@@ -328,5 +329,32 @@ describe("needingReconnect", () => {
   });
   it("ignores a disconnected account even if marked", () => {
     expect(needingReconnect([account("disconnected", hours(-1))])).toEqual([]);
+  });
+});
+
+describe("threadNeedsReconnect", () => {
+  const account = (
+    id: string,
+    status: "connected" | "disconnected",
+    since: string | null,
+  ) => ({ id, status, needs_reconnect_since: since });
+  it("names the conversation's account when Meta refused it", () => {
+    const refused = account(A1, "connected", hours(-2));
+    expect(
+      threadNeedsReconnect([refused, account(A2, "connected", null)], A1),
+    ).toEqual([refused]);
+  });
+  it("says nothing when another account needs it, or this one works", () => {
+    const accounts = [
+      account(A1, "connected", null),
+      account(A2, "connected", hours(-1)),
+    ];
+    expect(threadNeedsReconnect(accounts, A1)).toEqual([]);
+  });
+  it("says nothing for a disconnected account, or when accounts could not be loaded", () => {
+    expect(
+      threadNeedsReconnect([account(A1, "disconnected", hours(-1))], A1),
+    ).toEqual([]);
+    expect(threadNeedsReconnect(null, A1)).toEqual([]);
   });
 });

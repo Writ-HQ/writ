@@ -182,6 +182,14 @@ and verified, with the date.
       the inbox and posts pages name it, and connecting again clears it.
       Done 2026-12-04, tested against a stand-in Meta only. See
       decisions/0029.
+- [ ] **Decide whether posts on an account that needs connecting again
+      are held and requeued.** Today a queued or scheduled post on a
+      marked account is still tried and fails `rejected`, and connecting
+      the account again does not queue it again; the notice tells people
+      scheduled posts won't go out until it is connected again. Decide
+      whether to hold such posts while the account is marked and requeue
+      them on reconnecting (and what to do with ones whose time passed).
+      See decisions/0029.
 - [ ] **Meta's terms allow a political or government Page's inbox in
       Writ,** and the privacy policy names Meta as a source of messages.
       Check Meta's Platform Terms and its rules for political and issue

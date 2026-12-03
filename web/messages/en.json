@@ -2261,7 +2261,7 @@
       },
       "reconnect": {
         "title": "{count, plural, one {{names} needs connecting again} other {# accounts need connecting again: {names}}}",
-        "body": "{count, plural, one {Meta no longer accepts Writ’s access to it, usually after a password change or when access is removed in Facebook. Replies and posts through it fail until it’s connected again.} other {Meta no longer accepts Writ’s access to them, usually after a password change or when access is removed in Facebook. Replies and posts through them fail until they’re connected again.}}",
+        "body": "{count, plural, one {Meta no longer accepts Writ’s access to it, usually after a password change or when access is removed in Facebook. Replies and posts through it fail until it’s connected again. Posts scheduled on it won’t go out until then: any due before it’s connected again fail.} other {Meta no longer accepts Writ’s access to them, usually after a password change or when access is removed in Facebook. Replies and posts through them fail until they’re connected again. Posts scheduled on them won’t go out until then: any due before they’re connected again fail.}}",
         "action": "{count, plural, one {Connect it again} other {Connect them again}}",
         "ask": "{count, plural, one {Ask an owner or admin to connect it again.} other {Ask an owner or admin to connect them again.}}"
       },

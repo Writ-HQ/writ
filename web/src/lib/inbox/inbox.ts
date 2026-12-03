@@ -34,6 +34,17 @@ export function needingReconnect<
   );
 }
 
+/**
+ * The account a conversation is on, if it needs connecting again: what the
+ * notice beside the reply box names. Empty when it works, is disconnected
+ * (the reply box says so), or could not be loaded.
+ */
+export function threadNeedsReconnect<
+  A extends Pick<SocialAccount, "id" | "status" | "needs_reconnect_since">,
+>(accounts: readonly A[] | null, accountId: string): A[] {
+  return needingReconnect(accounts ?? []).filter((a) => a.id === accountId);
+}
+
 // ---- The list ----
 
 export type InboxFilters = {

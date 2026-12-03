@@ -2261,7 +2261,7 @@
       },
       "reconnect": {
         "title": "{count, plural, one {{names} doit être connecté de nouveau} other {# comptes doivent être connectés de nouveau : {names}}}",
-        "body": "{count, plural, one {Meta n’accepte plus l’accès de Writ à ce compte, souvent après un changement de mot de passe ou un accès retiré dans Facebook. Les réponses et les publications échouent jusqu’à ce qu’il soit connecté de nouveau.} other {Meta n’accepte plus l’accès de Writ à ces comptes, souvent après un changement de mot de passe ou un accès retiré dans Facebook. Les réponses et les publications échouent jusqu’à ce qu’ils soient connectés de nouveau.}}",
+        "body": "{count, plural, one {Meta n’accepte plus l’accès de Writ à ce compte, souvent après un changement de mot de passe ou un accès retiré dans Facebook. Les réponses et les publications échouent jusqu’à ce qu’il soit connecté de nouveau. Les publications programmées sur ce compte ne partiront pas d’ici là : celles prévues avant sa reconnexion échouent.} other {Meta n’accepte plus l’accès de Writ à ces comptes, souvent après un changement de mot de passe ou un accès retiré dans Facebook. Les réponses et les publications échouent jusqu’à ce qu’ils soient connectés de nouveau. Les publications programmées sur ces comptes ne partiront pas d’ici là : celles prévues avant leur reconnexion échouent.}}",
         "action": "{count, plural, one {Le connecter de nouveau} other {Les connecter de nouveau}}",
         "ask": "{count, plural, one {Demandez à un propriétaire ou à un administrateur de le connecter de nouveau.} other {Demandez à un propriétaire ou à un administrateur de les connecter de nouveau.}}"
       },

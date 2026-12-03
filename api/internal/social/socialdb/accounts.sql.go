@@ -7,9 +7,37 @@ package socialdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const clearNeedsReconnect = `-- name: ClearNeedsReconnect :exec
+WITH worked AS (
+	SELECT CASE WHEN platform = 'facebook' THEN external_id ELSE linked_page_id END AS page_id
+	FROM social_accounts
+	WHERE id = $2 AND status = 'connected' AND connected_at = $1
+)
+UPDATE social_accounts a SET needs_reconnect_since = NULL
+FROM worked w
+WHERE a.needs_reconnect_since IS NOT NULL AND a.connected_at = $1
+	AND (a.id = $2
+		OR (a.platform = 'facebook' AND a.external_id = w.page_id)
+		OR (a.platform = 'instagram' AND a.linked_page_id = w.page_id))
+`
+
+type ClearNeedsReconnectParams struct {
+	ConnectedAt time.Time
+	ID          uuid.UUID
+}
+
+// ClearNeedsReconnect removes the mark when Meta accepted the token an
+// account was connected with at connected_at, from it and from the
+// accounts sharing that token (see MarkNeedsReconnect).
+func (q *Queries) ClearNeedsReconnect(ctx context.Context, arg ClearNeedsReconnectParams) error {
+	_, err := q.db.Exec(ctx, clearNeedsReconnect, arg.ConnectedAt, arg.ID)
+	return err
+}
 
 const createAccount = `-- name: CreateAccount :one
 INSERT INTO social_accounts (tenant_id, platform, external_id, name, access_token, connected_by, linked_page_id)
@@ -213,20 +241,51 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]S
 	return items, nil
 }
 
-const markNeedsReconnect = `-- name: MarkNeedsReconnect :execrows
-UPDATE social_accounts SET needs_reconnect_since = now()
-WHERE id = $1 AND status = 'connected' AND needs_reconnect_since IS NULL
+const markNeedsReconnect = `-- name: MarkNeedsReconnect :many
+WITH failed AS (
+	SELECT CASE WHEN platform = 'facebook' THEN external_id ELSE linked_page_id END AS page_id
+	FROM social_accounts
+	WHERE id = $2 AND status = 'connected' AND connected_at = $1
+)
+UPDATE social_accounts a SET needs_reconnect_since = now()
+FROM failed f
+WHERE a.status = 'connected' AND a.needs_reconnect_since IS NULL AND a.connected_at = $1
+	AND (a.id = $2
+		OR (a.platform = 'facebook' AND a.external_id = f.page_id)
+		OR (a.platform = 'instagram' AND a.linked_page_id = f.page_id))
+RETURNING a.id
 `
 
-// MarkNeedsReconnect records that Meta no longer accepts a connected
-// account's token, keeping the first time it said so. It reports whether
-// the mark is new.
-func (q *Queries) MarkNeedsReconnect(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, markNeedsReconnect, id)
+type MarkNeedsReconnectParams struct {
+	ConnectedAt time.Time
+	ID          uuid.UUID
+}
+
+// MarkNeedsReconnect records that Meta no longer accepts the token an
+// account was connected with at connected_at, keeping the first time it
+// said so. An account connected again since has a new token, and is left
+// alone. An Instagram account uses its Page's token (Graph.Connect), so
+// the Page and the Instagram accounts linked to it that were connected
+// with that token (in the same connect, so at the same connected_at) are
+// marked together. It returns the accounts newly marked.
+func (q *Queries) MarkNeedsReconnect(ctx context.Context, arg MarkNeedsReconnectParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, markNeedsReconnect, arg.ConnectedAt, arg.ID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const pageInUse = `-- name: PageInUse :one

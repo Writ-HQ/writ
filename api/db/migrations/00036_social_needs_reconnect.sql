@@ -3,8 +3,8 @@
 -- When Meta says an account's token no longer works (revoked, expired, or
 -- the password changed: decision 0029), the account is marked as needing
 -- to be connected again, so the screens can say so before more replies
--- and posts fail. Connecting it again, or disconnecting it, clears the
--- mark. Owned by the social module.
+-- and posts fail. Connecting it again, disconnecting it, or a reply or
+-- post that goes through clears the mark. Owned by the social module.
 --
 -- Numbered 00036 to follow 00035 (erased fingerprints) in an open pull
 -- request; goose applies migrations in order, so this merges after it.
