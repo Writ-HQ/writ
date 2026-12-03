@@ -1067,6 +1067,7 @@
       "byLink": "Lien",
       "emailed": "Envoyée par courriel le {date}",
       "notEmailedYet": "Courriel pas encore envoyé",
+      "emailRejected": "Courriel refusé par le fournisseur",
       "resend": "Renvoyer",
       "resent": "Une nouvelle invitation a été envoyée à {email}."
     },

@@ -11,20 +11,22 @@ import (
 )
 
 type Invitation struct {
-	ID         uuid.UUID
-	TenantID   uuid.UUID
-	Email      string
-	Role       string
-	TokenHash  []byte
-	InvitedBy  uuid.UUID
-	ExpiresAt  time.Time
-	AcceptedAt *time.Time
-	AcceptedBy uuid.NullUUID
-	RevokedAt  *time.Time
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	Delivery   string
-	EmailedAt  *time.Time
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	Email           string
+	Role            string
+	TokenHash       []byte
+	InvitedBy       uuid.UUID
+	ExpiresAt       time.Time
+	AcceptedAt      *time.Time
+	AcceptedBy      uuid.NullUUID
+	RevokedAt       *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	Delivery        string
+	EmailedAt       *time.Time
+	EmailSendingAt  *time.Time
+	EmailRejectedAt *time.Time
 }
 
 type Membership struct {

@@ -1836,6 +1836,9 @@ type Invitation struct {
 	// Email The address invited, as it was typed.
 	Email string `json:"email"`
 
+	// EmailRejectedAt When the mail provider refused the address for good; null otherwise. Sending again would be refused too: invite another address, or ask for a link.
+	EmailRejectedAt *time.Time `json:"email_rejected_at"`
+
 	// EmailedAt When Writ emailed the link; null until it has (or if the mail provider refused the address), and for a link.
 	EmailedAt *time.Time         `json:"emailed_at"`
 	ExpiresAt time.Time          `json:"expires_at"`
