@@ -232,13 +232,16 @@ social.Meta's Publish. Any change returns a post to draft. See
 (cookie writ-workspace, checked on every request; requireWorkspace in
 /web/src/lib/workspace/server.ts), shows only the sections their role
 can use (/web/src/lib/workspace/roles.ts, pinned to permissions.go by a
-test), and has the Team page (Settings) and the invite page
-(/[locale]/invite#token). Screens are server components; changes are
+test), and has the Team page (Settings), the invite page
+(/[locale]/invite#token) and the contacts screens (/app/contacts: list
+with saved lists, tag and language filters and search through a server
+action; person page with consent, household, cases and duplicates; add
+and edit forms). Screens are server components; changes are
 server actions that return error codes, worded from App.errors; shared
 building blocks are in /web/src/components/app. See
 /docs/decisions/0026. Not yet done: the other app pages (they show
-fictional data; the People, Cases, Today, mailing, signup form and
-inbox screens included), SES, the Graph API client.
+fictional data; the Cases, Today, import, export, mailing, signup form
+and inbox screens included), SES, the Graph API client.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

@@ -1,0 +1,205 @@
+import type { Metadata } from "next";
+import { hasLocale } from "next-intl";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { buttonStyles } from "@/components/app/button";
+import { NoAccess } from "@/components/app/states";
+import { ConsentPanel } from "@/components/contacts/consent-panel";
+import { DeletePerson } from "@/components/contacts/delete-person";
+import { DuplicatesPanel } from "@/components/contacts/duplicates-panel";
+import { HouseholdPanel } from "@/components/contacts/household-panel";
+import { Card } from "@/components/dashboard/kit";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
+import { callApi } from "@/lib/api/call";
+import { displayPhone, fieldToText, fullName, initialsOf } from "@/lib/people/people";
+import { loadFields, orProblem } from "@/lib/people/server";
+import { can } from "@/lib/workspace/roles";
+import { requireWorkspace } from "@/lib/workspace/server";
+import { isId } from "@/lib/workspace/workspace";
+
+import { deletePerson, mergePeople, moveHousehold, movePerson, recordConsent, restorePerson } from "../actions";
+
+type Props = { params: Promise<{ locale: string; id: string }> };
+
+export async function generateMetadata(): Promise<Metadata> {
+  // The person's name stays out of the title: titles end up in history and tab lists.
+  const t = await getTranslations("App.person");
+  return { title: `${t("metaTitle")} — Writ` };
+}
+
+// One person: how to reach them, where they live, what they agreed to,
+// their custom fields and cases, and possible duplicates to merge.
+export default async function PersonPage({ params }: Props) {
+  const { locale, id } = await params;
+  if (!hasLocale(routing.locales, locale) || !isId(id)) notFound();
+  const ws = await requireWorkspace(locale);
+  const ctx = { ...ws, locale };
+  const role = ws.current.role;
+  const t = await getTranslations("App.person");
+  if (!can(role, "person.read")) {
+    const tx = await getTranslations("App.noAccess");
+    return <NoAccess title={tx("title")} body={tx("body")} />;
+  }
+
+  const path = { tenant_id: ws.current.id, person_id: id };
+  const got = await callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}", { params: { path } }));
+  if (!got.ok && got.status === 404) notFound();
+  const person = orProblem(got, ctx);
+  if (!person) throw new Error("person: could not be loaded");
+
+  const [fields, history, duplicates, household, cases] = await Promise.all([
+    loadFields(ctx),
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
+    person.household
+      ? callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/households/{household_id}", { params: { path: { tenant_id: ws.current.id, household_id: person.household!.id } } }))
+      : null,
+    can(role, "case.read")
+      ? callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases", { params: { path: { tenant_id: ws.current.id }, query: { person_id: id, limit: 20 } } }))
+      : null,
+  ]);
+  const format = await getFormatter();
+  const write = can(role, "person.write");
+  const name = fullName(person);
+  const valued = fields.filter((f) => fieldToText(f.kind, person.fields[f.id]) !== "");
+  const tc = await getTranslations("App.cases");
+
+  return (
+    <div>
+      <Link href="/app/contacts" className="text-[13px] text-muted hover:text-ink">
+        ← {t("back")}
+      </Link>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-bright text-[16px] font-medium">{initialsOf(person)}</span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[26px] font-semibold tracking-[-0.02em]">{name ?? t("unnamed")}</h1>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
+            <span>{t("speaks", { language: person.language })}</span>
+            <span>{t("added", { date: format.dateTime(new Date(person.created_at), { dateStyle: "medium" }) })}</span>
+            {person.tags.map((tag) => (
+              <span key={tag.id} className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] text-ink/70">
+                {tag.name}
+              </span>
+            ))}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {write && (
+            <Link href={`/app/contacts/${id}/edit`} className={buttonStyles({})}>
+              {t("edit")}
+            </Link>
+          )}
+          {can(role, "person.delete") && <DeletePerson personId={id} name={name} remove={deletePerson} restore={restorePerson} />}
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <Section title={t("reach")}>
+          {person.emails.length === 0 && person.phones.length === 0 ? (
+            <p className="text-[13.5px] text-muted">{t("noReach")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2 text-[13.5px]">
+              {person.emails.map((e, i) => (
+                <li key={e} className="flex items-center justify-between gap-3">
+                  <a href={`mailto:${e}`} className="truncate text-ink underline-offset-2 hover:underline">
+                    {e}
+                  </a>
+                  {i === 0 && person.emails.length > 1 && <span className="text-[12px] text-muted">{t("main")}</span>}
+                </li>
+              ))}
+              {person.phones.map((p) => (
+                <li key={p.number} className="flex items-center justify-between gap-3">
+                  <a href={`tel:${p.number}`} className="text-ink underline-offset-2 hover:underline">
+                    {displayPhone(p.number)}
+                  </a>
+                  <span className="text-[12px] text-muted">{t(`phoneKinds.${p.kind}`)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section title={t("household")}>
+          <HouseholdPanel
+            personId={id}
+            household={household?.ok ? household.data : null}
+            canWrite={write}
+            movePerson={movePerson}
+            moveHousehold={moveHousehold}
+          />
+        </Section>
+
+        <Section title={t("consent")}>
+          <ConsentPanel personId={id} consent={person.consent} history={history.ok ? history.data.data : null} canWrite={write} record={recordConsent} />
+        </Section>
+
+        {fields.length > 0 && (
+          <Section title={t("fields")}>
+            {valued.length === 0 ? (
+              <p className="text-[13.5px] text-muted">{t("noFields")}</p>
+            ) : (
+              <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-4 gap-y-2 text-[13.5px]">
+                {valued.map((f) => {
+                  const v = fieldToText(f.kind, person.fields[f.id]);
+                  return (
+                    <div key={f.id} className="contents">
+                      <dt className="text-muted">{f.label}</dt>
+                      <dd>{f.kind === "yes_no" ? t(v === "yes" ? "yes" : "no") : f.kind === "date" ? format.dateTime(new Date(`${v}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) : v}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
+          </Section>
+        )}
+
+        {cases && (
+          <Section title={t("cases")}>
+            {!cases.ok ? (
+              <p className="text-[13.5px] text-muted">{t("casesError")}</p>
+            ) : cases.data.data.length === 0 ? (
+              <p className="text-[13.5px] text-muted">{t("noCases")}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line text-[13.5px]">
+                {cases.data.data.map((c) => (
+                  <li key={c.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+                    <span className="text-muted tabular-nums">#{c.number}</span>
+                    <span className="min-w-0 flex-1 truncate">{c.summary}</span>
+                    <span className="text-[12px] text-muted">{tc(`status.${c.status}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
+      </div>
+
+      {duplicates.ok && duplicates.data.data.length > 0 && (
+        <section className="mt-5">
+          <DuplicatesPanel
+            personId={id}
+            canMerge={write}
+            duplicates={duplicates.data.data.map((d) => ({
+              id: d.person.id,
+              first_name: d.person.first_name,
+              last_name: d.person.last_name,
+              email: d.person.emails[0] ?? null,
+              phone: d.person.phones[0]?.number ?? null,
+              reasons: d.reasons,
+            }))}
+            merge={mergePeople}
+          />
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card title={title}>{children}</Card>
+  );
+}
