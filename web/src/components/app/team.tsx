@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import type { ActionResult } from "@/lib/actions/result";
@@ -17,13 +17,13 @@ import { ConfirmButton, Dialog } from "./dialog";
 import { Field, Input, Select } from "./field";
 
 export type TeamMember = { id: string; user_id: string; display_name: string; email: string | null; role: Role; created_at: string };
-export type TeamInvitation = { id: string; email: string; role: Role; expires_at: string };
+export type TeamInvitation = { id: string; email: string; role: Role; delivery: "email" | "link"; emailed_at: string | null; expires_at: string };
 
 type Actions = {
   changeRole: (locale: string, memberId: string, role: string) => Promise<ActionResult>;
   removeMember: (locale: string, memberId: string) => Promise<ActionResult>;
   leaveWorkspace: (locale: string, memberId: string) => Promise<ActionResult>;
-  invite: (locale: string, values: { email: string; role: string }) => Promise<ActionResult<{ token: string }>>;
+  invite: (locale: string, values: { email: string; role: string; sendEmail?: boolean }) => Promise<ActionResult<{ token: string | null }>>;
   revokeInvitation: (locale: string, invitationId: string) => Promise<ActionResult>;
 };
 
@@ -71,7 +71,7 @@ export function Team({
         <p className="rounded-[20px] bg-white px-5 py-4 text-[13.5px] text-muted ring-1 ring-line">{t("volunteerNote")}</p>
       )}
 
-      {invitations && <Invitations invitations={invitations} revoke={actions.revokeInvitation} />}
+      {invitations && <Invitations invitations={invitations} revoke={actions.revokeInvitation} invite={actions.invite} />}
     </div>
   );
 }
@@ -183,12 +183,15 @@ function MemberActions({ member, actor, self, actions }: { member: TeamMember; a
   );
 }
 
-function Invitations({ invitations, revoke }: { invitations: TeamInvitation[]; revoke: Actions["revokeInvitation"] }) {
+function Invitations({ invitations, revoke, invite }: { invitations: TeamInvitation[]; revoke: Actions["revokeInvitation"]; invite: Actions["invite"] }) {
   const t = useTranslations("App.team");
   const tr = useTranslations("App.roles");
   const format = useFormatter();
   const locale = useLocale();
   const { run } = useAction(revoke);
+  const resend = useAction(invite);
+  const sent = (i: TeamInvitation) =>
+    i.delivery === "link" ? t("byLink") : i.emailed_at ? t("emailed", { date: format.dateTime(new Date(i.emailed_at), { dateStyle: "medium" }) }) : t("notEmailedYet");
   return (
     <div>
       <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t("pendingTitle")}</h3>
@@ -200,7 +203,13 @@ function Invitations({ invitations, revoke }: { invitations: TeamInvitation[]; r
             <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[13.5px]">
               <span className="min-w-0 flex-1 truncate font-medium">{i.email}</span>
               <span className="text-muted">{tr(i.role)}</span>
+              <span className="text-muted">{sent(i)}</span>
               <span className="text-muted">{t("expires", { date: format.dateTime(new Date(i.expires_at), { dateStyle: "medium" }) })}</span>
+              {i.delivery === "email" && (
+                <Button variant="ghost" pending={resend.pending} onClick={() => void resend.run([locale, { email: i.email, role: i.role, sendEmail: true }], t("resent", { email: i.email }))}>
+                  {t("resend")}
+                </Button>
+              )}
               <ConfirmButton
                 variant="ghost"
                 title={t("revokeTitle", { email: i.email })}
@@ -218,44 +227,66 @@ function Invitations({ invitations, revoke }: { invitations: TeamInvitation[]; r
   );
 }
 
-const inviteSchema = z.object({ email: z.email().max(320), role: z.enum(["owner", "admin", "staff", "volunteer"]) });
+const inviteSchema = z.object({ email: z.email().max(320), role: z.enum(["owner", "admin", "staff", "volunteer"]), sendEmail: z.boolean() });
 type InviteValues = z.infer<typeof inviteSchema>;
 
 /**
- * Inviting someone: the form, then the one-time link to send. Other
- * screens reuse it with a role chosen for them (the Volunteers page) and
- * their own label.
+ * Inviting someone: the form, then either word that Writ emailed them, or
+ * the one-time link to send. Other screens reuse it with a role chosen for
+ * them (the Volunteers page) and their own label.
  */
 export function InviteButton({ role, invite, defaultRole = "staff", label }: { role: Role; invite: Actions["invite"]; defaultRole?: Role; label?: string }) {
   const t = useTranslations("App.team");
   const [open, setOpen] = useState(false);
-  const [link, setLink] = useState<string | null>(null);
+  const [done, setDone] = useState<Invited | null>(null);
   const close = (o: boolean) => {
     setOpen(o);
-    if (!o) setLink(null);
+    if (!o) setDone(null);
   };
+  const title = !done ? (label ?? t("inviteTitle")) : done.link ? t("linkTitle") : t("emailedTitle");
+  const description = !done ? t("inviteBody") : done.link ? (done.asked ? t("linkBodyNoEmail") : t("linkBody")) : t("emailedBody", { email: done.email });
   return (
     <>
       <Button variant="primary" onClick={() => setOpen(true)}>
         {label ?? t("invite")}
       </Button>
-      <Dialog open={open} onOpenChange={close} title={link ? t("linkTitle") : (label ?? t("inviteTitle"))} description={link ? t("linkBody") : t("inviteBody")}>
-        {link ? <InviteLink link={link} onDone={() => close(false)} /> : <InviteForm role={role} defaultRole={defaultRole} invite={invite} onInvited={setLink} />}
+      <Dialog open={open} onOpenChange={close} title={title} description={description}>
+        {!done ? (
+          <InviteForm role={role} defaultRole={defaultRole} invite={invite} onInvited={setDone} />
+        ) : done.link ? (
+          <InviteLink link={done.link} onDone={() => close(false)} />
+        ) : (
+          <div className="flex justify-end">
+            <Button variant="primary" onClick={() => close(false)}>
+              {t("done")}
+            </Button>
+          </div>
+        )}
       </Dialog>
     </>
   );
 }
 
-function InviteForm({ role, defaultRole, invite, onInvited }: { role: Role; defaultRole: Role; invite: Actions["invite"]; onInvited: (link: string) => void }) {
+/** What inviting did: the link to send (null when Writ emailed it), and whether an email was asked for. */
+type Invited = { email: string; link: string | null; asked: boolean };
+
+function InviteForm({ role, defaultRole, invite, onInvited }: { role: Role; defaultRole: Role; invite: Actions["invite"]; onInvited: (done: Invited) => void }) {
   const t = useTranslations("App.team");
   const tr = useTranslations("App.roles");
   const locale = useLocale();
   const { run, pending } = useAction(invite);
   const choices = invitableRoles(role);
-  const form = useForm<InviteValues>({ resolver: zodResolver(inviteSchema), defaultValues: { email: "", role: choices.includes(defaultRole) ? defaultRole : "staff" } });
+  const form = useForm<InviteValues>({
+    resolver: zodResolver(inviteSchema),
+    defaultValues: { email: "", role: choices.includes(defaultRole) ? defaultRole : "staff", sendEmail: true },
+  });
+  const sendEmail = useWatch({ control: form.control, name: "sendEmail" });
   const submit = form.handleSubmit(async (values) => {
     const result = await run([locale, values]);
-    if (result.ok) onInvited(inviteLink(window.location.origin, locale, result.data.token));
+    if (result.ok) {
+      const token = result.data.token;
+      onInvited({ email: values.email, link: token ? inviteLink(window.location.origin, locale, token) : null, asked: values.sendEmail });
+    }
     else if (result.fields?.email || result.error === "already_member") form.setError("email", { message: result.error === "already_member" ? t("alreadyMember") : t("emailInvalid") });
   });
   return (
@@ -274,9 +305,16 @@ function InviteForm({ role, defaultRole, invite, onInvited }: { role: Role; defa
           </Select>
         )}
       </Field>
+      <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-ink" {...form.register("sendEmail")} />
+        <span>
+          {t("sendEmail")}
+          <span className="block text-[12.5px] text-muted">{t("sendEmailHint")}</span>
+        </span>
+      </label>
       <div className="mt-2 flex justify-end">
         <Button type="submit" variant="primary" pending={pending}>
-          {t("createLink")}
+          {sendEmail ? t("sendInvitation") : t("createLink")}
         </Button>
       </div>
     </form>

@@ -7,6 +7,7 @@ package tenantsdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -29,12 +30,12 @@ func (q *Queries) CountPendingInvitations(ctx context.Context) (int64, error) {
 
 const createInvitation = `-- name: CreateInvitation :one
 
-INSERT INTO invitations (tenant_id, email, role, token_hash, invited_by, expires_at)
+INSERT INTO invitations (tenant_id, email, role, token_hash, invited_by, delivery, expires_at)
 VALUES (
 	$1, $2, $3, $4, $5,
-	now() + $6::int * interval '1 day'
+	$6, now() + $7::int * interval '1 day'
 )
-RETURNING id, tenant_id, email, role, token_hash, invited_by, expires_at, accepted_at, accepted_by, revoked_at, created_at, updated_at
+RETURNING id, tenant_id, email, role, token_hash, invited_by, expires_at, accepted_at, accepted_by, revoked_at, created_at, updated_at, delivery, emailed_at
 `
 
 type CreateInvitationParams struct {
@@ -43,6 +44,7 @@ type CreateInvitationParams struct {
 	Role         string
 	TokenHash    []byte
 	InvitedBy    uuid.UUID
+	Delivery     string
 	LifetimeDays int32
 }
 
@@ -63,6 +65,7 @@ func (q *Queries) CreateInvitation(ctx context.Context, arg CreateInvitationPara
 		arg.Role,
 		arg.TokenHash,
 		arg.InvitedBy,
+		arg.Delivery,
 		arg.LifetimeDays,
 	)
 	var i Invitation
@@ -79,12 +82,14 @@ func (q *Queries) CreateInvitation(ctx context.Context, arg CreateInvitationPara
 		&i.RevokedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Delivery,
+		&i.EmailedAt,
 	)
 	return i, err
 }
 
 const findInvitationForInvitee = `-- name: FindInvitationForInvitee :one
-SELECT i.id, i.tenant_id, i.email, i.role, i.token_hash, i.invited_by, i.expires_at, i.accepted_at, i.accepted_by, i.revoked_at, i.created_at, i.updated_at, t.name AS tenant_name, t.kind AS tenant_kind
+SELECT i.id, i.tenant_id, i.email, i.role, i.token_hash, i.invited_by, i.expires_at, i.accepted_at, i.accepted_by, i.revoked_at, i.created_at, i.updated_at, i.delivery, i.emailed_at, t.name AS tenant_name, t.kind AS tenant_kind
 FROM invitations i
 JOIN tenants t ON t.id = i.tenant_id
 WHERE i.token_hash = $1
@@ -127,6 +132,8 @@ func (q *Queries) FindInvitationForInvitee(ctx context.Context, arg FindInvitati
 		&i.Invitation.RevokedAt,
 		&i.Invitation.CreatedAt,
 		&i.Invitation.UpdatedAt,
+		&i.Invitation.Delivery,
+		&i.Invitation.EmailedAt,
 		&i.TenantName,
 		&i.TenantKind,
 	)
@@ -134,7 +141,7 @@ func (q *Queries) FindInvitationForInvitee(ctx context.Context, arg FindInvitati
 }
 
 const getPendingInvitationForUpdate = `-- name: GetPendingInvitationForUpdate :one
-SELECT id, tenant_id, email, role, token_hash, invited_by, expires_at, accepted_at, accepted_by, revoked_at, created_at, updated_at FROM invitations
+SELECT id, tenant_id, email, role, token_hash, invited_by, expires_at, accepted_at, accepted_by, revoked_at, created_at, updated_at, delivery, emailed_at FROM invitations
 WHERE id = $1
   AND tenant_id = current_tenant_id()
   AND accepted_at IS NULL
@@ -161,12 +168,58 @@ func (q *Queries) GetPendingInvitationForUpdate(ctx context.Context, id uuid.UUI
 		&i.RevokedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Delivery,
+		&i.EmailedAt,
+	)
+	return i, err
+}
+
+const issueEmailedInvitation = `-- name: IssueEmailedInvitation :one
+
+UPDATE invitations i SET token_hash = $1
+FROM tenants t
+WHERE i.id = $2 AND t.id = i.tenant_id
+	AND i.delivery = 'email' AND i.emailed_at IS NULL
+	AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
+RETURNING i.id, i.email, i.role, i.invited_by, i.expires_at, t.name AS tenant_name, t.default_locale
+`
+
+type IssueEmailedInvitationParams struct {
+	TokenHash []byte
+	ID        uuid.UUID
+}
+
+type IssueEmailedInvitationRow struct {
+	ID            uuid.UUID
+	Email         string
+	Role          string
+	InvitedBy     uuid.UUID
+	ExpiresAt     time.Time
+	TenantName    string
+	DefaultLocale string
+}
+
+// The email job's queries run inside database.WithSystem for the tenant.
+// IssueEmailedInvitation gives a pending, emailed invitation that has not
+// been emailed yet a new token hash, and returns it with its tenant's name
+// and language. No row: there is nothing to send.
+func (q *Queries) IssueEmailedInvitation(ctx context.Context, arg IssueEmailedInvitationParams) (IssueEmailedInvitationRow, error) {
+	row := q.db.QueryRow(ctx, issueEmailedInvitation, arg.TokenHash, arg.ID)
+	var i IssueEmailedInvitationRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Role,
+		&i.InvitedBy,
+		&i.ExpiresAt,
+		&i.TenantName,
+		&i.DefaultLocale,
 	)
 	return i, err
 }
 
 const listPendingInvitations = `-- name: ListPendingInvitations :many
-SELECT id, tenant_id, email, role, token_hash, invited_by, expires_at, accepted_at, accepted_by, revoked_at, created_at, updated_at FROM invitations
+SELECT id, tenant_id, email, role, token_hash, invited_by, expires_at, accepted_at, accepted_by, revoked_at, created_at, updated_at, delivery, emailed_at FROM invitations
 WHERE tenant_id = current_tenant_id()
   AND accepted_at IS NULL
   AND revoked_at IS NULL
@@ -205,6 +258,8 @@ func (q *Queries) ListPendingInvitations(ctx context.Context, arg ListPendingInv
 			&i.RevokedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Delivery,
+			&i.EmailedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -236,6 +291,16 @@ func (q *Queries) MarkInvitationAccepted(ctx context.Context, arg MarkInvitation
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const markInvitationEmailed = `-- name: MarkInvitationEmailed :exec
+UPDATE invitations SET emailed_at = now()
+WHERE id = $1 AND delivery = 'email' AND emailed_at IS NULL
+`
+
+func (q *Queries) MarkInvitationEmailed(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markInvitationEmailed, id)
+	return err
 }
 
 const revokeInvitation = `-- name: RevokeInvitation :execrows

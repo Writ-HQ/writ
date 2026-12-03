@@ -371,9 +371,12 @@ paths:
       operationId: createInvitation
       summary: Invite someone to the team
       description: >-
-        Owners and admins only; only an owner may invite an owner. The
-        response carries the invitation's token, once: it is not stored and
-        cannot be shown again. Send the person a link with it, such as
+        Owners and admins only; only an owner may invite an owner. With
+        `send_email` (the default) on a server that sends email, Writ
+        emails the person a link, in English and French, and the response
+        has no token (`delivery` is `email`). Otherwise the response
+        carries the invitation's token, once: it is not stored and cannot
+        be shown again. Send the person a link with it, such as
         `https://<app>/<locale>/invite#<token>`, so the token stays out of
         server logs. The invitation lasts 7 days. Inviting an address that
         already has a pending invitation replaces it, and the old token
@@ -392,7 +395,7 @@ paths:
               role: staff
       responses:
         "201":
-          description: The invitation and its token.
+          description: The invitation, and its token unless it is emailed.
           content:
             application/json:
               schema:
@@ -5436,7 +5439,7 @@ components:
     Invitation:
       type: object
       description: An invitation to join a tenant's team.
-      required: [id, email, role, invited_by, expires_at, created_at]
+      required: [id, email, role, invited_by, delivery, emailed_at, expires_at, created_at]
       properties:
         id:
           type: string
@@ -5444,6 +5447,14 @@ components:
         email:
           type: string
           description: The address invited, as it was typed.
+        delivery:
+          $ref: "#/components/schemas/InvitationDelivery"
+        emailed_at:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When Writ emailed the link; null until it has (or if the mail
+            provider refused the address), and for a link.
         role:
           $ref: "#/components/schemas/Role"
         invited_by:
@@ -5485,6 +5496,19 @@ components:
             identity provider, to accept.
         role:
           $ref: "#/components/schemas/Role"
+        send_email:
+          type: boolean
+          default: true
+          description: >-
+            Email the person the link. Ignored, and the token returned
+            instead, when this server does not send email. False returns
+            the token, to send the link yourself.
+    InvitationDelivery:
+      type: string
+      description: >-
+        How the person gets the link: `email`, sent by Writ, or `link`,
+        sent by whoever invited them.
+      enum: [email, link]
     NewInvitation:
       type: object
       required: [invitation, token]
@@ -5492,10 +5516,10 @@ components:
         invitation:
           $ref: "#/components/schemas/Invitation"
         token:
-          type: string
+          type: [string, "null"]
           description: >-
             The secret that accepts the invitation. Shown this once; only
-            a hash of it is stored.
+            a hash of it is stored. Null when Writ emails it.
     InvitationToken:
       type: object
       required: [token]

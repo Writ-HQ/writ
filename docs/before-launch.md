@@ -95,11 +95,11 @@ and verified, with the date.
       tenant-prefixed key with presigned uploads and short-lived signed
       downloads, as CLAUDE.md asks. They are kept in the database for
       now. See decisions/0019 and 0020.
-- [ ] **Invitations are sent by email,** in English and French,
+- [x] **Invitations are sent by email,** in English and French,
       through SES and the background worker, queued in the same
-      transaction as the invitation. Until then the person who invites
-      copies the link and sends it themselves. The sending path exists
-      now (messaging.Sender and the worker). See decisions/0010 and 0022.
+      transaction as the invitation. Done 2026-12-04; the inviter can
+      still ask for a link instead. Not yet sent through real SES (that
+      waits on the SES setup above). See decisions/0010.
 - [ ] **Email goes through Amazon SES in ca-central-1.** The SES sender
       is written (package messaging/ses, 2026-12-03, tested against a
       stand-in only) and Terraform's `mail` variable gives the API

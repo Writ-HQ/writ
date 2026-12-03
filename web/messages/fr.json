@@ -1045,7 +1045,7 @@
       "inviteTitle": "Inviter quelqu’un",
       "inviteBody": "La personne rejoindra l’équipe en ouvrant le lien et en se connectant avec cette adresse.",
       "linkTitle": "Envoyez ce lien",
-      "linkBody": "Writ n’envoie pas encore les courriels d’invitation : envoyez ce lien vous-même.",
+      "linkBody": "Envoyez ce lien à la personne vous-même.",
       "email": "Adresse courriel",
       "role": "Rôle",
       "roleHint": "Vous pourrez le modifier plus tard.",
@@ -1056,7 +1056,18 @@
       "linkOnce": "Ce lien n’est affiché qu’une fois et reste valide 7 jours. Quiconque l’a peut voir l’invitation, mais seule l’adresse invitée peut l’accepter.",
       "copy": "Copier le lien",
       "copied": "Copié",
-      "done": "Terminé"
+      "done": "Terminé",
+      "linkBodyNoEmail": "Ce serveur n’envoie pas encore de courriels : envoyez ce lien à la personne vous-même.",
+      "emailedTitle": "Invitation envoyée",
+      "emailedBody": "Writ a envoyé un lien à {email}, en français et en anglais. Il est valide 7 jours.",
+      "sendEmail": "Envoyer l’invitation par courriel",
+      "sendEmailHint": "Writ envoie le lien en français et en anglais. Décochez pour obtenir un lien à envoyer vous-même.",
+      "sendInvitation": "Envoyer l’invitation",
+      "byLink": "Lien",
+      "emailed": "Envoyée par courriel le {date}",
+      "notEmailedYet": "Courriel pas encore envoyé",
+      "resend": "Renvoyer",
+      "resent": "Une nouvelle invitation a été envoyée à {email}."
     },
     "invite": {
       "title": "Vous êtes invité",

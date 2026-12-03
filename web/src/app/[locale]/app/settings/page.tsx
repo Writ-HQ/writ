@@ -99,7 +99,7 @@ async function listInvitations(api: ApiClient, tenantId: string): Promise<ApiRes
       api.GET("/v1/tenants/{tenant_id}/invitations", { params: { path: { tenant_id: tenantId }, query: { limit: 100, ...(cursor ? { cursor } : {}) } } }),
     );
     if (!got.ok) return got;
-    all.push(...got.data.data.map(({ id, email, role, expires_at }) => ({ id, email, role, expires_at })));
+    all.push(...got.data.data.map(({ id, email, role, delivery, emailed_at, expires_at }) => ({ id, email, role, delivery, emailed_at: emailed_at ?? null, expires_at })));
     cursor = got.data.page.next_cursor ?? undefined;
     if (!cursor) break;
   }

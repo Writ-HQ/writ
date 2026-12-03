@@ -546,6 +546,24 @@ func (e ImportTarget) Valid() bool {
 	}
 }
 
+// Defines values for InvitationDelivery.
+const (
+	InvitationDeliveryEmail InvitationDelivery = "email"
+	InvitationDeliveryLink  InvitationDelivery = "link"
+)
+
+// Valid indicates whether the value is a known member of the InvitationDelivery enum.
+func (e InvitationDelivery) Valid() bool {
+	switch e {
+	case InvitationDeliveryEmail:
+		return true
+	case InvitationDeliveryLink:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Locale.
 const (
 	LocaleEn Locale = "en"
@@ -1025,16 +1043,16 @@ func (e UnsubscriptionLanguage) Valid() bool {
 
 // Defines values for UpdateSocialPostRequestClear.
 const (
-	Link         UpdateSocialPostRequestClear = "link"
-	ScheduledFor UpdateSocialPostRequestClear = "scheduled_for"
+	UpdateSocialPostRequestClearLink         UpdateSocialPostRequestClear = "link"
+	UpdateSocialPostRequestClearScheduledFor UpdateSocialPostRequestClear = "scheduled_for"
 )
 
 // Valid indicates whether the value is a known member of the UpdateSocialPostRequestClear enum.
 func (e UpdateSocialPostRequestClear) Valid() bool {
 	switch e {
-	case Link:
+	case UpdateSocialPostRequestClearLink:
 		return true
-	case ScheduledFor:
+	case UpdateSocialPostRequestClearScheduledFor:
 		return true
 	default:
 		return false
@@ -1392,6 +1410,9 @@ type CreateInvitationRequest struct {
 
 	// Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 	Role Role `json:"role"`
+
+	// SendEmail Email the person the link. Ignored, and the token returned instead, when this server does not send email. False returns the token, to send the link yourself.
+	SendEmail *bool `json:"send_email,omitempty"`
 }
 
 // CreateListRequest defines model for CreateListRequest.
@@ -1794,8 +1815,14 @@ type InboxSummary struct {
 type Invitation struct {
 	CreatedAt time.Time `json:"created_at"`
 
+	// Delivery How the person gets the link: `email`, sent by Writ, or `link`, sent by whoever invited them.
+	Delivery InvitationDelivery `json:"delivery"`
+
 	// Email The address invited, as it was typed.
-	Email     string             `json:"email"`
+	Email string `json:"email"`
+
+	// EmailedAt When Writ emailed the link; null until it has (or if the mail provider refused the address), and for a link.
+	EmailedAt *time.Time         `json:"emailed_at"`
 	ExpiresAt time.Time          `json:"expires_at"`
 	Id        openapi_types.UUID `json:"id"`
 
@@ -1805,6 +1832,9 @@ type Invitation struct {
 	// Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 	Role Role `json:"role"`
 }
+
+// InvitationDelivery How the person gets the link: `email`, sent by Writ, or `link`, sent by whoever invited them.
+type InvitationDelivery string
 
 // InvitationList defines model for InvitationList.
 type InvitationList struct {
@@ -2054,8 +2084,8 @@ type NewInvitation struct {
 	// Invitation An invitation to join a tenant's team.
 	Invitation Invitation `json:"invitation"`
 
-	// Token The secret that accepts the invitation. Shown this once; only a hash of it is stored.
-	Token string `json:"token"`
+	// Token The secret that accepts the invitation. Shown this once; only a hash of it is stored. Null when Writ emails it.
+	Token *string `json:"token"`
 }
 
 // PageInfo Pagination state returned as `page` by every list endpoint.

@@ -58,11 +58,15 @@ func (h *Handler) CreateInvitation(ctx context.Context, req oapi.CreateInvitatio
 	}
 	var email string
 	var role Role
+	sendEmail := true
 	if req.Body != nil {
 		email, role = req.Body.Email, Role(req.Body.Role)
+		if req.Body.SendEmail != nil {
+			sendEmail = *req.Body.SendEmail
+		}
 	}
 
-	inv, token, err := h.service.Invite(ctx, user, m, email, role)
+	inv, token, err := h.service.Invite(ctx, user, m, email, role, sendEmail)
 	var invalid *InvalidError
 	switch {
 	case errors.As(err, &invalid):
@@ -79,7 +83,11 @@ func (h *Handler) CreateInvitation(ctx context.Context, req oapi.CreateInvitatio
 	case err != nil:
 		return nil, err
 	}
-	return oapi.CreateInvitation201JSONResponse{Invitation: toAPIInvitation(inv), Token: token}, nil
+	out := oapi.CreateInvitation201JSONResponse{Invitation: toAPIInvitation(inv)}
+	if token != "" {
+		out.Token = &token
+	}
+	return out, nil
 }
 
 // RevokeInvitation revokes a pending invitation of the request's tenant.
@@ -162,13 +170,19 @@ func alreadyMember(ctx context.Context) oapi.Error {
 }
 
 func toAPIInvitation(inv Invitation) oapi.Invitation {
-	return oapi.Invitation{
+	out := oapi.Invitation{
 		Id:        openapi_types.UUID(inv.ID),
 		Email:     inv.Email,
 		Role:      oapi.Role(inv.Role),
 		InvitedBy: openapi_types.UUID(inv.InvitedBy),
+		Delivery:  oapi.InvitationDelivery(inv.Delivery),
 		// In UTC, as the contract says; see toAPI.
 		ExpiresAt: inv.ExpiresAt.UTC(),
 		CreatedAt: inv.CreatedAt.UTC(),
 	}
+	if inv.EmailedAt != nil {
+		at := inv.EmailedAt.UTC()
+		out.EmailedAt = &at
+	}
+	return out
 }

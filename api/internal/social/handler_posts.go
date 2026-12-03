@@ -123,9 +123,9 @@ func (h *Handler) UpdateSocialPost(ctx context.Context, req oapi.UpdateSocialPos
 	if b.Clear != nil {
 		for _, c := range *b.Clear {
 			switch c {
-			case oapi.Link:
+			case oapi.UpdateSocialPostRequestClearLink:
 				patch.ClearLink = true
-			case oapi.ScheduledFor:
+			case oapi.UpdateSocialPostRequestClearScheduledFor:
 				patch.ClearSchedule = true
 			default:
 				_, body := problem(ctx, invalid("clear", "clear may name only link and scheduled_for."))
