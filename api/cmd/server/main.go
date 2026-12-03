@@ -71,7 +71,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		MFAMethods: cfg.OIDCMFAMethods,
 		Logger:     logger,
 	})
-	tenantService := tenants.NewService(pool, tenants.Options{SelfServe: cfg.TenantSelfServe})
+	// The API only enqueues jobs; cmd/worker works them.
+	inserter, err := jobs.NewInserter(pool, logger)
+	if err != nil {
+		return err
+	}
+	// With MAIL_FROM, invitations are emailed by the worker.
+	tenantService := tenants.NewService(pool, tenants.Options{
+		SelfServe: cfg.TenantSelfServe, EmailInvitations: cfg.MailFrom != "", Inserter: inserter,
+	})
 	caseService := cases.NewService(pool)
 	contactService := contacts.NewService(pool)
 	// A merge of two people moves the duplicate's cases and
@@ -81,11 +89,6 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
-	// The API only enqueues jobs; cmd/worker works them.
-	inserter, err := jobs.NewInserter(pool, logger)
-	if err != nil {
-		return err
-	}
 	// Rate limiting needs Redis; without REDIS_URL it is off. Redis is not
 	// a readiness check: if it fails, requests are let through.
 	var limiter ratelimit.Limiter

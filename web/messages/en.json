@@ -1045,7 +1045,7 @@
       "inviteTitle": "Invite someone",
       "inviteBody": "They’ll join when they open the link and sign in with this address.",
       "linkTitle": "Send this link",
-      "linkBody": "Writ doesn’t send invitation emails yet, so send this link yourself.",
+      "linkBody": "Send this link to them yourself.",
       "email": "Email address",
       "role": "Role",
       "roleHint": "You can change it later.",
@@ -1056,7 +1056,18 @@
       "linkOnce": "This link is shown only once and works for 7 days. Anyone with it can see the invitation, but only the invited address can accept.",
       "copy": "Copy link",
       "copied": "Copied",
-      "done": "Done"
+      "done": "Done",
+      "linkBodyNoEmail": "This server doesn’t send email yet, so send this link to them yourself.",
+      "emailedTitle": "Invitation sent",
+      "emailedBody": "Writ emailed {email} a link, in English and French. It works for 7 days.",
+      "sendEmail": "Email the invitation",
+      "sendEmailHint": "Writ sends the link in English and French. Untick to get a link to send yourself.",
+      "sendInvitation": "Send invitation",
+      "byLink": "Link",
+      "emailed": "Emailed {date}",
+      "notEmailedYet": "Not emailed yet",
+      "resend": "Send again",
+      "resent": "A new invitation was emailed to {email}."
     },
     "invite": {
       "title": "You’re invited",

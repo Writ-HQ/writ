@@ -78,11 +78,43 @@ once they have joined. A test runs it end to end.
 
 ## Follow-ups
 
-- **Invitation emails,** in both languages, once SES and the background
-  worker exist. Creating an invitation will queue the email in the same
-  transaction. Tracked in `docs/before-launch.md`.
+- ~~**Invitation emails,** in both languages, once SES and the background
+  worker exist.~~ Done 2026-12-04: see below.
 - **The web app's invite page,** which reads the token after `#` and
   needs sign-in in the web app first.
 - **Rate limiting** of preview and accept. Tokens are 256 bits, so this
   is about load, not guessing. It belongs with the rate limiting already
   in `docs/before-launch.md`.
+
+## Later: invitations by email (2026-12-04)
+
+- **Writ emails the link** when the server sends email (MAIL_FROM) and
+  the inviter does not ask for a link instead (`send_email: false`).
+  The job (`invitation.email`, args: tenant and invitation ids only) is
+  queued in the invitation's own transaction. The invitation records
+  `delivery` (`email` or `link`) and `emailed_at` (migration 00034).
+- **The token is made by the job,** just before the email goes, as
+  signup confirmations do (0023): the API stores the hash of a token
+  nobody has, returns no token, and the job replaces the hash. The token
+  is never stored, logged or put in a job's arguments. A send that fails
+  and is tried again makes a new token, so a link that may not have gone
+  never works; one the provider refuses for good stays unsent, and the
+  Team page shows "Not emailed yet" so the inviter can send it again or
+  ask for a link.
+- **One email in both languages,** the tenant's default language first,
+  each part with its own link to the web app in that language. It comes
+  from "Writ" at MAIL_FROM on the tenant's behalf, with no Reply-To and
+  no unsubscribe link: it is a one-off message someone on the team asked
+  for, not a mailing. It names the tenant, the role and, when known, who
+  invited them. The tenant's name and the inviter's name are text an
+  owner or admin chose; they are escaped in the HTML, and the email says
+  nobody joins without accepting.
+- **The worker lives in the messaging module** (messaging.InvitationWorker),
+  which sends email; it asks the tenants module for what to send through
+  tenants.IssueInvitationEmail and tenants.MarkInvitationEmailed, so
+  neither module reads the other's tables.
+- **Sending again** is inviting the same address again, as before: the
+  old link stops working and a new email goes. The Team page has a "Send
+  again" button for emailed invitations. Each one is an email Writ sends
+  to an address an owner or admin typed; the per-user rate limit and the
+  100 pending invitations bound it. Watch it during the pilot.

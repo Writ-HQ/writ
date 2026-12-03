@@ -10,12 +10,29 @@
 -- expires_at.
 
 -- name: CreateInvitation :one
-INSERT INTO invitations (tenant_id, email, role, token_hash, invited_by, expires_at)
+INSERT INTO invitations (tenant_id, email, role, token_hash, invited_by, delivery, expires_at)
 VALUES (
 	sqlc.arg(tenant_id), sqlc.arg(email), sqlc.arg(role), sqlc.arg(token_hash), sqlc.arg(invited_by),
-	now() + sqlc.arg(lifetime_days)::int * interval '1 day'
+	sqlc.arg(delivery), now() + sqlc.arg(lifetime_days)::int * interval '1 day'
 )
 RETURNING *;
+
+-- The email job's queries run inside database.WithSystem for the tenant.
+
+-- IssueEmailedInvitation gives a pending, emailed invitation that has not
+-- been emailed yet a new token hash, and returns it with its tenant's name
+-- and language. No row: there is nothing to send.
+-- name: IssueEmailedInvitation :one
+UPDATE invitations i SET token_hash = sqlc.arg(token_hash)
+FROM tenants t
+WHERE i.id = sqlc.arg(id) AND t.id = i.tenant_id
+	AND i.delivery = 'email' AND i.emailed_at IS NULL
+	AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
+RETURNING i.id, i.email, i.role, i.invited_by, i.expires_at, t.name AS tenant_name, t.default_locale;
+
+-- name: MarkInvitationEmailed :exec
+UPDATE invitations SET emailed_at = now()
+WHERE id = $1 AND delivery = 'email' AND emailed_at IS NULL;
 
 -- RevokeOpenInvitationsTo revokes the current tenant's open invitations
 -- to an address, whatever its case: one being replaced, or one that

@@ -30,6 +30,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
 
@@ -166,6 +167,13 @@ type Options struct {
 	// NewSlug generates a slug from a tenant's name. Tests replace it to
 	// force collisions; leave it nil otherwise.
 	NewSlug func(name string) string
+	// EmailInvitations means this server sends email (MAIL_FROM is set):
+	// invitations are emailed by a job, through Inserter, unless the
+	// inviter asks for a link instead.
+	EmailInvitations bool
+	// Inserter enqueues the invitation email in the invitation's own
+	// transaction. Required when EmailInvitations is true.
+	Inserter jobs.Inserter
 }
 
 // Service implements the tenants module.
