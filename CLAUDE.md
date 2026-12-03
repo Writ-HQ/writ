@@ -239,12 +239,15 @@ action; person page with consent, household, cases and duplicates; add
 and edit forms; import as steps at /app/contacts/import/[id]; exports
 at /app/contacts/export, downloaded through the route
 /[locale]/app/contacts/export/[id]/file so the token stays on the
-server). The upload goes through a server action, so next.config.ts
-raises serverActions.bodySizeLimit to 6 MB. Screens are server components; changes are
+server), and the casework screens (/app/casework: list filtered by
+status, topic, assignee and needing attention in the URL; case page
+with details, notes and history; opening a case from a person or by
+search; topics for owners and admins). The upload goes through a
+server action, so next.config.ts raises serverActions.bodySizeLimit to 6 MB. Screens are server components; changes are
 server actions that return error codes, worded from App.errors; shared
 building blocks are in /web/src/components/app. See
 /docs/decisions/0026. Not yet done: the other app pages (they show
-fictional data; the Cases, Today, mailing, signup form and inbox
+fictional data; the Today, mailing, signup form and inbox
 screens included), SES, the Graph API client.
 
 ## Stack
