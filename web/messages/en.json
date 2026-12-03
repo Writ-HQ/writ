@@ -1905,7 +1905,8 @@
           "settings": "The sender details aren’t set yet, so nothing can be sent, not even a test.",
           "unsaved": "Save your changes first: a draft is tested and sent as saved.",
           "noVersion": "Write the English version, the French version or both before testing or sending.",
-          "listGone": "The list this was going to has been deleted. Choose another, or send it to everyone."
+          "listGone": "The list this was going to has been deleted. Choose another, or send it to everyone.",
+          "nobody": "No one in this audience can be emailed right now: check who has an email address and has opted in."
         },
         "test": "Send me a test",
         "testHint": "Goes to your own email address, once for each language written, marked as a test.",
@@ -1925,7 +1926,14 @@
         "delete": "Delete draft",
         "deleteTitle": "Delete the draft “{name}”?",
         "deleteBody": "It hasn’t been sent, and it can’t be brought back.",
-        "deleted": "Draft deleted."
+        "deleted": "Draft deleted.",
+        "reach": "{count, plural, one {Right now it would go to # person} other {Right now it would go to # people}}",
+        "reachIn": {
+          "en": "{count} in English",
+          "fr": "{count} in French",
+          "both": "{count} in both languages"
+        },
+        "confirmBodyCount": "It goes to {who} {consent} ({count, plural, one {# person} other {# people}} right now), once. After this it can’t be changed or called back."
       },
       "results": {
         "title": "How it went",

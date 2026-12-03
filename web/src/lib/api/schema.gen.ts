@@ -1191,6 +1191,31 @@ export interface paths {
         patch: operations["updateMailing"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * How many people a draft would go to
+         * @description Owners, admins and staff. Counts the people a draft would be sent to if it were sent now, by the same rules as sending: on its list (or everyone), with an email address, not opted out of email (and opted in, when `require_opt_in`), and whose address has not bounced or complained. People change, so the count when it is sent may differ. `409 conflict` when the mailing is no longer a draft (its `recipient_count` says how many it went to); `422` with `list_id` when its list has been deleted.
+         */
+        get: operations["getMailingAudience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/mailings/{mailing_id}/send": {
         parameters: {
             query?: never;
@@ -1890,6 +1915,29 @@ export interface components {
             clicked: number;
             /** Format: int32 */
             unsubscribed: number;
+        };
+        /** @description How many people a draft would go to now, and in which language. Before either version is written, the languages are counted as if both were. */
+        MailingAudience: {
+            /**
+             * Format: int32
+             * @description Everyone it would go to.
+             */
+            count: number;
+            /**
+             * Format: int32
+             * @description Of those, how many would get the English version.
+             */
+            en: number;
+            /**
+             * Format: int32
+             * @description How many would get the French version.
+             */
+            fr: number;
+            /**
+             * Format: int32
+             * @description How many would get both, their language not being known.
+             */
+            both: number;
         };
         Mailing: {
             /** Format: uuid */
@@ -6118,6 +6166,38 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMailingAudience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The draft's audience now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailingAudience"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

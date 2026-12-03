@@ -465,6 +465,30 @@ func (s *Service) Send(ctx context.Context, user auth.User, m tenants.Membership
 func addAudience(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, mailing Mailing) (int, error) {
 	q := messagingdb.New(tx)
 	total := 0
+	err := eachRecipient(ctx, tx, tenantID, mailing, func(batch recipients) error {
+		n, err := q.AddRecipients(ctx, messagingdb.AddRecipientsParams{
+			MailingID: mailing.ID, PersonIds: batch.ids, Emails: batch.emails, Languages: batch.languages,
+		})
+		total += int(n)
+		return err
+	})
+	return total, err
+}
+
+// recipients is one batch of a mailing's audience: who, at which address,
+// and in which language ("en", "fr" or "both").
+type recipients struct {
+	ids       []uuid.UUID
+	emails    []string
+	languages []string
+}
+
+// eachRecipient walks the mailing's audience now, a batch at a time: the
+// people on its list (or everyone) with an email address, not opted out
+// of email (and opted in, when it requires it), whose address is not
+// suppressed. Sending and counting both use it, so they cannot disagree.
+func eachRecipient(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, mailing Mailing, fn func(recipients) error) error {
+	q := messagingdb.New(tx)
 	err := contacts.EachPerson(ctx, tx, mailing.ListID, audienceBatch, func(people []contacts.Person) error {
 		var ids []uuid.UUID
 		var emails, languages []string
@@ -498,28 +522,68 @@ func addAudience(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, mailing Mai
 		for _, h := range suppressed {
 			skip[string(h)] = true
 		}
-		var keepIDs []uuid.UUID
-		var keepEmails, keepLanguages []string
+		var keep recipients
 		for i := range ids {
 			if !skip[string(hashes[i])] {
-				keepIDs = append(keepIDs, ids[i])
-				keepEmails = append(keepEmails, emails[i])
-				keepLanguages = append(keepLanguages, languages[i])
+				keep.ids = append(keep.ids, ids[i])
+				keep.emails = append(keep.emails, emails[i])
+				keep.languages = append(keep.languages, languages[i])
 			}
 		}
-		if len(keepIDs) == 0 {
+		if len(keep.ids) == 0 {
 			return nil
 		}
-		n, err := q.AddRecipients(ctx, messagingdb.AddRecipientsParams{
-			MailingID: mailing.ID, PersonIds: keepIDs, Emails: keepEmails, Languages: keepLanguages,
-		})
-		total += int(n)
-		return err
+		return fn(keep)
 	})
 	if errors.Is(err, contacts.ErrNotFound) {
-		return 0, invalid("list_id", "The mailing's list has been deleted; choose another.")
+		return invalid("list_id", "The mailing's list has been deleted; choose another.")
 	}
-	return total, err
+	return err
+}
+
+// Audience is how many people a draft would go to now, and in which
+// language.
+type Audience struct {
+	Count, EN, FR, Both int
+}
+
+// Audience counts the people a draft would be sent to now, by the rules
+// sending uses. Before either version is written, languages are counted
+// as if both were. A mailing that is no longer a draft is ErrNotDraft.
+func (s *Service) Audience(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Audience, error) {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return Audience{}, err
+	}
+	var out Audience
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		row, err := messagingdb.New(tx).GetMailing(ctx, id)
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		if Status(row.Status) != StatusDraft {
+			return ErrNotDraft
+		}
+		mailing := toMailing(row, nil)
+		if mailing.EN == nil && mailing.FR == nil {
+			// Placeholders: only whether a version exists matters here.
+			mailing.EN, mailing.FR = &Content{}, &Content{}
+		}
+		return eachRecipient(ctx, tx, m.Tenant.ID, mailing, func(batch recipients) error {
+			for _, lang := range batch.languages {
+				out.Count++
+				switch lang {
+				case "en":
+					out.EN++
+				case "fr":
+					out.FR++
+				default:
+					out.Both++
+				}
+			}
+			return nil
+		})
+	})
+	return out, wrap("counting a mailing's audience", err)
 }
 
 // recipientLanguage is the version a person gets: their own if it was
