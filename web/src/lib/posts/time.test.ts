@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+
+import { fromWallClock, isFuture, POST_TIME_ZONE, toWallClock } from "./time";
+
+// Daylight saving time in 2026: Ontario's clocks go forward at 2 a.m. on
+// 8 March and back at 2 a.m. on 1 November.
+
+describe("fromWallClock", () => {
+  it("sends Eastern time as UTC, standard and daylight", () => {
+    expect(fromWallClock({ date: "2026-01-15", time: "09:30" })).toBe("2026-01-15T14:30:00Z");
+    expect(fromWallClock({ date: "2026-07-01", time: "09:30" })).toBe("2026-07-01T13:30:00Z");
+  });
+
+  it("crosses the change to daylight time", () => {
+    expect(fromWallClock({ date: "2026-03-07", time: "18:00" })).toBe("2026-03-07T23:00:00Z");
+    expect(fromWallClock({ date: "2026-03-08", time: "01:59" })).toBe("2026-03-08T06:59:00Z");
+    expect(fromWallClock({ date: "2026-03-08", time: "03:00" })).toBe("2026-03-08T07:00:00Z");
+    expect(fromWallClock({ date: "2026-03-08", time: "18:00" })).toBe("2026-03-08T22:00:00Z");
+  });
+
+  it("refuses a time the clocks skip", () => {
+    expect(fromWallClock({ date: "2026-03-08", time: "02:00" })).toBeNull();
+    expect(fromWallClock({ date: "2026-03-08", time: "02:30" })).toBeNull();
+  });
+
+  it("takes the first of a time that happens twice", () => {
+    // 1:30 a.m. EDT, not the 1:30 a.m. EST an hour later.
+    expect(fromWallClock({ date: "2026-11-01", time: "01:30" })).toBe("2026-11-01T05:30:00Z");
+    expect(fromWallClock({ date: "2026-11-01", time: "02:00" })).toBe("2026-11-01T07:00:00Z");
+    expect(fromWallClock({ date: "2026-11-02", time: "09:00" })).toBe("2026-11-02T14:00:00Z");
+  });
+
+  it("works in another zone", () => {
+    expect(fromWallClock({ date: "2026-07-01", time: "09:30" }, "America/Vancouver")).toBe("2026-07-01T16:30:00Z");
+    expect(fromWallClock({ date: "2026-07-01", time: "09:30" }, "America/Halifax")).toBe("2026-07-01T12:30:00Z");
+    // Saskatchewan keeps the same time all year.
+    expect(fromWallClock({ date: "2026-03-08", time: "02:30" }, "America/Regina")).toBe("2026-03-08T08:30:00Z");
+  });
+
+  it("refuses what is not a day and a time", () => {
+    expect(fromWallClock({ date: "2026-11-31", time: "09:00" })).toBeNull();
+    expect(fromWallClock({ date: "2026-12-01", time: "24:00" })).toBeNull();
+    expect(fromWallClock({ date: "", time: "09:00" })).toBeNull();
+    expect(fromWallClock({ date: "2026-12-01", time: "9:00" })).toBeNull();
+  });
+});
+
+describe("toWallClock", () => {
+  it("shows an instant on the zone's clock, either side of a change", () => {
+    expect(toWallClock("2026-03-08T06:59:00Z")).toEqual({ date: "2026-03-08", time: "01:59" });
+    expect(toWallClock("2026-03-08T07:00:00Z")).toEqual({ date: "2026-03-08", time: "03:00" });
+    expect(toWallClock("2026-11-01T05:30:00Z")).toEqual({ date: "2026-11-01", time: "01:30" });
+    expect(toWallClock("2026-11-01T06:30:00Z")).toEqual({ date: "2026-11-01", time: "01:30" });
+    expect(toWallClock("2026-12-03T04:30:00Z")).toEqual({ date: "2026-12-02", time: "23:30" });
+  });
+
+  it("goes there and back for every quarter hour across both changes", () => {
+    for (const day of ["2026-03-07", "2026-03-08", "2026-03-09", "2026-10-31", "2026-11-01", "2026-11-02"]) {
+      for (let m = 0; m < 24 * 60; m += 15) {
+        const wall = { date: day, time: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}` };
+        const iso = fromWallClock(wall, POST_TIME_ZONE);
+        if (iso === null) {
+          expect(day).toBe("2026-03-08");
+          expect(wall.time.startsWith("02:")).toBe(true);
+          continue;
+        }
+        expect(toWallClock(iso, POST_TIME_ZONE)).toEqual(wall);
+      }
+    }
+  });
+
+  it("gives null for what is not a time", () => {
+    expect(toWallClock("soon")).toBeNull();
+  });
+});
+
+describe("isFuture", () => {
+  const now = new Date("2026-12-03T15:00:00Z");
+  it("leaves a minute's margin", () => {
+    expect(isFuture("2026-12-03T15:02:00Z", now)).toBe(true);
+    expect(isFuture("2026-12-03T15:00:30Z", now)).toBe(false);
+    expect(isFuture("2026-12-03T14:00:00Z", now)).toBe(false);
+    expect(isFuture("nope", now)).toBe(false);
+  });
+});
