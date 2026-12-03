@@ -100,18 +100,34 @@ and verified, with the date.
       transaction as the invitation. Until then the person who invites
       copies the link and sends it themselves. The sending path exists
       now (messaging.Sender and the worker). See decisions/0010 and 0022.
-- [ ] **Email goes through Amazon SES in ca-central-1.** Write the SES
-      sender behind messaging.Sender; verify the sending domain with
-      DKIM, SPF and DMARC; leave the SES sandbox; and give the API
-      `MAIL_FROM` and the worker `MAIL_FROM`, `PUBLIC_API_URL` and
-      `WEB_URL` in Terraform. `MAIL_DIR` (the file stand-in) must never be
-      set in a deployed environment. See decisions/0022.
+- [ ] **Email goes through Amazon SES in ca-central-1.** The SES sender
+      is written (package messaging/ses, 2026-12-03, tested against a
+      stand-in only) and Terraform's `mail` variable gives the API
+      `MAIL_FROM` and the worker its settings and task-role permissions
+      (`ses:SendEmail` and `ses:SendRawEmail` on the identity and the
+      configuration set, only from `MAIL_FROM`). Still to do, by a person,
+      following decisions/0028 "Setting up SES for staging": verify the
+      sending domain with DKIM, a custom MAIL FROM domain (SPF) and
+      DMARC; create the configuration set (bounces suppressed, not
+      complaints; no open or click tracking); request production access
+      to leave the sandbox; fill `mail` in Terraform and have a person
+      apply it; send to the SES mailbox simulator and check the results.
+      `MAIL_DIR` (the file stand-in) must never be set in a deployed
+      environment; the worker refuses both at once. See decisions/0022
+      and 0028.
 - [ ] **SES's bounces and complaints reach Writ** before the first real
-      send: SES events through SNS into an SQS queue, read by the worker
-      and passed to messaging.ApplyEvents. Without it, bounced addresses
-      are mailed again and complaints do not opt people out, which harms
-      the domain's reputation and breaks CASL. Add an alarm on the bounce
-      and complaint rates. See decisions/0022.
+      send. The intake is written (2026-12-03, tested against stand-ins
+      only): the worker reads the SQS queue, checks each SNS signature
+      and topic, and passes the events to messaging.ApplyEvents; the
+      worker's role may `sqs:ReceiveMessage` and `sqs:DeleteMessage` on
+      the queue. Still to do: create the SNS topic, the SQS queue with
+      its dead-letter queue and their policies, and the subscription
+      (raw message delivery off), as decisions/0028 lists; add alarms on
+      the bounce and complaint rates and on the dead-letter queue; check
+      with the mailbox simulator that a bounce suppresses and a complaint
+      opts out. Without it, bounced addresses are mailed again and
+      complaints do not opt people out, which harms the domain's
+      reputation and breaks CASL. See decisions/0022 and 0028.
 - [x] **The unsubscribe page exists** at /[locale]/unsubscribe in the web
       app, in English and French: it reads the link with
       `GET /v1/unsubscribe`, unsubscribes only when the person presses a
@@ -139,6 +155,12 @@ and verified, with the date.
 - [ ] **How long mailing recipients' addresses are kept** is decided and
       enforced by `purge retention`. Today they stay until the person is
       erased or purged. See decisions/0022.
+- [ ] **The web app's Meta login is set up.** Set `META_APP_ID` in the
+      web app, register `<APP_URL>/en/app/inbox/connect` and
+      `<APP_URL>/fr/app/inbox/connect` as redirect URIs, and keep the
+      scopes in web/src/lib/inbox/inbox.ts equal to the Graph API client's
+      permissions (decision 0029; a test pins them). `META_STAND_IN` must stay off in production (it is ignored
+      there). See decisions/0027.
 - [ ] **Writ's Meta app is real.** The Graph API client is written
       (decision 0029) but has never run against Meta. Remaining: create
       the app in Writ's business portfolio; Business Verification; the

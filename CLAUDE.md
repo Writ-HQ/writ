@@ -248,9 +248,12 @@ opened and closed against the week before, and saved lists). The upload goes thr
 server action, so next.config.ts raises serverActions.bodySizeLimit to 6 MB. Screens are server components; changes are
 server actions that return error codes, worded from App.errors; shared
 building blocks are in /web/src/components/app. See
-/docs/decisions/0026. Not yet done: the other app pages (they show
-fictional data; the mailing, signup form and inbox
-screens included), SES, the Graph API client.
+/docs/decisions/0026. Every section in the sidebar now has a real page
+(Email, Signup forms, Volunteers, Inbox and Posts too; Auto-replies is
+hidden until it has an API); a test fails if a section has no page. Meta
+login is configured in the web app (META_APP_ID, or META_STAND_IN for
+testing). See /docs/decisions/0027, which also lists the API gaps found.
+Not yet done: a screen to make lists, SES, the Graph API client.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

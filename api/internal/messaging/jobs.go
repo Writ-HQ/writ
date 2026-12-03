@@ -37,16 +37,16 @@ type Mailer struct {
 }
 
 // NewMailer checks a worker's mail settings and returns its Mailer. from
-// is the sending address; dir is where the file sender writes each
-// message, the only sender until SES is set up; apiURL and webURL are
-// absolute http or https addresses.
-func NewMailer(from, dir, apiURL, webURL string) (Mailer, error) {
+// is the sending address; sender is the mail provider (Amazon SES, or the
+// file stand-in in development); apiURL and webURL are absolute http or
+// https addresses.
+func NewMailer(from string, sender Sender, apiURL, webURL string) (Mailer, error) {
 	var errs []error
 	if !validAddress(from) {
 		errs = append(errs, errors.New("MAIL_FROM: is not a bare email address"))
 	}
-	if strings.TrimSpace(dir) == "" {
-		errs = append(errs, errors.New("MAIL_DIR: is required (until SES is set up, mail is written to files there)"))
+	if sender == nil {
+		errs = append(errs, errors.New("MAIL_FROM: needs a mail provider"))
 	}
 	for name, v := range map[string]string{"PUBLIC_API_URL": apiURL, "WEB_URL": webURL} {
 		u, err := url.Parse(v)
@@ -58,7 +58,7 @@ func NewMailer(from, dir, apiURL, webURL string) (Mailer, error) {
 		return Mailer{}, errors.Join(errs...)
 	}
 	return Mailer{
-		Sender: FileSender{Dir: dir}, From: from,
+		Sender: sender, From: from,
 		APIURL: strings.TrimRight(apiURL, "/"), WebURL: strings.TrimRight(webURL, "/"),
 	}, nil
 }

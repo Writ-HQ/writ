@@ -26,6 +26,10 @@ module "staging" {
   web_enabled       = false
   worker_enabled    = false
 
+  # Amazon SES, once set up by hand (docs/decisions/0028-ses.md). It
+  # takes effect for sending when the worker is on.
+  mail = var.mail
+
   budget_alert_emails         = var.budget_alert_emails
   budget_alert_thresholds_usd = [50, 100, 150]
 }
