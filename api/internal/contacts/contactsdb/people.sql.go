@@ -151,6 +151,39 @@ func (q *Queries) FindPersonByEmail(ctx context.Context, email string) (uuid.UUI
 	return id, err
 }
 
+const firstEmailsOf = `-- name: FirstEmailsOf :many
+SELECT DISTINCT ON (person_id) person_id, email FROM person_emails
+WHERE person_id = ANY($1::uuid[]) AND deleted_at IS NULL
+ORDER BY person_id, ordinal
+`
+
+type FirstEmailsOfRow struct {
+	PersonID uuid.UUID
+	Email    string
+}
+
+// FirstEmailsOf returns each person's first address, for mail: the
+// address ListEmailsOf would list first.
+func (q *Queries) FirstEmailsOf(ctx context.Context, personIds []uuid.UUID) ([]FirstEmailsOfRow, error) {
+	rows, err := q.db.Query(ctx, firstEmailsOf, personIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FirstEmailsOfRow{}
+	for rows.Next() {
+		var i FirstEmailsOfRow
+		if err := rows.Scan(&i.PersonID, &i.Email); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAnyPersonForUpdate = `-- name: GetAnyPersonForUpdate :one
 SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id FROM people WHERE id = $1 FOR UPDATE
 `

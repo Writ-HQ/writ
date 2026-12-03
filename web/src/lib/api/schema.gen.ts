@@ -800,7 +800,7 @@ export interface paths {
         get?: never;
         /**
          * Choose who a list is assigned to
-         * @description Owners, admins and staff. Replaces the assignees with these members, each an active member of the team. Assigning a list to a volunteer lets them read the people in it, so every change is recorded in the audit log. `409 conflict` when `version` is no longer the list's `assignees_version`: someone changed the assignees in between; read the list again and choose from there. A member who leaves or is removed from the team is taken off every list.
+         * @description Owners, admins and staff. Replaces the assignees with these members, each an active member of the team. Assigning a list to a volunteer lets them read the people in it, so every change is recorded in the audit log. `409 conflict` when `version` is no longer the list's `assignees_version`: someone changed the assignees in between; read the list again and choose from there. A member who leaves or is removed from the team is taken off every list, which moves those lists' `assignees_version` on; a member removed while this request runs is either refused here (`422`) or taken off the list once it is saved.
          */
         put: operations["setListAssignees"];
         post?: never;
@@ -1205,7 +1205,7 @@ export interface paths {
         };
         /**
          * How many people a draft would go to
-         * @description Owners, admins and staff. Counts the people a draft would be sent to if it were sent now, by the same rules as sending: on its list (or everyone), with an email address, not opted out of email (and opted in, when `require_opt_in`), and whose address has not bounced or complained. People change, so the count when it is sent may differ. `409 conflict` when the mailing is no longer a draft (its `recipient_count` says how many it went to); `422` with `list_id` when its list has been deleted.
+         * @description Owners, admins and staff. Counts the people a draft would be sent to if it were sent now, by the same rules as sending: on its list (or everyone), with an email address, not opted out of email (and opted in, when `require_opt_in`), and whose address has not bounced or complained. People change, so the count when it is sent may differ. `409 conflict` when the mailing is no longer a draft (its `recipient_count` says how many it went to); `422` with `list_id` when its list has been deleted. The one total count in the API, an exception to the rule under Pagination (decision 0031): it is bounded in time, and `503 service_unavailable` when counting takes too long; the page should still work without it.
          */
         get: operations["getMailingAudience"];
         put?: never;
@@ -1521,7 +1521,7 @@ export interface paths {
         };
         /**
          * How many conversations need reading
-         * @description The number of open conversations that are unread: what the web app shows beside Inbox. Owners, admins and staff.
+         * @description The number of open conversations that are unread, on Pages and accounts still connected: what the web app shows beside Inbox. Conversations on a disconnected account stay in the inbox but are not counted, since nobody can reply to them. Owners, admins and staff.
          */
         get: operations["getInboxSummary"];
         put?: never;
@@ -1544,7 +1544,7 @@ export interface paths {
         };
         /**
          * The inbox
-         * @description Conversations with people on Facebook and Instagram, the most recent message first. Owners, admins and staff.
+         * @description Conversations with people on Facebook and Instagram, the most recent message first. The next page starts where the last one ended, even if a conversation on it has had a message since. A cursor naming no conversation of this tenant is refused with 400 `invalid_cursor`. Owners, admins and staff.
          */
         get: operations["listSocialThreads"];
         put?: never;
@@ -2194,7 +2194,7 @@ export interface components {
             deleted: boolean;
         };
         InboxSummary: {
-            /** @description Open conversations that are unread. */
+            /** @description Open conversations that are unread, on connected accounts. */
             unread: number;
         };
         /** @description A conversation with one person on one Page or Instagram account. */
@@ -3178,7 +3178,7 @@ export interface components {
             assignees: components["schemas"]["Teammate"][];
             /**
              * Format: int32
-             * @description Goes up by one each time the assignees change. Send it back when setting them, so that a change made in between is not overwritten.
+             * @description Goes up by one each time the assignees change, including when a member leaves or is removed from the team. Send it back when setting them, so that a change made in between is not overwritten.
              */
             assignees_version: number;
             /** Format: date-time */
@@ -3203,7 +3203,7 @@ export interface components {
         SetListAssigneesRequest: {
             /**
              * Format: int32
-             * @description The list's `assignees_version` these assignees were chosen from.
+             * @description The list's `assignees_version` these assignees were chosen from. Required: a missing version, or one below 1, is `422 validation_failed`.
              */
             version: number;
             /** @description Up to 100 members, by user ID. */
@@ -7032,7 +7032,7 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Maximum number of items to return. */
                 limit?: components["parameters"]["Limit"];
-                /** @description `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works with either order. */
+                /** @description `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works only with the order it was given for; another order's cursor, or one naming no post of this tenant, is refused with 400 `invalid_cursor`. */
                 order?: components["schemas"]["SocialPostOrder"];
                 /** @description Only posts with this status. */
                 status?: components["schemas"]["SocialPostStatus"];

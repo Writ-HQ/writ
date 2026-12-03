@@ -56,3 +56,53 @@ func OptOutOfEmail(ctx context.Context, tx pgx.Tx, personID uuid.UUID, source Co
 	})
 	return err == nil, err
 }
+
+// Emailable is what a mailing needs to know of a person: no more than
+// whether, where and in which language to email them.
+type Emailable struct {
+	ID uuid.UUID
+	// Email is the person's first address, or "" when they have none.
+	Email    string
+	Language Language
+	// Consent is their consent to email now.
+	Consent ConsentStatus
+}
+
+// EachEmailable is EachPerson for mail: the same people, chosen by the
+// same walk (the list listID, or everyone; never anyone deleted), batch
+// at a time, but read lightly: two queries a batch beside the walk's own
+// (first address, consent to email), instead of a whole Person's six.
+// Counting a mailing's audience and sending it both use it.
+func EachEmailable(ctx context.Context, tx pgx.Tx, listID uuid.UUID, batch int, fn func([]Emailable) error) error {
+	return eachPersonRow(ctx, tx, listID, batch, func(q *contactsdb.Queries, rows []contactsdb.Person) error {
+		ids := make([]uuid.UUID, len(rows))
+		for i, row := range rows {
+			ids[i] = row.ID
+		}
+		emails, err := q.FirstEmailsOf(ctx, ids)
+		if err != nil {
+			return fmt.Errorf("contacts: reading addresses: %w", err)
+		}
+		first := make(map[uuid.UUID]string, len(emails))
+		for _, e := range emails {
+			first[e.PersonID] = e.Email
+		}
+		consent, err := q.CurrentConsentOn(ctx, contactsdb.CurrentConsentOnParams{PersonIds: ids, Channel: string(ChannelEmail)})
+		if err != nil {
+			return fmt.Errorf("contacts: reading consent: %w", err)
+		}
+		status := make(map[uuid.UUID]ConsentStatus, len(consent))
+		for _, c := range consent {
+			status[c.PersonID] = ConsentStatus(c.Status)
+		}
+		out := make([]Emailable, len(rows))
+		for i, row := range rows {
+			c, ok := status[row.ID]
+			if !ok {
+				c = NotAsked
+			}
+			out[i] = Emailable{ID: row.ID, Email: first[row.ID], Language: languageOf(row.Language), Consent: c}
+		}
+		return fn(out)
+	})
+}

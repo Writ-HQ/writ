@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { audienceOf, audienceParts, createBody, cursorFrom, emptyMailing, isSending, languagesOf, listQuery, mailProblem, mailingToForm, progressOf, settingsBody, settingsToForm, type Mailing, type MailingStats, updateBody, versionProblems } from "./email";
+import { audienceKey, audienceOf, audienceParts, createBody, cursorFrom, emptyMailing, isSending, languagesOf, listQuery, mailProblem, mailingToForm, progressOf, sendBlocker, settingsBody, settingsToForm, testBlocker, type Mailing, type MailingStats, type Reach, updateBody, versionProblems, writtenIn } from "./email";
 
 const L1 = "11111111-1111-4111-8111-111111111111";
 const L2 = "22222222-2222-4222-8222-222222222222";
@@ -196,5 +196,50 @@ describe("audienceParts", () => {
     ]);
     expect(audienceParts({ count: 2, en: 0, fr: 0, both: 2 })).toEqual([{ version: "both", count: 2 }]);
     expect(audienceParts({ count: 0, en: 0, fr: 0, both: 0 })).toEqual([]);
+  });
+});
+
+describe("audienceKey", () => {
+  const saved = { ...emptyMailing, name: "Town hall", en_subject: "Town hall", en_body: "Monday." };
+  it("changes with what decides who a draft goes to, and in which language", () => {
+    expect(writtenIn(saved)).toEqual(["en"]);
+    const key = audienceKey(saved);
+    expect(audienceKey({ ...saved, list_id: L1 })).not.toBe(key);
+    expect(audienceKey({ ...saved, require_opt_in: false })).not.toBe(key);
+    expect(audienceKey({ ...saved, fr_subject: "Assemblée", fr_body: "Lundi." })).not.toBe(key);
+  });
+  it("stays the same when only the words or the name change, so saving them does not count again", () => {
+    expect(audienceKey({ ...saved, name: "Renamed", en_subject: "Town hall!", en_body: "Tuesday." })).toBe(audienceKey(saved));
+    // A version with only a subject is not written.
+    expect(audienceKey({ ...saved, fr_subject: "Assemblée" })).toBe(audienceKey(saved));
+  });
+});
+
+describe("send blockers", () => {
+  const ready = { configured: true, dirty: false, written: 1, listMissing: false, requireOptIn: true };
+  const known = (count: number): Reach => ({ state: "known", audience: { count, en: count, fr: 0, both: 0 } });
+
+  it("blocks a test only on the draft itself", () => {
+    expect(testBlocker({ configured: false, dirty: true, written: 0 })).toBe("settings");
+    expect(testBlocker({ configured: true, dirty: true, written: 0 })).toBe("unsaved");
+    expect(testBlocker({ configured: true, dirty: false, written: 0 })).toBe("noVersion");
+    expect(testBlocker({ configured: true, dirty: false, written: 2 })).toBeNull();
+  });
+
+  it("keeps Send disabled until the count is known and above zero", () => {
+    expect(sendBlocker({ ...ready, reach: { state: "counting" } })).toBe("counting");
+    expect(sendBlocker({ ...ready, reach: { state: "failed" } })).toBe("countFailed");
+    expect(sendBlocker({ ...ready, reach: known(3) })).toBeNull();
+  });
+
+  it("words no one to send to by whether the draft needs opt-in", () => {
+    expect(sendBlocker({ ...ready, reach: known(0) })).toBe("nobodyOptedIn");
+    expect(sendBlocker({ ...ready, requireOptIn: false, reach: known(0) })).toBe("nobodyNotOptedOut");
+  });
+
+  it("puts the draft's own problems first", () => {
+    expect(sendBlocker({ ...ready, configured: false, reach: known(0) })).toBe("settings");
+    expect(sendBlocker({ ...ready, dirty: true, reach: { state: "counting" } })).toBe("unsaved");
+    expect(sendBlocker({ ...ready, listMissing: true, reach: { state: "failed" } })).toBe("listGone");
   });
 });

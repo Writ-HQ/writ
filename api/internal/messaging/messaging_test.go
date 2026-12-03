@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -133,6 +134,54 @@ func TestRecipientLanguage(t *testing.T) {
 		if got := recipientLanguage(tc.lang, tc.hasEN, tc.hasFR); got != tc.want {
 			t.Errorf("recipientLanguage(%s, %v, %v) = %s, want %s", tc.lang, tc.hasEN, tc.hasFR, got, tc.want)
 		}
+	}
+}
+
+func TestReachable(t *testing.T) {
+	for _, tc := range []struct {
+		email        string
+		consent      contacts.ConsentStatus
+		requireOptIn bool
+		want         bool
+	}{
+		{"sam@example.test", contacts.OptedIn, true, true},
+		{"sam@example.test", contacts.OptedIn, false, true},
+		{"sam@example.test", contacts.NotAsked, true, false},
+		{"sam@example.test", contacts.NotAsked, false, true},
+		{"sam@example.test", contacts.OptedOut, true, false},
+		{"sam@example.test", contacts.OptedOut, false, false},
+		{"", contacts.OptedIn, true, false},
+		{"", contacts.NotAsked, false, false},
+	} {
+		p := contacts.Emailable{ID: uuid.New(), Email: tc.email, Consent: tc.consent}
+		if got := reachable(p, tc.requireOptIn); got != tc.want {
+			t.Errorf("reachable(%q, %s, require_opt_in %v) = %v, want %v", tc.email, tc.consent, tc.requireOptIn, got, tc.want)
+		}
+	}
+}
+
+func TestTooSlow(t *testing.T) {
+	live := context.Background()
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	other := errors.New("other")
+	for _, tc := range []struct {
+		caller context.Context
+		err    error
+		want   error
+	}{
+		{live, nil, nil},
+		{live, other, other},
+		{live, fmt.Errorf("listing people: %w", context.DeadlineExceeded), ErrCountTooSlow},
+		// The caller went away: not the count's own limit.
+		{gone, fmt.Errorf("listing people: %w", context.DeadlineExceeded), context.DeadlineExceeded},
+	} {
+		if got := tooSlow(tc.caller, tc.err); !errors.Is(got, tc.want) {
+			t.Errorf("tooSlow(%v) = %v, want %v", tc.err, got, tc.want)
+		}
+	}
+	if status, body := problem(context.Background(), ErrCountTooSlow); status != http.StatusServiceUnavailable || body.Code != apierror.ServiceUnavailable {
+		t.Errorf("problem(ErrCountTooSlow) = %d %s", status, body.Code)
 	}
 }
 

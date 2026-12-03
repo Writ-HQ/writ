@@ -133,3 +133,24 @@ Messages are personal data, and some will be about the people writing
   past 99, and shows nothing if the count cannot be read. It is read
   when a page loads and after each change in the inbox; it does not
   update on its own while a page is open.
+
+## Update 2026-12-03
+
+- The unread count covers only conversations on accounts that are still
+  connected. A conversation on a disconnected Page or Instagram account
+  cannot be replied to, so counting it would ask for replies nobody can
+  send. Those conversations stay in the inbox as they were (listed,
+  readable, unread if they were, and found by `?unread=true`); only the
+  number beside Inbox leaves them out. A partial index of open, unread,
+  undeleted conversations (migration 00033) keeps the count cheap, since
+  the web app reads it on every page.
+- The inbox's cursor now carries the last conversation's
+  `last_message_at` with its id (still opaque, base64url, no personal
+  data). A new message moves a conversation to the top, so a cursor that
+  was only an id made the next page start from the conversation's new
+  place and repeat the inbox. The next page now starts where the last
+  one ended. Cursors given before this change, and any naming no
+  conversation of the tenant (another tenant's included), are refused
+  with 400 `invalid_cursor`; a deleted conversation's cursor still works.
+  A message's cursor stays an id, since when a message was sent never
+  changes, but it must name a message of the same conversation.

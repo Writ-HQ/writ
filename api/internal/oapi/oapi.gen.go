@@ -1795,7 +1795,7 @@ type ImportTarget string
 
 // InboxSummary defines model for InboxSummary.
 type InboxSummary struct {
-	// Unread Open conversations that are unread.
+	// Unread Open conversations that are unread, on connected accounts.
 	Unread int `json:"unread"`
 }
 
@@ -1853,7 +1853,7 @@ type LinkedPerson struct {
 type List struct {
 	Assignees []Teammate `json:"assignees"`
 
-	// AssigneesVersion Goes up by one each time the assignees change. Send it back when setting them, so that a change made in between is not overwritten.
+	// AssigneesVersion Goes up by one each time the assignees change, including when a member leaves or is removed from the team. Send it back when setting them, so that a change made in between is not overwritten.
 	AssigneesVersion int32     `json:"assignees_version"`
 	CreatedAt        time.Time `json:"created_at"`
 
@@ -2222,7 +2222,7 @@ type SetListAssigneesRequest struct {
 	// UserIds Up to 100 members, by user ID.
 	UserIds []openapi_types.UUID `json:"user_ids"`
 
-	// Version The list's `assignees_version` these assignees were chosen from.
+	// Version The list's `assignees_version` these assignees were chosen from. Required: a missing version, or one below 1, is `422 validation_failed`.
 	Version int32 `json:"version"`
 }
 
@@ -3047,7 +3047,7 @@ type ListSocialPostsParams struct {
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// Order `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works with either order.
+	// Order `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works only with the order it was given for; another order's cursor, or one naming no post of this tenant, is refused with 400 `invalid_cursor`.
 	Order *SocialPostOrder `form:"order,omitempty" json:"order,omitempty"`
 
 	// Status Only posts with this status.

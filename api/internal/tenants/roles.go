@@ -2,6 +2,7 @@ package tenants
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -28,6 +29,28 @@ func ActiveRoles(ctx context.Context, tx pgx.Tx, userIDs []uuid.UUID) (map[uuid.
 		out[row.UserID] = Role(row.Role)
 	}
 	return out, nil
+}
+
+// HoldTeam keeps the team of the tenant of tx as it is until tx ends: it
+// waits for a change to the team in progress (a removal, a new role) to
+// commit, and no change to the team can start until tx ends. tx must
+// come from database.WithTenant.
+//
+// Call it before taking any other lock, and before reading roles with
+// ActiveRoles, when something written in tx relies on those members
+// staying on the team: assigning someone a list, for one. Without it, a
+// removal committing between the read and the commit would leave behind
+// what its OnMemberRemoved hooks were meant to take away. Team changes
+// take the same lock first (exclusively), so the two cannot deadlock.
+// A deleted tenant is ErrNotFound.
+func HoldTeam(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tenantsdb.New(tx).ShareCurrentTenantLock(ctx); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("tenants: holding the team: %w", err)
+	}
+	return nil
 }
 
 // KindOf returns the kind of the tenant of tx, which must come from
