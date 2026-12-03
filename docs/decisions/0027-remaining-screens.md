@@ -55,7 +55,10 @@ a real API yet; each has unit tests and a build.
 - ~~**Tenants have no time zone.** Posts, due dates and Today use Eastern
   time; an office in another province has to convert.~~ Fixed 2026-12-03
   (decision 0030).
-- **No recipient count before sending** a mailing.
+- ~~**No recipient count before sending** a mailing.~~ Fixed 2026-12-03:
+  `GET .../mailings/{id}/audience` counts a draft's audience by the rules
+  sending uses (one shared walk, `eachRecipient`), by version; the Email
+  screen shows it and blocks Send at zero.
 - ~~**`service_unavailable` is ambiguous** for mailings (not set up, or an
   outage).~~ Fixed 2026-12-03: `provider_not_configured` (503, not
   retried) for email and Meta.

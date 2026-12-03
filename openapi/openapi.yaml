@@ -2663,6 +2663,44 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/audience:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    get:
+      operationId: getMailingAudience
+      summary: How many people a draft would go to
+      description: >-
+        Owners, admins and staff. Counts the people a draft would be sent
+        to if it were sent now, by the same rules as sending: on its list
+        (or everyone), with an email address, not opted out of email (and
+        opted in, when `require_opt_in`), and whose address has not
+        bounced or complained. People change, so the count when it is sent
+        may differ. `409 conflict` when the mailing is no longer a draft
+        (its `recipient_count` says how many it went to); `422` with
+        `list_id` when its list has been deleted.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The draft's audience now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailingAudience"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/mailings/{mailing_id}/send:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -4356,6 +4394,30 @@ components:
         unsubscribed:
           type: integer
           format: int32
+    MailingAudience:
+      type: object
+      description: >-
+        How many people a draft would go to now, and in which language.
+        Before either version is written, the languages are counted as if
+        both were.
+      required: [count, en, fr, both]
+      properties:
+        count:
+          type: integer
+          format: int32
+          description: Everyone it would go to.
+        en:
+          type: integer
+          format: int32
+          description: Of those, how many would get the English version.
+        fr:
+          type: integer
+          format: int32
+          description: How many would get the French version.
+        both:
+          type: integer
+          format: int32
+          description: How many would get both, their language not being known.
     Mailing:
       type: object
       required: [id, name, status, en, fr, list_id, require_opt_in, recipient_count, stats, created_by,

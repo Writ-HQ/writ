@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useForm, useWatch, type Path } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -14,6 +14,7 @@ import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import {
   audienceOf,
+  audienceParts,
   BODY_MAX,
   createBody,
   langs,
@@ -21,6 +22,7 @@ import {
   SUBJECT_MAX,
   updateBody,
   versionProblems,
+  type MailingAudience,
   type MailingFormValues,
 } from "@/lib/email/email";
 
@@ -63,6 +65,7 @@ export function MailingEditor({
   lists,
   canSend,
   configured,
+  reach = null,
   actions,
 }: {
   mailingId: string | null;
@@ -71,6 +74,8 @@ export function MailingEditor({
   canSend: boolean;
   /** Whether the mail settings are set: nothing can be tested or sent until they are. */
   configured: boolean;
+  /** Who the saved draft would go to now; null when it is new or could not be counted. */
+  reach?: MailingAudience | null;
   actions: Actions;
 }) {
   const t = useTranslations("App.email.form");
@@ -169,7 +174,7 @@ export function MailingEditor({
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <Card title={t("draftTitle")}>{editor}</Card>
-      <SendPanel mailingId={mailingId} saved={initial} lists={lists} dirty={dirty} canSend={canSend} configured={configured} actions={actions} />
+      <SendPanel mailingId={mailingId} saved={initial} lists={lists} dirty={dirty} canSend={canSend} configured={configured} reach={reach} actions={actions} />
     </div>
   );
 }
@@ -181,6 +186,7 @@ function SendPanel({
   dirty,
   canSend,
   configured,
+  reach,
   actions,
 }: {
   mailingId: string;
@@ -189,9 +195,11 @@ function SendPanel({
   dirty: boolean;
   canSend: boolean;
   configured: boolean;
+  reach: MailingAudience | null;
   actions: Actions;
 }) {
   const t = useTranslations("App.email.send");
+  const format = useFormatter();
   const locale = useLocale();
   const router = useRouter();
   const test = useMailAction(actions.test, "test");
@@ -201,7 +209,7 @@ function SendPanel({
   const written = langs.filter((l) => saved[`${l}_subject`].trim() && saved[`${l}_body`].trim());
   const listMissing = audienceOf(saved.list_id || null, lists).kind === "deletedList";
   const blocker = !configured ? "settings" : dirty ? "unsaved" : written.length === 0 ? "noVersion" : null;
-  const sendBlocker = blocker ?? (listMissing ? "listGone" : null);
+  const sendBlocker = blocker ?? (listMissing ? "listGone" : reach?.count === 0 ? "nobody" : null);
 
   const audience = audienceOf(saved.list_id || null, lists);
   const who = audience.kind === "list" ? t("whoList", { list: audience.name }) : audience.kind === "everyone" ? t("whoEveryone") : t("whoDeleted");
@@ -212,6 +220,12 @@ function SendPanel({
       <Card title={t("title")} hint={t("hint")}>
         <div className="flex flex-col gap-3">
           {sendBlocker && <p className="rounded-xl bg-panel px-3.5 py-3 text-[13px] leading-[1.55] text-ink/80">{t(`blocked.${sendBlocker}`)}</p>}
+          {reach && reach.count > 0 && !dirty && (
+            <p className="text-[13.5px]">
+              <span className="font-medium">{t("reach", { count: reach.count })}</span>{" "}
+              <span className="text-muted">({format.list(audienceParts(reach).map((p) => t(`reachIn.${p.version}`, { count: p.count })))})</span>
+            </p>
+          )}
           <div className="flex flex-col gap-1.5">
             <Button pending={test.pending} disabled={blocker !== null} onClick={() => void test.run([locale, mailingId], t("testSent"))}>
               {t("test")}
@@ -225,7 +239,7 @@ function SendPanel({
                 variant="primary"
                 disabled={sendBlocker !== null}
                 title={t("confirmTitle", { name: saved.name })}
-                description={t("confirmBody", { who, consent })}
+                description={reach ? t("confirmBodyCount", { count: reach.count, who, consent }) : t("confirmBody", { who, consent })}
                 confirmLabel={t("confirm")}
                 onConfirm={async () => {
                   const result = await send.run([locale, mailingId], t("started"));

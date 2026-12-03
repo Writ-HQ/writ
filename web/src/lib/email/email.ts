@@ -10,6 +10,7 @@ export type MailingStatus = S["MailingStatus"];
 export type MailingStats = S["MailingStats"];
 export type MailingContent = S["MailingContent"];
 export type MailSettings = S["MailSettings"];
+export type MailingAudience = S["MailingAudience"];
 export type Lang = "en" | "fr";
 
 export const langs: readonly Lang[] = ["en", "fr"];
@@ -210,4 +211,12 @@ export function mailProblem(step: MailStep, error: ActionError, fields?: Record<
     if (step === "send" || step === "save" || step === "delete") return "notDraft";
   }
   return null;
+}
+
+/**
+ * Who a draft would reach, by version, leaving out the versions no one
+ * would get: for "12 in English, 3 in French".
+ */
+export function audienceParts(a: MailingAudience): { version: "en" | "fr" | "both"; count: number }[] {
+  return (["en", "fr", "both"] as const).filter((v) => a[v] > 0).map((version) => ({ version, count: a[version] }));
 }
