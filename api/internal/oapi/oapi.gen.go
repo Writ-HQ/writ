@@ -1786,7 +1786,7 @@ type ImportTarget string
 
 // InboxSummary defines model for InboxSummary.
 type InboxSummary struct {
-	// Unread Open conversations that are unread.
+	// Unread Open conversations that are unread, on connected accounts.
 	Unread int `json:"unread"`
 }
 
@@ -3038,7 +3038,7 @@ type ListSocialPostsParams struct {
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// Order `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works with either order.
+	// Order `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works only with the order it was given for; another order's cursor, or one naming no post of this tenant, is refused with 400 `invalid_cursor`.
 	Order *SocialPostOrder `form:"order,omitempty" json:"order,omitempty"`
 
 	// Status Only posts with this status.

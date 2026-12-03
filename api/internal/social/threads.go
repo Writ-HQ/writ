@@ -27,12 +27,20 @@ func (s *Service) ListThreads(ctx context.Context, user auth.User, m tenants.Mem
 	if f.Status != nil && *f.Status != Open && *f.Status != Done {
 		return nil, "", invalid("status", "status must be open or done.")
 	}
-	after, err := decodeCursor(cursor)
+	// The cursor carries the last conversation's last_message_at with its
+	// id (cursor.go): a new message moves a conversation to the top.
+	after, err := decodeKeyedCursor(cursor)
 	if err != nil {
 		return nil, "", err
 	}
+	if after.ID.Valid && after.At == nil {
+		return nil, "", ErrInvalidCursor // every conversation has a time
+	}
 	limit = pageSize(limit)
-	p := socialdb.ListThreadsParams{After: after, PageSize: int32(limit + 1)} //nolint:gosec // at most MaxPageSize+1
+	p := socialdb.ListThreadsParams{AfterID: after.ID, PageSize: int32(limit + 1)} //nolint:gosec // at most MaxPageSize+1
+	if after.At != nil {
+		p.AfterAt = *after.At
+	}
 	if f.Status != nil {
 		st := string(*f.Status)
 		p.Status = &st
@@ -48,7 +56,19 @@ func (s *Service) ListThreads(ctx context.Context, user auth.User, m tenants.Mem
 	}
 	var out []Thread
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		rows, err := socialdb.New(tx).ListThreads(ctx, p)
+		q := socialdb.New(tx)
+		// A cursor names one of the tenant's conversations, deleted since
+		// or not; anything else is refused the same way.
+		if after.ID.Valid {
+			ok, err := q.ThreadEverExisted(ctx, after.ID.UUID)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return ErrInvalidCursor
+			}
+		}
+		rows, err := q.ListThreads(ctx, p)
 		if err != nil {
 			return err
 		}
@@ -61,12 +81,15 @@ func (s *Service) ListThreads(ctx context.Context, user auth.User, m tenants.Mem
 	next := ""
 	if len(out) > limit {
 		out = out[:limit]
-		next = encodeCursor(out[limit-1].ID)
+		last := out[limit-1]
+		next = encodeKeyedCursor(last.ID, &last.LastMessageAt)
 	}
 	return out, next, nil
 }
 
-// UnreadCount is the number of open conversations that are unread.
+// UnreadCount is the number of open conversations that are unread, on
+// accounts still connected: the others cannot be replied to (decision
+// 0024).
 func (s *Service) UnreadCount(ctx context.Context, user auth.User, m tenants.Membership) (int, error) {
 	if err := allowed(m, tenants.InboxRead); err != nil {
 		return 0, err
@@ -206,6 +229,17 @@ func (s *Service) ListMessages(ctx context.Context, user auth.User, m tenants.Me
 		}
 		if !exists {
 			return ErrNotFound
+		}
+		// A message's place never changes, so its id is enough; but it
+		// must be one of this conversation's.
+		if after.Valid {
+			ok, err := q.MessageInThread(ctx, socialdb.MessageInThreadParams{ID: after.UUID, ThreadID: threadID})
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return ErrInvalidCursor
+			}
 		}
 		rows, err := q.ListMessages(ctx, socialdb.ListMessagesParams{
 			ThreadID: threadID, After: after, PageSize: int32(limit + 1), //nolint:gosec // at most MaxPageSize+1

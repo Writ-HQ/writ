@@ -131,12 +131,20 @@ func (s *Service) ListPosts(ctx context.Context, user auth.User, m tenants.Membe
 	if f.Order != "" && f.Order != OrderNewest && f.Order != OrderScheduled {
 		return nil, "", invalid("order", "order must be newest or scheduled.")
 	}
-	after, err := decodeCursor(cursor)
+	// Each order has its own kind of cursor (cursor.go): by schedule, the
+	// post's time travels with it, since editing a post moves it.
+	var after keyedCursor
+	var err error
+	if f.Order == OrderScheduled {
+		after, err = decodeKeyedCursor(cursor)
+	} else {
+		after.ID, err = decodeCursor(cursor)
+	}
 	if err != nil {
 		return nil, "", err
 	}
 	limit = pageSize(limit)
-	p := socialdb.ListPostsParams{After: after, PageSize: int32(limit + 1)} //nolint:gosec // at most MaxPageSize+1
+	p := socialdb.ListPostsParams{After: after.ID, PageSize: int32(limit + 1)} //nolint:gosec // at most MaxPageSize+1
 	if f.Status != nil {
 		st := string(*f.Status)
 		p.Status = &st
@@ -146,16 +154,31 @@ func (s *Service) ListPosts(ctx context.Context, user auth.User, m tenants.Membe
 	}
 	var out []Post
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		// A cursor names one of the tenant's posts, deleted since or not.
+		// Anything else (another tenant's post, or none) is refused the
+		// same way, so it tells nothing.
+		if after.ID.Valid {
+			ok, err := q.PostEverExisted(ctx, after.ID.UUID)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return ErrInvalidCursor
+			}
+		}
 		var rows []socialdb.ListPostsRow
 		var err error
 		if f.Order == OrderScheduled {
 			var got []socialdb.ListPostsByScheduleRow
-			got, err = socialdb.New(tx).ListPostsBySchedule(ctx, socialdb.ListPostsByScheduleParams(p))
+			got, err = q.ListPostsBySchedule(ctx, socialdb.ListPostsByScheduleParams{
+				Status: p.Status, AccountID: p.AccountID, AfterID: after.ID, AfterAt: after.At, PageSize: p.PageSize,
+			})
 			for _, r := range got {
 				rows = append(rows, socialdb.ListPostsRow(r))
 			}
 		} else {
-			rows, err = socialdb.New(tx).ListPosts(ctx, p)
+			rows, err = q.ListPosts(ctx, p)
 		}
 		if err != nil {
 			return err
@@ -169,7 +192,12 @@ func (s *Service) ListPosts(ctx context.Context, user auth.User, m tenants.Membe
 	next := ""
 	if len(out) > limit {
 		out = out[:limit]
-		next = encodeCursor(out[limit-1].ID)
+		last := out[limit-1]
+		if f.Order == OrderScheduled {
+			next = encodeKeyedCursor(last.ID, last.ScheduledFor)
+		} else {
+			next = encodeCursor(last.ID)
+		}
 	}
 	return out, next, nil
 }

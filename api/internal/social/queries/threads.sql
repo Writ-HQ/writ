@@ -1,6 +1,9 @@
 -- ListThreads returns one page of the inbox, the latest message first,
 -- with each thread's platform and account name and the start of its last
--- message with text ("" if none).
+-- message with text ("" if none). The cursor carries the last thread's
+-- id and last_message_at as they were when its page was read: a new
+-- message moves a conversation to the top, and the next page still starts
+-- where the previous one ended.
 -- name: ListThreads :many
 SELECT t.*, a.platform, a.name AS account_name,
 	coalesce((SELECT left(m.text, 200) FROM social_messages m
@@ -13,8 +16,7 @@ WHERE t.deleted_at IS NULL
 	AND (sqlc.narg(account_id)::uuid IS NULL OR t.account_id = sqlc.narg(account_id)::uuid)
 	AND (sqlc.narg(person_id)::uuid IS NULL OR t.person_id = sqlc.narg(person_id)::uuid)
 	AND (sqlc.narg(unread)::boolean IS NULL OR t.unread = sqlc.narg(unread)::boolean)
-	AND (sqlc.narg(after)::uuid IS NULL OR (t.last_message_at, t.id) < (
-		SELECT c.last_message_at, c.id FROM social_threads c WHERE c.id = sqlc.narg(after)::uuid))
+	AND (sqlc.narg(after_id)::uuid IS NULL OR (t.last_message_at, t.id) < (sqlc.arg(after_at)::timestamptz, sqlc.narg(after_id)::uuid))
 ORDER BY t.last_message_at DESC, t.id DESC
 LIMIT sqlc.arg(page_size);
 
@@ -28,10 +30,12 @@ JOIN social_accounts a ON a.id = t.account_id
 WHERE t.id = $1 AND t.deleted_at IS NULL;
 
 -- CountUnreadOpen is the number beside Inbox: open conversations that
--- are unread.
+-- are unread, on accounts still connected (nobody can reply on the
+-- others).
 -- name: CountUnreadOpen :one
-SELECT count(*) FROM social_threads
-WHERE deleted_at IS NULL AND status = 'open' AND unread;
+SELECT count(*) FROM social_threads t
+JOIN social_accounts a ON a.id = t.account_id
+WHERE t.deleted_at IS NULL AND t.status = 'open' AND t.unread AND a.status = 'connected';
 
 -- name: GetThreadForUpdate :one
 SELECT * FROM social_threads WHERE id = $1 AND deleted_at IS NULL FOR UPDATE;
@@ -39,6 +43,11 @@ SELECT * FROM social_threads WHERE id = $1 AND deleted_at IS NULL FOR UPDATE;
 -- GetAnyThread returns a conversation even if it was deleted.
 -- name: GetAnyThread :one
 SELECT * FROM social_threads WHERE id = $1;
+
+-- ThreadEverExisted is whether a cursor names one of the tenant's
+-- conversations, deleted or not.
+-- name: ThreadEverExisted :one
+SELECT EXISTS (SELECT 1 FROM social_threads WHERE id = $1);
 
 -- name: ThreadExists :one
 SELECT EXISTS (SELECT 1 FROM social_threads WHERE id = $1 AND deleted_at IS NULL);

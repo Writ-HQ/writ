@@ -5,8 +5,10 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -550,6 +552,11 @@ func TestSocialInbox(t *testing.T) {
 	requireError(t, call(t, api, outsider, http.MethodGet, threadPath(tenant, thread.Id), nil), http.StatusNotFound, apierror.NotFound)
 	requireError(t, call(t, api, outsider, http.MethodGet, "/v1/tenants/"+tenant.String()+"/inbox-summary", nil),
 		http.StatusNotFound, apierror.NotFound)
+	// The office has unread conversations (Sam's, Robin's), so a zero for
+	// the campaign means its count does not see them.
+	if n := unreadCount(t, api, staff, tenant); n < 1 {
+		t.Fatalf("the office's unread count = %d, want at least 1", n)
+	}
 	if n := unreadCount(t, api, outsider, campaign); n != 0 {
 		t.Errorf("the campaign's unread count = %d, want 0", n)
 	}
@@ -623,4 +630,183 @@ func TestMetaWebhookCheck(t *testing.T) {
 	// A message for a Page no tenant has is taken, and dropped.
 	nobody := metaMessage{from: participantID(), to: "100", mid: "m_" + uuid.NewString(), text: "Hello"}
 	requireStatus(t, postWebhook(t, api, "page", "100", metaSecret, nobody), http.StatusOK)
+}
+
+// threadsPage reads one page of the inbox: the conversations' ids and the
+// next cursor ("" on the last page).
+func threadsPage(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, query, cursor string) ([]uuid.UUID, string) {
+	t.Helper()
+	q := "?" + query
+	if cursor != "" {
+		q += "&cursor=" + cursor
+	}
+	rec := call(t, api, as, http.MethodGet, threadsPath(tenantID)+q, nil)
+	requireStatus(t, rec, http.StatusOK)
+	p := decode[oapi.SocialThreadPage](t, rec)
+	ids := make([]uuid.UUID, len(p.Data))
+	for i, th := range p.Data {
+		ids[i] = th.Id
+	}
+	next := ""
+	if p.Page.NextCursor != nil {
+		next = *p.Page.NextCursor
+	}
+	return ids, next
+}
+
+// allThreads reads every page of the inbox, limit at a time.
+func allThreads(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, query string, limit int) []uuid.UUID {
+	t.Helper()
+	var all []uuid.UUID
+	cursor := ""
+	for range 20 {
+		ids, next := threadsPage(t, api, as, tenantID, query+"&limit="+strconv.Itoa(limit), cursor)
+		all = append(all, ids...)
+		if next == "" {
+			return all
+		}
+		cursor = next
+	}
+	t.Fatalf("%s: more than 20 pages", query)
+	return nil
+}
+
+// idCursor is a cursor of the id-only kind, for id.
+func idCursor(id uuid.UUID) string {
+	return base64.RawURLEncoding.EncodeToString(id[:])
+}
+
+// TestInboxPaging pages through the inbox while new messages move
+// conversations to the top, refuses cursors that are not the tenant's,
+// and counts unread conversations only on connected accounts.
+func TestInboxPaging(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	tm := newTeam(t, api)
+	admin, staff := tm.people["admin"], tm.people["staff"]
+	tenant := tm.tenant.Id
+	accounts := connectSocial(t, api, admin, tenant, "code-"+uuid.NewString()).Connected
+	page, insta := accounts[0], accounts[1]
+	same := func(what string, got, want []uuid.UUID) {
+		t.Helper()
+		if fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Errorf("%s = %v, want %v", what, got, want)
+		}
+	}
+
+	// write sends a message from someone and returns the conversation it
+	// started (uuid.Nil if it went into one there was).
+	write := func(object string, to oapi.SocialAccount, from string, at time.Time) uuid.UUID {
+		t.Helper()
+		before := listThreads(t, api, staff, tenant, "?limit=100")
+		msg := metaMessage{from: from, to: to.ExternalId, mid: "m_" + uuid.NewString(), text: "Hello", at: at}
+		requireStatus(t, postWebhook(t, api, object, to.ExternalId, metaSecret, msg), http.StatusOK)
+		for _, th := range listThreads(t, api, staff, tenant, "?limit=100") {
+			if !slices.ContainsFunc(before, func(b oapi.SocialThread) bool { return b.Id == th.Id }) {
+				return th.Id
+			}
+		}
+		return uuid.Nil
+	}
+	// Five people write to the Page, a minute apart, two of them at the
+	// same moment.
+	start := time.Now().Add(-time.Hour).Truncate(time.Second)
+	people := make([]string, 5)
+	threads := make([]uuid.UUID, 5)
+	for i, minute := range []int{0, 1, 2, 2, 3} {
+		people[i] = participantID()
+		threads[i] = write("page", page, people[i], start.Add(time.Duration(minute)*time.Minute))
+		if threads[i] == uuid.Nil {
+			t.Fatalf("no conversation with person %d", i)
+		}
+	}
+	// Latest first; the two at the same time by id, the later id first.
+	for _, limit := range []int{1, 2, 3, 5, 10} {
+		same("inbox, "+strconv.Itoa(limit)+" a page", allThreads(t, api, staff, tenant, "account_id="+page.Id.String(), limit),
+			[]uuid.UUID{threads[4], threads[3], threads[2], threads[1], threads[0]})
+	}
+
+	// The last conversation on a page has a new message before the next
+	// page is read: it moves to the top, and the next page still starts
+	// where the first ended, repeating nothing and skipping nothing.
+	got, cursor := threadsPage(t, api, staff, tenant, "limit=2", "")
+	same("page 1", got, []uuid.UUID{threads[4], threads[3]})
+	if again := write("page", page, people[3], time.Now()); again != uuid.Nil {
+		t.Fatalf("a second conversation with person 3")
+	}
+	got, _ = threadsPage(t, api, staff, tenant, "limit=10", cursor)
+	same("after a new message on the last one", got, []uuid.UUID{threads[2], threads[1], threads[0]})
+
+	// Deleted, its cursor still works.
+	got, cursor = threadsPage(t, api, staff, tenant, "limit=3", "")
+	same("page 1", got, []uuid.UUID{threads[3], threads[4], threads[2]})
+	requireStatus(t, call(t, api, admin, http.MethodDelete, threadPath(tenant, threads[2]), nil), http.StatusNoContent)
+	got, _ = threadsPage(t, api, staff, tenant, "limit=10", cursor)
+	same("after deleting the last one", got, []uuid.UUID{threads[1], threads[0]})
+
+	// Cursors naming no conversation of this tenant are refused, the same
+	// way whether the conversation is another tenant's or none at all; so
+	// is an id-only cursor, as the inbox gave before it carried times.
+	badCursor := func(as person, tenantID uuid.UUID, cursor string) oapi.Error {
+		t.Helper()
+		return requireError(t, call(t, api, as, http.MethodGet, threadsPath(tenantID)+"?cursor="+cursor, nil),
+			http.StatusBadRequest, apierror.InvalidCursor)
+	}
+	unknown := badCursor(staff, tenant, forgeCursor(t, cursor, uuid.New()))
+	badCursor(staff, tenant, idCursor(threads[0]))
+	badCursor(staff, tenant, "not-a-cursor")
+	outsider := newPlatformAdmin(t, api)
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	theirPage := connectSocial(t, api, outsider, campaign, "code-"+uuid.NewString()).Connected[0]
+	for range 2 {
+		msg := metaMessage{from: participantID(), to: theirPage.ExternalId, mid: "m_" + uuid.NewString(), text: "Hello"}
+		requireStatus(t, postWebhook(t, api, "page", theirPage.ExternalId, metaSecret, msg), http.StatusOK)
+	}
+	theirs, theirCursor := threadsPage(t, api, outsider, campaign, "limit=1", "")
+	if theirCursor == "" || len(theirs) != 1 {
+		t.Fatalf("the campaign's inbox = %v, %q", theirs, theirCursor)
+	}
+	if asJSON(t, badCursor(staff, tenant, theirCursor)) != asJSON(t, unknown) {
+		t.Errorf("another tenant's cursor is told apart from one naming no conversation")
+	}
+	badCursor(outsider, campaign, cursor)
+	for _, id := range allThreads(t, api, staff, tenant, "status=open", 2) {
+		if id == theirs[0] {
+			t.Errorf("the office sees the campaign's conversation")
+		}
+	}
+
+	// Messages: a cursor works within its own conversation only.
+	rec := call(t, api, staff, http.MethodGet, threadPath(tenant, threads[3])+"/messages?limit=1", nil)
+	requireStatus(t, rec, http.StatusOK)
+	msgs := decode[oapi.SocialMessagePage](t, rec)
+	if len(msgs.Data) != 1 || msgs.Page.NextCursor == nil {
+		t.Fatalf("person 3's messages = %+v", msgs)
+	}
+	rec = call(t, api, staff, http.MethodGet, threadPath(tenant, threads[3])+"/messages?cursor="+*msgs.Page.NextCursor, nil)
+	requireStatus(t, rec, http.StatusOK)
+	if rest := decode[oapi.SocialMessagePage](t, rec).Data; len(rest) != 1 || rest[0].Id == msgs.Data[0].Id {
+		t.Errorf("person 3's second page = %+v", rest)
+	}
+	requireError(t, call(t, api, staff, http.MethodGet, threadPath(tenant, threads[0])+"/messages?cursor="+*msgs.Page.NextCursor, nil),
+		http.StatusBadRequest, apierror.InvalidCursor)
+	requireError(t, call(t, api, staff, http.MethodGet, threadPath(tenant, threads[0])+"/messages?cursor="+idCursor(uuid.New()), nil),
+		http.StatusBadRequest, apierror.InvalidCursor)
+
+	// The count beside Inbox: open, unread conversations on connected
+	// accounts. Disconnecting the Page takes its conversations out of the
+	// count, not out of the inbox.
+	write("instagram", insta, participantID(), time.Now())
+	if n := unreadCount(t, api, staff, tenant); n != 5 {
+		t.Errorf("unread = %d, want 5 (4 on the Page, 1 on Instagram)", n)
+	}
+	requireStatus(t, call(t, api, admin, http.MethodDelete, socialAccountsPath(tenant)+"/"+page.Id.String(), nil), http.StatusNoContent)
+	if n := unreadCount(t, api, staff, tenant); n != 1 {
+		t.Errorf("unread after disconnecting the Page = %d, want 1", n)
+	}
+	if n := len(allThreads(t, api, staff, tenant, "unread=true", 2)); n != 5 {
+		t.Errorf("after disconnecting, %d unread conversations listed, want 5", n)
+	}
+	if n := unreadCount(t, api, outsider, campaign); n != 2 {
+		t.Errorf("the campaign's unread = %d, want 2", n)
+	}
 }

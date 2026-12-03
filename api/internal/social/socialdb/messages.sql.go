@@ -151,6 +151,9 @@ type ListMessagesParams struct {
 	PageSize int32
 }
 
+// ListMessages returns one page of a conversation's messages, newest
+// first. The cursor is the id of the last message on the page before:
+// when a message was sent never changes.
 func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]SocialMessage, error) {
 	rows, err := q.db.Query(ctx, listMessages, arg.ThreadID, arg.After, arg.PageSize)
 	if err != nil {
@@ -264,6 +267,24 @@ func (q *Queries) MatchEcho(ctx context.Context, arg MatchEchoParams) (uuid.UUID
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const messageInThread = `-- name: MessageInThread :one
+SELECT EXISTS (SELECT 1 FROM social_messages WHERE id = $1 AND thread_id = $2)
+`
+
+type MessageInThreadParams struct {
+	ID       uuid.UUID
+	ThreadID uuid.UUID
+}
+
+// MessageInThread is whether a cursor names one of this conversation's
+// messages.
+func (q *Queries) MessageInThread(ctx context.Context, arg MessageInThreadParams) (bool, error) {
+	row := q.db.QueryRow(ctx, messageInThread, arg.ID, arg.ThreadID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const requeueReply = `-- name: RequeueReply :exec
