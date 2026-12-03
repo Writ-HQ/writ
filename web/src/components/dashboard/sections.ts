@@ -14,7 +14,6 @@ export const sections = [
   { key: "contacts", needs: "list.read", href: "/app/contacts", d: "M6 7a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 6 7zM1.75 13.5c0-2.3 1.9-4 4.25-4s4.25 1.7 4.25 4M11 2.6a2.2 2.2 0 0 1 0 4.3M12.2 9.7c1.2.5 2 1.8 2 3.8" },
   { key: "inbox", needs: "inbox.read", group: "social", href: "/app/inbox", d: "M2.5 3h11v8H7.5l-3 2.5V11h-2zM5.5 6h5M5.5 8h3" },
   { key: "posts", needs: "post.write", group: "social", href: "/app/posts", d: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M5.5 9.5h2M5.5 11.5h4" },
-  { key: "replies", needs: "inbox.read", group: "social", href: "/app/replies", d: "M6.5 4L3 7.5 6.5 11M3 7.5h6.5a3.5 3.5 0 0 1 3.5 3.5v1.5" },
   { key: "email", needs: "mailing.write", group: "outreach", href: "/app/email", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
   { key: "volunteers", needs: "member.read", group: "outreach", href: "/app/volunteers", d: "M8 13.5S2.5 10.4 2.5 6.6A2.9 2.9 0 0 1 8 5.2a2.9 2.9 0 0 1 5.5 1.4C13.5 10.4 8 13.5 8 13.5z" },
   {

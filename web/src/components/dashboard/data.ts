@@ -130,8 +130,8 @@ export const account = { name: "Jordan Lee", email: "jordan@example.ca", initial
 
 /** Social accounts connected to the office. Handles and numbers are made up. */
 export const channels = [
-  { key: "facebook", handle: "Riverside Centre office", followers: 6840, unread: 8, autoReplied: 41 },
-  { key: "instagram", handle: "@riverside.office", followers: 3215, unread: 4, autoReplied: 17 },
+  { key: "facebook", handle: "Riverside Centre office", followers: 6840, unread: 8 },
+  { key: "instagram", handle: "@riverside.office", followers: 3215, unread: 4 },
 ] as const;
 export type Platform = (typeof channels)[number]["key"];
 
