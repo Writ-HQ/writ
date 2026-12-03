@@ -100,7 +100,7 @@
       },
       "social": {
         "title": "Messagerie sociale",
-        "desc": "Les messages Facebook, Instagram et WhatsApp dans une seule boîte, associés à vos contacts."
+        "desc": "Les messages Facebook et Instagram dans une seule boîte, associés à vos contacts."
       },
       "volunteers": {
         "title": "Bénévoles et rôles",
@@ -158,7 +158,7 @@
       },
       "social": {
         "eyebrow": "Messagerie sociale",
-        "title": "Chaque message Facebook, Instagram et WhatsApp, associé à la bonne personne.",
+        "title": "Chaque message Facebook et Instagram, associé à la bonne personne.",
         "b1": "Une seule boîte pour les messages et commentaires de toutes les plateformes.",
         "b2": "Chaque conversation liée au contact dont elle provient.",
         "b3": "Planifiez vos publications dans les deux langues.",

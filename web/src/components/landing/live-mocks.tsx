@@ -114,7 +114,7 @@ export function EmailPanel() {
   );
 }
 
-type Platform = "facebook" | "instagram" | "whatsapp";
+type Platform = "facebook" | "instagram";
 
 /** A platform's own mark in its own colours. */
 function PlatformMark({ platform, size = 18 }: { platform: Platform; size?: number }) {
@@ -165,8 +165,8 @@ export function SocialPanel() {
   const rows: { text: string; person: Person; platform: Platform; when: string; replied: boolean }[] = [
     { text: t("m1"), person: people.priya, platform: "instagram", when: t("t1"), replied: false },
     { text: t("m2"), person: people.owen, platform: "facebook", when: t("t3"), replied: true },
-    { text: t("m4"), person: people.sam, platform: "whatsapp", when: t("t4"), replied: true },
-    { text: t("m5"), person: people.jordan, platform: "whatsapp", when: t("t5"), replied: true },
+    { text: t("m4"), person: people.sam, platform: "facebook", when: t("t4"), replied: true },
+    { text: t("m5"), person: people.jordan, platform: "instagram", when: t("t5"), replied: true },
     { text: t("m3"), person: people.dev, platform: "instagram", when: t("t5"), replied: true },
   ];
   const label = "text-[11px] leading-4 font-medium tracking-[0.02em] text-muted uppercase";
@@ -490,10 +490,10 @@ function Spinner() {
 export function ContactsPanel() {
   const t = useTranslations("Landing.mock.contacts");
   // The platforms' own marks in their own colours (shapes from Simple
-  // Icons, see brand-logos.tsx): Facebook's blue disc, WhatsApp's green
-  // bubble, and Instagram's glyph on its gradient tile.
+  // Icons, see brand-logos.tsx): Facebook's blue disc and Instagram's
+  // glyph on its gradient tile. No WhatsApp: its policy prohibits
+  // political use, so Writ does not connect to it (CLAUDE.md).
   const fb = <BrandLogo name="facebook" className="size-[22px] shrink-0 text-[#0866FF]" />;
-  const wa = <BrandLogo name="whatsapp" className="size-[22px] shrink-0 text-[#25D366]" />;
   const ig = (
     <span
       className="flex size-[22px] shrink-0 items-center justify-center rounded-[6px] text-white"
@@ -527,7 +527,7 @@ export function ContactsPanel() {
     ],
     [
       { label: t("chips.lawnSign"), icon: icon("bg-[#f3d3b8]", Sign) },
-      { label: "WhatsApp", icon: wa },
+      { label: "Instagram", icon: ig },
       { label: t("chips.french"), icon: glyph("bg-[#d8c6e8]", "Fr") },
       { label: t("chips.canvass"), icon: icon("bg-[#c7d9b0]", HomeSolid) },
     ],
@@ -546,7 +546,7 @@ export function ContactsPanel() {
     [
       { label: t("chips.french"), icon: glyph("bg-[#d8c6e8]", "Fr") },
       { label: t("chips.signup"), icon: icon("bg-[#c9e3dc]", ClipboardSolid) },
-      { label: "WhatsApp", icon: wa },
+      { label: "Facebook", icon: fb },
       { label: t("chips.ward3"), icon: glyph("bg-[#e7e0a9]", "3") },
     ],
   ];
