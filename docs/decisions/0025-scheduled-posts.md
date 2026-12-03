@@ -86,3 +86,24 @@ a person does not touch them.
   note (migration 00031); asking for approval again, or approving, clears
   all three. A note written before the migration has no author or time,
   and the screens fall back to "Sent back:".
+
+## Update 2026-12-03
+
+- With `order=scheduled` the cursor now carries the last post's
+  `scheduled_for` (or that it had none) with its id, as they were when
+  the page was read: opaque base64url of the id and the time in
+  microseconds, no personal data. Editing a post moves it, so a cursor
+  that was only an id made the next page start from the post's new
+  place: moved to next month, everything in between was skipped. The
+  next page now starts where the last one ended; a post moved or deleted
+  between pages skips and repeats nothing else.
+- `newest` keeps its id cursor, which never moves, and cursors it gave
+  before still work. A cursor from one order is refused with the other,
+  and so are `order=scheduled` cursors given before this change: 400
+  `invalid_cursor`. Only a page-2-or-later address saved before the
+  change is affected: the web app shows its load error there, and the
+  first page works as before.
+- A cursor naming no post of the tenant (another tenant's, or none) is
+  refused with 400 `invalid_cursor` rather than giving an empty page;
+  both are refused the same way, so it tells nothing. A deleted post's
+  cursor still works.

@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
@@ -151,6 +153,23 @@ func TestScheduledPosts(t *testing.T) {
 	}
 	requireError(t, call(t, api, admin, http.MethodPost, postPath(tenant, draft.Id)+"/reject", map[string]any{"note": "Again"}),
 		http.StatusConflict, apierror.Conflict)
+	// Who sent it back, and when, read back through GetPost and the list.
+	sentBack := func(what string, p oapi.SocialPost) {
+		t.Helper()
+		if p.SentBackBy == nil || p.SentBackBy.Id != admin.id || p.SentBackAt == nil || !p.SentBackAt.Equal(*back.SentBackAt) ||
+			p.ReviewNote == nil || *p.ReviewNote != "Add the address, please." {
+			t.Errorf("%s: sent back = %+v", what, p)
+		}
+	}
+	sentBack("read", getPost(t, api, staff, tenant, draft.Id))
+	listed := call(t, api, staff, http.MethodGet, postsPath(tenant)+"?status=draft", nil)
+	requireStatus(t, listed, http.StatusOK)
+	drafts := decode[oapi.SocialPostPage](t, listed).Data
+	if i := slices.IndexFunc(drafts, func(p oapi.SocialPost) bool { return p.Id == draft.Id }); i < 0 {
+		t.Errorf("the post sent back is not among the drafts")
+	} else {
+		sentBack("listed", drafts[i])
+	}
 
 	// Staff change it and ask again; the note goes.
 	text := "Office hours this Friday, 9 to 5, at 100 Example Street."
@@ -297,14 +316,74 @@ func TestScheduledPosts(t *testing.T) {
 	}
 }
 
+// postsPage reads one page of posts: their ids and the next cursor ("" on
+// the last page).
+func postsPage(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, query, cursor string) ([]uuid.UUID, string) {
+	t.Helper()
+	q := "?" + query
+	if cursor != "" {
+		q += "&cursor=" + cursor
+	}
+	rec := call(t, api, as, http.MethodGet, postsPath(tenantID)+q, nil)
+	requireStatus(t, rec, http.StatusOK)
+	p := decode[oapi.SocialPostPage](t, rec)
+	ids := make([]uuid.UUID, len(p.Data))
+	for i, post := range p.Data {
+		ids[i] = post.Id
+	}
+	next := ""
+	if p.Page.NextCursor != nil {
+		next = *p.Page.NextCursor
+	}
+	return ids, next
+}
+
+// allPosts reads every page of posts, limit at a time.
+func allPosts(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, query string, limit int) []uuid.UUID {
+	t.Helper()
+	var all []uuid.UUID
+	cursor := ""
+	for range 20 {
+		ids, next := postsPage(t, api, as, tenantID, fmt.Sprintf("%s&limit=%d", query, limit), cursor)
+		all = append(all, ids...)
+		if next == "" {
+			return all
+		}
+		cursor = next
+	}
+	t.Fatalf("%s: more than 20 pages", query)
+	return nil
+}
+
+// forgeCursor is cursor with its id (its first 16 bytes) replaced.
+func forgeCursor(t *testing.T, cursor string, id uuid.UUID) string {
+	t.Helper()
+	raw, err := base64.RawURLEncoding.DecodeString(cursor)
+	if err != nil || len(raw) < 16 {
+		t.Fatalf("cursor %q: %v", cursor, err)
+	}
+	copy(raw, id[:])
+	return base64.RawURLEncoding.EncodeToString(raw)
+}
+
+func asJSON(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 // TestPostsInScheduleOrder pages through posts with the next to go out
-// first: those with no time, then soonest first, across pages.
+// first: those with no time, then soonest first, across pages, on each
+// tab, while posts are moved or deleted between pages.
 func TestPostsInScheduleOrder(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	tm := newTeam(t, api)
-	staff := tm.people["staff"]
+	admin, staff := tm.people["admin"], tm.people["staff"]
 	tenant := tm.tenant.Id
-	page := connectSocial(t, api, tm.people["admin"], tenant, "code-"+uuid.NewString()).Connected[0]
+	page := connectSocial(t, api, admin, tenant, "code-"+uuid.NewString()).Connected[0]
 
 	base := time.Now().Add(24 * time.Hour).Truncate(time.Minute)
 	write := func(text string, at *time.Time) uuid.UUID {
@@ -315,39 +394,120 @@ func TestPostsInScheduleOrder(t *testing.T) {
 		return writePost(t, api, staff, tenant, body).Id
 	}
 	in := func(h int) *time.Time { at := base.Add(time.Duration(h) * time.Hour); return &at }
+	move := func(id uuid.UUID, at *time.Time) {
+		t.Helper()
+		requireStatus(t, call(t, api, staff, http.MethodPatch, postPath(tenant, id), map[string]any{"scheduled_for": at.UTC()}),
+			http.StatusOK)
+	}
+	same := func(what string, got, want []uuid.UUID) {
+		t.Helper()
+		if fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Errorf("%s = %v, want %v", what, got, want)
+		}
+	}
+	const drafts = "order=scheduled&status=draft"
+
 	third := write("Third", in(3))
 	first := write("First", in(1))
 	whenApproved := write("When approved", nil)
 	second := write("Second", in(2))
 	alsoSecond := write("Also second", in(2))
-	want := []uuid.UUID{whenApproved, first, second, alsoSecond, third}
-
-	var got []uuid.UUID
-	cursor := ""
-	for range 10 {
-		q := "?order=scheduled&status=draft&limit=2"
-		if cursor != "" {
-			q += "&cursor=" + cursor
-		}
-		rec := call(t, api, staff, http.MethodGet, postsPath(tenant)+q, nil)
-		requireStatus(t, rec, http.StatusOK)
-		p := decode[oapi.SocialPostPage](t, rec)
-		for _, post := range p.Data {
-			got = append(got, post.Id)
-		}
-		if p.Page.NextCursor == nil {
-			break
-		}
-		cursor = *p.Page.NextCursor
-	}
-	if fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Errorf("by schedule = %v, want %v", got, want)
+	// Every page size; with 3, a page ends between the two at the same
+	// time, which go in the order of their ids.
+	for _, limit := range []int{1, 2, 3, 5, 10} {
+		same(fmt.Sprintf("by schedule, %d a page", limit), allPosts(t, api, staff, tenant, drafts, limit),
+			[]uuid.UUID{whenApproved, first, second, alsoSecond, third})
 	}
 
-	// The default is still newest first.
-	rec := call(t, api, staff, http.MethodGet, postsPath(tenant), nil)
-	requireStatus(t, rec, http.StatusOK)
-	if list := decode[oapi.SocialPostPage](t, rec).Data; len(list) != 5 || list[0].Id != alsoSecond || list[4].Id != third {
-		t.Errorf("newest first = %+v", list)
+	// The default is still newest first, and pages by id.
+	same("newest first", allPosts(t, api, staff, tenant, "status=draft", 2), []uuid.UUID{alsoSecond, second, whenApproved, first, third})
+
+	// The last post on a page is moved to next month before the next page
+	// is read: the next page starts where the first one ended, skipping
+	// nothing, and the moved post comes again at its new place.
+	got, cursor := postsPage(t, api, staff, tenant, drafts+"&limit=2", "")
+	same("page 1", got, []uuid.UUID{whenApproved, first})
+	move(first, in(30*24))
+	got, _ = postsPage(t, api, staff, tenant, drafts+"&limit=10", cursor)
+	same("after moving the last post later", got, []uuid.UUID{second, alsoSecond, third, first})
+
+	// Moved earlier, it is not read again, and nothing before it is
+	// either.
+	got, cursor = postsPage(t, api, staff, tenant, drafts+"&limit=3", "")
+	same("page 1", got, []uuid.UUID{whenApproved, second, alsoSecond})
+	move(alsoSecond, in(-12))
+	got, _ = postsPage(t, api, staff, tenant, drafts+"&limit=10", cursor)
+	same("after moving the last post earlier", got, []uuid.UUID{third, first})
+
+	// Deleted, its cursor still works.
+	got, cursor = postsPage(t, api, staff, tenant, drafts+"&limit=2", "")
+	same("page 1", got, []uuid.UUID{whenApproved, alsoSecond})
+	requireStatus(t, call(t, api, staff, http.MethodDelete, postPath(tenant, alsoSecond), nil), http.StatusNoContent)
+	got, _ = postsPage(t, api, staff, tenant, drafts+"&limit=10", cursor)
+	same("after deleting the last post", got, []uuid.UUID{second, third, first})
+	got, newestCursor := postsPage(t, api, staff, tenant, "status=draft&limit=1", "")
+	same("newest, page 1", got, []uuid.UUID{second})
+
+	// Waiting for approval, and scheduled.
+	soon := write("Soon", in(4))
+	later := write("Later", in(5))
+	alsoSoon := write("Also soon", in(4))
+	asap := write("As soon as approved", nil)
+	for _, id := range []uuid.UUID{soon, later, alsoSoon, asap} {
+		movePost(t, api, staff, tenant, id, "submit", nil)
 	}
+	for _, limit := range []int{1, 2, 3} {
+		same(fmt.Sprintf("waiting for approval, %d a page", limit),
+			allPosts(t, api, staff, tenant, "order=scheduled&status=pending", limit), []uuid.UUID{asap, soon, alsoSoon, later})
+	}
+	// (Approving the one with no time would publish it at once; these
+	// wait for times a day away, and no worker runs here.)
+	for _, id := range []uuid.UUID{later, alsoSoon, soon} {
+		movePost(t, api, admin, tenant, id, "approve", nil)
+	}
+	for _, limit := range []int{1, 2} {
+		same(fmt.Sprintf("scheduled, %d a page", limit),
+			allPosts(t, api, staff, tenant, "order=scheduled&status=scheduled", limit), []uuid.UUID{soon, alsoSoon, later})
+	}
+
+	// Cursors. Each order has its own: one from the other is refused, and
+	// so is one naming no post of this tenant.
+	_, scheduledCursor := postsPage(t, api, staff, tenant, drafts+"&limit=1", "")
+	badCursor := func(query, cursor string) oapi.Error {
+		t.Helper()
+		return requireError(t, call(t, api, staff, http.MethodGet, postsPath(tenant)+"?"+query+"&cursor="+cursor, nil),
+			http.StatusBadRequest, apierror.InvalidCursor)
+	}
+	badCursor(drafts, newestCursor)
+	badCursor("status=draft", scheduledCursor)
+	badCursor(drafts, "not-a-cursor")
+	unknownScheduled := badCursor(drafts, forgeCursor(t, scheduledCursor, uuid.New()))
+	unknownNewest := badCursor("status=draft", forgeCursor(t, newestCursor, uuid.New()))
+
+	// Another tenant's cursors are refused just as one naming no post is,
+	// and the other tenant's posts never show.
+	outsider := newPlatformAdmin(t, api)
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	theirPage := connectSocial(t, api, outsider, campaign, "code-"+uuid.NewString()).Connected[0]
+	var theirs []uuid.UUID
+	for _, text := range []string{"Their first", "Their second"} {
+		theirs = append(theirs, writePost(t, api, outsider, campaign, map[string]any{"account_id": theirPage.Id, "text": text}).Id)
+	}
+	_, theirScheduled := postsPage(t, api, outsider, campaign, drafts+"&limit=1", "")
+	_, theirNewest := postsPage(t, api, outsider, campaign, "status=draft&limit=1", "")
+	if asJSON(t, badCursor(drafts, theirScheduled)) != asJSON(t, unknownScheduled) {
+		t.Errorf("another tenant's cursor is told apart from one naming no post")
+	}
+	if asJSON(t, badCursor("status=draft", theirNewest)) != asJSON(t, unknownNewest) {
+		t.Errorf("another tenant's cursor is told apart from one naming no post")
+	}
+	for _, id := range allPosts(t, api, staff, tenant, "order=scheduled", 2) {
+		if slices.Contains(theirs, id) {
+			t.Errorf("the office sees the campaign's post %s", id)
+		}
+	}
+	// And the other way: the office's cursor in the campaign.
+	requireError(t, call(t, api, outsider, http.MethodGet, postsPath(campaign)+"?"+drafts+"&cursor="+scheduledCursor, nil),
+		http.StatusBadRequest, apierror.InvalidCursor)
+	same("the campaign's posts", allPosts(t, api, outsider, campaign, "status=draft", 1), []uuid.UUID{theirs[1], theirs[0]})
 }
