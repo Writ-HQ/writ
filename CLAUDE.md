@@ -253,7 +253,21 @@ building blocks are in /web/src/components/app. See
 hidden until it has an API); a test fails if a section has no page. Meta
 login is configured in the web app (META_APP_ID, or META_STAND_IN for
 testing). See /docs/decisions/0027, which also lists the API gaps found.
-Not yet done: a screen to make lists, SES, the Graph API client.
+Lists are made and changed under Contacts (/app/contacts/lists).
+Amazon SES is in (package messaging/ses, worker only): with MAIL_FROM,
+the worker sends through SES v2 in ca-central-1 when
+SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one
+of the two); credentials from the AWS chain; bounces and complaints come
+SES -> SNS -> SQS (SES_EVENTS_TOPIC_ARN, SES_EVENTS_QUEUE_URL), each SNS
+signature and topic checked. See /docs/decisions/0028. The Graph API
+client is in (social.Graph): META_APP_ID turns it on in the API and the
+worker and must equal the web app's; it also needs META_APP_SECRET,
+META_VERIFY_TOKEN and SOCIAL_TOKEN_KEY (META_GRAPH_VERSION defaults to
+v27.0); SOCIAL_DIR still runs the stand-in, and half a setup stops
+start-up. The web app's META_SCOPES must equal the client's permissions
+(a test pins it). See /docs/decisions/0029. Neither has run against real
+AWS or Meta: the account setup, verification and App Review are in
+/docs/before-launch.md.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
