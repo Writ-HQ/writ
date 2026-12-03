@@ -978,6 +978,7 @@
       "mail_settings_required": "Configurez d’abord les paramètres courriel de l’espace de travail.",
       "no_recipients": "Personne ne recevrait ce message.",
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
+      "person_erased": "Cette fiche contient une adresse courriel ou un numéro de téléphone d’une personne qui a demandé à être effacée. Elle ne peut donc pas être rétablie.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
       "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",

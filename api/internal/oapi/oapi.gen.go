@@ -285,6 +285,7 @@ const (
 	ErrorCodeNoRecipients          ErrorCode = "no_recipients"
 	ErrorCodeNotFound              ErrorCode = "not_found"
 	ErrorCodePermissionDenied      ErrorCode = "permission_denied"
+	ErrorCodePersonErased          ErrorCode = "person_erased"
 	ErrorCodeProviderNotConfigured ErrorCode = "provider_not_configured"
 	ErrorCodeRateLimited           ErrorCode = "rate_limited"
 	ErrorCodeReplyWindowClosed     ErrorCode = "reply_window_closed"
@@ -322,6 +323,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNotFound:
 		return true
 	case ErrorCodePermissionDenied:
+		return true
+	case ErrorCodePersonErased:
 		return true
 	case ErrorCodeProviderNotConfigured:
 		return true

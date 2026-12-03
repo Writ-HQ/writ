@@ -20,7 +20,7 @@ func TestRunRefusesBadArguments(t *testing.T) {
 		{[]string{"erase", "-tenant", tenant, "-person", person, "-reason", "Ticket 1", "extra"}, "usage"},
 		{[]string{"erase", "-tenant", "x", "-person", person, "-reason", "Ticket 1"}, "-tenant"},
 		{[]string{"erase", "-tenant", tenant, "-person", "", "-reason", "Ticket 1"}, "-person"},
-		{[]string{"erase", "-tenant", tenant, "-person", person, "-reason", "Ticket 1"}, "DATABASE_URL"},
+		{[]string{"erase", "-tenant", tenant, "-person", person, "-reason", "Ticket 1"}, "ERASURE_KEY"},
 		{[]string{"retention"}, "DATABASE_URL"},
 	}
 	for _, tt := range tests {
@@ -32,5 +32,33 @@ func TestRunRefusesBadArguments(t *testing.T) {
 		if out.Len() != 0 {
 			t.Errorf("run(%q) printed %q", tt.args, out.String())
 		}
+	}
+}
+
+func TestEraseNeedsTheErasureKey(t *testing.T) {
+	args := []string{"erase", "-tenant", "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f", "-person", "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e10", "-reason", "Ticket 1"}
+	for name, tc := range map[string]struct {
+		env  map[string]string
+		want string
+	}{
+		"no key":     {map[string]string{}, "ERASURE_KEY: is required"},
+		"short key":  {map[string]string{"ERASURE_KEY": "c2hvcnQ="}, "ERASURE_KEY: must be"},
+		"not base64": {map[string]string{"ERASURE_KEY": "not base64!"}, "ERASURE_KEY: is not base64"},
+		// With a key, the next thing missing is the database.
+		"key": {map[string]string{"ERASURE_KEY": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="}, "DATABASE_URL"},
+	} {
+		var out bytes.Buffer
+		err := run(t.Context(), args, func(k string) string { return tc.env[k] }, &out, time.Now)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: run = %v, want an error about %s", name, err, tc.want)
+		}
+		if err != nil && strings.Contains(err.Error(), "c2hvcnQ") {
+			t.Errorf("%s: the error repeats the key: %v", name, err)
+		}
+	}
+	// Retention keeps no fingerprints, and does not need the key.
+	err := run(t.Context(), []string{"retention"}, func(string) string { return "" }, &bytes.Buffer{}, time.Now)
+	if err == nil || strings.Contains(err.Error(), "ERASURE_KEY") {
+		t.Errorf("retention without a key = %v, want an error about DATABASE_URL only", err)
 	}
 }

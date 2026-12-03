@@ -3,7 +3,9 @@
 //
 //	purge erase -tenant ID -person ID -reason TEXT
 //	    erase a person who asked to be, with everyone merged into them
-//	    and their cases, and remove the tenant's import and export files
+//	    and their cases, and remove the tenant's import and export files;
+//	    keeps fingerprints of their addresses and numbers keyed with
+//	    ERASURE_KEY, the API's key, which erase requires
 //	purge retention
 //	    remove what has been kept longer than the retention periods; run
 //	    it daily
@@ -27,6 +29,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/purge"
 )
@@ -68,6 +71,16 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	} else if len(args) != 1 {
 		return errUsage
 	}
+	// Erasing keeps keyed fingerprints; without the key it refuses, rather
+	// than keep fingerprints that could be guessed or that imports could
+	// not match.
+	var key contacts.ErasureKey
+	if args[0] == "erase" {
+		var err error
+		if key, err = contacts.ParseErasureKey(getenv("ERASURE_KEY")); err != nil {
+			return err
+		}
+	}
 
 	url := getenv("DATABASE_URL")
 	if url == "" {
@@ -82,7 +95,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	defer pool.Close()
 
 	if args[0] == "erase" {
-		erased, err := purge.Erase(ctx, pool, tenantID, personID, reason)
+		erased, err := purge.Erase(ctx, pool, key, tenantID, personID, reason)
 		if err != nil {
 			return err
 		}

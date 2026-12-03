@@ -112,7 +112,7 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options, rem
 	}
 	tenantService := tenants.NewService(db.App, tenantOpts)
 	caseService := cases.NewServiceWithClock(db.App, api.CaseNow)
-	contactService := contacts.NewService(db.App)
+	contactService := contacts.NewService(db.App, testErasureKey)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
@@ -126,7 +126,7 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options, rem
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
-		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t))),
+		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey)),
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t))),
 		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
 		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true)),

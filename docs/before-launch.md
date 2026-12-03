@@ -67,9 +67,22 @@ and verified, with the date.
 - [ ] **`purge retention` runs daily** as a scheduled ECS task from the
       API image (`/purge retention`, `DATABASE_URL` for writ_owner), with
       an alarm when it fails. See decisions/0021.
-- [x] **An erased person stays erased.** Erasing keeps a fingerprint (a
-      hash with the tenant) of each address and phone number, and imports
-      skip rows that match someone no longer known. See decisions/0021.
+- [x] **An erased person stays erased.** Erasing keeps a fingerprint
+      (HMAC-SHA256 under `ERASURE_KEY`, with the tenant) of each address
+      and phone number; an import skips a row with any value that matches
+      one and belongs to no one live, and a restore of a deleted copy
+      with such a value is refused (`person_erased`). Done 2026-12-04,
+      tested end to end and against the database. See decisions/0021.
+- [ ] **`ERASURE_KEY` is provisioned** for staging and production: 32
+      random bytes in base64 (`openssl rand -base64 32`), one per
+      environment, in AWS Secrets Manager, passed to the API, the worker
+      and the `purge` task (the ECS task definitions in /infra pass no
+      application secrets yet). The API and the worker refuse to start
+      without it, so this blocks the first deploy. Back it up with the
+      database's backups but apart from them: losing it means erased
+      people's fingerprints stop matching, and a copy kept with the
+      database defeats it. Never change it except by the rotation in
+      decisions/0021.
 - [ ] **The retention periods are confirmed by a lawyer:** 90 days for
       deleted people and cases, 30 days for import files, two years for
       the audit log and security events. See decisions/0021.

@@ -19,6 +19,7 @@ import (
 
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/forms"
@@ -111,6 +112,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		}
 	}
 
+	// Committing an import matches its rows against the people erased on
+	// request, as the API's check did, with the API's ERASURE_KEY
+	// (decision 0021). Without it the worker does not start.
+	erasureKey, err := contacts.ParseErasureKey(getenv("ERASURE_KEY"))
+	if err != nil {
+		return err
+	}
+
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
 
@@ -123,7 +132,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	defer pool.Close()
 
 	workers := river.NewWorkers()
-	river.AddWorker(workers, &imports.CommitWorker{DB: pool})
+	river.AddWorker(workers, &imports.CommitWorker{DB: pool, ErasureKey: erasureKey})
 	river.AddWorker(workers, &exports.PrepareWorker{DB: pool})
 	river.AddWorker(workers, &exports.ExpireWorker{DB: pool})
 	river.AddWorker(workers, &messaging.SendWorker{DB: pool, Mailer: mailer})

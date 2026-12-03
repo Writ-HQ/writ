@@ -1,17 +1,19 @@
 -- +goose Up
 
 -- Fingerprints of the email addresses and phone numbers of people erased
--- on request (decision 0021, follow-up), so that a later import cannot
--- add them back. Owned by the contacts module.
+-- on request (decision 0021, follow-up), so that a later import or a
+-- restore cannot add them back. Owned by the contacts module.
 --
--- A fingerprint is SHA-256 over a fixed label, the tenant's id, the kind
--- and the normalised value (contacts.fingerprint); the value itself is
--- never kept. Rows are written only by the purge tool, as writ_owner,
--- while erasing, and are never changed or removed: they are the record
--- that the person asked to be forgotten.
+-- A fingerprint is HMAC-SHA256, under ERASURE_KEY, of a versioned label
+-- (writ-erased-v2), the tenant's id, the kind and the normalised value
+-- (contacts.ErasureKey.fingerprint). The key is configuration, never in
+-- the database, so a copy of the database cannot be used to test guessed
+-- addresses or numbers against it; the value itself is never kept. Rows
+-- are written only by the purge tool, as writ_owner, while erasing, and
+-- are never changed or removed: they are the record that the person
+-- asked to be forgotten.
 --
--- Numbered 00035 to follow 00034 (invitation emails) in an open pull
--- request; goose applies migrations in order, so this merges after it.
+-- Numbered 00035 to follow 00034 (invitation emails).
 
 CREATE TABLE erased_fingerprints (
 	id          uuid PRIMARY KEY DEFAULT uuidv7(),

@@ -843,8 +843,10 @@ paths:
       description: >-
         Owners, admins and staff. Brings back a deleted person with their
         details, tags and household. `404` unless the person is deleted;
-        `409` with code `conflict` for a person merged into another.
-        Recorded in the audit log.
+        `409` with code `conflict` for a person merged into another, and
+        with code `person_erased` when they have an email address or phone
+        number of someone erased on request that no one live has (decision
+        0021). Recorded in the audit log.
       tags: [people]
       responses:
         "200":
@@ -5275,6 +5277,7 @@ components:
         - mail_settings_required
         - no_recipients
         - reply_window_closed
+        - person_erased
         - rate_limited
         - internal_error
         - service_unavailable

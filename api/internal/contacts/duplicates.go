@@ -20,6 +20,11 @@ import (
 // restored on their own.
 var ErrMerged = errors.New("contacts: the person was merged into another")
 
+// ErrErased means the deleted person has an email address or phone number
+// of someone erased on request that no one live has, so they cannot be
+// restored (decision 0021).
+var ErrErased = errors.New("contacts: the person has details of someone erased on request")
+
 // Reason says why two records may be the same person.
 type Reason string
 

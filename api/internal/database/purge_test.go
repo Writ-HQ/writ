@@ -1,6 +1,9 @@
 package database_test
 
 import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"testing"
 	"time"
@@ -8,10 +11,23 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/purge"
 	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
 )
+
+// testErasureKeyBytes is a fictional erasure key: 32 bytes of 0x07.
+var testErasureKeyBytes = bytes.Repeat([]byte{0x07}, 32)
+
+// testErasureKey keys the fingerprints these tests keep.
+var testErasureKey = func() contacts.ErasureKey {
+	k, err := contacts.NewErasureKey(testErasureKeyBytes)
+	if err != nil {
+		panic(err)
+	}
+	return k
+}()
 
 func TestOnlyTheOwnerPurgesAndOnlyWhilePurging(t *testing.T) {
 	f := newFixture(t)
@@ -119,7 +135,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	ctx := t.Context()
 	before := visibleRows(t, db.Superuser)
 
-	erased, err := purge.Erase(ctx, db.Owner, f.a.tenant.ID, f.a.person.ID, "Ticket 12")
+	erased, err := purge.Erase(ctx, db.Owner, testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,16 +185,16 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	}
 
 	// The person is not in the other tenant, and is gone from this one.
-	if _, err := purge.Erase(ctx, db.Owner, f.b.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
+	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, f.b.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
 		t.Errorf("erasing in the other tenant = %v, want ErrNoSuchPerson", err)
 	}
-	if _, err := purge.Erase(ctx, db.Owner, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
+	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); !errors.Is(err, purge.ErrNoSuchPerson) {
 		t.Errorf("erasing again = %v, want ErrNoSuchPerson", err)
 	}
-	if _, err := purge.Erase(ctx, db.Owner, f.b.tenant.ID, f.b.person.ID, " "); !errors.Is(err, purge.ErrInvalidReason) {
+	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, f.b.tenant.ID, f.b.person.ID, " "); !errors.Is(err, purge.ErrInvalidReason) {
 		t.Errorf("erasing without a reason = %v, want ErrInvalidReason", err)
 	}
-	if _, err := purge.Erase(ctx, db.App, f.b.tenant.ID, f.b.person.ID, "Ticket 12"); !errors.Is(err, database.ErrNotPurging) {
+	if _, err := purge.Erase(ctx, db.App, testErasureKey, f.b.tenant.ID, f.b.person.ID, "Ticket 12"); !errors.Is(err, database.ErrNotPurging) {
 		t.Errorf("erasing as writ_app = %v, want ErrNotPurging", err)
 	}
 }
@@ -186,7 +202,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 func TestErasedFingerprintsAreTheTenantsAndOnlyThePurgeWritesThem(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
-	if _, err := purge.Erase(ctx, db.Owner, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); err != nil {
+	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, f.a.tenant.ID, f.a.person.ID, "Ticket 12"); err != nil {
 		t.Fatal(err)
 	}
 	count := func(tenantID uuid.UUID) int {
@@ -227,6 +243,85 @@ func TestErasedFingerprintsAreTheTenantsAndOnlyThePurgeWritesThem(t *testing.T) 
 	requireSQLState(t, err, insufficientPrivilege)
 	if b := count(f.b.tenant.ID); b != 1 {
 		t.Errorf("tenant b has %d fingerprints", b)
+	}
+}
+
+// TestErasedFingerprintsAreKeyed checks what an erasure leaves in the
+// database: for each address and number, an HMAC under a key the database
+// does not hold, never the value or a hash anyone could compute from it.
+func TestErasedFingerprintsAreKeyed(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	tenant := f.a.tenant.ID
+	// Without the key nothing is erased.
+	if _, err := purge.Erase(ctx, db.Owner, contacts.ErasureKey{}, tenant, f.a.person.ID, "Ticket 12"); !errors.Is(err, contacts.ErrNoErasureKey) {
+		t.Fatalf("erasing without a key = %v", err)
+	}
+	if _, err := purge.Erase(ctx, db.Owner, testErasureKey, tenant, f.a.person.ID, "Ticket 12"); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.Superuser.Query(ctx,
+		"SELECT kind, fingerprint FROM erased_fingerprints WHERE tenant_id = $1 ORDER BY kind", tenant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept := map[string][][]byte{}
+	for rows.Next() {
+		var kind string
+		var fp []byte
+		if err := rows.Scan(&kind, &fp); err != nil {
+			t.Fatal(err)
+		}
+		kept[kind] = append(kept[kind], fp)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	mac := func(key []byte, kind, value string) []byte {
+		m := hmac.New(sha256.New, key)
+		m.Write([]byte("writ-erased-v2\x00"))
+		m.Write(tenant[:])
+		m.Write([]byte(kind + "\x00" + value))
+		return m.Sum(nil)
+	}
+	unkeyed := func(kind, value string) [][]byte {
+		h := sha256.New()
+		h.Write([]byte("writ-erased-v1\x00"))
+		h.Write(tenant[:])
+		h.Write([]byte(kind + "\x00" + value))
+		bare := sha256.Sum256([]byte(value))
+		return [][]byte{h.Sum(nil), bare[:], []byte(value)}
+	}
+	has := func(list [][]byte, want []byte) bool {
+		for _, b := range list {
+			if bytes.Equal(b, want) {
+				return true
+			}
+		}
+		return false
+	}
+	// The fixture's person: alex@example.test and +17095550142.
+	for kind, value := range map[string]string{"email": "alex@example.test", "phone": "+17095550142"} {
+		if !has(kept[kind], mac(testErasureKeyBytes, kind, value)) {
+			t.Errorf("no keyed fingerprint of the %s", kind)
+		}
+		for _, u := range unkeyed(kind, value) {
+			if has(kept[kind], u) {
+				t.Errorf("the %s is kept as itself or as an unkeyed hash", kind)
+			}
+		}
+		// Under another key it would not match: the key, which the
+		// database does not hold, is what makes it match.
+		if has(kept[kind], mac(bytes.Repeat([]byte{0x08}, 32), kind, value)) {
+			t.Errorf("the %s matches under another key", kind)
+		}
+	}
+	// Nowhere in the table is the value itself.
+	var n int
+	if err := db.Superuser.QueryRow(ctx, `SELECT count(*) FROM erased_fingerprints
+		WHERE position(convert_to('alex@example.test', 'UTF8') IN fingerprint) > 0
+		   OR position(convert_to('7095550142', 'UTF8') IN fingerprint) > 0`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("rows holding the value: %d, %v", n, err)
 	}
 }
 

@@ -55,7 +55,7 @@ func startMailWorker(t *testing.T) *outbox {
 	t.Helper()
 	box := &outbox{}
 	workers := river.NewWorkers()
-	river.AddWorker(workers, &imports.CommitWorker{DB: db.App})
+	river.AddWorker(workers, &imports.CommitWorker{DB: db.App, ErasureKey: testErasureKey})
 	river.AddWorker(workers, &exports.PrepareWorker{DB: db.App})
 	river.AddWorker(workers, &exports.ExpireWorker{DB: db.App})
 	river.AddWorker(workers, &messaging.SendWorker{DB: db.App, Mailer: box.mailer()})
