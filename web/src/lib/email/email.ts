@@ -10,6 +10,7 @@ export type MailingStatus = S["MailingStatus"];
 export type MailingStats = S["MailingStats"];
 export type MailingContent = S["MailingContent"];
 export type MailSettings = S["MailSettings"];
+export type MailingAudience = S["MailingAudience"];
 export type Lang = "en" | "fr";
 
 export const langs: readonly Lang[] = ["en", "fr"];
@@ -193,11 +194,11 @@ export type MailProblem = "notConfigured" | "settingsRequired" | "noRecipients" 
 
 /**
  * The Email screen's own wording for an action's failure, or null to use
- * the app's general words (App.errors). `503` from send or test means
- * this server cannot send email (MAIL_FROM is not set).
+ * the app's general words (App.errors). `provider_not_configured` from
+ * send or test means this server cannot send email (MAIL_FROM is not set).
  */
 export function mailProblem(step: MailStep, error: ActionError, fields?: Record<string, FieldProblem>): MailProblem | null {
-  if ((step === "send" || step === "test") && error === "service_unavailable") return "notConfigured";
+  if (error === "provider_not_configured") return "notConfigured";
   if (error === "mail_settings_required") return "settingsRequired";
   if (error === "no_recipients") return "noRecipients";
   if (error === "validation_failed" && (step === "send" || step === "test")) {
@@ -210,4 +211,12 @@ export function mailProblem(step: MailStep, error: ActionError, fields?: Record<
     if (step === "send" || step === "save" || step === "delete") return "notDraft";
   }
   return null;
+}
+
+/**
+ * Who a draft would reach, by version, leaving out the versions no one
+ * would get: for "12 in English, 3 in French".
+ */
+export function audienceParts(a: MailingAudience): { version: "en" | "fr" | "both"; count: number }[] {
+  return (["en", "fr", "both"] as const).filter((v) => a[v] > 0).map((version) => ({ version, count: a[version] }));
 }

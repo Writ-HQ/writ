@@ -980,7 +980,8 @@
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
-      "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant."
+      "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
+      "provider_not_configured": "Cette fonction n’est pas encore configurée sur ce serveur Writ. Adressez-vous à la personne qui gère Writ pour votre organisation."
     },
     "pager": {
       "label": "Pagination",
@@ -1905,7 +1906,8 @@
           "settings": "L’expéditeur n’est pas encore indiqué, donc rien ne peut être envoyé, même pas un essai.",
           "unsaved": "Enregistrez d’abord vos modifications : un brouillon est testé et envoyé tel qu’il est enregistré.",
           "noVersion": "Rédigez la version anglaise, la version française ou les deux avant l’essai ou l’envoi.",
-          "listGone": "La liste visée a été supprimée. Choisissez-en une autre ou envoyez à tout le monde."
+          "listGone": "La liste visée a été supprimée. Choisissez-en une autre ou envoyez à tout le monde.",
+          "nobody": "Personne dans ce public ne peut recevoir de courriel pour le moment : vérifiez qui a une adresse courriel et a consenti."
         },
         "test": "M’envoyer un essai",
         "testHint": "Va à votre propre adresse courriel, une fois par langue rédigée, marqué comme essai.",
@@ -1925,7 +1927,14 @@
         "delete": "Supprimer le brouillon",
         "deleteTitle": "Supprimer le brouillon « {name} »?",
         "deleteBody": "Il n’a pas été envoyé, et il ne pourra pas être récupéré.",
-        "deleted": "Brouillon supprimé."
+        "deleted": "Brouillon supprimé.",
+        "reach": "{count, plural, one {Pour le moment, il irait à # personne} other {Pour le moment, il irait à # personnes}}",
+        "reachIn": {
+          "en": "{count} en anglais",
+          "fr": "{count} en français",
+          "both": "{count} dans les deux langues"
+        },
+        "confirmBodyCount": "Il ira {who} {consent} ({count, plural, one {# personne} other {# personnes}} pour le moment), une seule fois. Il ne pourra ensuite être ni modifié ni rappelé."
       },
       "results": {
         "title": "Résultats",
@@ -1993,13 +2002,15 @@
       "listLabel": "Publications",
       "unknownPage": "Une page qui n’est plus connectée",
       "disconnected": "déconnectée",
+      "formerMember": "Un ancien membre de l’équipe",
       "line": {
         "published": "Publiée le {when}",
         "publishing": "Publication en cours",
         "scheduled": "Sera publiée le {when}",
         "scheduledNow": "Sera publiée dans un instant",
         "planned": "Prévue le {when}",
-        "whenApproved": "Sera publiée dès son approbation"
+        "whenApproved": "Sera publiée dès son approbation",
+        "sentBack": "Renvoyée par {who}"
       },
       "failure": {
         "rejected": "Facebook l’a refusée",
@@ -2053,6 +2064,7 @@
       "deleted": "Publication supprimée.",
       "status": {
         "sentBack": "Renvoyée :",
+        "sentBackBy": "Renvoyée par {who}, le {when} :",
         "sentBackNext": "Modifiez-la, puis demandez de nouveau l’approbation.",
         "draft": "Un brouillon. Rien n’est publié tant que vous n’avez pas demandé l’approbation et qu’un propriétaire ou un administrateur ne l’a pas approuvée.",
         "draftApprover": "Un brouillon. Rien n’est publié sans l’approbation d’un propriétaire ou d’un administrateur. Vous pouvez l’approuver vous-même.",
@@ -2082,7 +2094,7 @@
       "approvedBy": "Approuvée par",
       "publishedAt": "Publiée",
       "byOn": "{who}, le {when}",
-      "zoneNote": "Les heures sont à l’heure de l’Est (Toronto), indiquées HNE ou HAE."
+      "zoneNote": "Les heures suivent le fuseau horaire de l’espace de travail (dans les Paramètres), indiqué par son abréviation, par exemple HNE."
     },
     "postForm": {
       "newTitle": "Rédiger une publication",
@@ -2110,7 +2122,7 @@
       "whenAt": "À une date et une heure précises",
       "date": "Date",
       "time": "Heure",
-      "zone": "Heure de l’Est (Toronto)",
+      "zone": "Selon le fuseau horaire de l’espace de travail",
       "goesOut": "Elle sera publiée le {when}, si elle est approuvée d’ici là.",
       "whenHint": "Dans les deux cas, rien n’est publié sans l’approbation d’un propriétaire ou d’un administrateur.",
       "cancel": "Annuler",
@@ -2267,7 +2279,7 @@
         "expired": "Cette connexion avec Facebook a expiré ou a été lancée ailleurs. Recommencez.",
         "otherWorkspace": "Vous avez changé d’espace pendant la connexion avec Facebook. Recommencez à partir de cet espace.",
         "rejected": "Meta n’a pas accepté cette connexion. Recommencez.",
-        "metaDown": "Meta n’a pas répondu, ou la connexion n’est pas configurée sur ce serveur. Réessayez dans quelques minutes.",
+        "metaDown": "Meta n’a pas répondu. Réessayez dans quelques minutes.",
         "tryAgain": "Recommencer",
         "toInbox": "Aller à la messagerie",
         "toAccounts": "Voir les comptes connectés"
@@ -2403,6 +2415,23 @@
       "deleteBody": "Les fiches des personnes ne changent pas : seule la liste disparaît. Elle n’a été confiée à personne. Cette action est irréversible.",
       "deleteBodyGiven": "Les fiches des personnes ne changent pas : seule la liste disparaît. {count, plural, one {{names} ne verra plus} other {{names} ne verront plus}} les personnes qu’elle contient. Cette action est irréversible.",
       "deleted": "« {name} » a été supprimée."
+    },
+    "clock": {
+      "title": "Fuseau horaire",
+      "body": "L’horloge de l’espace de travail : ce que « aujourd’hui » et « en retard » veulent dire pour les dossiers, et le fuseau dans lequel les heures sont affichées et les publications programmées.",
+      "label": "Fuseau horaire",
+      "save": "Enregistrer",
+      "saved": "Fuseau horaire enregistré.",
+      "zones": {
+        "Vancouver": "Heure du Pacifique (Colombie-Britannique)",
+        "Whitehorse": "Heure du Yukon",
+        "Edmonton": "Heure des Rocheuses (Alberta, Territoires du Nord-Ouest)",
+        "Regina": "Heure de la Saskatchewan",
+        "Winnipeg": "Heure du Centre (Manitoba)",
+        "Toronto": "Heure de l’Est (Ontario, Québec)",
+        "Halifax": "Heure de l’Atlantique (Maritimes)",
+        "St_Johns": "Heure de Terre-Neuve"
+      }
     }
   }
 }

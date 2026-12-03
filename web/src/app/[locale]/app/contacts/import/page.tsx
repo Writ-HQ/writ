@@ -60,7 +60,7 @@ export default async function ImportsPage({ params }: Props) {
                 <li key={imp.id} className="py-2.5 first:pt-0 last:pb-0">
                   <Link href={`/app/contacts/import/${imp.id}`} className="flex items-center gap-3 hover:text-accent-deep">
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{format.dateTime(new Date(imp.created_at), { dateStyle: "medium", timeStyle: "short" })}</span>
+                      <span className="block font-medium">{format.dateTime(new Date(imp.created_at), { dateStyle: "medium", timeStyle: "short", timeZone: ws.current.timeZone })}</span>
                       <span className="block text-[12.5px] text-muted">
                         {imp.status === "committed" ? t("createdCount", { count: imp.created_count ?? 0 }) : t("rowCount", { count: imp.row_count })}
                       </span>

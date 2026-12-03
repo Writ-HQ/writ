@@ -62,6 +62,9 @@ const (
 	// ServiceUnavailable: a dependency is temporarily unavailable and the
 	// request may be retried (503).
 	ServiceUnavailable Code = oapi.ErrorCodeServiceUnavailable
+	// ProviderNotConfigured: this server is not set up for the provider
+	// the request needs (email, or Meta); retrying does not help (503).
+	ProviderNotConfigured Code = oapi.ErrorCodeProviderNotConfigured
 )
 
 // Codes lists every error code.
@@ -85,6 +88,7 @@ var Codes = []Code{
 	RateLimited,
 	InternalError,
 	ServiceUnavailable,
+	ProviderNotConfigured,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

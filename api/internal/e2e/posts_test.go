@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -144,7 +145,8 @@ func TestScheduledPosts(t *testing.T) {
 	requireError(t, call(t, api, admin, http.MethodPost, postPath(tenant, draft.Id)+"/reject", map[string]any{"note": " "}),
 		http.StatusUnprocessableEntity, apierror.ValidationFailed)
 	back := movePost(t, api, admin, tenant, draft.Id, "reject", map[string]any{"note": "Add the address, please."})
-	if back.Status != oapi.SocialPostStatusDraft || back.ReviewNote == nil || *back.ReviewNote != "Add the address, please." {
+	if back.Status != oapi.SocialPostStatusDraft || back.ReviewNote == nil || *back.ReviewNote != "Add the address, please." ||
+		back.SentBackBy == nil || back.SentBackBy.Id != admin.id || back.SentBackAt == nil {
 		t.Errorf("sent back = %+v", back)
 	}
 	requireError(t, call(t, api, admin, http.MethodPost, postPath(tenant, draft.Id)+"/reject", map[string]any{"note": "Again"}),
@@ -159,7 +161,8 @@ func TestScheduledPosts(t *testing.T) {
 	}
 	requireError(t, call(t, api, staff, http.MethodPatch, postPath(tenant, draft.Id), map[string]any{"clear": []string{"text"}}),
 		http.StatusUnprocessableEntity, apierror.ValidationFailed)
-	if again := movePost(t, api, staff, tenant, draft.Id, "submit", nil); again.ReviewNote != nil || again.Status != oapi.SocialPostStatusPending {
+	if again := movePost(t, api, staff, tenant, draft.Id, "submit", nil); again.ReviewNote != nil || again.SentBackBy != nil ||
+		again.SentBackAt != nil || again.Status != oapi.SocialPostStatusPending {
 		t.Errorf("submitted again = %+v", again)
 	}
 
@@ -257,6 +260,7 @@ func TestScheduledPosts(t *testing.T) {
 		t.Errorf("a page of one = %+v", p)
 	}
 	requireError(t, call(t, api, staff, http.MethodGet, postsPath(tenant)+"?status=archived", nil), http.StatusBadRequest, apierror.BadRequest)
+	requireError(t, call(t, api, staff, http.MethodGet, postsPath(tenant)+"?order=oldest", nil), http.StatusBadRequest, apierror.BadRequest)
 
 	// Other tenants see none of it.
 	outsider := newPlatformAdmin(t, api)
@@ -290,5 +294,60 @@ func TestScheduledPosts(t *testing.T) {
 		if !slices.ContainsFunc(actions, func(a string) bool { return a == want || strings.HasPrefix(a, want+" ") }) {
 			t.Errorf("audit log %v has no %s", actions, want)
 		}
+	}
+}
+
+// TestPostsInScheduleOrder pages through posts with the next to go out
+// first: those with no time, then soonest first, across pages.
+func TestPostsInScheduleOrder(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	tm := newTeam(t, api)
+	staff := tm.people["staff"]
+	tenant := tm.tenant.Id
+	page := connectSocial(t, api, tm.people["admin"], tenant, "code-"+uuid.NewString()).Connected[0]
+
+	base := time.Now().Add(24 * time.Hour).Truncate(time.Minute)
+	write := func(text string, at *time.Time) uuid.UUID {
+		body := map[string]any{"account_id": page.Id, "text": text}
+		if at != nil {
+			body["scheduled_for"] = at.UTC()
+		}
+		return writePost(t, api, staff, tenant, body).Id
+	}
+	in := func(h int) *time.Time { at := base.Add(time.Duration(h) * time.Hour); return &at }
+	third := write("Third", in(3))
+	first := write("First", in(1))
+	whenApproved := write("When approved", nil)
+	second := write("Second", in(2))
+	alsoSecond := write("Also second", in(2))
+	want := []uuid.UUID{whenApproved, first, second, alsoSecond, third}
+
+	var got []uuid.UUID
+	cursor := ""
+	for range 10 {
+		q := "?order=scheduled&status=draft&limit=2"
+		if cursor != "" {
+			q += "&cursor=" + cursor
+		}
+		rec := call(t, api, staff, http.MethodGet, postsPath(tenant)+q, nil)
+		requireStatus(t, rec, http.StatusOK)
+		p := decode[oapi.SocialPostPage](t, rec)
+		for _, post := range p.Data {
+			got = append(got, post.Id)
+		}
+		if p.Page.NextCursor == nil {
+			break
+		}
+		cursor = *p.Page.NextCursor
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("by schedule = %v, want %v", got, want)
+	}
+
+	// The default is still newest first.
+	rec := call(t, api, staff, http.MethodGet, postsPath(tenant), nil)
+	requireStatus(t, rec, http.StatusOK)
+	if list := decode[oapi.SocialPostPage](t, rec).Data; len(list) != 5 || list[0].Id != alsoSecond || list[4].Id != third {
+		t.Errorf("newest first = %+v", list)
 	}
 }

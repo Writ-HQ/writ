@@ -800,7 +800,7 @@ export interface paths {
         get?: never;
         /**
          * Choose who a list is assigned to
-         * @description Owners, admins and staff. Replaces the assignees with these members, each an active member of the team. Assigning a list to a volunteer lets them read the people in it, so every change is recorded in the audit log.
+         * @description Owners, admins and staff. Replaces the assignees with these members, each an active member of the team. Assigning a list to a volunteer lets them read the people in it, so every change is recorded in the audit log. `409 conflict` when `version` is no longer the list's `assignees_version`: someone changed the assignees in between; read the list again and choose from there. A member who leaves or is removed from the team is taken off every list.
          */
         put: operations["setListAssignees"];
         post?: never;
@@ -1191,6 +1191,31 @@ export interface paths {
         patch: operations["updateMailing"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * How many people a draft would go to
+         * @description Owners, admins and staff. Counts the people a draft would be sent to if it were sent now, by the same rules as sending: on its list (or everyone), with an email address, not opted out of email (and opted in, when `require_opt_in`), and whose address has not bounced or complained. People change, so the count when it is sent may differ. `409 conflict` when the mailing is no longer a draft (its `recipient_count` says how many it went to); `422` with `list_id` when its list has been deleted.
+         */
+        get: operations["getMailingAudience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/mailings/{mailing_id}/send": {
         parameters: {
             query?: never;
@@ -1207,7 +1232,7 @@ export interface paths {
         put?: never;
         /**
          * Send a mailing
-         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft. `503` when this server cannot send email. Recorded in the audit log.
+         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft. `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
          */
         post: operations["sendMailing"];
         delete?: never;
@@ -1450,7 +1475,7 @@ export interface paths {
         put?: never;
         /**
          * Connect Facebook Pages and Instagram accounts
-         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. `503` when this server is not set up for Meta. Owners and admins only.
+         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. `503 provider_not_configured` when this server is not set up for Meta. Owners and admins only.
          */
         post: operations["connectSocialAccounts"];
         delete?: never;
@@ -1583,7 +1608,7 @@ export interface paths {
         put?: never;
         /**
          * Reply
-         * @description Sends a text reply through Meta, in the background. Meta allows replies only within 24 hours of the person's last message (`reply_until` on the conversation); after that, `409 reply_window_closed`. `409 conflict` when the Page or account has been disconnected; `503` when this server is not set up for Meta. Owners, admins and staff.
+         * @description Sends a text reply through Meta, in the background. Meta allows replies only within 24 hours of the person's last message (`reply_until` on the conversation); after that, `409 reply_window_closed`. `409 conflict` when the Page or account has been disconnected; `503 provider_not_configured` when this server is not set up for Meta. Owners, admins and staff.
          */
         post: operations["replySocialThread"];
         delete?: never;
@@ -1604,7 +1629,7 @@ export interface paths {
         };
         /**
          * Posts to the tenant's Facebook Pages
-         * @description Drafts, posts waiting for approval, scheduled and published ones, newest first. Owners, admins and staff.
+         * @description Drafts, posts waiting for approval, scheduled and published ones, newest first, or with `order=scheduled` the next to go out first. Owners, admins and staff.
          */
         get: operations["listSocialPosts"];
         put?: never;
@@ -1693,7 +1718,7 @@ export interface paths {
         put?: never;
         /**
          * Approve and schedule a post
-         * @description Schedules a draft, or a post waiting for approval, to be published at `scheduled_for`, or at once if it has none. `422` if `scheduled_for` has passed; `409` if the post is not a draft or waiting, or its Page has been disconnected; `503` when this server is not set up for Meta. Owners and admins only, their own posts included: the audit log says who approved what.
+         * @description Schedules a draft, or a post waiting for approval, to be published at `scheduled_for`, or at once if it has none. `422` if `scheduled_for` has passed; `409` if the post is not a draft or waiting, or its Page has been disconnected; `503 provider_not_configured` when this server is not set up for Meta. Owners and admins only, their own posts included: the audit log says who approved what.
          */
         post: operations["approveSocialPost"];
         delete?: never;
@@ -1913,6 +1938,29 @@ export interface components {
             clicked: number;
             /** Format: int32 */
             unsubscribed: number;
+        };
+        /** @description How many people a draft would go to now, and in which language. Before either version is written, the languages are counted as if both were. */
+        MailingAudience: {
+            /**
+             * Format: int32
+             * @description Everyone it would go to.
+             */
+            count: number;
+            /**
+             * Format: int32
+             * @description Of those, how many would get the English version.
+             */
+            en: number;
+            /**
+             * Format: int32
+             * @description How many would get the French version.
+             */
+            fr: number;
+            /**
+             * Format: int32
+             * @description How many would get both, their language not being known.
+             */
+            both: number;
         };
         Mailing: {
             /** Format: uuid */
@@ -2243,6 +2291,11 @@ export interface components {
          * @enum {string}
          */
         SocialPostFailure: "rejected" | "disconnected" | "unknown";
+        /**
+         * @description The order of a list of posts.
+         * @enum {string}
+         */
+        SocialPostOrder: "newest" | "scheduled";
         SocialPost: {
             /** Format: uuid */
             id: string;
@@ -2261,6 +2314,13 @@ export interface components {
             failure: components["schemas"]["SocialPostFailure"] | null;
             /** @description Why an owner or admin sent it back, until it is next asked for approval. */
             review_note: string | null;
+            /** @description Who sent it back, while review_note is set. Null for a post sent back before Writ recorded who did. */
+            sent_back_by: components["schemas"]["Teammate"] | null;
+            /**
+             * Format: date-time
+             * @description When it was sent back, while review_note is set.
+             */
+            sent_back_at: string | null;
             created_by: components["schemas"]["Teammate"];
             submitted_by: components["schemas"]["Teammate"] | null;
             /** Format: date-time */
@@ -2332,10 +2392,10 @@ export interface components {
             message: string;
         };
         /**
-         * @description Stable, machine-readable error code. Clients use it to choose a translated message. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
+         * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "rate_limited" | "internal_error" | "service_unavailable";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -2357,6 +2417,11 @@ export interface components {
          */
         TenantKind: "office" | "campaign" | "advocacy";
         /**
+         * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+         * @enum {string}
+         */
+        TimeZone: "America/St_Johns" | "America/Halifax" | "America/Toronto" | "America/Winnipeg" | "America/Regina" | "America/Edmonton" | "America/Vancouver" | "America/Whitehorse";
+        /**
          * @description A tenant, as seen by one of its members.
          * @example {
          *       "id": "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f",
@@ -2364,6 +2429,7 @@ export interface components {
          *       "slug": "example-riding-association-k3x9w2ab",
          *       "kind": "campaign",
          *       "default_locale": "fr",
+         *       "time_zone": "America/Halifax",
          *       "role": "owner",
          *       "created_at": "2026-11-13T15:04:05Z",
          *       "updated_at": "2026-11-13T15:04:05Z"
@@ -2377,6 +2443,7 @@ export interface components {
             /** @description A short, unique, URL-safe identifier generated from the name when the tenant was created. It does not change when the name does. */
             slug: string;
             default_locale: components["schemas"]["Locale"];
+            time_zone: components["schemas"]["TimeZone"];
             role: components["schemas"]["Role"];
             /** Format: date-time */
             created_at: string;
@@ -2398,6 +2465,7 @@ export interface components {
             /** @description 1 to 200 characters after trimming spaces. */
             name?: string;
             default_locale?: components["schemas"]["Locale"];
+            time_zone?: components["schemas"]["TimeZone"];
         };
         /**
          * @description One person on a tenant's team.
@@ -3108,6 +3176,11 @@ export interface components {
             name: string;
             filter: components["schemas"]["ListFilter"];
             assignees: components["schemas"]["Teammate"][];
+            /**
+             * Format: int32
+             * @description Goes up by one each time the assignees change. Send it back when setting them, so that a change made in between is not overwritten.
+             */
+            assignees_version: number;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -3128,6 +3201,11 @@ export interface components {
             filter?: components["schemas"]["ListFilter"];
         };
         SetListAssigneesRequest: {
+            /**
+             * Format: int32
+             * @description The list's `assignees_version` these assignees were chosen from.
+             */
+            version: number;
             /** @description Up to 100 members, by user ID. */
             user_ids: string[];
         };
@@ -5222,6 +5300,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -6156,6 +6235,38 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getMailingAudience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The draft's audience now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailingAudience"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     sendMailing: {
         parameters: {
             query?: never;
@@ -6921,6 +7032,8 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Maximum number of items to return. */
                 limit?: components["parameters"]["Limit"];
+                /** @description `newest` (the default): newest first. `scheduled`: posts with no time first (they go out as soon as they are approved), then by scheduled_for, soonest first. A cursor works with either order. */
+                order?: components["schemas"]["SocialPostOrder"];
                 /** @description Only posts with this status. */
                 status?: components["schemas"]["SocialPostStatus"];
                 /** @description Only posts to this Page. */

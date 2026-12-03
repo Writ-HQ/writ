@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn";
 import { orProblem } from "@/lib/people/server";
 import { approveBlocker, canApprove, canDelete, canEdit, canReject, canSubmit, stateOf } from "@/lib/posts/posts";
 import { loadAccounts } from "@/lib/posts/server";
-import { POST_TIME_FORMAT } from "@/lib/posts/time";
+import { postTimeFormat } from "@/lib/posts/time";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
@@ -59,7 +59,7 @@ export default async function PostPage({ params }: Props) {
 
   const format = await getFormatter();
   const now = rightNow();
-  const when = (iso: string) => format.dateTime(new Date(iso), POST_TIME_FORMAT);
+  const when = (iso: string) => format.dateTime(new Date(iso), postTimeFormat(ws.current.timeZone));
   const who = (p: { display_name: string } | null) => (p ? p.display_name || t("formerMember") : "—");
   const account = accounts?.find((a) => a.id === post.account_id);
   const page = account?.name ?? tp("unknownPage");
@@ -77,7 +77,10 @@ export default async function PostPage({ params }: Props) {
           tone: "warn",
           body: (
             <>
-              <span className="font-medium">{t("status.sentBack")}</span> “{post.review_note}”
+              <span className="font-medium">
+                {post.sent_back_by && post.sent_back_at ? t("status.sentBackBy", { who: who(post.sent_back_by), when: when(post.sent_back_at) }) : t("status.sentBack")}
+              </span>{" "}
+              “{post.review_note}”
               <span className="mt-1 block">{t("status.sentBackNext")}</span>
             </>
           ),

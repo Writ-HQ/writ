@@ -202,7 +202,9 @@ Unsubscribe is public (GET and POST /v1/unsubscribe?token=, one-click
 RFC 8058) through the find_unsubscribe database function, and withdraws
 consent to email. messaging.ApplyEvents records what the provider
 reports; bounces and complaints suppress the address. Sending needs
-MAIL_FROM (503 without it). Owners and admins send; staff write drafts.
+MAIL_FROM (503 without it). Owners and admins send; staff write drafts. GET
+.../mailings/{id}/audience counts who a draft would go to now, by the
+same walk sending uses (eachRecipient).
 See /docs/decisions/0022. Signup forms are in (module forms;
 /v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
 /v1/signup, GET and POST /v1/signup/confirm): double opt-in, where
@@ -230,7 +232,9 @@ a connected Facebook Page (Instagram needs pictures, not yet), written
 as drafts and submitted (post.write: owners, admins, staff), approved or
 sent back with a note (post.approve: owners, admins), and published at
 their time by a River job named by its approval, at most once, through
-social.Meta's Publish. Any change returns a post to draft. See
+social.Meta's Publish. Any change returns a post to draft. A post
+sent back carries who and when (sent_back_by, sent_back_at), and
+order=scheduled lists the next to go out first. See
 /docs/decisions/0025. The web app works in the user's real workspaces
 (cookie writ-workspace, checked on every request; requireWorkspace in
 /web/src/lib/workspace/server.ts), shows only the sections their role
@@ -256,7 +260,18 @@ building blocks are in /web/src/components/app. See
 hidden until it has an API); a test fails if a section has no page. Meta
 login is configured in the web app (META_APP_ID, or META_STAND_IN for
 testing). See /docs/decisions/0027, which also lists the API gaps found.
-Lists are made and changed under Contacts (/app/contacts/lists).
+Lists are made and changed under Contacts (/app/contacts/lists). Setting a
+list's assignees needs its assignees_version (409 when stale), and a
+member who leaves or is removed is taken off every list
+(tenants.Service.OnMemberRemoved hooks, contacts.UnassignMember). A 503
+with error code provider_not_configured means this server is not set up
+for email or Meta; the web app does not retry it.
+Every tenant has a time_zone (one of Canada's eight; America/Toronto until an
+owner or admin changes it in Settings): "today" and "overdue" for cases
+are on its clock (tenants.Tenant.Today, passed to the cases queries), and
+the web app shows and schedules times in it (the app layout's
+NextIntlClientProvider; server pages pass ws.current.timeZone). See
+/docs/decisions/0030.
 Amazon SES is in (package messaging/ses, worker only): with MAIL_FROM,
 the worker sends through SES v2 in ca-central-1 when
 SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one

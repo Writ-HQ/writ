@@ -20,6 +20,9 @@ func (h *Handler) ListSocialPosts(ctx context.Context, req oapi.ListSocialPostsR
 	if bad == "" && req.Params.Status != nil && !req.Params.Status.Valid() {
 		bad = "status"
 	}
+	if bad == "" && req.Params.Order != nil && !req.Params.Order.Valid() {
+		bad = "order"
+	}
 	if bad != "" {
 		return oapi.ListSocialPosts400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, bad))}, nil
 	}
@@ -31,6 +34,9 @@ func (h *Handler) ListSocialPosts(ctx context.Context, req oapi.ListSocialPostsR
 	if req.Params.AccountId != nil {
 		id := uuid.UUID(*req.Params.AccountId)
 		f.AccountID = &id
+	}
+	if req.Params.Order != nil {
+		f.Order = PostOrder(*req.Params.Order)
 	}
 	page, next, err := h.service.ListPosts(ctx, user, m, f, cursor, limit)
 	if err != nil {
@@ -251,7 +257,7 @@ func toAPIPost(p Post) oapi.SocialPost {
 	out := oapi.SocialPost{
 		Id: openapi_types.UUID(p.ID), AccountId: openapi_types.UUID(p.AccountID), Platform: oapi.SocialPlatform(p.Platform),
 		Text: p.Text, Link: p.Link, ScheduledFor: utc(p.ScheduledFor), Status: oapi.SocialPostStatus(p.Status),
-		ReviewNote: p.ReviewNote, CreatedBy: *mate(&p.CreatedBy), SubmittedBy: mate(p.SubmittedBy), SubmittedAt: utc(p.SubmittedAt),
+		ReviewNote: p.ReviewNote, SentBackBy: mate(p.SentBackBy), SentBackAt: utc(p.SentBackAt), CreatedBy: *mate(&p.CreatedBy), SubmittedBy: mate(p.SubmittedBy), SubmittedAt: utc(p.SubmittedAt),
 		ApprovedBy: mate(p.ApprovedBy), ApprovedAt: utc(p.ApprovedAt), ExternalId: p.ExternalID, PublishedAt: utc(p.PublishedAt),
 		CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
 	}

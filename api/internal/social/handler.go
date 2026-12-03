@@ -64,7 +64,7 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusUnprocessableEntity, apierror.New(ctx, apierror.ValidationFailed, "The request body is invalid.",
 			apierror.Detail(invalidErr.Field, code, invalidErr.Message))
 	case errors.Is(err, ErrOff):
-		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable,
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured,
 			"Facebook and Instagram are not set up on this server.")
 	case errors.Is(err, ErrMetaUnavailable):
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable,
@@ -79,7 +79,7 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusConflict, apierror.New(ctx, apierror.ReplyWindowClosed,
 			"Meta allows replies only within 24 hours of the person's last message.")
 	case errors.Is(err, ErrWebhookOff):
-		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable,
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured,
 			"Meta's webhook is not set up on this server.")
 	case errors.Is(err, ErrBadSignature):
 		return http.StatusForbidden, apierror.New(ctx, apierror.PermissionDenied, "The request is not from Meta.")

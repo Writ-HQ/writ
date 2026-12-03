@@ -54,8 +54,8 @@ RETURNING *;
 
 -- ListCases returns one page of the tenant's cases, newest first, after
 -- the case whose id is the cursor. A case needs attention when it is not
--- closed and is past its due date, or nothing has happened on it for
--- quiet_days.
+-- closed and is past its due date (before today, the date on the
+-- tenant's clock), or nothing has happened on it for quiet_days.
 -- name: ListCases :many
 SELECT * FROM cases c
 WHERE c.deleted_at IS NULL
@@ -67,7 +67,7 @@ WHERE c.deleted_at IS NULL
   AND (sqlc.narg(topic_id)::uuid IS NULL OR c.topic_id = sqlc.narg(topic_id)::uuid)
   AND (NOT sqlc.arg(needs_attention)::boolean OR (
 	c.status <> 'closed' AND (
-		c.due_on < current_date
+		c.due_on < sqlc.arg(today)::date
 		OR c.last_activity_at < now() - make_interval(days => sqlc.arg(quiet_days)::int)
 	)
   ))
@@ -76,13 +76,14 @@ ORDER BY c.id DESC
 LIMIT sqlc.arg(page_size);
 
 -- CountCasesNeedingAttention counts the cases that are not closed and are
--- past their due date (overdue), or are not overdue but have had nothing
+-- past their due date (before today, on the tenant's clock: overdue), or
+-- are not overdue but have had nothing
 -- happen for quiet_days (quiet), and the open cases with nobody assigned.
 -- With an assignee, only their cases are counted, and unassigned is 0.
 -- name: CountCasesNeedingAttention :one
 SELECT
-	count(*) FILTER (WHERE due_on < current_date) AS overdue,
-	count(*) FILTER (WHERE (due_on IS NULL OR due_on >= current_date)
+	count(*) FILTER (WHERE due_on < sqlc.arg(today)::date) AS overdue,
+	count(*) FILTER (WHERE (due_on IS NULL OR due_on >= sqlc.arg(today)::date)
 		AND last_activity_at < now() - make_interval(days => sqlc.arg(quiet_days)::int)) AS quiet,
 	count(*) FILTER (WHERE assignee_id IS NULL) AS unassigned
 FROM cases

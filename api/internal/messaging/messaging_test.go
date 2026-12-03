@@ -313,7 +313,7 @@ func TestMailOff(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, ok := send.(oapi.SendMailing503JSONResponse)
-	if !ok || got.Code != apierror.ServiceUnavailable {
+	if !ok || got.Code != apierror.ProviderNotConfigured {
 		t.Errorf("send = %#v, want 503", send)
 	}
 	test, err := h.TestMailing(ctx, oapi.TestMailingRequestObject{MailingId: uuid.New()})
@@ -323,7 +323,7 @@ func TestMailOff(t *testing.T) {
 	if _, ok := test.(oapi.TestMailing503JSONResponse); !ok {
 		t.Errorf("test = %#v, want 503", test)
 	}
-	if status, _ := problem(ctx, ErrMailOff); status != http.StatusServiceUnavailable {
-		t.Errorf("status = %d", status)
+	if status, body := problem(ctx, ErrMailOff); status != http.StatusServiceUnavailable || body.Code != apierror.ProviderNotConfigured {
+		t.Errorf("problem(ErrMailOff) = %d %q, want 503 provider_not_configured", status, body.Code)
 	}
 }

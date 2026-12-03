@@ -71,21 +71,21 @@ export function filtersFrom(params: Record<string, string | string[] | undefined
   };
 }
 
+/**
+ * Whether a tab lists the next to go out first: those with no time (they go
+ * as soon as they are approved), then soonest first. Waiting for approval
+ * and Scheduled do; the others are newest first.
+ */
+export const bySchedule = (f: PostFilter) => f === "pending" || f === "scheduled";
+
 /** The API's query for the filters. */
 export function listQuery(f: PostFilters) {
-  return { limit: 50, ...(f.cursor ? { cursor: f.cursor } : {}), ...(f.status === "all" ? {} : { status: f.status }) };
-}
-
-/**
- * The order a page of posts is shown in. The API gives newest first; the
- * Scheduled tab shows the next to go out first: those with no time (they go
- * as soon as the worker takes them) and then by time. Only within the page:
- * the API has no order by time to page through.
- */
-export function orderForView(posts: readonly Post[], filter: PostFilter): Post[] {
-  if (filter !== "scheduled") return [...posts];
-  const at = (p: Post) => (p.scheduled_for ? Date.parse(p.scheduled_for) : -Infinity);
-  return [...posts].sort((a, b) => at(a) - at(b));
+  return {
+    limit: 50,
+    ...(f.cursor ? { cursor: f.cursor } : {}),
+    ...(f.status === "all" ? {} : { status: f.status }),
+    ...(bySchedule(f.status) ? { order: "scheduled" as const } : {}),
+  };
 }
 
 // ---- Accounts ----
@@ -105,7 +105,7 @@ export type PostFormValues = {
   text: string;
   link: string;
   when: When;
-  /** YYYY-MM-DD and HH:mm on POST_TIME_ZONE's clock. */
+  /** YYYY-MM-DD and HH:mm on the workspace's clock. */
   date: string;
   time: string;
 };
