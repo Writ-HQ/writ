@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import { hasLocale } from "next-intl";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+
+import { RefreshWhile } from "@/components/app/refresh-while";
+import { NoAccess } from "@/components/app/states";
+import { Card } from "@/components/dashboard/kit";
+import { MailingEditor } from "@/components/email/mailing-editor";
+import { MailingContentView, MailingResults } from "@/components/email/mailing-results";
+import { MailingStatusBadge } from "@/components/email/status";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
+import { callApi } from "@/lib/api/call";
+import { audienceOf, isSending, mailingToForm } from "@/lib/email/email";
+import { loadMailSettings } from "@/lib/email/server";
+import { loadLists, orProblem } from "@/lib/people/server";
+import { can } from "@/lib/workspace/roles";
+import { requireWorkspace } from "@/lib/workspace/server";
+import { isId } from "@/lib/workspace/workspace";
+
+import { cancelMailing, createMailing, deleteMailing, sendMailing, testMailing, updateMailing } from "../actions";
+
+type Props = { params: Promise<{ locale: string; id: string }> };
+
+export async function generateMetadata(): Promise<Metadata> {
+  // The mailing's name stays out of the title: titles end up in history and tab lists.
+  const t = await getTranslations("App.email");
+  return { title: `${t("metaTitle")} — Writ` };
+}
+
+// One mailing. A draft is edited, tested and sent here; once sent it is
+// fixed, and the page shows how it went (reloading while it goes out).
+export default async function MailingPage({ params }: Props) {
+  const { locale, id } = await params;
+  if (!hasLocale(routing.locales, locale) || !isId(id)) notFound();
+  const ws = await requireWorkspace(locale);
+  const ctx = { ...ws, locale };
+  const role = ws.current.role;
+  const t = await getTranslations("App.email");
+  if (!can(role, "mailing.write")) {
+    const tx = await getTranslations("App.noAccess");
+    return <NoAccess title={tx("title")} body={tx("body")} />;
+  }
+  const got = await callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/mailings/{mailing_id}", { params: { path: { tenant_id: ws.current.id, mailing_id: id } } }));
+  if (!got.ok && got.status === 404) notFound();
+  const mailing = orProblem(got, ctx);
+  if (!mailing) throw new Error("mailing: could not be loaded");
+  const [settings, lists] = await Promise.all([loadMailSettings(ctx), loadLists(ctx)]);
+  const format = await getFormatter();
+  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
+  const audience = audienceOf(mailing.list_id, lists);
+  const audienceText = audience.kind === "list" ? audience.name : t(`audience.${audience.kind}`);
+
+  return (
+    <div>
+      <Link href="/app/email" className="text-[13px] text-muted hover:text-ink">
+        ← {t("back")}
+      </Link>
+      <div className="mt-3">
+        <p className="flex items-center gap-2 text-[13px] text-muted">
+          <MailingStatusBadge status={mailing.status} />
+        </p>
+        <h1 className="mt-1 text-[24px] font-semibold tracking-[-0.02em]">{mailing.name}</h1>
+        <p className="mt-1 text-[13.5px] text-muted">
+          {mailing.started_at ? t("startedAt", { date: date(mailing.started_at) }) : t("edited", { date: date(mailing.updated_at) })}
+          {mailing.finished_at && ` · ${t("finishedAt", { date: date(mailing.finished_at) })}`}
+        </p>
+      </div>
+      <RefreshWhile active={isSending(mailing.status)} everyMs={4000} />
+
+      <div className="mt-8">
+        {mailing.status === "draft" ? (
+          <MailingEditor
+            mailingId={mailing.id}
+            initial={mailingToForm(mailing)}
+            lists={lists}
+            canSend={can(role, "mailing.send")}
+            configured={settings?.configured ?? false}
+            actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing }}
+          />
+        ) : (
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <Card title={t("results.title")}>
+              <MailingResults mailing={mailing} canCancel={can(role, "mailing.send")} cancel={cancelMailing} />
+            </Card>
+            <div className="flex flex-col gap-5">
+              <Card title={t("details")}>
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13.5px]">
+                  <dt className="text-muted">{t("columns.audience")}</dt>
+                  <dd>{audienceText}</dd>
+                  <dt className="text-muted">{t("consent")}</dt>
+                  <dd>{mailing.require_opt_in ? t("consentOptIn") : t("consentNotOptedOut")}</dd>
+                </dl>
+              </Card>
+              <Card title={t("content")}>
+                <MailingContentView mailing={mailing} />
+              </Card>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
