@@ -711,6 +711,15 @@ func TestTenantTimeZone(t *testing.T) {
 		t.Errorf("staff read time_zone %q, want America/Halifax", got)
 	}
 
+	// The places on standard time all year (migration 00032).
+	for _, zone := range []oapi.TimeZone{oapi.AmericaAtikokan, oapi.AmericaBlancSablon, oapi.AmericaCreston} {
+		rec = call(t, api, tm.people["owner"], http.MethodPatch, path, map[string]any{"time_zone": zone})
+		requireStatus(t, rec, http.StatusOK)
+		if got := decode[oapi.Tenant](t, rec).TimeZone; got != zone {
+			t.Errorf("time_zone %q after choosing %q", got, zone)
+		}
+	}
+
 	requireError(t, call(t, api, tm.people["owner"], http.MethodPatch, path, map[string]any{"time_zone": "Europe/Paris"}),
 		http.StatusUnprocessableEntity, apierror.ValidationFailed)
 	requireError(t, call(t, api, tm.people["staff"], http.MethodPatch, path, map[string]any{"time_zone": "America/Vancouver"}),

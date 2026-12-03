@@ -34,3 +34,28 @@ time in Eastern time, wherever the office was.
 - Choosing the zone when a tenant is created (it can be changed right
   after, in Settings).
 - Emails and exported files do not use it yet.
+
+Both are in docs/before-launch.md.
+
+## Update 2026-12-03
+
+- **Three more zones, for the places that keep standard time all year:**
+  `America/Atikokan` (Eastern standard: Atikokan, Southampton Island),
+  `America/Blanc-Sablon` (Atlantic standard: Quebec's Lower North Shore)
+  and `America/Creston` (Mountain standard). One Mountain-standard choice
+  covers Creston and the Peace River towns: tzdata's
+  `America/Dawson_Creek` and `America/Fort_Nelson` have the same rules
+  today, and three identical options would only confuse; the label names
+  all four towns. Migration 00032 widens the database's check. Its Down
+  moves a tenant on one of the three to the zone with the same standard
+  time (Toronto, Halifax, Edmonton), so it never fails; they then have
+  daylight time again until someone chooses.
+- **The zone database is in the tenants package** (`time/tzdata`), not
+  only in cmd/server, so the worker and tests have it too. The zones are
+  loaded once at start, and a zone that does not load stops the program;
+  a stored zone not in the list (which the database refuses) is logged,
+  with the tenant's id only, and Eastern is used.
+- **One list, checked in four places.** Tests fail if tenants.TimeZones,
+  the database's check, the contract's enum and the web app's list differ.
+- **An older API without `time_zone`** puts the web app on Eastern, not
+  on UTC.

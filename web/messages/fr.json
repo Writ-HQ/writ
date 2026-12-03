@@ -2426,10 +2426,13 @@
         "Vancouver": "Heure du Pacifique (Colombie-Britannique)",
         "Whitehorse": "Heure du Yukon",
         "Edmonton": "Heure des Rocheuses (Alberta, Territoires du Nord-Ouest)",
+        "Creston": "Heure normale des Rocheuses toute l’année, sans heure avancée (Creston, Dawson Creek, Fort St. John, Fort Nelson)",
         "Regina": "Heure de la Saskatchewan",
         "Winnipeg": "Heure du Centre (Manitoba)",
         "Toronto": "Heure de l’Est (Ontario, Québec)",
+        "Atikokan": "Heure normale de l’Est toute l’année, sans heure avancée (Atikokan, île Southampton)",
         "Halifax": "Heure de l’Atlantique (Maritimes)",
+        "Blanc-Sablon": "Heure normale de l’Atlantique toute l’année, sans heure avancée (Basse-Côte-Nord du Québec)",
         "St_Johns": "Heure de Terre-Neuve"
       }
     }

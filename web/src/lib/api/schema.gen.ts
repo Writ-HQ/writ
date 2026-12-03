@@ -2417,10 +2417,10 @@ export interface components {
          */
         TenantKind: "office" | "campaign" | "advocacy";
         /**
-         * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+         * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
          * @enum {string}
          */
-        TimeZone: "America/St_Johns" | "America/Halifax" | "America/Toronto" | "America/Winnipeg" | "America/Regina" | "America/Edmonton" | "America/Vancouver" | "America/Whitehorse";
+        TimeZone: "America/St_Johns" | "America/Halifax" | "America/Blanc-Sablon" | "America/Toronto" | "America/Atikokan" | "America/Winnipeg" | "America/Regina" | "America/Edmonton" | "America/Creston" | "America/Vancouver" | "America/Whitehorse";
         /**
          * @description A tenant, as seen by one of its members.
          * @example {

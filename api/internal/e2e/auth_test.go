@@ -52,12 +52,33 @@ type testAPI struct {
 
 	mu  sync.Mutex
 	now time.Time
+	// caseNow, when set, is the time the cases module (and so Today) works
+	// at, apart from the clock sign-ins are checked on.
+	caseNow time.Time
 }
 
 func (a *testAPI) Now() time.Time {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.now
+}
+
+// CaseNow is the cases module's clock: caseNow if a test has set it, or
+// else the real time.
+func (a *testAPI) CaseNow() time.Time {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.caseNow.IsZero() {
+		return time.Now()
+	}
+	return a.caseNow
+}
+
+// SetCaseClock puts the cases module at t.
+func (a *testAPI) SetCaseClock(t time.Time) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.caseNow = t
 }
 
 func (a *testAPI) Advance(d time.Duration) {
@@ -85,7 +106,7 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options) *te
 		Now:      api.Now,
 	}), db.App, opts)
 	tenantService := tenants.NewService(db.App, tenantOpts)
-	caseService := cases.NewService(db.App)
+	caseService := cases.NewServiceWithClock(db.App, api.CaseNow)
 	contactService := contacts.NewService(db.App)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)

@@ -1,6 +1,6 @@
 import type { components } from "../api/schema.gen";
 import type { Role } from "./roles";
-import type { TimeZone } from "./time-zone";
+import { DEFAULT_TIME_ZONE, isTimeZone, type TimeZone } from "./time-zone";
 
 // A workspace is a tenant the user belongs to: an office, a campaign or an
 // advocacy group. The API takes the tenant from each request's path; the
@@ -18,8 +18,15 @@ export const WORKSPACE_COOKIE = "writ-workspace";
 /** A year: switching is rare, and a stale or foreign id is simply ignored. */
 export const WORKSPACE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
 
+/**
+ * A tenant as a workspace. An API older than time zones sends no
+ * time_zone (and one could send a zone this app does not list yet): the
+ * workspace is then on the default, Eastern, as every tenant was before,
+ * rather than on no zone at all, which would format times in UTC.
+ */
 export function toWorkspace(t: Tenant): Workspace {
-  return { id: t.id, name: t.name, kind: t.kind, role: t.role, timeZone: t.time_zone };
+  const zone: unknown = t.time_zone;
+  return { id: t.id, name: t.name, kind: t.kind, role: t.role, timeZone: isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE };
 }
 
 /**
