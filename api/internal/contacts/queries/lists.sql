@@ -51,3 +51,13 @@ WHERE list_id = sqlc.arg(list_id) AND user_id = ANY(sqlc.arg(user_ids)::uuid[]) 
 -- name: Assign :exec
 INSERT INTO list_assignments (tenant_id, list_id, user_id)
 VALUES (current_tenant_id(), sqlc.arg(list_id), sqlc.arg(user_id));
+
+-- UnassignUser takes a user off every list in the tenant.
+-- name: UnassignUser :execrows
+UPDATE list_assignments SET deleted_at = now()
+WHERE user_id = sqlc.arg(user_id) AND deleted_at IS NULL;
+
+-- name: BumpAssigneesVersion :one
+UPDATE lists SET assignees_version = assignees_version + 1
+WHERE id = sqlc.arg(id)
+RETURNING *;

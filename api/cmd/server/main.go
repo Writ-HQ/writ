@@ -78,6 +78,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// conversations, in the same transaction.
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
+	// A member who leaves or is removed is taken off every list, in the
+	// same transaction.
+	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	// The API only enqueues jobs; cmd/worker works them.
 	inserter, err := jobs.NewInserter(pool, logger)
 	if err != nil {

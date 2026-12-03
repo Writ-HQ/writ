@@ -172,8 +172,10 @@ describe("mail settings", () => {
 
 describe("mailProblem", () => {
   it("says email is not set up when sending or testing is refused with 503", () => {
-    expect(mailProblem("send", "service_unavailable")).toBe("notConfigured");
-    expect(mailProblem("test", "service_unavailable")).toBe("notConfigured");
+    expect(mailProblem("send", "provider_not_configured")).toBe("notConfigured");
+    expect(mailProblem("test", "provider_not_configured")).toBe("notConfigured");
+    // An outage is not "not set up": the app's general words say to try again.
+    expect(mailProblem("send", "service_unavailable")).toBeNull();
     expect(mailProblem("save", "service_unavailable")).toBeNull();
   });
 
