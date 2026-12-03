@@ -14,7 +14,7 @@ type Props = { params: Promise<{ locale: string; section: string }> };
 // The sections not yet built: the shell and a title, so the sidebar's
 // links lead somewhere. Anything not in the sidebar is a 404, and a
 // section the user's role cannot use says so.
-const built = ["overview", "settings", "contacts", "casework", "email"] as const;
+const built = ["overview", "settings", "contacts", "casework", "email", "forms", "volunteers"] as const;
 const keys = sections.map((s) => s.key).filter((k): k is Exclude<typeof k, (typeof built)[number]> => !(built as readonly string[]).includes(k));
 type Key = (typeof keys)[number];
 const isSection = (s: string): s is Key => (keys as string[]).includes(s);
