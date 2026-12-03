@@ -523,6 +523,7 @@
       "inbox": "Messagerie",
       "posts": "Publications",
       "email": "Courriel",
+      "forms": "Formulaires d’inscription",
       "volunteers": "Bénévoles",
       "settings": "Paramètres"
     },
@@ -548,6 +549,7 @@
       "inbox": "Tous les messages privés et commentaires de vos comptes sociaux, conservés et associés aux contacts.",
       "posts": "Planifiez vos publications Facebook et Instagram, faites-les approuver et publiez-les à l'heure prévue.",
       "email": "Infolettres et mises à jour, avec le désabonnement et le consentement gérés pour vous.",
+      "forms": "Des pages publiques où les gens demandent à recevoir vos courriels. Chaque personne confirme par courriel avant d’être ajoutée.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
       "settings": "Le bureau, votre équipe, les comptes sociaux connectés et votre profil."
     },
@@ -1657,6 +1659,106 @@
       "listsHint": "Les listes qui vous ont été confiées.",
       "allLists": "Toutes les listes",
       "noLists": "Aucune liste ne vous a encore été confiée."
+    },
+    "forms": {
+      "new": "Nouveau formulaire",
+      "loadError": "Impossible de charger les formulaires d’inscription",
+      "loadErrorBody": "Writ est injoignable pour le moment. Rechargez la page dans un instant.",
+      "needsMail": "Configurez les paramètres de courriel de l’espace de travail avant d’ouvrir un formulaire : sa page indique qui demande le consentement, et le courriel de confirmation est envoyé en votre nom. D’ici là, les formulaires peuvent être enregistrés fermés.",
+      "emptyTitle": "Aucun formulaire d’inscription pour l’instant",
+      "emptyBody": "Créez un formulaire, puis partagez son lien sur votre site Web, dans vos publications ou lors d’événements.",
+      "emptyBodyStaff": "Un propriétaire ou un administrateur peut en créer un.",
+      "empty": "Aucun formulaire sur cette page.",
+      "tableLabel": "Formulaires d’inscription",
+      "columns": {
+        "name": "Nom",
+        "title": "Titre",
+        "confirmed": "Confirmées",
+        "pending": "En attente",
+        "status": "Statut"
+      },
+      "status": {
+        "open": "Ouvert",
+        "closed": "Fermé"
+      },
+      "link": {
+        "en": "Page en anglais",
+        "fr": "Page en français",
+        "copy": "Copier",
+        "copied": "Copié",
+        "open": "Ouvrir"
+      },
+      "editor": {
+        "newTitle": "Nouveau formulaire d’inscription",
+        "newDescription": "Les gens le remplissent, puis confirment au moyen d’un lien envoyé à leur adresse courriel. Ce n’est qu’alors qu’ils sont ajoutés, avec leur consentement consigné.",
+        "back": "Tous les formulaires d’inscription",
+        "about": "Le formulaire",
+        "name": "Nom",
+        "nameHint": "Pour votre équipe seulement. Le public ne le voit jamais.",
+        "statusLabel": "Statut",
+        "statusHint": "Un formulaire ouvert accepte les inscriptions dès que vous partagez son lien.",
+        "statusNeedsMail": "Il pourra être ouvert une fois les paramètres de courriel de l’espace de travail configurés.",
+        "text": {
+          "en": "En anglais",
+          "fr": "En français"
+        },
+        "textHint": "Ce que la page affiche au-dessus du formulaire.",
+        "title": "Titre",
+        "intro": "Texte d’introduction",
+        "introHint": "Facultatif. Laissez une ligne vide entre les paragraphes.",
+        "asks": "Ce qu’il demande",
+        "asksHint": "Chaque formulaire demande un prénom et une adresse courriel; le nom de famille est facultatif.",
+        "askPhone": "Demander un numéro de téléphone",
+        "askPhoneHint": "Jamais obligatoire.",
+        "consentTitle": "La case de consentement",
+        "consentHint": "Les gens doivent la cocher pour s’inscrire. Son texte est le même sur tous les formulaires :",
+        "tags": "Étiquettes",
+        "tagsHint": "Attribuées à chaque personne qui confirme, pour la retrouver plus tard. Jusqu’à 20.",
+        "noTags": "Aucune étiquette pour l’instant. Créez-en dans Contacts.",
+        "cancel": "Annuler",
+        "create": "Créer le formulaire",
+        "save": "Enregistrer les modifications",
+        "created": "Formulaire créé",
+        "saved": "Modifications enregistrées",
+        "errors": {
+          "required": "Remplissez ce champ.",
+          "tooLong": "Ce texte est trop long.",
+          "tooManyTags": "Choisissez au plus 20 étiquettes.",
+          "invalid": "Vérifiez ce champ."
+        }
+      },
+      "form": {
+        "metaTitle": "Formulaire d’inscription",
+        "back": "Tous les formulaires d’inscription",
+        "openNote": "Ouvert : toute personne ayant le lien peut s’inscrire.",
+        "closedNote": "Fermé : sa page indique que le formulaire n’est pas disponible. Les personnes déjà inscrites peuvent toujours confirmer.",
+        "needsMail": "Configurez les paramètres de courriel de l’espace de travail pour ouvrir ce formulaire.",
+        "linkTitle": "Partager le lien",
+        "linkHint": "Publiez-le sur votre site Web ou vos comptes sociaux, ou imprimez-le en code QR. Chaque page permet aussi de changer de langue.",
+        "countsTitle": "Inscriptions",
+        "confirmed": "Confirmées",
+        "pending": "En attente",
+        "countsHint": "En attente : demandées au cours des 7 derniers jours et pas encore confirmées.",
+        "open": "Ouvrir le formulaire",
+        "opened": "Formulaire ouvert",
+        "close": "Fermer le formulaire",
+        "closed": "Formulaire fermé",
+        "closeTitle": "Fermer ce formulaire?",
+        "closeBody": "Sa page n’acceptera plus d’inscriptions. Les personnes qui ont déjà fait une demande peuvent toujours confirmer. Vous pourrez le rouvrir plus tard.",
+        "delete": "Supprimer",
+        "deleteTitle": "Supprimer « {name} »?",
+        "deleteBody": "Sa page cesse de fonctionner immédiatement et son lien ne pourra plus servir. Les personnes qui ont déjà fait une demande peuvent toujours confirmer. Cette action est irréversible.",
+        "deleted": "« {name} » supprimé",
+        "text": {
+          "en": "En anglais",
+          "fr": "En français"
+        },
+        "givesTitle": "Ce qu’il demande et attribue",
+        "asksPhone": "Demande un numéro de téléphone (facultatif).",
+        "noPhone": "Ne demande pas de numéro de téléphone.",
+        "tags": "Étiquettes attribuées à la confirmation : {tags}",
+        "noTags": "N’attribue aucune étiquette."
+      }
     },
     "volunteers": {
       "loadError": "Impossible de charger les bénévoles",

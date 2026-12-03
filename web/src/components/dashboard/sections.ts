@@ -15,6 +15,7 @@ export const sections = [
   { key: "inbox", needs: "inbox.read", group: "social", href: "/app/inbox", d: "M2.5 3h11v8H7.5l-3 2.5V11h-2zM5.5 6h5M5.5 8h3" },
   { key: "posts", needs: "post.write", group: "social", href: "/app/posts", d: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M5.5 9.5h2M5.5 11.5h4" },
   { key: "email", needs: "mailing.write", group: "outreach", href: "/app/email", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
+  { key: "forms", needs: "form.read", group: "outreach", href: "/app/forms", d: "M3.5 3h9v10.5h-9zM6 1.75h4v2.5H6zM6 7.5h4M6 10h2.5" },
   { key: "volunteers", needs: "member.read", group: "outreach", href: "/app/volunteers", d: "M8 13.5S2.5 10.4 2.5 6.6A2.9 2.9 0 0 1 8 5.2a2.9 2.9 0 0 1 5.5 1.4C13.5 10.4 8 13.5 8 13.5z" },
   {
     key: "settings",
