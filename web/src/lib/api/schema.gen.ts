@@ -2512,6 +2512,9 @@ export interface components {
          * @example {
          *       "id": "0192f0c4-9b22-7d3e-9f40-5b6c7d8e9fa0",
          *       "email": "sam.example@example.test",
+         *       "delivery": "email",
+         *       "emailed_at": "2026-11-30T15:04:09Z",
+         *       "email_rejected_at": null,
          *       "role": "staff",
          *       "invited_by": "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f",
          *       "expires_at": "2026-12-07T15:04:05Z",
@@ -2529,6 +2532,11 @@ export interface components {
              * @description When Writ emailed the link; null until it has (or if the mail provider refused the address), and for a link.
              */
             emailed_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the mail provider refused the address for good; null otherwise. Sending again would be refused too: invite another address, or ask for a link.
+             */
+            email_rejected_at: string | null;
             role: components["schemas"]["Role"];
             /**
              * Format: uuid

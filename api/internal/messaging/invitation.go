@@ -5,7 +5,9 @@ import (
 	"context"
 	"errors"
 	"html/template"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
@@ -39,7 +41,7 @@ var invitationText = map[string]invitationWords{
 		hello:     "Hello,",
 		invitedBy: "%s invited you to join the team of %s on Writ, with the role: %s.",
 		invited:   "You are invited to join the team of %s on Writ, with the role: %s.",
-		accept:    "To accept, sign in with this email address within 7 days.",
+		accept:    "To accept, sign in with this email address. The invitation expires on %s.",
 		button:    "Accept the invitation",
 		ignore:    "If you were not expecting this invitation, you can ignore this email. Nobody joins the team without accepting.",
 		sentFor:   "Sent by Writ for %s.",
@@ -52,7 +54,7 @@ var invitationText = map[string]invitationWords{
 		hello:     "Bonjour,",
 		invitedBy: "%s vous invite à rejoindre l’équipe de %s sur Writ, avec le rôle : %s.",
 		invited:   "Vous recevez une invitation à rejoindre l’équipe de %s sur Writ, avec le rôle : %s.",
-		accept:    "Pour accepter, connectez-vous avec cette adresse courriel d’ici 7 jours.",
+		accept:    "Pour accepter, connectez-vous avec cette adresse courriel. L’invitation expire le %s.",
 		button:    "Accepter l’invitation",
 		ignore:    "Si vous n’attendiez pas cette invitation, vous pouvez ignorer ce courriel. Personne ne se joint à l’équipe sans accepter.",
 		sentFor:   "Envoyé par Writ pour %s.",
@@ -63,10 +65,14 @@ var invitationText = map[string]invitationWords{
 	},
 }
 
-// Work makes the invitation's link and emails it. An invitation accepted,
-// revoked, replaced, expired or already emailed is left alone. If the
-// provider fails in a way that may pass, the job is tried again with a new
-// link; the one that did not go never works.
+// Work makes the invitation's link and emails it, at most once. An
+// invitation accepted, revoked, replaced, expired, of a deleted tenant,
+// already emailed, refused or tried, or from someone who may no longer
+// invite to its role, is left alone (the last is revoked). If the
+// provider says the message did not go, the attempt is released and the
+// job is tried again with a new link; the one that did not go never
+// works. If the provider took it but recording that fails, the job tried
+// again sends nothing: a missing email is better than a second one.
 func (w *InvitationWorker) Work(ctx context.Context, job *river.Job[tenants.InvitationEmailArgs]) error {
 	if w.Mailer.Sender == nil {
 		return errNoMailer
@@ -76,7 +82,7 @@ func (w *InvitationWorker) Work(ctx context.Context, job *river.Job[tenants.Invi
 	var found bool
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		var err error
-		inv, found, err = tenants.IssueInvitationEmail(ctx, tx, a.InvitationID)
+		inv, found, err = tenants.IssueInvitationEmail(ctx, tx, a.TenantID, a.InvitationID)
 		return err
 	})
 	if err != nil {
@@ -85,19 +91,27 @@ func (w *InvitationWorker) Work(ctx context.Context, job *river.Job[tenants.Invi
 	if !found {
 		return nil
 	}
-	if _, err := w.Mailer.Sender.Send(ctx, w.Mailer.invitation(inv, a)); err != nil {
-		if errors.Is(err, ErrRejected) {
-			// The provider will never take it; the team page shows it as
-			// not sent, and the inviter can send a link instead.
-			return nil
-		}
-		return err
-	}
-	// Recorded even if the job's own time is up: the message went.
+	_, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.invitation(inv, a))
+	// Recorded even if the job's own time is up: the attempt is over.
 	bg := context.WithoutCancel(ctx)
-	return database.WithSystem(bg, w.DB, a.TenantID, func(tx pgx.Tx) error {
-		return tenants.MarkInvitationEmailed(bg, tx, a.InvitationID)
-	})
+	switch {
+	case sendErr == nil:
+		return wrap("recording an invitation email", database.WithSystem(bg, w.DB, a.TenantID, func(tx pgx.Tx) error {
+			return tenants.MarkInvitationEmailed(bg, tx, a.TenantID, a.InvitationID)
+		}))
+	case errors.Is(sendErr, ErrRejected):
+		// The provider will never take it; the Team page shows it as
+		// refused, and the inviter can ask for a link instead.
+		return wrap("recording a refused invitation email", database.WithSystem(bg, w.DB, a.TenantID, func(tx pgx.Tx) error {
+			return tenants.MarkInvitationEmailRejected(bg, tx, a.TenantID, a.InvitationID)
+		}))
+	default:
+		// The message did not go: let the job try again with a new link.
+		releaseErr := database.WithSystem(bg, w.DB, a.TenantID, func(tx pgx.Tx) error {
+			return tenants.ReleaseInvitationEmail(bg, tx, a.InvitationID)
+		})
+		return errors.Join(sendErr, wrap("releasing an invitation email", releaseErr))
+	}
 }
 
 // invitation renders an invitation email: the tenant's language first,
@@ -117,18 +131,19 @@ func (m Mailer) invitation(inv tenants.InvitationEmail, a tenants.InvitationEmai
 		if name := strings.TrimSpace(inv.InviterName); name != "" {
 			invited = sprintf(words.invitedBy, name, inv.TenantName, role)
 		}
+		accept := sprintf(words.accept, expiryDate(lang, inv.ExpiresAt, inv.Location))
 		link := m.WebURL + "/" + lang + "/invite#" + inv.Token
 		subjects = append(subjects, sprintf(words.subject, inv.TenantName))
 		if i > 0 {
 			text.WriteString("\n----------\n\n")
 		}
-		for _, p := range []string{words.hello, invited, words.accept} {
+		for _, p := range []string{words.hello, invited, accept} {
 			text.WriteString(p + "\n\n")
 		}
 		text.WriteString(words.button + ": " + link + "\n\n" + words.ignore + "\n\n")
 		text.WriteString("-- \n" + sprintf(words.sentFor, inv.TenantName) + "\n")
 		sections = append(sections, invitationSection{
-			Lang: lang, Paragraphs: []string{words.hello, invited, words.accept}, Link: link, Button: words.button,
+			Lang: lang, Paragraphs: []string{words.hello, invited, accept}, Link: link, Button: words.button,
 			After: words.ignore, SentFor: sprintf(words.sentFor, inv.TenantName),
 		})
 	}
@@ -141,6 +156,29 @@ func (m Mailer) invitation(inv tenants.InvitationEmail, a tenants.InvitationEmai
 		From: m.From, FromName: "Writ", To: inv.To, Subject: subject, Text: text.String(), HTML: html.String(),
 		Tags: map[string]string{"tenant": a.TenantID.String(), "invitation": a.InvitationID.String()},
 	}
+}
+
+var (
+	monthsEN = [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
+	monthsFR = [12]string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"}
+)
+
+// expiryDate is the day an invitation expires, in the tenant's time zone,
+// written out in the language: "December 11, 2026", "11 décembre 2026"
+// ("1er" for the first of a month, as French writes it).
+func expiryDate(lang string, at time.Time, loc *time.Location) string {
+	if loc == nil {
+		loc = time.UTC
+	}
+	d := at.In(loc)
+	if lang == "fr" {
+		day := strconv.Itoa(d.Day())
+		if d.Day() == 1 {
+			day = "1er"
+		}
+		return day + " " + monthsFR[d.Month()-1] + " " + strconv.Itoa(d.Year())
+	}
+	return monthsEN[d.Month()-1] + " " + strconv.Itoa(d.Day()) + ", " + strconv.Itoa(d.Year())
 }
 
 type invitationSection struct {

@@ -1066,6 +1066,7 @@
       "byLink": "Link",
       "emailed": "Emailed {date}",
       "notEmailedYet": "Not emailed yet",
+      "emailRejected": "Email refused by the provider",
       "resend": "Send again",
       "resent": "A new invitation was emailed to {email}."
     },

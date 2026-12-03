@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assignableRoles, canManageMember, invitableRoles, inviteLink, isToken, tokenFromHash } from "./team";
+import { assignableRoles, canActOnInvitation, canManageMember, canResendInvitation, invitableRoles, inviteLink, isToken, tokenFromHash } from "./team";
 
 const token = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde";
 
@@ -41,5 +41,36 @@ describe("invitation links", () => {
     expect(tokenFromHash("#short")).toBeNull();
     expect(tokenFromHash(`#${token}x`)).toBeNull();
     expect(tokenFromHash("#<script>alert(1)</script>aaaaaaaaaaaaaaaaaaaaaaaa")).toBeNull();
+  });
+});
+
+describe("invitation actions", () => {
+  const emailed = { delivery: "email", email_rejected_at: null } as const;
+
+  it("offers Send again for emailed invitations the actor may issue", () => {
+    expect(canResendInvitation("owner", { ...emailed, role: "owner" })).toBe(true);
+    expect(canResendInvitation("owner", { ...emailed, role: "staff" })).toBe(true);
+    expect(canResendInvitation("admin", { ...emailed, role: "volunteer" })).toBe(true);
+  });
+
+  it("hides Send again from admins on invitations to be an owner", () => {
+    expect(canResendInvitation("admin", { ...emailed, role: "owner" })).toBe(false);
+  });
+
+  it("hides Send again when the provider refused the address", () => {
+    expect(canResendInvitation("owner", { ...emailed, role: "staff", email_rejected_at: "2026-12-04T15:04:05Z" })).toBe(false);
+  });
+
+  it("hides Send again for links and for roles that cannot invite", () => {
+    expect(canResendInvitation("owner", { role: "staff", delivery: "link", email_rejected_at: null })).toBe(false);
+    expect(canResendInvitation("staff", { ...emailed, role: "volunteer" })).toBe(false);
+    expect(canResendInvitation("volunteer", { ...emailed, role: "volunteer" })).toBe(false);
+  });
+
+  it("lets only owners revoke invitations to be an owner", () => {
+    expect(canActOnInvitation("owner", { role: "owner" })).toBe(true);
+    expect(canActOnInvitation("admin", { role: "owner" })).toBe(false);
+    expect(canActOnInvitation("admin", { role: "admin" })).toBe(true);
+    expect(canActOnInvitation("staff", { role: "volunteer" })).toBe(false);
   });
 });

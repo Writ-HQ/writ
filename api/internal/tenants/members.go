@@ -131,6 +131,9 @@ func (s *Service) ChangeRole(ctx context.Context, user auth.User, m Membership, 
 			if err != nil {
 				return err
 			}
+			if err := revokeInvitationsBy(ctx, tx, q, m.Tenant.ID, user.ID, target.UserID, role, "inviter_role_changed"); err != nil {
+				return err
+			}
 		}
 		people, err := auth.People(ctx, tx, []uuid.UUID{target.UserID})
 		if err != nil {
@@ -180,12 +183,49 @@ func (s *Service) RemoveMember(ctx context.Context, user auth.User, m Membership
 				return err
 			}
 		}
+		if err := revokeInvitationsBy(ctx, tx, q, m.Tenant.ID, user.ID, target.UserID, "", "inviter_removed"); err != nil {
+			return err
+		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: m.Tenant.ID, ActorUserID: user.ID,
 			Action: "member.removed", EntityType: "membership", EntityID: target.ID,
 			Metadata: map[string]any{"user_id": target.UserID, "role": role, "left": leaving},
 		})
 	})
+}
+
+// revokeInvitationsBy revokes the pending invitations that userID sent and
+// may no longer send, now that their role is now ("" once they are off
+// the team): all of them, or, for an owner who became an admin, those to
+// be an owner. Each gets an invitation.revoked audit event, by actorID,
+// with the reason. Revoking rather than leaving them open means nobody
+// joins on the word of someone who could not invite them today, and the
+// email job, which checks the inviter again, finds nothing to send. The
+// caller holds the team's lock.
+func revokeInvitationsBy(ctx context.Context, tx pgx.Tx, q *tenantsdb.Queries, tenantID, actorID, userID uuid.UUID, now Role, reason string) error {
+	ownerOnly := false
+	switch {
+	case now == "" || !now.Can(MemberManage):
+	case !mayInvite(now, RoleOwner):
+		ownerOnly = true
+	default:
+		return nil
+	}
+	revoked, err := q.RevokePendingInvitationsBy(ctx, tenantsdb.RevokePendingInvitationsByParams{InvitedBy: userID, OwnerOnly: ownerOnly})
+	if err != nil {
+		return err
+	}
+	for _, r := range revoked {
+		err := audit.Record(ctx, tx, audit.Event{
+			TenantID: tenantID, ActorUserID: actorID,
+			Action: "invitation.revoked", EntityType: "invitation", EntityID: r.ID,
+			Metadata: map[string]any{"role": r.Role, "reason": reason},
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // changeTeam runs fn, a change to the team, inside the tenant with the

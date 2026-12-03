@@ -19,20 +19,57 @@ RETURNING *;
 
 -- The email job's queries run inside database.WithSystem for the tenant.
 
--- IssueEmailedInvitation gives a pending, emailed invitation that has not
--- been emailed yet a new token hash, and returns it with its tenant's name
--- and language. No row: there is nothing to send.
+-- IssueEmailedInvitation gives a pending, emailed invitation of a live
+-- tenant that has not been sent, or tried, a new token hash, and marks it
+-- as being sent, in one statement: whatever happens next, the job never
+-- issues it again (at most once). It returns the invitation with its
+-- tenant's name, language and time zone. No row: there is nothing to send.
 -- name: IssueEmailedInvitation :one
-UPDATE invitations i SET token_hash = sqlc.arg(token_hash)
+UPDATE invitations i SET token_hash = sqlc.arg(token_hash), email_sending_at = now()
 FROM tenants t
-WHERE i.id = sqlc.arg(id) AND t.id = i.tenant_id
-	AND i.delivery = 'email' AND i.emailed_at IS NULL
+WHERE i.id = sqlc.arg(id) AND i.tenant_id = current_tenant_id() AND t.id = i.tenant_id
+	AND t.deleted_at IS NULL
+	AND i.delivery = 'email' AND i.emailed_at IS NULL AND i.email_sending_at IS NULL AND i.email_rejected_at IS NULL
 	AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
-RETURNING i.id, i.email, i.role, i.invited_by, i.expires_at, t.name AS tenant_name, t.default_locale;
+RETURNING i.id, i.email, i.role, i.invited_by, i.expires_at, t.name AS tenant_name, t.default_locale, t.time_zone;
 
--- name: MarkInvitationEmailed :exec
+-- MarkInvitationEmailed records that the provider took the email.
+-- name: MarkInvitationEmailed :one
 UPDATE invitations SET emailed_at = now()
-WHERE id = $1 AND delivery = 'email' AND emailed_at IS NULL;
+WHERE id = $1 AND tenant_id = current_tenant_id()
+	AND delivery = 'email' AND email_sending_at IS NOT NULL AND emailed_at IS NULL
+RETURNING id, role, invited_by;
+
+-- MarkInvitationEmailRejected records that the provider refused the
+-- address for good.
+-- name: MarkInvitationEmailRejected :one
+UPDATE invitations SET email_rejected_at = now()
+WHERE id = $1 AND tenant_id = current_tenant_id()
+	AND delivery = 'email' AND email_sending_at IS NOT NULL AND emailed_at IS NULL AND email_rejected_at IS NULL
+RETURNING id, role, invited_by;
+
+-- ReleaseInvitationEmail undoes IssueEmailedInvitation's mark when the
+-- provider said the message did not go, so that the job, tried again,
+-- issues a new token and sends it.
+-- name: ReleaseInvitationEmail :execrows
+UPDATE invitations SET email_sending_at = NULL
+WHERE id = $1 AND tenant_id = current_tenant_id()
+	AND email_sending_at IS NOT NULL AND emailed_at IS NULL AND email_rejected_at IS NULL;
+
+-- RevokePendingInvitationsBy revokes the current tenant's pending
+-- invitations sent by one user (all of them, or only those to be an
+-- owner): the user has left the team or has a role that may no longer
+-- send them. Call it after LockCurrentTenant.
+-- name: RevokePendingInvitationsBy :many
+UPDATE invitations
+SET revoked_at = now()
+WHERE tenant_id = current_tenant_id()
+  AND invited_by = sqlc.arg(invited_by)
+  AND (NOT sqlc.arg(owner_only)::bool OR role = 'owner')
+  AND accepted_at IS NULL
+  AND revoked_at IS NULL
+  AND expires_at > now()
+RETURNING id, role;
 
 -- RevokeOpenInvitationsTo revokes the current tenant's open invitations
 -- to an address, whatever its case: one being replaced, or one that

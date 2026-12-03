@@ -9,7 +9,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
 import { can, type Role } from "@/lib/workspace/roles";
-import { assignableRoles, canManageMember, invitableRoles, inviteLink } from "@/lib/workspace/team";
+import { assignableRoles, canActOnInvitation, canManageMember, canResendInvitation, invitableRoles, inviteLink } from "@/lib/workspace/team";
 
 import { Button } from "./button";
 import { columnsFor, DataTable } from "./data-table";
@@ -17,7 +17,7 @@ import { ConfirmButton, Dialog } from "./dialog";
 import { Field, Input, Select } from "./field";
 
 export type TeamMember = { id: string; user_id: string; display_name: string; email: string | null; role: Role; created_at: string };
-export type TeamInvitation = { id: string; email: string; role: Role; delivery: "email" | "link"; emailed_at: string | null; expires_at: string };
+export type TeamInvitation = { id: string; email: string; role: Role; delivery: "email" | "link"; emailed_at: string | null; email_rejected_at: string | null; expires_at: string };
 
 type Actions = {
   changeRole: (locale: string, memberId: string, role: string) => Promise<ActionResult>;
@@ -71,7 +71,7 @@ export function Team({
         <p className="rounded-[20px] bg-white px-5 py-4 text-[13.5px] text-muted ring-1 ring-line">{t("volunteerNote")}</p>
       )}
 
-      {invitations && <Invitations invitations={invitations} revoke={actions.revokeInvitation} invite={actions.invite} />}
+      {invitations && <Invitations invitations={invitations} actor={role} revoke={actions.revokeInvitation} invite={actions.invite} />}
     </div>
   );
 }
@@ -183,15 +183,8 @@ function MemberActions({ member, actor, self, actions }: { member: TeamMember; a
   );
 }
 
-function Invitations({ invitations, revoke, invite }: { invitations: TeamInvitation[]; revoke: Actions["revokeInvitation"]; invite: Actions["invite"] }) {
+function Invitations({ invitations, actor, revoke, invite }: { invitations: TeamInvitation[]; actor: Role; revoke: Actions["revokeInvitation"]; invite: Actions["invite"] }) {
   const t = useTranslations("App.team");
-  const tr = useTranslations("App.roles");
-  const format = useFormatter();
-  const locale = useLocale();
-  const { run } = useAction(revoke);
-  const resend = useAction(invite);
-  const sent = (i: TeamInvitation) =>
-    i.delivery === "link" ? t("byLink") : i.emailed_at ? t("emailed", { date: format.dateTime(new Date(i.emailed_at), { dateStyle: "medium" }) }) : t("notEmailedYet");
   return (
     <div>
       <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t("pendingTitle")}</h3>
@@ -200,30 +193,57 @@ function Invitations({ invitations, revoke, invite }: { invitations: TeamInvitat
       ) : (
         <ul className="mt-3 divide-y divide-line rounded-[20px] bg-white ring-1 ring-line">
           {invitations.map((i) => (
-            <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[13.5px]">
-              <span className="min-w-0 flex-1 truncate font-medium">{i.email}</span>
-              <span className="text-muted">{tr(i.role)}</span>
-              <span className="text-muted">{sent(i)}</span>
-              <span className="text-muted">{t("expires", { date: format.dateTime(new Date(i.expires_at), { dateStyle: "medium" }) })}</span>
-              {i.delivery === "email" && (
-                <Button variant="ghost" pending={resend.pending} onClick={() => void resend.run([locale, { email: i.email, role: i.role, sendEmail: true }], t("resent", { email: i.email }))}>
-                  {t("resend")}
-                </Button>
-              )}
-              <ConfirmButton
-                variant="ghost"
-                title={t("revokeTitle", { email: i.email })}
-                description={t("revokeBody")}
-                confirmLabel={t("revoke")}
-                onConfirm={async () => (await run([locale, i.id], t("revoked"))).ok}
-              >
-                {t("revoke")}
-              </ConfirmButton>
-            </li>
+            <InvitationRow key={i.id} invitation={i} actor={actor} revoke={revoke} invite={invite} />
           ))}
         </ul>
       )}
     </div>
+  );
+}
+
+/**
+ * One open invitation, with its own pending state, so that sending one
+ * again leaves the others' buttons alone. It offers only what the actor
+ * may do (decision 0010); the API checks again.
+ */
+function InvitationRow({ invitation: i, actor, revoke, invite }: { invitation: TeamInvitation; actor: Role; revoke: Actions["revokeInvitation"]; invite: Actions["invite"] }) {
+  const t = useTranslations("App.team");
+  const tr = useTranslations("App.roles");
+  const format = useFormatter();
+  const locale = useLocale();
+  const { run } = useAction(revoke);
+  const resend = useAction(invite);
+  const sent =
+    i.delivery === "link"
+      ? t("byLink")
+      : i.emailed_at
+        ? t("emailed", { date: format.dateTime(new Date(i.emailed_at), { dateStyle: "medium" }) })
+        : i.email_rejected_at
+          ? t("emailRejected")
+          : t("notEmailedYet");
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[13.5px]">
+      <span className="min-w-0 flex-1 truncate font-medium">{i.email}</span>
+      <span className="text-muted">{tr(i.role)}</span>
+      <span className="text-muted">{sent}</span>
+      <span className="text-muted">{t("expires", { date: format.dateTime(new Date(i.expires_at), { dateStyle: "medium" }) })}</span>
+      {canResendInvitation(actor, i) && (
+        <Button variant="ghost" pending={resend.pending} onClick={() => void resend.run([locale, { email: i.email, role: i.role, sendEmail: true }], t("resent", { email: i.email }))}>
+          {t("resend")}
+        </Button>
+      )}
+      {canActOnInvitation(actor, i) && (
+        <ConfirmButton
+          variant="ghost"
+          title={t("revokeTitle", { email: i.email })}
+          description={t("revokeBody")}
+          confirmLabel={t("revoke")}
+          onConfirm={async () => (await run([locale, i.id], t("revoked"))).ok}
+        >
+          {t("revoke")}
+        </ConfirmButton>
+      )}
+    </li>
   );
 }
 

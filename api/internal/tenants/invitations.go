@@ -53,8 +53,11 @@ type Invitation struct {
 	// EmailedAt is when Writ emailed the link; nil until then, and for a
 	// link.
 	EmailedAt *time.Time
-	ExpiresAt time.Time
-	CreatedAt time.Time
+	// EmailRejectedAt is when the mail provider refused the address for
+	// good; nil otherwise.
+	EmailRejectedAt *time.Time
+	ExpiresAt       time.Time
+	CreatedAt       time.Time
 }
 
 // Delivery is how an invited person gets the link.
@@ -117,7 +120,7 @@ func (s *Service) Invite(ctx context.Context, user auth.User, m Membership, emai
 			return err
 		}
 		by := Role(actor.Role)
-		if !by.Can(MemberManage) || (role == RoleOwner && by != RoleOwner) {
+		if !mayInvite(by, role) {
 			return ErrForbidden
 		}
 
@@ -145,7 +148,7 @@ func (s *Service) Invite(ctx context.Context, user auth.User, m Membership, emai
 		for _, r := range replaced {
 			// Replacing an invitation to be an owner revokes it, which an
 			// admin may not do. Returning the error rolls the revoke back.
-			if Role(r.Role) == RoleOwner && by != RoleOwner {
+			if !mayInvite(by, Role(r.Role)) {
 				return ErrForbidden
 			}
 			replacedIDs = append(replacedIDs, r.ID)
@@ -244,8 +247,7 @@ func (s *Service) RevokeInvitation(ctx context.Context, user auth.User, m Member
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		by := Role(actor.Role)
-		if !by.Can(MemberManage) || (Role(inv.Role) == RoleOwner && by != RoleOwner) {
+		if !mayInvite(Role(actor.Role), Role(inv.Role)) {
 			return ErrForbidden
 		}
 		if _, err := q.RevokeInvitation(ctx, inv.ID); err != nil {
@@ -384,6 +386,13 @@ func (s *Service) findInvitation(ctx context.Context, user auth.User, token stri
 	return row, nil
 }
 
+// mayInvite reports whether a member with role by may send, replace or
+// revoke an invitation to be role: it takes MemberManage, and only an
+// owner invites an owner (decisions 0009 and 0010).
+func mayInvite(by, role Role) bool {
+	return by.Can(MemberManage) && (role != RoleOwner || by == RoleOwner)
+}
+
 // newInvitationToken returns a new token, as it goes in the link, and the
 // hash that is stored.
 func newInvitationToken() (token string, hash []byte) {
@@ -425,6 +434,7 @@ func validEmail(email string) (string, error) {
 func toInvitation(row tenantsdb.Invitation) Invitation {
 	return Invitation{
 		ID: row.ID, Email: row.Email, Role: Role(row.Role), InvitedBy: row.InvitedBy,
-		Delivery: Delivery(row.Delivery), EmailedAt: row.EmailedAt, ExpiresAt: row.ExpiresAt, CreatedAt: row.CreatedAt,
+		Delivery: Delivery(row.Delivery), EmailedAt: row.EmailedAt, EmailRejectedAt: row.EmailRejectedAt,
+		ExpiresAt: row.ExpiresAt, CreatedAt: row.CreatedAt,
 	}
 }
