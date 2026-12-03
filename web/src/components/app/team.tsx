@@ -221,7 +221,12 @@ function Invitations({ invitations, revoke }: { invitations: TeamInvitation[]; r
 const inviteSchema = z.object({ email: z.email().max(320), role: z.enum(["owner", "admin", "staff", "volunteer"]) });
 type InviteValues = z.infer<typeof inviteSchema>;
 
-function InviteButton({ role, invite }: { role: Role; invite: Actions["invite"] }) {
+/**
+ * Inviting someone: the form, then the one-time link to send. Other
+ * screens reuse it with a role chosen for them (the Volunteers page) and
+ * their own label.
+ */
+export function InviteButton({ role, invite, defaultRole = "staff", label }: { role: Role; invite: Actions["invite"]; defaultRole?: Role; label?: string }) {
   const t = useTranslations("App.team");
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState<string | null>(null);
@@ -232,22 +237,22 @@ function InviteButton({ role, invite }: { role: Role; invite: Actions["invite"] 
   return (
     <>
       <Button variant="primary" onClick={() => setOpen(true)}>
-        {t("invite")}
+        {label ?? t("invite")}
       </Button>
-      <Dialog open={open} onOpenChange={close} title={link ? t("linkTitle") : t("inviteTitle")} description={link ? t("linkBody") : t("inviteBody")}>
-        {link ? <InviteLink link={link} onDone={() => close(false)} /> : <InviteForm role={role} invite={invite} onInvited={setLink} />}
+      <Dialog open={open} onOpenChange={close} title={link ? t("linkTitle") : (label ?? t("inviteTitle"))} description={link ? t("linkBody") : t("inviteBody")}>
+        {link ? <InviteLink link={link} onDone={() => close(false)} /> : <InviteForm role={role} defaultRole={defaultRole} invite={invite} onInvited={setLink} />}
       </Dialog>
     </>
   );
 }
 
-function InviteForm({ role, invite, onInvited }: { role: Role; invite: Actions["invite"]; onInvited: (link: string) => void }) {
+function InviteForm({ role, defaultRole, invite, onInvited }: { role: Role; defaultRole: Role; invite: Actions["invite"]; onInvited: (link: string) => void }) {
   const t = useTranslations("App.team");
   const tr = useTranslations("App.roles");
   const locale = useLocale();
   const { run, pending } = useAction(invite);
   const choices = invitableRoles(role);
-  const form = useForm<InviteValues>({ resolver: zodResolver(inviteSchema), defaultValues: { email: "", role: "staff" } });
+  const form = useForm<InviteValues>({ resolver: zodResolver(inviteSchema), defaultValues: { email: "", role: choices.includes(defaultRole) ? defaultRole : "staff" } });
   const submit = form.handleSubmit(async (values) => {
     const result = await run([locale, values]);
     if (result.ok) onInvited(inviteLink(window.location.origin, locale, result.data.token));
