@@ -579,13 +579,22 @@ func (w *PublishWorker) Work(ctx context.Context, job *river.Job[PublishArgs]) e
 	cancel()
 	// What happened is recorded even if the worker is stopping.
 	done := context.WithoutCancel(ctx)
-	return database.WithSystem(done, w.DB, a.TenantID, func(tx pgx.Tx) error {
+	retry := false
+	err = database.WithSystem(done, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		if pubErr != nil {
+			if errors.Is(pubErr, ErrThrottled) && job.Attempt < job.MaxAttempts {
+				// Meta published nothing: put it back, for River to try later.
+				retry = true
+				return socialdb.New(tx).RequeuePost(done, a.PostID)
+			}
 			f := FailUnknown
-			if errors.Is(pubErr, ErrRejected) {
+			if errors.Is(pubErr, ErrRejected) || errors.Is(pubErr, ErrThrottled) {
 				f = FailRejected
-			} else {
+			}
+			if f == FailUnknown {
 				slog.WarnContext(done, "social: a post may not have been published", "post_id", a.PostID, "error", pubErr.Error())
+			} else if errors.Is(pubErr, ErrNeedsReconnect) {
+				slog.WarnContext(done, "social: a Page must be connected again", "post_id", a.PostID, "error", pubErr.Error())
 			}
 			return failPost(done, tx, a, approver, f)
 		}
@@ -596,6 +605,10 @@ func (w *PublishWorker) Work(ctx context.Context, job *river.Job[PublishArgs]) e
 			TenantID: a.TenantID, ActorUserID: approver, Action: "social_post.published", EntityType: "social_post", EntityID: a.PostID,
 		})
 	})
+	if err == nil && retry {
+		return pubErr
+	}
+	return err
 }
 
 func failPost(ctx context.Context, tx pgx.Tx, a PublishArgs, approver uuid.UUID, f Failure) error {

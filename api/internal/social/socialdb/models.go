@@ -23,6 +23,7 @@ type SocialAccount struct {
 	DisconnectedAt *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	LinkedPageID   *string
 }
 
 type SocialMessage struct {

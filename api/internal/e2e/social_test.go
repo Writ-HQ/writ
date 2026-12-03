@@ -36,9 +36,31 @@ const (
 // share: it connects like social.StandIn, and remembers what it sends.
 type recordingMeta struct {
 	social.StandIn
-	mu    sync.Mutex
-	sent  []sentReply
-	posts []publishedPost
+	mu           sync.Mutex
+	sent         []sentReply
+	posts        []publishedPost
+	unsubscribed []string
+	throttled    map[string]bool
+}
+
+func (m *recordingMeta) Unsubscribe(_ context.Context, pageID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.unsubscribed = append(m.unsubscribed, pageID)
+	return nil
+}
+
+// unsubscribedFrom returns how often a Page was unsubscribed.
+func (m *recordingMeta) unsubscribedFrom(pageID string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for _, p := range m.unsubscribed {
+		if p == pageID {
+			n++
+		}
+	}
+	return n
 }
 
 type publishedPost struct {
@@ -51,6 +73,9 @@ type publishedPost struct {
 func (m *recordingMeta) Publish(_ context.Context, page social.PageToken, text, link string) (string, error) {
 	if text == "rejected" {
 		return "", social.ErrRejected
+	}
+	if strings.HasPrefix(text, "throttled once") && m.throttledOnce(text) {
+		return "", social.ErrThrottled
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -78,9 +103,32 @@ type sentReply struct {
 	id   string
 }
 
+// metaOutsideWindow is Meta's answer to a reply after the 24 hours.
+var metaOutsideWindow = &social.GraphError{Doing: "sending a message", Status: 400, Type: "OAuthException", Code: 10, Subcode: 2018278}
+
+// throttledOnce reports whether Meta should ask Writ to slow down for
+// key, which it does the first time only.
+func (m *recordingMeta) throttledOnce(key string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.throttled == nil {
+		m.throttled = map[string]bool{}
+	}
+	if m.throttled[key] {
+		return false
+	}
+	m.throttled[key] = true
+	return true
+}
+
 func (m *recordingMeta) Send(_ context.Context, to social.Recipient, text string) (string, error) {
-	if text == "rejected" {
+	switch {
+	case text == "rejected":
 		return "", social.ErrRejected
+	case text == "outside the window":
+		return "", metaOutsideWindow
+	case strings.HasPrefix(text, "throttled once") && m.throttledOnce(text):
+		return "", social.ErrThrottled
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -196,6 +244,12 @@ func postWebhook(t *testing.T, api http.Handler, object, accountID, secret strin
 	if err != nil {
 		t.Fatal(err)
 	}
+	return postRawWebhook(t, api, body, secret)
+}
+
+// postRawWebhook sends a webhook body as it is, signed with secret.
+func postRawWebhook(t *testing.T, api http.Handler, body []byte, secret string) *httptest.ResponseRecorder {
+	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/webhooks/meta", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	mac := hmac.New(sha256.New, []byte(secret))

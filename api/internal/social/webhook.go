@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -77,6 +78,10 @@ type webhook struct {
 	Entry  []struct {
 		ID        string  `json:"id"`
 		Messaging []event `json:"messaging"`
+		// Standby holds the messages of conversations another app (such
+		// as Meta's own inbox) is answering under Meta's conversation
+		// routing: the same shape, and the team should see them too.
+		Standby []event `json:"standby"`
 	} `json:"entry"`
 }
 
@@ -126,10 +131,11 @@ func (s *Service) Receive(ctx context.Context, body []byte, signature string) er
 		return nil
 	}
 	for _, entry := range w.Entry {
-		if !validMetaID(entry.ID) || len(entry.Messaging) == 0 {
+		events := slices.Concat(entry.Messaging, entry.Standby)
+		if !validMetaID(entry.ID) || len(events) == 0 {
 			continue
 		}
-		if err := s.receiveEntry(ctx, platform, entry.ID, entry.Messaging); err != nil {
+		if err := s.receiveEntry(ctx, platform, entry.ID, events); err != nil {
 			return wrap("recording messages", err)
 		}
 	}

@@ -28,7 +28,8 @@ var (
 	ErrForbidden     = errors.New("social: not allowed")
 	ErrInvalidCursor = errors.New("social: invalid cursor")
 	// ErrOff: this server cannot connect accounts or send replies, as
-	// Meta is not set up (SOCIAL_DIR, SOCIAL_TOKEN_KEY).
+	// Meta is not set up (META_APP_ID or SOCIAL_DIR, with
+	// SOCIAL_TOKEN_KEY).
 	ErrOff = errors.New("social: Meta is not set up on this server")
 	// ErrMetaUnavailable: Meta could not be reached, or answered with an
 	// error that may pass.

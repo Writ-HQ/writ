@@ -76,9 +76,16 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return errors.New("MAIL_FROM: needs a mail provider: SES_CONFIGURATION_SET (Amazon SES) or MAIL_DIR (files, development only)")
 	}
 
-	// Without SOCIAL_DIR there is no stand-in for Meta, and replies wait,
+	// Meta's Graph API with META_APP_ID, the stand-in with SOCIAL_DIR
+	// (decisions 0029 and 0024). With neither, replies and posts wait,
 	// retrying, until a worker with one takes them.
-	meta, sealer, err := social.Setup(strings.TrimSpace(getenv("SOCIAL_DIR")), strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")))
+	meta, sealer, err := social.Setup(social.Settings{
+		Dir:          strings.TrimSpace(getenv("SOCIAL_DIR")),
+		AppID:        strings.TrimSpace(getenv("META_APP_ID")),
+		AppSecret:    strings.TrimSpace(getenv("META_APP_SECRET")),
+		GraphVersion: strings.TrimSpace(getenv("META_GRAPH_VERSION")),
+		TokenKey:     strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")),
+	})
 	if err != nil {
 		return err
 	}
@@ -125,6 +132,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.UnsubscribeWorker{DB: pool, Meta: meta})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
 	if err != nil {
@@ -153,7 +161,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		close(intakeDone)
 	}
 	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
-		"mail_provider", mailProvider(sesOn, dir), "social", meta != nil)
+		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta))
 
 	<-ctx.Done()
 	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())

@@ -344,6 +344,17 @@ func (q *Queries) RejectPost(ctx context.Context, arg RejectPostParams) error {
 	return err
 }
 
+const requeuePost = `-- name: RequeuePost :exec
+UPDATE social_posts SET status = 'scheduled' WHERE id = $1 AND status = 'publishing'
+`
+
+// RequeuePost puts back a post Meta asked Writ to publish later,
+// unpublished.
+func (q *Queries) RequeuePost(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, requeuePost, id)
+	return err
+}
+
 const submitPost = `-- name: SubmitPost :exec
 UPDATE social_posts SET status = 'pending', submitted_by = $1, submitted_at = now(), review_note = NULL
 WHERE id = $2

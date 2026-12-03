@@ -238,3 +238,56 @@ func TestLoadSocial(t *testing.T) {
 		t.Errorf("a short key: error = %v", err)
 	}
 }
+
+func TestLoadMetaApp(t *testing.T) {
+	// Fictional values.
+	const key = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+	app := map[string]string{ //nolint:gosec // fictional values
+		"META_APP_ID":       "1234567890123",
+		"META_APP_SECRET":   "not-a-real-secret",
+		"META_VERIFY_TOKEN": "a-verify-token-of-test",
+		"SOCIAL_TOKEN_KEY":  key,
+	}
+	with := func(changes map[string]string) map[string]string {
+		out := map[string]string{}
+		for k, v := range app {
+			out[k] = v
+		}
+		for k, v := range changes {
+			if v == "" {
+				delete(out, k)
+			} else {
+				out[k] = v
+			}
+		}
+		return out
+	}
+	cfg, err := Load(required(app))
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.MetaAppID != "1234567890123" || cfg.MetaGraphVersion != "" || cfg.SocialDir != "" {
+		t.Errorf("unexpected Meta settings: %q %q %q", cfg.MetaAppID, cfg.MetaGraphVersion, cfg.SocialDir)
+	}
+	cfg, err = Load(required(with(map[string]string{"META_GRAPH_VERSION": "v26.0"})))
+	if err != nil || cfg.MetaGraphVersion != "v26.0" {
+		t.Errorf("META_GRAPH_VERSION v26.0: %q, %v", cfg.MetaGraphVersion, err)
+	}
+
+	// Half set up is refused at start-up, naming what is wrong.
+	for name, changes := range map[string]map[string]string{
+		"META_APP_ID: \"my-app\"":               {"META_APP_ID": "my-app"},
+		"META_APP_ID and SOCIAL_DIR":            {"SOCIAL_DIR": "/tmp/social"},
+		"META_APP_SECRET and META_VERIFY_TOKEN": {"META_APP_SECRET": "", "META_VERIFY_TOKEN": ""},
+		"SOCIAL_TOKEN_KEY: is required with":    {"SOCIAL_TOKEN_KEY": ""},
+		"META_GRAPH_VERSION":                    {"META_GRAPH_VERSION": "latest"},
+	} {
+		_, err := Load(required(with(changes)))
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("Load(%v) error = %v, want one about %s", changes, err, name)
+		}
+		if err != nil && (strings.Contains(err.Error(), "not-a-real-secret") || strings.Contains(err.Error(), key)) {
+			t.Errorf("the error echoes a secret: %v", err)
+		}
+	}
+}
