@@ -71,6 +71,8 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The mailing is not being sent.")
 	case errors.Is(err, ErrNoAddress):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "Your account has no verified email address to send a test to.")
+	case errors.Is(err, ErrCountTooSlow):
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable, "Counting the audience took too long; try again later.")
 	}
 	return 0, oapi.Error{}
 }
@@ -339,6 +341,8 @@ func (h *Handler) GetMailingAudience(ctx context.Context, req oapi.GetMailingAud
 			return oapi.GetMailingAudience409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(body)}, nil
 		case http.StatusUnprocessableEntity:
 			return oapi.GetMailingAudience422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(body)}, nil
+		case http.StatusServiceUnavailable:
+			return oapi.GetMailingAudience503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(body)}, nil
 		default:
 			return nil, err
 		}

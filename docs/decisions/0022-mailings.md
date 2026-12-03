@@ -42,7 +42,8 @@ Each person gets their own language's version; a person whose language is
 unknown gets both, English first, when both were written. Writ's own
 words (who sent it, the postal address, how to unsubscribe) are in the
 same languages. A mailing with no one to send to is refused
-(`409 no_recipients`) and stays a draft.
+(`409 no_recipients`) and stays a draft. Before sending, the team can
+count who a draft would reach, by the same rules (decision 0031).
 
 ## Sending
 

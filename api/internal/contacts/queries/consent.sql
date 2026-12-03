@@ -17,6 +17,14 @@ FROM consent_events
 WHERE person_id = ANY(sqlc.arg(person_ids)::uuid[])
 ORDER BY person_id, channel, occurred_at DESC, id DESC;
 
+-- CurrentConsentOn is CurrentConsentOf for one channel: each person's
+-- latest change there. People with no row are not_asked.
+-- name: CurrentConsentOn :many
+SELECT DISTINCT ON (person_id) person_id, status
+FROM consent_events
+WHERE person_id = ANY(sqlc.arg(person_ids)::uuid[]) AND channel = sqlc.arg(channel)::text
+ORDER BY person_id, occurred_at DESC, id DESC;
+
 -- ListConsentHistory returns one page of a person's changes, newest
 -- first, after the change whose id is the cursor.
 -- name: ListConsentHistory :many

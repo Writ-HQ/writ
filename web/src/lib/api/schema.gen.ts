@@ -1205,7 +1205,7 @@ export interface paths {
         };
         /**
          * How many people a draft would go to
-         * @description Owners, admins and staff. Counts the people a draft would be sent to if it were sent now, by the same rules as sending: on its list (or everyone), with an email address, not opted out of email (and opted in, when `require_opt_in`), and whose address has not bounced or complained. People change, so the count when it is sent may differ. `409 conflict` when the mailing is no longer a draft (its `recipient_count` says how many it went to); `422` with `list_id` when its list has been deleted.
+         * @description Owners, admins and staff. Counts the people a draft would be sent to if it were sent now, by the same rules as sending: on its list (or everyone), with an email address, not opted out of email (and opted in, when `require_opt_in`), and whose address has not bounced or complained. People change, so the count when it is sent may differ. `409 conflict` when the mailing is no longer a draft (its `recipient_count` says how many it went to); `422` with `list_id` when its list has been deleted. The one total count in the API, an exception to the rule under Pagination (decision 0031): it is bounded in time, and `503 service_unavailable` when counting takes too long; the page should still work without it.
          */
         get: operations["getMailingAudience"];
         put?: never;

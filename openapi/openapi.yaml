@@ -81,7 +81,10 @@ info:
       long-term. A cursor is only valid with the same filters and sort order
       that produced it; otherwise the API returns `400` with code
       `invalid_cursor`.
-    - There are no page numbers, offsets or total counts.
+    - There are no page numbers, offsets or total counts. The one
+      exception is a draft mailing's audience
+      (`GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/audience`,
+      decision 0031), a count of who it would go to before it is sent.
 
     ## Naming
 
@@ -2678,7 +2681,10 @@ paths:
         bounced or complained. People change, so the count when it is sent
         may differ. `409 conflict` when the mailing is no longer a draft
         (its `recipient_count` says how many it went to); `422` with
-        `list_id` when its list has been deleted.
+        `list_id` when its list has been deleted. The one total count in
+        the API, an exception to the rule under Pagination (decision
+        0031): it is bounded in time, and `503 service_unavailable` when
+        counting takes too long; the page should still work without it.
       tags: [mailings]
       responses:
         "200":
