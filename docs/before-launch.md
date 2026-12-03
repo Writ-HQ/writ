@@ -139,6 +139,12 @@ and verified, with the date.
 - [ ] **How long mailing recipients' addresses are kept** is decided and
       enforced by `purge retention`. Today they stay until the person is
       erased or purged. See decisions/0022.
+- [ ] **The web app's Meta login is set up.** Set `META_APP_ID` in the
+      web app, register `<APP_URL>/en/app/inbox/connect` and
+      `<APP_URL>/fr/app/inbox/connect` as redirect URIs, and make the
+      scopes in web/src/lib/inbox/inbox.ts match what the Graph API client
+      needs. `META_STAND_IN` must stay off in production (it is ignored
+      there). See decisions/0027.
 - [ ] **Writ's Meta app is real.** Write the Graph API client behind
       `social.Meta` (code exchange for long-lived Page tokens, the Pages'
       Instagram accounts, subscribing each Page to the webhook on connect
