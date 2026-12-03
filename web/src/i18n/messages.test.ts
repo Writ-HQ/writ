@@ -61,6 +61,8 @@ describe("messages", () => {
     "Contact.organisation",
     "Contact.message",
     "Dashboard.nav.contacts",
+    "App.inbox.platforms.facebook",
+    "App.inbox.platforms.instagram",
     "App.posts.platform.facebook",
     "App.posts.platform.instagram",
     "App.post.page",

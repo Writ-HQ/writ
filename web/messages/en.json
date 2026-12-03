@@ -542,7 +542,6 @@
         "outreach": "Outreach"
       }
     },
-    "soon": "This part of Writ is not built yet.",
     "about": {
       "casework": "Track every request from constituents, from first contact to resolution.",
       "contacts": "Everyone the office has heard from, with their lists, consent and history.",
@@ -2122,6 +2121,151 @@
         "noSuchTime": "That time doesn’t exist that day: the clocks go forward. Choose another.",
         "past": "Choose a time in the future.",
         "invalid": "Check this."
+      }
+    },
+    "inbox": {
+      "description": "Private messages to your Facebook Pages and Instagram accounts, in one place and kept on record.",
+      "accountsLink": "Connected accounts",
+      "statusFilter": "Show messages",
+      "statusOnly": {
+        "open": "Open",
+        "done": "Done"
+      },
+      "accountFilter": "Account",
+      "allAccounts": "All accounts",
+      "platforms": {
+        "facebook": "Facebook",
+        "instagram": "Instagram"
+      },
+      "accountKinds": {
+        "facebook": "A Facebook Page",
+        "instagram": "An Instagram account"
+      },
+      "noneOpen": "No open messages. You’re all caught up.",
+      "noneDone": "Nothing marked done yet.",
+      "noneForAccount": "No open messages for this account.",
+      "listLabel": "Messages",
+      "unread": "Unread",
+      "someoneOn": {
+        "facebook": "Someone on Facebook",
+        "instagram": "Someone on Instagram"
+      },
+      "noText": "No text (a photo or other attachment)",
+      "linkedTo": "Linked to {name}",
+      "unnamed": "No name",
+      "notLinked": "Not linked to anyone",
+      "startTitle": "No messages yet",
+      "startBody": "Connect your Facebook Page or Instagram account, and the messages people send it will arrive here.",
+      "startBodyStaff": "An owner or admin of this workspace needs to connect a Facebook Page or Instagram account first.",
+      "connectFirst": "Connect an account",
+      "loadError": "Messages couldn’t be loaded",
+      "loadErrorBody": "Writ can’t be reached right now. Reload the page in a moment.",
+      "reply": {
+        "disconnected": "This account has been disconnected, so Writ can’t reply from it. An owner or admin can connect it again.",
+        "never": "This person hasn’t written yet, so there is nothing to reply to.",
+        "closed": "Replies closed on {date}. Meta only allows replies within 24 hours of the person’s last message; you can answer when they write again.",
+        "open": "You can reply until {time} ({hours} h {minutes} min left). Meta only allows replies within 24 hours of the person’s last message.",
+        "queued": "Your reply is on its way.",
+        "placeholder": "Write your reply",
+        "label": "Your reply",
+        "count": "{count} of {max} characters",
+        "send": "Send reply"
+      },
+      "messages": {
+        "title": "Messages",
+        "label": "Messages, oldest first",
+        "none": "No messages in this conversation.",
+        "byTeammate": "{name}, from the team",
+        "byPage": "The team",
+        "attachmentsOnly": "A photo or other attachment. Open it on Facebook or Instagram.",
+        "removed": "This message was removed.",
+        "withAttachments": "With an attachment, which Writ doesn’t keep.",
+        "failed": {
+          "window_closed": "Not sent: more than 24 hours had passed since their last message.",
+          "rejected": "Not sent: Meta refused it.",
+          "disconnected": "Not sent: the account was disconnected first.",
+          "unknown": "It isn’t known whether this was sent. Check on Facebook or Instagram before sending it again."
+        },
+        "status": {
+          "queued": "Waiting to send…",
+          "sending": "Sending…",
+          "received": "Received"
+        },
+        "latest": "Back to the latest messages",
+        "earlier": "Show earlier messages",
+        "loadError": "The messages couldn’t be loaded. Reload the page in a moment."
+      },
+      "thread": {
+        "metaTitle": "Message",
+        "back": "Inbox",
+        "markDone": "Mark done",
+        "markedDone": "Marked done.",
+        "reopen": "Open again",
+        "reopened": "Open again.",
+        "markUnread": "Mark unread",
+        "markedUnread": "Marked unread.",
+        "delete": "Delete for good",
+        "deleteTitle": "Delete this conversation for good?",
+        "deleteBody": "Only for someone who asked to be forgotten and isn’t one of your people. The messages are removed for good and can’t be brought back.",
+        "deleted": "The conversation was deleted."
+      },
+      "link": {
+        "title": "Who is this?",
+        "cardHint": "Facebook and Instagram give only a name, so link the conversation to one of your people yourself.",
+        "hint": "Find them by name, email or phone.",
+        "searchPlaceholder": "Name, email or phone",
+        "searchLabel": "Find a person",
+        "search": "Search",
+        "noMatches": "No one matches.",
+        "addPerson": "Add them first",
+        "unnamed": "No name",
+        "link": "Link",
+        "linked": "Linked.",
+        "unlink": "Unlink",
+        "unlinked": "Unlinked.",
+        "notLinked": "Not linked to anyone.",
+        "deletedPerson": "This person’s record has been deleted.",
+        "openCase": "Open a case for them"
+      },
+      "accounts": {
+        "title": "Connected accounts",
+        "description": "The Facebook Pages and Instagram accounts whose messages come to this workspace.",
+        "listTitle": "Accounts",
+        "none": "No accounts connected yet.",
+        "kinds": {
+          "facebook": "Facebook Page",
+          "instagram": "Instagram account"
+        },
+        "connectedOn": "{kind}, connected on {date}",
+        "disconnectedOn": "{kind}, disconnected on {date}. Its messages stay here.",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect {name}?",
+        "disconnectBody": "New messages will stop coming to Writ, and no one can reply from here. The messages already here stay. You can connect it again later.",
+        "disconnected": "Disconnected.",
+        "loadError": "Accounts couldn’t be loaded",
+        "askManager": "Only an owner or admin can connect or disconnect accounts."
+      },
+      "connect": {
+        "title": "Connect Facebook and Instagram",
+        "how": "You’ll sign in with Facebook and choose the Pages to connect. Each Page’s Instagram account, if it has one, is connected with it.",
+        "howPages": "You need to be able to manage the Page on Facebook.",
+        "howOne": "A Page or account can be connected to one Writ workspace at a time.",
+        "start": "Continue with Facebook",
+        "standIn": "Test mode: Writ isn’t connected to Meta yet, so this connects a made-up Page instead of a real one.",
+        "offTitle": "Not set up yet",
+        "offBody": "Connecting Facebook and Instagram isn’t available on this server yet. Writ’s team is setting it up.",
+        "finishing": "Connecting your accounts…",
+        "connected": "{count, plural, one {Connected # account:} other {Connected # accounts:}}",
+        "nothingChosen": "No Pages were chosen, so nothing was connected.",
+        "taken": "{count, plural, one {This one is already connected to another Writ workspace, so it wasn’t connected here:} other {These are already connected to another Writ workspace, so they weren’t connected here:}}",
+        "cancelled": "Signing in with Facebook was cancelled. Nothing was connected.",
+        "expired": "That sign-in with Facebook expired or was started somewhere else. Start again.",
+        "otherWorkspace": "You switched workspace while signing in with Facebook. Start again from this workspace.",
+        "rejected": "Meta didn’t accept that sign-in. Start again.",
+        "metaDown": "Meta didn’t answer, or connecting isn’t set up on this server. Try again in a few minutes.",
+        "tryAgain": "Start again",
+        "toInbox": "Go to the inbox",
+        "toAccounts": "See connected accounts"
       }
     }
   }

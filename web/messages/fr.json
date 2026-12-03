@@ -542,7 +542,6 @@
         "outreach": "Rayonnement"
       }
     },
-    "soon": "Cette partie de Writ n'est pas encore construite.",
     "about": {
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
       "contacts": "Toutes les personnes qui ont joint le bureau, avec leurs listes, leur consentement et leur historique.",
@@ -2122,6 +2121,151 @@
         "noSuchTime": "Cette heure n’existe pas ce jour-là : on avance l’heure. Choisissez-en une autre.",
         "past": "Choisissez un moment à venir.",
         "invalid": "Vérifiez ce champ."
+      }
+    },
+    "inbox": {
+      "description": "Les messages privés envoyés à vos pages Facebook et comptes Instagram, au même endroit et conservés.",
+      "accountsLink": "Comptes connectés",
+      "statusFilter": "Afficher les messages",
+      "statusOnly": {
+        "open": "Ouverts",
+        "done": "Traités"
+      },
+      "accountFilter": "Compte",
+      "allAccounts": "Tous les comptes",
+      "platforms": {
+        "facebook": "Facebook",
+        "instagram": "Instagram"
+      },
+      "accountKinds": {
+        "facebook": "Une page Facebook",
+        "instagram": "Un compte Instagram"
+      },
+      "noneOpen": "Aucun message ouvert. Vous êtes à jour.",
+      "noneDone": "Rien n’a encore été marqué comme traité.",
+      "noneForAccount": "Aucun message ouvert pour ce compte.",
+      "listLabel": "Messages reçus",
+      "unread": "Non lu",
+      "someoneOn": {
+        "facebook": "Une personne sur Facebook",
+        "instagram": "Une personne sur Instagram"
+      },
+      "noText": "Aucun texte (une photo ou une autre pièce jointe)",
+      "linkedTo": "Associé à {name}",
+      "unnamed": "Sans nom",
+      "notLinked": "Associé à personne",
+      "startTitle": "Aucun message pour l’instant",
+      "startBody": "Connectez votre page Facebook ou votre compte Instagram : les messages qu’on lui envoie arriveront ici.",
+      "startBodyStaff": "Un propriétaire ou un administrateur de cet espace doit d’abord connecter une page Facebook ou un compte Instagram.",
+      "connectFirst": "Connecter un compte",
+      "loadError": "Impossible de charger les messages",
+      "loadErrorBody": "Writ est injoignable pour le moment. Rechargez la page dans un instant.",
+      "reply": {
+        "disconnected": "Ce compte a été déconnecté : Writ ne peut plus répondre en son nom. Un propriétaire ou un administrateur peut le reconnecter.",
+        "never": "Cette personne n’a pas encore écrit : il n’y a rien à quoi répondre.",
+        "closed": "Les réponses sont fermées depuis le {date}. Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne; vous pourrez répondre quand elle écrira de nouveau.",
+        "open": "Vous pouvez répondre jusqu’au {time} (encore {hours} h {minutes} min). Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
+        "queued": "Votre réponse est en route.",
+        "placeholder": "Rédigez votre réponse",
+        "label": "Votre réponse",
+        "count": "{count} caractères sur {max}",
+        "send": "Envoyer la réponse"
+      },
+      "messages": {
+        "title": "Échanges",
+        "label": "Messages, du plus ancien au plus récent",
+        "none": "Aucun message dans cette conversation.",
+        "byTeammate": "{name}, de l’équipe",
+        "byPage": "L’équipe",
+        "attachmentsOnly": "Une photo ou une autre pièce jointe. Ouvrez-la sur Facebook ou Instagram.",
+        "removed": "Ce message a été retiré.",
+        "withAttachments": "Avec une pièce jointe, que Writ ne conserve pas.",
+        "failed": {
+          "window_closed": "Non envoyé : plus de 24 heures s’étaient écoulées depuis son dernier message.",
+          "rejected": "Non envoyé : Meta l’a refusé.",
+          "disconnected": "Non envoyé : le compte a été déconnecté avant.",
+          "unknown": "On ne sait pas si ce message est parti. Vérifiez sur Facebook ou Instagram avant de le renvoyer."
+        },
+        "status": {
+          "queued": "En attente d’envoi…",
+          "sending": "Envoi en cours…",
+          "received": "Reçu"
+        },
+        "latest": "Revenir aux derniers messages",
+        "earlier": "Afficher les messages précédents",
+        "loadError": "Impossible de charger les messages. Rechargez la page dans un instant."
+      },
+      "thread": {
+        "metaTitle": "Conversation",
+        "back": "Messagerie",
+        "markDone": "Marquer comme traité",
+        "markedDone": "Marqué comme traité.",
+        "reopen": "Rouvrir",
+        "reopened": "Rouvert.",
+        "markUnread": "Marquer comme non lu",
+        "markedUnread": "Marqué comme non lu.",
+        "delete": "Supprimer définitivement",
+        "deleteTitle": "Supprimer définitivement cette conversation?",
+        "deleteBody": "Seulement pour une personne qui a demandé à être oubliée et qui ne fait pas partie de vos personnes. Les messages sont supprimés pour de bon et ne pourront pas être récupérés.",
+        "deleted": "La conversation a été supprimée."
+      },
+      "link": {
+        "title": "De qui s’agit-il?",
+        "cardHint": "Facebook et Instagram ne donnent qu’un nom : associez vous-même la conversation à l’une de vos personnes.",
+        "hint": "Trouvez la personne par nom, courriel ou téléphone.",
+        "searchPlaceholder": "Nom, courriel ou téléphone",
+        "searchLabel": "Trouver une personne",
+        "search": "Chercher",
+        "noMatches": "Aucun résultat.",
+        "addPerson": "L’ajouter d’abord",
+        "unnamed": "Sans nom",
+        "link": "Associer",
+        "linked": "Associé.",
+        "unlink": "Dissocier",
+        "unlinked": "Dissocié.",
+        "notLinked": "Associé à personne.",
+        "deletedPerson": "La fiche de cette personne a été supprimée.",
+        "openCase": "Lui ouvrir un dossier"
+      },
+      "accounts": {
+        "title": "Comptes connectés",
+        "description": "Les pages Facebook et comptes Instagram dont les messages arrivent dans cet espace.",
+        "listTitle": "Comptes",
+        "none": "Aucun compte connecté pour l’instant.",
+        "kinds": {
+          "facebook": "Page Facebook",
+          "instagram": "Compte Instagram"
+        },
+        "connectedOn": "{kind}, connecté le {date}",
+        "disconnectedOn": "{kind}, déconnecté le {date}. Ses messages restent ici.",
+        "disconnect": "Déconnecter",
+        "disconnectTitle": "Déconnecter {name}?",
+        "disconnectBody": "Les nouveaux messages n’arriveront plus dans Writ, et personne ne pourra répondre d’ici. Les messages déjà reçus restent. Vous pourrez le reconnecter plus tard.",
+        "disconnected": "Déconnecté.",
+        "loadError": "Impossible de charger les comptes",
+        "askManager": "Seul un propriétaire ou un administrateur peut connecter ou déconnecter des comptes."
+      },
+      "connect": {
+        "title": "Connecter Facebook et Instagram",
+        "how": "Vous vous connecterez avec Facebook et choisirez les pages à connecter. Le compte Instagram de chaque page, s’il y en a un, est connecté avec elle.",
+        "howPages": "Vous devez pouvoir gérer la page sur Facebook.",
+        "howOne": "Une page ou un compte ne peut être connecté qu’à un seul espace Writ à la fois.",
+        "start": "Continuer avec Facebook",
+        "standIn": "Mode test : Writ n’est pas encore relié à Meta, alors ceci connecte une page fictive plutôt qu’une vraie.",
+        "offTitle": "Pas encore configuré",
+        "offBody": "La connexion de Facebook et d’Instagram n’est pas encore offerte sur ce serveur. L’équipe de Writ s’en occupe.",
+        "finishing": "Connexion de vos comptes…",
+        "connected": "{count, plural, one {# compte connecté :} other {# comptes connectés :}}",
+        "nothingChosen": "Aucune page n’a été choisie : rien n’a été connecté.",
+        "taken": "{count, plural, one {Celui-ci est déjà connecté à un autre espace Writ; il n’a donc pas été connecté ici :} other {Ceux-ci sont déjà connectés à un autre espace Writ; ils n’ont donc pas été connectés ici :}}",
+        "cancelled": "La connexion avec Facebook a été annulée. Rien n’a été connecté.",
+        "expired": "Cette connexion avec Facebook a expiré ou a été lancée ailleurs. Recommencez.",
+        "otherWorkspace": "Vous avez changé d’espace pendant la connexion avec Facebook. Recommencez à partir de cet espace.",
+        "rejected": "Meta n’a pas accepté cette connexion. Recommencez.",
+        "metaDown": "Meta n’a pas répondu, ou la connexion n’est pas configurée sur ce serveur. Réessayez dans quelques minutes.",
+        "tryAgain": "Recommencer",
+        "toInbox": "Aller à la messagerie",
+        "toAccounts": "Voir les comptes connectés"
       }
     }
   }
