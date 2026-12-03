@@ -177,10 +177,10 @@ and verified, with the date.
       the error codes in decision 0029, that subscribing the Page brings
       Instagram messages, and Messenger names. See decisions/0024 and
       0029.
-- [ ] **An account whose token stopped working is shown as needing to be
-      connected again.** Today a reply or post with a revoked or expired
-      token fails `rejected` and the log says the account must be
-      connected again; nothing in the API or the screens says so. See
+- [x] **An account whose token stopped working is shown as needing to be
+      connected again.** The workers mark it (`needs_reconnect_since`),
+      the inbox and posts pages name it, and connecting again clears it.
+      Done 2026-12-04, tested against a stand-in Meta only. See
       decisions/0029.
 - [ ] **Meta's terms allow a political or government Page's inbox in
       Writ,** and the privacy policy names Meta as a source of messages.
