@@ -97,8 +97,8 @@ opens and clicks against the recipient named in the message's tags (the
 first of each kind is kept). A permanent bounce or a complaint stops all
 email to that address in the tenant: `email_suppressions` keeps a hash of
 the tenant and the address, not the address. A complaint also withdraws
-consent to email (`spam_complaint`, a new consent source). Nothing calls
-`ApplyEvents` yet: it waits for SES's events.
+consent to email (`spam_complaint`, a new consent source). The worker
+calls `ApplyEvents` with SES's events (decision 0028).
 
 Opens and clicks are counted only if the provider reports them. Writ adds
 no tracking pixel and rewrites no links; turning tracking on is a privacy
@@ -109,8 +109,9 @@ decision (docs/before-launch.md).
 `FileSender` writes each message, exactly as it would be sent, to
 `MAIL_DIR` as an `.eml` file, for development only. The worker needs
 `MAIL_FROM`, `MAIL_DIR`, `PUBLIC_API_URL` and `WEB_URL`; without
-`MAIL_FROM` it has no mailer and mail jobs wait. The SES sender will
-implement the same interface; the tests use an in-memory one.
+`MAIL_FROM` it has no mailer and mail jobs wait. The SES sender
+implements the same interface (decision 0028); the tests use an
+in-memory one.
 
 ## Privacy and deletion
 
@@ -123,7 +124,8 @@ on old mailings otherwise is not decided yet.
 ## Not done
 
 - Amazon SES as the sender, and SES's events (through SNS and SQS) into
-  `ApplyEvents`. Both wait for the AWS account.
+  `ApplyEvents`: built in decision 0028; the AWS side waits for the
+  account.
 - The web app's mailing screens and the unsubscribe page.
 - Invitation emails (decision 0010): the sending path now exists; the
   invitation token would be made when the email is sent.

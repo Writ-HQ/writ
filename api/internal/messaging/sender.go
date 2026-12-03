@@ -38,8 +38,9 @@ type Email struct {
 	Tags map[string]string
 }
 
-// Sender hands messages to a mail provider. Amazon SES will implement it;
-// FileSender stands in for it until then (decision 0022).
+// Sender hands messages to a mail provider. Amazon SES implements it
+// (package messaging/ses, decision 0028); FileSender stands in for it in
+// development (decision 0022).
 type Sender interface {
 	// Send returns the provider's id for the message. ErrRejected means
 	// the provider will never take this message; any other error may be
@@ -93,9 +94,9 @@ func (e Email) Bytes(now time.Time) ([]byte, error) {
 	var buf bytes.Buffer
 	body := multipart.NewWriter(&buf)
 	headers := map[string]string{
-		"From":         (&mail.Address{Name: e.FromName, Address: e.From}).String(),
+		"From":         fold((&mail.Address{Name: e.FromName, Address: e.From}).String()),
 		"To":           (&mail.Address{Address: e.To}).String(),
-		"Subject":      mime.QEncoding.Encode("utf-8", e.Subject),
+		"Subject":      fold(mime.QEncoding.Encode("utf-8", e.Subject)),
 		"Date":         now.Format(time.RFC1123Z),
 		"MIME-Version": "1.0",
 		"Content-Type": "multipart/alternative; boundary=" + body.Boundary(),
@@ -139,4 +140,13 @@ func (e Email) Bytes(now time.Time) ([]byte, error) {
 	}
 	out.Write(buf.Bytes())
 	return out.Bytes(), nil
+}
+
+// fold puts each encoded word of a header value after the first on a line
+// of its own, so that no line is longer than mail allows (998 characters;
+// Amazon SES refuses longer ones). A subject of 200 accented letters is
+// longer than that once encoded. The space between encoded words is not
+// part of the text, so folding there changes nothing a reader sees.
+func fold(v string) string {
+	return strings.ReplaceAll(v, "?= =?", "?=\r\n =?")
 }

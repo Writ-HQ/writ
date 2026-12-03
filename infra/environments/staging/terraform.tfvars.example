@@ -12,3 +12,15 @@ budget_alert_emails = ["alerts@example.ca"]
 # access tokens carry as audience.
 oidc_issuer   = "https://auth.staging.example.ca"
 oidc_audience = "123456789012345678"
+
+# Amazon SES, after the steps in docs/decisions/0028-ses.md. Leave out to
+# keep sending off.
+# mail = {
+#   from              = "mail@mail.staging.example.ca"
+#   identity          = "mail.staging.example.ca"
+#   web_url           = "https://app.staging.example.ca"
+#   configuration_set = "writ-staging"
+#   events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events"
+#   events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
+#   events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
+# }

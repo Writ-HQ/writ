@@ -121,3 +121,71 @@ run "identity_provider_must_be_https" {
 
   expect_failures = [var.oidc_issuer]
 }
+
+run "mail_on" {
+  command = plan
+
+  variables {
+    worker_enabled = true
+    mail = {
+      from              = "mail@mail.staging.example.ca"
+      identity          = "mail.staging.example.ca"
+      web_url           = "https://app.staging.example.ca"
+      configuration_set = "writ-staging"
+      events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events"
+      events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
+      events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
+    }
+  }
+
+  assert {
+    condition     = length(aws_iam_role_policy.worker_mail) == 1
+    error_message = "With mail on, the worker may send and read SES's events."
+  }
+  assert {
+    condition = toset(data.aws_iam_policy_document.worker_mail[0].statement[0].resources) == toset([
+      "arn:aws:ses:ca-central-1:123456789012:identity/mail.staging.example.ca",
+      "arn:aws:ses:ca-central-1:123456789012:configuration-set/writ-staging",
+    ])
+    error_message = "Sending is limited to the identity and the configuration set."
+  }
+  assert {
+    condition     = toset(data.aws_iam_policy_document.worker_mail[0].statement[1].actions) == toset(["sqs:ReceiveMessage", "sqs:DeleteMessage"])
+    error_message = "The worker only reads and deletes SES's events."
+  }
+  assert {
+    condition     = local.worker_mail_environment.SES_REGION == "ca-central-1" && local.worker_mail_environment.PUBLIC_API_URL == "https://api.staging.example.ca"
+    error_message = "The worker sends from ca-central-1 with links to the API."
+  }
+}
+
+run "mail_off_by_default" {
+  command = plan
+
+  variables {
+    worker_enabled = true
+  }
+
+  assert {
+    condition     = length(aws_iam_role_policy.worker_mail) == 0 && length(local.worker_mail_environment) == 0
+    error_message = "Without mail, the worker has no mail settings or permissions."
+  }
+}
+
+run "mail_must_stay_in_canada" {
+  command = plan
+
+  variables {
+    mail = {
+      from              = "mail@mail.staging.example.ca"
+      identity          = "mail.staging.example.ca"
+      web_url           = "https://app.staging.example.ca"
+      configuration_set = "writ-staging"
+      events_topic_arn  = "arn:aws:sns:us-east-1:123456789012:writ-staging-ses-events"
+      events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
+      events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
+    }
+  }
+
+  expect_failures = [var.mail]
+}
