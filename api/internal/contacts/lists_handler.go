@@ -199,12 +199,17 @@ func (h *Handler) SetListAssignees(ctx context.Context, req oapi.SetListAssignee
 		return oapi.SetListAssignees403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
 	}
 	var ids []uuid.UUID
+	var version int32
 	if req.Body != nil {
 		ids = fromAPIIDs(&req.Body.UserIds)
+		version = req.Body.Version
 	}
-	l, err := h.service.SetAssignees(ctx, user, m, uuid.UUID(req.ListId), ids)
+	l, err := h.service.SetAssignees(ctx, user, m, uuid.UUID(req.ListId), ids, version)
 	var invalidErr *InvalidError
 	switch {
+	case errors.Is(err, ErrConflict):
+		return oapi.SetListAssignees409JSONResponse{ConflictJSONResponse: conflict(ctx,
+			"The list's assignees have changed since this version. Read the list again.")}, nil
 	case errors.As(err, &invalidErr):
 		return oapi.SetListAssignees422JSONResponse{ValidationFailedJSONResponse: validationFailed(ctx, invalidErr)}, nil
 	case errors.Is(err, ErrForbidden):
@@ -281,7 +286,7 @@ func toAPIList(l List) oapi.List {
 		assignees[i] = oapi.Teammate{Id: openapi_types.UUID(a.ID), DisplayName: a.DisplayName}
 	}
 	return oapi.List{
-		Id: openapi_types.UUID(l.ID), Name: l.Name, Filter: toAPIListFilter(l.Filter), Assignees: assignees,
+		Id: openapi_types.UUID(l.ID), Name: l.Name, Filter: toAPIListFilter(l.Filter), Assignees: assignees, AssigneesVersion: l.AssigneesVersion,
 		CreatedAt: l.CreatedAt.UTC(), UpdatedAt: l.UpdatedAt.UTC(),
 	}
 }

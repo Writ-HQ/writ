@@ -253,7 +253,12 @@ building blocks are in /web/src/components/app. See
 hidden until it has an API); a test fails if a section has no page. Meta
 login is configured in the web app (META_APP_ID, or META_STAND_IN for
 testing). See /docs/decisions/0027, which also lists the API gaps found.
-Lists are made and changed under Contacts (/app/contacts/lists).
+Lists are made and changed under Contacts (/app/contacts/lists). Setting a
+list's assignees needs its assignees_version (409 when stale), and a
+member who leaves or is removed is taken off every list
+(tenants.Service.OnMemberRemoved hooks, contacts.UnassignMember). A 503
+with error code provider_not_configured means this server is not set up
+for email or Meta; the web app does not retry it.
 Amazon SES is in (package messaging/ses, worker only): with MAIL_FROM,
 the worker sends through SES v2 in ca-central-1 when
 SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one

@@ -116,7 +116,8 @@ export async function startConnect(locale: string): Promise<ActionResult<{ url: 
   if (ctx === "denied") return denied;
   const meta = readMetaConnect(process.env);
   const auth = readAuthConfig();
-  if (meta.mode === "off" || !auth.ok) return { ok: false, error: "service_unavailable" };
+  if (meta.mode === "off") return { ok: false, error: "provider_not_configured" };
+  if (!auth.ok) return { ok: false, error: "service_unavailable" };
   const state = randomBytes(24).toString("base64url");
   (await cookies()).set(META_STATE_COOKIE, stateCookieValue(state, ctx.current.id), {
     httpOnly: true,
