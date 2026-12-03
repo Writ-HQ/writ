@@ -100,7 +100,7 @@
       },
       "social": {
         "title": "Social inbox",
-        "desc": "Facebook, Instagram and WhatsApp messages in one inbox, matched to your contacts."
+        "desc": "Facebook and Instagram messages in one inbox, matched to your contacts."
       },
       "volunteers": {
         "title": "Volunteers and roles",
@@ -158,7 +158,7 @@
       },
       "social": {
         "eyebrow": "Social inbox",
-        "title": "Every Facebook, Instagram and WhatsApp message, matched to the right person.",
+        "title": "Every Facebook and Instagram message, matched to the right person.",
         "b1": "One inbox for messages and comments from every platform.",
         "b2": "Each conversation linked to the contact it came from.",
         "b3": "Schedule posts in both languages.",
