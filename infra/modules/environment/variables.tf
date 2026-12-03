@@ -197,6 +197,83 @@ variable "worker_memory" {
   default = 512
 }
 
+variable "worker_error_alarm_threshold" {
+  description = "Jobs failed for good, or worker errors, in a quarter of an hour that raise the alarm."
+  type        = number
+  default     = 3
+}
+
+# --- Public pages (decision 0023) --------------------------------------------
+
+variable "web_url" {
+  description = <<-EOT
+    The web app's origin, such as https://app.staging.example.ca. The API
+    allows it (CORS) so that the public signup, confirmation and
+    unsubscribe pages can call it from the browser, and the worker puts it
+    in links. Null while the web app is not deployed. The web app itself is
+    built with NEXT_PUBLIC_API_URL set to the output public_api_url.
+  EOT
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.web_url == null || can(regex("^https://[a-z0-9.-]+(:[0-9]+)?$", var.web_url))
+    error_message = "web_url must be an https origin, with no path or trailing slash."
+  }
+}
+
+# --- Redis (decision 0021) ---------------------------------------------------
+
+variable "redis_enabled" {
+  description = "Run Redis (ElastiCache for Valkey) and give the API REDIS_URL. Without it nothing is rate limited."
+  type        = bool
+  default     = true
+}
+
+variable "redis_engine_version" {
+  description = "Valkey version. The major version picks the default parameter group."
+  type        = string
+  default     = "8.0"
+}
+
+variable "redis_node_type" {
+  type    = string
+  default = "cache.t4g.micro"
+}
+
+variable "redis_credentials_version" {
+  description = "Raise by one to generate a new Redis password and write the URL secret again; then deploy the API."
+  type        = number
+  default     = 1
+}
+
+# --- Daily purge (decision 0021) ---------------------------------------------
+
+variable "purge_schedule" {
+  description = "When `purge retention` runs, as an EventBridge Scheduler expression on purge_timezone's clock."
+  type        = string
+  default     = "cron(30 3 * * ? *)"
+}
+
+variable "purge_timezone" {
+  type    = string
+  default = "America/Toronto"
+}
+
+variable "purge_schedule_enabled" {
+  description = "False pauses the daily purge, for example before the first image exists."
+  type        = bool
+  default     = true
+}
+
+# --- Alarms ------------------------------------------------------------------
+
+variable "alarm_emails" {
+  description = "Addresses that receive alarms (failed purges, failed jobs). Empty sends them to budget_alert_emails."
+  type        = list(string)
+  default     = []
+}
+
 # --- Mail (decision 0028) ---------------------------------------------------
 
 variable "mail" {
@@ -205,7 +282,6 @@ variable "mail" {
     Null leaves sending off: mailings can be written but not sent.
     from: the platform's sending address (MAIL_FROM), on the verified identity.
     identity: the verified SES domain identity, such as mail.example.ca.
-    web_url: the web app's origin, for the unsubscribe links.
     configuration_set, events_topic_arn, events_queue_url, events_queue_arn:
     the configuration set every message uses, the SNS topic it publishes
     bounces and complaints to, and the SQS queue subscribed to that topic.
@@ -213,7 +289,6 @@ variable "mail" {
   type = object({
     from              = string
     identity          = string
-    web_url           = string
     configuration_set = string
     events_topic_arn  = string
     events_queue_url  = string
@@ -224,12 +299,16 @@ variable "mail" {
   validation {
     condition = var.mail == null || (
       endswith(lower(try(var.mail.from, "")), "@${lower(try(var.mail.identity, ""))}") &&
-      can(regex("^https://", try(var.mail.web_url, ""))) &&
       can(regex("^arn:aws:sns:ca-[a-z]+-[0-9]:[0-9]{12}:", try(var.mail.events_topic_arn, ""))) &&
       can(regex("^https://sqs\\.ca-[a-z]+-[0-9]\\.amazonaws\\.com/[0-9]{12}/", try(var.mail.events_queue_url, ""))) &&
       can(regex("^arn:aws:sqs:ca-[a-z]+-[0-9]:[0-9]{12}:", try(var.mail.events_queue_arn, "")))
     )
-    error_message = "mail.from must be on mail.identity, web_url must be https, and the topic and queue must be in a Canadian region."
+    error_message = "mail.from must be on mail.identity, and the topic and queue must be in a Canadian region."
+  }
+
+  validation {
+    condition     = var.mail == null || var.web_url != null
+    error_message = "mail needs web_url: every message links to the web app's unsubscribe page."
   }
 }
 

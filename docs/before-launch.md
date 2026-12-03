@@ -59,14 +59,20 @@ and verified, with the date.
 - [ ] **Redis runs in staging and production** (ElastiCache in
       ca-central-1, encrypted, in the private subnets) and the API has
       `REDIS_URL` and `TRUSTED_PROXY_HOPS=1`. Without it nothing is rate
-      limited. See decisions/0021.
+      limited. Written in Terraform 2026-12-04 (Valkey, TLS and a
+      password, URL as a secret) and plan-tested only; still to apply,
+      and to check from a staging task that requests are counted. See
+      decisions/0003 and 0021.
 - [x] **A privileged, audited purge path** for privacy deletion requests
       and retention limits, covering `audit_log` and `security_events`.
       `cmd/purge`, as writ_owner only. Done 2026-12-02, tested against the
       database. See decisions/0002 and 0021.
 - [ ] **`purge retention` runs daily** as a scheduled ECS task from the
       API image (`/purge retention`, `DATABASE_URL` for writ_owner), with
-      an alarm when it fails. See decisions/0021.
+      an alarm when it fails. Written in Terraform 2026-12-04 (EventBridge
+      Scheduler, 03:30 Toronto time; alarms on a failed run and on a run
+      not started) and plan-tested only; still to apply, confirm the alarm
+      emails, and watch a first run. See decisions/0003 and 0021.
 - [ ] **An erased person stays erased.** A later import can add them
       again. Keep a fingerprint (a hash with the tenant) of each erased
       address and phone number, and have imports skip matches. See
@@ -88,9 +94,11 @@ and verified, with the date.
       See runbooks/zitadel-web-app.md.
 - [ ] **The worker runs in staging and production** as its own ECS
       service, from the same image with `/worker` as the command, with
-      `DATABASE_URL` for writ_app and alarms on failed jobs. It is not in
-      the Terraform yet; until it is, imports stay `committing`. See
-      decisions/0019.
+      `DATABASE_URL` for writ_app and alarms on failed jobs. On in the
+      staging Terraform and deployed by the workflow after the API
+      (2026-12-04), with alarms on jobs failed for good and on no task
+      running; plan-tested only, still to apply and watch an import
+      commit on staging. See decisions/0003 and 0019.
 - [ ] **Imported and exported files move to S3,** under a
       tenant-prefixed key with presigned uploads and short-lived signed
       downloads, as CLAUDE.md asks. They are kept in the database for
@@ -134,9 +142,11 @@ and verified, with the date.
       button (`POST`), and says a test message's link (token `test`) does
       nothing. Every message links to it. Done 2026-12-02, checked in a
       browser against a stand-in API only. See decisions/0022 and 0023.
-- [ ] **The public pages can reach the API.** Build the web app with
-      `NEXT_PUBLIC_API_URL` (the API's public address) and give the API
-      `WEB_URL` (the web app's origin) in Terraform, so that signup forms,
+- [ ] **The public pages can reach the API.** Terraform's `web_url`
+      gives the API `WEB_URL` and the output `public_api_url` is the
+      value for the web app's `NEXT_PUBLIC_API_URL` (2026-12-04,
+      plan-tested only). Still to do: deploy the web app built with it,
+      set `web_url`, so that signup forms,
       confirmation links and unsubscribe links work from the browser. If
       the web app gets a Content Security Policy, its `connect-src` must
       allow the API. Then sign up, confirm and unsubscribe once on staging

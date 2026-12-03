@@ -39,4 +39,21 @@ run "staging_plans" {
     condition     = output.url == "https://api.staging.example.ca"
     error_message = "Staging must be served over HTTPS at the given domain."
   }
+  assert {
+    condition     = contains(keys(output.log_groups), "worker") && contains(keys(output.log_groups), "purge")
+    error_message = "Staging runs the worker and the daily purge."
+  }
+}
+
+run "first_apply_before_an_image" {
+  command = plan
+
+  variables {
+    api_desired_count = 0
+  }
+
+  assert {
+    condition     = contains(keys(output.log_groups), "worker")
+    error_message = "The worker is defined even before the first image."
+  }
 }

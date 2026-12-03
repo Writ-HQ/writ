@@ -25,3 +25,11 @@ output "log_groups" {
 output "bootstrap_roles_command" {
   value = module.staging.bootstrap_roles_command
 }
+
+output "public_api_url" {
+  value = module.staging.public_api_url
+}
+
+output "alarms_topic_arn" {
+  value = module.staging.alarms_topic_arn
+}

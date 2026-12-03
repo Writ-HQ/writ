@@ -17,9 +17,13 @@ rolling back by hand need an administrator role.
 | ECS cluster | `writ-staging` |
 | API service and task family | `writ-staging-api` |
 | Migration task family | `writ-staging-migrate` |
+| Worker service and task family | `writ-staging-worker` |
+| Daily purge task family and schedule | `writ-staging-purge`, schedule `writ-staging-purge-retention` in group `writ-staging` (03:30 Toronto time) |
+| Redis | ElastiCache replication group `writ-staging-redis` (Valkey, one node) |
+| Alarms | SNS topic `writ-staging-alarms`, emailed to `alarm_emails` (or the budget addresses) |
 | Role bootstrap task family | `writ-staging-bootstrap-roles` |
-| Logs | CloudWatch groups `/writ/staging/api`, `/writ/staging/migrate`, `/writ/staging/bootstrap/roles` |
-| Secrets | `writ/staging/database/app-url`, `owner-url`, `role-passwords`, plus the RDS-managed admin secret |
+| Logs | CloudWatch groups `/writ/staging/api`, `/writ/staging/worker`, `/writ/staging/purge`, `/writ/staging/migrate`, `/writ/staging/bootstrap/roles` |
+| Secrets | `writ/staging/database/app-url`, `owner-url`, `role-passwords`, `writ/staging/redis/url`, plus the RDS-managed admin secret |
 | Deploy role | `writ-staging-github-deploy` |
 
 ## First-time setup, in order
@@ -62,7 +66,9 @@ aws rds describe-db-engine-versions --engine postgres --region ca-central-1 \
 
 ### 4. First apply, with no API tasks
 
-There is no image yet, so start with zero tasks:
+There is no image yet, so start with zero tasks. With
+`api_desired_count=0` the worker also runs no tasks and the daily purge
+is paused:
 
 ```sh
 terraform plan -var api_desired_count=0 -out staging.tfplan
@@ -78,6 +84,10 @@ exists:
   the CNAME it shows at your DNS provider, and the apply continues within
   a few minutes. Afterwards add a second CNAME pointing the staging host
   name at the `load_balancer_dns_name` output.
+
+AWS emails every alarm address (and the budget addresses, when
+`alarm_emails` is empty) to confirm its subscription to the alarms topic.
+Confirm them, or alarms reach no one.
 
 ### 5. Create the database roles
 
@@ -115,12 +125,24 @@ The deploy workflow does nothing until `DEPLOY_ENABLED` is exactly
 The workflow pushes the image, runs migrations and updates the service,
 which still has zero tasks.
 
-### 7. Start the API
+### 7. Start the API, the worker and the purge
 
 ```sh
 terraform plan -out staging.tfplan    # api_desired_count returns to 1
 terraform apply staging.tfplan
 curl https://<staging host name>/readyz
+```
+
+This starts one API task and one worker task and turns on the daily
+purge. Run the deploy workflow once more by hand so that the worker and
+the purge carry the deployed image (the first deploy ran while they had
+none): `gh workflow run deploy-staging.yml --ref main`. Then run the
+purge once to check it:
+
+```sh
+aws scheduler get-schedule --region ca-central-1 --group-name writ-staging \
+  --name writ-staging-purge-retention --query State
+aws logs tail /writ/staging/purge --region ca-central-1 --since 1d
 ```
 
 ## Applying a change
@@ -178,6 +200,31 @@ environments. Either the previous version works with the new schema (the
 rule above), or the fix is a new migration. Restoring the database to a
 point in time creates a new instance and loses later writes; treat it as
 a last resort and a deliberate decision.
+
+## The daily purge
+
+`purge retention` runs every night at 03:30 Toronto time as a one-off
+task (decision 0021). A run that exits with an error emails the alarms
+topic, and so does the scheduler failing to start it. To run it now, use
+the same network settings as the bootstrap command:
+
+```sh
+aws ecs run-task --region ca-central-1 --cluster writ-staging \
+  --task-definition writ-staging-purge --launch-type FARGATE \
+  --network-configuration "$(aws ecs describe-services --region ca-central-1 \
+    --cluster writ-staging --services writ-staging-api \
+    --query 'services[0].networkConfiguration' --output json)"
+```
+
+To pause it, set `purge_schedule_enabled = false` and apply.
+
+## Rotating the Redis password
+
+Raise `redis_credentials_version` by one, plan and apply: the new
+password is set on Redis and written to `writ/staging/redis/url` in the
+same apply. Then run the deploy workflow by hand so that new API tasks
+read it. Until they do, rate limiting fails open (requests go ahead).
+Do the same if the replication group is ever replaced.
 
 ## Rotating the database passwords
 

@@ -49,6 +49,49 @@ run "defaults" {
     error_message = "web and worker must be off by default."
   }
   assert {
+    condition = (length(aws_elasticache_replication_group.redis) == 1 &&
+      aws_elasticache_replication_group.redis[0].engine == "valkey" &&
+      aws_elasticache_replication_group.redis[0].at_rest_encryption_enabled &&
+      aws_elasticache_replication_group.redis[0].transit_encryption_enabled &&
+    aws_elasticache_replication_group.redis[0].transit_encryption_mode == "required")
+    error_message = "Redis is on by default, encrypted at rest and in transit."
+  }
+  assert {
+    condition     = length(local.execution_secrets.app) == 2
+    error_message = "With Redis on, the API's execution role reads the database and Redis secrets."
+  }
+  assert {
+    condition     = local.api_environment.TRUSTED_PROXY_HOPS == "1" && contains(keys(local.api_secrets), "REDIS_URL") && !contains(keys(local.api_environment), "REDIS_URL")
+    error_message = "The API trusts the load balancer and gets REDIS_URL as a secret, never in plain text."
+  }
+  assert {
+    condition     = alltrue([for r in aws_vpc_security_group_ingress_rule.redis_from_tasks : r.cidr_ipv4 == null])
+    error_message = "Redis accepts connections only from the tasks' security group."
+  }
+  assert {
+    condition     = !contains(keys(local.api_environment), "WEB_URL")
+    error_message = "Without web_url, the API allows no browser origin."
+  }
+  assert {
+    condition = (aws_scheduler_schedule.purge.state == "ENABLED" &&
+      aws_scheduler_schedule.purge.schedule_expression_timezone == "America/Toronto" &&
+      aws_scheduler_schedule.purge.target[0].ecs_parameters[0].task_definition_arn == "arn:aws:ecs:ca-central-1:123456789012:task-definition/writ-staging-purge" &&
+    aws_scheduler_schedule.purge.target[0].ecs_parameters[0].network_configuration[0].assign_public_ip == false)
+    error_message = "The purge runs daily on Toronto's clock, from the latest revision, in the private subnets."
+  }
+  assert {
+    condition     = length(local.execution_secrets.purge) == 1 && module.purge.family == "writ-staging-purge"
+    error_message = "The purge has its own execution role, which reads one secret (the writ_owner URL)."
+  }
+  assert {
+    condition     = toset([for s in aws_sns_topic_subscription.alarms : s.endpoint]) == toset(["alerts@example.ca"])
+    error_message = "Without alarm_emails, alarms go to the budget addresses."
+  }
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.worker_errors) == 0
+    error_message = "No worker alarm while the worker is off."
+  }
+  assert {
     condition     = length(aws_lb_target_group.web) == 0 && length(aws_lb_listener_rule.api) == 0
     error_message = "While web is off, the API is the only target."
   }
@@ -86,6 +129,14 @@ run "web_worker_and_route53_on" {
   assert {
     condition     = length(module.web) == 1 && length(module.worker) == 1
     error_message = "web and worker are created when switched on."
+  }
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.worker_errors) == 1 && length(aws_cloudwatch_metric_alarm.worker_not_running) == 1
+    error_message = "A running worker has alarms for failed jobs and for not running."
+  }
+  assert {
+    condition     = !contains(keys(local.worker_environment), "REDIS_URL") && local.worker_environment.PUBLIC_API_URL == "https://api.staging.example.ca"
+    error_message = "The worker links to the API and does not use Redis."
   }
   assert {
     condition     = contains(flatten([for c in aws_lb_listener_rule.api[0].condition : [for p in c.path_pattern : tolist(p.values)]]), "/v1/*")
@@ -127,10 +178,10 @@ run "mail_on" {
 
   variables {
     worker_enabled = true
+    web_url        = "https://app.staging.example.ca"
     mail = {
       from              = "mail@mail.staging.example.ca"
       identity          = "mail.staging.example.ca"
-      web_url           = "https://app.staging.example.ca"
       configuration_set = "writ-staging"
       events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events"
       events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
@@ -154,8 +205,10 @@ run "mail_on" {
     error_message = "The worker only reads and deletes SES's events."
   }
   assert {
-    condition     = local.worker_mail_environment.SES_REGION == "ca-central-1" && local.worker_mail_environment.PUBLIC_API_URL == "https://api.staging.example.ca"
-    error_message = "The worker sends from ca-central-1 with links to the API."
+    condition = (local.worker_mail_environment.SES_REGION == "ca-central-1" &&
+      local.worker_environment.PUBLIC_API_URL == "https://api.staging.example.ca" &&
+    local.worker_environment.WEB_URL == "https://app.staging.example.ca")
+    error_message = "The worker sends from ca-central-1 with links to the API and the web app."
   }
 }
 
@@ -179,7 +232,6 @@ run "mail_must_stay_in_canada" {
     mail = {
       from              = "mail@mail.staging.example.ca"
       identity          = "mail.staging.example.ca"
-      web_url           = "https://app.staging.example.ca"
       configuration_set = "writ-staging"
       events_topic_arn  = "arn:aws:sns:us-east-1:123456789012:writ-staging-ses-events"
       events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
@@ -188,4 +240,79 @@ run "mail_must_stay_in_canada" {
   }
 
   expect_failures = [var.mail]
+}
+
+run "redis_off" {
+  command = plan
+
+  variables {
+    redis_enabled = false
+  }
+
+  assert {
+    condition     = length(aws_elasticache_replication_group.redis) == 0 && !contains(keys(local.api_secrets), "REDIS_URL")
+    error_message = "With Redis off, there is no cluster and no REDIS_URL."
+  }
+  assert {
+    condition     = length(local.execution_secrets.app) == 1
+    error_message = "With Redis off, the API reads only its database secret."
+  }
+}
+
+run "public_pages" {
+  command = plan
+
+  variables {
+    web_url      = "https://app.staging.example.ca"
+    alarm_emails = ["oncall@example.ca"]
+  }
+
+  assert {
+    condition     = local.api_environment.WEB_URL == "https://app.staging.example.ca" && output.public_api_url == "https://api.staging.example.ca"
+    error_message = "The API allows the web app's origin, and the web app is told the API's address."
+  }
+  assert {
+    condition     = toset([for s in aws_sns_topic_subscription.alarms : s.endpoint]) == toset(["oncall@example.ca"])
+    error_message = "alarm_emails replace the budget addresses for alarms."
+  }
+}
+
+run "web_url_must_be_an_origin" {
+  command = plan
+
+  variables {
+    web_url = "https://app.staging.example.ca/en/"
+  }
+
+  expect_failures = [var.web_url]
+}
+
+run "mail_needs_web_url" {
+  command = plan
+
+  variables {
+    mail = {
+      from              = "mail@mail.staging.example.ca"
+      identity          = "mail.staging.example.ca"
+      configuration_set = "writ-staging"
+      events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events"
+      events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
+      events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
+    }
+  }
+
+  expect_failures = [var.mail]
+}
+
+run "purge_paused" {
+  command = plan
+
+  variables {
+    purge_schedule_enabled = false
+  }
+
+  assert {
+    condition     = aws_scheduler_schedule.purge.state == "DISABLED"
+    error_message = "The purge can be paused."
+  }
 }

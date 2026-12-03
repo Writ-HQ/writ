@@ -103,7 +103,13 @@ deferred. /infra holds Terraform for staging (modules network, database,
 ecs-service, github-deploy, environment; instantiated in
 /infra/environments/staging; state bucket in /infra/bootstrap). It is
 validated and plan-tested but has never been applied. /api/cmd/migrate
-applies migrations and ships in the API image.
+applies migrations and ships in the API image. Staging also runs the
+worker (deployed after the API), Redis (ElastiCache for Valkey, TLS and a
+password; REDIS_URL is a secret), the daily `purge retention` on
+EventBridge Scheduler, and an SNS alarms topic (failed purges, failed
+jobs, no worker); `web_url` gives the API WEB_URL. Terraform is checked
+locally with the hashicorp/terraform Docker image when it is not
+installed.
 .github/workflows/deploy-staging.yml deploys on merge to main through
 OIDC, but only when the repository variable DEPLOY_ENABLED is true. See
 /docs/runbooks/staging.md and /docs/decisions/0003. Tenants are in: the

@@ -1,5 +1,15 @@
 output "url" {
-  value = "https://${var.domain_name}"
+  value = local.api_url
+}
+
+output "public_api_url" {
+  description = "Build the web app with NEXT_PUBLIC_API_URL set to this, so that its public pages can reach the API."
+  value       = local.api_url
+}
+
+output "alarms_topic_arn" {
+  description = "Alarms go here. Each address in alarm_emails must confirm its subscription."
+  value       = aws_sns_topic.alarms.arn
 }
 
 output "load_balancer_dns_name" {
@@ -36,6 +46,7 @@ output "log_groups" {
     {
       api             = module.api.log_group_name
       migrate         = module.migrate.log_group_name
+      purge           = module.purge.log_group_name
       bootstrap-roles = module.bootstrap_roles.log_group_name
     },
     { for m in module.web : "web" => m.log_group_name },

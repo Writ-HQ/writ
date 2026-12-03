@@ -7,10 +7,9 @@ locals {
   mail_on = var.mail != null
 
   # The worker's mail settings, empty when mail is off.
+  # PUBLIC_API_URL and WEB_URL, for the links, are set in services.tf.
   worker_mail_environment = local.mail_on ? {
     MAIL_FROM             = var.mail.from
-    PUBLIC_API_URL        = "https://${var.domain_name}"
-    WEB_URL               = var.mail.web_url
     SES_REGION            = local.region
     SES_CONFIGURATION_SET = var.mail.configuration_set
     SES_EVENTS_TOPIC_ARN  = var.mail.events_topic_arn
