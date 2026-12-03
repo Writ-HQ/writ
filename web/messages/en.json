@@ -2441,10 +2441,13 @@
         "Vancouver": "Pacific time (British Columbia)",
         "Whitehorse": "Yukon time",
         "Edmonton": "Mountain time (Alberta, Northwest Territories)",
+        "Creston": "Mountain standard time all year, no daylight time (Creston, Dawson Creek, Fort St. John, Fort Nelson)",
         "Regina": "Saskatchewan time",
         "Winnipeg": "Central time (Manitoba)",
         "Toronto": "Eastern time (Ontario, Quebec)",
+        "Atikokan": "Eastern standard time all year, no daylight time (Atikokan, Southampton Island)",
         "Halifax": "Atlantic time (Maritimes)",
+        "Blanc-Sablon": "Atlantic standard time all year, no daylight time (Quebec’s Lower North Shore)",
         "St_Johns": "Newfoundland time"
       }
     }

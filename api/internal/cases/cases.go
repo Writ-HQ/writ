@@ -184,7 +184,14 @@ type Service struct {
 
 // NewService returns a Service. db is the application pool.
 func NewService(db DB) *Service {
-	return &Service{db: db, now: time.Now}
+	return NewServiceWithClock(db, time.Now)
+}
+
+// NewServiceWithClock is NewService with the clock it reads the time from:
+// what "today" is on each tenant's clock. Tests use it to stand on a chosen
+// day, such as one when the clocks change.
+func NewServiceWithClock(db DB, now func() time.Time) *Service {
+	return &Service{db: db, now: now}
 }
 
 func allowed(m tenants.Membership, p tenants.Permission) error {

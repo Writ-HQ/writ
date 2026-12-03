@@ -14,10 +14,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	// The image has no time zone database of its own (distroless), and
-	// tenants.Tenant.Location must find every zone in tenants.TimeZones.
-	_ "time/tzdata"
-
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/config"

@@ -965,19 +965,28 @@ func (e TenantKind) Valid() bool {
 
 // Defines values for TimeZone.
 const (
-	AmericaEdmonton   TimeZone = "America/Edmonton"
-	AmericaHalifax    TimeZone = "America/Halifax"
-	AmericaRegina     TimeZone = "America/Regina"
-	AmericaStJohns    TimeZone = "America/St_Johns"
-	AmericaToronto    TimeZone = "America/Toronto"
-	AmericaVancouver  TimeZone = "America/Vancouver"
-	AmericaWhitehorse TimeZone = "America/Whitehorse"
-	AmericaWinnipeg   TimeZone = "America/Winnipeg"
+	AmericaAtikokan    TimeZone = "America/Atikokan"
+	AmericaBlancSablon TimeZone = "America/Blanc-Sablon"
+	AmericaCreston     TimeZone = "America/Creston"
+	AmericaEdmonton    TimeZone = "America/Edmonton"
+	AmericaHalifax     TimeZone = "America/Halifax"
+	AmericaRegina      TimeZone = "America/Regina"
+	AmericaStJohns     TimeZone = "America/St_Johns"
+	AmericaToronto     TimeZone = "America/Toronto"
+	AmericaVancouver   TimeZone = "America/Vancouver"
+	AmericaWhitehorse  TimeZone = "America/Whitehorse"
+	AmericaWinnipeg    TimeZone = "America/Winnipeg"
 )
 
 // Valid indicates whether the value is a known member of the TimeZone enum.
 func (e TimeZone) Valid() bool {
 	switch e {
+	case AmericaAtikokan:
+		return true
+	case AmericaBlancSablon:
+		return true
+	case AmericaCreston:
+		return true
 	case AmericaEdmonton:
 		return true
 	case AmericaHalifax:
@@ -2570,7 +2579,7 @@ type Tenant struct {
 	// Slug A short, unique, URL-safe identifier generated from the name when the tenant was created. It does not change when the name does.
 	Slug string `json:"slug"`
 
-	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
 	TimeZone  TimeZone  `json:"time_zone"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -2586,7 +2595,7 @@ type TenantList struct {
 	Page PageInfo `json:"page"`
 }
 
-// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
 type TimeZone string
 
 // Today defines model for Today.
@@ -2759,7 +2768,7 @@ type UpdateTenantRequest struct {
 	// Name 1 to 200 characters after trimming spaces.
 	Name *string `json:"name,omitempty"`
 
-	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Eastern, Central, Saskatchewan (no daylight time), Mountain, Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
 	TimeZone *TimeZone `json:"time_zone,omitempty"`
 }
 
