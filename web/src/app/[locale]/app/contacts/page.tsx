@@ -111,6 +111,8 @@ export default async function ContactsPage({ params, searchParams }: Props) {
           canOpen={canRead}
           canSearch={canRead}
           canAdd={can(role, "person.write")}
+          canImport={can(role, "import.manage")}
+          canExport={can(role, "export.manage")}
           everyone={canRead}
           search={searchPeople}
         />

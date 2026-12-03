@@ -1121,7 +1121,9 @@
       "emptyList": "Cette liste est vide pour le moment.",
       "noneFiltered": "Personne ne correspond à ces filtres.",
       "empty": "Aucune personne pour l’instant. Ajoutez-en une ou importez un fichier.",
-      "more": "Afficher plus"
+      "more": "Afficher plus",
+      "import": "Importer",
+      "export": "Exporter"
     },
     "person": {
       "metaTitle": "Fiche",
@@ -1316,6 +1318,170 @@
       "save": "Enregistrer",
       "added": "La personne a été ajoutée.",
       "saved": "Modifications enregistrées."
+    },
+    "imports": {
+      "title": "Importer des personnes",
+      "description": "Ajoutez des personnes à partir d’une feuille de calcul enregistrée en CSV.",
+      "back": "Personnes",
+      "allImports": "Toutes les importations",
+      "newTitle": "Nouvelle importation",
+      "newHint": "Étape 1 de 4 : choisissez le fichier.",
+      "pastTitle": "Importations précédentes",
+      "pastError": "Impossible de charger les importations précédentes.",
+      "pastEmpty": "Aucune importation pour l’instant.",
+      "createdCount": "{count, plural, one {# personne ajoutée} other {# personnes ajoutées}}",
+      "rowCount": "{count, plural, one {# personne dans le fichier} other {# personnes dans le fichier}}",
+      "status": {
+        "uploaded": "Colonnes à associer",
+        "checked": "Prête à importer",
+        "committing": "Importation en cours",
+        "committed": "Importée",
+        "undone": "Annulée",
+        "failed": "Échouée",
+        "expired": "Expirée"
+      },
+      "ruleHeader": "La première ligne nomme les colonnes.",
+      "ruleSize": "Jusqu’à 5 Mo et 10 000 personnes.",
+      "ruleFormat": "Virgules, points-virgules ou tabulations; les fichiers enregistrés par Excel conviennent.",
+      "ruleConsent": "N’importez que des personnes qui vous ont donné leurs coordonnées, et consignez le consentement qu’elles ont donné.",
+      "file": "Fichier CSV",
+      "upload": "Téléverser et continuer",
+      "problems": {
+        "empty": "Choisissez un fichier qui n’est pas vide.",
+        "too_large": "Le fichier dépasse 5 Mo. Divisez-le en fichiers plus petits.",
+        "office_export": "Ce fichier a été exporté d’un bureau de circonscription. Une campagne ne peut pas l’importer.",
+        "rejected": "Writ n’a pas pu lire ce fichier. Vérifiez qu’il s’agit d’un CSV avec une ligne d’en-tête et au plus 10 000 personnes."
+      },
+      "matchTitle": "Associer les colonnes",
+      "matchHint": "Étape 2 de 4 : indiquez ce que contient chaque colonne. Les colonnes marquées « Ne pas importer » sont laissées de côté.",
+      "column": "Colonne du fichier",
+      "holds": "Contient",
+      "holdsFor": "Contenu de la colonne {column}",
+      "noHeader": "Colonne {n}",
+      "customFields": "Champs personnalisés",
+      "targets": {
+        "ignore": "Ne pas importer",
+        "first_name": "Prénom",
+        "last_name": "Nom de famille",
+        "email": "Courriel",
+        "phone": "Téléphone",
+        "language": "Langue",
+        "line1": "Adresse municipale",
+        "line2": "Appartement ou unité",
+        "city": "Ville",
+        "region": "Province ou région",
+        "postal_code": "Code postal",
+        "country": "Pays",
+        "field": "Champ personnalisé",
+        "mapping": "Association des colonnes",
+        "file": "Fichier"
+      },
+      "needSomething": "Associez au moins une colonne de noms, de courriels ou de téléphones.",
+      "usedTwice": "Une seule colonne peut contenir ceci : {columns}.",
+      "optionsTitle": "Pour toutes les personnes importées",
+      "tagEveryone": "Leur ajouter les étiquettes",
+      "consent": "Consentement donné",
+      "consentNone": "Ne pas consigner de consentement",
+      "consentYes": "A accepté : {channel}",
+      "consentHint": "Ne consignez que ce que ces personnes ont réellement accepté.",
+      "duplicates": "Personnes déjà connues ou en double dans le fichier",
+      "onDuplicate": {
+        "skip": "Les ignorer (recommandé)",
+        "create": "Les ajouter quand même, pour les fusionner plus tard"
+      },
+      "checkFile": "Vérifier le fichier",
+      "reviewTitle": "Étape 3 de 4 : vérifiez ce qui sera importé",
+      "counts": {
+        "ok": "Importables",
+        "duplicates": "Déjà connues",
+        "errors": "Non importables"
+      },
+      "duplicatesSkipped": "{count, plural, =0 {Personne n’est déjà connu.} one {# personne déjà connue sera ignorée.} other {# personnes déjà connues seront ignorées.}}",
+      "duplicatesCreated": "{count, plural, =0 {Personne n’est déjà connu.} one {# personne déjà connue sera ajoutée de nouveau.} other {# personnes déjà connues seront ajoutées de nouveau.}}",
+      "previewTitle": "Les premières lignes, telles qu’elles seront importées",
+      "previewHint": "Vérifiez que les noms et les numéros sont au bon endroit.",
+      "previewColumns": {
+        "row": "Ligne",
+        "name": "Nom",
+        "email": "Courriel",
+        "phone": "Téléphone",
+        "language": "Langue",
+        "city": "Ville"
+      },
+      "problemsTitle": "{count, plural, one {# ligne ne peut pas être importée} other {# lignes ne peuvent pas être importées}}",
+      "problemsHint": "Ces lignes sont laissées de côté. Corrigez-les dans le fichier et importez-les à part.",
+      "problemAt": "Ligne {row}, {column} :",
+      "problemGeneric": "la valeur n’est pas valide.",
+      "moreProblems": "{count, plural, one {Et # autre.} other {Et # autres.}}",
+      "rematch": "Modifier l’association",
+      "commitCount": "{count, plural, one {Importer # personne} other {Importer # personnes}}",
+      "commitTitle": "{count, plural, one {Importer # personne?} other {Importer # personnes?}}",
+      "commitBody": "Étape 4 de 4. Tout le monde est ajouté d’un coup, ou personne en cas de problème. Vous pourrez annuler l’importation ensuite.",
+      "commit": "Importer",
+      "committing": "{count, plural, one {Importation de # personne…} other {Importation de # personnes…}} Cette page se met à jour toute seule.",
+      "doneTitle": "{count, plural, one {# personne a été ajoutée.} other {# personnes ont été ajoutées.}}",
+      "doneBody": "{skipped, plural, =0 {Aucune ligne n’a été ignorée.} one {# ligne a été ignorée.} other {# lignes ont été ignorées.}}",
+      "seePeople": "Voir les personnes",
+      "undo": "Annuler l’importation",
+      "undoTitle": "{count, plural, one {Retirer la # personne ajoutée par cette importation?} other {Retirer les # personnes ajoutées par cette importation?}}",
+      "undoBody": "Les personnes ajoutées par cette importation sont supprimées, avec tout ce qui a été consigné pour elles depuis. Les personnes ignorées ne sont pas touchées.",
+      "undone": "L’importation a été annulée.",
+      "ended": {
+        "undone": {
+          "title": "Cette importation a été annulée",
+          "body": "{count, plural, one {# personne a été retirée.} other {# personnes ont été retirées.}}"
+        },
+        "failed": {
+          "title": "Cette importation n’a pas abouti",
+          "body": "Rien n’a été importé. Réessayez, et si elle échoue de nouveau, communiquez avec le soutien."
+        },
+        "expired": {
+          "title": "Cette importation a expiré",
+          "body": "Les fichiers ne sont conservés que quelques jours. Téléversez le fichier de nouveau pour l’importer."
+        }
+      },
+      "startAgain": "Commencer une nouvelle importation"
+    },
+    "exports": {
+      "title": "Exporter des personnes",
+      "description": "Téléchargez tout le monde, ou une liste, sous forme de feuille de calcul.",
+      "officeNote": "Les fichiers d’un bureau sont marqués, pour qu’une campagne ne puisse pas les importer.",
+      "back": "Personnes",
+      "newTitle": "Nouvelle exportation",
+      "newHint": "Le fichier est créé en arrière-plan, généralement en quelques secondes.",
+      "who": "Qui",
+      "everyone": "Tout le monde",
+      "deletedList": "Une liste supprimée",
+      "language": "Langue du fichier",
+      "languageHint": "Pour les titres des colonnes et des mots comme oui et non.",
+      "english": "Anglais",
+      "french": "Français",
+      "create": "Créer le fichier",
+      "requested": "Le fichier est en cours de création.",
+      "recentTitle": "Exportations récentes",
+      "recentHint": "Seule la personne qui l’a demandé peut télécharger un fichier, pendant 24 heures. Chaque téléchargement est consigné.",
+      "loadError": "Impossible de charger les exportations.",
+      "empty": "Aucune exportation pour l’instant.",
+      "people": "{count, plural, one {# personne} other {# personnes}}",
+      "until": "jusqu’au {time}",
+      "someoneElse": "demandée par quelqu’un d’autre",
+      "download": "Télécharger",
+      "status": {
+        "preparing": "Création…",
+        "ready": "Prêt",
+        "failed": "Échec",
+        "expired": "Supprimé"
+      },
+      "failures": {
+        "too_large": "plus de 50 Mo",
+        "not_allowed": "n’est plus autorisé",
+        "list_deleted": "la liste a été supprimée",
+        "error": "un problème est survenu"
+      },
+      "problems": {
+        "gone": "Ce fichier n’est plus disponible : il a expiré, ou quelqu’un d’autre l’a demandé. Créez-en un nouveau.",
+        "unavailable": "Impossible de télécharger le fichier. Réessayez dans un instant."
+      }
     }
   }
 }
