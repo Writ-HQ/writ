@@ -107,6 +107,9 @@ func newAPIWith(t *testing.T, opts auth.Options, tenantOpts tenants.Options, rem
 		JWKSURL:  api.idp.JWKSURL(),
 		Now:      api.Now,
 	}), db.App, opts)
+	if tenantOpts.EmailInvitations && tenantOpts.Inserter == nil {
+		tenantOpts.Inserter = inserter(t)
+	}
 	tenantService := tenants.NewService(db.App, tenantOpts)
 	caseService := cases.NewServiceWithClock(db.App, api.CaseNow)
 	contactService := contacts.NewService(db.App)

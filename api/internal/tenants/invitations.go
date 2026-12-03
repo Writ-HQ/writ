@@ -49,9 +49,24 @@ type Invitation struct {
 	Email     string
 	Role      Role
 	InvitedBy uuid.UUID
+	Delivery  Delivery
+	// EmailedAt is when Writ emailed the link; nil until then, and for a
+	// link.
+	EmailedAt *time.Time
 	ExpiresAt time.Time
 	CreatedAt time.Time
 }
+
+// Delivery is how an invited person gets the link.
+type Delivery string
+
+// The deliveries.
+const (
+	// DeliveryEmail is a link Writ emails, made by the job that sends it.
+	DeliveryEmail Delivery = "email"
+	// DeliveryLink is a token returned to the inviter, who sends it.
+	DeliveryLink Delivery = "link"
+)
 
 // InvitationPreview is what a pending invitation offers, as the invited
 // person sees it before accepting.
@@ -67,11 +82,16 @@ type InvitationPreview struct {
 // hash is stored. m is the caller's resolved membership and must hold
 // MemberManage; only an owner may invite an owner.
 //
+// With sendEmail on a server that sends email, the invitation is emailed
+// instead: a job, queued in the same transaction, makes the link and sends
+// it, and the token returned is "". The hash stored until then is of a
+// token nobody has.
+//
 // Inviting an address with an open invitation replaces it, and the old
 // token stops working. Inviting someone already on the team is
 // ErrAlreadyMember. The invitation and its audit event are written in one
 // transaction, with the team locked.
-func (s *Service) Invite(ctx context.Context, user auth.User, m Membership, email string, role Role) (Invitation, string, error) {
+func (s *Service) Invite(ctx context.Context, user auth.User, m Membership, email string, role Role, sendEmail bool) (Invitation, string, error) {
 	// Permission before validation.
 	if !m.Role.Can(MemberManage) {
 		return Invitation{}, "", ErrForbidden
@@ -84,6 +104,10 @@ func (s *Service) Invite(ctx context.Context, user auth.User, m Membership, emai
 		return Invitation{}, "", err
 	}
 	token, hash := newInvitationToken()
+	delivery := DeliveryLink
+	if sendEmail && s.opts.EmailInvitations {
+		delivery, token = DeliveryEmail, ""
+	}
 
 	var created tenantsdb.Invitation
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
@@ -136,13 +160,18 @@ func (s *Service) Invite(ctx context.Context, user auth.User, m Membership, emai
 
 		created, err = q.CreateInvitation(ctx, tenantsdb.CreateInvitationParams{
 			TenantID: m.Tenant.ID, Email: email, Role: string(role), TokenHash: hash,
-			InvitedBy: user.ID, LifetimeDays: invitationLifetimeDays,
+			InvitedBy: user.ID, Delivery: string(delivery), LifetimeDays: invitationLifetimeDays,
 		})
 		if err != nil {
 			return err
 		}
+		if delivery == DeliveryEmail {
+			if _, err := s.opts.Inserter.InsertTx(ctx, tx, InvitationEmailArgs{TenantID: m.Tenant.ID, InvitationID: created.ID}, nil); err != nil {
+				return err
+			}
+		}
 		// No address in the event: metadata holds no personal data.
-		metadata := map[string]any{"role": role}
+		metadata := map[string]any{"role": role, "delivery": delivery}
 		if len(replacedIDs) > 0 {
 			metadata["replaced"] = replacedIDs
 		}
@@ -396,6 +425,6 @@ func validEmail(email string) (string, error) {
 func toInvitation(row tenantsdb.Invitation) Invitation {
 	return Invitation{
 		ID: row.ID, Email: row.Email, Role: Role(row.Role), InvitedBy: row.InvitedBy,
-		ExpiresAt: row.ExpiresAt, CreatedAt: row.CreatedAt,
+		Delivery: Delivery(row.Delivery), EmailedAt: row.EmailedAt, ExpiresAt: row.ExpiresAt, CreatedAt: row.CreatedAt,
 	}
 }

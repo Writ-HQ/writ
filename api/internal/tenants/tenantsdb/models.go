@@ -23,6 +23,8 @@ type Invitation struct {
 	RevokedAt  *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+	Delivery   string
+	EmailedAt  *time.Time
 }
 
 type Membership struct {

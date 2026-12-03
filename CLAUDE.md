@@ -131,7 +131,9 @@ users through auth.People, never by reading users. See
 address with a role and gets a one-time token (only its hash is stored)
 to send as a link; the invitee accepts signed in, only with that address
 verified by Zitadel (POST /v1/invitations/preview and /accept, token in
-the body). Until SES is set up the inviter sends the link themselves.
+the body). With MAIL_FROM, Writ emails the link instead (both languages;
+the token is made by the job, messaging.InvitationWorker, and never
+returned or stored), unless the inviter sends send_email false.
 See /docs/decisions/0010. People are in (module contacts; API under
 /v1/tenants/{tenant_id}/people, /households and /tags): names,
 language (en, fr, unknown), up to five emails and phones (E.164),

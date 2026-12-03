@@ -125,7 +125,7 @@ export interface paths {
         put?: never;
         /**
          * Invite someone to the team
-         * @description Owners and admins only; only an owner may invite an owner. The response carries the invitation's token, once: it is not stored and cannot be shown again. Send the person a link with it, such as `https://<app>/<locale>/invite#<token>`, so the token stays out of server logs. The invitation lasts 7 days. Inviting an address that already has a pending invitation replaces it, and the old token stops working. Inviting someone already on the team is `409` with code `already_member`; a tenant may have at most 100 pending invitations (`409`, `too_many_invitations`).
+         * @description Owners and admins only; only an owner may invite an owner. With `send_email` (the default) on a server that sends email, Writ emails the person a link, in English and French, and the response has no token (`delivery` is `email`). Otherwise the response carries the invitation's token, once: it is not stored and cannot be shown again. Send the person a link with it, such as `https://<app>/<locale>/invite#<token>`, so the token stays out of server logs. The invitation lasts 7 days. Inviting an address that already has a pending invitation replaces it, and the old token stops working. Inviting someone already on the team is `409` with code `already_member`; a tenant may have at most 100 pending invitations (`409`, `too_many_invitations`).
          */
         post: operations["createInvitation"];
         delete?: never;
@@ -2523,6 +2523,12 @@ export interface components {
             id: string;
             /** @description The address invited, as it was typed. */
             email: string;
+            delivery: components["schemas"]["InvitationDelivery"];
+            /**
+             * Format: date-time
+             * @description When Writ emailed the link; null until it has (or if the mail provider refused the address), and for a link.
+             */
+            emailed_at: string | null;
             role: components["schemas"]["Role"];
             /**
              * Format: uuid
@@ -2542,11 +2548,21 @@ export interface components {
             /** @description The address to invite: at most 320 characters, with one `@`. The person must sign in with this address, verified by the identity provider, to accept. */
             email: string;
             role: components["schemas"]["Role"];
+            /**
+             * @description Email the person the link. Ignored, and the token returned instead, when this server does not send email. False returns the token, to send the link yourself.
+             * @default true
+             */
+            send_email: boolean;
         };
+        /**
+         * @description How the person gets the link: `email`, sent by Writ, or `link`, sent by whoever invited them.
+         * @enum {string}
+         */
+        InvitationDelivery: "email" | "link";
         NewInvitation: {
             invitation: components["schemas"]["Invitation"];
-            /** @description The secret that accepts the invitation. Shown this once; only a hash of it is stored. */
-            token: string;
+            /** @description The secret that accepts the invitation. Shown this once; only a hash of it is stored. Null when Writ emails it. */
+            token: string | null;
         };
         InvitationToken: {
             /** @description The token from the invitation link. */
@@ -3907,7 +3923,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The invitation and its token. */
+            /** @description The invitation, and its token unless it is emailed. */
             201: {
                 headers: {
                     [name: string]: unknown;

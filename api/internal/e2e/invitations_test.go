@@ -29,11 +29,27 @@ func invitationPath(tenantID, invitationID uuid.UUID) string {
 }
 
 // invite has p invite an address to the tenant, and requires 201.
-func invite(t *testing.T, api http.Handler, p person, tenantID uuid.UUID, email, role string) oapi.NewInvitation {
+// invited is a new invitation and its token ("" when it is emailed).
+type invited struct {
+	Invitation oapi.Invitation
+	Token      string
+}
+
+func invite(t *testing.T, api http.Handler, p person, tenantID uuid.UUID, email, role string) invited {
 	t.Helper()
-	rec := call(t, api, p, http.MethodPost, invitationsPath(tenantID), map[string]any{"email": email, "role": role})
+	return inviteWith(t, api, p, tenantID, map[string]any{"email": email, "role": role})
+}
+
+func inviteWith(t *testing.T, api http.Handler, p person, tenantID uuid.UUID, body map[string]any) invited {
+	t.Helper()
+	rec := call(t, api, p, http.MethodPost, invitationsPath(tenantID), body)
 	requireStatus(t, rec, http.StatusCreated)
-	return decode[oapi.NewInvitation](t, rec)
+	got := decode[oapi.NewInvitation](t, rec)
+	out := invited{Invitation: got.Invitation}
+	if got.Token != nil {
+		out.Token = *got.Token
+	}
+	return out
 }
 
 func preview(t *testing.T, api http.Handler, p person, token string) *httptest.ResponseRecorder {
@@ -60,8 +76,9 @@ func TestInviteAndAccept(t *testing.T) {
 
 	created := invite(t, api, owner, tm.tenant.Id, "  New.Person@Example.test ", "staff")
 	inv := created.Invitation
-	if created.Token == "" || inv.Email != "New.Person@Example.test" || inv.Role != oapi.Staff || inv.InvitedBy != owner.id {
-		t.Errorf("created %+v, want a token and the trimmed address, staff, from the owner", created)
+	if created.Token == "" || inv.Email != "New.Person@Example.test" || inv.Role != oapi.Staff || inv.InvitedBy != owner.id ||
+		inv.Delivery != oapi.InvitationDeliveryLink || inv.EmailedAt != nil {
+		t.Errorf("created %+v, want a token and the trimmed address, staff, from the owner, as a link", created)
 	}
 	if lasts := inv.ExpiresAt.Sub(inv.CreatedAt); lasts < 7*24*time.Hour-time.Minute || lasts > 7*24*time.Hour+time.Minute {
 		t.Errorf("the invitation lasts %v, want 7 days", lasts)
@@ -117,7 +134,7 @@ func TestInviteAndAccept(t *testing.T) {
 
 	invited := eventsAbout(t, tm.tenant.Id, owner, "invitation")
 	if len(invited) != 1 || invited[0].action != "member.invited" || invited[0].actor != owner.id || invited[0].entity != inv.Id ||
-		!sameMetadata(invited[0].metadata, map[string]any{"role": "staff"}) {
+		!sameMetadata(invited[0].metadata, map[string]any{"role": "staff", "delivery": "link"}) {
 		t.Errorf("invitation audit = %+v, want one member.invited by the owner", invited)
 	}
 	joined := memberEvents(t, tm.tenant.Id, owner)
@@ -457,7 +474,7 @@ func TestInvitationLimit(t *testing.T) {
 	tm := newTeam(t, api)
 	owner := tm.people["owner"]
 
-	var first oapi.NewInvitation
+	var first invited
 	for i := range tenants.MaxPendingInvitations {
 		created := invite(t, api, owner, tm.tenant.Id, fmt.Sprintf("invitee-%d@example.test", i), "volunteer")
 		if i == 0 {
@@ -539,4 +556,79 @@ func TestAcceptAndRevokeAtOnce(t *testing.T) {
 			t.Errorf("accept %d, revoke %d, on the team %v: want exactly one to win", acceptCode, revokeCode, member)
 		}
 	}
+}
+
+// TestEmailedInvitations: on a server that sends email, Writ emails the
+// link in English and French, and the response has no token.
+func TestEmailedInvitations(t *testing.T) {
+	api := newAPIWith(t, auth.Options{}, tenants.Options{EmailInvitations: true})
+	box := startMailWorker(t)
+	tm := newTeam(t, api)
+	owner := tm.people["owner"]
+	const address = "sam.emailed@example.test"
+
+	created := invite(t, api, tm.people["admin"], tm.tenant.Id, address, "staff")
+	if created.Token != "" || created.Invitation.Delivery != oapi.InvitationDeliveryEmail {
+		t.Errorf("created %+v, want no token, emailed", created)
+	}
+	mail := waitForMail(t, box, address, 1)[0]
+	token := linkToken(t, mail.Text, "/en/invite#")
+	if fr := linkToken(t, mail.Text, "/fr/invite#"); fr != token {
+		t.Errorf("the French link has another token")
+	}
+	if mail.FromName != "Writ" || mail.From != "mail@example.test" || mail.Unsubscribe != "" ||
+		!strings.Contains(mail.Subject, tm.tenant.Name) || mail.Tags["invitation"] != created.Invitation.Id.String() ||
+		!strings.Contains(mail.Text, "Example admin invited you to join the team of Example Office") || !strings.Contains(mail.Text, "vous invite") ||
+		!strings.Contains(mail.HTML, "/fr/invite#"+token) {
+		t.Errorf("the email = %+v", mail)
+	}
+	// English first: the office's language.
+	if strings.Index(mail.Text, "/en/invite#") > strings.Index(mail.Text, "/fr/invite#") {
+		t.Error("the English part should come first")
+	}
+	waitFor(t, "the invitation to be marked emailed", func() bool {
+		list := pendingInvitations(t, api, tm.tenant.Id, owner)
+		return len(list) == 1 && list[0].EmailedAt != nil
+	})
+
+	// The link works.
+	sam := newNamedPerson(t, api, "Sam Emailed", address)
+	requireStatus(t, accept(t, api, sam, token), http.StatusOK)
+
+	// A link instead of an email, when asked.
+	link := inviteWith(t, api, owner, tm.tenant.Id, map[string]any{"email": "robin.link@example.test", "role": "volunteer", "send_email": false})
+	if link.Token == "" || link.Invitation.Delivery != oapi.InvitationDeliveryLink {
+		t.Errorf("a link = %+v", link)
+	}
+
+	// Inviting again sends a new email, and the first link stops working.
+	again := "alex.again@example.test"
+	invite(t, api, owner, tm.tenant.Id, again, "staff")
+	first := linkToken(t, waitForMail(t, box, again, 1)[0].Text, "/en/invite#")
+	invite(t, api, owner, tm.tenant.Id, again, "admin")
+	second := linkToken(t, waitForMail(t, box, again, 2)[1].Text, "/en/invite#")
+	alex := newNamedPerson(t, api, "Alex Again", again)
+	requireError(t, preview(t, api, alex, first), http.StatusNotFound, apierror.NotFound)
+	rec := preview(t, api, alex, second)
+	requireStatus(t, rec, http.StatusOK)
+	if p := decode[oapi.InvitationPreview](t, rec); p.Role != oapi.Admin {
+		t.Errorf("the second invitation = %+v", p)
+	}
+	if n := len(box.to("robin.link@example.test")); n != 0 {
+		t.Errorf("a link invitation was emailed %d times", n)
+	}
+}
+
+// linkToken returns the token after marker in a message's text.
+func linkToken(t *testing.T, text, marker string) string {
+	t.Helper()
+	i := strings.Index(text, marker)
+	if i < 0 {
+		t.Fatalf("no %q link in the email", marker)
+	}
+	rest := text[i+len(marker):]
+	if j := strings.IndexAny(rest, " \r\n"); j >= 0 {
+		rest = rest[:j]
+	}
+	return rest
 }

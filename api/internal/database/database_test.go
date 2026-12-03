@@ -332,7 +332,7 @@ func addInvitation(t *testing.T, d tenantData, email, role string) (tenantsdb.In
 	err := inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
 		var err error
 		inv, err = tenantsdb.New(tx).CreateInvitation(t.Context(), tenantsdb.CreateInvitationParams{
-			TenantID: d.tenant.ID, Email: email, Role: role, TokenHash: hash, InvitedBy: d.user.ID, LifetimeDays: 7,
+			TenantID: d.tenant.ID, Email: email, Role: role, TokenHash: hash, InvitedBy: d.user.ID, Delivery: "link", LifetimeDays: 7,
 		})
 		return err
 	})
@@ -1185,7 +1185,7 @@ func TestTenantCannotReadOrWriteAnotherTenantsInvitations(t *testing.T) {
 		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			_, err := tenantsdb.New(tx).CreateInvitation(ctx, tenantsdb.CreateInvitationParams{
 				TenantID: f.b.tenant.ID, Email: "taken-over@example.test", Role: "owner",
-				TokenHash: make([]byte, 32), InvitedBy: f.a.user.ID, LifetimeDays: 7,
+				TokenHash: make([]byte, 32), InvitedBy: f.a.user.ID, Delivery: "link", LifetimeDays: 7,
 			})
 			return err
 		})
@@ -1214,7 +1214,7 @@ func TestTenantCannotReadOrWriteAnotherTenantsInvitations(t *testing.T) {
 		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			_, err := tenantsdb.New(tx).CreateInvitation(ctx, tenantsdb.CreateInvitationParams{
 				TenantID: f.a.tenant.ID, Email: strings.ToUpper(f.a.invitation.Email), Role: "staff",
-				TokenHash: hash, InvitedBy: f.a.user.ID, LifetimeDays: 7,
+				TokenHash: hash, InvitedBy: f.a.user.ID, Delivery: "link", LifetimeDays: 7,
 			})
 			return err
 		})

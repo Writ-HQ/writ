@@ -54,11 +54,18 @@ export async function leaveWorkspace(locale: string, memberId: string): Promise<
   redirect(`/${locale}/app`);
 }
 
-const invitation = z.object({ email: z.email().max(320), role });
+const invitation = z.object({ email: z.email().max(320), role, send_email: z.boolean() });
 
-/** Invites an address; returns the one-time token, for the page to show as a link. */
-export async function invite(locale: string, values: { email: string; role: string }): Promise<ActionResult<{ token: string }>> {
-  const input = invitation.safeParse({ email: values?.email?.trim(), role: values?.role });
+/**
+ * Invites an address. With sendEmail, Writ emails the link (token null);
+ * otherwise, or on a server that sends no email, it returns the one-time
+ * token, for the page to show as a link.
+ */
+export async function invite(
+  locale: string,
+  values: { email: string; role: string; sendEmail?: boolean },
+): Promise<ActionResult<{ token: string | null }>> {
+  const input = invitation.safeParse({ email: values?.email?.trim(), role: values?.role, send_email: values?.sendEmail ?? true });
   const ctx = await actionWorkspace(locale);
   if (!ctx) return badInput;
   if (!input.success) return { ok: false, error: "validation_failed", fields: { email: "invalid" } };
@@ -66,7 +73,7 @@ export async function invite(locale: string, values: { email: string; role: stri
   const got = await callApi(() =>
     ctx.api.POST("/v1/tenants/{tenant_id}/invitations", { params: { path: { tenant_id: ctx.current.id } }, body: input.data }),
   );
-  const result = settle(got, ctx.session, ctx.locale, (data) => ({ token: data.token }));
+  const result = settle(got, ctx.session, ctx.locale, (data) => ({ token: data.token ?? null }));
   if (result.ok) refresh();
   return result;
 }
