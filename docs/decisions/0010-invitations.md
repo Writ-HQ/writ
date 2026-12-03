@@ -92,7 +92,7 @@ once they have joined. A test runs it end to end.
   the inviter does not ask for a link instead (`send_email: false`).
   The job (`invitation.email`, args: tenant and invitation ids only) is
   queued in the invitation's own transaction. The invitation records
-  `delivery` (`email` or `link`) and `emailed_at` (migration 00032).
+  `delivery` (`email` or `link`) and `emailed_at` (migration 00034).
 - **The token is made by the job,** just before the email goes, as
   signup confirmations do (0023): the API stores the hash of a token
   nobody has, returns no token, and the job replaces the hash. The token
