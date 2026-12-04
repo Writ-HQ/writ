@@ -17,8 +17,10 @@ rolling back by hand need an administrator role.
 | ECS cluster | `writ-staging` |
 | API service and task family | `writ-staging-api` |
 | Migration task family | `writ-staging-migrate` |
-| Worker service and task family | `writ-staging-worker` |
-| Daily purge task family and schedule | `writ-staging-purge`, schedule `writ-staging-purge-retention` in group `writ-staging` (03:30 Toronto time) |
+| Worker service and task family | `writ-staging-worker` (Fargate Spot) |
+| Daily purge task family and schedule | `writ-staging-purge`, schedule `writ-staging-purge-retention` in group `writ-staging` (08:30 Toronto time, weekdays) |
+| Working hours | services' scheduled actions `writ-staging-<api, web, worker>-start` and `-stop` (Application Auto Scaling); database schedules `writ-staging-database-start` and `-stop` in group `writ-staging-office-hours`; alarm mute rules `writ-staging-off-hours-weeknights` and `-weekend` (see "Working hours") |
+| NAT | EC2 instance `writ-staging-nat` (fck-nat, t4g.nano), security group `writ-staging-nat`; Terraform output `nat` |
 | Redis | ElastiCache replication group `writ-staging-redis` (Valkey, one node) |
 | Import and export files | S3 bucket `writ-staging-files-<account id>` (private; exports removed after 2 days, imports after 45; decision 0032) |
 | Alarms | SNS topic `writ-staging-alarms`, emailed to `alarm_emails` (or the budget addresses) |
@@ -185,6 +187,10 @@ terraform apply staging.tfplan
 ```
 
 Always apply a saved plan, so that what is applied is what was read.
+Apply in working hours (weekdays 08:00 to 20:00 Toronto time), or turn
+staging on first (see "Working hours"): RDS refuses changes to a stopped
+instance, and an apply at night sets the services' task counts back up
+while the database is stopped.
 `make infra-check` (also run by CI) checks formatting, validates and runs
 the plan tests without AWS access; it is not a substitute for reading the
 plan.
@@ -204,6 +210,12 @@ the workflow fails.
 Migrations run before the new version starts, while the old one is still
 serving. Write them so that the previous version keeps working: add
 first, remove in a later release.
+
+The image is built for the CPU architecture the API's task definition
+names (ARM64 in staging) and tagged `<commit>-arm64` (or `-amd64`). A
+merge outside working hours fails at the migration, because the database
+is stopped, and deploys nothing; run the workflow again by hand in
+working hours: `gh workflow run deploy-staging.yml --ref main`.
 
 ## Rolling back a deploy
 
@@ -234,8 +246,11 @@ a last resort and a deliberate decision.
 
 ## The daily purge
 
-`purge retention` runs every night at 03:30 Toronto time as a one-off
-task (decision 0021). A run that exits with an error emails the alarms
+`purge retention` runs on weekdays at 08:30 Toronto time as a one-off
+task (decision 0021): inside working hours, because the database is
+stopped at night. (Without `office_hours`, as in production, it runs
+every night at 03:30.) Deadlines it enforces can therefore slip by up to
+a weekend in staging. A run that exits with an error emails the alarms
 topic, and so does the scheduler failing to start it. To run it now, use
 the same network settings as the bootstrap command:
 
@@ -258,6 +273,151 @@ lifecycle rules remove them within 45 days:
 aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_bucket)/tenants/<tenant id>/imports/"
 aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_bucket)/tenants/<tenant id>/exports/"
 ```
+
+## Working hours
+
+Staging runs on weekdays from 08:00 to 20:00 Toronto time and is off
+otherwise (issue #81; `office_hours` in `infra/environments/staging/main.tf`,
+mechanics in `infra/modules/environment/office_hours.tf`). Each weekday:
+
+| Time (Toronto) | What happens | By |
+|---|---|---|
+| 07:30 | the database starts | EventBridge Scheduler, `writ-staging-database-start` |
+| 08:00 | the API, web and worker get their tasks back | Application Auto Scaling, `writ-staging-<service>-start` |
+| 08:20 | alarms are unmuted; one still in ALARM is emailed now | alarm mute rules |
+| 08:30 | the daily purge runs | `writ-staging-purge-retention` |
+| 12:00 (13:00 in summer) | daily database backup | RDS backup window `17:00-18:00` UTC |
+| Tuesday 13:30 (14:30 in summer) | database maintenance, if any | RDS maintenance window |
+| 19:55 | the service and database alarms are muted | alarm mute rules |
+| 20:00 | the services go to no tasks | Application Auto Scaling, `writ-staging-<service>-stop` |
+| 20:15 | the database stops | EventBridge Scheduler, `writ-staging-database-stop` |
+
+From Friday 20:00 to Monday 08:00 everything stays off. Redis, the load
+balancer, the firewall and the NAT instance stay on. Every schedule names
+`America/Toronto`, so daylight saving time is followed. Statutory holidays
+are not skipped.
+
+**Alarms while off.** The alarms about the services and the database
+(5xx rates, unhealthy or no healthy targets, worker not running, worker
+errors, database CPU, memory and storage) are muted from 19:55 to 08:20,
+and over the weekend. CloudWatch keeps evaluating them; only the emails
+are held. When the window ends, an alarm whose state differs from its
+state at 19:55 sends its email then: a morning start that failed is
+reported at 08:20. The Redis alarm and the purge's alarms are never muted.
+Muting covers every night, so while staging is turned on by hand at
+night (below), its alarms stay quiet until 08:20.
+
+**The database's seven days.** RDS starts a stopped instance by itself
+after seven days. The weekday stop at 20:15 stops it again, so this
+only matters if the schedules are disabled.
+
+**Starting or stopping fails.** The database schedules retry for half an
+hour. Stopping an instance that is already stopped, or starting one that
+runs, fails harmlessly. Their failures are not alarmed (they have their
+own schedule group, apart from the purge's alarm); if the services find no
+database in the morning, the alarms at 08:20 say so. To check:
+
+```sh
+aws rds describe-db-instances --region ca-central-1 \
+  --db-instance-identifier writ-staging --query 'DBInstances[0].DBInstanceStatus'
+aws application-autoscaling describe-scaling-activities --region ca-central-1 \
+  --service-namespace ecs --resource-id service/writ-staging/writ-staging-api --max-items 5
+```
+
+### Turning staging on by hand outside working hours
+
+```sh
+# 1. The database: several minutes, sometimes longer.
+aws rds start-db-instance --region ca-central-1 --db-instance-identifier writ-staging
+aws rds wait db-instance-available --region ca-central-1 --db-instance-identifier writ-staging
+
+# 2. The services. The scheduled actions set each service's minimum and
+#    maximum task count, so raise them, then the count itself.
+#    Add web to the list once it is on.
+for s in api worker; do
+  aws application-autoscaling register-scalable-target --region ca-central-1 \
+    --service-namespace ecs --scalable-dimension ecs:service:DesiredCount \
+    --resource-id "service/writ-staging/writ-staging-$s" --min-capacity 1 --max-capacity 1
+  aws ecs update-service --region ca-central-1 --cluster writ-staging \
+    --service "writ-staging-$s" --desired-count 1 >/dev/null
+done
+aws ecs wait services-stable --region ca-central-1 --cluster writ-staging \
+  --services writ-staging-api writ-staging-worker
+curl https://<staging host name>/readyz
+```
+
+It goes off again at the next weekday's 20:00 and 20:15. On a weekend,
+or to stop sooner, turn it off by hand:
+
+```sh
+for s in api worker; do
+  aws application-autoscaling register-scalable-target --region ca-central-1 \
+    --service-namespace ecs --scalable-dimension ecs:service:DesiredCount \
+    --resource-id "service/writ-staging/writ-staging-$s" --min-capacity 0 --max-capacity 0
+  aws ecs update-service --region ca-central-1 --cluster writ-staging \
+    --service "writ-staging-$s" --desired-count 0 >/dev/null
+done
+aws ecs wait services-stable --region ca-central-1 --cluster writ-staging \
+  --services writ-staging-api writ-staging-worker
+aws rds stop-db-instance --region ca-central-1 --db-instance-identifier writ-staging
+```
+
+To keep staging on for days (a demo week), set `office_hours = null` in
+`infra/environments/staging/main.tf` and apply (in working hours); the
+purge returns to 03:30. Put it back afterwards.
+
+## The NAT instance
+
+The private subnets reach the internet through one fck-nat instance
+(`writ-staging-nat`, t4g.nano, in the first public subnet) instead of a
+NAT gateway. Its security group accepts traffic only from the private
+subnets; it has no SSH, key pair or instance role. Its Elastic IP is the
+address the internet (Zitadel, SES, Meta) sees, as the gateway's was.
+
+If its host fails, EC2's automatic recovery restarts it on healthy
+hardware with the same address; outbound calls (sign-in checks, email,
+Meta) fail for those few minutes. If it is stuck, replace it (below).
+
+**Its image.** The image is pinned to one fck-nat release
+(`nat_instance_ami_version` in `infra/modules/network`, now 1.4.0),
+published by fck-nat's AWS account 568608671756. fck-nat re-publishes the
+latest release's image every six months under a new date, and security
+fixes arrive through `dnf` updates on the instance. A newer image does
+not replace the running instance by itself (Terraform ignores the image
+of a running instance). To move to the newest image of the pinned
+release, or after raising the version, replace it in working hours,
+when a few minutes without outbound traffic do not matter:
+
+```sh
+aws ec2 describe-images --region ca-central-1 --owners 568608671756 \
+  --filters 'Name=name,Values=fck-nat-al2023-hvm-1.4.0-*-arm64-ebs' \
+  --query 'sort_by(Images,&CreationDate)[-1].[ImageId,Name]'
+cd infra/environments/staging
+terraform plan -replace='module.staging.module.network.aws_instance.nat[0]' -out staging.tfplan
+terraform apply staging.tfplan
+```
+
+## Cost
+
+Estimated monthly cost of staging, in US dollars, with on-demand prices
+for ca-central-1 as of late 2026 (rounded; check the AWS Pricing
+Calculator before relying on them) and little traffic:
+
+| | Always on, before #81 | With #81 |
+|---|---|---|
+| NAT | gateway and its address, about 43 | t4g.nano, its disk and address, about 8 |
+| Load balancer (with its two public addresses) | about 25 | about 25 |
+| WAF (web ACL, rules, requests) | about 12 | about 12 |
+| RDS db.t4g.micro and 20 GB | about 17 | about 8 (instance about 280 hours a month; storage always billed) |
+| Redis cache.t4g.micro | about 13 | about 13 |
+| API and worker, 0.25 vCPU and 0.5 GB each | about 20 (x86, always on) | about 4 (Graviton, about 260 hours; worker on Spot) |
+| Secrets, logs, alarms, ECR, S3, DNS | about 10 | about 10 |
+| **Total** | **about 140** | **about 80** |
+
+The load balancer, WAF and Redis are now most of the bill. Without the
+WAF (`waf_enabled = false`) it would be about 68; it stays, because
+staging is where its rules are tuned before production. Web, when it is
+turned on, adds about 2 a month at these hours.
 
 ## Load balancer access logs
 
@@ -342,6 +502,9 @@ environment module.
 
 With web on, `writ-staging-web-unhealthy-targets` and
 `writ-staging-web-no-healthy-targets` are added.
+
+All of these but the Redis alarm are muted outside working hours (see
+"Working hours").
 
 ## Rotating the Redis password
 

@@ -64,6 +64,9 @@ module "api" {
   environment    = local.api_environment
   secrets        = local.api_secrets
 
+  cpu_architecture = var.cpu_architecture
+  schedule         = local.service_schedule
+
   desired_count      = var.api_desired_count
   subnet_ids         = module.network.private_subnet_ids
   security_group_ids = [aws_security_group.tasks.id]
@@ -93,6 +96,9 @@ module "web" {
   # Next.js writes its cache next to the application.
   readonly_root_filesystem = false
 
+  cpu_architecture = var.cpu_architecture
+  schedule         = local.service_schedule
+
   desired_count      = var.web_desired_count
   subnet_ids         = module.network.private_subnet_ids
   security_group_ids = [aws_security_group.tasks.id]
@@ -120,9 +126,21 @@ module "worker" {
   environment = local.worker_environment
   secrets     = local.worker_secrets
 
+  # The worker drains for up to 60 seconds after SIGTERM, also when Fargate
+  # Spot takes its task back with two minutes' warning; a job it could not
+  # finish is retried by River.
+  stop_timeout     = var.worker_stop_timeout_seconds
+  cpu_architecture = var.cpu_architecture
+  schedule         = local.service_schedule
+  capacity_provider_strategy = var.worker_spot ? [
+    { capacity_provider = "FARGATE_SPOT", weight = 1 },
+  ] : []
+
   desired_count      = var.worker_desired_count
   subnet_ids         = module.network.private_subnet_ids
   security_group_ids = [aws_security_group.tasks.id]
+
+  depends_on = [aws_ecs_cluster_capacity_providers.this]
 }
 
 # Applies database migrations as writ_owner. The deploy workflow runs it,
@@ -138,6 +156,7 @@ module "migrate" {
   command            = ["up"]
   execution_role_arn = aws_iam_role.execution["migrate"].arn
   log_retention_days = var.log_retention_days
+  cpu_architecture   = var.cpu_architecture
 
   secrets = {
     DATABASE_URL = aws_secretsmanager_secret.db["owner-url"].arn
@@ -160,6 +179,8 @@ module "bootstrap_roles" {
   command            = [local.bootstrap_roles_script]
   execution_role_arn = aws_iam_role.execution["bootstrap"].arn
   log_retention_days = var.log_retention_days
+  # The postgres image is published for both architectures.
+  cpu_architecture = var.cpu_architecture
 
   # The certificate bundle is written to /tmp.
   readonly_root_filesystem = false

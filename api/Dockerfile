@@ -1,6 +1,12 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.26-alpine AS build
+# The image is built for linux/amd64 or linux/arm64 (Graviton; staging
+# runs on it). Every stage that runs commands runs on the builder's own
+# platform, and Go cross-compiles for the target (no CGO), so no emulation
+# is needed; the last stage only copies files.
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+ARG TARGETOS
+ARG TARGETARCH
 WORKDIR /src
 
 COPY go.mod go.sum ./
@@ -9,13 +15,14 @@ RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker ./cmd/purge
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker ./cmd/purge
 
 # Amazon RDS certificates are signed by Amazon's own RDS authorities, which
 # are not in the public trust store. The bundle lets the API verify the
 # database's certificate (sslmode=verify-full with
 # sslrootcert=/etc/ssl/rds/global-bundle.pem). It is unused locally.
-FROM alpine:3.22 AS rds-ca
+FROM --platform=$BUILDPLATFORM alpine:3.22 AS rds-ca
 RUN wget -qO /global-bundle.pem https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
     && grep -q "BEGIN CERTIFICATE" /global-bundle.pem
 

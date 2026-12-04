@@ -1,6 +1,7 @@
 # The daily retention purge (decision 0021): `/purge retention` from the
 # API image, as writ_owner, started by EventBridge Scheduler at night on
-# the purge_timezone's clock. It is a one-off task like the migration, and
+# the purge_timezone's clock (or at the start of the working day with
+# office_hours, while the database runs). It is a one-off task like the migration, and
 # the deploy workflow registers a new revision of it with every image;
 # the schedule names the family without a revision, so it always runs
 # the latest.
@@ -19,6 +20,7 @@ module "purge" {
   command            = ["retention"]
   execution_role_arn = aws_iam_role.execution["purge"].arn
   log_retention_days = var.log_retention_days
+  cpu_architecture   = var.cpu_architecture
 
   environment = merge({
     LOG_LEVEL = var.log_level
@@ -112,8 +114,10 @@ resource "aws_scheduler_schedule" "purge" {
   description = "Daily retention purge (decision 0021)."
   state       = var.purge_schedule_enabled ? "ENABLED" : "DISABLED"
 
-  schedule_expression          = var.purge_schedule
-  schedule_expression_timezone = var.purge_timezone
+  # Inside working hours when the environment has them (office_hours.tf):
+  # at night the database is stopped.
+  schedule_expression          = local.purge_schedule
+  schedule_expression_timezone = local.purge_timezone
 
   flexible_time_window {
     mode = "OFF"

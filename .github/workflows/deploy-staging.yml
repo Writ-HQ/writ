@@ -2,8 +2,14 @@ name: Deploy staging
 
 # Builds the API image, pushes it, applies database migrations and rolls
 # the new image out to staging: the API, then the background worker. The
-# daily purge's task definition gets the new image too, for its next run. It never changes infrastructure: Terraform
-# is applied by a person (docs/runbooks/staging.md).
+# daily purge's task definition gets the new image too, for its next run.
+# It never changes infrastructure: Terraform is applied by a person
+# (docs/runbooks/staging.md).
+#
+# Staging is off outside working hours (weekdays 08:00 to 20:00, Toronto
+# time): its database is stopped, so a deploy then fails at the migration
+# and changes nothing. Run it again by hand in working hours, or turn
+# staging on first (docs/runbooks/staging.md).
 #
 # Authentication is OIDC. There are no AWS keys in GitHub: the job
 # exchanges a short-lived GitHub token for temporary credentials for a role
@@ -75,21 +81,39 @@ jobs:
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
+      # The image is built for the CPU architecture the task definitions
+      # ask for (Terraform's cpu_architecture: ARM64 in staging), so a
+      # deploy is right before and after Terraform changes it. The tag is
+      # the commit and the architecture, such as <sha>-arm64.
       - name: Decide the image name
         id: image
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
-          echo "ref=$REGISTRY/$API_REPOSITORY:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          arch=$(aws ecs describe-task-definition --task-definition "$API_FAMILY" \
+            --query 'taskDefinition.runtimePlatform.cpuArchitecture' --output text)
+          case "$arch" in
+            ARM64) platform=linux/arm64 ;;
+            X86_64 | None) platform=linux/amd64 ;;
+            *)
+              echo "::error::Unknown CPU architecture in $API_FAMILY: $arch"
+              exit 1
+              ;;
+          esac
+          tag="$GITHUB_SHA-${platform#linux/}"
+          echo "Building for $platform"
+          echo "platform=$platform" >> "$GITHUB_OUTPUT"
+          echo "ref=$REGISTRY/$API_REPOSITORY:$tag" >> "$GITHUB_OUTPUT"
           # Tags are immutable. If this commit was already pushed (a
           # re-run), reuse the image instead of failing on the push.
           if aws ecr describe-images --repository-name "$API_REPOSITORY" \
-              --image-ids imageTag="$GITHUB_SHA" >/dev/null 2>&1; then
+              --image-ids imageTag="$tag" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # No QEMU: the Dockerfile cross-compiles on the runner's platform.
       - uses: docker/setup-buildx-action@v4
         if: steps.image.outputs.exists == 'false'
 
@@ -98,6 +122,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: api
+          platforms: ${{ steps.image.outputs.platform }}
           push: true
           tags: ${{ steps.image.outputs.ref }}
           provenance: false
@@ -159,7 +184,7 @@ jobs:
           if [ "$code" != "0" ]; then
             aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" \
               --query 'tasks[0].{stopped:stoppedReason,container:containers[0].reason}'
-            echo "::error::Migrations failed (exit code $code). Nothing was deployed. See the log group /writ/staging/migrate."
+            echo "::error::Migrations failed (exit code $code). Nothing was deployed. See the log group /writ/staging/migrate. Outside working hours the database is stopped: run this again in working hours."
             exit 1
           fi
 

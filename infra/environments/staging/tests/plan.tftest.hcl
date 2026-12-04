@@ -51,6 +51,36 @@ run "staging_plans" {
     condition     = output.alb_access_logs_bucket == "writ-staging-alb-logs-123456789012"
     error_message = "Staging keeps load balancer access logs in its own bucket."
   }
+
+  # Issue #81: the cheaper staging.
+  assert {
+    condition     = output.nat.kind == "instance" && length(output.nat.public_ips) == 1
+    error_message = "Staging reaches the internet through one NAT instance, not a NAT gateway."
+  }
+  assert {
+    condition     = alltrue([for t in output.tasks : t.cpu_architecture == "ARM64"])
+    error_message = "Every staging task runs on Graviton (ARM64)."
+  }
+  assert {
+    condition     = [for k, t in output.tasks : k if t.spot] == ["worker"]
+    error_message = "Only the worker runs on Fargate Spot."
+  }
+  assert {
+    condition = (output.tasks.api.schedule.start == "cron(0 8 ? * MON-FRI *)" &&
+      output.tasks.worker.schedule.stop == "cron(0 20 ? * MON-FRI *)" &&
+    output.tasks.api.schedule.timezone == "America/Toronto")
+    error_message = "The API and worker run weekdays 08:00 to 20:00, Toronto time."
+  }
+  assert {
+    condition = (output.office_hours.db_start == "cron(30 7 ? * MON-FRI *)" &&
+      output.office_hours.db_stop == "cron(15 20 ? * MON-FRI *)" &&
+    output.office_hours.timezone == "America/Toronto")
+    error_message = "The database starts at 07:30 and stops at 20:15 on weekdays."
+  }
+  assert {
+    condition     = output.office_hours.purge == "cron(30 8 ? * MON-FRI *)"
+    error_message = "The purge runs at 08:30 on weekdays, while the database runs."
+  }
 }
 
 run "first_apply_before_an_image" {
@@ -63,5 +93,9 @@ run "first_apply_before_an_image" {
   assert {
     condition     = contains(keys(output.log_groups), "worker")
     error_message = "The worker is defined even before the first image."
+  }
+  assert {
+    condition     = output.tasks.api.schedule.start_tasks == "0" && output.tasks.worker.schedule.start_tasks == "0"
+    error_message = "Before the first image, working hours start no tasks either."
   }
 }

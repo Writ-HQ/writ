@@ -94,10 +94,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
+      # Both architectures the deploy may ask for: arm64 (Graviton, staging)
+      # and amd64. Go cross-compiles, so no QEMU is needed.
       - name: Build (no push)
         uses: docker/build-push-action@v7
         with:
           context: api
+          platforms: linux/amd64,linux/arm64
           push: false
           tags: writ-api:ci
           cache-from: type=gha

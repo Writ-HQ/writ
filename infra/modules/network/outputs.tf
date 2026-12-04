@@ -11,6 +11,11 @@ output "private_subnet_ids" {
 }
 
 output "nat_public_ips" {
-  description = "Public addresses of the NAT gateways: what the internet sees when a task calls out."
+  description = "Public addresses of the NAT gateways (or the NAT instance): what the internet sees when a task calls out."
   value       = aws_eip.nat[*].public_ip
+}
+
+output "nat_instance_id" {
+  description = "The NAT instance, or null with NAT gateways."
+  value       = one(aws_instance.nat[*].id)
 }

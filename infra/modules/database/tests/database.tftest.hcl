@@ -68,6 +68,26 @@ run "private_encrypted_and_backed_up" {
     condition     = length(aws_vpc_security_group_ingress_rule.postgres) == 1 && aws_vpc_security_group_ingress_rule.postgres["tasks"].cidr_ipv4 == null
     error_message = "Only the named security group may reach the database, never an address range."
   }
+  assert {
+    condition     = aws_db_instance.this.backup_window == "07:00-08:00" && aws_db_instance.this.maintenance_window == "sun:08:30-sun:09:30"
+    error_message = "By default, backups and maintenance happen in the small hours in Canada."
+  }
+}
+
+# Staging stops the instance outside working hours: its backups and
+# maintenance move into them.
+run "windows_follow_working_hours" {
+  command = plan
+
+  variables {
+    backup_window      = "17:00-18:00"
+    maintenance_window = "tue:18:30-tue:19:30"
+  }
+
+  assert {
+    condition     = aws_db_instance.this.backup_window == "17:00-18:00" && aws_db_instance.this.maintenance_window == "tue:18:30-tue:19:30"
+    error_message = "The backup and maintenance windows are variables."
+  }
 }
 
 run "backups_cannot_be_turned_off" {
