@@ -7,8 +7,8 @@
 -- visible to RETURNING and the first membership cannot be added. The kind
 -- is set here and never changes (migration 00011).
 -- name: CreateTenant :one
-INSERT INTO tenants (id, name, slug, kind, default_locale)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: GetTenant :one

@@ -102,6 +102,33 @@ func TestSheet(t *testing.T) {
 	}
 }
 
+// A date field is the calendar day entered, whatever the tenant's clock:
+// the days clocks change, and the first of January, are written as they
+// are, never moved by a time zone (decision 0030, update of 2026-12-04).
+func TestDatesAreNotMovedByAZone(t *testing.T) {
+	born := uuid.New()
+	fields := []contacts.FieldDef{{ID: born, Label: "Date", Kind: contacts.FieldDate}}
+	days := []string{"2027-03-14", "2027-11-07", "2027-01-01"}
+	people := make([]contacts.Person, len(days))
+	for i, d := range days {
+		people[i] = contacts.Person{FirstName: "Example", Fields: map[uuid.UUID]any{born: d}}
+	}
+	s := newSheet("en", fields, MaxFileBytes)
+	if err := s.add(people); err != nil {
+		t.Fatal(err)
+	}
+	file, err := s.bytes(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := read(t, file)
+	for i, d := range days {
+		if got := records[i+1][len(records[i+1])-1]; got != d {
+			t.Errorf("date %s written as %q", d, got)
+		}
+	}
+}
+
 func TestSheetLimit(t *testing.T) {
 	s := newSheet("en", nil, 100)
 	many := make([]contacts.Person, 10)

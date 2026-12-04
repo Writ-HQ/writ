@@ -145,6 +145,8 @@ paths:
         this; anyone else gets `403`. The slug is generated and always
         unique, so this request never reports a conflict with another
         tenant. The kind is required and can never be changed afterwards.
+        The time zone is optional (`America/Toronto` without one) and an
+        owner or admin can change it later.
       tags: [tenants]
       requestBody:
         required: true
@@ -156,6 +158,7 @@ paths:
               name: Example Riding Association
               kind: campaign
               default_locale: fr
+              time_zone: America/Halifax
       responses:
         "201":
           description: The new tenant. The caller's role in it is `owner`.
@@ -5353,7 +5356,9 @@ components:
         British Columbia's Peace River region), Pacific, and Yukon (no
         daylight time). A tenant's time zone is its clock: what "today"
         and "overdue" mean for its cases, and the zone its screens show
-        times in. `America/Toronto` until an owner or admin changes it.
+        times in, and the zone of the dates in its emails. Chosen when the
+        tenant is created (`America/Toronto` if not), and changed by an
+        owner or admin.
       enum:
         - America/St_Johns
         - America/Halifax
@@ -5426,6 +5431,8 @@ components:
           $ref: "#/components/schemas/TenantKind"
         default_locale:
           $ref: "#/components/schemas/Locale"
+        time_zone:
+          $ref: "#/components/schemas/TimeZone"
     UpdateTenantRequest:
       type: object
       description: At least one field is required.

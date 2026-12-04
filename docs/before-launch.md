@@ -266,19 +266,20 @@ and verified, with the date.
       can be applied to it. The same answer says when a mailing may go to
       everyone who has not opted out (`require_opt_in` false) rather than
       only to those who opted in. See decisions/0013 and 0022.
-- [ ] **A tenant's time zone is chosen when it is created.** Every new
-      tenant starts on Eastern time and an owner or admin changes it in
-      Settings afterwards; cases opened in between are judged on Eastern
-      time. Ask for the zone in the create-tenant form (and `POST
-      /v1/tenants`). See decisions/0030.
-- [ ] **Emails and exported files use the tenant's time zone.** Dates and
-      times in mailings, invitation and notification emails, and the
-      columns of exported files are not yet on the tenant's clock. Decide
-      each one (the tenant's zone, or UTC with the zone named) before the
-      pilot's offices outside Eastern time rely on them. See
+- [x] **A tenant's time zone is chosen when it is created.** `POST
+      /v1/tenants` takes `time_zone` (Eastern without one), and the web
+      app's create-workspace form asks for it. Done 2026-12-04; see
       decisions/0030.
-- [ ] **Google and Facebook sign-in are connected or removed.** The
-      buttons on /login and /signup are not wired. Connecting them means
+- [x] **Emails and exported files use the tenant's time zone.** The only
+      date in Writ's emails, an invitation's expiry, is on the tenant's
+      clock; mailings and signup confirmations carry no dates of Writ's
+      own, and exported files no times (date fields are calendar days,
+      never moved). Done 2026-12-04; see decisions/0030.
+- [x] **Google and Facebook sign-in are connected or removed.** Removed
+      2026-12-04 (issue #83): /login and /signup offer Writ's own sign-in
+      only, and a test keeps unwired buttons out
+      (web/src/components/auth/sign-in-options.test.ts). Bring them back
+      only if customers ask, and only working. Connecting them means
       adding Google and Facebook as identity providers in Zitadel,
       checking that Zitadel's Force MFA policy still applies to people
       who sign in through them (not only to local accounts), registering

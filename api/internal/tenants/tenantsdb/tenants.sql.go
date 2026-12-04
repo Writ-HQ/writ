@@ -13,8 +13,8 @@ import (
 
 const createTenant = `-- name: CreateTenant :one
 
-INSERT INTO tenants (id, name, slug, kind, default_locale)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone
 `
 
@@ -24,6 +24,7 @@ type CreateTenantParams struct {
 	Slug          string
 	Kind          string
 	DefaultLocale string
+	TimeZone      string
 }
 
 // tenants is under row-level security: a transaction sees the current
@@ -40,6 +41,7 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		arg.Slug,
 		arg.Kind,
 		arg.DefaultLocale,
+		arg.TimeZone,
 	)
 	var i Tenant
 	err := row.Scan(

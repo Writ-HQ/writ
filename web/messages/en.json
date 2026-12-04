@@ -452,7 +452,6 @@
   },
   "Auth": {
     "home": "Writ home",
-    "notConnected": "Not connected yet: nothing was sent.",
     "panel": {
       "title": "Bring your whole campaign together on Writ."
     },
@@ -474,11 +473,6 @@
       "terms": "By continuing, you agree to the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>.",
       "hasAccount": "Already have an account?",
       "login": "Log in"
-    },
-    "social": {
-      "google": "Continue with Google",
-      "facebook": "Continue with Facebook",
-      "or": "or"
     },
     "backHome": "Home"
   },
@@ -992,6 +986,25 @@
     "noAccess": {
       "title": "Not available with your role",
       "body": "Ask an owner or admin of this workspace if you need it."
+    },
+    "newWorkspace": {
+      "title": "Create a workspace",
+      "body": "A new workspace for an office, a campaign or a group, with you as its owner. Its data is kept apart from every other workspace.",
+      "name": "Name",
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Use {max} characters or fewer.",
+      "kind": "Kind",
+      "kindHint": "This can’t be changed later. An office’s data never moves to a campaign.",
+      "kindChoose": "Choose…",
+      "kindRequired": "Choose what kind of workspace this is.",
+      "kinds": {
+        "office": "Elected member’s office",
+        "campaign": "Campaign or riding association",
+        "advocacy": "Advocacy group or nonprofit"
+      },
+      "zoneHint": "What “today” and “late” mean for cases, and the zone times are shown in, in the app and in emails. Owners and admins can change it later in Settings.",
+      "zoneInvalid": "Choose one of the time zones listed.",
+      "create": "Create workspace"
     },
     "noWorkspace": {
       "title": "Welcome to Writ",

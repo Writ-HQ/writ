@@ -31,11 +31,12 @@ time in Eastern time, wherever the office was.
 
 ## Not yet
 
-- Choosing the zone when a tenant is created (it can be changed right
-  after, in Settings).
-- Emails and exported files do not use it yet.
+- ~~Choosing the zone when a tenant is created (it can be changed right
+  after, in Settings).~~ Done 2026-12-04 (below).
+- ~~Emails and exported files do not use it yet.~~ Done 2026-12-04
+  (below).
 
-Both are in docs/before-launch.md.
+Both were in docs/before-launch.md.
 
 ## Update 2026-12-03
 
@@ -59,3 +60,32 @@ Both are in docs/before-launch.md.
   the database's check, the contract's enum and the web app's list differ.
 - **An older API without `time_zone`** puts the web app on Eastern, not
   on UTC.
+
+## Update 2026-12-04: chosen at creation, and in emails and exports
+
+The two items under "Not yet" are done.
+
+- **`POST /v1/tenants` takes an optional `time_zone`,** one of the same
+  list (`America/Toronto` without one; anything else is 422 on
+  `time_zone`). The `tenant.created` audit event records it beside the
+  kind: both are settings, not personal data.
+- **The web app can create a workspace.** It could not before; the API
+  allowed only platform admins (or anyone, with `TENANT_SELF_SERVE`). A
+  platform admin is given the form on the app's home when they belong to
+  no workspace, and in Settings otherwise: name, kind (which never
+  changes) and time zone, labelled as in Settings. The new workspace
+  becomes the current one. Someone who may create one only through
+  self-service is not shown the form, since the web app cannot tell; the
+  API still decides.
+- **Emails.** The one date Writ writes in an email is the day an
+  invitation expires (decision 0010), already on the tenant's clock; tests
+  now cover Saskatchewan and Newfoundland on the nights clocks change.
+  Mailings carry only what the sender wrote, plus a footer and an
+  unsubscribe link without dates; signup confirmations carry none either.
+  The `Date` header is the sending time with its offset, which mail
+  programs show on the reader's own clock, and is left as it is.
+- **Exports hold no times,** so nothing in them changes: consent is yes
+  or no, and a date field is the calendar day entered, written as it is
+  and never moved by a zone (a test pins it). The file name keeps the UTC
+  day it was asked for. A column with a time, if one is ever added, is to
+  be written on the tenant's clock, and the code says so.
