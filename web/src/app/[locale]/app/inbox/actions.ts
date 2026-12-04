@@ -79,6 +79,51 @@ export async function reply(locale: string, threadId: string, text: string): Pro
   return result;
 }
 
+/**
+ * Replies publicly to one of the person's comments (decision 0035), queued
+ * by the API and sent through Meta in the background.
+ */
+export async function replyToComment(locale: string, threadId: string, commentId: string, text: string): Promise<ActionResult> {
+  const body = z.string().trim().min(1).max(MAX_REPLY).safeParse(text);
+  if (!id.safeParse(threadId).success || !id.safeParse(commentId).success || !body.success) return badInput;
+  const ctx = await withRole(locale, "inbox.reply");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/social-threads/{thread_id}/comments", {
+      params: { path: { tenant_id: ctx.current.id, thread_id: threadId } },
+      body: { reply_to: commentId, text: body.data },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+const moderation = z.enum(["hide", "unhide", "delete"]);
+
+/**
+ * Hides, shows again or deletes one of the person's comments on Meta, in
+ * the background. Hiding and showing are for whoever replies; deleting for
+ * owners and admins.
+ */
+export async function moderateComment(locale: string, threadId: string, commentId: string, action: string): Promise<ActionResult> {
+  const a = moderation.safeParse(action);
+  if (!id.safeParse(threadId).success || !id.safeParse(commentId).success || !a.success) return badInput;
+  const ctx = await withRole(locale, a.data === "delete" ? "social.manage" : "inbox.reply");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/social-threads/{thread_id}/comments/{comment_id}/moderation", {
+      params: { path: { tenant_id: ctx.current.id, thread_id: threadId, comment_id: commentId } },
+      body: { action: a.data },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
 /** Deletes a conversation for good, for someone who asked to be forgotten. */
 export async function deleteThread(locale: string, threadId: string): Promise<ActionResult> {
   if (!id.safeParse(threadId).success) return badInput;

@@ -976,7 +976,8 @@
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
       "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
-      "provider_not_configured": "Cette fonction n’est pas encore configurée sur ce serveur Writ. Adressez-vous à la personne qui gère Writ pour votre organisation."
+      "provider_not_configured": "Cette fonction n’est pas encore configurée sur ce serveur Writ. Adressez-vous à la personne qui gère Writ pour votre organisation.",
+      "comment_unavailable": "Ce commentaire a été retiré, ou il est masqué sur Instagram, qui ne permet pas de répondre aux commentaires masqués."
     },
     "pager": {
       "label": "Pagination",
@@ -2202,7 +2203,7 @@
       }
     },
     "inbox": {
-      "description": "Les messages privés envoyés à vos pages Facebook et comptes Instagram, au même endroit et conservés.",
+      "description": "Les messages privés envoyés à vos pages Facebook et comptes Instagram, et les commentaires sur leurs publications, au même endroit et conservés.",
       "accountsLink": "Comptes connectés",
       "statusFilter": "Afficher les messages",
       "statusOnly": {
@@ -2354,6 +2355,65 @@
         "tryAgain": "Recommencer",
         "toInbox": "Aller à la messagerie",
         "toAccounts": "Voir les comptes connectés"
+      },
+      "kindFilter": "Afficher",
+      "kind": {
+        "all": "Tout",
+        "messages": "Messages",
+        "comments": "Commentaires"
+      },
+      "noneComments": "Aucun commentaire ouvert. Vous êtes à jour.",
+      "commentBadge": "Commentaires sur une publication",
+      "comments": {
+        "title": "Commentaires",
+        "label": "Commentaires, du plus ancien au plus récent",
+        "none": "Aucun commentaire dans ce fil.",
+        "byTeammate": "{name}, de l’équipe, en public",
+        "byPage": "La page, en public",
+        "removed": "Ce commentaire a été retiré.",
+        "noText": "Aucun texte (une photo ou un autocollant). Consultez-le sur Facebook ou Instagram.",
+        "edited": "modifié",
+        "hidden": "Masqué : seuls son auteur et ses amis peuvent le voir.",
+        "pending": {
+          "hide": "Masquage en cours…",
+          "unhide": "Réaffichage en cours…",
+          "delete": "Suppression en cours…"
+        },
+        "moderationFailed": {
+          "rejected": "Meta a refusé la dernière modification de ce commentaire.",
+          "disconnected": "Non modifié : le compte a été déconnecté avant.",
+          "unknown": "On ne sait pas si la dernière modification a été faite. Vérifiez sur Facebook ou Instagram."
+        },
+        "failed": {
+          "rejected": "Non publiée : Meta l’a refusée.",
+          "disconnected": "Non publiée : le compte a été déconnecté avant.",
+          "unknown": "On ne sait pas si cette réponse a été publiée. Vérifiez sur Facebook ou Instagram avant de répondre de nouveau."
+        },
+        "status": {
+          "queued": "En attente de publication…",
+          "sending": "Publication en cours…"
+        },
+        "reply": "Répondre en public",
+        "hide": "Masquer",
+        "unhide": "Réafficher",
+        "delete": "Supprimer",
+        "hideAsked": "Le commentaire est en cours de masquage.",
+        "unhideAsked": "Le commentaire est en cours de réaffichage.",
+        "deleteAsked": "Le commentaire est en cours de suppression.",
+        "deleteTitle": "Supprimer ce commentaire de Facebook ou d’Instagram?",
+        "deleteBody": "Il est retiré de la publication pour tout le monde, et Writ oublie son texte. C’est définitif. Pour le cacher tout en le gardant au dossier, masquez-le plutôt.",
+        "viewPost": "Voir la publication sur Facebook",
+        "loadError": "Impossible de charger les commentaires. Rechargez la page dans un instant.",
+        "disconnected": "Ce compte a été déconnecté : Writ ne peut ni répondre à ces commentaires ni les modifier. Un propriétaire ou un administrateur peut le reconnecter."
+      },
+      "publicReply": {
+        "warning": "Réponse publique : elle s’affiche sous le commentaire, et toute personne qui voit la publication peut la lire. Pour toute question privée, invitez la personne à vous écrire en message.",
+        "label": "Votre réponse publique",
+        "placeholder": "Écrivez une réponse publique",
+        "count": "{count} sur {max} caractères",
+        "send": "Publier la réponse",
+        "cancel": "Annuler",
+        "queued": "Votre réponse est en route."
       }
     },
     "lists": {

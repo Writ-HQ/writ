@@ -132,7 +132,7 @@ func TestGraphConnect(t *testing.T) {
 				{"id":"101000000000003","name":"A Page with no token for this person","tasks":["ANALYZE"]}
 			],"paging":{"cursors":{"before":"QVFIUc","after":"QVFIUd"}}}`
 		case strings.HasSuffix(c.Path, "/subscribed_apps") && c.Method == http.MethodPost:
-			if c.Params.Get("subscribed_fields") != "messages,message_echoes,standby" {
+			if c.Params.Get("subscribed_fields") != "messages,message_echoes,standby,feed" {
 				return 400, graphErr(100, 0, "OAuthException")
 			}
 			return 200, `{"success":true}`

@@ -52,6 +52,9 @@ type recordingMeta struct {
 	// expiredFor are the people whose names Meta refuses to give because
 	// the token no longer works.
 	expiredFor map[string]bool
+	// commentCalls are the replies to comments, and the comments hidden,
+	// shown and deleted (social_comments_test.go).
+	commentCalls []commentCall
 }
 
 // whileRefusing makes Meta refuse a reply with text as with an expired

@@ -218,10 +218,13 @@ and verified, with the date.
       (decision 0029) but has never run against Meta. Remaining: create
       the app in Writ's business portfolio; Business Verification; the
       redirect URIs, webhook (callback, verify token, Page fields
-      `messages`, `message_echoes`, `standby`, Instagram field `messages`)
-      and "Require App Secret"; App Review for every permission in
-      decision 0029, and `instagram_content_publish` for Instagram posts
-      (decision 0034), and the Business Asset User Profile Access feature;
+      `messages`, `message_echoes`, `standby`, `feed`, Instagram fields
+      `messages`, `comments`) and "Require App Secret"; App Review for
+      every permission in decision 0029, `instagram_content_publish` for
+      Instagram posts (decision 0034), and `pages_read_user_content`,
+      `pages_manage_engagement` and `instagram_manage_comments` for
+      comments (decision 0035), and the Business Asset User Profile Access
+      feature;
       publish the app; put `META_APP_ID`, `META_APP_SECRET`,
       `META_VERIFY_TOKEN` and `SOCIAL_TOKEN_KEY` in Secrets Manager for the
       API and the worker (the ECS task definitions in /infra pass none of
@@ -248,10 +251,29 @@ and verified, with the date.
       Writ,** and the privacy policy names Meta as a source of messages.
       Check Meta's Platform Terms and its rules for political and issue
       content before the first real Page is connected. See decisions/0024.
-- [ ] **How long social inbox conversations are kept** is decided and
-      enforced by `purge retention`. Today a conversation stays until it
-      is deleted, or its linked person is erased or purged. See
-      decisions/0024.
+- [ ] **How long social inbox conversations and comment threads are
+      kept** is decided, with the same lawyer as the other retention
+      periods, and enforced by `purge retention`. Today a conversation or
+      comment thread stays until it is deleted, or its linked person is
+      erased or purged; a comment removed on Meta keeps only the record
+      that there was one. Comments are public speech on the tenant's own
+      Page but still personal information; the proposal to put to the
+      lawyer is in decisions/0035 (unlinked threads with no activity for
+      two years). See decisions/0024 and 0035.
+- [ ] **Comments go through the real Graph API** (decision 0035). From
+      staging, with a real Page and Instagram account, check against real
+      answers: the `feed` webhook for comments added, edited, removed,
+      hidden and unhidden, and that `from` (id and name) is in it once
+      `pages_read_user_content` is granted (Writ drops a comment without
+      it); whether Instagram sends anything for edits or deletions (Meta
+      documents only new comments) and whether it sends the account's own
+      replies; that subscribing the Page to `feed` brings the Instagram
+      `comments` field too; the reply edges (`POST /{comment-id}/comments`
+      on Facebook, `/replies` on Instagram), hiding (`is_hidden`, `hide`)
+      and deleting, and Meta's answer for a comment already deleted
+      (Writ takes code 100, subcode 33 as deleted); and whether
+      Instagram comment moderation needs `ads_management` or `ads_read`
+      when the person's Page role comes through a business portfolio.
 - [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
       allows 7 days but needs Meta's approval; without it, replies are
       refused after a day (`reply_window_closed`). See decisions/0024.

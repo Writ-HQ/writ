@@ -114,7 +114,7 @@ Messages are personal data, and some will be about the people writing
 - The real Graph API client, Meta's App Review and Business Verification
   (docs/before-launch.md).
 - The inbox screens in the web app, and the "connect with Meta" page.
-- Comments on posts, and other platforms.
+- Other platforms. (Comments on posts came later: decision 0035.)
 - A retention period for conversations not linked to anyone.
 - Meta's `human_agent` tag (7 days to reply), which needs Meta's approval.
 - Rotating `SOCIAL_TOKEN_KEY`.
@@ -154,3 +154,10 @@ Messages are personal data, and some will be about the people writing
   with 400 `invalid_cursor`; a deleted conversation's cursor still works.
   A message's cursor stays an id, since when a message was sent never
   changes, but it must name a message of the same conversation.
+
+## Later: comments (2026-12-04)
+
+Comments on the Pages' and Instagram accounts' posts are in the inbox too:
+see decision 0035. A thread now has a `kind` (`messages` or `comments`);
+everything above about conversations holds for them, and the summary's
+`unread` counts both.

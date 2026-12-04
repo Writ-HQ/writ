@@ -275,6 +275,7 @@ const (
 	ErrorCodeAccountDisabled       ErrorCode = "account_disabled"
 	ErrorCodeAlreadyMember         ErrorCode = "already_member"
 	ErrorCodeBadRequest            ErrorCode = "bad_request"
+	ErrorCodeCommentUnavailable    ErrorCode = "comment_unavailable"
 	ErrorCodeConflict              ErrorCode = "conflict"
 	ErrorCodeInternalError         ErrorCode = "internal_error"
 	ErrorCodeInvalidCursor         ErrorCode = "invalid_cursor"
@@ -303,6 +304,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeAlreadyMember:
 		return true
 	case ErrorCodeBadRequest:
+		return true
+	case ErrorCodeCommentUnavailable:
 		return true
 	case ErrorCodeConflict:
 		return true
@@ -771,6 +774,48 @@ func (e SocialAccountStatus) Valid() bool {
 	}
 }
 
+// Defines values for SocialCommentFailure.
+const (
+	SocialCommentFailureDisconnected SocialCommentFailure = "disconnected"
+	SocialCommentFailureRejected     SocialCommentFailure = "rejected"
+	SocialCommentFailureUnknown      SocialCommentFailure = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SocialCommentFailure enum.
+func (e SocialCommentFailure) Valid() bool {
+	switch e {
+	case SocialCommentFailureDisconnected:
+		return true
+	case SocialCommentFailureRejected:
+		return true
+	case SocialCommentFailureUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SocialCommentModeration.
+const (
+	Delete SocialCommentModeration = "delete"
+	Hide   SocialCommentModeration = "hide"
+	Unhide SocialCommentModeration = "unhide"
+)
+
+// Valid indicates whether the value is a known member of the SocialCommentModeration enum.
+func (e SocialCommentModeration) Valid() bool {
+	switch e {
+	case Delete:
+		return true
+	case Hide:
+		return true
+	case Unhide:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SocialMediaContentType.
 const (
 	Imagejpeg SocialMediaContentType = "image/jpeg"
@@ -936,6 +981,24 @@ func (e SocialPostStatus) Valid() bool {
 	case SocialPostStatusPublishing:
 		return true
 	case SocialPostStatusScheduled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SocialThreadKind.
+const (
+	Comments SocialThreadKind = "comments"
+	Messages SocialThreadKind = "messages"
+)
+
+// Valid indicates whether the value is a known member of the SocialThreadKind enum.
+func (e SocialThreadKind) Valid() bool {
+	switch e {
+	case Comments:
+		return true
+	case Messages:
 		return true
 	default:
 		return false
@@ -1843,7 +1906,13 @@ type ImportTarget string
 
 // InboxSummary defines model for InboxSummary.
 type InboxSummary struct {
-	// Unread Open conversations that are unread, on connected accounts.
+	// Comments Of those, comment threads.
+	Comments int `json:"comments"`
+
+	// Messages Of those, conversations.
+	Messages int `json:"messages"`
+
+	// Unread Open conversations and comment threads that are unread, on connected accounts: `messages` and `comments` together.
 	Unread int `json:"unread"`
 }
 
@@ -2108,8 +2177,14 @@ type MergePersonRequest struct {
 	DuplicateId openapi_types.UUID `json:"duplicate_id"`
 }
 
-// MetaWebhook What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks. Only `messages` and `message_echoes` are used.
+// MetaWebhook What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks, the Page webhook's `feed` field and the Instagram `comments` field. Messages (`messaging`, `standby`) and comments (`changes`) are used.
 type MetaWebhook map[string]interface{}
+
+// ModerateSocialCommentRequest defines model for ModerateSocialCommentRequest.
+type ModerateSocialCommentRequest struct {
+	// Action `hide`, `unhide` (show again) or `delete`.
+	Action SocialCommentModeration `json:"action"`
+}
 
 // MovePersonRequest `address` or `household_id`, not both. Neither takes the person out of any household.
 type MovePersonRequest struct {
@@ -2248,6 +2323,15 @@ type Recorder struct {
 type RejectSocialPostRequest struct {
 	// Note Why, for the author.
 	Note string `json:"note"`
+}
+
+// ReplySocialCommentRequest defines model for ReplySocialCommentRequest.
+type ReplySocialCommentRequest struct {
+	// ReplyTo The person's comment, in this thread, to reply to.
+	ReplyTo openapi_types.UUID `json:"reply_to"`
+
+	// Text Plain text, public.
+	Text string `json:"text"`
 }
 
 // ReplySocialThreadRequest defines model for ReplySocialThreadRequest.
@@ -2416,6 +2500,59 @@ type SocialAccountPage struct {
 // SocialAccountStatus `disconnected` when someone on the team disconnected it; Writ no longer holds its token or takes its messages.
 type SocialAccountStatus string
 
+// SocialComment A comment by the person (`in`), or by the Page or account (`out`): a public reply sent through Writ, or one made in Meta's own tools.
+type SocialComment struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// Direction `in` from the person; `out` from the Page or account.
+	Direction SocialMessageDirection `json:"direction"`
+
+	// EditedAt When its author last changed it on Meta.
+	EditedAt *time.Time            `json:"edited_at"`
+	Failure  *SocialCommentFailure `json:"failure"`
+
+	// Hidden Hidden on Meta.
+	Hidden bool               `json:"hidden"`
+	Id     openapi_types.UUID `json:"id"`
+
+	// Moderation A change asked for and not yet made.
+	Moderation *SocialCommentModeration `json:"moderation"`
+
+	// ModerationFailure Why the last change asked for was not made.
+	ModerationFailure *SocialCommentFailure `json:"moderation_failure"`
+	OccurredAt        time.Time             `json:"occurred_at"`
+
+	// RemovedAt When it was removed on Meta, by its author or through Writ.
+	RemovedAt *time.Time `json:"removed_at"`
+
+	// ReplyTo The comment this one answers, if Writ has it.
+	ReplyTo *openapi_types.UUID `json:"reply_to"`
+
+	// SentBy Who on the team wrote a reply sent through Writ.
+	SentBy *Teammate `json:"sent_by"`
+
+	// Status `received` for a message from the person. A reply is `queued`, then `sending`, then `sent` or `failed`. A message the Page sent some other way, such as from Meta Business Suite, is `sent`.
+	Status SocialMessageStatus `json:"status"`
+
+	// Text Null once the comment was removed, and for one with no text (a picture or sticker).
+	Text     *string            `json:"text"`
+	ThreadId openapi_types.UUID `json:"thread_id"`
+}
+
+// SocialCommentFailure Why a reply or a change was not made: `rejected` (Meta refused it), `disconnected` (the account was disconnected first), `unknown` (Writ cannot tell whether it was made).
+type SocialCommentFailure string
+
+// SocialCommentModeration `hide`, `unhide` (show again) or `delete`.
+type SocialCommentModeration string
+
+// SocialCommentPage defines model for SocialCommentPage.
+type SocialCommentPage struct {
+	Data []SocialComment `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
 // SocialMedia A picture uploaded for posts, kept as a JPEG without metadata.
 type SocialMedia struct {
 	ByteSize    int                    `json:"byte_size"`
@@ -2552,30 +2689,42 @@ type SocialPostPictureInput struct {
 // SocialPostStatus `draft`, then `pending` (waiting for approval), then `scheduled` (approved), `publishing` and `published`, or `failed`.
 type SocialPostStatus string
 
-// SocialThread A conversation with one person on one Page or Instagram account.
+// SocialThread A conversation with one person on one Page or Instagram account (`kind` messages), or one person's comments on one of its posts (`kind` comments).
 type SocialThread struct {
 	AccountId openapi_types.UUID `json:"account_id"`
 
 	// AccountName The Page's or Instagram account's name, as it was when last connected.
-	AccountName   string             `json:"account_name"`
-	CreatedAt     time.Time          `json:"created_at"`
-	Id            openapi_types.UUID `json:"id"`
-	LastMessageAt time.Time          `json:"last_message_at"`
+	AccountName string             `json:"account_name"`
+	CreatedAt   time.Time          `json:"created_at"`
+	Id          openapi_types.UUID `json:"id"`
 
-	// ParticipantName The person's name on Facebook or Instagram, once Writ has it.
+	// Kind `messages` for a conversation of direct messages; `comments` for one person's comments on one post.
+	Kind          SocialThreadKind `json:"kind"`
+	LastMessageAt time.Time        `json:"last_message_at"`
+
+	// ParticipantName The person's name on Facebook or Instagram, once Writ has it (on Instagram, for comments, their username).
 	ParticipantName *string        `json:"participant_name"`
 	Person          *LinkedPerson  `json:"person"`
 	Platform        SocialPlatform `json:"platform"`
 
+	// PostId For comments, Meta's id for the post commented on.
+	PostId *string `json:"post_id"`
+
+	// PostUrl For comments on Facebook, the post's address, when Meta gives it.
+	PostUrl *string `json:"post_url"`
+
 	// Preview The start of the last message with text.
 	Preview *string `json:"preview"`
 
-	// ReplyUntil When Meta stops allowing replies: 24 hours after the person's last message. Null if they have never written.
+	// ReplyUntil When Meta stops allowing replies: 24 hours after the person's last message. Null if they have never written, and for comments, which have no such limit.
 	ReplyUntil *time.Time         `json:"reply_until"`
 	Status     SocialThreadStatus `json:"status"`
 	Unread     bool               `json:"unread"`
 	UpdatedAt  time.Time          `json:"updated_at"`
 }
+
+// SocialThreadKind `messages` for a conversation of direct messages; `comments` for one person's comments on one post.
+type SocialThreadKind string
 
 // SocialThreadPage defines model for SocialThreadPage.
 type SocialThreadPage struct {
@@ -2894,6 +3043,9 @@ type SignupToken = string
 // SocialAccountId defines model for SocialAccountId.
 type SocialAccountId = openapi_types.UUID
 
+// SocialCommentId defines model for SocialCommentId.
+type SocialCommentId = openapi_types.UUID
+
 // SocialMediaId defines model for SocialMediaId.
 type SocialMediaId = openapi_types.UUID
 
@@ -3183,6 +3335,18 @@ type ListSocialThreadsParams struct {
 
 	// Unread Only unread conversations (true) or only read ones (false).
 	Unread *bool `form:"unread,omitempty" json:"unread,omitempty"`
+
+	// Kind Only conversations (`messages`) or only comment threads (`comments`).
+	Kind *SocialThreadKind `form:"kind,omitempty" json:"kind,omitempty"`
+}
+
+// ListSocialCommentsParams defines parameters for ListSocialComments.
+type ListSocialCommentsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListSocialMessagesParams defines parameters for ListSocialMessages.
@@ -3341,6 +3505,12 @@ type RejectSocialPostJSONRequestBody = RejectSocialPostRequest
 // UpdateSocialThreadJSONRequestBody defines body for UpdateSocialThread for application/json ContentType.
 type UpdateSocialThreadJSONRequestBody = UpdateSocialThreadRequest
 
+// ReplySocialCommentJSONRequestBody defines body for ReplySocialComment for application/json ContentType.
+type ReplySocialCommentJSONRequestBody = ReplySocialCommentRequest
+
+// ModerateSocialCommentJSONRequestBody defines body for ModerateSocialComment for application/json ContentType.
+type ModerateSocialCommentJSONRequestBody = ModerateSocialCommentRequest
+
 // ReplySocialThreadJSONRequestBody defines body for ReplySocialThread for application/json ContentType.
 type ReplySocialThreadJSONRequestBody = ReplySocialThreadRequest
 
@@ -3487,7 +3657,7 @@ type ServerInterface interface {
 	// UndoImport Undo a whole import
 	// (POST /v1/tenants/{tenant_id}/imports/{import_id}/undo)
 	UndoImport(w http.ResponseWriter, r *http.Request, tenantId TenantId, importId ImportId)
-	// GetInboxSummary How many conversations need reading
+	// GetInboxSummary How many conversations and comment threads need reading
 	// (GET /v1/tenants/{tenant_id}/inbox-summary)
 	GetInboxSummary(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListInvitations Invitations not yet accepted
@@ -3664,6 +3834,15 @@ type ServerInterface interface {
 	// UpdateSocialThread Change a conversation
 	// (PATCH /v1/tenants/{tenant_id}/social-threads/{thread_id})
 	UpdateSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId)
+	// ListSocialComments A comment thread's comments
+	// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments)
+	ListSocialComments(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, params ListSocialCommentsParams)
+	// ReplySocialComment Reply publicly to a comment
+	// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments)
+	ReplySocialComment(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId)
+	// ModerateSocialComment Hide, show or delete a comment
+	// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments/{comment_id}/moderation)
+	ModerateSocialComment(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, commentId SocialCommentId)
 	// ListSocialMessages A conversation's messages
 	// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
 	ListSocialMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, params ListSocialMessagesParams)
@@ -3967,7 +4146,7 @@ func (_ Unimplemented) UndoImport(w http.ResponseWriter, r *http.Request, tenant
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// GetInboxSummary How many conversations need reading
+// GetInboxSummary How many conversations and comment threads need reading
 // (GET /v1/tenants/{tenant_id}/inbox-summary)
 func (_ Unimplemented) GetInboxSummary(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -4318,6 +4497,24 @@ func (_ Unimplemented) GetSocialThread(w http.ResponseWriter, r *http.Request, t
 // UpdateSocialThread Change a conversation
 // (PATCH /v1/tenants/{tenant_id}/social-threads/{thread_id})
 func (_ Unimplemented) UpdateSocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSocialComments A comment thread's comments
+// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments)
+func (_ Unimplemented) ListSocialComments(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, params ListSocialCommentsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReplySocialComment Reply publicly to a comment
+// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments)
+func (_ Unimplemented) ReplySocialComment(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ModerateSocialComment Hide, show or delete a comment
+// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments/{comment_id}/moderation)
+func (_ Unimplemented) ModerateSocialComment(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, commentId SocialCommentId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8153,6 +8350,19 @@ func (siw *ServerInterfaceWrapper) ListSocialThreads(w http.ResponseWriter, r *h
 		return
 	}
 
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListSocialThreads(w, r, tenantId, params)
 	}))
@@ -8260,6 +8470,149 @@ func (siw *ServerInterfaceWrapper) UpdateSocialThread(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateSocialThread(w, r, tenantId, threadId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSocialComments operation middleware
+func (siw *ServerInterfaceWrapper) ListSocialComments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "thread_id" -------------
+	var threadId SocialThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_id", chi.URLParam(r, "thread_id"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSocialCommentsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSocialComments(w, r, tenantId, threadId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplySocialComment operation middleware
+func (siw *ServerInterfaceWrapper) ReplySocialComment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "thread_id" -------------
+	var threadId SocialThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_id", chi.URLParam(r, "thread_id"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplySocialComment(w, r, tenantId, threadId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ModerateSocialComment operation middleware
+func (siw *ServerInterfaceWrapper) ModerateSocialComment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "thread_id" -------------
+	var threadId SocialThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "thread_id", chi.URLParam(r, "thread_id"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "comment_id" -------------
+	var commentId SocialCommentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "comment_id", chi.URLParam(r, "comment_id"), &commentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "comment_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ModerateSocialComment(w, r, tenantId, threadId, commentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9117,6 +9470,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}/messages", wrapper.ReplySocialThread)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}/comments", wrapper.ListSocialComments)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}/comments", wrapper.ReplySocialComment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/social-threads/{thread_id}/comments/{comment_id}/moderation", wrapper.ModerateSocialComment)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-posts", wrapper.ListSocialPosts)
@@ -20688,6 +21050,387 @@ func (response UpdateSocialThread503JSONResponse) VisitUpdateSocialThreadRespons
 	return err
 }
 
+type ListSocialCommentsRequestObject struct {
+	TenantId TenantId       `json:"tenant_id"`
+	ThreadId SocialThreadId `json:"thread_id"`
+	Params   ListSocialCommentsParams
+}
+
+type ListSocialCommentsResponseObject interface {
+	VisitListSocialCommentsResponse(w http.ResponseWriter) error
+}
+
+type ListSocialComments200JSONResponse SocialCommentPage
+
+func (response ListSocialComments200JSONResponse) VisitListSocialCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialComments400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListSocialComments400JSONResponse) VisitListSocialCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialComments401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListSocialComments401JSONResponse) VisitListSocialCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialComments403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListSocialComments403JSONResponse) VisitListSocialCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialComments404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListSocialComments404JSONResponse) VisitListSocialCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialComments500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListSocialComments500JSONResponse) VisitListSocialCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSocialComments503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListSocialComments503JSONResponse) VisitListSocialCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialCommentRequestObject struct {
+	TenantId TenantId       `json:"tenant_id"`
+	ThreadId SocialThreadId `json:"thread_id"`
+	Body     *ReplySocialCommentJSONRequestBody
+}
+
+type ReplySocialCommentResponseObject interface {
+	VisitReplySocialCommentResponse(w http.ResponseWriter) error
+}
+
+type ReplySocialComment202JSONResponse SocialComment
+
+func (response ReplySocialComment202JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialComment400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReplySocialComment400JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialComment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ReplySocialComment401JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialComment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReplySocialComment403JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialComment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ReplySocialComment404JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialComment409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ReplySocialComment409JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialComment422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ReplySocialComment422JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialComment500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ReplySocialComment500JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplySocialComment503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ReplySocialComment503JSONResponse) VisitReplySocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialCommentRequestObject struct {
+	TenantId  TenantId        `json:"tenant_id"`
+	ThreadId  SocialThreadId  `json:"thread_id"`
+	CommentId SocialCommentId `json:"comment_id"`
+	Body      *ModerateSocialCommentJSONRequestBody
+}
+
+type ModerateSocialCommentResponseObject interface {
+	VisitModerateSocialCommentResponse(w http.ResponseWriter) error
+}
+
+type ModerateSocialComment202JSONResponse SocialComment
+
+func (response ModerateSocialComment202JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialComment400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ModerateSocialComment400JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialComment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ModerateSocialComment401JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialComment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ModerateSocialComment403JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialComment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ModerateSocialComment404JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialComment409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ModerateSocialComment409JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialComment422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ModerateSocialComment422JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialComment500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ModerateSocialComment500JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerateSocialComment503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ModerateSocialComment503JSONResponse) VisitModerateSocialCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSocialMessagesRequestObject struct {
 	TenantId TenantId       `json:"tenant_id"`
 	ThreadId SocialThreadId `json:"thread_id"`
@@ -21975,7 +22718,7 @@ type StrictServerInterface interface {
 	// UndoImport Undo a whole import
 	// (POST /v1/tenants/{tenant_id}/imports/{import_id}/undo)
 	UndoImport(ctx context.Context, request UndoImportRequestObject) (UndoImportResponseObject, error)
-	// GetInboxSummary How many conversations need reading
+	// GetInboxSummary How many conversations and comment threads need reading
 	// (GET /v1/tenants/{tenant_id}/inbox-summary)
 	GetInboxSummary(ctx context.Context, request GetInboxSummaryRequestObject) (GetInboxSummaryResponseObject, error)
 	// ListInvitations Invitations not yet accepted
@@ -22152,6 +22895,15 @@ type StrictServerInterface interface {
 	// UpdateSocialThread Change a conversation
 	// (PATCH /v1/tenants/{tenant_id}/social-threads/{thread_id})
 	UpdateSocialThread(ctx context.Context, request UpdateSocialThreadRequestObject) (UpdateSocialThreadResponseObject, error)
+	// ListSocialComments A comment thread's comments
+	// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments)
+	ListSocialComments(ctx context.Context, request ListSocialCommentsRequestObject) (ListSocialCommentsResponseObject, error)
+	// ReplySocialComment Reply publicly to a comment
+	// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments)
+	ReplySocialComment(ctx context.Context, request ReplySocialCommentRequestObject) (ReplySocialCommentResponseObject, error)
+	// ModerateSocialComment Hide, show or delete a comment
+	// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments/{comment_id}/moderation)
+	ModerateSocialComment(ctx context.Context, request ModerateSocialCommentRequestObject) (ModerateSocialCommentResponseObject, error)
 	// ListSocialMessages A conversation's messages
 	// (GET /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
 	ListSocialMessages(ctx context.Context, request ListSocialMessagesRequestObject) (ListSocialMessagesResponseObject, error)
@@ -25226,6 +25978,103 @@ func (sh *strictHandler) UpdateSocialThread(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateSocialThreadResponseObject); ok {
 		if err := validResponse.VisitUpdateSocialThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSocialComments operation middleware
+func (sh *strictHandler) ListSocialComments(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, params ListSocialCommentsParams) {
+	var request ListSocialCommentsRequestObject
+
+	request.TenantId = tenantId
+	request.ThreadId = threadId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSocialComments(ctx, request.(ListSocialCommentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSocialComments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSocialCommentsResponseObject); ok {
+		if err := validResponse.VisitListSocialCommentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplySocialComment operation middleware
+func (sh *strictHandler) ReplySocialComment(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	var request ReplySocialCommentRequestObject
+
+	request.TenantId = tenantId
+	request.ThreadId = threadId
+
+	var body ReplySocialCommentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReplySocialComment(ctx, request.(ReplySocialCommentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplySocialComment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplySocialCommentResponseObject); ok {
+		if err := validResponse.VisitReplySocialCommentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ModerateSocialComment operation middleware
+func (sh *strictHandler) ModerateSocialComment(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId, commentId SocialCommentId) {
+	var request ModerateSocialCommentRequestObject
+
+	request.TenantId = tenantId
+	request.ThreadId = threadId
+	request.CommentId = commentId
+
+	var body ModerateSocialCommentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ModerateSocialComment(ctx, request.(ModerateSocialCommentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ModerateSocialComment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ModerateSocialCommentResponseObject); ok {
+		if err := validResponse.VisitModerateSocialCommentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

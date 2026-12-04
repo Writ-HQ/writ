@@ -21,7 +21,8 @@ import (
 )
 
 // This file is Meta's webhook: the check Meta makes when the webhook is
-// set up, and the messages it sends. No one is signed in; a message names
+// set up, and the messages it sends (comments are in
+// webhook_comments.go). No one is signed in; a message names
 // a Page or account, which finds the tenant through a database function
 // (migration 00026), and is recorded inside that tenant as Writ itself
 // (database.WithSystem).
@@ -82,6 +83,9 @@ type webhook struct {
 		// as Meta's own inbox) is answering under Meta's conversation
 		// routing: the same shape, and the team should see them too.
 		Standby []event `json:"standby"`
+		// Changes holds the Page's feed (comments among it) and the
+		// Instagram account's comments (decision 0035).
+		Changes []change `json:"changes"`
 	} `json:"entry"`
 }
 
@@ -105,11 +109,12 @@ type event struct {
 	} `json:"message"`
 }
 
-// Receive records the messages in a webhook from Meta. body is the
-// request body as it arrived and signature its X-Hub-Signature-256.
-// Messages for accounts no tenant has connected, and anything but
-// messages, are ignored. Recording a message twice changes nothing, so
-// Meta may send it again.
+// Receive records the messages and comments in a webhook from Meta. body
+// is the request body as it arrived and signature its
+// X-Hub-Signature-256. Those for accounts no tenant has connected, and
+// anything else, are ignored. Recording one twice changes nothing, so
+// Meta may send it again. Nothing here calls Meta: what Writ keeps is in
+// the payload.
 func (s *Service) Receive(ctx context.Context, body []byte, signature string) error {
 	if s.opts.AppSecret == "" || s.opts.VerifyToken == "" {
 		return ErrWebhookOff
@@ -132,18 +137,21 @@ func (s *Service) Receive(ctx context.Context, body []byte, signature string) er
 	}
 	for _, entry := range w.Entry {
 		events := slices.Concat(entry.Messaging, entry.Standby)
-		if !validMetaID(entry.ID) || len(events) == 0 {
+		comments := commentEvents(platform, entry.Changes)
+		if !validMetaID(entry.ID) || len(events)+len(comments) == 0 {
 			continue
 		}
-		if err := s.receiveEntry(ctx, platform, entry.ID, events); err != nil {
+		if err := s.receiveEntry(ctx, platform, entry.ID, events, comments); err != nil {
 			return wrap("recording messages", err)
 		}
 	}
 	return nil
 }
 
-// receiveEntry records one account's messages, in its tenant.
-func (s *Service) receiveEntry(ctx context.Context, platform Platform, accountExternalID string, events []event) error {
+// receiveEntry records one account's messages and comments, in its
+// tenant.
+func (s *Service) receiveEntry(ctx context.Context, platform Platform, accountExternalID string, events []event,
+	comments []commentEvent) error {
 	var found socialdb.FindAccountRow
 	err := database.WithSystem(ctx, s.db, uuid.Nil, func(tx pgx.Tx) error {
 		var err error
@@ -161,6 +169,11 @@ func (s *Service) receiveEntry(ctx context.Context, platform Platform, accountEx
 	return database.WithSystem(ctx, s.db, found.TenantID, func(tx pgx.Tx) error {
 		for _, ev := range events {
 			if err := s.record(ctx, tx, found, accountExternalID, ev); err != nil {
+				return err
+			}
+		}
+		for _, c := range comments {
+			if err := recordComment(ctx, tx, found, accountExternalID, c); err != nil {
 				return err
 			}
 		}

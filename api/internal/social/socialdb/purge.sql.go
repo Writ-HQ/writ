@@ -12,6 +12,40 @@ import (
 	"github.com/google/uuid"
 )
 
+const purgeCommentsOfDeletedThreads = `-- name: PurgeCommentsOfDeletedThreads :execrows
+DELETE FROM social_comments
+WHERE thread_id IN (SELECT id FROM social_threads WHERE deleted_at < $1)
+`
+
+func (q *Queries) PurgeCommentsOfDeletedThreads(ctx context.Context, before *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeCommentsOfDeletedThreads, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purgeCommentsOfPeople = `-- name: PurgeCommentsOfPeople :execrows
+DELETE FROM social_comments
+WHERE thread_id IN (
+	SELECT t.id FROM social_threads t WHERE t.person_id = ANY($1::uuid[])
+	UNION
+	SELECT o.id FROM social_threads o
+	JOIN social_threads l ON l.account_id = o.account_id AND l.participant_id = o.participant_id
+	WHERE l.person_id = ANY($1::uuid[]) AND l.kind = 'comments' AND o.kind = 'comments')
+`
+
+// PurgeCommentsOfPeople removes the comments in the threads
+// PurgeThreadsOfPeople removes: those linked to the people, and every
+// other comment thread of the same commenter on the same account.
+func (q *Queries) PurgeCommentsOfPeople(ctx context.Context, personIds []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeCommentsOfPeople, personIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgeDeletedThreads = `-- name: PurgeDeletedThreads :execrows
 DELETE FROM social_threads WHERE deleted_at < $1
 `
@@ -107,7 +141,13 @@ func (q *Queries) PurgeMessagesOfPeople(ctx context.Context, personIds []uuid.UU
 }
 
 const purgeThreadsOfPeople = `-- name: PurgeThreadsOfPeople :execrows
-DELETE FROM social_threads WHERE person_id = ANY($1::uuid[])
+DELETE FROM social_threads
+WHERE id IN (
+	SELECT t.id FROM social_threads t WHERE t.person_id = ANY($1::uuid[])
+	UNION
+	SELECT o.id FROM social_threads o
+	JOIN social_threads l ON l.account_id = o.account_id AND l.participant_id = o.participant_id
+	WHERE l.person_id = ANY($1::uuid[]) AND l.kind = 'comments' AND o.kind = 'comments')
 `
 
 func (q *Queries) PurgeThreadsOfPeople(ctx context.Context, personIds []uuid.UUID) (int64, error) {

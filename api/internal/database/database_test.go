@@ -439,7 +439,8 @@ var allTables = []string{
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
-	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_media", "social_messages",
+	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_comments", "social_media",
+	"social_messages",
 	"social_posts", "social_threads", "tags", "tenants", "users",
 }
 
@@ -709,10 +710,17 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		}
 		defer conn.Release()
 
+		// One row of everything per tenant, but two threads: the
+		// conversation and the comment thread (seedSocial).
+		want := map[string]int{"social_threads": 2}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
-				if n != 1 {
-					t.Errorf("inside the helper %s shows %d rows, want 1", table, n)
+				w, ok := want[table]
+				if !ok {
+					w = 1
+				}
+				if n != w {
+					t.Errorf("inside the helper %s shows %d rows, want %d", table, n, w)
 				}
 			}
 			return nil

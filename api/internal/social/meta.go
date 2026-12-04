@@ -61,6 +61,28 @@ type Meta interface {
 	// ContainerStatus says whether a container Prepare made can be
 	// published yet.
 	ContainerStatus(ctx context.Context, to PostTarget, container string) (ContainerState, error)
+	// ReplyComment replies publicly to a comment, as the Page or account,
+	// and returns Meta's id for the reply (decision 0035). ErrRejected
+	// means Meta refused it for good; ErrThrottled that Meta did nothing;
+	// after any other error, whether it was sent is unknown.
+	ReplyComment(ctx context.Context, on CommentTarget, text string) (string, error)
+	// HideComment hides a comment (hidden true) or shows it again. Doing
+	// it twice changes nothing, so it may be tried again.
+	HideComment(ctx context.Context, on CommentTarget, hidden bool) error
+	// DeleteComment deletes a comment. A comment already gone counts as
+	// deleted, so it may be tried again.
+	DeleteComment(ctx context.Context, on CommentTarget) error
+}
+
+// CommentTarget is a comment on one of an account's posts, and the
+// account's token (an Instagram account's is its Page's).
+type CommentTarget struct {
+	Platform Platform
+	// AccountID is Meta's id for the Page or Instagram account.
+	AccountID string
+	// CommentID is Meta's id for the comment.
+	CommentID string
+	Token     string
 }
 
 // PostTarget is where a post goes: a Facebook Page or an Instagram
@@ -158,6 +180,8 @@ var (
 //   - Profile returns no name.
 //   - Publish writes each post to a file in Dir and returns a made-up id;
 //     Prepare makes up an Instagram container, which is always ready.
+//   - ReplyComment, HideComment and DeleteComment write what they did to
+//     a file in Dir; a reply gets a made-up id.
 type StandIn struct {
 	Dir string
 }
@@ -292,4 +316,63 @@ func (s StandIn) write(id string, v any) error {
 		return fmt.Errorf("social: writing to the stand-in's folder: %w", err)
 	}
 	return nil
+}
+
+// standInComment is what StandIn writes for each reply to a comment, and
+// each comment hidden, shown or deleted.
+type standInComment struct {
+	ID       string    `json:"id,omitempty"`
+	Action   string    `json:"action"`
+	Platform Platform  `json:"platform"`
+	Account  string    `json:"account_id"`
+	Comment  string    `json:"comment_id"`
+	Text     string    `json:"text,omitempty"`
+	At       time.Time `json:"at"`
+}
+
+// ReplyComment writes the reply to a file in Dir. The text "rejected" is
+// refused, for trying what happens then.
+func (s StandIn) ReplyComment(_ context.Context, on CommentTarget, text string) (string, error) {
+	if text == "rejected" || !validCommentID(on.CommentID) {
+		return "", ErrRejected
+	}
+	n, err := standInNumber()
+	if err != nil {
+		return "", err
+	}
+	id := "1" + n
+	if on.Platform == Facebook {
+		id = on.CommentID + n
+		if i := strings.LastIndexByte(on.CommentID, '_'); i >= 0 {
+			id = on.CommentID[:i] + "_1" + n
+		}
+	}
+	return id, s.write("comment-"+id, standInComment{
+		ID: id, Action: "reply", Platform: on.Platform, Account: on.AccountID, Comment: on.CommentID, Text: text,
+		At: time.Now().UTC(),
+	})
+}
+
+// HideComment writes what it did to a file in Dir.
+func (s StandIn) HideComment(_ context.Context, on CommentTarget, hidden bool) error {
+	if !validCommentID(on.CommentID) {
+		return ErrRejected
+	}
+	action := "hide"
+	if !hidden {
+		action = "unhide"
+	}
+	return s.write(action+"-"+on.CommentID, standInComment{
+		Action: action, Platform: on.Platform, Account: on.AccountID, Comment: on.CommentID, At: time.Now().UTC(),
+	})
+}
+
+// DeleteComment writes what it did to a file in Dir.
+func (s StandIn) DeleteComment(_ context.Context, on CommentTarget) error {
+	if !validCommentID(on.CommentID) {
+		return ErrRejected
+	}
+	return s.write("delete-"+on.CommentID, standInComment{
+		Action: "delete", Platform: on.Platform, Account: on.AccountID, Comment: on.CommentID, At: time.Now().UTC(),
+	})
 }

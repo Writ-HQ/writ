@@ -25,7 +25,8 @@ func metaID() string {
 }
 
 // seedSocial connects a Facebook Page for d, with one conversation, linked
-// to d's person, holding one message from them. All fictional.
+// to d's person, holding one message from them, and one comment thread
+// holding one comment. All fictional.
 func seedSocial(t *testing.T, d *tenantData) {
 	t.Helper()
 	ctx := t.Context()
@@ -74,6 +75,22 @@ func seedSocial(t *testing.T, d *tenantData) {
 		if d.post, err = q.GetPostForUpdate(ctx, postID); err != nil {
 			return err
 		}
+		// A comment thread on one of the Page's posts, with one comment
+		// from someone (decision 0035), so every table holds a row.
+		postExternal, commenter := metaID()+"_"+metaID(), metaID()
+		commentThreadID, err := q.StartCommentThread(ctx, socialdb.StartCommentThreadParams{
+			AccountID: d.account.ID, PostExternalID: &postExternal, ParticipantID: commenter, At: at,
+		})
+		if err != nil {
+			return fmt.Errorf("comment thread: %w", err)
+		}
+		commentExternal, commentText := postExternal+"_"+metaID(), "Will the office be open over the holidays?"
+		if _, err := q.AddComment(ctx, socialdb.AddCommentParams{
+			ThreadID: commentThreadID, AccountID: d.account.ID, Direction: "in", ExternalID: &commentExternal,
+			Text: &commentText, Status: "received", OccurredAt: at,
+		}); err != nil {
+			return fmt.Errorf("comment: %w", err)
+		}
 		// A picture on the post. Its file would be in the store (decision
 		// 0034); these tests need only the row.
 		mediaID := uuid.Must(uuid.NewV7())
@@ -121,7 +138,8 @@ func TestTenantCannotReadOrWriteAnotherTenantsSocialInbox(t *testing.T) {
 		if _, err := q.GetMessageForUpdate(ctx, f.b.message.ID); !errors.Is(err, pgx.ErrNoRows) {
 			t.Errorf("tenant A reading tenant B's message: err = %v", err)
 		}
-		threads, err := q.ListThreads(ctx, socialdb.ListThreadsParams{PageSize: 100})
+		conversations := "messages"
+		threads, err := q.ListThreads(ctx, socialdb.ListThreadsParams{Kind: &conversations, PageSize: 100})
 		if err != nil || len(threads) != 1 || threads[0].ID != f.a.thread.ID {
 			t.Errorf("the inbox = %+v (%v), want tenant A's conversation only", threads, err)
 		}

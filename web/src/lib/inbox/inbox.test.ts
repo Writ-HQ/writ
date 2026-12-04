@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  anyCommentInFlight,
   anyInFlight,
   canReplyNow,
+  commentActions,
+  commentsInReadingOrder,
   checkState,
   CLOSING_MS,
   filtersFrom,
@@ -15,12 +18,14 @@ import {
   readMetaReturn,
   redirectUriFor,
   replyWindow,
+  safePostUrl,
   standInReturnUrl,
   stateCookieValue,
   threadNeedsReconnect,
   timeLeft,
   toThreadRow,
   unreadBadge,
+  type SocialComment,
   type SocialMessage,
   type SocialThread,
 } from "./inbox";
@@ -36,6 +41,7 @@ describe("the list's filters", () => {
   it("shows open conversations by default", () => {
     const f = filtersFrom({});
     expect(f).toEqual({
+      kind: "all",
       status: "open",
       unread: false,
       accountId: null,
@@ -60,8 +66,20 @@ describe("the list's filters", () => {
         account: "not-an-id",
         after: ["a", "b"],
       }),
-    ).toEqual({ status: "open", unread: false, accountId: null, cursor: null });
+    ).toEqual({ kind: "all", status: "open", unread: false, accountId: null, cursor: null });
     expect(filtersFrom({ after: "x".repeat(501) }).cursor).toBeNull();
+  });
+
+  it("shows messages or comments only, when asked", () => {
+    expect(listQuery(filtersFrom({ kind: "comments" }))).toEqual({ limit: 50, status: "open", kind: "comments" });
+    expect(listQuery(filtersFrom({ kind: "messages", unread: "1" }))).toEqual({
+      limit: 50,
+      status: "open",
+      kind: "messages",
+      unread: true,
+    });
+    expect(filtersFrom({ kind: "posts" }).kind).toBe("all");
+    expect(filtersFrom({ kind: ["comments", "messages"] }).kind).toBe("all");
   });
 });
 
@@ -70,6 +88,9 @@ const thread: SocialThread = {
   account_id: A1,
   account_name: "Riverside Office",
   platform: "facebook",
+  kind: "messages",
+  post_id: null,
+  post_url: null,
   participant_name: "  Sam Example ",
   person: null,
   status: "open",
@@ -252,16 +273,19 @@ describe("connecting with Meta", () => {
     );
   });
 
-  it("asks for exactly the permissions the API's Graph API client needs (decisions 0029 and 0034)", () => {
+  it("asks for exactly the permissions the API's Graph API client needs (decisions 0029, 0034 and 0035)", () => {
     expect([...META_SCOPES].sort()).toEqual([
       "business_management",
       "instagram_basic",
       "instagram_content_publish",
+      "instagram_manage_comments",
       "instagram_manage_messages",
+      "pages_manage_engagement",
       "pages_manage_metadata",
       "pages_manage_posts",
       "pages_messaging",
       "pages_read_engagement",
+      "pages_read_user_content",
       "pages_show_list",
     ]);
   });
@@ -357,5 +381,99 @@ describe("threadNeedsReconnect", () => {
       threadNeedsReconnect([account(A1, "disconnected", hours(-1))], A1),
     ).toEqual([]);
     expect(threadNeedsReconnect(null, A1)).toEqual([]);
+  });
+});
+
+describe("comment threads", () => {
+  const comments: SocialThread = {
+    ...thread,
+    kind: "comments",
+    post_id: "101000000000001_555000000000001",
+    post_url: "https://www.facebook.com/101000000000001/posts/555000000000001",
+    reply_until: null,
+  };
+
+  it("are rows that say so, with the post to open", () => {
+    const row = toThreadRow(comments);
+    expect(row.kind).toBe("comments");
+    expect(row.postUrl).toBe("https://www.facebook.com/101000000000001/posts/555000000000001");
+    expect(toThreadRow(thread)).toMatchObject({ kind: "messages", postUrl: null });
+  });
+
+  it("link only to Facebook or Instagram over https", () => {
+    expect(safePostUrl("https://facebook.com/x")).toBe("https://facebook.com/x");
+    expect(safePostUrl("https://www.instagram.com/p/abc/")).toBe("https://www.instagram.com/p/abc/");
+    for (const bad of [
+      null,
+      "",
+      "javascript:alert(1)",
+      "http://www.facebook.com/x",
+      "https://facebook.com.example.org/x",
+      "https://evilfacebook.com/x",
+      "not a url",
+    ]) {
+      expect(safePostUrl(bad)).toBeNull();
+    }
+  });
+});
+
+const comment: SocialComment = {
+  id: T1,
+  thread_id: A1,
+  direction: "in",
+  text: "Is the office open on Boxing Day?",
+  reply_to: null,
+  status: "received",
+  failure: null,
+  sent_by: null,
+  hidden: false,
+  edited_at: null,
+  removed_at: null,
+  moderation: null,
+  moderation_failure: null,
+  occurred_at: hours(-2),
+  created_at: hours(-2),
+};
+
+describe("what can be done with a comment", () => {
+  const staff = { canReply: true, canDelete: false, disconnected: false };
+  const admin = { canReply: true, canDelete: true, disconnected: false };
+
+  it("lets staff reply in public and hide; owners and admins also delete", () => {
+    expect(commentActions(comment, "facebook", staff)).toEqual({ reply: true, hide: true, unhide: false, delete: false });
+    expect(commentActions(comment, "facebook", admin)).toEqual({ reply: true, hide: true, unhide: false, delete: true });
+  });
+
+  it("shows a hidden comment again; Instagram refuses replies to it", () => {
+    const hidden = { ...comment, hidden: true };
+    expect(commentActions(hidden, "facebook", staff)).toMatchObject({ reply: true, hide: false, unhide: true });
+    expect(commentActions(hidden, "instagram", staff)).toMatchObject({ reply: false, unhide: true });
+  });
+
+  it("does nothing to the Page's own replies, removed comments, or through a disconnected account", () => {
+    const none = { reply: false, hide: false, unhide: false, delete: false };
+    expect(commentActions({ ...comment, direction: "out" }, "facebook", admin)).toEqual(none);
+    const removed: SocialComment = { ...comment, removed_at: hours(-1), text: null };
+    expect(commentActions(removed, "facebook", admin)).toEqual(none);
+    expect(commentActions(comment, "facebook", { ...admin, disconnected: true })).toEqual(none);
+    expect(commentActions(comment, "facebook", { canReply: false, canDelete: false, disconnected: false })).toEqual(none);
+  });
+
+  it("waits while a change is on its way, but still allows a reply", () => {
+    expect(commentActions({ ...comment, moderation: "hide" }, "facebook", admin)).toEqual({
+      reply: true,
+      hide: false,
+      unhide: false,
+      delete: false,
+    });
+  });
+
+  it("reads oldest first, and looks again while a reply or change is on its way", () => {
+    const later = { ...comment, id: A2, occurred_at: hours(-1) };
+    expect(commentsInReadingOrder([later, comment]).map((c) => c.id)).toEqual([T1, A2]);
+    expect(anyCommentInFlight([comment])).toBe(false);
+    const queued: SocialComment = { ...later, direction: "out", status: "queued" };
+    expect(anyCommentInFlight([comment, queued])).toBe(true);
+    expect(anyCommentInFlight([{ ...comment, moderation: "delete" }])).toBe(true);
   });
 });

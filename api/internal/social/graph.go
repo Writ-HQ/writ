@@ -62,27 +62,35 @@ const (
 )
 
 // pageWebhookFields are the Page webhook fields Writ subscribes each Page
-// to: messages sent to the Page, what the Page sent (echoes), and messages
-// in conversations another app is answering (standby). The Instagram
-// account linked to the Page sends its messages through the same
-// subscription, with the Instagram "messages" field chosen in the app's
-// dashboard (decision 0029).
-var pageWebhookFields = []string{"messages", "message_echoes", "standby"}
+// to: messages sent to the Page, what the Page sent (echoes), messages
+// in conversations another app is answering (standby), and the Page's
+// feed, which brings comments on its posts (decision 0035). The Instagram
+// account linked to the Page sends its messages and comments through the
+// same subscription, with the Instagram "messages" and "comments" fields
+// chosen in the app's dashboard (decision 0029).
+var pageWebhookFields = []string{"messages", "message_echoes", "standby", "feed"}
 
 // Permissions are what Graph needs from Facebook Login (decisions 0029
 // and 0034), and so what the web app's login dialog asks for (META_SCOPES
 // in web/src/lib/inbox/inbox.ts; a test checks that the two agree) and
 // what App Review must grant. instagram_content_publish is for Instagram
 // posts; Facebook photo posts need nothing more than pages_manage_posts.
+// Comments (decision 0035): pages_read_user_content reads people's
+// comments on a Page (and the feed webhook's), pages_manage_engagement
+// replies to, hides and deletes them, and instagram_manage_comments does
+// all three on Instagram.
 var Permissions = []string{
 	"business_management",
 	"instagram_basic",
 	"instagram_content_publish",
+	"instagram_manage_comments",
 	"instagram_manage_messages",
+	"pages_manage_engagement",
 	"pages_manage_metadata",
 	"pages_manage_posts",
 	"pages_messaging",
 	"pages_read_engagement",
+	"pages_read_user_content",
 	"pages_show_list",
 }
 
@@ -648,4 +656,66 @@ func validAppID(s string) bool {
 	}
 	_, err := strconv.ParseUint(s, 10, 64)
 	return err == nil
+}
+
+// ReplyComment replies to a comment as the Page (POST /{comment-id}/comments)
+// or the Instagram account (POST /{ig-comment-id}/replies), with the
+// Page's token, and returns the reply's id.
+func (g *Graph) ReplyComment(ctx context.Context, on CommentTarget, text string) (string, error) {
+	const doing = "replying to a comment"
+	if !validCommentID(on.CommentID) {
+		return "", &GraphError{Doing: doing, Status: http.StatusBadRequest}
+	}
+	edge := "/comments"
+	if on.Platform == Instagram {
+		edge = "/replies"
+	}
+	return g.postForID(ctx, doing, "/"+on.CommentID+edge, url.Values{"message": {text}}, on.Token)
+}
+
+// HideComment hides or shows a comment: is_hidden on a Page comment,
+// hide on an Instagram one.
+func (g *Graph) HideComment(ctx context.Context, on CommentTarget, hidden bool) error {
+	const doing = "hiding a comment"
+	if !validCommentID(on.CommentID) {
+		return &GraphError{Doing: doing, Status: http.StatusBadRequest}
+	}
+	field := "is_hidden"
+	if on.Platform == Instagram {
+		field = "hide"
+	}
+	var ok graphSuccess
+	if err := g.call(ctx, doing, http.MethodPost, "/"+on.CommentID, url.Values{
+		field: {strconv.FormatBool(hidden)},
+	}, on.Token, &ok); err != nil {
+		return err
+	}
+	if !ok.Success {
+		return errMalformed(doing)
+	}
+	return nil
+}
+
+// DeleteComment deletes a comment (DELETE /{comment-id}). Meta's answer
+// that it does not exist (code 100, subcode 33) means it is gone: deleted
+// by an earlier try whose answer was lost, by its author, or in Meta's
+// own tools.
+func (g *Graph) DeleteComment(ctx context.Context, on CommentTarget) error {
+	const doing = "deleting a comment"
+	if !validCommentID(on.CommentID) {
+		return &GraphError{Doing: doing, Status: http.StatusBadRequest}
+	}
+	var ok graphSuccess
+	err := g.call(ctx, doing, http.MethodDelete, "/"+on.CommentID, nil, on.Token, &ok)
+	var ge *GraphError
+	if errors.As(err, &ge) && ge.Code == 100 && ge.Subcode == 33 {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !ok.Success {
+		return errMalformed(doing)
+	}
+	return nil
 }
