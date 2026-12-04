@@ -130,6 +130,7 @@ func seedTenant(t *testing.T) tenantData {
 			Slug:          "example-" + suffix,
 			Kind:          "campaign",
 			DefaultLocale: "en",
+			TimeZone:      "America/Toronto",
 		})
 		if err != nil {
 			return err
@@ -677,7 +678,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		requireSQLState(t, err, insufficientPrivilege)
 
 		_, err = tenantsdb.New(db.App).CreateTenant(ctx, tenantsdb.CreateTenantParams{
-			ID: uuid.New(), Name: "Example Campaign", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "en",
+			ID: uuid.New(), Name: "Example Campaign", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "en", TimeZone: "America/Toronto",
 		})
 		requireSQLState(t, err, insufficientPrivilege)
 
@@ -1010,7 +1011,7 @@ func TestCreateTenantWithFirstOwnerInOneTransaction(t *testing.T) {
 	user := provisionUser(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	params := tenantsdb.CreateTenantParams{
-		ID: tenantID, Name: "Example Riding Association", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "fr",
+		ID: tenantID, Name: "Example Riding Association", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "fr", TimeZone: "America/Halifax",
 	}
 
 	err := inUserAndTenant(t, tenantID, user.ID, func(tx pgx.Tx) error {
