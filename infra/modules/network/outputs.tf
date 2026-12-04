@@ -9,3 +9,8 @@ output "public_subnet_ids" {
 output "private_subnet_ids" {
   value = aws_subnet.private[*].id
 }
+
+output "nat_public_ips" {
+  description = "Public addresses of the NAT gateways: what the internet sees when a task calls out."
+  value       = aws_eip.nat[*].public_ip
+}

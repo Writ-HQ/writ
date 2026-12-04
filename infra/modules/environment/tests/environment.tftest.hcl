@@ -371,3 +371,366 @@ run "purge_paused" {
     error_message = "The purge can be paused."
   }
 }
+
+# --- Access logs, firewall and service alarms (issue #80) ----------------------
+
+run "alb_access_logs" {
+  command = plan
+
+  # Known at plan time, so that the bucket policy and the load balancer's
+  # settings can be read.
+  override_resource {
+    target          = aws_s3_bucket.alb_logs
+    override_during = plan
+    values = {
+      id  = "writ-staging-alb-logs-123456789012"
+      arn = "arn:aws:s3:::writ-staging-alb-logs-123456789012"
+    }
+  }
+
+  assert {
+    condition     = aws_s3_bucket.alb_logs.bucket == "writ-staging-alb-logs-123456789012"
+    error_message = "The access log bucket is named by environment and account."
+  }
+  assert {
+    condition = (aws_s3_bucket_public_access_block.alb_logs.block_public_acls && aws_s3_bucket_public_access_block.alb_logs.block_public_policy &&
+      aws_s3_bucket_public_access_block.alb_logs.ignore_public_acls && aws_s3_bucket_public_access_block.alb_logs.restrict_public_buckets &&
+    aws_s3_bucket_ownership_controls.alb_logs.rule[0].object_ownership == "BucketOwnerEnforced")
+    error_message = "The access log bucket is private: no public access and no ACLs."
+  }
+  assert {
+    condition     = one([for r in aws_s3_bucket_server_side_encryption_configuration.alb_logs.rule : one(r.apply_server_side_encryption_by_default).sse_algorithm]) == "AES256"
+    error_message = "Access logs are encrypted with SSE-S3, the only encryption ELB access logs support."
+  }
+  assert {
+    condition = ({ for r in aws_s3_bucket_lifecycle_configuration.alb_logs.rule : r.id => one(r.expiration).days } == { expire = 90 } &&
+    one(aws_s3_bucket_lifecycle_configuration.alb_logs.rule).status == "Enabled")
+    error_message = "Access logs, which hold client IP addresses, are deleted after 90 days."
+  }
+  assert {
+    condition = (aws_lb.this.access_logs[0].enabled &&
+      aws_lb.this.access_logs[0].bucket == "writ-staging-alb-logs-123456789012" &&
+    aws_lb.this.access_logs[0].prefix == "alb")
+    error_message = "The load balancer writes its access logs to the bucket, under alb/."
+  }
+  assert {
+    condition = (data.aws_iam_policy_document.alb_logs.statement[0].effect == "Allow" &&
+      data.aws_iam_policy_document.alb_logs.statement[0].actions == toset(["s3:PutObject"]) &&
+      one(data.aws_iam_policy_document.alb_logs.statement[0].principals).type == "Service" &&
+      one(data.aws_iam_policy_document.alb_logs.statement[0].principals).identifiers == toset(["logdelivery.elasticloadbalancing.amazonaws.com"]) &&
+    data.aws_iam_policy_document.alb_logs.statement[0].resources == toset(["arn:aws:s3:::writ-staging-alb-logs-123456789012/alb/AWSLogs/123456789012/*"]))
+    error_message = "Only ELB log delivery may write, only PutObject, only under this account's folder."
+  }
+  assert {
+    condition = (one(data.aws_iam_policy_document.alb_logs.statement[0].condition).test == "ArnLike" &&
+      one(data.aws_iam_policy_document.alb_logs.statement[0].condition).variable == "aws:SourceArn" &&
+    toset(one(data.aws_iam_policy_document.alb_logs.statement[0].condition).values) == toset(["arn:aws:elasticloadbalancing:ca-central-1:123456789012:loadbalancer/*"]))
+    error_message = "Log delivery is limited to load balancers in this account and region."
+  }
+  assert {
+    condition = (data.aws_iam_policy_document.alb_logs.statement[1].effect == "Deny" &&
+      one(data.aws_iam_policy_document.alb_logs.statement[1].condition).variable == "aws:SecureTransport" &&
+    toset(one(data.aws_iam_policy_document.alb_logs.statement[1].condition).values) == toset(["false"]))
+    error_message = "The access log bucket refuses anything but TLS."
+  }
+}
+
+run "alb_access_logs_retention_is_bounded" {
+  command = plan
+
+  variables {
+    alb_access_logs_retention_days = 400
+  }
+
+  expect_failures = [var.alb_access_logs_retention_days]
+}
+
+run "waf_blocks_by_default" {
+  command = plan
+
+  assert {
+    condition = (length(aws_wafv2_web_acl.this) == 1 && aws_wafv2_web_acl.this[0].scope == "REGIONAL" &&
+    length(one(aws_wafv2_web_acl.this[0].default_action).allow) == 1)
+    error_message = "A regional web ACL allows what no rule matches."
+  }
+  assert {
+    condition     = length(aws_wafv2_web_acl_association.alb) == 1
+    error_message = "The web ACL is associated with the load balancer."
+  }
+  assert {
+    condition = ({ for r in aws_wafv2_web_acl.this[0].rule : r.name => r.priority } == {
+      RateLimit              = 0
+      AmazonIpReputationList = 10
+      KnownBadInputs         = 20
+      CommonRuleSet          = 30
+      SQLiRuleSet            = 40
+      OversizeBody           = 50
+      NoUserAgent            = 60
+    })
+    error_message = "The rules run in order: rate, reputation, bad inputs, core, SQL injection, then the two label rules after the core rule set."
+  }
+  assert {
+    condition = ({ for r in aws_wafv2_web_acl.this[0].rule : r.name => one(one(r.statement).managed_rule_group_statement).name if length(one(r.statement).managed_rule_group_statement) > 0 } == {
+      AmazonIpReputationList = "AWSManagedRulesAmazonIpReputationList"
+      KnownBadInputs         = "AWSManagedRulesKnownBadInputsRuleSet"
+      CommonRuleSet          = "AWSManagedRulesCommonRuleSet"
+      SQLiRuleSet            = "AWSManagedRulesSQLiRuleSet"
+    })
+    error_message = "The four AWS managed rule groups are used."
+  }
+  assert {
+    condition = (alltrue([for r in aws_wafv2_web_acl.this[0].rule : length(one(r.override_action).none) == 1 if length(r.override_action) > 0]) &&
+    alltrue([for r in aws_wafv2_web_acl.this[0].rule : length(one(r.action).block) == 1 && length(one(r.action).count) == 0 if length(r.action) > 0]))
+    error_message = "In block mode, the rule groups keep their own actions and the other rules block."
+  }
+  assert {
+    condition = one([for r in aws_wafv2_web_acl.this[0].rule : {
+      for o in one(one(r.statement).managed_rule_group_statement).rule_action_override : o.name => length(one(o.action_to_use).count)
+      } if r.name == "CommonRuleSet"]) == {
+      SizeRestrictions_BODY = 1
+      NoUserAgent_HEADER    = 1
+    }
+    error_message = "The core rule set only counts large bodies and missing User-Agents; the label rules decide."
+  }
+  assert {
+    condition = ({ for r in aws_wafv2_web_acl.this[0].rule : r.name => length(one(one(r.statement).managed_rule_group_statement).scope_down_statement) if length(one(r.statement).managed_rule_group_statement) > 0 } == {
+      AmazonIpReputationList = 0
+      KnownBadInputs         = 0
+      CommonRuleSet          = 1
+      SQLiRuleSet            = 1
+    })
+    error_message = "Only the core and SQL injection rule groups skip the webhook and the uploads."
+  }
+  assert {
+    condition = (one([for r in aws_wafv2_web_acl.this[0].rule : one(one(r.statement).rate_based_statement).limit if r.name == "RateLimit"]) == 3000 &&
+      one([for r in aws_wafv2_web_acl.this[0].rule : one(one(r.statement).rate_based_statement).aggregate_key_type if r.name == "RateLimit"]) == "IP" &&
+    one([for r in aws_wafv2_web_acl.this[0].rule : one(one(r.statement).rate_based_statement).evaluation_window_sec if r.name == "RateLimit"]) == 300)
+    error_message = "The rate rule allows 3,000 requests per address in five minutes."
+  }
+  assert {
+    condition     = one([for r in aws_wafv2_web_acl.this[0].rule : length(one(one(one(r.statement).rate_based_statement).scope_down_statement).not_statement) if r.name == "RateLimit"]) == 1
+    error_message = "The rate rule does not count the environment's own NAT addresses (the web app's server calling the API)."
+  }
+  assert {
+    condition = (one([for r in aws_wafv2_web_acl.this[0].rule : one(one(one(r.statement).and_statement).statement[0].label_match_statement).key if r.name == "OversizeBody"]) == "awswaf:managed:aws:core-rule-set:SizeRestrictions_Body" &&
+    one([for r in aws_wafv2_web_acl.this[0].rule : one(one(one(r.statement).and_statement).statement[0].label_match_statement).key if r.name == "NoUserAgent"]) == "awswaf:managed:aws:core-rule-set:NoUserAgent_Header")
+    error_message = "The label rules act on the core rule set's labels."
+  }
+  assert {
+    condition     = toset([for x in aws_wafv2_regex_pattern_set.uninspected_body_paths[0].regular_expression : x.regex_string]) == toset(local.waf_uninspected_body_paths)
+    error_message = "The pattern set holds the paths the rule groups skip."
+  }
+  # The legitimate paths. The patterns are matched here with Terraform's
+  # regex, whose syntax agrees with WAF's for these patterns.
+  assert {
+    condition = (alltrue([for p in [
+      "/v1/webhooks/meta",
+      "/v1/tenants/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/imports",
+      "/en/app/contacts/import",
+      "/fr/app/contacts/import",
+      ] : anytrue([for x in local.waf_uninspected_body_paths : can(regex(x, p))])]) &&
+      alltrue([for p in [
+        "/v1/webhooks/meta/x",
+        "/v1/tenants/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/imports/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/check",
+        "/v1/tenants/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/people",
+        "/v1/signup",
+        "/v1/unsubscribe",
+        "/x/v1/webhooks/meta",
+    ] : !anytrue([for x in local.waf_uninspected_body_paths : can(regex(x, p))])]))
+    error_message = "Only the webhook and the two CSV upload paths skip the body-inspecting rule groups."
+  }
+  assert {
+    condition = (alltrue([for p in [
+      "/v1/tenants/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/mailings",
+      "/v1/tenants/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/mailings/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f",
+      "/v1/tenants/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/imports",
+      "/v1/tenants/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/cases/0b5c8f1e-3c2a-4d7e-9f10-2a3b4c5d6e7f/notes",
+      "/v1/webhooks/meta",
+      "/en/app/email/new",
+      "/fr/app/contacts/import",
+      ] : anytrue([for x in local.waf_large_body_paths : can(regex(x, p))])]) &&
+      alltrue([for p in [
+        "/v1/signup",
+        "/v1/signup/confirm",
+        "/v1/unsubscribe",
+        "/v1/invitations/accept",
+        "/v1/tenants",
+        "/en/forms/abc",
+        "/en/application",
+    ] : !anytrue([for x in local.waf_large_body_paths : can(regex(x, p))])]))
+    error_message = "Bodies over 8 KB are allowed on signed-in paths and the webhook, and nowhere public."
+  }
+  assert {
+    condition = (aws_cloudwatch_log_group.waf[0].name == "aws-waf-logs-writ-staging" &&
+    aws_cloudwatch_log_group.waf[0].retention_in_days == 90)
+    error_message = "WAF logs go to a log group named aws-waf-logs-*, kept 90 days."
+  }
+  assert {
+    condition = (length(aws_wafv2_web_acl_logging_configuration.this) == 1 &&
+      toset([for f in aws_wafv2_web_acl_logging_configuration.this[0].redacted_fields : one(f.single_header).name if length(f.single_header) > 0]) == toset(["authorization", "cookie"]) &&
+    length([for f in aws_wafv2_web_acl_logging_configuration.this[0].redacted_fields : f if length(f.query_string) > 0]) == 1)
+    error_message = "WAF logs redact the Authorization and Cookie headers and the query string."
+  }
+  assert {
+    condition = (one(aws_wafv2_web_acl_logging_configuration.this[0].logging_filter).default_behavior == "DROP" &&
+    toset([for c in one(one(aws_wafv2_web_acl_logging_configuration.this[0].logging_filter).filter).condition : one(c.action_condition).action]) == toset(["BLOCK", "COUNT", "EXCLUDED_AS_COUNT"]))
+    error_message = "WAF logs keep only requests a rule blocked or counted."
+  }
+  assert {
+    condition     = one(one(data.aws_iam_policy_document.waf_logs[0].statement).principals).identifiers == toset(["delivery.logs.amazonaws.com"])
+    error_message = "Only the log delivery service may write the WAF logs."
+  }
+}
+
+run "waf_count_mode" {
+  command = plan
+
+  variables {
+    waf_mode       = "count"
+    waf_rate_limit = 1000
+  }
+
+  assert {
+    condition = (alltrue([for r in aws_wafv2_web_acl.this[0].rule : length(one(r.override_action).count) == 1 && length(one(r.override_action).none) == 0 if length(r.override_action) > 0]) &&
+    alltrue([for r in aws_wafv2_web_acl.this[0].rule : length(one(r.action).count) == 1 && length(one(r.action).block) == 0 if length(r.action) > 0]))
+    error_message = "In count mode, nothing is blocked: every rule and rule group only counts."
+  }
+  assert {
+    condition     = one([for r in aws_wafv2_web_acl.this[0].rule : one(one(r.statement).rate_based_statement).limit if r.name == "RateLimit"]) == 1000
+    error_message = "The rate limit is a variable."
+  }
+}
+
+run "waf_mode_must_be_known" {
+  command = plan
+
+  variables {
+    waf_mode = "off"
+  }
+
+  expect_failures = [var.waf_mode]
+}
+
+run "waf_off" {
+  command = plan
+
+  variables {
+    waf_enabled = false
+  }
+
+  assert {
+    condition = (length(aws_wafv2_web_acl.this) == 0 && length(aws_wafv2_web_acl_association.alb) == 0 &&
+    length(aws_wafv2_web_acl_logging_configuration.this) == 0 && length(aws_cloudwatch_log_group.waf) == 0)
+    error_message = "With the firewall off, there is no web ACL, association or log."
+  }
+  assert {
+    condition     = aws_lb.this.access_logs[0].enabled
+    error_message = "Access logs do not depend on the firewall."
+  }
+}
+
+run "service_alarms" {
+  command = plan
+
+  override_resource {
+    target          = aws_sns_topic.alarms
+    override_during = plan
+    values = {
+      arn = "arn:aws:sns:ca-central-1:123456789012:writ-staging-alarms"
+    }
+  }
+
+  assert {
+    condition = alltrue([for a in concat(
+      values(aws_cloudwatch_metric_alarm.alb_5xx_rate),
+      values(aws_cloudwatch_metric_alarm.unhealthy_targets),
+      values(aws_cloudwatch_metric_alarm.no_healthy_targets),
+      [aws_cloudwatch_metric_alarm.db_cpu, aws_cloudwatch_metric_alarm.db_free_storage, aws_cloudwatch_metric_alarm.db_freeable_memory],
+      aws_cloudwatch_metric_alarm.redis_memory,
+      ) : a.alarm_actions == toset(["arn:aws:sns:ca-central-1:123456789012:writ-staging-alarms"]) &&
+    a.ok_actions == toset(["arn:aws:sns:ca-central-1:123456789012:writ-staging-alarms"])])
+    error_message = "Every service alarm, and its recovery, goes to the alarms topic."
+  }
+  assert {
+    condition     = keys(aws_cloudwatch_metric_alarm.alb_5xx_rate) == ["alb", "target"]
+    error_message = "There is a 5xx rate alarm for the application and one for the load balancer itself."
+  }
+  assert {
+    condition = alltrue([for a in aws_cloudwatch_metric_alarm.alb_5xx_rate : a.threshold == 5 &&
+      a.comparison_operator == "GreaterThanThreshold" &&
+    strcontains(one([for q in a.metric_query : q.expression if coalesce(q.return_data, false)]), ">= 20")])
+    error_message = "The 5xx alarms fire above 5% of requests, once there are at least 20 in five minutes."
+  }
+  assert {
+    condition = (toset([for q in aws_cloudwatch_metric_alarm.alb_5xx_rate["target"].metric_query : one(q.metric).metric_name if length(q.metric) > 0]) == toset(["HTTPCode_Target_5XX_Count", "RequestCount"]) &&
+    toset([for q in aws_cloudwatch_metric_alarm.alb_5xx_rate["alb"].metric_query : one(q.metric).metric_name if length(q.metric) > 0]) == toset(["HTTPCode_ELB_5XX_Count", "RequestCount"]))
+    error_message = "The 5xx alarms divide the target's and the load balancer's own 5xx counts by the requests."
+  }
+  assert {
+    condition = (keys(aws_cloudwatch_metric_alarm.unhealthy_targets) == ["api"] &&
+      aws_cloudwatch_metric_alarm.unhealthy_targets["api"].metric_name == "UnHealthyHostCount" &&
+      aws_cloudwatch_metric_alarm.unhealthy_targets["api"].statistic == "Minimum" &&
+    aws_cloudwatch_metric_alarm.unhealthy_targets["api"].threshold == 0)
+    error_message = "An unhealthy API target raises an alarm (Minimum above 0, as AWS recommends)."
+  }
+  assert {
+    condition     = keys(aws_cloudwatch_metric_alarm.no_healthy_targets) == ["api"] && aws_cloudwatch_metric_alarm.no_healthy_targets["api"].treat_missing_data == "breaching"
+    error_message = "No healthy API target while one should run raises an alarm."
+  }
+  assert {
+    condition = (aws_cloudwatch_metric_alarm.db_cpu.metric_name == "CPUUtilization" && aws_cloudwatch_metric_alarm.db_cpu.threshold == 80 &&
+    aws_cloudwatch_metric_alarm.db_cpu.dimensions.DBInstanceIdentifier == "writ-staging")
+    error_message = "Database CPU above 80% raises an alarm."
+  }
+  assert {
+    condition = (aws_cloudwatch_metric_alarm.db_free_storage.metric_name == "FreeStorageSpace" &&
+      aws_cloudwatch_metric_alarm.db_free_storage.threshold == 2147483648 &&
+    aws_cloudwatch_metric_alarm.db_free_storage.comparison_operator == "LessThanThreshold")
+    error_message = "Less than 2 GB of free database storage raises an alarm."
+  }
+  assert {
+    condition = (aws_cloudwatch_metric_alarm.db_freeable_memory.metric_name == "FreeableMemory" &&
+      aws_cloudwatch_metric_alarm.db_freeable_memory.threshold == 104857600 &&
+    aws_cloudwatch_metric_alarm.db_freeable_memory.comparison_operator == "LessThanThreshold")
+    error_message = "Less than 100 MB of freeable database memory raises an alarm."
+  }
+  assert {
+    condition = (length(aws_cloudwatch_metric_alarm.redis_memory) == 1 &&
+      aws_cloudwatch_metric_alarm.redis_memory[0].namespace == "AWS/ElastiCache" &&
+      aws_cloudwatch_metric_alarm.redis_memory[0].metric_name == "DatabaseMemoryUsagePercentage" &&
+    aws_cloudwatch_metric_alarm.redis_memory[0].threshold == 80)
+    error_message = "Redis using more than 80% of its memory raises an alarm."
+  }
+}
+
+run "service_alarms_follow_the_services" {
+  command = plan
+
+  variables {
+    web_enabled                 = true
+    api_desired_count           = 0
+    redis_enabled               = false
+    alarm_5xx_rate_percent      = 2
+    alarm_db_free_storage_gb    = 5
+    alarm_db_freeable_memory_mb = 256
+  }
+
+  assert {
+    condition     = keys(aws_cloudwatch_metric_alarm.unhealthy_targets) == ["api", "web"]
+    error_message = "With web on, its target group is watched too."
+  }
+  assert {
+    condition     = keys(aws_cloudwatch_metric_alarm.no_healthy_targets) == ["web"]
+    error_message = "Before the first image (no API task), the API's empty target group does not raise an alarm."
+  }
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.redis_memory) == 0
+    error_message = "Without Redis, there is no Redis alarm."
+  }
+  assert {
+    condition = (alltrue([for a in aws_cloudwatch_metric_alarm.alb_5xx_rate : a.threshold == 2]) &&
+      aws_cloudwatch_metric_alarm.db_free_storage.threshold == 5368709120 &&
+    aws_cloudwatch_metric_alarm.db_freeable_memory.threshold == 268435456)
+    error_message = "The thresholds are variables."
+  }
+}

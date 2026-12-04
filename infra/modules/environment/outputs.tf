@@ -80,3 +80,16 @@ output "files_bucket" {
   description = "The private bucket of import and export files (decision 0032)."
   value       = aws_s3_bucket.files.bucket
 }
+
+output "alb_access_logs_bucket" {
+  description = "The private bucket of the load balancer's access logs. They hold client IP addresses."
+  value       = aws_s3_bucket.alb_logs.bucket
+}
+
+output "waf" {
+  description = "The firewall's mode (block, count or off) and the log group of what it blocked or counted."
+  value = {
+    mode      = local.waf_on ? var.waf_mode : "off"
+    log_group = one(aws_cloudwatch_log_group.waf[*].name)
+  }
+}
