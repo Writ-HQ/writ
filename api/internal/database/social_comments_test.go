@@ -139,8 +139,10 @@ func TestTenantCannotReadOrWriteAnotherTenantsComments(t *testing.T) {
 		for _, c := range counts {
 			got[c.Kind] = c.Unread
 		}
-		if got["messages"] != 1 || got["comments"] != 3 {
-			t.Errorf("unread counts = %v, want 1 conversation and 3 comment threads", got)
+		// Three comment threads made above, and the one every tenant gets
+		// (seedSocial), which starts unread too.
+		if got["messages"] != 1 || got["comments"] != 4 {
+			t.Errorf("unread counts = %v, want 1 conversation and 4 comment threads", got)
 		}
 		if _, err := q.MatchCommentEcho(ctx, socialdb.MatchCommentEchoParams{
 			ExternalID: "1_2", AccountID: f.b.account.ID, Text: *cb.reply.Text,
