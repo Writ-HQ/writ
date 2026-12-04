@@ -52,6 +52,11 @@ var vocabulary = map[string]words{
 // sheet collects people and writes them as a CSV file. Email addresses
 // and phone numbers get as many columns as the person with the most
 // needs, so the file is collected whole before it is written.
+//
+// The file holds no times, so no time zone applies to it: consent is yes
+// or no, and a date field is the calendar day entered (YYYY-MM-DD), never
+// moved by a zone. A column with a time, if one is ever added, is written
+// on the tenant's clock (tenants.Tenant.Location; decision 0030).
 type sheet struct {
 	w      words
 	fields []contacts.FieldDef

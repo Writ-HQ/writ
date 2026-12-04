@@ -3,6 +3,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { CreateWorkspace } from "@/components/app/create-workspace";
 import { LoadError } from "@/components/app/states";
 import { Team, type TeamInvitation, type TeamMember } from "@/components/app/team";
 import { WorkspaceClock } from "@/components/app/workspace-clock";
@@ -12,6 +13,7 @@ import { callApi, type ApiResult } from "@/lib/api/call";
 import type { ApiClient } from "@/lib/api/client";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
+import { createWorkspace } from "@/lib/workspace/actions";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
@@ -26,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Settings for the current workspace: its time zone, and its team (who is
 // in it and with what role, the invitations still open, and inviting
-// someone).
+// someone). Platform admins can also create another workspace here.
 export default async function SettingsPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -69,6 +71,11 @@ export default async function SettingsPage({ params }: Props) {
           />
         )}
       </section>
+      {me.data.platform_admin && (
+        <section aria-labelledby="new-workspace-heading" className="mt-8">
+          <CreateWorkspace headingId="new-workspace-heading" create={createWorkspace} />
+        </section>
+      )}
     </div>
   );
 }

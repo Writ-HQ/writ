@@ -80,7 +80,12 @@ func (h *Handler) CreateTenant(ctx context.Context, req oapi.CreateTenantRequest
 		locale = string(*req.Body.DefaultLocale)
 	}
 
-	m, err := h.service.Create(ctx, user, req.Body.Name, Kind(req.Body.Kind), locale)
+	zone := ""
+	if req.Body.TimeZone != nil {
+		zone = string(*req.Body.TimeZone)
+	}
+
+	m, err := h.service.Create(ctx, user, req.Body.Name, Kind(req.Body.Kind), locale, zone)
 	var invalid *InvalidError
 	switch {
 	case errors.As(err, &invalid):

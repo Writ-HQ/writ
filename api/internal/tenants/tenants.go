@@ -227,8 +227,8 @@ func (s *Service) CanCreate(user auth.User) bool {
 // owner's membership and the audit event are written in one transaction.
 //
 // kind is required and can never be changed afterwards. defaultLocale may
-// be empty, meaning English.
-func (s *Service) Create(ctx context.Context, user auth.User, name string, kind Kind, defaultLocale string) (Membership, error) {
+// be empty, meaning English, and timeZone empty, meaning DefaultTimeZone.
+func (s *Service) Create(ctx context.Context, user auth.User, name string, kind Kind, defaultLocale, timeZone string) (Membership, error) {
 	if !s.CanCreate(user) {
 		return Membership{}, ErrForbidden
 	}
@@ -243,6 +243,12 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 		defaultLocale = "en"
 	}
 	if err := validLocale(defaultLocale); err != nil {
+		return Membership{}, err
+	}
+	if timeZone == "" {
+		timeZone = DefaultTimeZone
+	}
+	if err := validTimeZone(timeZone); err != nil {
 		return Membership{}, err
 	}
 
@@ -263,6 +269,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 			var err error
 			created, err = q.CreateTenant(ctx, tenantsdb.CreateTenantParams{
 				ID: id, Name: name, Slug: s.opts.NewSlug(name), Kind: string(kind), DefaultLocale: defaultLocale,
+				TimeZone: timeZone,
 			})
 			if err != nil {
 				return err
@@ -276,7 +283,8 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 			return audit.Record(ctx, tx, audit.Event{
 				TenantID: id, ActorUserID: user.ID,
 				Action: "tenant.created", EntityType: "tenant", EntityID: id,
-				Metadata: map[string]any{"kind": kind},
+				// Settings, not personal data: the kind and the clock.
+				Metadata: map[string]any{"kind": kind, "time_zone": timeZone},
 			})
 		})
 		if isSlugCollision(err) {
@@ -383,8 +391,8 @@ func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name
 		changed = append(changed, "default_locale")
 	}
 	if timeZone != nil {
-		if !slices.Contains(TimeZones, *timeZone) {
-			return Membership{}, &InvalidError{Field: "time_zone", Message: "time_zone must be one of Canada's time zones."}
+		if err := validTimeZone(*timeZone); err != nil {
+			return Membership{}, err
 		}
 		changed = append(changed, "time_zone")
 	}
@@ -413,6 +421,13 @@ func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name
 		return Membership{}, fmt.Errorf("tenants: updating the tenant: %w", err)
 	}
 	return Membership{Tenant: fromRow(updated), MemberID: m.MemberID, Role: m.Role}, nil
+}
+
+func validTimeZone(zone string) error {
+	if !slices.Contains(TimeZones, zone) {
+		return &InvalidError{Field: "time_zone", Message: "time_zone must be one of Canada's time zones."}
+	}
+	return nil
 }
 
 func validName(name string) (string, error) {

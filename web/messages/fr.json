@@ -987,6 +987,25 @@
       "title": "Non disponible pour votre rôle",
       "body": "Adressez-vous à un propriétaire ou à un administrateur de cet espace de travail si vous en avez besoin."
     },
+    "newWorkspace": {
+      "title": "Créer un espace de travail",
+      "body": "Un nouvel espace de travail pour un bureau, une campagne ou un groupe, dont vous serez le propriétaire. Ses données restent séparées de celles de tout autre espace de travail.",
+      "name": "Nom",
+      "nameRequired": "Saisissez un nom.",
+      "nameTooLong": "Utilisez au plus {max} caractères.",
+      "kind": "Type",
+      "kindHint": "Ce choix ne pourra pas être modifié. Les données d’un bureau ne passent jamais à une campagne.",
+      "kindChoose": "Choisir…",
+      "kindRequired": "Choisissez le type d’espace de travail.",
+      "kinds": {
+        "office": "Bureau d’un élu",
+        "campaign": "Campagne ou association de circonscription",
+        "advocacy": "Groupe de défense des droits ou organisme sans but lucratif"
+      },
+      "zoneHint": "Ce que « aujourd’hui » et « en retard » veulent dire pour les dossiers, et le fuseau des heures affichées, dans l’application et dans les courriels. Les propriétaires et les administrateurs pourront le modifier dans les Paramètres.",
+      "zoneInvalid": "Choisissez l’un des fuseaux horaires proposés.",
+      "create": "Créer l’espace de travail"
+    },
     "noWorkspace": {
       "title": "Bienvenue dans Writ",
       "description": "Vous êtes connecté, mais vous ne faites encore partie d’aucun espace de travail.",
