@@ -976,7 +976,8 @@
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "internal_error": "Something went wrong on our side. Please try again.",
       "service_unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment.",
-      "provider_not_configured": "This isn’t set up on this Writ server yet. Ask whoever runs Writ for your organization."
+      "provider_not_configured": "This isn’t set up on this Writ server yet. Ask whoever runs Writ for your organization.",
+      "comment_unavailable": "This comment was removed, or is hidden on Instagram, which doesn’t allow replies to hidden comments."
     },
     "pager": {
       "label": "Pages",
@@ -2202,7 +2203,7 @@
       }
     },
     "inbox": {
-      "description": "Private messages to your Facebook Pages and Instagram accounts, in one place and kept on record.",
+      "description": "Private messages to your Facebook Pages and Instagram accounts, and comments on their posts, in one place and kept on record.",
       "accountsLink": "Connected accounts",
       "statusFilter": "Show messages",
       "statusOnly": {
@@ -2354,6 +2355,65 @@
         "tryAgain": "Start again",
         "toInbox": "Go to the inbox",
         "toAccounts": "See connected accounts"
+      },
+      "kindFilter": "Show",
+      "kind": {
+        "all": "Everything",
+        "messages": "Messages",
+        "comments": "Comments"
+      },
+      "noneComments": "No open comments. You’re all caught up.",
+      "commentBadge": "Comments on a post",
+      "comments": {
+        "title": "Comments",
+        "label": "Comments, oldest first",
+        "none": "No comments in this thread.",
+        "byTeammate": "{name}, from the team, in public",
+        "byPage": "The Page, in public",
+        "removed": "This comment was removed.",
+        "noText": "No text (a photo or sticker). See it on Facebook or Instagram.",
+        "edited": "edited",
+        "hidden": "Hidden: only its author and their friends can see it.",
+        "pending": {
+          "hide": "Hiding…",
+          "unhide": "Showing again…",
+          "delete": "Deleting…"
+        },
+        "moderationFailed": {
+          "rejected": "Meta refused the last change to this comment.",
+          "disconnected": "Not changed: the account was disconnected first.",
+          "unknown": "It isn’t known whether the last change was made. Check on Facebook or Instagram."
+        },
+        "failed": {
+          "rejected": "Not posted: Meta refused it.",
+          "disconnected": "Not posted: the account was disconnected first.",
+          "unknown": "It isn’t known whether this was posted. Check on Facebook or Instagram before replying again."
+        },
+        "status": {
+          "queued": "Waiting to post…",
+          "sending": "Posting…"
+        },
+        "reply": "Reply in public",
+        "hide": "Hide",
+        "unhide": "Show again",
+        "delete": "Delete",
+        "hideAsked": "The comment is being hidden.",
+        "unhideAsked": "The comment is being shown again.",
+        "deleteAsked": "The comment is being deleted.",
+        "deleteTitle": "Delete this comment from Facebook or Instagram?",
+        "deleteBody": "It is removed from the post for everyone, and Writ forgets its text. This can’t be undone. To keep it out of sight but on record, hide it instead.",
+        "viewPost": "See the post on Facebook",
+        "loadError": "The comments couldn’t be loaded. Reload the page in a moment.",
+        "disconnected": "This account has been disconnected, so Writ can’t reply to or change these comments. An owner or admin can connect it again."
+      },
+      "publicReply": {
+        "warning": "Public reply: it appears under the comment, and everyone who can see the post can read it. For anything private, ask them to send a message.",
+        "label": "Your public reply",
+        "placeholder": "Write a public reply",
+        "count": "{count} of {max} characters",
+        "send": "Post reply",
+        "cancel": "Cancel",
+        "queued": "Your reply is on its way."
       }
     },
     "lists": {

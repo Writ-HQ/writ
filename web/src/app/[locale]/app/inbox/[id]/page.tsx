@@ -7,6 +7,7 @@ import { buttonStyles } from "@/components/app/button";
 import { RefreshWhile } from "@/components/app/refresh-while";
 import { NoAccess } from "@/components/app/states";
 import { Card } from "@/components/dashboard/kit";
+import { Comments } from "@/components/inbox/comments";
 import { LinkPerson } from "@/components/inbox/link-person";
 import { Messages } from "@/components/inbox/messages";
 import { AccountLabel } from "@/components/inbox/platform";
@@ -16,7 +17,14 @@ import { MarkRead, ThreadActions } from "@/components/inbox/thread-actions";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { anyInFlight, inReadingOrder, threadNeedsReconnect, toThreadRow } from "@/lib/inbox/inbox";
+import {
+  anyCommentInFlight,
+  anyInFlight,
+  commentsInReadingOrder,
+  inReadingOrder,
+  threadNeedsReconnect,
+  toThreadRow,
+} from "@/lib/inbox/inbox";
 import { loadAccounts } from "@/lib/inbox/server";
 import { pageHref } from "@/lib/paging";
 import { orProblem } from "@/lib/people/server";
@@ -25,7 +33,7 @@ import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
 import { searchPeople } from "../../contacts/actions";
-import { deleteThread, reply, updateThread } from "../actions";
+import { deleteThread, moderateComment, reply, replyToComment, updateThread } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ after?: string | string[] }> };
 
@@ -36,7 +44,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // One conversation: its messages, the reply box with Meta's 24-hour rule,
-// done or open, and who it is with among the workspace's people.
+// done or open, and who it is with among the workspace's people. Or one
+// person's comments on a post (decision 0035), each answered in public,
+// hidden or deleted.
 export default async function ThreadPage({ params, searchParams }: Props) {
   const { locale, id } = await params;
   if (!hasLocale(routing.locales, locale) || !isId(id)) notFound();
@@ -56,15 +66,19 @@ export default async function ThreadPage({ params, searchParams }: Props) {
   const thread = orProblem(got, ctx);
   if (!thread) throw new Error("inbox: conversation could not be loaded");
 
-  const [accounts, messages] = await Promise.all([
+  const isComments = thread.kind === "comments";
+  const query = { limit: 50, ...(cursor ? { cursor } : {}) };
+  const [accounts, messages, comments] = await Promise.all([
     loadAccounts(ctx),
-    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/social-threads/{thread_id}/messages", { params: { path, query: { limit: 50, ...(cursor ? { cursor } : {}) } } })),
+    isComments ? null : callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/social-threads/{thread_id}/messages", { params: { path, query } })),
+    isComments ? callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/social-threads/{thread_id}/comments", { params: { path, query } })) : null,
   ]);
   const row = toThreadRow(thread);
   const account = accounts?.find((a) => a.id === thread.account_id);
   const who = row.participant ?? t(`someoneOn.${row.platform}`);
-  const list = messages.ok ? inReadingOrder(messages.data.data) : null;
-  const older = messages.ok ? (messages.data.page.next_cursor ?? null) : null;
+  const list = messages?.ok ? inReadingOrder(messages.data.data) : null;
+  const commentList = comments?.ok ? commentsInReadingOrder(comments.data.data) : null;
+  const older = messages?.ok ? (messages.data.page.next_cursor ?? null) : comments?.ok ? (comments.data.page.next_cursor ?? null) : null;
   const self = `/app/inbox/${id}`;
   const canReply = can(role, "inbox.reply");
   // Meta stopped accepting the account's token: say so where replies are written.
@@ -74,7 +88,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
   return (
     <div>
       <MarkRead threadId={id} unread={thread.unread && canReply} update={updateThread} />
-      <RefreshWhile active={list !== null && anyInFlight(list)} />
+      <RefreshWhile active={(list !== null && anyInFlight(list)) || (commentList !== null && anyCommentInFlight(commentList))} />
       <Link href="/app/inbox" className="text-[13px] text-muted hover:text-ink">
         ← {t("thread.back")}
       </Link>
@@ -82,17 +96,23 @@ export default async function ThreadPage({ params, searchParams }: Props) {
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
             <AccountLabel platform={row.platform} name={row.accountName} />
+            {isComments && <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-medium text-ink/60">{t("commentBadge")}</span>}
             <span className={thread.status === "open" ? "rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-medium text-accent-deep" : "rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-medium text-ink/60"}>
               {t(`statusOnly.${thread.status}`)}
             </span>
           </p>
           <h1 className="mt-1 text-[24px] font-semibold tracking-[-0.02em]">{who}</h1>
+          {isComments && row.postUrl && (
+            <a href={row.postUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[13px] text-muted underline hover:text-ink">
+              {t("comments.viewPost")}
+            </a>
+          )}
         </div>
         <ThreadActions threadId={id} status={thread.status} canTriage={canReply} canDelete={can(role, "social.manage")} update={updateThread} remove={deleteThread} />
       </div>
 
       <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Card title={t("messages.title")}>
+        <Card title={isComments ? t("comments.title") : t("messages.title")}>
           {cursor && (
             <Link href={self} className={buttonStyles({ size: "sm", variant: "ghost", className: "mb-3 self-center" })}>
               {t("messages.latest")}
@@ -103,8 +123,32 @@ export default async function ThreadPage({ params, searchParams }: Props) {
               {t("messages.earlier")}
             </Link>
           )}
-          {list === null ? <p className="text-[14px] text-bad">{t("messages.loadError")}</p> : <Messages messages={list} who={who} zone={ws.current.timeZone} />}
-          {canReply && !cursor && (
+          {isComments ? (
+            commentList === null ? (
+              <p className="text-[14px] text-bad">{t("comments.loadError")}</p>
+            ) : (
+              <>
+                {canReply && <ReconnectNotice accounts={reconnect} canManage={can(role, "social.manage")} className="mb-4" />}
+                <Comments
+                  threadId={id}
+                  comments={commentList}
+                  who={who}
+                  zone={ws.current.timeZone}
+                  platform={row.platform}
+                  canReply={canReply}
+                  canDelete={can(role, "social.manage")}
+                  disconnected={account?.status === "disconnected"}
+                  reply={replyToComment}
+                  moderate={moderateComment}
+                />
+              </>
+            )
+          ) : list === null ? (
+            <p className="text-[14px] text-bad">{t("messages.loadError")}</p>
+          ) : (
+            <Messages messages={list} who={who} zone={ws.current.timeZone} />
+          )}
+          {canReply && !cursor && !isComments && (
             <div className="mt-6 border-t border-line pt-5">
               <ReconnectNotice accounts={reconnect} canManage={can(role, "social.manage")} className="mb-4" />
               <ReplyBox threadId={id} replyUntil={thread.reply_until} now={now} disconnected={account?.status === "disconnected"} send={reply} />

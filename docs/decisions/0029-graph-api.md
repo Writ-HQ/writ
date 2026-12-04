@@ -161,8 +161,9 @@ on Messenger also need the "Business Asset User Profile Access" feature.
    for each environment.
 4. Webhooks: callback `<PUBLIC_API_URL>/v1/webhooks/meta` with
    `META_VERIFY_TOKEN`; for the Page object choose `messages`,
-   `message_echoes` and `standby`; for the Instagram object choose
-   `messages`.
+   `message_echoes`, `standby` and `feed`; for the Instagram object
+   choose `messages` and `comments` (`feed` and `comments` since
+   decision 0035).
 5. Turn on "Require App Secret" in the app's advanced settings.
 6. App Review, with screencasts, for Advanced Access to every permission
    above, and the Business Asset User Profile Access feature. Until then
@@ -183,3 +184,14 @@ Platform error codes; Messenger user profile; Instagram messaging (send a
 message, webhooks, user profile); Instagram Platform webhook setup; Pages
 API posts; Graph API error handling; rate limiting; securing requests
 (`appsecret_proof`).
+
+## Update 2026-12-04: comments
+
+Decision 0035 adds comments: Pages are subscribed to `feed` as well
+(`subscribed_fields=messages,message_echoes,standby,feed`), the client
+replies to, hides and deletes comments (`ReplyComment`, `HideComment`,
+`DeleteComment`), and `social.Permissions` and the web app's
+`META_SCOPES` add `pages_read_user_content`, `pages_manage_engagement`
+and `instagram_manage_comments`. Pages connected before this must be
+connected again to be subscribed to `feed` and to grant the new
+permissions.

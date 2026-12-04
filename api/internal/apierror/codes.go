@@ -59,6 +59,9 @@ const (
 	// an email address or phone number of someone erased on request
 	// (409).
 	PersonErased Code = oapi.ErrorCodePersonErased
+	// CommentUnavailable: the comment was removed, or is hidden on
+	// Instagram, so it cannot be replied to or changed (409).
+	CommentUnavailable Code = oapi.ErrorCodeCommentUnavailable
 	// RateLimited: the caller has sent too many requests (429).
 	RateLimited Code = oapi.ErrorCodeRateLimited
 	// InternalError: an unexpected server error (500).
@@ -90,6 +93,7 @@ var Codes = []Code{
 	NoRecipients,
 	ReplyWindowClosed,
 	PersonErased,
+	CommentUnavailable,
 	RateLimited,
 	InternalError,
 	ServiceUnavailable,

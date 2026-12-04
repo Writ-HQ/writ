@@ -150,6 +150,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.CommentReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.ModerateWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer, Files: store})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: pool, Meta: meta})
 

@@ -3279,13 +3279,14 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: getInboxSummary
-      summary: How many conversations need reading
+      summary: How many conversations and comment threads need reading
       description: >-
-        The number of open conversations that are unread, on Pages and
-        accounts still connected: what the web app shows beside Inbox.
-        Conversations on a disconnected account stay in the inbox but are
-        not counted, since nobody can reply to them. Owners, admins and
-        staff.
+        The number of open conversations and comment threads that are
+        unread, on Pages and accounts still connected: `unread` is what the
+        web app shows beside Inbox, and it includes comments; `messages`
+        and `comments` say how many of each. Threads on a disconnected
+        account stay in the inbox but are not counted, since nobody can
+        reply to them. Owners, admins and staff.
       tags: [social]
       responses:
         "200":
@@ -3311,8 +3312,9 @@ paths:
       operationId: listSocialThreads
       summary: The inbox
       description: >-
-        Conversations with people on Facebook and Instagram, the most
-        recent message first. The next page starts where the last one
+        Conversations with people on Facebook and Instagram, and the
+        threads of their comments on the Pages' and accounts' posts (one
+        per person per post), the most recent message or comment first. The next page starts where the last one
         ended, even if a conversation on it has had a message since. A
         cursor naming no conversation of this tenant is refused with 400
         `invalid_cursor`. Owners, admins and staff.
@@ -3346,6 +3348,12 @@ paths:
           description: Only unread conversations (true) or only read ones (false).
           schema:
             type: boolean
+        - name: kind
+          in: query
+          required: false
+          description: Only conversations (`messages`) or only comment threads (`comments`).
+          schema:
+            $ref: "#/components/schemas/SocialThreadKind"
       responses:
         "200":
           description: One page of conversations.
@@ -3456,7 +3464,7 @@ paths:
     get:
       operationId: listSocialMessages
       summary: A conversation's messages
-      description: Newest first. Owners, admins and staff.
+      description: Newest first; `404` for a comment thread. Owners, admins and staff.
       tags: [social]
       parameters:
         - $ref: "#/components/parameters/Cursor"
@@ -3484,8 +3492,9 @@ paths:
       operationId: replySocialThread
       summary: Reply
       description: >-
-        Sends a text reply through Meta, in the background. Meta allows
-        replies only within 24 hours of the person's last message
+        Sends a text reply through Meta, in the background, in a
+        conversation (`404` for a comment thread: reply to its comments
+        instead). Meta allows replies only within 24 hours of the person's last message
         (`reply_until` on the conversation); after that, `409
         reply_window_closed`. `409 conflict` when the Page or account has
         been disconnected; `503 provider_not_configured` when this server is not set up for Meta.
@@ -3504,6 +3513,132 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SocialMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialThreadId"
+    get:
+      operationId: listSocialComments
+      summary: A comment thread's comments
+      description: >-
+        The person's comments on the post and the Page's or account's
+        replies to them, newest first; `404` for a conversation. Owners,
+        admins and staff.
+      tags: [social]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of comments.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialCommentPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: replySocialComment
+      summary: Reply publicly to a comment
+      description: >-
+        Replies to one of the person's comments (`reply_to`) as the Page or
+        account, in the background. The reply is public: everyone who can
+        see the post can see it. Sent at most once: one a worker started
+        and did not finish is marked failed (`unknown`), not sent again.
+        `409 comment_unavailable` when the comment was removed, or is
+        hidden on Instagram (which refuses replies to hidden comments);
+        `409 conflict` when the Page or account has been disconnected;
+        `503 provider_not_configured` when this server is not set up for
+        Meta. Owners, admins and staff.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplySocialCommentRequest"
+      responses:
+        "202":
+          description: The reply, queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialComment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-threads/{thread_id}/comments/{comment_id}/moderation:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialThreadId"
+      - $ref: "#/components/parameters/SocialCommentId"
+    post:
+      operationId: moderateSocialComment
+      summary: Hide, show or delete a comment
+      description: >-
+        Hides one of the person's comments on Meta (only its author and
+        their friends still see it), shows it again, or deletes it, in the
+        background; `moderation` on the comment says what is waiting, and
+        `moderation_failure` why the last one failed. Deleting removes it
+        from Facebook or Instagram, and Writ forgets its text; it cannot be
+        undone. Hiding and showing: owners, admins and staff. Deleting:
+        owners and admins. `409 comment_unavailable` when the comment was
+        removed already; `409 conflict` when the Page or account has been
+        disconnected; `503 provider_not_configured` when this server is
+        not set up for Meta.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModerateSocialCommentRequest"
+      responses:
+        "202":
+          description: The comment, with the change waiting.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialComment"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -4271,6 +4406,14 @@ components:
       schema:
         type: string
         format: uuid
+    SocialCommentId:
+      name: comment_id
+      in: path
+      required: true
+      description: A comment's `id`. `404` unless it is in the thread.
+      schema:
+        type: string
+        format: uuid
     UnsubscribeToken:
       name: token
       in: query
@@ -5031,6 +5174,12 @@ components:
     SocialThreadStatus:
       type: string
       enum: [open, done]
+    SocialThreadKind:
+      type: string
+      description: >-
+        `messages` for a conversation of direct messages; `comments` for one
+        person's comments on one post.
+      enum: [messages, comments]
     LinkedPerson:
       type: object
       description: >-
@@ -5049,17 +5198,30 @@ components:
           type: boolean
     InboxSummary:
       type: object
-      required: [unread]
+      required: [unread, messages, comments]
       properties:
         unread:
           type: integer
           minimum: 0
-          description: Open conversations that are unread, on connected accounts.
+          description: >-
+            Open conversations and comment threads that are unread, on
+            connected accounts: `messages` and `comments` together.
+        messages:
+          type: integer
+          minimum: 0
+          description: Of those, conversations.
+        comments:
+          type: integer
+          minimum: 0
+          description: Of those, comment threads.
     SocialThread:
       type: object
-      description: A conversation with one person on one Page or Instagram account.
-      required: [id, account_id, account_name, platform, participant_name, person, status, unread, preview, last_message_at,
-        reply_until, created_at, updated_at]
+      description: >-
+        A conversation with one person on one Page or Instagram account
+        (`kind` messages), or one person's comments on one of its posts
+        (`kind` comments).
+      required: [id, account_id, account_name, platform, kind, post_id, post_url, participant_name, person, status, unread,
+        preview, last_message_at, reply_until, created_at, updated_at]
       properties:
         id:
           type: string
@@ -5072,9 +5234,19 @@ components:
           description: The Page's or Instagram account's name, as it was when last connected.
         platform:
           $ref: "#/components/schemas/SocialPlatform"
+        kind:
+          $ref: "#/components/schemas/SocialThreadKind"
+        post_id:
+          type: [string, "null"]
+          description: For comments, Meta's id for the post commented on.
+        post_url:
+          type: [string, "null"]
+          description: For comments on Facebook, the post's address, when Meta gives it.
         participant_name:
           type: [string, "null"]
-          description: The person's name on Facebook or Instagram, once Writ has it.
+          description: >-
+            The person's name on Facebook or Instagram, once Writ has it (on
+            Instagram, for comments, their username).
         person:
           oneOf:
             - $ref: "#/components/schemas/LinkedPerson"
@@ -5094,7 +5266,8 @@ components:
           format: date-time
           description: >-
             When Meta stops allowing replies: 24 hours after the person's
-            last message. Null if they have never written.
+            last message. Null if they have never written, and for
+            comments, which have no such limit.
         created_at:
           type: string
           format: date-time
@@ -5202,6 +5375,107 @@ components:
           minLength: 1
           maxLength: 1000
           description: Plain text. Instagram allows 1000 characters.
+    SocialCommentFailure:
+      type: string
+      description: >-
+        Why a reply or a change was not made: `rejected` (Meta refused it),
+        `disconnected` (the account was disconnected first), `unknown` (Writ
+        cannot tell whether it was made).
+      enum: [rejected, disconnected, unknown]
+    SocialCommentModeration:
+      type: string
+      description: "`hide`, `unhide` (show again) or `delete`."
+      enum: [hide, unhide, delete]
+    SocialComment:
+      type: object
+      description: >-
+        A comment by the person (`in`), or by the Page or account (`out`):
+        a public reply sent through Writ, or one made in Meta's own tools.
+      required: [id, thread_id, direction, text, reply_to, status, failure, sent_by, hidden, edited_at, removed_at,
+        moderation, moderation_failure, occurred_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        direction:
+          $ref: "#/components/schemas/SocialMessageDirection"
+        text:
+          type: [string, "null"]
+          description: Null once the comment was removed, and for one with no text (a picture or sticker).
+        reply_to:
+          type: [string, "null"]
+          format: uuid
+          description: The comment this one answers, if Writ has it.
+        status:
+          $ref: "#/components/schemas/SocialMessageStatus"
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/SocialCommentFailure"
+            - type: "null"
+        sent_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: Who on the team wrote a reply sent through Writ.
+        hidden:
+          type: boolean
+          description: Hidden on Meta.
+        edited_at:
+          type: [string, "null"]
+          format: date-time
+          description: When its author last changed it on Meta.
+        removed_at:
+          type: [string, "null"]
+          format: date-time
+          description: When it was removed on Meta, by its author or through Writ.
+        moderation:
+          oneOf:
+            - $ref: "#/components/schemas/SocialCommentModeration"
+            - type: "null"
+          description: A change asked for and not yet made.
+        moderation_failure:
+          oneOf:
+            - $ref: "#/components/schemas/SocialCommentFailure"
+            - type: "null"
+          description: Why the last change asked for was not made.
+        occurred_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    SocialCommentPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialComment"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    ReplySocialCommentRequest:
+      type: object
+      required: [reply_to, text]
+      properties:
+        reply_to:
+          type: string
+          format: uuid
+          description: The person's comment, in this thread, to reply to.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Plain text, public.
+    ModerateSocialCommentRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          $ref: "#/components/schemas/SocialCommentModeration"
     SocialPostStatus:
       type: string
       description: >-
@@ -5427,8 +5701,9 @@ components:
       type: object
       description: >-
         What Meta sends: see Meta's documentation for the Messenger
-        Platform and Instagram messaging webhooks. Only `messages` and
-        `message_echoes` are used.
+        Platform and Instagram messaging webhooks, the Page webhook's
+        `feed` field and the Instagram `comments` field. Messages
+        (`messaging`, `standby`) and comments (`changes`) are used.
       additionalProperties: true
     Error:
       type: object
@@ -5494,6 +5769,7 @@ components:
         - no_recipients
         - reply_window_closed
         - person_erased
+        - comment_unavailable
         - rate_limited
         - internal_error
         - service_unavailable

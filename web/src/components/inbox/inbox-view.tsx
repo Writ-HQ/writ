@@ -8,7 +8,7 @@ import { Pager } from "@/components/app/pager";
 import { Segmented } from "@/components/dashboard/kit";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import type { InboxFilters, SocialAccount, ThreadRow, ThreadStatus } from "@/lib/inbox/inbox";
+import type { InboxFilters, KindFilter, SocialAccount, ThreadRow, ThreadStatus } from "@/lib/inbox/inbox";
 
 import { AccountLabel } from "./platform";
 
@@ -32,7 +32,7 @@ export function InboxView({
   const fullPath = useFullPathname();
   const params = useSearchParams();
 
-  const setFilter = (key: "status" | "account" | "unread", value: string | null) => {
+  const setFilter = (key: "kind" | "status" | "account" | "unread", value: string | null) => {
     const next = new URLSearchParams(params);
     next.delete("after");
     if (value) next.set(key, value);
@@ -44,6 +44,16 @@ export function InboxView({
   return (
     <div className="mt-6">
       <div className="flex flex-wrap items-center gap-2">
+        <Segmented<KindFilter>
+          label={t("kindFilter")}
+          value={filters.kind}
+          options={[
+            { key: "all", label: t("kind.all") },
+            { key: "messages", label: t("kind.messages") },
+            { key: "comments", label: t("kind.comments") },
+          ]}
+          onChange={(v) => setFilter("kind", v === "all" ? null : v)}
+        />
         <Segmented<ThreadStatus>
           label={t("statusFilter")}
           value={filters.status}
@@ -78,7 +88,15 @@ export function InboxView({
 
       {rows.length === 0 ? (
         <p className="mt-4 rounded-[20px] bg-white px-6 py-12 text-center text-[14px] text-muted ring-1 ring-line">
-          {filters.unread ? t("noneUnread") : filters.status === "done" ? t("noneDone") : filters.accountId ? t("noneForAccount") : t("noneOpen")}
+          {filters.unread
+            ? t("noneUnread")
+            : filters.status === "done"
+              ? t("noneDone")
+              : filters.accountId
+                ? t("noneForAccount")
+                : filters.kind === "comments"
+                  ? t("noneComments")
+                  : t("noneOpen")}
         </p>
       ) : (
         <ul role="list" aria-label={t("listLabel")} className="mt-4 flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-white ring-1 ring-line">
@@ -112,6 +130,12 @@ function ThreadItem({ row, now }: { row: ThreadRow; now: string }) {
           <span className={cn("mt-0.5 line-clamp-1 text-[14px]", row.unread ? "text-ink" : "text-ink/70")}>{row.preview ?? t("noText")}</span>
           <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
             <AccountLabel platform={row.platform} name={row.accountName} />
+            {row.kind === "comments" && (
+              <span className="inline-flex items-center gap-1">
+                <span aria-hidden="true">·</span>
+                {t("commentBadge")}
+              </span>
+            )}
             {row.person ? (
               <span className={cn("inline-flex items-center gap-1", row.person.deleted && "line-through")}>
                 <span aria-hidden="true">·</span>

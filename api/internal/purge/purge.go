@@ -63,7 +63,9 @@ type Erased struct {
 	// People counts the person and the duplicates merged into them.
 	People int64
 	Cases  int64
-	// Conversations are those in the social inbox linked to them.
+	// Conversations are the threads in the social inbox linked to them,
+	// conversations and comment threads, with the commenter's other
+	// comment threads on the same account (decision 0035).
 	Conversations int64
 	// Imports and Exports count the files removed.
 	Imports int64
@@ -174,8 +176,8 @@ type Purged struct {
 	// Signups are requests through signup forms never confirmed, whose
 	// link has expired.
 	Signups int64
-	// Conversations are the social inbox's: deleted ones, and those of
-	// people purged.
+	// Conversations are the social inbox's threads, conversations and
+	// comment threads: deleted ones, and those of people purged.
 	Conversations int64
 	// Posts are scheduled posts deleted earlier than Periods.Deleted ago.
 	Posts int64
@@ -191,8 +193,8 @@ type Purged struct {
 // files unchanged for p.ImportFiles, and audit and security events older
 // than p.Logs, and scheduled posts deleted earlier than p.Deleted ago,
 // with their pictures, and pictures on no post for a day.
-// Conversations in the social inbox someone deleted cannot be restored,
-// and go at once. Each tenant is one transaction; a tenant that had
+// Conversations and comment threads in the social inbox someone deleted
+// cannot be restored, and go at once. Each tenant is one transaction; a tenant that had
 // anything removed gets an audit event saying how much. Running it twice
 // removes nothing the second time. Import files and pictures are deleted from store
 // after their tenant's transaction commits; the bucket's lifecycle rule

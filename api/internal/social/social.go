@@ -3,8 +3,10 @@
 // people start with them. Meta sends messages to a webhook; replies go
 // back through Meta's API in the background.
 //
-// It owns social_accounts, social_threads, social_messages, social_posts
-// and social_media.
+// It owns social_accounts, social_threads, social_messages,
+// social_comments, social_posts and social_media. Comments on the
+// accounts' posts are in the inbox too (decision 0035): a thread of kind
+// comments is one person's comments on one post.
 package social
 
 import (
@@ -48,6 +50,9 @@ var (
 	// ErrBadSignature: a webhook not signed with the app's secret, or a
 	// check with the wrong verify token.
 	ErrBadSignature = errors.New("social: the webhook is not from Meta")
+	// ErrCommentUnavailable: the comment was removed, or is hidden on
+	// Instagram, which refuses replies to hidden comments.
+	ErrCommentUnavailable = errors.New("social: the comment cannot be replied to or changed")
 )
 
 // InvalidError is input that breaks a rule, naming the field. Required
@@ -71,7 +76,10 @@ const (
 	MaxReplyRunes = 1000
 	// maxTextRunes is the most of a message's text that is kept:
 	// Messenger's limit.
-	maxTextRunes    = 2000
+	maxTextRunes = 2000
+	// maxCommentRunes is the most of a comment's text that is kept:
+	// Facebook's limit (Instagram's is lower).
+	maxCommentRunes = 8000
 	maxNameRunes    = 200
 	maxAttachments  = 10
 	DefaultPageSize = 25
@@ -103,6 +111,27 @@ type ThreadStatus string
 const (
 	Open ThreadStatus = "open"
 	Done ThreadStatus = "done"
+)
+
+// ThreadKind is what a thread holds.
+type ThreadKind string
+
+// The thread kinds.
+const (
+	// Messages is a conversation of direct messages.
+	Messages ThreadKind = "messages"
+	// Comments is one person's comments on one post.
+	Comments ThreadKind = "comments"
+)
+
+// Moderation is a change to a person's comment on Meta.
+type Moderation string
+
+// The changes.
+const (
+	Hide   Moderation = "hide"
+	Unhide Moderation = "unhide"
+	Delete Moderation = "delete"
 )
 
 // Direction is who a message is from.
@@ -179,10 +208,15 @@ type LinkedPerson struct {
 
 // Thread is a conversation.
 type Thread struct {
-	ID              uuid.UUID
-	AccountID       uuid.UUID
-	AccountName     string
-	Platform        Platform
+	ID          uuid.UUID
+	AccountID   uuid.UUID
+	AccountName string
+	Platform    Platform
+	Kind        ThreadKind
+	// PostID is, for comments, Meta's id for the post; PostURL its
+	// address on Facebook, when Meta gives it.
+	PostID          *string
+	PostURL         *string
 	ParticipantName *string
 	Person          *LinkedPerson
 	Status          ThreadStatus
@@ -214,6 +248,35 @@ type Message struct {
 	CreatedAt   time.Time
 }
 
+// Comment is one comment in a comment thread: the person's, or the
+// Page's or account's.
+type Comment struct {
+	ID                uuid.UUID
+	ThreadID          uuid.UUID
+	Direction         Direction
+	Text              *string
+	ReplyTo           *uuid.UUID
+	Status            MessageStatus
+	Failure           *Failure
+	SentBy            *Teammate
+	Hidden            bool
+	EditedAt          *time.Time
+	RemovedAt         *time.Time
+	Moderation        *Moderation
+	ModerationFailure *Failure
+	OccurredAt        time.Time
+	CreatedAt         time.Time
+}
+
+// InboxSummary counts the open, unread threads on connected accounts.
+type InboxSummary struct {
+	Messages int
+	Comments int
+}
+
+// Unread is the number beside Inbox: both kinds.
+func (s InboxSummary) Unread() int { return s.Messages + s.Comments }
+
 // ThreadPatch changes a conversation; nil fields stay as they are.
 type ThreadPatch struct {
 	Status   *ThreadStatus
@@ -230,6 +293,8 @@ type ThreadFilter struct {
 	PersonID  *uuid.UUID
 	// Unread, when set, keeps only unread (true) or read (false) ones.
 	Unread *bool
+	// Kind, when set, keeps only conversations or only comment threads.
+	Kind *ThreadKind
 }
 
 // DB is what the service needs from the database.
@@ -285,7 +350,7 @@ func wrap(doing string, err error) error {
 	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrForbidden) || errors.Is(err, ErrInvalidCursor) ||
 		errors.Is(err, ErrOff) || errors.Is(err, ErrMetaUnavailable) || errors.Is(err, ErrDisconnected) ||
 		errors.Is(err, ErrWindowClosed) || errors.Is(err, ErrWebhookOff) || errors.Is(err, ErrBadSignature) ||
-		errors.Is(err, ErrPostState) || errors.As(err, &invalidErr) {
+		errors.Is(err, ErrPostState) || errors.Is(err, ErrCommentUnavailable) || errors.As(err, &invalidErr) {
 		return err
 	}
 	return fmt.Errorf("social: %s: %w", doing, err)
@@ -300,14 +365,17 @@ func notFoundIfNoRows(err error) error {
 
 // cleanText makes text from Meta storable: valid UTF-8, without NUL, at
 // most maxTextRunes. Empty is nil.
-func cleanText(s string) *string {
+func cleanText(s string) *string { return cleanTextTo(s, maxTextRunes) }
+
+// cleanTextTo is cleanText with a limit of its own.
+func cleanTextTo(s string, limit int) *string {
 	s = strings.ToValidUTF8(s, "�")
 	s = strings.ReplaceAll(s, "\x00", "")
 	if strings.TrimSpace(s) == "" {
 		return nil
 	}
-	if utf8.RuneCountInString(s) > maxTextRunes {
-		s = string([]rune(s)[:maxTextRunes])
+	if utf8.RuneCountInString(s) > limit {
+		s = string([]rune(s)[:limit])
 	}
 	return &s
 }

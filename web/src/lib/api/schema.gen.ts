@@ -1522,8 +1522,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * How many conversations need reading
-         * @description The number of open conversations that are unread, on Pages and accounts still connected: what the web app shows beside Inbox. Conversations on a disconnected account stay in the inbox but are not counted, since nobody can reply to them. Owners, admins and staff.
+         * How many conversations and comment threads need reading
+         * @description The number of open conversations and comment threads that are unread, on Pages and accounts still connected: `unread` is what the web app shows beside Inbox, and it includes comments; `messages` and `comments` say how many of each. Threads on a disconnected account stay in the inbox but are not counted, since nobody can reply to them. Owners, admins and staff.
          */
         get: operations["getInboxSummary"];
         put?: never;
@@ -1546,7 +1546,7 @@ export interface paths {
         };
         /**
          * The inbox
-         * @description Conversations with people on Facebook and Instagram, the most recent message first. The next page starts where the last one ended, even if a conversation on it has had a message since. A cursor naming no conversation of this tenant is refused with 400 `invalid_cursor`. Owners, admins and staff.
+         * @description Conversations with people on Facebook and Instagram, and the threads of their comments on the Pages' and accounts' posts (one per person per post), the most recent message or comment first. The next page starts where the last one ended, even if a conversation on it has had a message since. A cursor naming no conversation of this tenant is refused with 400 `invalid_cursor`. Owners, admins and staff.
          */
         get: operations["listSocialThreads"];
         put?: never;
@@ -1604,15 +1604,71 @@ export interface paths {
         };
         /**
          * A conversation's messages
-         * @description Newest first. Owners, admins and staff.
+         * @description Newest first; `404` for a comment thread. Owners, admins and staff.
          */
         get: operations["listSocialMessages"];
         put?: never;
         /**
          * Reply
-         * @description Sends a text reply through Meta, in the background. Meta allows replies only within 24 hours of the person's last message (`reply_until` on the conversation); after that, `409 reply_window_closed`. `409 conflict` when the Page or account has been disconnected; `503 provider_not_configured` when this server is not set up for Meta. Owners, admins and staff.
+         * @description Sends a text reply through Meta, in the background, in a conversation (`404` for a comment thread: reply to its comments instead). Meta allows replies only within 24 hours of the person's last message (`reply_until` on the conversation); after that, `409 reply_window_closed`. `409 conflict` when the Page or account has been disconnected; `503 provider_not_configured` when this server is not set up for Meta. Owners, admins and staff.
          */
         post: operations["replySocialThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-threads/{thread_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A comment thread's comments
+         * @description The person's comments on the post and the Page's or account's replies to them, newest first; `404` for a conversation. Owners, admins and staff.
+         */
+        get: operations["listSocialComments"];
+        put?: never;
+        /**
+         * Reply publicly to a comment
+         * @description Replies to one of the person's comments (`reply_to`) as the Page or account, in the background. The reply is public: everyone who can see the post can see it. Sent at most once: one a worker started and did not finish is marked failed (`unknown`), not sent again. `409 comment_unavailable` when the comment was removed, or is hidden on Instagram (which refuses replies to hidden comments); `409 conflict` when the Page or account has been disconnected; `503 provider_not_configured` when this server is not set up for Meta. Owners, admins and staff.
+         */
+        post: operations["replySocialComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-threads/{thread_id}/comments/{comment_id}/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+                /** @description A comment's `id`. `404` unless it is in the thread. */
+                comment_id: components["parameters"]["SocialCommentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide, show or delete a comment
+         * @description Hides one of the person's comments on Meta (only its author and their friends still see it), shows it again, or deletes it, in the background; `moderation` on the comment says what is waiting, and `moderation_failure` why the last one failed. Deleting removes it from Facebook or Instagram, and Writ forgets its text; it cannot be undone. Hiding and showing: owners, admins and staff. Deleting: owners and admins. `409 comment_unavailable` when the comment was removed already; `409 conflict` when the Page or account has been disconnected; `503 provider_not_configured` when this server is not set up for Meta.
+         */
+        post: operations["moderateSocialComment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2240,6 +2296,11 @@ export interface components {
         };
         /** @enum {string} */
         SocialThreadStatus: "open" | "done";
+        /**
+         * @description `messages` for a conversation of direct messages; `comments` for one person's comments on one post.
+         * @enum {string}
+         */
+        SocialThreadKind: "messages" | "comments";
         /** @description The tenant's person a conversation is linked to. When their record has been deleted, `deleted` is true and the names are empty. */
         LinkedPerson: {
             /** Format: uuid */
@@ -2249,10 +2310,14 @@ export interface components {
             deleted: boolean;
         };
         InboxSummary: {
-            /** @description Open conversations that are unread, on connected accounts. */
+            /** @description Open conversations and comment threads that are unread, on connected accounts: `messages` and `comments` together. */
             unread: number;
+            /** @description Of those, conversations. */
+            messages: number;
+            /** @description Of those, comment threads. */
+            comments: number;
         };
-        /** @description A conversation with one person on one Page or Instagram account. */
+        /** @description A conversation with one person on one Page or Instagram account (`kind` messages), or one person's comments on one of its posts (`kind` comments). */
         SocialThread: {
             /** Format: uuid */
             id: string;
@@ -2261,7 +2326,12 @@ export interface components {
             /** @description The Page's or Instagram account's name, as it was when last connected. */
             account_name: string;
             platform: components["schemas"]["SocialPlatform"];
-            /** @description The person's name on Facebook or Instagram, once Writ has it. */
+            kind: components["schemas"]["SocialThreadKind"];
+            /** @description For comments, Meta's id for the post commented on. */
+            post_id: string | null;
+            /** @description For comments on Facebook, the post's address, when Meta gives it. */
+            post_url: string | null;
+            /** @description The person's name on Facebook or Instagram, once Writ has it (on Instagram, for comments, their username). */
             participant_name: string | null;
             person: components["schemas"]["LinkedPerson"] | null;
             status: components["schemas"]["SocialThreadStatus"];
@@ -2272,7 +2342,7 @@ export interface components {
             last_message_at: string;
             /**
              * Format: date-time
-             * @description When Meta stops allowing replies: 24 hours after the person's last message. Null if they have never written.
+             * @description When Meta stops allowing replies: 24 hours after the person's last message. Null if they have never written, and for comments, which have no such limit.
              */
             reply_until: string | null;
             /** Format: date-time */
@@ -2335,6 +2405,71 @@ export interface components {
         ReplySocialThreadRequest: {
             /** @description Plain text. Instagram allows 1000 characters. */
             text: string;
+        };
+        /**
+         * @description Why a reply or a change was not made: `rejected` (Meta refused it), `disconnected` (the account was disconnected first), `unknown` (Writ cannot tell whether it was made).
+         * @enum {string}
+         */
+        SocialCommentFailure: "rejected" | "disconnected" | "unknown";
+        /**
+         * @description `hide`, `unhide` (show again) or `delete`.
+         * @enum {string}
+         */
+        SocialCommentModeration: "hide" | "unhide" | "delete";
+        /** @description A comment by the person (`in`), or by the Page or account (`out`): a public reply sent through Writ, or one made in Meta's own tools. */
+        SocialComment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            thread_id: string;
+            direction: components["schemas"]["SocialMessageDirection"];
+            /** @description Null once the comment was removed, and for one with no text (a picture or sticker). */
+            text: string | null;
+            /**
+             * Format: uuid
+             * @description The comment this one answers, if Writ has it.
+             */
+            reply_to: string | null;
+            status: components["schemas"]["SocialMessageStatus"];
+            failure: components["schemas"]["SocialCommentFailure"] | null;
+            /** @description Who on the team wrote a reply sent through Writ. */
+            sent_by: components["schemas"]["Teammate"] | null;
+            /** @description Hidden on Meta. */
+            hidden: boolean;
+            /**
+             * Format: date-time
+             * @description When its author last changed it on Meta.
+             */
+            edited_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it was removed on Meta, by its author or through Writ.
+             */
+            removed_at: string | null;
+            /** @description A change asked for and not yet made. */
+            moderation: components["schemas"]["SocialCommentModeration"] | null;
+            /** @description Why the last change asked for was not made. */
+            moderation_failure: components["schemas"]["SocialCommentFailure"] | null;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SocialCommentPage: {
+            data: components["schemas"]["SocialComment"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        ReplySocialCommentRequest: {
+            /**
+             * Format: uuid
+             * @description The person's comment, in this thread, to reply to.
+             */
+            reply_to: string;
+            /** @description Plain text, public. */
+            text: string;
+        };
+        ModerateSocialCommentRequest: {
+            action: components["schemas"]["SocialCommentModeration"];
         };
         /**
          * @description `draft`, then `pending` (waiting for approval), then `scheduled` (approved), `publishing` and `published`, or `failed`.
@@ -2464,7 +2599,7 @@ export interface components {
             /** @description Why, for the author. */
             note: string;
         };
-        /** @description What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks. Only `messages` and `message_echoes` are used. */
+        /** @description What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks, the Page webhook's `feed` field and the Instagram `comments` field. Messages (`messaging`, `standby`) and comments (`changes`) are used. */
         MetaWebhook: {
             [key: string]: unknown;
         };
@@ -2489,7 +2624,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "person_erased" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -3718,6 +3853,8 @@ export interface components {
         SocialPostId: string;
         /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
         SocialThreadId: string;
+        /** @description A comment's `id`. `404` unless it is in the thread. */
+        SocialCommentId: string;
         /** @description The token from an unsubscribe link. */
         UnsubscribeToken: string;
         /** @description A list's `id`. `404` unless it is a live list of this tenant the caller may read. */
@@ -6969,6 +7106,8 @@ export interface operations {
                 person_id?: string;
                 /** @description Only unread conversations (true) or only read ones (false). */
                 unread?: boolean;
+                /** @description Only conversations (`messages`) or only comment threads (`comments`). */
+                kind?: components["schemas"]["SocialThreadKind"];
             };
             header?: never;
             path: {
@@ -7151,6 +7290,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SocialMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSocialComments: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of comments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialCommentPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    replySocialComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplySocialCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description The reply, queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialComment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    moderateSocialComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
+                thread_id: components["parameters"]["SocialThreadId"];
+                /** @description A comment's `id`. `404` unless it is in the thread. */
+                comment_id: components["parameters"]["SocialCommentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerateSocialCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description The comment, with the change waiting. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialComment"];
                 };
             };
             400: components["responses"]["BadRequest"];

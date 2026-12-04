@@ -28,6 +28,30 @@ type SocialAccount struct {
 	NeedsReconnectSince *time.Time
 }
 
+type SocialComment struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	ThreadID          uuid.UUID
+	AccountID         uuid.UUID
+	Direction         string
+	ExternalID        *string
+	ParentExternalID  *string
+	ReplyTo           uuid.NullUUID
+	Text              *string
+	Status            string
+	Failure           *string
+	SentBy            uuid.NullUUID
+	Hidden            bool
+	EditedAt          *time.Time
+	RemovedAt         *time.Time
+	Moderation        *string
+	ModerationFailure *string
+	ModeratedBy       uuid.NullUUID
+	OccurredAt        time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
 type SocialMedium struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -101,4 +125,7 @@ type SocialThread struct {
 	DeletedAt       *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	Kind            string
+	PostExternalID  *string
+	PostUrl         *string
 }

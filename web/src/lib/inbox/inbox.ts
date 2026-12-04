@@ -2,7 +2,7 @@ import type { components } from "../api/schema.gen";
 import { isId } from "../workspace/workspace";
 
 // The inbox as the web app shows it: Facebook Page and Instagram messages
-// (decision 0024). Pure, so the list, the conversation and the accounts
+// (decision 0024), and comments on their posts (decision 0035). Pure, so the list, the conversation and the accounts
 // page share it, and tests can check it.
 
 type S = components["schemas"];
@@ -13,6 +13,9 @@ export type SocialPlatform = S["SocialPlatform"];
 export type ThreadStatus = S["SocialThreadStatus"];
 export type MessageFailure = S["SocialMessageFailure"];
 export type TakenAccount = S["TakenSocialAccount"];
+export type ThreadKind = S["SocialThreadKind"];
+export type SocialComment = S["SocialComment"];
+export type CommentModeration = S["SocialCommentModeration"];
 
 export const threadStatuses: readonly ThreadStatus[] = ["open", "done"];
 
@@ -47,7 +50,11 @@ export function threadNeedsReconnect<
 
 // ---- The list ----
 
+/** Everything, conversations only, or comment threads only. */
+export type KindFilter = "all" | ThreadKind;
+
 export type InboxFilters = {
+  kind: KindFilter;
   status: ThreadStatus;
   /** Unread conversations only. */
   unread: boolean;
@@ -63,9 +70,11 @@ export function filtersFrom(
   params: Record<string, string | string[] | undefined>,
 ): InboxFilters {
   const status = one(params.status);
+  const kind = one(params.kind);
   const account = one(params.account);
   const after = one(params.after);
   return {
+    kind: kind === "messages" || kind === "comments" ? kind : "all",
     status: status === "done" ? "done" : "open",
     unread: one(params.unread) === "1",
     accountId: account && isId(account) ? account : null,
@@ -78,6 +87,7 @@ export function listQuery(f: InboxFilters) {
   return {
     limit: 50,
     status: f.status,
+    ...(f.kind !== "all" ? { kind: f.kind } : {}),
     ...(f.unread ? { unread: true } : {}),
     ...(f.accountId ? { account_id: f.accountId } : {}),
     ...(f.cursor ? { cursor: f.cursor } : {}),
@@ -88,6 +98,10 @@ export function listQuery(f: InboxFilters) {
 export type ThreadRow = {
   id: string;
   platform: SocialPlatform;
+  /** A conversation, or one person's comments on one post. */
+  kind: ThreadKind;
+  /** For comments on Facebook, the post's address; null otherwise. */
+  postUrl: string | null;
   /** The Page's or Instagram account's name. */
   accountName: string;
   /** The person's name on Facebook or Instagram; null until Writ has it. */
@@ -105,6 +119,8 @@ export function toThreadRow(t: SocialThread): ThreadRow {
   return {
     id: t.id,
     platform: t.platform,
+    kind: t.kind,
+    postUrl: safePostUrl(t.post_url),
     accountName: t.account_name,
     participant,
     person: t.person
@@ -134,8 +150,24 @@ function personName(p: {
 }
 
 /**
- * The number beside Inbox in the sidebar: open conversations that are
- * unread. None (no badge) when there are none, or the count could not be
+ * A post's address from the API, only if it is on Facebook or Instagram over
+ * https: it becomes a link, so nothing else is let through.
+ */
+export function safePostUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    const meta = ["facebook.com", "instagram.com"].some((d) => host === d || host.endsWith("." + d));
+    return u.protocol === "https:" && meta ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The number beside Inbox in the sidebar: open conversations and comment
+ * threads that are unread (the summary's `unread`, which includes comments). None (no badge) when there are none, or the count could not be
  * read.
  */
 export function unreadBadge(
@@ -228,9 +260,10 @@ export function readMetaConnect(env: Env): MetaConnect {
 /**
  * What Writ asks Meta for: the Pages the person chooses, subscribing them
  * to Writ's webhook, sending and receiving their messages, the Instagram
- * accounts linked to them, and publishing approved posts, with pictures,
- * on the Pages and the Instagram accounts. These are exactly what the API's
- * Graph API client needs (decisions 0029 and 0034; social.Permissions in
+ * accounts linked to them, publishing approved posts, with pictures, on
+ * the Pages and the Instagram accounts, and reading, replying to, hiding and
+ * deleting comments on their posts. These are exactly what the API's Graph
+ * API client needs (decisions 0029, 0034 and 0035; social.Permissions in
  * api/internal/social/graph.go, whose test reads this list), and App
  * Review must grant each one.
  */
@@ -240,9 +273,12 @@ export const META_SCOPES = [
   "pages_messaging",
   "pages_read_engagement",
   "pages_manage_posts",
+  "pages_read_user_content",
+  "pages_manage_engagement",
   "instagram_basic",
   "instagram_content_publish",
   "instagram_manage_messages",
+  "instagram_manage_comments",
   "business_management",
 ] as const;
 
@@ -331,4 +367,38 @@ export function readMetaReturn(
   if (!code || !state || code.length > 2000 || state.length > 200)
     return { kind: "invalid" };
   return { kind: "code", code, state };
+}
+
+// ---- Comments (decision 0035) ----
+
+/** The API gives the newest first; a thread reads oldest first. */
+export function commentsInReadingOrder(newestFirst: readonly SocialComment[]): SocialComment[] {
+  return [...newestFirst].reverse();
+}
+
+/** Whether a reply or a change to a comment is still on its way, so the page should look again soon. */
+export function anyCommentInFlight(comments: readonly Pick<SocialComment, "status" | "moderation">[]): boolean {
+  return comments.some((c) => c.status === "queued" || c.status === "sending" || c.moderation != null);
+}
+
+/**
+ * What the team may do with a comment, from what it is and who is asking:
+ * reply publicly, hide or show it, delete it. Only the person's comments
+ * are answered or moderated, never one removed or on a disconnected
+ * account, and none is changed while a change to it is waiting. Instagram
+ * refuses replies to hidden comments.
+ */
+export function commentActions(
+  c: Pick<SocialComment, "direction" | "removed_at" | "hidden" | "moderation">,
+  platform: SocialPlatform,
+  who: { canReply: boolean; canDelete: boolean; disconnected: boolean },
+): { reply: boolean; hide: boolean; unhide: boolean; delete: boolean } {
+  const theirs = c.direction === "in" && c.removed_at == null && !who.disconnected;
+  const idle = theirs && c.moderation == null;
+  return {
+    reply: theirs && who.canReply && !(platform === "instagram" && c.hidden),
+    hide: idle && who.canReply && !c.hidden,
+    unhide: idle && who.canReply && c.hidden,
+    delete: idle && who.canDelete,
+  };
 }

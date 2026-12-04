@@ -429,6 +429,7 @@ func TestProblem(t *testing.T) {
 		{wrap("connecting", errors.Join(ErrMetaUnavailable, errors.New("x"))), http.StatusServiceUnavailable, apierror.ServiceUnavailable},
 		{ErrDisconnected, http.StatusConflict, apierror.Conflict},
 		{ErrWindowClosed, http.StatusConflict, apierror.ReplyWindowClosed},
+		{ErrCommentUnavailable, http.StatusConflict, apierror.CommentUnavailable},
 		{ErrWebhookOff, http.StatusServiceUnavailable, apierror.ProviderNotConfigured},
 		{ErrBadSignature, http.StatusForbidden, apierror.PermissionDenied},
 	} {

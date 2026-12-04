@@ -75,6 +75,9 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 	case errors.Is(err, ErrPostState):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict,
 			"The post cannot do that now: see its status.")
+	case errors.Is(err, ErrCommentUnavailable):
+		return http.StatusConflict, apierror.New(ctx, apierror.CommentUnavailable,
+			"The comment was removed, or is hidden on Instagram, which refuses replies to it.")
 	case errors.Is(err, ErrWindowClosed):
 		return http.StatusConflict, apierror.New(ctx, apierror.ReplyWindowClosed,
 			"Meta allows replies only within 24 hours of the person's last message.")
@@ -203,6 +206,9 @@ func (h *Handler) ListSocialThreads(ctx context.Context, req oapi.ListSocialThre
 	if bad == "" && req.Params.Status != nil && !req.Params.Status.Valid() {
 		bad = "status"
 	}
+	if bad == "" && req.Params.Kind != nil && !req.Params.Kind.Valid() {
+		bad = "kind"
+	}
 	if bad != "" {
 		return oapi.ListSocialThreads400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, bad))}, nil
 	}
@@ -220,6 +226,10 @@ func (h *Handler) ListSocialThreads(ctx context.Context, req oapi.ListSocialThre
 		f.PersonID = &id
 	}
 	f.Unread = req.Params.Unread
+	if req.Params.Kind != nil {
+		kind := ThreadKind(*req.Params.Kind)
+		f.Kind = &kind
+	}
 	page, next, err := h.service.ListThreads(ctx, user, m, f, cursor, limit)
 	if err != nil {
 		switch status, body := problem(ctx, err); status {
@@ -261,20 +271,21 @@ func (h *Handler) GetSocialThread(ctx context.Context, req oapi.GetSocialThreadR
 	return oapi.GetSocialThread200JSONResponse(toAPIThread(t)), nil
 }
 
-// GetInboxSummary counts the open conversations that are unread.
+// GetInboxSummary counts the open conversations and comment threads that
+// are unread.
 func (h *Handler) GetInboxSummary(ctx context.Context, _ oapi.GetInboxSummaryRequestObject) (oapi.GetInboxSummaryResponseObject, error) {
 	user, m, err := userAndMembership(ctx)
 	if err != nil {
 		return nil, err
 	}
-	n, err := h.service.UnreadCount(ctx, user, m)
+	sum, err := h.service.UnreadCount(ctx, user, m)
 	if err != nil {
 		if status, body := problem(ctx, err); status == http.StatusForbidden {
 			return oapi.GetInboxSummary403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
 		}
 		return nil, err
 	}
-	return oapi.GetInboxSummary200JSONResponse{Unread: n}, nil
+	return oapi.GetInboxSummary200JSONResponse{Unread: sum.Unread(), Messages: sum.Messages, Comments: sum.Comments}, nil
 }
 
 // UpdateSocialThread changes a conversation.
@@ -402,6 +413,97 @@ func (h *Handler) ReplySocialThread(ctx context.Context, req oapi.ReplySocialThr
 	return oapi.ReplySocialThread202JSONResponse(toAPIMessage(msg)), nil
 }
 
+// ListSocialComments lists a comment thread's comments.
+func (h *Handler) ListSocialComments(ctx context.Context, req oapi.ListSocialCommentsRequestObject) (oapi.ListSocialCommentsResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cursor, limit, bad := pageParams(req.Params.Cursor, req.Params.Limit)
+	if bad != "" {
+		return oapi.ListSocialComments400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, bad))}, nil
+	}
+	page, next, err := h.service.ListComments(ctx, user, m, req.ThreadId, cursor, limit)
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusBadRequest:
+			return oapi.ListSocialComments400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(body)}, nil
+		case http.StatusForbidden:
+			return oapi.ListSocialComments403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		case http.StatusNotFound:
+			return oapi.ListSocialComments404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(body)}, nil
+		default:
+			return nil, err
+		}
+	}
+	out := oapi.SocialCommentPage{Data: make([]oapi.SocialComment, len(page))}
+	for i, c := range page {
+		out.Data[i] = toAPIComment(c)
+	}
+	if next != "" {
+		out.Page.NextCursor = &next
+	}
+	return oapi.ListSocialComments200JSONResponse(out), nil
+}
+
+// ReplySocialComment queues a public reply to a comment.
+func (h *Handler) ReplySocialComment(ctx context.Context, req oapi.ReplySocialCommentRequestObject) (oapi.ReplySocialCommentResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return oapi.ReplySocialComment400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "body"))}, nil
+	}
+	c, err := h.service.ReplyComment(ctx, user, m, req.ThreadId, uuid.UUID(req.Body.ReplyTo), req.Body.Text)
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusForbidden:
+			return oapi.ReplySocialComment403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		case http.StatusNotFound:
+			return oapi.ReplySocialComment404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(body)}, nil
+		case http.StatusConflict:
+			return oapi.ReplySocialComment409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(body)}, nil
+		case http.StatusUnprocessableEntity:
+			return oapi.ReplySocialComment422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(body)}, nil
+		case http.StatusServiceUnavailable:
+			return oapi.ReplySocialComment503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(body)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.ReplySocialComment202JSONResponse(toAPIComment(c)), nil
+}
+
+// ModerateSocialComment asks for a comment to be hidden, shown or deleted.
+func (h *Handler) ModerateSocialComment(ctx context.Context, req oapi.ModerateSocialCommentRequestObject) (oapi.ModerateSocialCommentResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return oapi.ModerateSocialComment400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "body"))}, nil
+	}
+	c, err := h.service.ModerateComment(ctx, user, m, req.ThreadId, req.CommentId, Moderation(req.Body.Action))
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusForbidden:
+			return oapi.ModerateSocialComment403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		case http.StatusNotFound:
+			return oapi.ModerateSocialComment404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(body)}, nil
+		case http.StatusConflict:
+			return oapi.ModerateSocialComment409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(body)}, nil
+		case http.StatusUnprocessableEntity:
+			return oapi.ModerateSocialComment422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(body)}, nil
+		case http.StatusServiceUnavailable:
+			return oapi.ModerateSocialComment503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(body)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.ModerateSocialComment202JSONResponse(toAPIComment(c)), nil
+}
+
 // VerifyMetaWebhook answers Meta's check of the webhook.
 func (h *Handler) VerifyMetaWebhook(ctx context.Context, req oapi.VerifyMetaWebhookRequestObject) (oapi.VerifyMetaWebhookResponseObject, error) {
 	challenge, err := h.service.Verify(req.Params.HubMode, req.Params.HubVerifyToken, req.Params.HubChallenge)
@@ -457,7 +559,7 @@ func toAPIAccount(a Account) oapi.SocialAccount {
 func toAPIThread(t Thread) oapi.SocialThread {
 	out := oapi.SocialThread{
 		Id: openapi_types.UUID(t.ID), AccountId: openapi_types.UUID(t.AccountID), AccountName: t.AccountName, Platform: oapi.SocialPlatform(t.Platform),
-		ParticipantName: t.ParticipantName, Status: oapi.SocialThreadStatus(t.Status), Unread: t.Unread,
+		Kind: oapi.SocialThreadKind(t.Kind), PostId: t.PostID, PostUrl: t.PostURL, ParticipantName: t.ParticipantName, Status: oapi.SocialThreadStatus(t.Status), Unread: t.Unread,
 		Preview: t.Preview, LastMessageAt: t.LastMessageAt.UTC(), ReplyUntil: utc(t.ReplyUntil),
 		CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC(),
 	}
@@ -481,6 +583,35 @@ func toAPIMessage(msg Message) oapi.SocialMessage {
 	}
 	if msg.SentBy != nil {
 		out.SentBy = &oapi.Teammate{Id: openapi_types.UUID(msg.SentBy.ID), DisplayName: msg.SentBy.DisplayName}
+	}
+	return out
+}
+
+func toAPIComment(c Comment) oapi.SocialComment {
+	out := oapi.SocialComment{
+		Id: openapi_types.UUID(c.ID), ThreadId: openapi_types.UUID(c.ThreadID),
+		Direction: oapi.SocialMessageDirection(c.Direction), Text: c.Text, Status: oapi.SocialMessageStatus(c.Status),
+		Hidden: c.Hidden, EditedAt: utc(c.EditedAt), RemovedAt: utc(c.RemovedAt),
+		OccurredAt: c.OccurredAt.UTC(), CreatedAt: c.CreatedAt.UTC(),
+	}
+	if c.ReplyTo != nil {
+		id := openapi_types.UUID(*c.ReplyTo)
+		out.ReplyTo = &id
+	}
+	if c.Failure != nil {
+		f := oapi.SocialCommentFailure(*c.Failure)
+		out.Failure = &f
+	}
+	if c.Moderation != nil {
+		mo := oapi.SocialCommentModeration(*c.Moderation)
+		out.Moderation = &mo
+	}
+	if c.ModerationFailure != nil {
+		f := oapi.SocialCommentFailure(*c.ModerationFailure)
+		out.ModerationFailure = &f
+	}
+	if c.SentBy != nil {
+		out.SentBy = &oapi.Teammate{Id: openapi_types.UUID(c.SentBy.ID), DisplayName: c.SentBy.DisplayName}
 	}
 	return out
 }

@@ -27,6 +27,9 @@ func (s *Service) ListThreads(ctx context.Context, user auth.User, m tenants.Mem
 	if f.Status != nil && *f.Status != Open && *f.Status != Done {
 		return nil, "", invalid("status", "status must be open or done.")
 	}
+	if f.Kind != nil && *f.Kind != Messages && *f.Kind != Comments {
+		return nil, "", invalid("kind", "kind must be messages or comments.")
+	}
 	// The cursor carries the last conversation's last_message_at with its
 	// id (cursor.go): a new message moves a conversation to the top.
 	after, err := decodeKeyedCursor(cursor)
@@ -53,6 +56,10 @@ func (s *Service) ListThreads(ctx context.Context, user auth.User, m tenants.Mem
 	}
 	if f.Unread != nil {
 		p.Unread = pgtype.Bool{Bool: *f.Unread, Valid: true}
+	}
+	if f.Kind != nil {
+		kind := string(*f.Kind)
+		p.Kind = &kind
 	}
 	var out []Thread
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
@@ -87,20 +94,40 @@ func (s *Service) ListThreads(ctx context.Context, user auth.User, m tenants.Mem
 	return out, next, nil
 }
 
-// UnreadCount is the number of open conversations that are unread, on
-// accounts still connected: the others cannot be replied to (decision
-// 0024).
-func (s *Service) UnreadCount(ctx context.Context, user auth.User, m tenants.Membership) (int, error) {
+// UnreadCount counts the open conversations and comment threads that are
+// unread, on accounts still connected: the others cannot be replied to
+// (decisions 0024 and 0035).
+func (s *Service) UnreadCount(ctx context.Context, user auth.User, m tenants.Membership) (InboxSummary, error) {
 	if err := allowed(m, tenants.InboxRead); err != nil {
-		return 0, err
+		return InboxSummary{}, err
 	}
-	var n int64
+	var out InboxSummary
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		var err error
-		n, err = socialdb.New(tx).CountUnreadOpen(ctx)
+		rows, err := socialdb.New(tx).CountUnreadOpen(ctx)
+		for _, r := range rows {
+			switch ThreadKind(r.Kind) {
+			case Messages:
+				out.Messages = int(r.Unread)
+			case Comments:
+				out.Comments = int(r.Unread)
+			}
+		}
 		return err
 	})
-	return int(n), wrap("counting unread conversations", err)
+	return out, wrap("counting unread conversations", err)
+}
+
+// requireKind returns ErrNotFound unless the thread is there and of the
+// kind: a conversation has no comments, and comments no messages.
+func requireKind(ctx context.Context, q *socialdb.Queries, threadID uuid.UUID, want ThreadKind) error {
+	kind, err := q.ThreadKind(ctx, threadID)
+	if err != nil {
+		return notFoundIfNoRows(err)
+	}
+	if ThreadKind(kind) != want {
+		return ErrNotFound
+	}
+	return nil
 }
 
 // GetThread returns one conversation.
@@ -223,12 +250,8 @@ func (s *Service) ListMessages(ctx context.Context, user auth.User, m tenants.Me
 	var out []Message
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := socialdb.New(tx)
-		exists, err := q.ThreadExists(ctx, threadID)
-		if err != nil {
+		if err := requireKind(ctx, q, threadID, Messages); err != nil {
 			return err
-		}
-		if !exists {
-			return ErrNotFound
 		}
 		// A message's place never changes, so its id is enough; but it
 		// must be one of this conversation's.
@@ -278,6 +301,9 @@ func (s *Service) Reply(ctx context.Context, user auth.User, m tenants.Membershi
 		thread, err := q.GetThreadForUpdate(ctx, threadID)
 		if err != nil {
 			return notFoundIfNoRows(err)
+		}
+		if ThreadKind(thread.Kind) != Messages {
+			return ErrNotFound
 		}
 		account, err := q.GetAccount(ctx, thread.AccountID)
 		if err != nil {
@@ -345,7 +371,8 @@ func toThreads(ctx context.Context, tx pgx.Tx, rows []socialdb.ListThreadsRow) (
 	out := make([]Thread, len(rows))
 	for i, r := range rows {
 		t := Thread{
-			ID: r.ID, AccountID: r.AccountID, AccountName: r.AccountName, Platform: Platform(r.Platform), ParticipantName: r.ParticipantName,
+			ID: r.ID, AccountID: r.AccountID, AccountName: r.AccountName, Platform: Platform(r.Platform), Kind: ThreadKind(r.Kind),
+			PostID: r.PostExternalID, PostURL: r.PostUrl, ParticipantName: r.ParticipantName,
 			Status: ThreadStatus(r.Status), Unread: r.Unread, LastMessageAt: r.LastMessageAt,
 			ReplyUntil: replyUntil(r.LastInboundAt), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		}
