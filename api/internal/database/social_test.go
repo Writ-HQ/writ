@@ -138,7 +138,8 @@ func TestTenantCannotReadOrWriteAnotherTenantsSocialInbox(t *testing.T) {
 		if _, err := q.GetMessageForUpdate(ctx, f.b.message.ID); !errors.Is(err, pgx.ErrNoRows) {
 			t.Errorf("tenant A reading tenant B's message: err = %v", err)
 		}
-		threads, err := q.ListThreads(ctx, socialdb.ListThreadsParams{PageSize: 100})
+		messages := "messages"
+		threads, err := q.ListThreads(ctx, socialdb.ListThreadsParams{Kind: &messages, PageSize: 100})
 		if err != nil || len(threads) != 1 || threads[0].ID != f.a.thread.ID {
 			t.Errorf("the inbox = %+v (%v), want tenant A's conversation only", threads, err)
 		}

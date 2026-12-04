@@ -112,8 +112,9 @@ func TestTenantCannotReadOrWriteAnotherTenantsComments(t *testing.T) {
 		}
 		kind := "comments"
 		threads, err := q.ListThreads(ctx, socialdb.ListThreadsParams{Kind: &kind, PageSize: 100})
-		if err != nil || len(threads) != 3 {
-			t.Fatalf("tenant A's comment threads = %d (%v), want 3", len(threads), err)
+		// The three made above, and the one every tenant gets (seedSocial).
+		if err != nil || len(threads) != 4 {
+			t.Fatalf("tenant A's comment threads = %d (%v), want 4", len(threads), err)
 		}
 		for _, th := range threads {
 			if th.ID == cb.linked || th.ID == cb.sameCommenter || th.ID == cb.someoneElse || th.Kind != "comments" {
