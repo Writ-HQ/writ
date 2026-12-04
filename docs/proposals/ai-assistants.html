@@ -8,7 +8,7 @@
     size: Letter;
     margin: 0.7in 0.8in 0.8in 0.8in;
     @bottom-left {
-      content: "Writ · AI assistants proposal · Draft 0.1";
+      content: "Writ · AI assistants proposal · Draft 0.2";
       font-family: "Times New Roman", Times, serif;
       font-size: 9pt;
       color: #777;
@@ -236,9 +236,9 @@
     <span>Writ</span>
   </div>
   <h1>Proposal: AI assistants that do the legwork</h1>
-  <p class="lede">Six assistants that read, sort, draft and check, so a constituency office answers people faster, in English and French, without compliance mistakes. A person approves anything that leaves the office.</p>
+  <p class="lede">Seven assistants that read, sort, draft, check and see cases through, so a constituency office answers people faster, in English and French, without compliance mistakes. A person approves what leaves the office, except the routine steps the office chooses to trust.</p>
   <dl class="meta">
-    <dt>Status</dt><dd>Draft 0.1, proposal for discussion. Not approved and not scheduled. Nothing in it is built.</dd>
+    <dt>Status</dt><dd>Draft 0.2, proposal for discussion. Adds the case agent and earned autonomy (4.7). Not approved and not scheduled. Nothing in it is built.</dd>
     <dt>Date</dt><dd>4 December 2026</dd>
     <dt>For</dt><dd>Writ's team and advisers</dd>
     <dt>Builds on</dt><dd>Product requirements draft 0.4 and the modules already in the repository: people, cases, lists, imports, mailings, the social inbox and Today.</dd>
@@ -248,8 +248,8 @@
 <!-- 1 Summary -->
 <section>
   <h2><span class="n">1</span>Summary</h2>
-  <p class="big">Writ already keeps every constituent, case, message and mailing in one place. This proposal adds six AI assistants on top of that. Each one does a job staff do by hand today: reading a message and opening the case, drafting the reply, checking a mailing, building a list, cleaning a spreadsheet, writing the weekly summary.</p>
-  <p>The assistants are <b>agentic</b>: they take several steps on their own, such as finding a person, checking for duplicates, choosing a case topic and drafting a reply in the person's language. But they stop before anything goes out. A member of staff sees what the assistant did and why, changes what they want, and approves with one click. Every step is recorded in the audit log.</p>
+  <p class="big">Writ already keeps every constituent, case, message and mailing in one place. This proposal adds seven AI assistants on top of that. Each one does a job staff do by hand today: reading a message and opening the case, drafting the reply, checking a mailing, building a list, cleaning a spreadsheet, writing the weekly summary, and seeing a case through to the end.</p>
+  <p>The assistants are <b>agentic</b>: they take several steps on their own, such as finding a person, checking for duplicates, choosing a case topic and drafting a reply in the person's language. Six of them stop before anything goes out: a member of staff sees what the assistant did and why, changes what they want, and approves with one click. The seventh, the case agent (4.7), works a case for weeks and may do routine steps alone once an owner allows it. Every step is recorded in the audit log.</p>
   <div class="note">
     <p><b>The pitch in one line.</b> Your office answers constituents twice as fast, in both languages, without compliance mistakes, and your data never leaves Canada. <span class="verify">"Twice as fast" is a target to measure in the pilot, not a result.</span></p>
   </div>
@@ -257,7 +257,7 @@
     <p><b>What has to be true first</b>: an AI model that runs in Canada and is never trained on customers' data (section 9), and the pilot's core product working on staging. None of this should delay the pilot; the first assistant can start in the pilot's later weeks.</p>
   </div>
 
-  <h3>The six assistants</h3>
+  <h3>The seven assistants</h3>
   <table>
     <thead><tr><th>Assistant</th><th>What it does</th><th>Order</th><th>Size</th></tr></thead>
     <tbody>
@@ -267,9 +267,10 @@
       <tr><td class="name">4&nbsp; Lists from plain words</td><td>Turns "French speakers in K2 with an open housing case" into a saved list, with a count and a preview.</td><td class="badge"><span class="b next">Next</span></td><td class="badge"><span class="b s">Small</span></td></tr>
       <tr><td class="name">5&nbsp; Import cleanup</td><td>Maps a messy spreadsheet's columns, fixes phone numbers and addresses, guesses language, marks duplicates before commit.</td><td class="badge"><span class="b next">Next</span></td><td class="badge"><span class="b m">Medium</span></td></tr>
       <tr><td class="name">6&nbsp; Weekly briefing</td><td>A Monday summary for the elected member: cases by topic, issues people keep raising, what's overdue, what was solved.</td><td class="badge"><span class="b next">Next</span></td><td class="badge"><span class="b s">Small</span></td></tr>
+      <tr><td class="name">7&nbsp; Case agent</td><td>Owns a case from first message to closed: contacts the agency, reads replies, keeps the constituent informed, chases; routine steps alone once the office trusts it.</td><td class="badge"><span class="b later">Later</span></td><td class="badge"><span class="b l">Large</span></td></tr>
     </tbody>
   </table>
-  <p style="font-size:10pt;color:var(--muted)"><span class="b first">First</span> is proposed for the first build. <span class="b next">Next</span> follows once the first are used in the pilot. Sizes are rough: <span class="b s">Small</span> about a week, <span class="b m">Medium</span> two to three weeks, <span class="b l">Large</span> four weeks or more, for one developer.</p>
+  <p style="font-size:10pt;color:var(--muted)"><span class="b first">First</span> is proposed for the first build. <span class="b next">Next</span> follows once the first are used in the pilot. <span class="b later">Later</span> builds on intake once offices trust it. Sizes are rough: <span class="b s">Small</span> about a week, <span class="b m">Medium</span> two to three weeks, <span class="b l">Large</span> four weeks or more, for one developer.</p>
 </section>
 
 <!-- 2 The problem -->
@@ -287,9 +288,9 @@
 <!-- 3 Rules -->
 <section>
   <h2><span class="n">3</span>Rules every assistant keeps</h2>
-  <p>These apply to all six and come before any feature. They follow from the rules Writ already keeps.</p>
+  <p>These apply to all seven and come before any feature. They follow from the rules Writ already keeps.</p>
   <ol>
-    <li><b>A person approves anything that leaves.</b> Assistants draft, sort, suggest and check. They never send an email, a message or a post, and never change a person's consent, on their own.</li>
+    <li><b>A person approves anything that leaves</b>, with one exception: an owner may let the case agent do named routine steps alone (4.7). Letters that commit the office, escalations and anything touching consent always need a person, and no assistant ever changes a person's consent.</li>
     <li><b>The assistant acts as the user.</b> It works through the same API, with the same role and permission checks, inside the same tenant. It can't see or do anything the person who started it couldn't. It can never reach another office's data.</li>
     <li><b>Everything is recorded.</b> Each step goes in the audit log as "assistant, on behalf of" the user, with ids only, as today.</li>
     <li><b>The model runs in Canada and learns nothing.</b> Customers' data goes only to a model hosted in Canada, under terms that forbid training on it (section 9).</li>
@@ -454,6 +455,60 @@
   </dl>
 </section>
 
+<!-- Idea 7 -->
+<section class="idea">
+  <div class="idea-head"><span class="num">4.7</span><h2>Case agent: from first message to closed</h2></div>
+  <div class="tags"><span class="b later">Later</span><span class="b l">Large</span></div>
+  <p class="big">Casework intake (4.1) drafts and a person does the rest. The case agent owns a case for its whole life, often weeks, and does the legwork at every step. The office decides how much it may do on its own.</p>
+  <h3>What it does</h3>
+  <ol>
+    <li><b>Opens the case</b>, as intake does (4.1).</li>
+    <li><b>Contacts the agency</b> through the channel the agency provides for elected members' offices, with the consent to act attached. <span class="verify">Which agencies have such a channel, and in what form, is to confirm agency by agency.</span></li>
+    <li><b>Reads the agency's replies</b> when they arrive, matches them to the case and records what changed in its history.</li>
+    <li><b>Keeps the constituent informed</b> in their language, and asks them for any missing document.</li>
+    <li><b>Chases:</b> when the agency passes its usual response time, a reminder; when that fails, a drafted escalation.</li>
+    <li><b>Closes the case</b> when it is solved, with a short summary, after checking with the constituent.</li>
+  </ol>
+  <div class="mock">
+    <div class="top"><span class="label">Case 2026-0418 · fictional data</span><span class="b s">Agent working</span></div>
+    <div class="row"><span>3 Nov</span><span>Enquiry sent to the passport office · <b>approved by Sam</b></span></div>
+    <div class="row"><span>3 Nov</span><span>Update to Alex Martin: "We've contacted the passport office" · <b>sent by the agent</b></span></div>
+    <div class="row"><span>12 Nov</span><span>Reminder to the passport office, response time passed · <b>sent by the agent</b></span></div>
+    <div class="row"><span>14 Nov</span><span>Reply recorded: application approved, printing this week · <b>by the agent</b></span></div>
+    <div class="row"><span>14 Nov</span><span>Close the case with summary · <b>waiting for a person</b></span></div>
+  </div>
+  <p class="caption">Every step shows who did it: a person, or the agent under the office's settings.</p>
+</section>
+
+<section class="keep">
+  <h3>Earned autonomy</h3>
+  <p>Each office starts with every step approved by a person. As staff approve the agent's work without changing it, an owner can let it do <b>one kind of routine step</b> on its own. Letters that commit the office, and anything touching consent, always stay with a person.</p>
+  <table>
+    <thead><tr><th>Kind of step</th><th>Starts as</th><th>An owner can make it</th></tr></thead>
+    <tbody>
+      <tr><td class="name">Status update to the constituent</td><td>Approve each</td><td>Sent by the agent</td></tr>
+      <tr><td class="name">Asking the constituent for a missing document</td><td>Approve each</td><td>Sent by the agent</td></tr>
+      <tr><td class="name">Recording an agency's reply in the case</td><td>Approve each</td><td>Done by the agent</td></tr>
+      <tr><td class="name">Reminder to an agency on an existing enquiry</td><td>Approve each</td><td>Sent by the agent</td></tr>
+      <tr><td class="name">First enquiry to an agency, escalations, consent to act</td><td>Approve each</td><td>Always a person</td></tr>
+      <tr><td class="name">Closing a case</td><td>Approve each</td><td>Always a person</td></tr>
+      <tr><td class="name">Threats, abuse, changes to consent</td><td>Never drafted or done</td><td>Never</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>Offered, never automatic.</b> After a run of approvals with no changes (for example 50 in a row), Writ suggests raising that kind of step; an owner decides. <span class="verify">The number is a proposal to tune in the pilot.</span></li>
+    <li><b>Drops back by itself.</b> If staff edit or undo something the agent did alone, if the agent is unsure, or if the case looks unusual, that kind of step returns to approval.</li>
+    <li><b>Seen every day.</b> A daily digest lists everything the agent did alone, each with a link to undo or follow up.</li>
+    <li><b>Limited.</b> A cap on messages per case per week, quiet hours on the office's clock, and the normal sending paths: at most once, consent checks, suppressed addresses.</li>
+    <li><b>Recorded.</b> Every change to a level, and every step the agent takes alone, goes in the audit log with who allowed it.</li>
+  </ul>
+  <dl class="facts">
+    <dt>Built on</dt><dd>Casework intake (4.1), cases and their history (0015), consent to act, mailings' sending path (0022), Today (0016), each office's time zone (0030), the audit log.</dd>
+    <dt>New pieces</dt><dd>Reading agency replies (the incoming email that intake needs too), a case plan that lasts weeks and survives restarts (scheduled River jobs per step), per-office autonomy settings, and the daily digest.</dd>
+    <dt>How we'd know</dt><dd>Days from first message to closed; staff minutes per case; the share of the agent's own steps later edited or undone, which should stay near zero.</dd>
+  </dl>
+</section>
+
 <!-- 5 How it's built -->
 <section class="keep">
   <h2><span class="n">5</span>How it would be built</h2>
@@ -478,6 +533,7 @@
       <tr><td class="name">1&nbsp; Checker and inbox</td><td>Compliance checker (4.3) on mailings and posts; inbox sorting and drafts (4.2). The quickest to show value to pilot offices.</td><td>Pilot weeks 2–5</td></tr>
       <tr><td class="name">2&nbsp; Casework intake</td><td>Reading the office's incoming email; intake and follow-ups (4.1).</td><td>After phase 1</td></tr>
       <tr><td class="name">3&nbsp; The rest</td><td>Weekly briefing (4.6), lists from plain words (4.4), import cleanup (4.5).</td><td>Guided by pilot feedback</td></tr>
+      <tr><td class="name">4&nbsp; Case agent</td><td>The case agent (4.7), first with every step approved; earned autonomy once offices have a record of approvals.</td><td>After intake has run in the pilot</td></tr>
     </tbody>
   </table>
   <p class="verify">Timings are proposals to agree with the team, not commitments.</p>
@@ -498,7 +554,7 @@
   <h2><span class="n">8</span>Out of scope</h2>
   <ul>
     <li><b>Scoring or predicting people's politics</b>, choosing whom to persuade, or targeting messages by guessed opinions. Political opinions are sensitive under Canadian privacy law, it is reputationally risky, and Writ stays non-partisan.</li>
-    <li><b>Sending anything without a person's approval</b>, including automatic replies.</li>
+    <li><b>Sending without a person's approval</b>, except the routine case-agent steps an owner has allowed (4.7). No automatic replies to new messages.</li>
     <li><b>Automatic calls or texts.</b> These fall under CRTC rules and are not in Writ yet.</li>
     <li><b>Training or fine-tuning a model on customers' data</b>, ours or a provider's.</li>
   </ul>
@@ -512,7 +568,9 @@
     <tbody>
       <tr><td class="name">Model hosted in Canada</td><td>The promise that data stays in Canada must hold for the model too. A candidate is Claude through Amazon Bedrock in ca-central-1, which fits Writ's AWS setup. <span class="verify">To verify: that the chosen model is served in ca-central-1 without routing requests to other regions, and that the terms forbid training on the data.</span></td></tr>
       <tr><td class="name">Sign-in still in the US</td><td>Separate from this proposal, but the same promise: Zitadel moves to Canada first (issue #86).</td></tr>
-      <tr><td class="name">Wrong suggestions</td><td>An assistant may pick the wrong person or topic. Answer: low-confidence guesses are questions, nothing leaves without approval, and the approval rate is measured.</td></tr>
+      <tr><td class="name">Wrong suggestions</td><td>An assistant may pick the wrong person or topic. Answer: low-confidence guesses are questions, nothing leaves without approval unless the office allowed it, and the approval rate is measured.</td></tr>
+      <tr><td class="name">The case agent acts alone wrongly</td><td>A routine message goes out that the office would not have sent. Answer: only low-stakes kinds can be trusted, levels drop back on any edit or undo, every such step is in the daily digest, and messages per case are capped. The office stays responsible for what it sends, and the setting says so. <span class="verify">Wording to review with the lawyers.</span></td></tr>
+      <tr><td class="name">Agency channels</td><td>The case agent needs a way to reach each agency that offices may use. <span class="verify">To confirm agency by agency</span>; where there is none, the agent drafts and a person sends.</td></tr>
       <tr><td class="name">Over-trusting the assistant</td><td>Busy staff may approve without reading. Answer: the card shows what changed and why, threats are never drafted, and the compliance check explains rather than ticks a box.</td></tr>
       <tr><td class="name">Privacy notice and consent</td><td>Offices must be able to tell constituents that an assistant helps sort their messages. <span class="verify">Wording to agree with the privacy and election lawyers.</span></td></tr>
       <tr><td class="name">Rules of the House and legislatures</td><td>Whether the partisan-wording check matches what each legislature allows. <span class="verify">To confirm with the election lawyer.</span></td></tr>
@@ -521,7 +579,7 @@
     </tbody>
   </table>
   <div class="note">
-    <p><b>Decision wanted.</b> Agree the rules in section 3, confirm a model hosted in Canada, and approve phase 0 and phase 1 (compliance checker and inbox drafts) to start once the pilot is running.</p>
+    <p><b>Decision wanted.</b> Agree the rules in section 3, confirm a model hosted in Canada, approve phase 0 and phase 1 (compliance checker and inbox drafts) to start once the pilot is running, and agree in principle to earned autonomy for the case agent (4.7).</p>
   </div>
 </section>
 
