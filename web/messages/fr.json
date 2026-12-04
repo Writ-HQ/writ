@@ -452,7 +452,6 @@
   },
   "Auth": {
     "home": "Accueil de Writ",
-    "notConnected": "Pas encore branché : rien n'a été envoyé.",
     "panel": {
       "title": "Rassemblez toute votre campagne sur Writ."
     },
@@ -474,11 +473,6 @@
       "terms": "En continuant, vous acceptez les <terms>conditions d'utilisation</terms> et la <privacy>politique de confidentialité</privacy>.",
       "hasAccount": "Vous avez déjà un compte?",
       "login": "Se connecter"
-    },
-    "social": {
-      "google": "Continuer avec Google",
-      "facebook": "Continuer avec Facebook",
-      "or": "ou"
     },
     "backHome": "Accueil"
   },

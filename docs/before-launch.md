@@ -267,8 +267,11 @@ and verified, with the date.
       clock; mailings and signup confirmations carry no dates of Writ's
       own, and exported files no times (date fields are calendar days,
       never moved). Done 2026-12-04; see decisions/0030.
-- [ ] **Google and Facebook sign-in are connected or removed.** The
-      buttons on /login and /signup are not wired. Connecting them means
+- [x] **Google and Facebook sign-in are connected or removed.** Removed
+      2026-12-04 (issue #83): /login and /signup offer Writ's own sign-in
+      only, and a test keeps unwired buttons out
+      (web/src/components/auth/sign-in-options.test.ts). Bring them back
+      only if customers ask, and only working. Connecting them means
       adding Google and Facebook as identity providers in Zitadel,
       checking that Zitadel's Force MFA policy still applies to people
       who sign in through them (not only to local accounts), registering

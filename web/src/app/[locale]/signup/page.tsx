@@ -4,7 +4,6 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
-import { SocialLogin } from "@/components/auth/fields";
 import { primaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -41,7 +40,6 @@ export default function SignupPage() {
         </>
       }
     >
-      <SocialLogin />
       <a href={signInPath({ locale, screen: "signup" })} className={primaryButton}>
         {t("continue")}
       </a>

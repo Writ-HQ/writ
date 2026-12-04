@@ -452,7 +452,6 @@
   },
   "Auth": {
     "home": "Writ home",
-    "notConnected": "Not connected yet: nothing was sent.",
     "panel": {
       "title": "Bring your whole campaign together on Writ."
     },
@@ -474,11 +473,6 @@
       "terms": "By continuing, you agree to the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>.",
       "hasAccount": "Already have an account?",
       "login": "Log in"
-    },
-    "social": {
-      "google": "Continue with Google",
-      "facebook": "Continue with Facebook",
-      "or": "or"
     },
     "backHome": "Home"
   },
