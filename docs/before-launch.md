@@ -25,6 +25,7 @@ and verified, with the date.
       URL, so every token and the `OIDC_ISSUER` setting change with it;
       users are matched by subject identifier, so plan how existing
       accounts carry over. See decisions/0004.
+      Proposed plan (awaiting agreement, issue #86): decisions/0032.
 - [ ] **Revisit the landing page's sky-blue palette.** Kept for now by
       decision on 2026-11-22. Pale blue is close to one party's colours,
       and the project rule is to stay non-partisan in colours.
