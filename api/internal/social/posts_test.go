@@ -92,7 +92,7 @@ func TestStandInPublish(t *testing.T) {
 func TestStandInInstagram(t *testing.T) {
 	s := StandIn{Dir: filepath.Join(t.TempDir(), "social")}
 	ctx := context.Background()
-	insta := PostTarget{Platform: Instagram, AccountID: "17800000000000123", Token: "standin-ig-secret"}
+	insta := PostTarget{Platform: Instagram, AccountID: "17800000000000123", Token: "standin-ig-secret"} //nolint:gosec // fictional
 	post := OutgoingPost{Text: "Our new office is open.", Pictures: []OutgoingPicture{{AltText: "The office's front door"}}}
 	// As Meta: no picture, no container; no container, nothing published.
 	if _, err := s.Prepare(ctx, insta, OutgoingPost{Text: "Words only."}); !errors.Is(err, ErrRejected) {

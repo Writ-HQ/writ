@@ -78,7 +78,7 @@ func withEXIF(jpg []byte, o uint16, bo binary.ByteOrder) []byte {
 	var out bytes.Buffer
 	out.Write(jpg[:2])
 	out.Write([]byte{0xFF, 0xE1})
-	_ = binary.Write(&out, binary.BigEndian, uint16(len(seg)+2))
+	_ = binary.Write(&out, binary.BigEndian, uint16(len(seg)+2)) //nolint:gosec // a short test segment
 	out.Write(seg)
 	out.Write(jpg[2:])
 	return out.Bytes()

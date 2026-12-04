@@ -15,6 +15,7 @@ import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
 import { cn } from "@/lib/cn";
 import { orProblem } from "@/lib/people/server";
+import { pictureSrc } from "@/lib/posts/pictures";
 import { approveBlocker, canApprove, canDelete, canEdit, canReject, canSubmit, stateOf } from "@/lib/posts/posts";
 import { loadAccounts } from "@/lib/posts/server";
 import { postTimeFormat } from "@/lib/posts/time";
@@ -163,6 +164,23 @@ export default async function PostPage({ params }: Props) {
             <a href={post.link} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 block truncate text-[13.5px] text-accent underline-offset-2 hover:underline">
               {post.link}
             </a>
+          )}
+          {post.pictures.length > 0 && (
+            <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={t("pictures")}>
+              {post.pictures.map((p, i) => (
+                <li key={p.media_id} className="flex flex-col gap-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived link to the workspace's own file, not an optimisable asset */}
+                  <img
+                    src={pictureSrc(locale, p.media_id)}
+                    alt={p.alt_text ?? t("pictureNumber", { n: i + 1 })}
+                    width={p.width}
+                    height={p.height}
+                    className="aspect-square w-full rounded-lg bg-panel object-cover"
+                  />
+                  <p className={cn("text-[12px] leading-[1.45]", p.alt_text ? "text-muted" : "text-warning")}>{p.alt_text ?? t("noAlt")}</p>
+                </li>
+              ))}
+            </ol>
           )}
         </Card>
         <Card title={t("details")}>

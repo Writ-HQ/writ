@@ -267,13 +267,8 @@ func testSealer(t *testing.T) *social.Sealer {
 	return s
 }
 
-func socialOptions(t *testing.T) social.Options {
-	t.Helper()
-	return socialOptionsWith(t, linkStore{testFiles})
-}
-
-// socialOptionsWith is socialOptions with the file store pictures are
-// kept in.
+// socialOptionsWith is the social module's options, as cmd/server sets
+// them, with the file store pictures are kept in.
 func socialOptionsWith(t *testing.T, store files.Store) social.Options {
 	t.Helper()
 	return social.Options{Meta: testMeta, Sealer: testSealer(t), AppSecret: metaSecret, VerifyToken: metaVerifyToken,

@@ -4,7 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -56,7 +61,7 @@ func TestGraphPublishSeveralPhotos(t *testing.T) {
 		switch {
 		case c.Method == http.MethodPost && c.Path == "/v27.0/"+testPage+"/photos":
 			uploads++
-			return 200, `{"id":"55500000000000` + string(rune('0'+uploads)) + `"}`
+			return 200, fmt.Sprintf(`{"id":"55500000000000%d"}`, uploads)
 		case c.Method == http.MethodPost && c.Path == "/v27.0/"+testPage+"/feed":
 			return 200, `{"id":"` + testPage + `_888"}`
 		}
@@ -150,7 +155,7 @@ func TestGraphInstagramCarousel(t *testing.T) {
 	g, f := newFakeGraph(t, func(c graphCall) (int, string) {
 		if c.Method == http.MethodPost && c.Path == "/v27.0/"+testInsta+"/media" {
 			made++
-			return 200, `{"id":"1790000000000000` + string(rune('0'+made)) + `"}`
+			return 200, fmt.Sprintf(`{"id":"1790000000000000%d"}`, made)
 		}
 		return 400, graphErr(100, 0, "OAuthException")
 	})
@@ -222,5 +227,28 @@ func TestGraphInstagramErrors(t *testing.T) {
 		if err != nil && (strings.Contains(err.Error(), "page-token-1") || strings.Contains(err.Error(), "X-Amz-Signature")) {
 			t.Errorf("%s: the error holds a secret: %v", c.name, err)
 		}
+	}
+}
+
+// The web app's login dialog asks Meta for exactly what Graph needs.
+func TestPermissionsMatchTheWebApp(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join("..", "..", "..", "web", "src", "lib", "inbox", "inbox.ts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?s)export const META_SCOPES = \[(.*?)\] as const;`).FindSubmatch(src)
+	if m == nil {
+		t.Fatal("META_SCOPES not found in inbox.ts")
+	}
+	var web []string
+	for _, q := range regexp.MustCompile(`"([a-z_]+)"`).FindAllSubmatch(m[1], -1) {
+		web = append(web, string(q[1]))
+	}
+	slices.Sort(web)
+	if !slices.Equal(web, Permissions) {
+		t.Errorf("the web app asks for %v; Graph needs %v", web, Permissions)
+	}
+	if !slices.Contains(Permissions, "instagram_content_publish") {
+		t.Error("Instagram posts need instagram_content_publish")
 	}
 }

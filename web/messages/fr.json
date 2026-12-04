@@ -2006,7 +2006,7 @@
       }
     },
     "posts": {
-      "description": "Rédigez des publications pour la page Facebook du bureau, faites-les approuver et publiez-les à l’heure voulue.",
+      "description": "Rédigez des publications pour la page Facebook et le compte Instagram du bureau, faites-les approuver et publiez-les à l’heure voulue.",
       "loadError": "Impossible de charger les publications",
       "loadErrorBody": "Writ est injoignable pour le moment. Rechargez la page dans un instant.",
       "noPageTitle": "Connectez d’abord une page Facebook",
@@ -2044,7 +2044,7 @@
         "sentBack": "Renvoyée par {who}"
       },
       "failure": {
-        "rejected": "Facebook l’a refusée",
+        "rejected": "Facebook ou Instagram l’a refusée",
         "disconnected": "La page a été déconnectée avant la publication",
         "unknown": "Writ ne peut pas savoir si elle a été publiée"
       },
@@ -2090,7 +2090,7 @@
       "rejected": "Renvoyée à l’auteur.",
       "deleteTitle": "Supprimer cette publication?",
       "deleteBody": "Elle est retirée de Writ et ne sera pas publiée. Cette action est irréversible.",
-      "deleteBodyPublished": "Elle est retirée de Writ, mais reste sur Facebook : supprimez-la aussi là-bas au besoin. Cette action est irréversible.",
+      "deleteBodyPublished": "Elle est retirée de Writ, mais reste sur Facebook ou Instagram : supprimez-la aussi là-bas au besoin. Cette action est irréversible.",
       "delete": "Supprimer",
       "deleted": "Publication supprimée.",
       "status": {
@@ -2106,9 +2106,9 @@
         "publishing": "Publication en cours sur {page}.",
         "published": "Publiée sur {page}, le {when}.",
         "failed": {
-          "rejected": "Facebook a refusé cette publication; elle n’a pas été publiée. Modifiez-la et faites-la approuver de nouveau pour réessayer.",
+          "rejected": "Facebook ou Instagram a refusé cette publication; elle n’a pas été publiée. Modifiez-la et faites-la approuver de nouveau pour réessayer.",
           "disconnected": "La page a été déconnectée avant la publication; elle n’a pas été publiée. Reconnectez la page, puis modifiez la publication et faites-la approuver de nouveau.",
-          "unknown": "Writ ne peut pas savoir si cette publication a été diffusée. Vérifiez la page sur Facebook avant de réessayer, pour éviter de la publier deux fois."
+          "unknown": "Writ ne peut pas savoir si cette publication a été diffusée. Vérifiez la page ou le compte sur Facebook ou Instagram avant de réessayer, pour éviter de la publier deux fois."
         }
       },
       "blocked": {
@@ -2117,6 +2117,9 @@
       },
       "words": "Texte",
       "details": "Détails",
+      "pictures": "Images",
+      "pictureNumber": "Image {n}",
+      "noAlt": "Aucune description pour les personnes qui ne peuvent pas la voir.",
       "page": "Page",
       "when": "Quand",
       "whenApproved": "Dès son approbation",
@@ -2140,14 +2143,37 @@
       "backToDraft": "Modifier cette publication la remet en brouillon. Elle devra être approuvée de nouveau avant d’être publiée.",
       "page": "Où la publier",
       "facebookPage": "Page Facebook",
+      "instagramAccount": "Compte Instagram",
       "disconnected": "Déconnectée",
-      "instagramNotYet": "Instagram exige une image, que Writ ne peut pas encore joindre",
-      "pageHint": "Une page par publication. Pour publier le même texte sur deux pages, rédigez une publication pour chacune.",
+      "pageHint": "Une page ou un compte Instagram par publication. Pour publier le même texte à deux endroits, rédigez une publication pour chacun.",
       "text": "Texte",
       "textHint": "Texte simple. Pour joindre les lecteurs francophones et anglophones, rédigez les deux versions dans la même publication.",
       "count": "{count} caractères sur {max}",
       "link": "Lien (facultatif)",
       "linkHint": "Une adresse Web affichée avec la publication, commençant par https://",
+      "linkHintPictures": "Une publication avec photos n’a pas de lien à elle : l’adresse est ajoutée à la fin du texte. Sur Instagram, on ne peut pas cliquer dessus.",
+      "pictures": "Images (facultatif)",
+      "picturesRequired": "Images (au moins une pour Instagram)",
+      "picturesHint": "JPEG ou PNG, jusqu’à 8 Mo chacune, jusqu’à 10. Writ conserve chaque image sans ses renseignements cachés, comme l’endroit où elle a été prise.",
+      "picturesHintInstagram": "JPEG ou PNG, jusqu’à 8 Mo chacune, jusqu’à 10, du format vertical (4:5) au format large (1,91:1). Writ conserve chaque image sans ses renseignements cachés, comme l’endroit où elle a été prise.",
+      "addPictures": "Ajouter des images",
+      "uploading": "Téléversement…",
+      "pictureNumber": "Image {n}",
+      "alt": "Décrire l’image {n}",
+      "altHint": "Pour les personnes qui ne peuvent pas la voir, dans la langue de la publication ou dans les deux langues. {count} caractères sur {max}.",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "moveUpLabel": "Monter l’image {n}",
+      "moveDownLabel": "Descendre l’image {n}",
+      "remove": "Retirer",
+      "removeLabel": "Retirer l’image {n}",
+      "uploadErrors": {
+        "empty": "Ce fichier est vide.",
+        "too_large": "Cette image dépasse 8 Mo. Réduisez-la et réessayez.",
+        "not_picture": "Ce n’est pas une image JPEG ou PNG que Writ peut lire, ou elle dépasse 25 mégapixels.",
+        "too_many": "Une publication peut contenir jusqu’à 10 images.",
+        "failed": "Impossible de téléverser l’image. Réessayez dans un instant."
+      },
       "when": "Quand publier",
       "whenApproved": "Dès son approbation",
       "whenAt": "À une date et une heure précises",
@@ -2166,7 +2192,13 @@
         "noTime": "Choisissez une date et une heure.",
         "noSuchTime": "Cette heure n’existe pas ce jour-là : on avance l’heure. Choisissez-en une autre.",
         "past": "Choisissez un moment à venir.",
-        "invalid": "Vérifiez ce champ."
+        "invalid": "Vérifiez ce champ.",
+        "noPicture": "Une publication Instagram doit avoir au moins une image.",
+        "ratio": "Instagram accepte les images du format vertical (4:5) au format large (1,91:1). Recadrez celle-ci, ou publiez-la sur Facebook.",
+        "caption": "Sur Instagram, le texte et le lien ensemble ne peuvent dépasser 2 200 caractères.",
+        "hashtags": "Sur Instagram, une publication peut contenir au plus 30 mots-clics.",
+        "mentions": "Sur Instagram, une publication peut mentionner au plus 20 comptes.",
+        "altTooLong": "La description d’une image ne peut dépasser 1 000 caractères."
       }
     },
     "inbox": {

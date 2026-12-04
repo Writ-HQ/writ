@@ -137,9 +137,9 @@ run "defaults" {
     error_message = "Files are encrypted at rest."
   }
   assert {
-    condition = ({ for r in aws_s3_bucket_lifecycle_configuration.files.rule : r.id => one(r.expiration).days } ==
-    { exports = 2, imports = 45, everything = 45 })
-    error_message = "The bucket removes exports after 2 days and everything else after 45, as a backstop."
+    condition = ({ for r in aws_s3_bucket_lifecycle_configuration.files.rule : r.id => one(r.expiration).days if length(r.expiration) > 0 } ==
+    { exports = 2, imports = 45 })
+    error_message = "The bucket removes exports after 2 days and imports after 45, as a backstop, and pictures (kept while a post has them) never."
   }
   assert {
     condition = (local.api_environment.FILES_BUCKET == "writ-staging-files-123456789012" &&
@@ -155,6 +155,12 @@ run "defaults" {
   assert {
     condition     = local.files_access.purge == ["s3:DeleteObject"] && !contains(local.files_access.api, "s3:ListBucket")
     error_message = "The purge only deletes (and lists, to delete a tenant's folders); the API cannot list."
+  }
+  assert {
+    condition = (length(one([for r in aws_s3_bucket_lifecycle_configuration.files.rule : r if r.id == "everything"]).expiration) == 0 &&
+      contains(local.files_access.worker, "s3:GetObject") && contains(local.files_access.api, "s3:PutObject") &&
+    contains(local.files_access.api, "s3:GetObject"))
+    error_message = "No rule removes pictures in use; the API writes and signs links to them, and the worker signs Meta's links."
   }
 }
 

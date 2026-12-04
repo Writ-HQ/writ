@@ -69,6 +69,23 @@ const (
 // dashboard (decision 0029).
 var pageWebhookFields = []string{"messages", "message_echoes", "standby"}
 
+// Permissions are what Graph needs from Facebook Login (decisions 0029
+// and 0034), and so what the web app's login dialog asks for (META_SCOPES
+// in web/src/lib/inbox/inbox.ts; a test checks that the two agree) and
+// what App Review must grant. instagram_content_publish is for Instagram
+// posts; Facebook photo posts need nothing more than pages_manage_posts.
+var Permissions = []string{
+	"business_management",
+	"instagram_basic",
+	"instagram_content_publish",
+	"instagram_manage_messages",
+	"pages_manage_metadata",
+	"pages_manage_posts",
+	"pages_messaging",
+	"pages_read_engagement",
+	"pages_show_list",
+}
+
 // NewGraph returns a client for the Graph API at version, or at
 // DefaultGraphVersion if version is "".
 func NewGraph(appID, appSecret, version string) *Graph {

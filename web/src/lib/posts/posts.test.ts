@@ -46,6 +46,7 @@ const post = (over: Partial<Post> = {}): Post => ({
   published_at: null,
   created_at: "2026-12-01T15:00:00Z",
   updated_at: "2026-12-01T15:00:00Z",
+  pictures: [],
   ...over,
 });
 
@@ -103,9 +104,14 @@ describe("the list", () => {
   });
 
 
-  it("offers only connected Facebook Pages", () => {
-    const list = [account(), account({ id: PAGE2, status: "disconnected" }), account({ id: "ig", platform: "instagram" })];
-    expect(postableAccounts(list).map((a) => a.id)).toEqual([PAGE]);
+  it("offers connected Facebook Pages and Instagram accounts", () => {
+    const list = [
+      account(),
+      account({ id: PAGE2, status: "disconnected" }),
+      account({ id: "ig", platform: "instagram" }),
+      account({ id: "ig2", platform: "instagram", status: "disconnected" }),
+    ];
+    expect(postableAccounts(list).map((a) => a.id)).toEqual([PAGE, "ig"]);
   });
 });
 
@@ -159,8 +165,12 @@ describe("the form", () => {
       when: "at",
       date: "2026-11-01",
       time: "01:30",
+      pictures: [],
     });
     expect(postToForm(post()).when).toBe("approved");
+    expect(postToForm(post({ pictures: [{ media_id: "m1", alt_text: null, width: 1080, height: 1350 }] })).pictures).toEqual([
+      { media_id: "m1", alt_text: "", width: 1080, height: 1350 },
+    ]);
   });
 
   it("sends only what changed, clearing what was emptied", () => {
@@ -173,5 +183,34 @@ describe("the form", () => {
       text: "New words",
       scheduled_for: "2026-12-10T14:00:00Z",
     });
+  });
+
+  it("sends pictures in order with their descriptions, and only when they changed", () => {
+    const a = { media_id: "m1", alt_text: " The front door ", width: 100, height: 100 };
+    const b = { media_id: "m2", alt_text: "", width: 100, height: 100 };
+    expect(createBody({ ...emptyPost(PAGE), text: "Hi", pictures: [a, b] })).toEqual({
+      account_id: PAGE,
+      text: "Hi",
+      pictures: [{ media_id: "m1", alt_text: "The front door" }, { media_id: "m2" }],
+    });
+    expect(createBody({ ...emptyPost(PAGE), text: "Hi" })).toEqual({ account_id: PAGE, text: "Hi" });
+    const before = { ...postToForm(post()), pictures: [a, b] };
+    expect(updateBody({ ...before, pictures: [{ ...a, alt_text: "The front door" }, b] }, before)).toEqual({});
+    expect(updateBody({ ...before, pictures: [b, a] }, before)).toEqual({ pictures: [{ media_id: "m2" }, { media_id: "m1", alt_text: "The front door" }] });
+    expect(updateBody({ ...before, pictures: [] }, before)).toEqual({ pictures: [] });
+  });
+
+  it("checks Instagram's rules only for Instagram", () => {
+    const now = new Date("2026-12-03T15:00:00Z");
+    const square = { media_id: "m1", alt_text: "", width: 1080, height: 1080 };
+    const wide = { ...square, media_id: "m2", width: 2000, height: 1000 };
+    const v = { ...emptyPost(PAGE), text: "Town hall on Tuesday." };
+    expect(checkForm(v, now, undefined, "facebook")).toEqual({});
+    expect(checkForm(v, now, undefined, "instagram")).toEqual({ pictures: "noPicture" });
+    expect(checkForm({ ...v, pictures: [square] }, now, undefined, "instagram")).toEqual({});
+    expect(checkForm({ ...v, pictures: [square, wide] }, now, undefined, "instagram")).toEqual({ pictures: "ratio" });
+    expect(checkForm({ ...v, pictures: [wide] }, now, undefined, "facebook")).toEqual({});
+    expect(checkForm({ ...v, text: "a".repeat(2201), pictures: [square] }, now, undefined, "instagram")).toEqual({ text: "caption" });
+    expect(checkForm({ ...v, pictures: [{ ...square, alt_text: "a".repeat(1001) }] }, now, undefined, "facebook")).toEqual({ pictures: "altTooLong" });
   });
 });

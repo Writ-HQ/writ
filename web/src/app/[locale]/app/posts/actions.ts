@@ -6,13 +6,15 @@ import { z } from "zod";
 import { callApi } from "@/lib/api/call";
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
+import { MAX_ALT, MAX_PICTURES, uploadProblem, type UploadProblem } from "@/lib/posts/pictures";
 import { isLink, MAX_NOTE, MAX_TEXT } from "@/lib/posts/posts";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 
-// Changes to scheduled posts (decision 0025). Each checks its input's shape
-// and the role; the API checks every rule again (a connected Facebook
-// Page, a time in the future, the post's state).
+// Changes to scheduled posts (decisions 0025 and 0034). Each checks its
+// input's shape and the role; the API checks every rule again (a
+// connected account, a time in the future, the post's state, Instagram's
+// rules for pictures).
 
 const id = z.uuid();
 const text = z
@@ -21,10 +23,24 @@ const text = z
   .refine((s) => s.trim() !== "" && [...s].length <= MAX_TEXT);
 const link = z.string().refine(isLink);
 const at = z.iso.datetime();
+const pictures = z
+  .array(
+    z
+      .object({
+        media_id: id,
+        alt_text: z
+          .string()
+          .max(MAX_ALT * 4)
+          .refine((s) => s.trim() !== "" && [...s].length <= MAX_ALT)
+          .optional(),
+      })
+      .strict(),
+  )
+  .max(MAX_PICTURES);
 
-const create = z.object({ account_id: id, text, link: link.optional(), scheduled_for: at.optional() }).strict();
+const create = z.object({ account_id: id, text, link: link.optional(), scheduled_for: at.optional(), pictures: pictures.optional() }).strict();
 const update = z
-  .object({ account_id: id, text, link, scheduled_for: at, clear: z.array(z.enum(["link", "scheduled_for"])).max(2) })
+  .object({ account_id: id, text, link, scheduled_for: at, pictures, clear: z.array(z.enum(["link", "scheduled_for"])).max(2) })
   .partial()
   .strict();
 const note = z.string().trim().min(1).max(MAX_NOTE);
@@ -60,6 +76,38 @@ export async function updatePost(locale: string, postId: string, body: unknown):
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();
   return result;
+}
+
+export type UploadedPicture = { id: string; width: number; height: number };
+
+/**
+ * Uploads one picture in `form` ("file") for a post. Its bytes go to the
+ * API as they are: the API reads its type from them, turns it upright and
+ * keeps it without metadata (decision 0034).
+ */
+export async function uploadPicture(
+  locale: string,
+  form: FormData,
+  count: number,
+): Promise<ActionResult<UploadedPicture> | { ok: false; error: "file"; problem: UploadProblem }> {
+  const file = form.get("file");
+  if (!(file instanceof File) || !Number.isInteger(count) || count < 0) return badInput;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const problem = uploadProblem(file.size, bytes.subarray(0, 16), count);
+  if (problem) return { ok: false, error: "file", problem };
+  const ctx = await withRole(locale, "post.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/social-media", {
+      params: { path: { tenant_id: ctx.current.id } },
+      // The schema types the body as text; the bytes go as they are.
+      body: bytes as unknown as string,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { "Content-Type": "application/octet-stream" },
+    }),
+  );
+  return settle(got, ctx.session, ctx.locale, (m) => ({ id: m.id, width: m.width, height: m.height }));
 }
 
 export async function deletePost(locale: string, postId: string): Promise<ActionResult> {

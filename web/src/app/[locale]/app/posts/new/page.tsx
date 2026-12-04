@@ -14,7 +14,7 @@ import { loadAccounts } from "@/lib/posts/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { createPost } from "../actions";
+import { createPost, uploadPicture } from "../actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -60,7 +60,7 @@ export default async function NewPostPage({ params }: Props) {
           />
         ) : (
           <Card>
-            <PostForm postId={null} initial={emptyPost(pages.length === 1 ? pages[0]!.id : "")} accounts={accounts} create={createPost} />
+            <PostForm postId={null} initial={emptyPost(pages.length === 1 ? pages[0]!.id : "")} accounts={accounts} create={createPost} upload={uploadPicture} />
           </Card>
         )}
       </div>

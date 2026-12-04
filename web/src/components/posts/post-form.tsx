@@ -13,12 +13,13 @@ import { checkForm, createBody, MAX_LINK, MAX_TEXT, updateBody, type PostFormVal
 import { fromWallClock, postTimeFormat, toWallClock } from "@/lib/posts/time";
 import { DEFAULT_TIME_ZONE } from "@/lib/workspace/time-zone";
 
+import { PicturesField, type UploadPicture } from "./pictures-field";
 import { PlatformMark } from "./status";
 
 /**
- * A post's words, Page and time, for writing one or changing one. Times
- * are typed on Eastern time's clock and sent to the API in UTC. An edit
- * sends only what changed, and empties fields with `clear`.
+ * A post's account, words, pictures and time, for writing one or changing
+ * one. Times are typed on the workspace's clock and sent to the API in
+ * UTC. An edit sends only what changed, and empties fields with `clear`.
  */
 export function PostForm({
   postId,
@@ -27,16 +28,18 @@ export function PostForm({
   wasApproved,
   create,
   update,
+  upload,
 }: {
   /** The post being changed; null when writing a new one. */
   postId: string | null;
   initial: PostFormValues;
-  /** Every account, so Instagram can be shown and explained; only connected Facebook Pages can be chosen. */
+  /** Every account; connected Pages and Instagram accounts can be chosen. */
   accounts: SocialAccount[];
   /** The post is waiting for approval or scheduled: changing it sends it back to draft. */
   wasApproved?: boolean;
   create?: (locale: string, body: unknown) => Promise<ActionResult<{ id: string }>>;
   update?: (locale: string, postId: string, body: unknown) => Promise<ActionResult>;
+  upload: UploadPicture;
 }) {
   const t = useTranslations("App.postForm");
   const locale = useLocale();
@@ -49,7 +52,10 @@ export function PostForm({
     editing ? update!(l, postId, body).then((r) => (r.ok ? { ok: true as const, data: { id: postId } } : r)) : create!(l, body),
   );
   const form = useForm<PostFormValues>({ defaultValues: initial });
-  const [when, text, date, time, accountId] = useWatch({ control: form.control, name: ["when", "text", "date", "time", "account_id"] });
+  const [when, text, date, time, accountId, pictures] = useWatch({
+    control: form.control,
+    name: ["when", "text", "date", "time", "account_id", "pictures"],
+  });
   const errors = form.formState.errors;
   const msg = (field: keyof PostFormValues) => {
     const m = errors[field]?.message as PostProblem | undefined;
@@ -59,12 +65,12 @@ export function PostForm({
   const today = toWallClock(new Date().toISOString(), zone)?.date;
   const at = when === "at" && date && time ? fromWallClock({ date, time }, zone) : null;
 
-  const facebook = accounts.filter((a) => a.platform === "facebook" && (a.status === "connected" || a.id === initial.account_id));
-  const instagram = accounts.filter((a) => a.platform === "instagram" && a.status === "connected");
+  const choosable = accounts.filter((a) => a.status === "connected" || a.id === initial.account_id);
+  const platform = accounts.find((a) => a.id === accountId)?.platform;
 
   const submit = form.handleSubmit(async (values) => {
     form.clearErrors();
-    const problems = checkForm(values, new Date(), zone);
+    const problems = checkForm(values, new Date(), zone, accounts.find((a) => a.id === values.account_id)?.platform);
     const fields = Object.entries(problems) as [keyof PostFormValues, PostProblem][];
     if (fields.length) {
       for (const [field, problem] of fields) form.setError(field, { message: problem });
@@ -77,7 +83,17 @@ export function PostForm({
       // The API's own checks, put beside their fields.
       for (const [field, code] of Object.entries(result.fields ?? {})) {
         const name = field === "scheduled_for" ? "time" : field;
-        if (name in values) form.setError(name as keyof PostFormValues, { message: code === "required" ? "required" : field === "scheduled_for" ? "past" : field === "link" ? "link" : "invalid" });
+        const message =
+          field === "pictures" && code === "required"
+            ? "noPicture"
+            : code === "required"
+              ? "required"
+              : field === "scheduled_for"
+                ? "past"
+                : field === "link"
+                  ? "link"
+                  : "invalid";
+        if (name in values) form.setError(name as keyof PostFormValues, { message });
       }
       return;
     }
@@ -94,7 +110,7 @@ export function PostForm({
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-[13px] font-medium text-ink/80">{t("page")}</legend>
-        {facebook.map((a) => (
+        {choosable.map((a) => (
           <label
             key={a.id}
             className={cn(
@@ -104,18 +120,12 @@ export function PostForm({
             )}
           >
             <input type="radio" value={a.id} disabled={a.status !== "connected"} className="accent-ink" {...form.register("account_id")} />
-            <PlatformMark platform="facebook" />
+            <PlatformMark platform={a.platform} />
             <span className="text-[14px] font-medium">{a.name}</span>
-            <span className="ml-auto text-[12.5px] text-muted">{a.status === "connected" ? t("facebookPage") : t("disconnected")}</span>
+            <span className="ml-auto text-right text-[12.5px] text-muted">
+              {a.status !== "connected" ? t("disconnected") : a.platform === "facebook" ? t("facebookPage") : t("instagramAccount")}
+            </span>
           </label>
-        ))}
-        {instagram.map((a) => (
-          <div key={a.id} className="flex items-center gap-3 rounded-xl px-4 py-3 opacity-70 ring-1 ring-line" aria-disabled="true">
-            <input type="radio" disabled aria-label={a.name} className="accent-ink" />
-            <PlatformMark platform="instagram" />
-            <span className="text-[14px] font-medium">{a.name}</span>
-            <span className="ml-auto text-right text-[12.5px] text-muted">{t("instagramNotYet")}</span>
-          </div>
         ))}
         {msg("account_id") && <p className="text-[12.5px] text-bad">{msg("account_id")}</p>}
         <p className="text-[12.5px] text-muted">{t("pageHint")}</p>
@@ -132,9 +142,20 @@ export function PostForm({
         )}
       </Field>
 
-      <Field label={t("link")} hint={t("linkHint")} error={msg("link")}>
+      <Field label={t("link")} hint={(pictures ?? []).length > 0 ? t("linkHintPictures") : t("linkHint")} error={msg("link")}>
         {(ids) => <Input type="url" inputMode="url" maxLength={MAX_LINK} placeholder="https://" autoComplete="off" {...ids} {...form.register("link")} />}
       </Field>
+
+      <PicturesField
+        pictures={pictures ?? []}
+        onChange={(next) => {
+          form.setValue("pictures", next, { shouldDirty: true });
+          form.clearErrors("pictures");
+        }}
+        upload={upload}
+        instagram={platform === "instagram"}
+        error={msg("pictures")}
+      />
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-[13px] font-medium text-ink/80">{t("when")}</legend>
