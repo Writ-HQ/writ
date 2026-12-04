@@ -10,6 +10,7 @@ package purge
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -23,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
@@ -78,7 +80,11 @@ type Erased struct {
 // personal data. The audit log keeps that the person was erased, by id.
 // key keys the fingerprints kept of their addresses and numbers
 // (ERASURE_KEY, the same key as the API's); without it nothing is erased.
-func Erase(ctx context.Context, db database.Beginner, key contacts.ErasureKey, tenantID, personID uuid.UUID, reason string) (Erased, error) {
+// The files are deleted from store once the database has forgotten them:
+// the tenant's whole imports and exports folders, so a file no row
+// points at goes too. If that fails, the person is still erased and the
+// error says so; the bucket's lifecycle rule removes the files later.
+func Erase(ctx context.Context, db database.Beginner, store files.Store, key contacts.ErasureKey, tenantID, personID uuid.UUID, reason string) (Erased, error) {
 	if !key.IsSet() {
 		return Erased{}, contacts.ErrNoErasureKey
 	}
@@ -123,12 +129,15 @@ func Erase(ctx context.Context, db database.Beginner, key contacts.ErasureKey, t
 		if out.People, err = contacts.PurgePeople(ctx, tx, ids); err != nil {
 			return err
 		}
-		if out.Imports, err = imports.ClearFiles(ctx, tx, nil); err != nil {
+		importKeys, err := imports.ClearFiles(ctx, tx, nil)
+		if err != nil {
 			return err
 		}
-		if out.Exports, err = exports.ExpireAll(ctx, tx); err != nil {
+		exportKeys, err := exports.ExpireAll(ctx, tx)
+		if err != nil {
 			return err
 		}
+		out.Imports, out.Exports = int64(len(importKeys)), int64(len(exportKeys))
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: tenantID, Action: "person.erased", EntityType: "person", EntityID: personID,
 			Metadata: map[string]any{
@@ -137,7 +146,23 @@ func Erase(ctx context.Context, db database.Beginner, key contacts.ErasureKey, t
 			},
 		})
 	})
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	if err := deleteFolders(ctx, store, tenantID); err != nil {
+		return out, fmt.Errorf("purge: the person is erased, but deleting the tenant's import and export files failed (the bucket's lifecycle rule removes them later): %w", err)
+	}
+	return out, nil
+}
+
+// deleteFolders deletes every import and export file of a tenant's.
+func deleteFolders(ctx context.Context, store files.Store, tenantID uuid.UUID) error {
+	for _, prefix := range []string{files.ImportsPrefix(tenantID), files.ExportsPrefix(tenantID)} {
+		if _, err := store.DeletePrefix(ctx, prefix); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Purged is what a retention run removed.
@@ -165,8 +190,10 @@ type Purged struct {
 // Conversations in the social inbox someone deleted cannot be restored,
 // and go at once. Each tenant is one transaction; a tenant that had
 // anything removed gets an audit event saying how much. Running it twice
-// removes nothing the second time.
-func Retention(ctx context.Context, db database.Beginner, now time.Time, p Periods) (Purged, error) {
+// removes nothing the second time. Import files are deleted from store
+// after their tenant's transaction commits; the bucket's lifecycle rule
+// removes any a failure leaves (decision 0032).
+func Retention(ctx context.Context, db database.Beginner, store files.Store, now time.Time, p Periods) (Purged, error) {
 	var out Purged
 	var ids []uuid.UUID
 	err := database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
@@ -178,7 +205,7 @@ func Retention(ctx context.Context, db database.Beginner, now time.Time, p Perio
 		return out, err
 	}
 	for _, id := range ids {
-		got, err := retainTenant(ctx, db, id, now, p)
+		got, err := retainTenant(ctx, db, store, id, now, p)
 		if err != nil {
 			return out, err
 		}
@@ -199,8 +226,11 @@ func Retention(ctx context.Context, db database.Beginner, now time.Time, p Perio
 	return out, err
 }
 
-func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID, now time.Time, p Periods) (Purged, error) {
-	var out Purged
+func retainTenant(ctx context.Context, db database.Beginner, store files.Store, tenantID uuid.UUID, now time.Time, p Periods) (Purged, error) {
+	var (
+		out  Purged
+		keys []string
+	)
 	err := database.WithPurge(ctx, db, tenantID, func(tx pgx.Tx) error {
 		out = Purged{}
 		deleted := now.Add(-p.Deleted)
@@ -242,10 +272,11 @@ func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID,
 		if out.Posts, err = social.PurgeDeletedPosts(ctx, tx, deleted); err != nil {
 			return err
 		}
-		files := now.Add(-p.ImportFiles)
-		if out.ImportFiles, err = imports.ClearFiles(ctx, tx, &files); err != nil {
+		filesBefore := now.Add(-p.ImportFiles)
+		if keys, err = imports.ClearFiles(ctx, tx, &filesBefore); err != nil {
 			return err
 		}
+		out.ImportFiles = int64(len(keys))
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
@@ -261,5 +292,8 @@ func retainTenant(ctx context.Context, db database.Beginner, tenantID uuid.UUID,
 			},
 		})
 	})
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	return out, store.Delete(ctx, keys...)
 }

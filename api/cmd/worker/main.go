@@ -22,6 +22,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
@@ -120,6 +121,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 
+	// Import and export files (decision 0032), as the API's: FILES_BUCKET
+	// or FILES_DIR. Without either the worker does not start.
+	store, err := files.FromEnv(ctx, getenv)
+	if err != nil {
+		return err
+	}
+
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
 
@@ -132,9 +140,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	defer pool.Close()
 
 	workers := river.NewWorkers()
-	river.AddWorker(workers, &imports.CommitWorker{DB: pool, ErasureKey: erasureKey})
-	river.AddWorker(workers, &exports.PrepareWorker{DB: pool})
-	river.AddWorker(workers, &exports.ExpireWorker{DB: pool})
+	river.AddWorker(workers, &imports.CommitWorker{DB: pool, ErasureKey: erasureKey, Files: store})
+	river.AddWorker(workers, &exports.PrepareWorker{DB: pool, Files: store})
+	river.AddWorker(workers, &exports.ExpireWorker{DB: pool, Files: store})
 	river.AddWorker(workers, &messaging.SendWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.TestWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &forms.LinkWorker{DB: pool, Mailer: mailer})

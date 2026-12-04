@@ -125,6 +125,37 @@ run "defaults" {
     condition     = aws_secretsmanager_secret.db["app-url"].name == "writ/staging/database/app-url"
     error_message = "Secrets are named by project and environment."
   }
+  assert {
+    condition = (aws_s3_bucket.files.bucket == "writ-staging-files-123456789012" &&
+      aws_s3_bucket_public_access_block.files.block_public_acls && aws_s3_bucket_public_access_block.files.block_public_policy &&
+      aws_s3_bucket_public_access_block.files.ignore_public_acls && aws_s3_bucket_public_access_block.files.restrict_public_buckets &&
+    aws_s3_bucket_ownership_controls.files.rule[0].object_ownership == "BucketOwnerEnforced")
+    error_message = "The files bucket is private: no public access and no ACLs."
+  }
+  assert {
+    condition     = one([for r in aws_s3_bucket_server_side_encryption_configuration.files.rule : one(r.apply_server_side_encryption_by_default).sse_algorithm]) == "AES256"
+    error_message = "Files are encrypted at rest."
+  }
+  assert {
+    condition = ({ for r in aws_s3_bucket_lifecycle_configuration.files.rule : r.id => one(r.expiration).days } ==
+    { exports = 2, imports = 45, everything = 45 })
+    error_message = "The bucket removes exports after 2 days and everything else after 45, as a backstop."
+  }
+  assert {
+    condition = (local.api_environment.FILES_BUCKET == "writ-staging-files-123456789012" &&
+      local.worker_environment.FILES_BUCKET == "writ-staging-files-123456789012" &&
+      local.api_environment.FILES_REGION == "ca-central-1" &&
+    !contains(keys(local.api_environment), "FILES_DIR"))
+    error_message = "The API and the worker keep files in the bucket, in Canada."
+  }
+  assert {
+    condition     = keys(aws_iam_role_policy.files_access) == ["api", "purge"]
+    error_message = "With the worker off, the API and the purge get access to the files."
+  }
+  assert {
+    condition     = local.files_access.purge == ["s3:DeleteObject"] && !contains(local.files_access.api, "s3:ListBucket")
+    error_message = "The purge only deletes (and lists, to delete a tenant's folders); the API cannot list."
+  }
 }
 
 run "web_worker_and_route53_on" {
@@ -155,6 +186,10 @@ run "web_worker_and_route53_on" {
   assert {
     condition     = length(aws_route53_record.alb) == 1
     error_message = "With a hosted zone, the domain is pointed at the load balancer."
+  }
+  assert {
+    condition     = keys(aws_iam_role_policy.files_access) == ["api", "purge", "worker"]
+    error_message = "A running worker gets access to the files."
   }
 }
 
@@ -312,6 +347,16 @@ run "mail_needs_web_url" {
   }
 
   expect_failures = [var.mail]
+}
+
+run "files_backstop_outlasts_retention" {
+  command = plan
+
+  variables {
+    files_import_expiry_days = 30
+  }
+
+  expect_failures = [var.files_import_expiry_days]
 }
 
 run "purge_paused" {

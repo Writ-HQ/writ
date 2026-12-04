@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/contacts"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 )
 
@@ -34,9 +35,9 @@ type readResult struct {
 // and the commit both do: each row is checked as a person, and those that
 // pass are matched against the people already known and the rows before
 // them.
-func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb.Import, mapping []ColumnMapping) (readResult, []readPerson, error) {
+func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb.Import, data []byte, mapping []ColumnMapping) (readResult, []readPerson, error) {
 	delimiter := []rune(row.Delimiter)[0]
-	_, rows, err := parse(row.File, delimiter)
+	_, rows, err := parse(data, delimiter)
 	if err != nil {
 		return readResult{}, nil, err
 	}
@@ -364,4 +365,20 @@ func decodeCursor(cursor string) (uuid.UUID, error) {
 		return uuid.Nil, ErrInvalidCursor
 	}
 	return id, nil
+}
+
+// errNoFile means an import that should have its file has none: the row
+// says uploaded or checked but the store has nothing under its key.
+var errNoFile = errors.New("imports: the uploaded file is missing")
+
+// fileOf reads an import's uploaded file from the store.
+func fileOf(ctx context.Context, store files.Store, row importsdb.Import) ([]byte, error) {
+	if row.FileKey == nil {
+		return nil, errNoFile
+	}
+	data, err := store.Get(ctx, *row.FileKey)
+	if errors.Is(err, files.ErrNotFound) {
+		return nil, errNoFile
+	}
+	return data, err
 }

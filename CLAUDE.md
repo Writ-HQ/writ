@@ -294,7 +294,13 @@ the worker sends through SES v2 in ca-central-1 when
 SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one
 of the two); credentials from the AWS chain; bounces and complaints come
 SES -> SNS -> SQS (SES_EVENTS_TOPIC_ARN, SES_EVENTS_QUEUE_URL), each SNS
-signature and topic checked. See /docs/decisions/0028. The Graph API
+signature and topic checked. See /docs/decisions/0028. Import and export files are in S3 (package
+files; FILES_BUCKET, or FILES_DIR in development, which `make` defaults
+to ./.files): keys tenants/<tenant>/imports|exports/<id>.csv, checked
+by the database (file_key); the API writes uploads, the worker writes
+exports, and downloads are a 303 to a five-minute presigned link (the
+folder store sends the file instead); the database forgets a file
+before the store deletes it. See /docs/decisions/0032. The Graph API
 client is in (social.Graph): META_APP_ID turns it on in the API and the
 worker and must equal the web app's; it also needs META_APP_SECRET,
 META_VERIFY_TOKEN and SOCIAL_TOKEN_KEY (META_GRAPH_VERSION defaults to
@@ -315,7 +321,8 @@ AWS or Meta: the account setup, verification and App Review are in
 - API contract: OpenAPI 3 in /openapi/openapi.yaml; oapi-codegen for Go,
   openapi-typescript for web
 - Auth: Zitadel (OIDC), MFA required
-- Files: S3 with presigned uploads, CloudFront signed URLs
+- Files: S3 in ca-central-1, uploads through the API, five-minute
+  presigned downloads (no CloudFront: decision 0032)
 - Email: Amazon SES
 - Infra: AWS ca-central-1, ECS Fargate, RDS, Terraform, GitHub Actions
 - Observability: OpenTelemetry, Sentry

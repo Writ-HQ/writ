@@ -20,7 +20,7 @@ SELECT id, tenant_id, status, list_id, language, people_count, size_bytes, failu
 FROM exports WHERE id = $1 FOR UPDATE;
 
 -- name: GetExportFile :one
-SELECT file FROM exports WHERE id = $1 AND status = 'ready' AND expires_at > now();
+SELECT file_key::text AS file_key FROM exports WHERE id = $1 AND status = 'ready' AND expires_at > now();
 
 -- ListExports returns one page of the tenant's exports, newest first.
 -- name: ListExports :many
@@ -32,7 +32,7 @@ ORDER BY id DESC
 LIMIT sqlc.arg(page_size);
 
 -- name: SetReady :one
-UPDATE exports SET status = 'ready', file = sqlc.arg(file), people_count = sqlc.arg(people_count),
+UPDATE exports SET status = 'ready', file_key = sqlc.arg(file_key), people_count = sqlc.arg(people_count),
 	size_bytes = sqlc.arg(size_bytes), ready_at = sqlc.arg(ready_at), expires_at = sqlc.arg(expires_at)
 WHERE id = sqlc.arg(id)
 RETURNING id, tenant_id, status, list_id, language, people_count, size_bytes, failure, ready_at, expires_at,
@@ -41,7 +41,15 @@ RETURNING id, tenant_id, status, list_id, language, people_count, size_bytes, fa
 -- name: SetFailed :exec
 UPDATE exports SET status = 'failed', failure = sqlc.arg(failure) WHERE id = sqlc.arg(id);
 
--- SetExpired empties the file of a ready export whose time is up.
--- name: SetExpired :execrows
-UPDATE exports SET status = 'expired', file = NULL
-WHERE id = sqlc.arg(id) AND status = 'ready' AND expires_at <= now();
+-- SetExpired forgets the file of a ready export whose time is up, and
+-- returns its key for the caller to delete from the store (none if the
+-- export was not ready or its time is not up).
+-- name: SetExpired :many
+WITH old AS (
+	SELECT x.id, x.file_key FROM exports x
+	WHERE x.id = sqlc.arg(export_id)::uuid AND x.status = 'ready' AND x.expires_at <= now()
+	FOR UPDATE
+)
+UPDATE exports e SET status = 'expired', file_key = NULL
+FROM old WHERE e.id = old.id
+RETURNING old.file_key::text AS file_key;

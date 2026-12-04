@@ -75,3 +75,8 @@ output "bootstrap_roles_command" {
     "--network-configuration 'awsvpcConfiguration={subnets=[${join(",", module.network.private_subnet_ids)}],securityGroups=[${aws_security_group.tasks.id}],assignPublicIp=DISABLED}'",
   ])
 }
+
+output "files_bucket" {
+  description = "The private bucket of import and export files (decision 0032)."
+  value       = aws_s3_bucket.files.bucket
+}

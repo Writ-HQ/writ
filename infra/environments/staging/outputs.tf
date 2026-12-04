@@ -37,3 +37,7 @@ output "alarms_topic_arn" {
 output "erasure_key_secret_name" {
   value = module.staging.erasure_key_secret_name
 }
+
+output "files_bucket" {
+  value = module.staging.files_bucket
+}

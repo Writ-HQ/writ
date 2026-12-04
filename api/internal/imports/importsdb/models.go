@@ -16,7 +16,6 @@ type Import struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
 	Status       string
-	File         []byte
 	Delimiter    string
 	Columns      json.RawMessage
 	RowCount     int32
@@ -31,4 +30,5 @@ type Import struct {
 	CreatedBy    uuid.UUID
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	FileKey      *string
 }

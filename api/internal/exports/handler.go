@@ -127,7 +127,7 @@ func (h *Handler) DownloadExport(ctx context.Context, req oapi.DownloadExportReq
 	if err != nil {
 		return nil, err
 	}
-	file, e, err := h.service.File(ctx, user, m, uuid.UUID(req.ExportId))
+	d, err := h.service.File(ctx, user, m, uuid.UUID(req.ExportId))
 	switch {
 	case errors.Is(err, ErrForbidden):
 		return oapi.DownloadExport403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
@@ -139,14 +139,16 @@ func (h *Handler) DownloadExport(ctx context.Context, req oapi.DownloadExportReq
 	case err != nil:
 		return nil, err
 	}
-	name := "writ-people-" + e.CreatedAt.UTC().Format("2006-01-02") + ".csv"
-	if e.ListID != uuid.Nil {
-		name = "writ-list-" + e.CreatedAt.UTC().Format("2006-01-02") + ".csv"
+	noStore := "no-store"
+	if d.URL != "" {
+		return oapi.DownloadExport303Response{
+			Headers: oapi.DownloadExport303ResponseHeaders{Location: d.URL, CacheControl: noStore},
+		}, nil
 	}
-	disposition, noStore := `attachment; filename="`+name+`"`, "no-store"
+	disposition := `attachment; filename="` + d.Name + `"`
 	return oapi.DownloadExport200TextcsvResponse{
-		Body:          bytes.NewReader(file),
-		ContentLength: int64(len(file)),
+		Body:          bytes.NewReader(d.Data),
+		ContentLength: int64(len(d.Data)),
 		Headers:       oapi.DownloadExport200ResponseHeaders{ContentDisposition: &disposition, CacheControl: &noStore},
 	}, nil
 }

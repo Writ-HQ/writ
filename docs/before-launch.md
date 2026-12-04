@@ -115,10 +115,13 @@ and verified, with the date.
       (2026-12-04), with alarms on jobs failed for good and on no task
       running; plan-tested only, still to apply and watch an import
       commit on staging. See decisions/0003 and 0019.
-- [ ] **Imported and exported files move to S3,** under a
-      tenant-prefixed key with presigned uploads and short-lived signed
-      downloads, as CLAUDE.md asks. They are kept in the database for
-      now. See decisions/0019 and 0020.
+- [ ] **Imported and exported files are in S3,** under tenant-prefixed
+      keys the database checks, uploaded through the API and downloaded
+      through five-minute presigned links (2026-12-04). The bucket, its
+      lifecycle rules and the task roles' access are in Terraform,
+      plan-tested only: still to apply, then upload, check, commit and
+      export on staging and download through the link. See
+      decisions/0032.
 - [x] **Invitations are sent by email,** in English and French,
       through SES and the background worker, queued in the same
       transaction as the invitation. Done 2026-12-04; the inviter can

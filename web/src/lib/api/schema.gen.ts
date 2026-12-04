@@ -689,7 +689,9 @@ export interface paths {
         };
         /**
          * Download an export's file
-         * @description Only the person who asked for the export may download it (`403` for anyone else), and only while `status` is `ready` (`409` otherwise). The file is CSV in UTF-8 with a byte order mark. Recorded in the audit log.
+         * @description Only the person who asked for the export may download it (`403` for anyone else), and only while `status` is `ready` (`409` otherwise). The file is CSV in UTF-8 with a byte order mark. Recorded in the audit log, once per link or download.
+         *
+         *     A deployed server answers `303` with a link to the file in storage that works for five minutes (decision 0032); follow it without the access token. A development server with files in a folder sends the file itself (`200`).
          */
         get: operations["downloadExport"];
         put?: never;
@@ -5078,6 +5080,17 @@ export interface operations {
                 content: {
                     "text/csv": string;
                 };
+            };
+            /** @description A link to the file, which downloads it under its name, for five minutes. Ask again for a new one. */
+            303: {
+                headers: {
+                    /** @description The link. It carries its own signature; send no token with it. */
+                    Location: string;
+                    /** @description Always `no-store`. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
