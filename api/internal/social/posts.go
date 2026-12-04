@@ -3,7 +3,6 @@ package social
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -21,8 +20,9 @@ import (
 )
 
 // This file is scheduled posts (decision 0025): the team writes a post
-// to a Facebook Page, an owner or admin approves it, and a job publishes
-// it at the time set.
+// to a Facebook Page or an Instagram account, with pictures or without
+// (decision 0034), an owner or admin approves it, and a job publishes it
+// at the time set.
 
 // ErrPostState means the post is not in a state that allows this, such
 // as approving one already published.
@@ -48,13 +48,14 @@ const (
 	PostStatusFailed     PostStatus = "failed"
 )
 
-// Post is a post to a Page.
+// Post is a post to a Page or an Instagram account.
 type Post struct {
 	ID           uuid.UUID
 	AccountID    uuid.UUID
 	Platform     Platform
 	Text         string
 	Link         *string
+	Pictures     []PostPicture
 	ScheduledFor *time.Time
 	Status       PostStatus
 	Failure      *Failure
@@ -80,14 +81,17 @@ type NewPost struct {
 	Text         string
 	Link         *string
 	ScheduledFor *time.Time
+	Pictures     []PictureInput
 }
 
 // PostPatch changes a post; nil fields stay as they are.
 type PostPatch struct {
-	AccountID     *uuid.UUID
-	Text          *string
-	Link          *string
-	ScheduledFor  *time.Time
+	AccountID    *uuid.UUID
+	Text         *string
+	Link         *string
+	ScheduledFor *time.Time
+	// Pictures, when not nil, replaces the post's pictures.
+	Pictures      *[]PictureInput
 	ClearLink     bool
 	ClearSchedule bool
 }
@@ -236,10 +240,15 @@ func (s *Service) CreatePost(ctx context.Context, user auth.User, m tenants.Memb
 	if err := checkPost(n, time.Now()); err != nil {
 		return Post{}, err
 	}
+	pictures, err := checkPictureInputs(n.Pictures)
+	if err != nil {
+		return Post{}, err
+	}
 	var out Post
-	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := socialdb.New(tx)
-		if err := checkPostAccount(ctx, q, n.AccountID); err != nil {
+		platform, err := checkPostAccount(ctx, q, n.AccountID)
+		if err != nil {
 			return err
 		}
 		id, err := q.CreatePost(ctx, socialdb.CreatePostParams{
@@ -248,10 +257,16 @@ func (s *Service) CreatePost(ctx context.Context, user auth.User, m tenants.Memb
 		if err != nil {
 			return err
 		}
+		if err := setPictures(ctx, q, id, pictures); err != nil {
+			return err
+		}
 		if out, err = getPost(ctx, tx, id); err != nil {
 			return err
 		}
-		return recordPost(ctx, tx, m, user, "social_post.created", id, nil)
+		if err := checkForPlatform(platform, out.Text, out.Link, out.Pictures); err != nil {
+			return err
+		}
+		return recordPost(ctx, tx, m, user, "social_post.created", id, map[string]any{"pictures": len(out.Pictures)})
 	})
 	return out, wrap("writing a post", err)
 }
@@ -268,6 +283,13 @@ func (s *Service) UpdatePost(ctx context.Context, user auth.User, m tenants.Memb
 			field = "scheduled_for"
 		}
 		return Post{}, invalid(field, field+" cannot be given and cleared at once.")
+	}
+	var pictures []PictureInput
+	if p.Pictures != nil {
+		var err error
+		if pictures, err = checkPictureInputs(*p.Pictures); err != nil {
+			return Post{}, err
+		}
 	}
 	var out Post
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
@@ -306,20 +328,35 @@ func (s *Service) UpdatePost(ctx context.Context, user auth.User, m tenants.Memb
 		if err := checkPost(check, time.Now()); err != nil {
 			return err
 		}
+		var platform Platform
 		if next.AccountID != row.AccountID {
-			if err := checkPostAccount(ctx, q, next.AccountID); err != nil {
+			if platform, err = checkPostAccount(ctx, q, next.AccountID); err != nil {
 				return err
 			}
+		} else {
+			account, err := q.GetAccount(ctx, row.AccountID)
+			if err != nil {
+				return err
+			}
+			platform = Platform(account.Platform)
 		}
 		if err := q.EditPost(ctx, socialdb.EditPostParams{
 			ID: id, AccountID: next.AccountID, Text: next.Text, Link: next.Link, ScheduledFor: next.ScheduledFor,
 		}); err != nil {
 			return err
 		}
+		if p.Pictures != nil {
+			if err := setPictures(ctx, q, id, pictures); err != nil {
+				return err
+			}
+		}
 		if out, err = getPost(ctx, tx, id); err != nil {
 			return err
 		}
-		return recordPost(ctx, tx, m, user, "social_post.updated", id, map[string]any{"was": row.Status})
+		if err := checkForPlatform(platform, out.Text, out.Link, out.Pictures); err != nil {
+			return err
+		}
+		return recordPost(ctx, tx, m, user, "social_post.updated", id, map[string]any{"was": row.Status, "pictures": len(out.Pictures)})
 	})
 	return out, wrap("changing a post", err)
 }
@@ -378,6 +415,13 @@ func (s *Service) ApprovePost(ctx context.Context, user auth.User, m tenants.Mem
 		}
 		if AccountStatus(account.Status) != Connected {
 			return ErrDisconnected
+		}
+		pics, err := postPictures(ctx, q, []uuid.UUID{id})
+		if err != nil {
+			return err
+		}
+		if err := checkForPlatform(Platform(account.Platform), row.Text, row.Link, pics[id]); err != nil {
+			return err
 		}
 		at := time.Now()
 		if row.ScheduledFor != nil {
@@ -476,28 +520,27 @@ func checkPost(n NewPost, now time.Time) error {
 	return nil
 }
 
-// checkPostAccount checks that a post can go to an account: a connected
-// Facebook Page of the tenant.
-func checkPostAccount(ctx context.Context, q *socialdb.Queries, id uuid.UUID) error {
+// checkPostAccount checks that a post can go to an account, a connected
+// Facebook Page or Instagram account of the tenant, and returns its
+// platform.
+func checkPostAccount(ctx context.Context, q *socialdb.Queries, id uuid.UUID) (Platform, error) {
 	account, err := q.GetAccount(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return invalid("account_id", "account_id is not one of the tenant's accounts.")
+		return "", invalid("account_id", "account_id is not one of the tenant's accounts.")
 	}
 	if err != nil {
-		return err
-	}
-	if Platform(account.Platform) != Facebook {
-		return invalid("account_id", "Instagram posts need a picture, which Writ cannot attach yet: choose a Facebook Page.")
+		return "", err
 	}
 	if AccountStatus(account.Status) != Connected {
-		return invalid("account_id", "account_id has been disconnected.")
+		return "", invalid("account_id", "account_id has been disconnected.")
 	}
-	return nil
+	return Platform(account.Platform), nil
 }
 
 func toPosts(ctx context.Context, tx pgx.Tx, rows []socialdb.ListPostsRow) ([]Post, error) {
-	var ids []uuid.UUID
+	var ids, postIDs []uuid.UUID
 	for _, r := range rows {
+		postIDs = append(postIDs, r.ID)
 		ids = append(ids, r.CreatedBy)
 		for _, id := range []uuid.NullUUID{r.SubmittedBy, r.ApprovedBy, r.SentBackBy} {
 			if id.Valid {
@@ -506,6 +549,10 @@ func toPosts(ctx context.Context, tx pgx.Tx, rows []socialdb.ListPostsRow) ([]Po
 		}
 	}
 	team, err := auth.People(ctx, tx, ids)
+	if err != nil {
+		return nil, err
+	}
+	pictures, err := postPictures(ctx, socialdb.New(tx), postIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -518,7 +565,7 @@ func toPosts(ctx context.Context, tx pgx.Tx, rows []socialdb.ListPostsRow) ([]Po
 	out := make([]Post, len(rows))
 	for i, r := range rows {
 		p := Post{
-			ID: r.ID, AccountID: r.AccountID, Platform: Platform(r.Platform), Text: r.Text, Link: r.Link,
+			ID: r.ID, AccountID: r.AccountID, Platform: Platform(r.Platform), Text: r.Text, Link: r.Link, Pictures: pictures[r.ID],
 			ScheduledFor: r.ScheduledFor, Status: PostStatus(r.Status), ReviewNote: r.ReviewNote,
 			SentBackBy: mate(r.SentBackBy), SentBackAt: r.SentBackAt,
 			CreatedBy:   Teammate{ID: r.CreatedBy, DisplayName: team[r.CreatedBy].DisplayName},
@@ -534,163 +581,16 @@ func toPosts(ctx context.Context, tx pgx.Tx, rows []socialdb.ListPostsRow) ([]Po
 	return out, nil
 }
 
-// PublishArgs is the job that publishes a post, at the time it was
-// scheduled for. It names the tenant, the post and the approval, and
-// nothing else.
-type PublishArgs struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	PostID   uuid.UUID `json:"post_id"`
-	// ApprovedAt names the approval that queued the job. A post changed
-	// and approved again has a new one, so the old job does nothing.
-	ApprovedAt time.Time `json:"approved_at"`
-}
-
-// Kind is the job's name.
-func (PublishArgs) Kind() string { return "social.publish" }
-
-// InsertOpts allows a few attempts, for a worker that waits for its Meta
-// settings.
-func (PublishArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{MaxAttempts: 10} }
-
-// PublishWorker publishes posts, each at most once: one that a worker
-// started publishing and did not finish is marked failed (unknown), not
-// published twice.
-type PublishWorker struct {
-	river.WorkerDefaults[PublishArgs]
-	DB     DB
-	Meta   Meta
-	Sealer *Sealer
-}
-
-// earlyBy is how far ahead of its time a post may be published, for
-// clocks that differ a little.
-const earlyBy = 5 * time.Second
-
-// Work publishes the post, if it is still scheduled for now under the
-// approval that queued the job. A post changed, deleted or approved again
-// since is left alone, or to the job its new approval queued.
-func (w *PublishWorker) Work(ctx context.Context, job *river.Job[PublishArgs]) error {
-	if w.Meta == nil || w.Sealer == nil {
-		return errNoMeta
-	}
-	a := job.Args
-	var page PageToken
-	var text, link string
-	var approver uuid.UUID
-	var use tokenUse
-	var early time.Duration
-	publish := false
-	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
-		q := socialdb.New(tx)
-		post, err := q.GetPostForUpdate(ctx, a.PostID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if post.ApprovedAt == nil || !post.ApprovedAt.Equal(a.ApprovedAt) {
-			return nil
-		}
-		approver = post.ApprovedBy.UUID
-		switch PostStatus(post.Status) {
-		case PostStatusScheduled:
-		case PostStatusPublishing:
-			// An earlier attempt stopped while publishing.
-			return failPost(ctx, tx, a, approver, FailUnknown)
-		default:
-			return nil
-		}
-		if post.ScheduledFor != nil && post.ScheduledFor.After(time.Now().Add(earlyBy)) {
-			// Run early, by a clock that differs: try again on time.
-			early = time.Until(*post.ScheduledFor)
-			return nil
-		}
-		account, err := q.GetAccount(ctx, post.AccountID)
-		if err != nil {
-			return err
-		}
-		use = tokenUse{accountID: account.ID, connectedAt: account.ConnectedAt}
-		if AccountStatus(account.Status) != Connected {
-			return failPost(ctx, tx, a, approver, FailDisconnected)
-		}
-		token, err := w.Sealer.Open(account.AccessToken, a.TenantID, Platform(account.Platform), account.ExternalID)
-		if err != nil {
-			return err
-		}
-		if err := q.MarkPostPublishing(ctx, post.ID); err != nil {
-			return err
-		}
-		page, text, publish = PageToken{PageID: account.ExternalID, Token: token}, post.Text, true
-		if post.Link != nil {
-			link = *post.Link
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	if early > 0 {
-		return river.JobSnooze(early)
-	}
-	if !publish {
-		return nil
-	}
-	callCtx, cancel := context.WithTimeout(ctx, sendTimeout)
-	id, pubErr := w.Meta.Publish(callCtx, page, text, link)
-	cancel()
-	// What happened is recorded even if the worker is stopping.
-	done := context.WithoutCancel(ctx)
-	retry := false
-	err = database.WithSystem(done, w.DB, a.TenantID, func(tx pgx.Tx) error {
-		if pubErr != nil {
-			if errors.Is(pubErr, ErrThrottled) && job.Attempt < job.MaxAttempts {
-				// Meta published nothing: put it back, for River to try later.
-				retry = true
-				return socialdb.New(tx).RequeuePost(done, a.PostID)
-			}
-			f := FailUnknown
-			if errors.Is(pubErr, ErrRejected) || errors.Is(pubErr, ErrThrottled) {
-				f = FailRejected
-			}
-			if f == FailUnknown {
-				slog.WarnContext(done, "social: a post may not have been published", "post_id", a.PostID, "error", pubErr.Error())
-			} else if errors.Is(pubErr, ErrNeedsReconnect) {
-				slog.WarnContext(done, "social: a Page must be connected again", "post_id", a.PostID, "error", pubErr.Error())
-				if err := use.refused(done, tx, a.TenantID); err != nil {
-					return err
-				}
-			}
-			return failPost(done, tx, a, approver, f)
-		}
-		if err := use.worked(done, tx); err != nil {
-			return err
-		}
-		if err := socialdb.New(tx).MarkPostPublished(done, socialdb.MarkPostPublishedParams{ID: a.PostID, ExternalID: &id}); err != nil {
-			return err
-		}
-		return audit.Record(done, tx, audit.Event{
-			TenantID: a.TenantID, ActorUserID: approver, Action: "social_post.published", EntityType: "social_post", EntityID: a.PostID,
-		})
-	})
-	if err == nil && retry {
-		return pubErr
-	}
-	return err
-}
-
-func failPost(ctx context.Context, tx pgx.Tx, a PublishArgs, approver uuid.UUID, f Failure) error {
-	if err := socialdb.New(tx).MarkPostFailed(ctx, socialdb.MarkPostFailedParams{ID: a.PostID, Failure: (*string)(&f)}); err != nil {
-		return err
-	}
-	return audit.Record(ctx, tx, audit.Event{
-		TenantID: a.TenantID, ActorUserID: approver, Action: "social_post.failed", EntityType: "social_post", EntityID: a.PostID,
-		Metadata: map[string]any{"failure": f},
-	})
-}
-
 // PurgeDeletedPosts removes for good the posts deleted before the time
-// given. Only the purge tool calls it, inside database.WithPurge.
-func PurgeDeletedPosts(ctx context.Context, tx pgx.Tx, before time.Time) (int64, error) {
-	return socialdb.New(tx).PurgeDeletedPosts(ctx, &before)
+// given, with their pictures, and returns how many posts and the keys of
+// the pictures' files, to delete from the store once the transaction has
+// committed. Only the purge tool calls it, inside database.WithPurge.
+func PurgeDeletedPosts(ctx context.Context, tx pgx.Tx, before time.Time) (int64, []string, error) {
+	q := socialdb.New(tx)
+	keys, err := q.PurgeMediaOfDeletedPosts(ctx, &before)
+	if err != nil {
+		return 0, nil, err
+	}
+	n, err := q.PurgeDeletedPosts(ctx, &before)
+	return n, keys, err
 }

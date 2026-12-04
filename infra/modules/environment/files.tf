@@ -1,8 +1,10 @@
-# Import and export files (decision 0032): one private bucket in the
-# environment's region. Every file is under tenants/<tenant id>/, named by
-# its row, which records the key. The API writes uploads and reads them to
-# check; the worker reads uploads to commit and writes exports; the API
-# signs five-minute download links to exports; the purge deletes.
+# Import and export files (decision 0032) and pictures for posts (decision
+# 0034): one private bucket in the environment's region. Every file is
+# under tenants/<tenant id>/, named by its row, which records the key. The
+# API writes uploads and reads them to check; the worker reads uploads to
+# commit and writes exports; the API signs five-minute download links to
+# exports and pictures; the worker signs half-hour links Meta fetches a
+# post's pictures from; the purge deletes.
 #
 # Nothing here is public: public access is blocked, only TLS is allowed,
 # objects are encrypted (SSE-S3), and the bucket keeps no versions, so a
@@ -55,6 +57,14 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "files" {
 # can be downloaded for a day, an import is cleared by the retention purge
 # 30 days after it last changed; each rule waits a little longer. Where
 # rules overlap, S3 keeps a file for the shortest.
+#
+# Pictures (kind=media) have no rule: one is kept while a post has it,
+# which can be for years, and S3 cannot see that. The retention purge
+# removes a picture, row and file, a day after it was last on a post, and
+# with its post when a deleted post is removed. So there is no rule for
+# everything else either: S3 has no filter for "untagged", and a rule for
+# every file would remove pictures still in use. Writ tags every file in
+# the same request that writes it.
 resource "aws_s3_bucket_lifecycle_configuration" "files" {
   bucket = aws_s3_bucket.files.id
 
@@ -86,14 +96,12 @@ resource "aws_s3_bucket_lifecycle_configuration" "files" {
     }
   }
 
-  # Anything else, such as a file written without its tag.
+  # Every file: uploads never finished. Nothing is removed whole here
+  # (see above).
   rule {
     id     = "everything"
     status = "Enabled"
     filter {}
-    expiration {
-      days = var.files_import_expiry_days
-    }
     abort_incomplete_multipart_upload {
       days_after_initiation = 1
     }
@@ -126,7 +134,10 @@ resource "aws_s3_bucket_policy" "files" {
 }
 
 # What each task may do with the files. The API also signs download
-# links, which work only while its role may read the file.
+# links, which work only while its role may read the file; so does the
+# worker, for the links Meta fetches pictures from. Pictures are under
+# tenants/* like the rest: the API writes them, the worker reads them, the
+# purge deletes them.
 locals {
   files_access = {
     api    = ["s3:PutObject", "s3:PutObjectTagging", "s3:GetObject", "s3:DeleteObject"]

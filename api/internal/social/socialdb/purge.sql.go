@@ -24,6 +24,60 @@ func (q *Queries) PurgeDeletedThreads(ctx context.Context, before *time.Time) (i
 	return result.RowsAffected(), nil
 }
 
+const purgeLooseMedia = `-- name: PurgeLooseMedia :many
+DELETE FROM social_media WHERE post_id IS NULL AND updated_at < $1
+RETURNING file_key
+`
+
+// PurgeLooseMedia removes pictures on no post since before.
+func (q *Queries) PurgeLooseMedia(ctx context.Context, before time.Time) ([]string, error) {
+	rows, err := q.db.Query(ctx, purgeLooseMedia, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var file_key string
+		if err := rows.Scan(&file_key); err != nil {
+			return nil, err
+		}
+		items = append(items, file_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const purgeMediaOfDeletedPosts = `-- name: PurgeMediaOfDeletedPosts :many
+DELETE FROM social_media
+WHERE post_id IN (SELECT id FROM social_posts WHERE deleted_at < $1)
+RETURNING file_key
+`
+
+// PurgeMediaOfDeletedPosts runs before PurgeDeletedPosts, with the same
+// time: the pictures of the posts it will remove.
+func (q *Queries) PurgeMediaOfDeletedPosts(ctx context.Context, before *time.Time) ([]string, error) {
+	rows, err := q.db.Query(ctx, purgeMediaOfDeletedPosts, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var file_key string
+		if err := rows.Scan(&file_key); err != nil {
+			return nil, err
+		}
+		items = append(items, file_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const purgeMessagesOfDeletedThreads = `-- name: PurgeMessagesOfDeletedThreads :execrows
 DELETE FROM social_messages
 WHERE thread_id IN (SELECT id FROM social_threads WHERE deleted_at < $1)

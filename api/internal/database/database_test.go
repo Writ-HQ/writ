@@ -105,6 +105,8 @@ type tenantData struct {
 	thread  socialdb.SocialThread
 	message socialdb.SocialMessage
 	post    socialdb.SocialPost
+	// media is a picture on post.
+	media socialdb.SocialMedium
 }
 
 func newFixture(t *testing.T) fixture {
@@ -437,7 +439,7 @@ var allTables = []string{
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
-	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_messages",
+	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_media", "social_messages",
 	"social_posts", "social_threads", "tags", "tenants", "users",
 }
 

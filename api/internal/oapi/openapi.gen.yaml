@@ -3525,7 +3525,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listSocialPosts
-      summary: Posts to the tenant's Facebook Pages
+      summary: Posts to the tenant's Facebook Pages and Instagram accounts
       description: >-
         Drafts, posts waiting for approval, scheduled and published ones,
         newest first, or with `order=scheduled` the next to go out first.
@@ -3554,7 +3554,7 @@ paths:
         - name: account_id
           in: query
           required: false
-          description: Only posts to this Page.
+          description: Only posts to this account.
           schema:
             type: string
             format: uuid
@@ -3581,9 +3581,11 @@ paths:
       operationId: createSocialPost
       summary: Write a post
       description: >-
-        A draft, to a connected Facebook Page. Nothing is published until
-        an owner or admin approves it. Instagram needs a picture, which
-        Writ cannot attach yet. Owners, admins and staff.
+        A draft, to a connected Facebook Page or Instagram account. Nothing
+        is published until an owner or admin approves it. An Instagram post
+        needs at least one picture, each between 4:5 and 1.91:1, and text
+        of at most 2,200 characters with at most 30 hashtags and 20
+        @mentions (Instagram's rules). Owners, admins and staff.
       tags: [social]
       requestBody:
         required: true
@@ -3643,7 +3645,9 @@ paths:
       summary: Change a post
       description: >-
         Fields left out are unchanged; `clear` empties `link` or
-        `scheduled_for`. Any change sends the post back to draft, to be
+        `scheduled_for`, and `pictures`, when given, replaces the post's
+        pictures (an empty list removes them all). Any change sends the
+        post back to draft, to be
         approved again: one waiting for approval, scheduled or failed too.
         One being published or published cannot be changed (`409`). Owners,
         admins and staff.
@@ -3802,6 +3806,104 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-media:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: uploadSocialMedia
+      summary: Upload a picture for a post
+      description: >-
+        The body is the picture itself: a JPEG or PNG of at most 8 MB
+        (Instagram's limit) and 25 megapixels. Its type is read from its
+        bytes; the Content-Type header and any file name are ignored. Writ
+        decodes it, turns it the way its EXIF orientation says, and keeps a
+        fresh JPEG of it: no EXIF, GPS location, camera details or other
+        metadata is kept or ever published, and a PNG's transparency
+        becomes white (decision 0034). `422` (field `file`) for anything
+        else. A picture is attached to a post by the post's `pictures`;
+        one attached to no post for a day is removed. Owners, admins and
+        staff.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: The picture, ready to attach.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialMedia"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-media/{media_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialMediaId"
+    get:
+      operationId: downloadSocialMedia
+      summary: A picture's file
+      description: >-
+        The JPEG Writ keeps, without metadata. A deployed server answers
+        `303` with a link to the file in storage that works for five
+        minutes (decision 0034); follow it without the access token. A
+        development server with files in a folder sends the file itself
+        (`200`). Owners, admins and staff.
+      tags: [social]
+      responses:
+        "303":
+          description: A link to the picture, for five minutes. Ask again for a new one.
+          headers:
+            Location:
+              description: The link. It carries its own signature; send no token with it.
+              required: true
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              required: true
+              schema:
+                type: string
+        "200":
+          description: The picture.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -4142,6 +4244,14 @@ components:
       in: path
       required: true
       description: A connected account's `id`. `404` unless it is one of this tenant's.
+      schema:
+        type: string
+        format: uuid
+    SocialMediaId:
+      name: media_id
+      in: path
+      required: true
+      description: A picture's `id`. `404` unless it is one of this tenant's.
       schema:
         type: string
         format: uuid
@@ -5113,7 +5223,7 @@ components:
       type: object
       required: [id, account_id, platform, text, link, scheduled_for, status, failure, review_note, sent_back_by,
         sent_back_at, created_by, submitted_by, submitted_at, approved_by, approved_at, external_id, published_at,
-        created_at, updated_at]
+        created_at, updated_at, pictures]
       properties:
         id:
           type: string
@@ -5125,9 +5235,17 @@ components:
           $ref: "#/components/schemas/SocialPlatform"
         text:
           type: string
+        pictures:
+          type: array
+          description: The post's pictures, in the order they are shown; empty for none.
+          items:
+            $ref: "#/components/schemas/SocialPostPicture"
         link:
           type: [string, "null"]
-          description: A web address shown with the post.
+          description: >-
+            A web address shown with the post. On a post with pictures it is
+            added at the end of the text, since a photo post has no link of
+            its own.
         scheduled_for:
           type: [string, "null"]
           format: date-time
@@ -5180,6 +5298,58 @@ components:
         updated_at:
           type: string
           format: date-time
+    SocialMedia:
+      type: object
+      description: A picture uploaded for posts, kept as a JPEG without metadata.
+      required: [id, content_type, width, height, byte_size, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        content_type:
+          type: string
+          enum: [image/jpeg]
+        width:
+          type: integer
+          description: In pixels, upright.
+        height:
+          type: integer
+        byte_size:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    SocialPostPicture:
+      type: object
+      required: [media_id, alt_text, width, height]
+      properties:
+        media_id:
+          type: string
+          format: uuid
+          description: Its file is at `.../social-media/{media_id}/file`.
+        alt_text:
+          type: [string, "null"]
+          description: What the picture shows, for people who cannot see it.
+        width:
+          type: integer
+        height:
+          type: integer
+    SocialPostPictureInput:
+      type: object
+      required: [media_id]
+      properties:
+        media_id:
+          type: string
+          format: uuid
+          description: A picture this tenant uploaded, attached to no other post.
+        alt_text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: >-
+            What the picture shows, for people who cannot see it: published
+            as Facebook's and Instagram's alternative text (Instagram allows
+            1,000 characters). Write it in the post's language or languages.
     SocialPostPage:
       type: object
       required: [data, page]
@@ -5197,7 +5367,7 @@ components:
         account_id:
           type: string
           format: uuid
-          description: A connected Facebook Page of the tenant.
+          description: A connected Facebook Page or Instagram account of the tenant.
         text:
           type: string
           minLength: 1
@@ -5210,6 +5380,12 @@ components:
           type: string
           format: date-time
           description: When to publish it, in the future. Left out, it is published when approved.
+        pictures:
+          type: array
+          maxItems: 10
+          description: Pictures uploaded through `.../social-media`, in order; required for Instagram.
+          items:
+            $ref: "#/components/schemas/SocialPostPictureInput"
     UpdateSocialPostRequest:
       type: object
       properties:
@@ -5226,6 +5402,12 @@ components:
         scheduled_for:
           type: string
           format: date-time
+        pictures:
+          type: array
+          maxItems: 10
+          description: Replaces the post's pictures, in order; an empty list removes them all.
+          items:
+            $ref: "#/components/schemas/SocialPostPictureInput"
         clear:
           type: array
           description: Fields to empty.

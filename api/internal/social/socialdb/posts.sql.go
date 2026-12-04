@@ -14,7 +14,7 @@ import (
 
 const approvePost = `-- name: ApprovePost :one
 UPDATE social_posts SET status = 'scheduled', approved_by = $1, approved_at = now(), review_note = NULL,
-	sent_back_by = NULL, sent_back_at = NULL
+	sent_back_by = NULL, sent_back_at = NULL, container_id = NULL, container_at = NULL
 WHERE id = $2
 RETURNING approved_at
 `
@@ -72,7 +72,7 @@ func (q *Queries) DeletePost(ctx context.Context, id uuid.UUID) error {
 const editPost = `-- name: EditPost :exec
 UPDATE social_posts SET account_id = $1, text = $2, link = $3,
 	scheduled_for = $4, status = 'draft', failure = NULL,
-	approved_by = NULL, approved_at = NULL
+	approved_by = NULL, approved_at = NULL, container_id = NULL, container_at = NULL
 WHERE id = $5
 `
 
@@ -98,7 +98,7 @@ func (q *Queries) EditPost(ctx context.Context, arg EditPostParams) error {
 }
 
 const getPost = `-- name: GetPost :one
-SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, a.platform
+SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, p.container_id, p.container_at, a.platform
 FROM social_posts p
 JOIN social_accounts a ON a.id = p.account_id
 WHERE p.id = $1 AND p.deleted_at IS NULL
@@ -126,6 +126,8 @@ type GetPostRow struct {
 	UpdatedAt    time.Time
 	SentBackBy   uuid.NullUUID
 	SentBackAt   *time.Time
+	ContainerID  *string
+	ContainerAt  *time.Time
 	Platform     string
 }
 
@@ -154,13 +156,15 @@ func (q *Queries) GetPost(ctx context.Context, id uuid.UUID) (GetPostRow, error)
 		&i.UpdatedAt,
 		&i.SentBackBy,
 		&i.SentBackAt,
+		&i.ContainerID,
+		&i.ContainerAt,
 		&i.Platform,
 	)
 	return i, err
 }
 
 const getPostForUpdate = `-- name: GetPostForUpdate :one
-SELECT id, tenant_id, account_id, text, link, scheduled_for, status, failure, review_note, created_by, submitted_by, submitted_at, approved_by, approved_at, external_id, published_at, deleted_at, created_at, updated_at, sent_back_by, sent_back_at FROM social_posts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, account_id, text, link, scheduled_for, status, failure, review_note, created_by, submitted_by, submitted_at, approved_by, approved_at, external_id, published_at, deleted_at, created_at, updated_at, sent_back_by, sent_back_at, container_id, container_at FROM social_posts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetPostForUpdate(ctx context.Context, id uuid.UUID) (SocialPost, error) {
@@ -188,12 +192,14 @@ func (q *Queries) GetPostForUpdate(ctx context.Context, id uuid.UUID) (SocialPos
 		&i.UpdatedAt,
 		&i.SentBackBy,
 		&i.SentBackAt,
+		&i.ContainerID,
+		&i.ContainerAt,
 	)
 	return i, err
 }
 
 const listPosts = `-- name: ListPosts :many
-SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, a.platform
+SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, p.container_id, p.container_at, a.platform
 FROM social_posts p
 JOIN social_accounts a ON a.id = p.account_id
 WHERE p.deleted_at IS NULL
@@ -233,6 +239,8 @@ type ListPostsRow struct {
 	UpdatedAt    time.Time
 	SentBackBy   uuid.NullUUID
 	SentBackAt   *time.Time
+	ContainerID  *string
+	ContainerAt  *time.Time
 	Platform     string
 }
 
@@ -275,6 +283,8 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPos
 			&i.UpdatedAt,
 			&i.SentBackBy,
 			&i.SentBackAt,
+			&i.ContainerID,
+			&i.ContainerAt,
 			&i.Platform,
 		); err != nil {
 			return nil, err
@@ -288,7 +298,7 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPos
 }
 
 const listPostsBySchedule = `-- name: ListPostsBySchedule :many
-SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, a.platform
+SELECT p.id, p.tenant_id, p.account_id, p.text, p.link, p.scheduled_for, p.status, p.failure, p.review_note, p.created_by, p.submitted_by, p.submitted_at, p.approved_by, p.approved_at, p.external_id, p.published_at, p.deleted_at, p.created_at, p.updated_at, p.sent_back_by, p.sent_back_at, p.container_id, p.container_at, a.platform
 FROM social_posts p
 JOIN social_accounts a ON a.id = p.account_id
 WHERE p.deleted_at IS NULL
@@ -330,6 +340,8 @@ type ListPostsByScheduleRow struct {
 	UpdatedAt    time.Time
 	SentBackBy   uuid.NullUUID
 	SentBackAt   *time.Time
+	ContainerID  *string
+	ContainerAt  *time.Time
 	Platform     string
 }
 
@@ -375,6 +387,8 @@ func (q *Queries) ListPostsBySchedule(ctx context.Context, arg ListPostsBySchedu
 			&i.UpdatedAt,
 			&i.SentBackBy,
 			&i.SentBackAt,
+			&i.ContainerID,
+			&i.ContainerAt,
 			&i.Platform,
 		); err != nil {
 			return nil, err
@@ -482,9 +496,27 @@ func (q *Queries) RequeuePost(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const setPostContainer = `-- name: SetPostContainer :exec
+UPDATE social_posts SET container_id = $1,
+	container_at = CASE WHEN $1::text IS NULL THEN NULL ELSE now() END
+WHERE id = $2 AND status = 'scheduled'
+`
+
+type SetPostContainerParams struct {
+	ContainerID *string
+	ID          uuid.UUID
+}
+
+// SetPostContainer records the Instagram container Meta made for a
+// scheduled post, or forgets it (NULL): decision 0034.
+func (q *Queries) SetPostContainer(ctx context.Context, arg SetPostContainerParams) error {
+	_, err := q.db.Exec(ctx, setPostContainer, arg.ContainerID, arg.ID)
+	return err
+}
+
 const submitPost = `-- name: SubmitPost :exec
 UPDATE social_posts SET status = 'pending', submitted_by = $1, submitted_at = now(), review_note = NULL,
-	sent_back_by = NULL, sent_back_at = NULL
+	sent_back_by = NULL, sent_back_at = NULL, container_id = NULL, container_at = NULL
 WHERE id = $2
 `
 

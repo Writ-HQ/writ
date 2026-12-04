@@ -258,7 +258,16 @@ their time by a River job named by its approval, at most once, through
 social.Meta's Publish. Any change returns a post to draft. A post
 sent back carries who and when (sent_back_by, sent_back_at), and
 order=scheduled lists the next to go out first. See
-/docs/decisions/0025. The web app works in the user's real workspaces
+/docs/decisions/0025. Pictures for posts are in (POST
+/v1/tenants/{tenant_id}/social-media, table social_media): JPEG or PNG
+by their bytes, at most 8 MB and 25 megapixels, kept as a fresh JPEG
+without EXIF or GPS under tenants/<tenant>/media/<id>.jpg; a post has up
+to ten, each with alternative text. Instagram posts need one (4:5 to
+1.91:1) and publish in two steps, the container kept on the post
+(container_id) and published at most once; Meta fetches pictures from
+half-hour presigned links the worker signs. Pictures on no post for a
+day go in `purge retention`. See /docs/decisions/0034.
+The web app works in the user's real workspaces
 (cookie writ-workspace, checked on every request; requireWorkspace in
 /web/src/lib/workspace/server.ts), shows only the sections their role
 can use (/web/src/lib/workspace/roles.ts, pinned to permissions.go by a
@@ -275,7 +284,7 @@ with details, notes and history; opening a case from a person or by
 search; topics for owners and admins), and the overview (/app: Today's
 tasks worded and linked to the cases they count, the week's cases
 opened and closed against the week before, and saved lists). The upload goes through a
-server action, so next.config.ts raises serverActions.bodySizeLimit to 6 MB. Screens are server components; changes are
+server action, so next.config.ts raises serverActions.bodySizeLimit to 9 MB (pictures for posts too). Screens are server components; changes are
 server actions that return error codes, worded from App.errors; shared
 building blocks are in /web/src/components/app. See
 /docs/decisions/0026. Every section in the sidebar now has a real page

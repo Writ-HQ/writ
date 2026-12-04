@@ -1630,14 +1630,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Posts to the tenant's Facebook Pages
+         * Posts to the tenant's Facebook Pages and Instagram accounts
          * @description Drafts, posts waiting for approval, scheduled and published ones, newest first, or with `order=scheduled` the next to go out first. Owners, admins and staff.
          */
         get: operations["listSocialPosts"];
         put?: never;
         /**
          * Write a post
-         * @description A draft, to a connected Facebook Page. Nothing is published until an owner or admin approves it. Instagram needs a picture, which Writ cannot attach yet. Owners, admins and staff.
+         * @description A draft, to a connected Facebook Page or Instagram account. Nothing is published until an owner or admin approves it. An Instagram post needs at least one picture, each between 4:5 and 1.91:1, and text of at most 2,200 characters with at most 30 hashtags and 20 @mentions (Instagram's rules). Owners, admins and staff.
          */
         post: operations["createSocialPost"];
         delete?: never;
@@ -1674,7 +1674,7 @@ export interface paths {
         head?: never;
         /**
          * Change a post
-         * @description Fields left out are unchanged; `clear` empties `link` or `scheduled_for`. Any change sends the post back to draft, to be approved again: one waiting for approval, scheduled or failed too. One being published or published cannot be changed (`409`). Owners, admins and staff.
+         * @description Fields left out are unchanged; `clear` empties `link` or `scheduled_for`, and `pictures`, when given, replaces the post's pictures (an empty list removes them all). Any change sends the post back to draft, to be approved again: one waiting for approval, scheduled or failed too. One being published or published cannot be changed (`409`). Owners, admins and staff.
          */
         patch: operations["updateSocialPost"];
         trace?: never;
@@ -1748,6 +1748,54 @@ export interface paths {
          * @description A post waiting for approval goes back to draft, with a note saying why. `409` unless it is waiting. Owners and admins only.
          */
         post: operations["rejectSocialPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a picture for a post
+         * @description The body is the picture itself: a JPEG or PNG of at most 8 MB (Instagram's limit) and 25 megapixels. Its type is read from its bytes; the Content-Type header and any file name are ignored. Writ decodes it, turns it the way its EXIF orientation says, and keeps a fresh JPEG of it: no EXIF, GPS location, camera details or other metadata is kept or ever published, and a PNG's transparency becomes white (decision 0034). `422` (field `file`) for anything else. A picture is attached to a post by the post's `pictures`; one attached to no post for a day is removed. Owners, admins and staff.
+         */
+        post: operations["uploadSocialMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/social-media/{media_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A picture's `id`. `404` unless it is one of this tenant's. */
+                media_id: components["parameters"]["SocialMediaId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A picture's file
+         * @description The JPEG Writ keeps, without metadata. A deployed server answers `303` with a link to the file in storage that works for five minutes (decision 0034); follow it without the access token. A development server with files in a folder sends the file itself (`200`). Owners, admins and staff.
+         */
+        get: operations["downloadSocialMedia"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2310,7 +2358,9 @@ export interface components {
             account_id: string;
             platform: components["schemas"]["SocialPlatform"];
             text: string;
-            /** @description A web address shown with the post. */
+            /** @description The post's pictures, in the order they are shown; empty for none. */
+            pictures: components["schemas"]["SocialPostPicture"][];
+            /** @description A web address shown with the post. On a post with pictures it is added at the end of the text, since a photo post has no link of its own. */
             link: string | null;
             /**
              * Format: date-time
@@ -2344,6 +2394,39 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @description A picture uploaded for posts, kept as a JPEG without metadata. */
+        SocialMedia: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            content_type: "image/jpeg";
+            /** @description In pixels, upright. */
+            width: number;
+            height: number;
+            byte_size: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SocialPostPicture: {
+            /**
+             * Format: uuid
+             * @description Its file is at `.../social-media/{media_id}/file`.
+             */
+            media_id: string;
+            /** @description What the picture shows, for people who cannot see it. */
+            alt_text: string | null;
+            width: number;
+            height: number;
+        };
+        SocialPostPictureInput: {
+            /**
+             * Format: uuid
+             * @description A picture this tenant uploaded, attached to no other post.
+             */
+            media_id: string;
+            /** @description What the picture shows, for people who cannot see it: published as Facebook's and Instagram's alternative text (Instagram allows 1,000 characters). Write it in the post's language or languages. */
+            alt_text?: string;
+        };
         SocialPostPage: {
             data: components["schemas"]["SocialPost"][];
             page: components["schemas"]["PageInfo"];
@@ -2351,7 +2434,7 @@ export interface components {
         CreateSocialPostRequest: {
             /**
              * Format: uuid
-             * @description A connected Facebook Page of the tenant.
+             * @description A connected Facebook Page or Instagram account of the tenant.
              */
             account_id: string;
             text: string;
@@ -2362,6 +2445,8 @@ export interface components {
              * @description When to publish it, in the future. Left out, it is published when approved.
              */
             scheduled_for?: string;
+            /** @description Pictures uploaded through `.../social-media`, in order; required for Instagram. */
+            pictures?: components["schemas"]["SocialPostPictureInput"][];
         };
         UpdateSocialPostRequest: {
             /** Format: uuid */
@@ -2370,6 +2455,8 @@ export interface components {
             link?: string;
             /** Format: date-time */
             scheduled_for?: string;
+            /** @description Replaces the post's pictures, in order; an empty list removes them all. */
+            pictures?: components["schemas"]["SocialPostPictureInput"][];
             /** @description Fields to empty. */
             clear?: ("link" | "scheduled_for")[];
         };
@@ -3625,6 +3712,8 @@ export interface components {
         SignupToken: string;
         /** @description A connected account's `id`. `404` unless it is one of this tenant's. */
         SocialAccountId: string;
+        /** @description A picture's `id`. `404` unless it is one of this tenant's. */
+        SocialMediaId: string;
         /** @description A post's `id`. `404` unless it is one of this tenant's. */
         SocialPostId: string;
         /** @description A conversation's `id`. `404` unless it is one of this tenant's. */
@@ -7085,7 +7174,7 @@ export interface operations {
                 order?: components["schemas"]["SocialPostOrder"];
                 /** @description Only posts with this status. */
                 status?: components["schemas"]["SocialPostStatus"];
-                /** @description Only posts to this Page. */
+                /** @description Only posts to this account. */
                 account_id?: string;
             };
             header?: never;
@@ -7340,6 +7429,84 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    uploadSocialMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The picture, ready to attach. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialMedia"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    downloadSocialMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A picture's `id`. `404` unless it is one of this tenant's. */
+                media_id: components["parameters"]["SocialMediaId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    /** @description Always `no-store`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description A link to the picture, for five minutes. Ask again for a new one. */
+            303: {
+                headers: {
+                    /** @description The link. It carries its own signature; send no token with it. */
+                    Location: string;
+                    /** @description Always `no-store`. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -3,7 +3,8 @@
 // people start with them. Meta sends messages to a webhook; replies go
 // back through Meta's API in the background.
 //
-// It owns social_accounts, social_threads and social_messages.
+// It owns social_accounts, social_threads, social_messages, social_posts
+// and social_media.
 package social
 
 import (
@@ -18,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -246,6 +248,9 @@ type Options struct {
 	// set up (META_VERIFY_TOKEN). Empty, webhooks are off.
 	AppSecret   string
 	VerifyToken string
+	// Files keeps the pictures for posts (decision 0034); nil refuses
+	// uploads.
+	Files files.Store
 }
 
 // Service implements the social module.

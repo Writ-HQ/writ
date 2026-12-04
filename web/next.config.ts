@@ -9,9 +9,10 @@ const nextConfig: NextConfig = {
   // show as an overlay.
   devIndicators: false,
   experimental: {
-    // An import's CSV file goes through a server action: the API takes up
-    // to 5 MB, and the form's own bytes need a little room.
-    serverActions: { bodySizeLimit: "6mb" },
+    // An import's CSV file (up to 5 MB) and a post's picture (up to 8 MB,
+    // Instagram's limit) go through server actions; the form's own bytes
+    // need a little room.
+    serverActions: { bodySizeLimit: "9mb" },
   },
   // Written into the build, so every page and route sees the same value
   // (src/lib/flags.ts). Changing it takes a new build.

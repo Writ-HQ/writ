@@ -163,7 +163,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"people": 1, "person_emails": 1, "person_phones": 1, "person_tags": 1, "person_field_values": 1,
 		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "mailing_recipients": 1, "audit_log": -1,
 		"signup_submissions": 1, "mailings": 0, "email_suppressions": 0, "signup_forms": 0,
-		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0,
+		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0, "social_media": 0,
 		"erased_fingerprints": -2,
 	} {
 		if before[table]-after[table] != gone {
@@ -425,9 +425,64 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Pictures (decision 0034): each post's, and two of tenant b's on no
+	// post, one for two days and one for an hour.
+	looseOld, looseNew := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		for _, id := range []uuid.UUID{looseOld, looseNew} {
+			if _, err := socialdb.New(tx).CreateMedia(ctx, socialdb.CreateMediaParams{
+				ID: id, FileKey: files.MediaKey(f.b.tenant.ID, id), ByteSize: 1, Width: 1, Height: 1, UploadedBy: f.b.user.ID,
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pictureKeys := map[uuid.UUID]string{
+		f.a.media.ID: files.MediaKey(f.a.tenant.ID, f.a.media.ID), f.b.media.ID: files.MediaKey(f.b.tenant.ID, f.b.media.ID),
+		looseOld: files.MediaKey(f.b.tenant.ID, looseOld), looseNew: files.MediaKey(f.b.tenant.ID, looseNew),
+	}
+	for _, key := range pictureKeys {
+		if err := store.Put(ctx, key, []byte{0xFF, 0xD8, 0xFF}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	err = pgx.BeginFunc(ctx, db.Superuser, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, "UPDATE social_media SET updated_at = $2 WHERE id = $1", looseOld, now.Add(-48*time.Hour))
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	purged, err := purge.Retention(ctx, db.Owner, store, now, purge.DefaultPeriods)
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Tenant a's deleted post took its picture; tenant b's loose picture
+	// of two days went; the rest stay, rows and files.
+	for id, gone := range map[uuid.UUID]bool{f.a.media.ID: true, looseOld: true, f.b.media.ID: false, looseNew: false} {
+		if exists := func() bool {
+			var ok bool
+			if err := db.Superuser.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM social_media WHERE id = $1)", id).Scan(&ok); err != nil {
+				t.Fatal(err)
+			}
+			return ok
+		}(); exists == gone {
+			t.Errorf("picture %s: still there = %v", id, exists)
+		}
+		if _, err := store.Get(ctx, pictureKeys[id]); errors.Is(err, files.ErrNotFound) != gone {
+			t.Errorf("picture %s's file: %v", id, err)
+		}
+	}
+	if purged.Pictures < 2 {
+		t.Errorf("purged pictures = %d", purged.Pictures)
 	}
 	if purged.People < 1 || purged.AuditEvents < 1 || purged.Signups < 1 || purged.Conversations < 2 || purged.Posts < 1 || purged.Tenants < 2 {
 		t.Errorf("purged = %+v", purged)

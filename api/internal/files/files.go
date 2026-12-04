@@ -1,5 +1,6 @@
 // Package files keeps the files Writ makes from people's data, import
-// uploads and exports, outside the database (decision 0032): in Amazon S3
+// uploads and exports, and the pictures for posts (decision 0034), outside
+// the database (decision 0032): in Amazon S3
 // in ca-central-1 when deployed, in a folder in development and tests.
 //
 // Every file lives under its tenant's prefix, tenants/<tenant id>/, and
@@ -13,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,7 +33,8 @@ type Store interface {
 	DeletePrefix(ctx context.Context, prefix string) (int, error)
 	// DownloadURL returns a link that downloads the file as filename until
 	// ttl has passed, or "" when the store has no links (a folder): the
-	// caller then sends the file itself.
+	// caller then sends the file itself. filename "" is a link that shows
+	// the file rather than downloading it (a picture).
 	DownloadURL(ctx context.Context, key, filename string, ttl time.Duration) (string, error)
 }
 
@@ -45,6 +48,7 @@ var ErrInvalidKey = errors.New("files: invalid key")
 const (
 	kindImports = "imports"
 	kindExports = "exports"
+	kindMedia   = "media"
 )
 
 // TenantPrefix is where all of a tenant's files are.
@@ -57,6 +61,15 @@ func ImportsPrefix(tenantID uuid.UUID) string { return TenantPrefix(tenantID) + 
 
 // ExportsPrefix is a tenant's folder of export files.
 func ExportsPrefix(tenantID uuid.UUID) string { return TenantPrefix(tenantID) + kindExports + "/" }
+
+// MediaPrefix is a tenant's folder of pictures for posts.
+func MediaPrefix(tenantID uuid.UUID) string { return TenantPrefix(tenantID) + kindMedia + "/" }
+
+// MediaKey is a picture's file, always a JPEG (decision 0034). Migration
+// 00039 checks that the social_media row holds exactly this.
+func MediaKey(tenantID, mediaID uuid.UUID) string {
+	return MediaPrefix(tenantID) + mediaID.String() + ".jpg"
+}
 
 // ImportKey is an import's uploaded file. Migration 00038 checks that the
 // imports row holds exactly this.
@@ -72,11 +85,12 @@ func ExportKey(tenantID, exportID uuid.UUID) string {
 const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`
 
 var (
-	keyPattern    = regexp.MustCompile(`^tenants/` + uuidPattern + `/(imports|exports)/` + uuidPattern + `\.csv$`)
-	prefixPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports)/)?$`)
+	keyPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports)/` + uuidPattern + `\.csv|media/` +
+		uuidPattern + `\.jpg)$`)
+	prefixPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports|media)/)?$`)
 )
 
-// checkKey refuses anything but a key ImportKey or ExportKey makes, so a
+// checkKey refuses anything but a key ImportKey, ExportKey or MediaKey makes, so a
 // store never reads or writes outside a tenant's folders.
 func checkKey(key string) error {
 	if !keyPattern.MatchString(key) {
@@ -96,3 +110,21 @@ func checkPrefix(prefix string) error {
 
 // fileNamePattern is what a download may be called: ids, dates, letters.
 var fileNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,100}$`)
+
+// contentType is what a key's file is: CSV, or a JPEG picture. The key
+// has been checked.
+func contentType(key string) string {
+	if strings.HasSuffix(key, ".jpg") {
+		return "image/jpeg"
+	}
+	return "text/csv; charset=utf-8"
+}
+
+// checkFileName allows "" (a link that shows the file) or a name of ids,
+// dates and letters.
+func checkFileName(filename string) error {
+	if filename != "" && !fileNamePattern.MatchString(filename) {
+		return fmt.Errorf("files: invalid file name %q", filename)
+	}
+	return nil
+}

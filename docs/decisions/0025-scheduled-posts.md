@@ -16,7 +16,8 @@ for Meta. Built while the user was away; review it.
   publish. No time means as soon as it is approved.
 - **Facebook Pages only.** Instagram's API publishes only posts with a
   picture or video, which Writ cannot attach yet; a post to an Instagram
-  account is refused, saying so.
+  account is refused, saying so. (Changed by decision 0034: posts now
+  carry pictures, and go to Instagram too.)
 
 ## How a post moves
 
@@ -107,3 +108,9 @@ a person does not touch them.
   refused with 400 `invalid_cursor` rather than giving an empty page;
   both are refused the same way, so it tells nothing. A deleted post's
   cursor still works.
+
+## Later: pictures and Instagram (2026-12-04)
+
+Posts carry pictures, and Instagram accounts can be posted to: see
+decision 0034, which also describes how the publishing job keeps "at most
+once" across Instagram's two steps.

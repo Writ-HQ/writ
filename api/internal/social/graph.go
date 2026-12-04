@@ -69,6 +69,23 @@ const (
 // dashboard (decision 0029).
 var pageWebhookFields = []string{"messages", "message_echoes", "standby"}
 
+// Permissions are what Graph needs from Facebook Login (decisions 0029
+// and 0034), and so what the web app's login dialog asks for (META_SCOPES
+// in web/src/lib/inbox/inbox.ts; a test checks that the two agree) and
+// what App Review must grant. instagram_content_publish is for Instagram
+// posts; Facebook photo posts need nothing more than pages_manage_posts.
+var Permissions = []string{
+	"business_management",
+	"instagram_basic",
+	"instagram_content_publish",
+	"instagram_manage_messages",
+	"pages_manage_metadata",
+	"pages_manage_posts",
+	"pages_messaging",
+	"pages_read_engagement",
+	"pages_show_list",
+}
+
 // NewGraph returns a client for the Graph API at version, or at
 // DefaultGraphVersion if version is "".
 func NewGraph(appID, appSecret, version string) *Graph {
@@ -149,6 +166,12 @@ func (e *GraphError) kind() graphKind {
 		if e.Code == 10 {
 			return kindWindow
 		}
+	// Instagram's content publishing (its error codes page): the 24-hour
+	// publishing limit, a container not ready yet, and one expired. Each
+	// means nothing was published, and a later try may work (an expired
+	// container is made again).
+	case 2207042, 2207027, 2207020:
+		return kindThrottled
 	}
 	switch {
 	case e.Code == 190 || e.Code == 102:
@@ -454,20 +477,162 @@ func (g *Graph) Profile(ctx context.Context, of Recipient) (string, error) {
 	return out.Username, nil
 }
 
-// Publish posts on the Page's feed, with the Page's token.
-func (g *Graph) Publish(ctx context.Context, page PageToken, text, link string) (string, error) {
+// errNoPictureLink: a picture has no link Meta can fetch, because the
+// file store is a folder (FILES_DIR). Only S3 gives links.
+var errNoPictureLink = fmt.Errorf("%w: a picture has no link Meta can fetch: publishing pictures needs FILES_BUCKET", ErrRejected)
+
+// Publish publishes with the Page's token (an Instagram account's is its
+// Page's).
+//
+//   - A Facebook post without pictures goes on the Page's feed, with its
+//     link (POST /{page-id}/feed).
+//   - With one picture it is a photo post: POST /{page-id}/photos with the
+//     picture's link, the caption and the alternative text
+//     (alt_text_custom). Meta answers with the photo's id and its post's;
+//     the post's is returned.
+//   - With several, each picture is uploaded unpublished first
+//     (published=false), then one feed post attaches them all
+//     (attached_media). Unpublished uploads a failure leaves behind are
+//     removed by Meta after about a day.
+//   - On Instagram it publishes the container Prepare made
+//     (POST /{ig-user-id}/media_publish with creation_id).
+//
+// Only the last call of each publishes anything.
+func (g *Graph) Publish(ctx context.Context, to PostTarget, post OutgoingPost) (string, error) {
 	const doing = "publishing a post"
-	if !validMetaID(page.PageID) {
+	if !validMetaID(to.AccountID) {
 		return "", &GraphError{Doing: doing, Status: http.StatusBadRequest}
 	}
-	params := url.Values{"message": {text}}
-	if link != "" {
-		params.Set("link", link)
+	if to.Platform == Instagram {
+		if !validMetaID(post.Container) {
+			return "", &GraphError{Doing: doing, Status: http.StatusBadRequest}
+		}
+		return g.postForID(ctx, doing, "/"+to.AccountID+"/media_publish", url.Values{"creation_id": {post.Container}}, to.Token)
 	}
+	for _, p := range post.Pictures {
+		if p.URL == "" {
+			return "", errNoPictureLink
+		}
+	}
+	switch len(post.Pictures) {
+	case 0:
+		params := url.Values{"message": {post.Text}}
+		if post.Link != "" {
+			params.Set("link", post.Link)
+		}
+		return g.postForID(ctx, doing, "/"+to.AccountID+"/feed", params, to.Token)
+	case 1:
+		params := photoParams(post.Pictures[0])
+		params.Set("caption", caption(post.Text, post.Link))
+		var out struct {
+			ID     string `json:"id"`
+			PostID string `json:"post_id"`
+		}
+		if err := g.call(ctx, doing, http.MethodPost, "/"+to.AccountID+"/photos", params, to.Token, &out); err != nil {
+			return "", err
+		}
+		if out.PostID != "" {
+			return out.PostID, nil
+		}
+		if out.ID == "" {
+			return "", errMalformed(doing)
+		}
+		return out.ID, nil
+	}
+	params := url.Values{"message": {caption(post.Text, post.Link)}}
+	for i, p := range post.Pictures {
+		up := photoParams(p)
+		up.Set("published", "false")
+		id, err := g.postForID(ctx, "uploading a picture", "/"+to.AccountID+"/photos", up, to.Token)
+		if err != nil {
+			return "", err
+		}
+		media, _ := json.Marshal(map[string]string{"media_fbid": id})
+		params.Set("attached_media["+strconv.Itoa(i)+"]", string(media))
+	}
+	return g.postForID(ctx, doing, "/"+to.AccountID+"/feed", params, to.Token)
+}
+
+// photoParams are a Facebook photo's link and alternative text.
+func photoParams(p OutgoingPicture) url.Values {
+	params := url.Values{"url": {p.URL}}
+	if p.AltText != "" {
+		params.Set("alt_text_custom", p.AltText)
+	}
+	return params
+}
+
+// Prepare makes an Instagram post's container (Instagram's content
+// publishing, with Facebook Login): one picture is an image container
+// (POST /{ig-user-id}/media with image_url, caption and alt_text); several
+// are a container each (is_carousel_item=true, no caption: Instagram
+// takes none there), then a carousel container naming them
+// (media_type=CAROUSEL, children, caption). Nothing is published.
+func (g *Graph) Prepare(ctx context.Context, to PostTarget, post OutgoingPost) (string, error) {
+	const doing = "preparing an Instagram post"
+	if to.Platform != Instagram || !validMetaID(to.AccountID) || len(post.Pictures) == 0 {
+		return "", &GraphError{Doing: doing, Status: http.StatusBadRequest}
+	}
+	for _, p := range post.Pictures {
+		if p.URL == "" {
+			return "", errNoPictureLink
+		}
+	}
+	path := "/" + to.AccountID + "/media"
+	if len(post.Pictures) == 1 {
+		params := imageParams(post.Pictures[0])
+		params.Set("caption", caption(post.Text, post.Link))
+		return g.postForID(ctx, doing, path, params, to.Token)
+	}
+	children := make([]string, len(post.Pictures))
+	for i, p := range post.Pictures {
+		params := imageParams(p)
+		params.Set("is_carousel_item", "true")
+		id, err := g.postForID(ctx, doing, path, params, to.Token)
+		if err != nil {
+			return "", err
+		}
+		children[i] = id
+	}
+	return g.postForID(ctx, doing, path, url.Values{
+		"media_type": {"CAROUSEL"}, "children": {strings.Join(children, ",")}, "caption": {caption(post.Text, post.Link)},
+	}, to.Token)
+}
+
+// imageParams are an Instagram image's link and alternative text.
+func imageParams(p OutgoingPicture) url.Values {
+	params := url.Values{"image_url": {p.URL}}
+	if p.AltText != "" {
+		params.Set("alt_text", p.AltText)
+	}
+	return params
+}
+
+// ContainerStatus asks for a container's status_code.
+func (g *Graph) ContainerStatus(ctx context.Context, to PostTarget, container string) (ContainerState, error) {
+	const doing = "checking an Instagram post"
+	if !validMetaID(container) {
+		return "", &GraphError{Doing: doing, Status: http.StatusBadRequest}
+	}
+	var out struct {
+		StatusCode string `json:"status_code"`
+	}
+	if err := g.call(ctx, doing, http.MethodGet, "/"+container, url.Values{"fields": {"status_code"}}, to.Token, &out); err != nil {
+		return "", err
+	}
+	switch st := ContainerState(out.StatusCode); st {
+	case ContainerInProgress, ContainerFinished, ContainerPublished, ContainerExpired, ContainerError:
+		return st, nil
+	}
+	return "", errMalformed(doing)
+}
+
+// postForID makes a POST whose answer is an id.
+func (g *Graph) postForID(ctx context.Context, doing, path string, params url.Values, token string) (string, error) {
 	var out struct {
 		ID string `json:"id"`
 	}
-	if err := g.call(ctx, doing, http.MethodPost, "/"+page.PageID+"/feed", params, page.Token, &out); err != nil {
+	if err := g.call(ctx, doing, http.MethodPost, path, params, token, &out); err != nil {
 		return "", err
 	}
 	if out.ID == "" {

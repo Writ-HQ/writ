@@ -45,18 +45,72 @@ type Meta interface {
 	// Profile returns the name of someone who wrote to an account, or ""
 	// if Meta does not say. ErrRejected means Meta will never say.
 	Profile(ctx context.Context, of Recipient) (string, error)
-	// Publish posts text, with link unless it is "", on a Facebook Page,
-	// and returns Meta's id for the post. ErrRejected means Meta refused
-	// it for good; after any other error but ErrThrottled, whether it was
-	// published is unknown.
-	Publish(ctx context.Context, page PageToken, text, link string) (string, error)
+	// Publish publishes a post and returns Meta's id for it. On a
+	// Facebook Page: the text with its link, or the pictures (one photo,
+	// or several in one post) with the text and the link as their
+	// caption. On Instagram: the container Prepare made (post.Container).
+	// ErrRejected means Meta refused it for good; ErrThrottled that Meta
+	// did nothing; after any other error, whether it was published is
+	// unknown. This is the one call that must happen at most once.
+	Publish(ctx context.Context, to PostTarget, post OutgoingPost) (string, error)
+	// Prepare is Instagram's first step (decision 0034): it makes the
+	// media container for the post's pictures and caption (a carousel for
+	// more than one) and returns its id. Nothing is published, so it may
+	// be repeated: a container never published expires after 24 hours.
+	Prepare(ctx context.Context, to PostTarget, post OutgoingPost) (string, error)
+	// ContainerStatus says whether a container Prepare made can be
+	// published yet.
+	ContainerStatus(ctx context.Context, to PostTarget, container string) (ContainerState, error)
 }
 
-// PageToken is a Facebook Page and its access token.
-type PageToken struct {
-	// PageID is Meta's id for the Page.
-	PageID string
-	Token  string
+// PostTarget is where a post goes: a Facebook Page or an Instagram
+// account, and the token to use (an Instagram account's is its Page's).
+type PostTarget struct {
+	Platform Platform
+	// AccountID is Meta's id for the Page or Instagram account.
+	AccountID string
+	Token     string
+}
+
+// OutgoingPost is what is published.
+type OutgoingPost struct {
+	Text string
+	// Link is "" for none.
+	Link     string
+	Pictures []OutgoingPicture
+	// Container is, for Instagram's Publish, the id Prepare returned.
+	Container string
+}
+
+// OutgoingPicture is one of a post's pictures, as Meta fetches it.
+type OutgoingPicture struct {
+	// URL is a short-lived link to the JPEG (decision 0034), or "" when
+	// the file store has no links (a folder, in development): only the
+	// stand-in can publish those.
+	URL string `json:"url,omitempty"`
+	// AltText is "" for none.
+	AltText string `json:"alt_text,omitempty"`
+}
+
+// ContainerState is where an Instagram media container is.
+type ContainerState string
+
+// The container states (Meta's status_code).
+const (
+	ContainerInProgress ContainerState = "IN_PROGRESS"
+	ContainerFinished   ContainerState = "FINISHED"
+	ContainerPublished  ContainerState = "PUBLISHED"
+	ContainerExpired    ContainerState = "EXPIRED"
+	ContainerError      ContainerState = "ERROR"
+)
+
+// caption is a post's text with its link at the end, for a post whose
+// pictures leave no place for a link of its own.
+func caption(text, link string) string {
+	if link == "" {
+		return text
+	}
+	return text + "\n\n" + link
 }
 
 // Grant is a Page or Instagram account someone allowed Writ to use.
@@ -102,7 +156,8 @@ var (
 //   - Unsubscribe does nothing.
 //   - Send writes each message to a file in Dir and returns a made-up id.
 //   - Profile returns no name.
-//   - Publish writes each post to a file in Dir and returns a made-up id.
+//   - Publish writes each post to a file in Dir and returns a made-up id;
+//     Prepare makes up an Instagram container, which is always ready.
 type StandIn struct {
 	Dir string
 }
@@ -159,25 +214,68 @@ func (StandIn) Profile(context.Context, Recipient) (string, error) { return "", 
 
 // standInPost is what StandIn writes for each post.
 type standInPost struct {
-	ID          string    `json:"id"`
-	Page        string    `json:"page_id"`
-	Text        string    `json:"text"`
-	Link        string    `json:"link,omitempty"`
-	PublishedAt time.Time `json:"published_at"`
+	ID          string            `json:"id"`
+	Platform    Platform          `json:"platform"`
+	Account     string            `json:"account_id"`
+	Text        string            `json:"text,omitempty"`
+	Link        string            `json:"link,omitempty"`
+	Pictures    []OutgoingPicture `json:"pictures,omitempty"`
+	Container   string            `json:"container_id,omitempty"`
+	PublishedAt time.Time         `json:"published_at"`
 }
 
 // Publish writes the post to a file in Dir. The text "rejected" is
-// refused, for trying what happens then.
-func (s StandIn) Publish(_ context.Context, page PageToken, text, link string) (string, error) {
-	if text == "rejected" {
+// refused, for trying what happens then. On Instagram it publishes a
+// container that Prepare made, as Meta does.
+func (s StandIn) Publish(_ context.Context, to PostTarget, post OutgoingPost) (string, error) {
+	if post.Text == "rejected" {
 		return "", ErrRejected
 	}
+	if to.Platform == Instagram && !validMetaID(post.Container) {
+		return "", ErrRejected
+	}
+	n, err := standInNumber()
+	if err != nil {
+		return "", err
+	}
+	id := to.AccountID + "_" + n
+	if to.Platform == Instagram {
+		id = "179" + n
+	}
+	return id, s.write("post-"+id, standInPost{
+		ID: id, Platform: to.Platform, Account: to.AccountID, Text: post.Text, Link: post.Link, Pictures: post.Pictures,
+		Container: post.Container, PublishedAt: time.Now().UTC(),
+	})
+}
+
+// Prepare returns a made-up container for an Instagram post with
+// pictures, and refuses one without, as Meta does.
+func (StandIn) Prepare(_ context.Context, to PostTarget, post OutgoingPost) (string, error) {
+	if to.Platform != Instagram || len(post.Pictures) == 0 || post.Text == "rejected" {
+		return "", ErrRejected
+	}
+	n, err := standInNumber()
+	if err != nil {
+		return "", err
+	}
+	return "178" + n, nil
+}
+
+// ContainerStatus says every container is ready.
+func (StandIn) ContainerStatus(_ context.Context, _ PostTarget, container string) (ContainerState, error) {
+	if !validMetaID(container) {
+		return "", ErrRejected
+	}
+	return ContainerFinished, nil
+}
+
+// standInNumber is a random number of at most fifteen digits, for ids.
+func standInNumber() (string, error) {
 	var raw [8]byte
 	if _, err := rand.Read(raw[:]); err != nil {
 		return "", err
 	}
-	id := page.PageID + "_" + strconv.FormatUint(binary.BigEndian.Uint64(raw[:])%1_000_000_000_000_000, 10)
-	return id, s.write("post-"+id, standInPost{ID: id, Page: page.PageID, Text: text, Link: link, PublishedAt: time.Now().UTC()})
+	return strconv.FormatUint(binary.BigEndian.Uint64(raw[:])%1_000_000_000_000_000, 10), nil
 }
 
 // write writes v as JSON to a file in Dir.

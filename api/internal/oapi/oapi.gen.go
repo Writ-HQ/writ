@@ -771,6 +771,21 @@ func (e SocialAccountStatus) Valid() bool {
 	}
 }
 
+// Defines values for SocialMediaContentType.
+const (
+	Imagejpeg SocialMediaContentType = "image/jpeg"
+)
+
+// Valid indicates whether the value is a known member of the SocialMediaContentType enum.
+func (e SocialMediaContentType) Valid() bool {
+	switch e {
+	case Imagejpeg:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SocialMessageDirection.
 const (
 	In  SocialMessageDirection = "in"
@@ -1496,11 +1511,14 @@ type CreateSignupFormRequest struct {
 
 // CreateSocialPostRequest defines model for CreateSocialPostRequest.
 type CreateSocialPostRequest struct {
-	// AccountId A connected Facebook Page of the tenant.
+	// AccountId A connected Facebook Page or Instagram account of the tenant.
 	AccountId openapi_types.UUID `json:"account_id"`
 
 	// Link An http or https address.
 	Link *string `json:"link,omitempty"`
+
+	// Pictures Pictures uploaded through `.../social-media`, in order; required for Instagram.
+	Pictures *[]SocialPostPictureInput `json:"pictures,omitempty"`
 
 	// ScheduledFor When to publish it, in the future. Left out, it is published when approved.
 	ScheduledFor *time.Time `json:"scheduled_for,omitempty"`
@@ -2398,6 +2416,21 @@ type SocialAccountPage struct {
 // SocialAccountStatus `disconnected` when someone on the team disconnected it; Writ no longer holds its token or takes its messages.
 type SocialAccountStatus string
 
+// SocialMedia A picture uploaded for posts, kept as a JPEG without metadata.
+type SocialMedia struct {
+	ByteSize    int                    `json:"byte_size"`
+	ContentType SocialMediaContentType `json:"content_type"`
+	CreatedAt   time.Time              `json:"created_at"`
+	Height      int                    `json:"height"`
+	Id          openapi_types.UUID     `json:"id"`
+
+	// Width In pixels, upright.
+	Width int `json:"width"`
+}
+
+// SocialMediaContentType defines model for SocialMedia.ContentType.
+type SocialMediaContentType string
+
 // SocialMessage defines model for SocialMessage.
 type SocialMessage struct {
 	// Attachments The kinds of what was attached, such as `image`. Writ does not keep the files.
@@ -2454,10 +2487,13 @@ type SocialPost struct {
 	Failure    *SocialPostFailure `json:"failure"`
 	Id         openapi_types.UUID `json:"id"`
 
-	// Link A web address shown with the post.
-	Link        *string        `json:"link"`
-	Platform    SocialPlatform `json:"platform"`
-	PublishedAt *time.Time     `json:"published_at"`
+	// Link A web address shown with the post. On a post with pictures it is added at the end of the text, since a photo post has no link of its own.
+	Link *string `json:"link"`
+
+	// Pictures The post's pictures, in the order they are shown; empty for none.
+	Pictures    []SocialPostPicture `json:"pictures"`
+	Platform    SocialPlatform      `json:"platform"`
+	PublishedAt *time.Time          `json:"published_at"`
 
 	// ReviewNote Why an owner or admin sent it back, until it is next asked for approval.
 	ReviewNote *string `json:"review_note"`
@@ -2491,6 +2527,26 @@ type SocialPostPage struct {
 
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
+}
+
+// SocialPostPicture defines model for SocialPostPicture.
+type SocialPostPicture struct {
+	// AltText What the picture shows, for people who cannot see it.
+	AltText *string `json:"alt_text"`
+	Height  int     `json:"height"`
+
+	// MediaId Its file is at `.../social-media/{media_id}/file`.
+	MediaId openapi_types.UUID `json:"media_id"`
+	Width   int                `json:"width"`
+}
+
+// SocialPostPictureInput defines model for SocialPostPictureInput.
+type SocialPostPictureInput struct {
+	// AltText What the picture shows, for people who cannot see it: published as Facebook's and Instagram's alternative text (Instagram allows 1,000 characters). Write it in the post's language or languages.
+	AltText *string `json:"alt_text,omitempty"`
+
+	// MediaId A picture this tenant uploaded, attached to no other post.
+	MediaId openapi_types.UUID `json:"media_id"`
 }
 
 // SocialPostStatus `draft`, then `pending` (waiting for approval), then `scheduled` (approved), `publishing` and `published`, or `failed`.
@@ -2752,10 +2808,13 @@ type UpdateSocialPostRequest struct {
 	AccountId *openapi_types.UUID `json:"account_id,omitempty"`
 
 	// Clear Fields to empty.
-	Clear        *[]UpdateSocialPostRequestClear `json:"clear,omitempty"`
-	Link         *string                         `json:"link,omitempty"`
-	ScheduledFor *time.Time                      `json:"scheduled_for,omitempty"`
-	Text         *string                         `json:"text,omitempty"`
+	Clear *[]UpdateSocialPostRequestClear `json:"clear,omitempty"`
+	Link  *string                         `json:"link,omitempty"`
+
+	// Pictures Replaces the post's pictures, in order; an empty list removes them all.
+	Pictures     *[]SocialPostPictureInput `json:"pictures,omitempty"`
+	ScheduledFor *time.Time                `json:"scheduled_for,omitempty"`
+	Text         *string                   `json:"text,omitempty"`
 }
 
 // UpdateSocialPostRequestClear defines model for UpdateSocialPostRequest.Clear.
@@ -2834,6 +2893,9 @@ type SignupToken = string
 
 // SocialAccountId defines model for SocialAccountId.
 type SocialAccountId = openapi_types.UUID
+
+// SocialMediaId defines model for SocialMediaId.
+type SocialMediaId = openapi_types.UUID
 
 // SocialPostId defines model for SocialPostId.
 type SocialPostId = openapi_types.UUID
@@ -3098,7 +3160,7 @@ type ListSocialPostsParams struct {
 	// Status Only posts with this status.
 	Status *SocialPostStatus `form:"status,omitempty" json:"status,omitempty"`
 
-	// AccountId Only posts to this Page.
+	// AccountId Only posts to this account.
 	AccountId *openapi_types.UUID `form:"account_id,omitempty" json:"account_id,omitempty"`
 }
 
@@ -3560,7 +3622,13 @@ type ServerInterface interface {
 	// DisconnectSocialAccount Disconnect a Page or Instagram account
 	// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
 	DisconnectSocialAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId)
-	// ListSocialPosts Posts to the tenant's Facebook Pages
+	// UploadSocialMedia Upload a picture for a post
+	// (POST /v1/tenants/{tenant_id}/social-media)
+	UploadSocialMedia(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DownloadSocialMedia A picture's file
+	// (GET /v1/tenants/{tenant_id}/social-media/{media_id}/file)
+	DownloadSocialMedia(w http.ResponseWriter, r *http.Request, tenantId TenantId, mediaId SocialMediaId)
+	// ListSocialPosts Posts to the tenant's Facebook Pages and Instagram accounts
 	// (GET /v1/tenants/{tenant_id}/social-posts)
 	ListSocialPosts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialPostsParams)
 	// CreateSocialPost Write a post
@@ -4169,7 +4237,19 @@ func (_ Unimplemented) DisconnectSocialAccount(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ListSocialPosts Posts to the tenant's Facebook Pages
+// UploadSocialMedia Upload a picture for a post
+// (POST /v1/tenants/{tenant_id}/social-media)
+func (_ Unimplemented) UploadSocialMedia(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadSocialMedia A picture's file
+// (GET /v1/tenants/{tenant_id}/social-media/{media_id}/file)
+func (_ Unimplemented) DownloadSocialMedia(w http.ResponseWriter, r *http.Request, tenantId TenantId, mediaId SocialMediaId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSocialPosts Posts to the tenant's Facebook Pages and Instagram accounts
 // (GET /v1/tenants/{tenant_id}/social-posts)
 func (_ Unimplemented) ListSocialPosts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialPostsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -7586,6 +7666,67 @@ func (siw *ServerInterfaceWrapper) DisconnectSocialAccount(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// UploadSocialMedia operation middleware
+func (siw *ServerInterfaceWrapper) UploadSocialMedia(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadSocialMedia(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadSocialMedia operation middleware
+func (siw *ServerInterfaceWrapper) DownloadSocialMedia(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "media_id" -------------
+	var mediaId SocialMediaId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "media_id", chi.URLParam(r, "media_id"), &mediaId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "media_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadSocialMedia(w, r, tenantId, mediaId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSocialPosts operation middleware
 func (siw *ServerInterfaceWrapper) ListSocialPosts(w http.ResponseWriter, r *http.Request) {
 
@@ -9000,6 +9141,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/social-posts/{post_id}/reject", wrapper.RejectSocialPost)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/social-media", wrapper.UploadSocialMedia)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-media/{media_id}/file", wrapper.DownloadSocialMedia)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/webhooks/meta", wrapper.VerifyMetaWebhook)
@@ -18952,6 +19099,264 @@ func (response DisconnectSocialAccount503JSONResponse) VisitDisconnectSocialAcco
 	return err
 }
 
+type UploadSocialMediaRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     io.Reader
+}
+
+type UploadSocialMediaResponseObject interface {
+	VisitUploadSocialMediaResponse(w http.ResponseWriter) error
+}
+
+type UploadSocialMedia201JSONResponse SocialMedia
+
+func (response UploadSocialMedia201JSONResponse) VisitUploadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSocialMedia400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UploadSocialMedia400JSONResponse) VisitUploadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSocialMedia401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UploadSocialMedia401JSONResponse) VisitUploadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSocialMedia403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UploadSocialMedia403JSONResponse) VisitUploadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSocialMedia404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UploadSocialMedia404JSONResponse) VisitUploadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSocialMedia422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UploadSocialMedia422JSONResponse) VisitUploadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSocialMedia500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UploadSocialMedia500JSONResponse) VisitUploadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSocialMedia503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UploadSocialMedia503JSONResponse) VisitUploadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadSocialMediaRequestObject struct {
+	TenantId TenantId      `json:"tenant_id"`
+	MediaId  SocialMediaId `json:"media_id"`
+}
+
+type DownloadSocialMediaResponseObject interface {
+	VisitDownloadSocialMediaResponse(w http.ResponseWriter) error
+}
+
+type DownloadSocialMedia200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type DownloadSocialMedia200ImagejpegResponse struct {
+	Body          io.Reader
+	Headers       DownloadSocialMedia200ResponseHeaders
+	ContentLength int64
+}
+
+func (response DownloadSocialMedia200ImagejpegResponse) VisitDownloadSocialMediaResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type DownloadSocialMedia303ResponseHeaders struct {
+	CacheControl string
+	Location     string
+}
+
+type DownloadSocialMedia303Response struct {
+	Headers DownloadSocialMedia303ResponseHeaders
+}
+
+func (response DownloadSocialMedia303Response) VisitDownloadSocialMediaResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(303)
+	return nil
+}
+
+type DownloadSocialMedia400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DownloadSocialMedia400JSONResponse) VisitDownloadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadSocialMedia401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DownloadSocialMedia401JSONResponse) VisitDownloadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadSocialMedia403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DownloadSocialMedia403JSONResponse) VisitDownloadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadSocialMedia404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DownloadSocialMedia404JSONResponse) VisitDownloadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadSocialMedia500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DownloadSocialMedia500JSONResponse) VisitDownloadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadSocialMedia503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DownloadSocialMedia503JSONResponse) VisitDownloadSocialMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSocialPostsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListSocialPostsParams
@@ -21705,7 +22110,13 @@ type StrictServerInterface interface {
 	// DisconnectSocialAccount Disconnect a Page or Instagram account
 	// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
 	DisconnectSocialAccount(ctx context.Context, request DisconnectSocialAccountRequestObject) (DisconnectSocialAccountResponseObject, error)
-	// ListSocialPosts Posts to the tenant's Facebook Pages
+	// UploadSocialMedia Upload a picture for a post
+	// (POST /v1/tenants/{tenant_id}/social-media)
+	UploadSocialMedia(ctx context.Context, request UploadSocialMediaRequestObject) (UploadSocialMediaResponseObject, error)
+	// DownloadSocialMedia A picture's file
+	// (GET /v1/tenants/{tenant_id}/social-media/{media_id}/file)
+	DownloadSocialMedia(ctx context.Context, request DownloadSocialMediaRequestObject) (DownloadSocialMediaResponseObject, error)
+	// ListSocialPosts Posts to the tenant's Facebook Pages and Instagram accounts
 	// (GET /v1/tenants/{tenant_id}/social-posts)
 	ListSocialPosts(ctx context.Context, request ListSocialPostsRequestObject) (ListSocialPostsResponseObject, error)
 	// CreateSocialPost Write a post
@@ -24409,6 +24820,61 @@ func (sh *strictHandler) DisconnectSocialAccount(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DisconnectSocialAccountResponseObject); ok {
 		if err := validResponse.VisitDisconnectSocialAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadSocialMedia operation middleware
+func (sh *strictHandler) UploadSocialMedia(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request UploadSocialMediaRequestObject
+
+	request.TenantId = tenantId
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UploadSocialMedia(ctx, request.(UploadSocialMediaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadSocialMedia")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadSocialMediaResponseObject); ok {
+		if err := validResponse.VisitUploadSocialMediaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DownloadSocialMedia operation middleware
+func (sh *strictHandler) DownloadSocialMedia(w http.ResponseWriter, r *http.Request, tenantId TenantId, mediaId SocialMediaId) {
+	var request DownloadSocialMediaRequestObject
+
+	request.TenantId = tenantId
+	request.MediaId = mediaId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DownloadSocialMedia(ctx, request.(DownloadSocialMediaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DownloadSocialMedia")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DownloadSocialMediaResponseObject); ok {
+		if err := validResponse.VisitDownloadSocialMediaResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

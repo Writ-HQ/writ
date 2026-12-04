@@ -195,7 +195,7 @@ func TestScheduledPosts(t *testing.T) {
 		t.Errorf("published = %+v", published)
 	}
 	onPage := testMeta.publishedOn(page.ExternalId)
-	if len(onPage) != 1 || onPage[0].text != text || onPage[0].link != "" || onPage[0].page.Token == "" || onPage[0].id != *published.ExternalId {
+	if len(onPage) != 1 || onPage[0].text != text || onPage[0].link != "" || onPage[0].target.Token == "" || onPage[0].id != *published.ExternalId {
 		t.Fatalf("published on the Page = %+v", onPage)
 	}
 	// Published is done: it is not changed or approved again.

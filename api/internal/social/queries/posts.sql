@@ -54,18 +54,18 @@ RETURNING id;
 -- name: EditPost :exec
 UPDATE social_posts SET account_id = sqlc.arg(account_id), text = sqlc.arg(text), link = sqlc.narg(link),
 	scheduled_for = sqlc.narg(scheduled_for), status = 'draft', failure = NULL,
-	approved_by = NULL, approved_at = NULL
+	approved_by = NULL, approved_at = NULL, container_id = NULL, container_at = NULL
 WHERE id = sqlc.arg(id);
 
 -- name: SubmitPost :exec
 UPDATE social_posts SET status = 'pending', submitted_by = sqlc.arg(user_id), submitted_at = now(), review_note = NULL,
-	sent_back_by = NULL, sent_back_at = NULL
+	sent_back_by = NULL, sent_back_at = NULL, container_id = NULL, container_at = NULL
 WHERE id = sqlc.arg(id);
 
 -- ApprovePost returns when, which names the approval to its job.
 -- name: ApprovePost :one
 UPDATE social_posts SET status = 'scheduled', approved_by = sqlc.arg(user_id), approved_at = now(), review_note = NULL,
-	sent_back_by = NULL, sent_back_at = NULL
+	sent_back_by = NULL, sent_back_at = NULL, container_id = NULL, container_at = NULL
 WHERE id = sqlc.arg(id)
 RETURNING approved_at;
 
@@ -98,3 +98,10 @@ WHERE id = sqlc.arg(id) AND status IN ('scheduled', 'publishing');
 -- Only the purge tool runs this, as writ_owner, while purging.
 -- name: PurgeDeletedPosts :execrows
 DELETE FROM social_posts WHERE deleted_at < sqlc.arg(before);
+
+-- SetPostContainer records the Instagram container Meta made for a
+-- scheduled post, or forgets it (NULL): decision 0034.
+-- name: SetPostContainer :exec
+UPDATE social_posts SET container_id = sqlc.narg(container_id),
+	container_at = CASE WHEN sqlc.narg(container_id)::text IS NULL THEN NULL ELSE now() END
+WHERE id = sqlc.arg(id) AND status = 'scheduled';

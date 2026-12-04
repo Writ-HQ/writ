@@ -252,10 +252,11 @@ describe("connecting with Meta", () => {
     );
   });
 
-  it("asks for exactly the permissions the API's Graph API client needs (decision 0029)", () => {
+  it("asks for exactly the permissions the API's Graph API client needs (decisions 0029 and 0034)", () => {
     expect([...META_SCOPES].sort()).toEqual([
       "business_management",
       "instagram_basic",
+      "instagram_content_publish",
       "instagram_manage_messages",
       "pages_manage_metadata",
       "pages_manage_posts",

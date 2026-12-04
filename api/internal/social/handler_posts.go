@@ -69,9 +69,11 @@ func (h *Handler) CreateSocialPost(ctx context.Context, req oapi.CreateSocialPos
 		return oapi.CreateSocialPost400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "body"))}, nil
 	}
 	b := req.Body
-	p, err := h.service.CreatePost(ctx, user, m, NewPost{
-		AccountID: uuid.UUID(b.AccountId), Text: b.Text, Link: b.Link, ScheduledFor: b.ScheduledFor,
-	})
+	n := NewPost{AccountID: uuid.UUID(b.AccountId), Text: b.Text, Link: b.Link, ScheduledFor: b.ScheduledFor}
+	if b.Pictures != nil {
+		n.Pictures = pictureInputs(*b.Pictures)
+	}
+	p, err := h.service.CreatePost(ctx, user, m, n)
 	if err != nil {
 		switch status, body := problem(ctx, err); status {
 		case http.StatusForbidden:
@@ -119,6 +121,10 @@ func (h *Handler) UpdateSocialPost(ctx context.Context, req oapi.UpdateSocialPos
 	if b.AccountId != nil {
 		id := uuid.UUID(*b.AccountId)
 		patch.AccountID = &id
+	}
+	if b.Pictures != nil {
+		pictures := pictureInputs(*b.Pictures)
+		patch.Pictures = &pictures
 	}
 	if b.Clear != nil {
 		for _, c := range *b.Clear {
@@ -256,7 +262,7 @@ func toAPIPost(p Post) oapi.SocialPost {
 	}
 	out := oapi.SocialPost{
 		Id: openapi_types.UUID(p.ID), AccountId: openapi_types.UUID(p.AccountID), Platform: oapi.SocialPlatform(p.Platform),
-		Text: p.Text, Link: p.Link, ScheduledFor: utc(p.ScheduledFor), Status: oapi.SocialPostStatus(p.Status),
+		Text: p.Text, Link: p.Link, Pictures: toAPIPictures(p.Pictures), ScheduledFor: utc(p.ScheduledFor), Status: oapi.SocialPostStatus(p.Status),
 		ReviewNote: p.ReviewNote, SentBackBy: mate(p.SentBackBy), SentBackAt: utc(p.SentBackAt), CreatedBy: *mate(&p.CreatedBy), SubmittedBy: mate(p.SubmittedBy), SubmittedAt: utc(p.SubmittedAt),
 		ApprovedBy: mate(p.ApprovedBy), ApprovedAt: utc(p.ApprovedAt), ExternalId: p.ExternalID, PublishedAt: utc(p.PublishedAt),
 		CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),

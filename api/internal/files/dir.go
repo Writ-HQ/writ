@@ -98,8 +98,8 @@ func (d *Dir) DownloadURL(_ context.Context, key, filename string, _ time.Durati
 	if err := checkKey(key); err != nil {
 		return "", err
 	}
-	if !fileNamePattern.MatchString(filename) {
-		return "", fmt.Errorf("files: invalid file name %q", filename)
+	if err := checkFileName(filename); err != nil {
+		return "", err
 	}
 	return "", nil
 }

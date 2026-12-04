@@ -117,12 +117,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}); err != nil {
 		return err
 	}
-	// Import and export files (decision 0032): S3 with FILES_BUCKET, a
-	// folder with FILES_DIR. Without either the API does not start.
+	// Import and export files (decision 0032) and pictures for posts
+	// (decision 0034): S3 with FILES_BUCKET, a folder with FILES_DIR.
+	// Without either the API does not start.
 	store, err := files.FromEnv(ctx, getenv)
 	if err != nil {
 		return err
 	}
+	socialOpts.Files = store
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)),

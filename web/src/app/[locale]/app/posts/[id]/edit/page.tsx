@@ -16,7 +16,7 @@ import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
-import { updatePost } from "../../actions";
+import { updatePost, uploadPicture } from "../../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -60,7 +60,7 @@ export default async function EditPostPage({ params }: Props) {
           <LoadError title={t("accountsError")} body={t("accountsErrorBody")} />
         ) : (
           <Card>
-            <PostForm postId={id} initial={postToForm(post, ws.current.timeZone)} accounts={accounts} wasApproved={post.status !== "draft"} update={updatePost} />
+            <PostForm postId={id} initial={postToForm(post, ws.current.timeZone)} accounts={accounts} wasApproved={post.status !== "draft"} update={updatePost} upload={uploadPicture} />
           </Card>
         )}
       </div>

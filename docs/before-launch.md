@@ -220,7 +220,8 @@ and verified, with the date.
       redirect URIs, webhook (callback, verify token, Page fields
       `messages`, `message_echoes`, `standby`, Instagram field `messages`)
       and "Require App Secret"; App Review for every permission in
-      decision 0029 and the Business Asset User Profile Access feature;
+      decision 0029, and `instagram_content_publish` for Instagram posts
+      (decision 0034), and the Business Asset User Profile Access feature;
       publish the app; put `META_APP_ID`, `META_APP_SECRET`,
       `META_VERIFY_TOKEN` and `SOCIAL_TOKEN_KEY` in Secrets Manager for the
       API and the worker (the ECS task definitions in /infra pass none of
@@ -259,6 +260,21 @@ and verified, with the date.
       `pages_manage_posts` and `pages_read_engagement`). Remaining: pass
       App Review for both, and publish a real post on a test Page from
       staging. See decisions/0025 and 0029.
+- [ ] **Posts with pictures are published through the real Graph API
+      and S3** (decision 0034): App Review for `instagram_content_publish`;
+      then from staging, a Facebook post with one picture and with three,
+      and an Instagram post with one picture and a carousel, each with
+      alternative text, checking against real answers: that Meta fetches
+      the pictures from the half-hour presigned S3 links (signed with the
+      worker's task role, whose temporary credentials must outlast the
+      link), the container status values and timings, the error codes for
+      Instagram's daily limit, a container not ready and one expired, that
+      alternative text shows (`alt_text_custom`, `alt_text`), and whether
+      Instagram needs `ads_management` and `ads_read` when the person's
+      role on the Page comes through a business portfolio (Meta's content
+      publishing page says so; Writ does not ask for them). Check too that
+      the purge removes pictures on no post, and that the bucket has no
+      rule that removes pictures in use.
 - [ ] **Whether a post needs a second person is decided.** Today an
       owner or admin may approve their own post. Ask the first customers
       whether they want an option that the approver is never the author.

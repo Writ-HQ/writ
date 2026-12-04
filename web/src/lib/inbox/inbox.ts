@@ -228,9 +228,11 @@ export function readMetaConnect(env: Env): MetaConnect {
 /**
  * What Writ asks Meta for: the Pages the person chooses, subscribing them
  * to Writ's webhook, sending and receiving their messages, the Instagram
- * accounts linked to them, and publishing approved posts on the Pages.
- * These are exactly what the API's Graph API client needs (decision 0029,
- * api/internal/social/graph.go), and App Review must grant each one.
+ * accounts linked to them, and publishing approved posts, with pictures,
+ * on the Pages and the Instagram accounts. These are exactly what the API's
+ * Graph API client needs (decisions 0029 and 0034; social.Permissions in
+ * api/internal/social/graph.go, whose test reads this list), and App
+ * Review must grant each one.
  */
 export const META_SCOPES = [
   "pages_show_list",
@@ -239,6 +241,7 @@ export const META_SCOPES = [
   "pages_read_engagement",
   "pages_manage_posts",
   "instagram_basic",
+  "instagram_content_publish",
   "instagram_manage_messages",
   "business_management",
 ] as const;

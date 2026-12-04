@@ -2006,7 +2006,7 @@
       }
     },
     "posts": {
-      "description": "Write posts for the office’s Facebook Page, send them for approval, and publish them on time.",
+      "description": "Write posts for the office’s Facebook Page and Instagram account, send them for approval, and publish them on time.",
       "loadError": "Posts couldn’t be loaded",
       "loadErrorBody": "Writ can’t be reached right now. Reload the page in a moment.",
       "noPageTitle": "Connect a Facebook Page first",
@@ -2044,7 +2044,7 @@
         "sentBack": "Sent back by {who}"
       },
       "failure": {
-        "rejected": "Facebook refused it",
+        "rejected": "Facebook or Instagram refused it",
         "disconnected": "The Page was disconnected before it went out",
         "unknown": "Writ can’t tell whether it went out"
       },
@@ -2090,7 +2090,7 @@
       "rejected": "Sent back to the author.",
       "deleteTitle": "Delete this post?",
       "deleteBody": "It’s removed from Writ and won’t be published. This can’t be undone.",
-      "deleteBodyPublished": "It’s removed from Writ, but it stays on Facebook: remove it there too if you need to. This can’t be undone.",
+      "deleteBodyPublished": "It’s removed from Writ, but it stays on Facebook or Instagram: remove it there too if you need to. This can’t be undone.",
       "delete": "Delete",
       "deleted": "Post deleted.",
       "status": {
@@ -2106,9 +2106,9 @@
         "publishing": "Being published on {page} now.",
         "published": "Published on {page}, {when}.",
         "failed": {
-          "rejected": "Facebook refused this post, so it wasn’t published. Change it and have it approved again to try once more.",
+          "rejected": "Facebook or Instagram refused this post, so it wasn’t published. Change it and have it approved again to try once more.",
           "disconnected": "The Page was disconnected before this post went out, so it wasn’t published. Connect the Page again, then change the post and have it approved again.",
-          "unknown": "Writ can’t tell whether this post went out. Check the Page on Facebook before trying again, so it isn’t posted twice."
+          "unknown": "Writ can’t tell whether this post went out. Check the Page or account on Facebook or Instagram before trying again, so it isn’t posted twice."
         }
       },
       "blocked": {
@@ -2117,6 +2117,9 @@
       },
       "words": "What it says",
       "details": "Details",
+      "pictures": "Pictures",
+      "pictureNumber": "Picture {n}",
+      "noAlt": "No description for people who can’t see it.",
       "page": "Page",
       "when": "When",
       "whenApproved": "As soon as it’s approved",
@@ -2140,14 +2143,37 @@
       "backToDraft": "Changing this post makes it a draft again. It will need to be approved again before it’s published.",
       "page": "Where it goes",
       "facebookPage": "Facebook Page",
+      "instagramAccount": "Instagram account",
       "disconnected": "Disconnected",
-      "instagramNotYet": "Instagram needs a picture, which Writ can’t add yet",
-      "pageHint": "One Page per post. To post the same words to two Pages, write a post for each.",
+      "pageHint": "One Page or Instagram account per post. To post the same words to two, write a post for each.",
       "text": "What it says",
       "textHint": "Plain text. For both English and French readers, write both versions in the one post.",
       "count": "{count} of {max} characters",
       "link": "Link (optional)",
       "linkHint": "A web address shown with the post, starting with https://",
+      "linkHintPictures": "A photo post has no link of its own: the address is added at the end of the text. On Instagram it can’t be clicked.",
+      "pictures": "Pictures (optional)",
+      "picturesRequired": "Pictures (at least one for Instagram)",
+      "picturesHint": "JPEG or PNG, up to 8 MB each, up to 10. Writ keeps each picture without its hidden details, such as where it was taken.",
+      "picturesHintInstagram": "JPEG or PNG, up to 8 MB each, up to 10, from tall (4:5) to wide (1.91:1). Writ keeps each picture without its hidden details, such as where it was taken.",
+      "addPictures": "Add pictures",
+      "uploading": "Uploading…",
+      "pictureNumber": "Picture {n}",
+      "alt": "Describe picture {n}",
+      "altHint": "For people who can’t see it, in the post’s language or both languages. {count} of {max} characters.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "moveUpLabel": "Move picture {n} up",
+      "moveDownLabel": "Move picture {n} down",
+      "remove": "Remove",
+      "removeLabel": "Remove picture {n}",
+      "uploadErrors": {
+        "empty": "That file is empty.",
+        "too_large": "That picture is over 8 MB. Make it smaller and try again.",
+        "not_picture": "That isn’t a JPEG or PNG picture Writ can read, or it’s over 25 megapixels.",
+        "too_many": "A post can have up to 10 pictures.",
+        "failed": "The picture couldn’t be uploaded. Try again in a moment."
+      },
       "when": "When to publish",
       "whenApproved": "As soon as it’s approved",
       "whenAt": "At a set day and time",
@@ -2166,7 +2192,13 @@
         "noTime": "Choose a day and a time.",
         "noSuchTime": "That time doesn’t exist that day: the clocks go forward. Choose another.",
         "past": "Choose a time in the future.",
-        "invalid": "Check this."
+        "invalid": "Check this.",
+        "noPicture": "An Instagram post needs at least one picture.",
+        "ratio": "Instagram takes pictures from tall (4:5) to wide (1.91:1). Crop this one, or post it to Facebook.",
+        "caption": "On Instagram the text and link together can be at most 2,200 characters.",
+        "hashtags": "On Instagram a post can have at most 30 hashtags.",
+        "mentions": "On Instagram a post can mention at most 20 accounts.",
+        "altTooLong": "A picture’s description can be at most 1,000 characters."
       }
     },
     "inbox": {

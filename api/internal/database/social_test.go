@@ -11,8 +11,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
 )
 
@@ -69,8 +71,24 @@ func seedSocial(t *testing.T, d *tenantData) {
 		if err != nil {
 			return fmt.Errorf("post: %w", err)
 		}
-		d.post, err = q.GetPostForUpdate(ctx, postID)
-		return err
+		if d.post, err = q.GetPostForUpdate(ctx, postID); err != nil {
+			return err
+		}
+		// A picture on the post. Its file would be in the store (decision
+		// 0034); these tests need only the row.
+		mediaID := uuid.Must(uuid.NewV7())
+		if d.media, err = q.CreateMedia(ctx, socialdb.CreateMediaParams{
+			ID: mediaID, FileKey: files.MediaKey(d.tenant.ID, mediaID), ByteSize: 1024, Width: 1080, Height: 1080, UploadedBy: d.user.ID,
+		}); err != nil {
+			return fmt.Errorf("media: %w", err)
+		}
+		alt := "The office's front door"
+		if _, err := q.AttachMedia(ctx, socialdb.AttachMediaParams{
+			ID: mediaID, PostID: uuid.NullUUID{UUID: postID, Valid: true}, Position: pgtype.Int2{Int16: 0, Valid: true}, AltText: &alt,
+		}); err != nil {
+			return fmt.Errorf("attaching: %w", err)
+		}
+		return nil
 	})
 	if err != nil {
 		t.Fatalf("seeding the social inbox: %v", err)
@@ -520,4 +538,93 @@ func TestTenantCannotReadOrWriteAnotherTenantsPosts(t *testing.T) {
 	} {
 		requireSQLState(t, inA(t, sql, f.a.post.ID), "23514")
 	}
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsMedia(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		if _, err := q.GetMedia(ctx, f.b.media.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's picture: err = %v", err)
+		}
+		got, err := q.ListPostMedia(ctx, []uuid.UUID{f.a.post.ID, f.b.post.ID})
+		if err != nil || len(got) != 1 || got[0].ID != f.a.media.ID {
+			t.Errorf("the pictures = %+v (%v), want tenant A's only", got, err)
+		}
+		// Attaching tenant B's picture, or taking it off its post,
+		// changes nothing.
+		n, err := q.AttachMedia(ctx, socialdb.AttachMediaParams{
+			ID: f.b.media.ID, PostID: uuid.NullUUID{UUID: f.a.post.ID, Valid: true}, Position: pgtype.Int2{Int16: 1, Valid: true},
+		})
+		if err != nil || n != 0 {
+			t.Errorf("tenant A attaching tenant B's picture: %d rows, %v", n, err)
+		}
+		if err := q.DetachPostMedia(ctx, uuid.NullUUID{UUID: f.b.post.ID, Valid: true}); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, "UPDATE social_media SET alt_text = 'Changed' WHERE tenant_id = $1", f.b.tenant.ID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d of tenant B's pictures", tag.RowsAffected())
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		m, err := socialdb.New(tx).GetMedia(ctx, f.b.media.ID)
+		if err != nil || !m.PostID.Valid || m.PostID.UUID != f.b.post.ID || m.AltText == nil || *m.AltText != "The office's front door" {
+			t.Errorf("tenant B's picture after tenant A tried = %+v (%v)", m, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.Must(uuid.NewV7())
+	// A row in tenant B, a row moved there, and deleting: refused.
+	requireSQLState(t, inA(t, `INSERT INTO social_media (id, tenant_id, file_key, content_type, byte_size, width, height, uploaded_by)
+		VALUES ($1, $2, $3, 'image/jpeg', 1, 1, 1, $4)`, id, f.b.tenant.ID, files.MediaKey(f.b.tenant.ID, id), f.a.user.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "UPDATE social_media SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "DELETE FROM social_media"), insufficientPrivilege)
+	// Tenant A's picture on tenant B's post: no such post for the key.
+	requireSQLState(t, inA(t, "UPDATE social_media SET post_id = $1, position = 5 WHERE id = $2", f.b.post.ID, f.a.media.ID), "23503")
+	// The key is the row's own, in its own tenant's folder.
+	for _, key := range []string{
+		files.MediaKey(f.b.tenant.ID, id),
+		files.MediaKey(f.a.tenant.ID, uuid.Must(uuid.NewV7())),
+		files.ImportKey(f.a.tenant.ID, id),
+		"tenants/" + f.a.tenant.ID.String() + "/media/" + id.String() + ".png",
+	} {
+		requireSQLState(t, inA(t, `INSERT INTO social_media (id, tenant_id, file_key, content_type, byte_size, width, height, uploaded_by)
+			VALUES ($1, $2, $3, 'image/jpeg', 1, 1, 1, $4)`, id, f.a.tenant.ID, key, f.a.user.ID), "23514")
+	}
+	// Other limits the database keeps.
+	for _, sql := range []string{
+		"UPDATE social_media SET content_type = 'image/png' WHERE id = $1",
+		"UPDATE social_media SET byte_size = 8388609 WHERE id = $1",
+		"UPDATE social_media SET position = NULL WHERE id = $1",
+		"UPDATE social_media SET position = 10 WHERE id = $1",
+		"UPDATE social_media SET alt_text = ' ' WHERE id = $1",
+		"UPDATE social_media SET post_id = NULL WHERE id = $1",
+	} {
+		requireSQLState(t, inA(t, sql, f.a.media.ID), "23514")
+	}
+	// Two pictures in one place on a post.
+	requireSQLState(t, inA(t, `INSERT INTO social_media (id, tenant_id, file_key, content_type, byte_size, width, height, uploaded_by, post_id, position)
+		VALUES ($1, $2, $3, 'image/jpeg', 1, 1, 1, $4, $5, 0)`, id, f.a.tenant.ID, files.MediaKey(f.a.tenant.ID, id), f.a.user.ID, f.a.post.ID), "23505")
+	// An Instagram container id is digits.
+	requireSQLState(t, inA(t, "UPDATE social_posts SET container_id = 'x/y', container_at = now() WHERE id = $1", f.a.post.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE social_posts SET container_id = '178000000000001' WHERE id = $1", f.a.post.ID), "23514")
 }

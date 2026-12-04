@@ -292,12 +292,12 @@ func TestGraphPublish(t *testing.T) {
 		return 400, graphErr(100, 0, "OAuthException")
 	})
 	ctx := context.Background()
-	page := PageToken{PageID: "101000000000001", Token: "page-token-1"}
-	id, err := g.Publish(ctx, page, "Office hours this Saturday, 10 to 2.", "https://example.test/hours")
+	page := PostTarget{Platform: Facebook, AccountID: "101000000000001", Token: "page-token-1"}
+	id, err := g.Publish(ctx, page, OutgoingPost{Text: "Office hours this Saturday, 10 to 2.", Link: "https://example.test/hours"})
 	if err != nil || id != "101000000000001_998877665544" {
 		t.Fatalf("Publish() = %q, %v", id, err)
 	}
-	id, err = g.Publish(ctx, page, "No link this time.", "")
+	id, err = g.Publish(ctx, page, OutgoingPost{Text: "No link this time."})
 	if err != nil || id == "" {
 		t.Fatalf("Publish(no link) = %q, %v", id, err)
 	}
@@ -405,7 +405,7 @@ func TestGraphVersion(t *testing.T) {
 	}
 	g, f := newFakeGraph(t, func(graphCall) (int, string) { return 200, `{"id":"1_2"}` })
 	g.Version = "v26.0"
-	if _, err := g.Publish(context.Background(), PageToken{PageID: "1", Token: "t"}, "x", ""); err != nil {
+	if _, err := g.Publish(context.Background(), PostTarget{Platform: Facebook, AccountID: "1", Token: "t"}, OutgoingPost{Text: "x"}); err != nil {
 		t.Fatal(err)
 	}
 	if p := f.took()[0].Path; p != "/v26.0/1/feed" {

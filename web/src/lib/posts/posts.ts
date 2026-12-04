@@ -1,7 +1,9 @@
 import type { components } from "../api/schema.gen";
+import { altTooLong, instagramProblem, picturesBody, samePictures, toFormPictures, type FormPicture, type PictureBody, type PictureProblem } from "./pictures";
 import { fromWallClock, isFuture, toWallClock } from "./time";
 
-// Scheduled posts as the web app shows and edits them (decision 0025).
+// Scheduled posts as the web app shows and edits them (decisions 0025 and
+// 0034).
 // Pure, so the list, the post page and the form share it, and tests can
 // check it.
 
@@ -90,9 +92,9 @@ export function listQuery(f: PostFilters) {
 
 // ---- Accounts ----
 
-/** The accounts a post can go to: connected Facebook Pages. Instagram needs a picture, which Writ cannot attach yet. */
+/** The accounts a post can go to: connected Facebook Pages and Instagram accounts (an Instagram post needs a picture). */
 export function postableAccounts(accounts: readonly SocialAccount[]): SocialAccount[] {
-  return accounts.filter((a) => a.platform === "facebook" && a.status === "connected");
+  return accounts.filter((a) => a.status === "connected");
 }
 
 // ---- The form ----
@@ -108,15 +110,25 @@ export type PostFormValues = {
   /** YYYY-MM-DD and HH:mm on the workspace's clock. */
   date: string;
   time: string;
+  /** In the order they are shown. */
+  pictures: FormPicture[];
 };
 
 export function emptyPost(accountId: string): PostFormValues {
-  return { account_id: accountId, text: "", link: "", when: "approved", date: "", time: "" };
+  return { account_id: accountId, text: "", link: "", when: "approved", date: "", time: "", pictures: [] };
 }
 
 export function postToForm(p: Post, zone?: string): PostFormValues {
   const at = p.scheduled_for ? toWallClock(p.scheduled_for, zone) : null;
-  return { account_id: p.account_id, text: p.text, link: p.link ?? "", when: at ? "at" : "approved", date: at?.date ?? "", time: at?.time ?? "" };
+  return {
+    account_id: p.account_id,
+    text: p.text,
+    link: p.link ?? "",
+    when: at ? "at" : "approved",
+    date: at?.date ?? "",
+    time: at?.time ?? "",
+    pictures: toFormPictures(p.pictures),
+  };
 }
 
 /** Whether a link is one the API takes: http or https, with a host, no spaces. */
@@ -130,11 +142,20 @@ export function isLink(value: string): boolean {
   }
 }
 
-export type PostProblem = "required" | "tooLong" | "link" | "noTime" | "noSuchTime" | "past" | "invalid";
+export type PostProblem = "required" | "tooLong" | "link" | "noTime" | "noSuchTime" | "past" | "invalid" | PictureProblem;
 
-/** What is wrong with the form, by field; empty when it can be sent. */
-export function checkForm(v: PostFormValues, now: Date, zone?: string): Partial<Record<keyof PostFormValues, PostProblem>> {
+/**
+ * What is wrong with the form, by field; empty when it can be sent.
+ * `platform` is the chosen account's: Instagram has rules of its own.
+ */
+export function checkForm(v: PostFormValues, now: Date, zone?: string, platform?: Platform): Partial<Record<keyof PostFormValues, PostProblem>> {
   const out: Partial<Record<keyof PostFormValues, PostProblem>> = {};
+  if (altTooLong(v.pictures)) out.pictures = "altTooLong";
+  else if (platform === "instagram") {
+    const problem = instagramProblem(v.pictures, v.text, v.link);
+    if (problem === "caption" || problem === "hashtags" || problem === "mentions") out.text = problem;
+    else if (problem) out.pictures = problem;
+  }
   if (!v.account_id) out.account_id = "required";
   if (!v.text.trim()) out.text = "required";
   else if ([...v.text].length > MAX_TEXT) out.text = "tooLong";
@@ -150,7 +171,7 @@ export function checkForm(v: PostFormValues, now: Date, zone?: string): Partial<
   return out;
 }
 
-export type PostCreateBody = { account_id: string; text: string; link?: string; scheduled_for?: string };
+export type PostCreateBody = { account_id: string; text: string; link?: string; scheduled_for?: string; pictures?: PictureBody[] };
 export type PostUpdateBody = Partial<PostCreateBody> & { clear?: ("link" | "scheduled_for")[] };
 
 function scheduled(v: PostFormValues, zone?: string): string | null {
@@ -163,6 +184,7 @@ export function createBody(v: PostFormValues, zone?: string): PostCreateBody {
   if (v.link.trim()) body.link = v.link.trim();
   const at = scheduled(v, zone);
   if (at) body.scheduled_for = at;
+  if (v.pictures.length) body.pictures = picturesBody(v.pictures);
   return body;
 }
 
@@ -182,6 +204,7 @@ export function updateBody(v: PostFormValues, before: PostFormValues, zone?: str
     if (at) body.scheduled_for = at;
     else clear.push("scheduled_for");
   }
+  if (!samePictures(v.pictures, before.pictures)) body.pictures = picturesBody(v.pictures);
   if (clear.length) body.clear = clear;
   return body;
 }
