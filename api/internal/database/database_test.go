@@ -710,10 +710,17 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		}
 		defer conn.Release()
 
+		// One row of everything per tenant, but two threads: the
+		// conversation and the comment thread (seedSocial).
+		want := map[string]int{"social_threads": 2}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
-				if n != 1 {
-					t.Errorf("inside the helper %s shows %d rows, want 1", table, n)
+				w, ok := want[table]
+				if !ok {
+					w = 1
+				}
+				if n != w {
+					t.Errorf("inside the helper %s shows %d rows, want %d", table, n, w)
 				}
 			}
 			return nil
