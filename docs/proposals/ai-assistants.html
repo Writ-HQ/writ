@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Writ · AI assistants proposal</title>
+<style>
+  @page {
+    size: Letter;
+    margin: 0.7in 0.8in 0.8in 0.8in;
+    @bottom-left {
+      content: "Writ · AI assistants proposal · Draft 0.1";
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9pt;
+      color: #777;
+    }
+    @bottom-right {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9pt;
+      color: #777;
+    }
+  }
+  @page cover {
+    margin: 0;
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  :root {
+    --ink: #0d0d0d;
+    --body: #1a1a1a;
+    --muted: #6b6b6b;
+    --rule: #e3e3e3;
+    --amber: #e8891b;
+    --amber-bg: #fef8ef;
+    --amber-ink: #c26a0a;
+    --grey-bg: #f6f6f6;
+    --green: #2f9b3c;
+    --green-bg: #eefaf0;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    font-size: 11.2pt;
+    line-height: 1.6;
+    color: var(--body);
+    letter-spacing: 0.005em;
+  }
+
+  /* Cover */
+  .cover {
+    page: cover;
+    position: relative;
+    height: 11in;
+    width: 8.5in;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 75% 55% at 0% 0%, #a9d4ef 0%, rgba(205,229,245,.75) 35%, rgba(250,249,247,0) 70%),
+      radial-gradient(ellipse 60% 45% at 100% 100%, #f3d6b4 0%, rgba(247,230,212,.6) 40%, rgba(250,249,247,0) 75%),
+      #faf9f7;
+    padding: 1.05in 1in 0 1in;
+    break-after: page;
+  }
+  .logo { display: flex; align-items: center; gap: 14px; color: var(--ink); }
+  .logo svg { height: 29px; width: auto; }
+  .logo span { font-family: "Times New Roman", Times, serif; font-size: 46px; line-height: 1; letter-spacing: -0.01em; }
+  .cover h1 {
+    margin: 3.55in 0 0 0;
+    font-size: 50px;
+    line-height: 1.1;
+    font-weight: 400;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    max-width: 6.4in;
+  }
+  .cover .lede {
+    margin: 0.32in 0 0 0;
+    font-size: 17px;
+    line-height: 1.55;
+    color: #3d4450;
+    max-width: 6.2in;
+  }
+  .meta {
+    margin-top: 0.55in;
+    border-top: 1px solid #cfcfcf;
+    padding-top: 0.22in;
+    max-width: 6.5in;
+    display: grid;
+    grid-template-columns: 1.05in 1fr;
+    row-gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .meta dt { color: var(--muted); }
+  .meta dd { margin: 0; color: var(--ink); }
+
+  /* Sections */
+  section { break-before: auto; }
+  h2 {
+    border-top: 1.5px solid var(--ink);
+    padding-top: 22px;
+    margin: 34px 0 16px 0;
+    font-size: 30px;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--ink);
+    break-after: avoid;
+  }
+  h2 .n { font-family: "Times New Roman", Times, serif; font-size: 33px; margin-right: 12px; letter-spacing: 0; }
+  section:first-of-type h2, .pagestart h2 { margin-top: 0; }
+  .pagestart { break-before: page; }
+  h3 {
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 22px 0 8px 0;
+    color: var(--ink);
+    break-after: avoid;
+  }
+  p { margin: 0 0 11px 0; }
+  .big { font-size: 14.5px; line-height: 1.55; color: var(--ink); }
+  ul, ol { margin: 0 0 12px 0; padding-left: 22px; }
+  li { margin: 0 0 7px 0; padding-left: 4px; }
+  ul li::marker { color: #999; }
+  ol li::marker { color: #777; }
+  b, strong { font-weight: 600; color: var(--ink); }
+  .verify { color: var(--amber-ink); font-style: italic; }
+
+  .note {
+    background: var(--grey-bg);
+    border-left: 4px solid var(--ink);
+    padding: 14px 20px;
+    margin: 16px 0;
+    break-inside: avoid;
+  }
+  .note.amber { background: var(--amber-bg); border-left-color: var(--amber); }
+  .note p:last-child { margin-bottom: 0; }
+
+  /* Badges */
+  .b {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 5px 9px 5px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    vertical-align: 1px;
+    letter-spacing: 0.01em;
+  }
+  .b.first { background: var(--ink); color: #fff; }
+  .b.next { background: #e4e7ec; color: #222; }
+  .b.later { background: #f0f0f0; color: #666; }
+  .b.s { background: var(--green-bg); color: var(--green); }
+  .b.m { background: #fdf1e2; color: var(--amber-ink); }
+  .b.l { background: #fde9e7; color: #b8392a; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 16px 0; font-size: 10.6pt; line-height: 1.5; }
+  thead th {
+    text-align: left;
+    font-size: 9pt;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 10px 8px 0;
+    border-bottom: 1.5px solid var(--ink);
+  }
+  tbody td { padding: 11px 10px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr { break-inside: avoid; }
+  .keep { break-inside: avoid; }
+  td.name { font-weight: 600; color: var(--ink); width: 27%; }
+  td.badge { white-space: nowrap; width: 1%; }
+
+  /* Idea blocks */
+  .idea { break-before: page; }
+  .idea-head { display: flex; align-items: baseline; gap: 14px; border-top: 1.5px solid var(--ink); padding-top: 20px; margin-bottom: 6px; }
+  .idea-head .num { font-family: "Times New Roman", Times, serif; font-size: 38px; line-height: 1; color: var(--ink); }
+  .idea-head h2 { border: 0; padding: 0; margin: 0; font-size: 28px; }
+  .tags { margin: 6px 0 16px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .facts { display: grid; grid-template-columns: 1.3in 1fr; column-gap: 14px; row-gap: 8px; margin: 12px 0 16px 0; font-size: 10.6pt; line-height: 1.5; break-inside: avoid; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+
+  /* Flow */
+  .flow { display: flex; align-items: stretch; gap: 0; margin: 14px 0 18px 0; break-inside: avoid; }
+  .flow .step {
+    flex: 1;
+    border: 1px solid #d9d9d9;
+    border-radius: 10px;
+    padding: 10px 11px;
+    font-size: 9.6pt;
+    line-height: 1.4;
+    background: #fff;
+  }
+  .flow .step b { display: block; font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin-bottom: 3px; }
+  .flow .step.person { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .flow .step.person b { color: #bdbdbd; }
+  .flow .arrow { flex: 0 0 18px; display: flex; align-items: center; justify-content: center; color: #999; font-size: 13px; }
+
+  /* Mock card */
+  .mock {
+    border: 1px solid #dcdcdc;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 14px 0 6px 0;
+    font-size: 9.8pt;
+    line-height: 1.45;
+    background: linear-gradient(180deg, #fbfdff 0%, #fff 100%);
+    break-inside: avoid;
+  }
+  .mock .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .mock .label { font-size: 8.5pt; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .mock .row { display: grid; grid-template-columns: 1.1in 1fr; gap: 10px; padding: 4px 0; border-top: 1px dashed #e6e6e6; }
+  .mock .row span:first-child { color: var(--muted); }
+  .mock .draft { margin-top: 8px; padding: 9px 11px; background: #f6f7f9; border-radius: 8px; color: #222; }
+  .mock .btns { display: flex; gap: 8px; margin-top: 10px; }
+  .mock .btn { font-size: 9pt; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid #cfcfcf; color: #222; }
+  .mock .btn.main { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .caption { font-size: 9pt; color: var(--muted); margin: 0 0 14px 0; }
+</style>
+</head>
+<body>
+
+<!-- Cover -->
+<div class="cover">
+  <div class="logo">
+    <svg viewBox="1 3 26.6 18" fill="currentColor" aria-hidden="true">
+      <path d="M1.4 4h4.2l4.3 16H5.7z"/><path d="M8.2 20h2L13 9h-2z"/><path d="M11 9h4.2L18 20h-4.2z"/><path d="M16 20h2L22.6 4h-2z"/>
+      <circle cx="25" cy="18.4" r="1.6"/>
+    </svg>
+    <span>Writ</span>
+  </div>
+  <h1>Proposal: AI assistants that do the legwork</h1>
+  <p class="lede">Six assistants that read, sort, draft and check, so a constituency office answers people faster, in English and French, without compliance mistakes. A person approves anything that leaves the office.</p>
+  <dl class="meta">
+    <dt>Status</dt><dd>Draft 0.1, proposal for discussion. Not approved and not scheduled. Nothing in it is built.</dd>
+    <dt>Date</dt><dd>4 December 2026</dd>
+    <dt>For</dt><dd>Writ's team and advisers</dd>
+    <dt>Builds on</dt><dd>Product requirements draft 0.4 and the modules already in the repository: people, cases, lists, imports, mailings, the social inbox and Today.</dd>
+  </dl>
+</div>
+
+<!-- 1 Summary -->
+<section>
+  <h2><span class="n">1</span>Summary</h2>
+  <p class="big">Writ already keeps every constituent, case, message and mailing in one place. This proposal adds six AI assistants on top of that. Each one does a job staff do by hand today: reading a message and opening the case, drafting the reply, checking a mailing, building a list, cleaning a spreadsheet, writing the weekly summary.</p>
+  <p>The assistants are <b>agentic</b>: they take several steps on their own, such as finding a person, checking for duplicates, choosing a case topic and drafting a reply in the person's language. But they stop before anything goes out. A member of staff sees what the assistant did and why, changes what they want, and approves with one click. Every step is recorded in the audit log.</p>
+  <div class="note">
+    <p><b>The pitch in one line.</b> Your office answers constituents twice as fast, in both languages, without compliance mistakes, and your data never leaves Canada. <span class="verify">"Twice as fast" is a target to measure in the pilot, not a result.</span></p>
+  </div>
+  <div class="note amber">
+    <p><b>What has to be true first</b>: an AI model that runs in Canada and is never trained on customers' data (section 9), and the pilot's core product working on staging. None of this should delay the pilot; the first assistant can start in the pilot's later weeks.</p>
+  </div>
+
+  <h3>The six assistants</h3>
+  <table>
+    <thead><tr><th>Assistant</th><th>What it does</th><th>Order</th><th>Size</th></tr></thead>
+    <tbody>
+      <tr><td class="name">1&nbsp; Casework intake</td><td>Turns an incoming message into a person, a case and a drafted reply; chases cases that go quiet.</td><td class="badge"><span class="b first">First</span></td><td class="badge"><span class="b l">Large</span></td></tr>
+      <tr><td class="name">2&nbsp; Inbox reply drafter</td><td>Sorts Facebook and Instagram messages, links them to people, drafts replies inside Meta's 24 hours, flags threats.</td><td class="badge"><span class="b first">First</span></td><td class="badge"><span class="b m">Medium</span></td></tr>
+      <tr><td class="name">3&nbsp; Compliance checker</td><td>Checks every mailing and post for consent, anti-spam rules, matching English and French, and partisan wording in office accounts.</td><td class="badge"><span class="b first">First</span></td><td class="badge"><span class="b m">Medium</span></td></tr>
+      <tr><td class="name">4&nbsp; Lists from plain words</td><td>Turns "French speakers in K2 with an open housing case" into a saved list, with a count and a preview.</td><td class="badge"><span class="b next">Next</span></td><td class="badge"><span class="b s">Small</span></td></tr>
+      <tr><td class="name">5&nbsp; Import cleanup</td><td>Maps a messy spreadsheet's columns, fixes phone numbers and addresses, guesses language, marks duplicates before commit.</td><td class="badge"><span class="b next">Next</span></td><td class="badge"><span class="b m">Medium</span></td></tr>
+      <tr><td class="name">6&nbsp; Weekly briefing</td><td>A Monday summary for the elected member: cases by topic, issues people keep raising, what's overdue, what was solved.</td><td class="badge"><span class="b next">Next</span></td><td class="badge"><span class="b s">Small</span></td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:10pt;color:var(--muted)"><span class="b first">First</span> is proposed for the first build. <span class="b next">Next</span> follows once the first are used in the pilot. Sizes are rough: <span class="b s">Small</span> about a week, <span class="b m">Medium</span> two to three weeks, <span class="b l">Large</span> four weeks or more, for one developer.</p>
+</section>
+
+<!-- 2 The problem -->
+<section>
+  <h2><span class="n">2</span>Why this, why Writ</h2>
+  <ul>
+    <li><b>Offices drown in reading and typing.</b> Most of a caseworker's day is reading a message, working out who it is and what they need, finding the right agency, and writing back. The judgement is the valuable part; the rest is legwork.</li>
+    <li><b>Two languages doubles the writing.</b> Every reply, newsletter and post may need to exist in English and French, and say the same thing in both.</li>
+    <li><b>Mistakes are costly.</b> A newsletter to someone who never agreed to email, or partisan wording in an office newsletter paid for with public money, is a real problem for an elected member. Today only a careful person catches it.</li>
+    <li><b>Writ already has the pieces.</b> People, consent, cases, lists, the inbox and mailings are built, with permissions and an audit log. An assistant that works through them inherits all of that. A general AI tool on the side has none of it.</li>
+    <li><b>Few competitors can copy it.</b> US casework tools don't know Canadian rules or French; general CRMs don't know constituency work; neither keeps data in Canada.</li>
+  </ul>
+</section>
+
+<!-- 3 Rules -->
+<section>
+  <h2><span class="n">3</span>Rules every assistant keeps</h2>
+  <p>These apply to all six and come before any feature. They follow from the rules Writ already keeps.</p>
+  <ol>
+    <li><b>A person approves anything that leaves.</b> Assistants draft, sort, suggest and check. They never send an email, a message or a post, and never change a person's consent, on their own.</li>
+    <li><b>The assistant acts as the user.</b> It works through the same API, with the same role and permission checks, inside the same tenant. It can't see or do anything the person who started it couldn't. It can never reach another office's data.</li>
+    <li><b>Everything is recorded.</b> Each step goes in the audit log as "assistant, on behalf of" the user, with ids only, as today.</li>
+    <li><b>The model runs in Canada and learns nothing.</b> Customers' data goes only to a model hosted in Canada, under terms that forbid training on it (section 9).</li>
+    <li><b>No personal data in logs or prompts we keep.</b> Prompts and answers are not logged. What we keep for quality is counts and timings.</li>
+    <li><b>English and French, always.</b> Drafts come in the person's language; every screen and message about the assistants is in both.</li>
+    <li><b>It says when it isn't sure.</b> A low-confidence guess (which person, which topic) is shown as a question, not filled in.</li>
+    <li><b>Non-partisan, and no profiling.</b> No scoring people's politics, predicting votes, or choosing whom to persuade. That is out of scope (section 8).</li>
+    <li><b>Off by default.</b> An owner switches each assistant on for their office, one switch each, in plain words.</li>
+  </ol>
+
+  <h3>How every assistant works</h3>
+  <div class="flow">
+    <div class="step"><b>Something arrives</b>A message, a draft, a file, Monday morning</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Assistant works</b>Reads, looks things up through Writ's own services, drafts</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Shows its work</b>What it did, why, and how sure it is</div>
+    <div class="arrow">→</div>
+    <div class="step person"><b>A person decides</b>Approve, change or throw away</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Writ acts</b>Through the normal job, recorded in the audit log</div>
+  </div>
+</section>
+
+<!-- Idea 1 -->
+<section class="idea">
+  <div class="idea-head"><span class="num">4.1</span><h2>Casework intake</h2></div>
+  <div class="tags"><span class="b first">First</span><span class="b l">Large</span></div>
+  <p class="big">A constituent writes in. Before a caseworker opens it, the assistant has found the person, opened the case and drafted the reply.</p>
+  <h3>What it does</h3>
+  <ol>
+    <li>Reads a new message from email or the social inbox and finds the person by email, phone or name, or proposes a new record. It runs the duplicate check and asks when two people could match.</li>
+    <li>If it is casework, drafts a case: a short summary, the office's topic, the agency involved (immigration, tax, pensions…) and a due date.</li>
+    <li>Checks consent to act. If the office has none for this case, the draft reply asks for it.</li>
+    <li>Drafts a reply in the person's language: what the office will do and what it needs from them.</li>
+    <li>Later, when a case has been quiet for 14 days (Writ's "needs attention" rule), drafts a follow-up and puts it in Today.</li>
+  </ol>
+  <div class="mock">
+    <div class="top"><span class="label">Approval card sketch · fictional data</span><span class="b next">Needs your approval</span></div>
+    <div class="row"><span>Person</span><span>Alex Martin, existing record (matched by email)</span></div>
+    <div class="row"><span>New case</span><span>Passport renewal delayed, travel in three weeks</span></div>
+    <div class="row"><span>Topic, agency</span><span>Passports · federal passport services</span></div>
+    <div class="row"><span>Consent to act</span><span>Missing: reply asks for it</span></div>
+    <div class="draft">Hello Alex, thank you for writing. We can look into your passport application with you. First, we need your permission to contact the passport office for you…</div>
+    <div class="btns"><span class="btn main">Open case and send</span><span class="btn">Change</span><span class="btn">Not casework</span></div>
+  </div>
+  <dl class="facts">
+    <dt>Built on</dt><dd>People and duplicates (0012, 0018), consent (0013), cases and their history (0015), Today (0016), the social inbox (0024), mailings' sending path (0022).</dd>
+    <dt>New pieces</dt><dd>Reading the office's incoming email (Writ only sends today), a suggestion record a person approves or dismisses, and the approval card. Owners, admins and staff only.</dd>
+    <dt>How we'd know</dt><dd>Time from message to first reply; share of suggestions approved unchanged; cases left quiet over 14 days. <span class="verify">Targets to set from pilot data.</span></dd>
+  </dl>
+</section>
+
+<!-- Idea 2 -->
+<section class="idea">
+  <div class="idea-head"><span class="num">4.2</span><h2>Inbox reply drafter</h2></div>
+  <div class="tags"><span class="b first">First</span><span class="b m">Medium</span></div>
+  <p class="big">The Facebook and Instagram inbox, sorted and drafted before staff open it, so no one misses Meta's 24-hour window to reply.</p>
+  <h3>What it does</h3>
+  <ul>
+    <li><b>Sorts each conversation:</b> casework request, question, thanks or comment, abuse or threat, spam. Staff can filter by it.</li>
+    <li><b>Suggests the person</b> the conversation belongs to. Today staff link people by hand; the assistant proposes the match and a person confirms it.</li>
+    <li><b>Drafts a reply</b> in the language the person wrote in, using the office's tone and its saved answers to common questions.</li>
+    <li><b>Hands casework to the intake assistant</b> (4.1), so a request on Facebook becomes a case like one by email.</li>
+    <li><b>Puts urgent things first:</b> conversations close to the end of the 24-hour window, and any message that reads as a threat, which is flagged to owners and admins at once. The assistant never replies to a threat.</li>
+  </ul>
+  <dl class="facts">
+    <dt>Built on</dt><dd>The social inbox, its unread count and replies sent at most once (0024), Meta reconnect handling (0029), people search.</dd>
+    <dt>New pieces</dt><dd>A category on each conversation, suggested links, saved answers per office, and the draft shown in the reply box.</dd>
+    <dt>Who uses it</dt><dd>Everyone with inbox.read sees the sorting; inbox.reply approves and sends.</dd>
+    <dt>How we'd know</dt><dd>Replies sent inside 24 hours; time to first reply; drafts sent with few changes.</dd>
+  </dl>
+  <div class="note amber"><p><b>Depends on Meta.</b> The inbox runs only once Writ's Meta app passes Business Verification and App Review, which is on hold. The assistant can be built and tested against Writ's stand-in for Meta meanwhile.</p></div>
+</section>
+
+<!-- Idea 3 -->
+<section class="idea">
+  <div class="idea-head"><span class="num">4.3</span><h2>Compliance checker</h2></div>
+  <div class="tags"><span class="b first">First</span><span class="b m">Medium</span></div>
+  <p class="big">A second pair of eyes on everything the office sends to the public, before it goes. Built for Canadian rules, which is what US tools can't offer.</p>
+  <h3>What it checks</h3>
+  <table>
+    <thead><tr><th>Check</th><th>What it looks for</th></tr></thead>
+    <tbody>
+      <tr><td class="name">Consent and anti-spam rules</td><td>Who the mailing reaches and on what consent; that the sender, postal address and unsubscribe link are there. Writ already enforces much of this; the checker explains it in plain words before the send.</td></tr>
+      <tr><td class="name">English and French match</td><td>That both versions say the same thing: dates, times, places, numbers, links. A meeting on Tuesday in English and Wednesday in French is caught.</td></tr>
+      <tr><td class="name">Office, not campaign</td><td>In an office account, wording that reads as partisan: asking for votes or donations, attacking another party, campaign slogans. Offices may not use public resources for campaigning; Writ already keeps office and campaign data apart (0008).</td></tr>
+      <tr><td class="name">Election periods</td><td>When an election is called, a reminder of what changes for the office's communications. <span class="verify">The exact rules to apply are a question for the election lawyer (PRD section 11).</span></td></tr>
+      <tr><td class="name">Plain language</td><td>Reading level, long sentences, missing alt text on pictures, and links that don't work.</td></tr>
+    </tbody>
+  </table>
+  <p>The checker <b>explains and suggests; it doesn't block.</b> The sender decides, and both are recorded with the send. Writ's hard rules (no email without consent, suppressed addresses) stay as they are.</p>
+  <dl class="facts">
+    <dt>Built on</dt><dd>Mailings, their audience count and sending rules (0022, 0031), scheduled posts and their approval step (0025), tenant kind (0008).</dd>
+    <dt>New pieces</dt><dd>The check panel on a mailing and a post, and a written rule set the team keeps up to date, reviewed by the lawyer.</dd>
+    <dt>How we'd know</dt><dd>Issues caught before sending; how often staff agree with the check.</dd>
+  </dl>
+</section>
+
+<!-- Idea 4 -->
+<section class="idea">
+  <div class="idea-head"><span class="num">4.4</span><h2>Lists from plain words</h2></div>
+  <div class="tags"><span class="b next">Next</span><span class="b s">Small</span></div>
+  <p class="big">Staff describe who they want; the assistant builds the list with Writ's own filters and shows who's in it before anything is saved.</p>
+  <div class="mock">
+    <div class="top"><span class="label">Fictional example</span></div>
+    <div class="draft">"French speakers with a postal code starting K2 who agreed to email and have an open housing case"</div>
+    <div class="row" style="margin-top:8px"><span>Language</span><span>French</span></div>
+    <div class="row"><span>Postal code</span><span>Starts with K2</span></div>
+    <div class="row"><span>Consent</span><span>Email: yes</span></div>
+    <div class="row"><span>Cases</span><span>Open, topic Housing <span class="verify">(needs a case filter on lists)</span></span></div>
+    <div class="btns"><span class="btn main">Save as list (184 people)</span><span class="btn">Change filters</span></div>
+  </div>
+  <ul>
+    <li>The assistant only fills in the same filter a person would set by hand. It never writes database queries, so permissions, tenant isolation and consent rules are untouched.</li>
+    <li>When it can't express something with the filters Writ has, it says so instead of guessing.</li>
+    <li>The count comes from Writ's existing audience count, so it is the real number.</li>
+  </ul>
+  <dl class="facts">
+    <dt>Built on</dt><dd>Lists and their saved filter (0017), custom fields (0014), the audience count (0031).</dd>
+    <dt>New pieces</dt><dd>A text box on the list screen. A filter on case topic and status would make it much more useful and is worth adding to lists on its own.</dd>
+  </dl>
+</section>
+
+<!-- Idea 5 -->
+<section class="idea">
+  <div class="idea-head"><span class="num">4.5</span><h2>Import cleanup</h2></div>
+  <div class="tags"><span class="b next">Next</span><span class="b m">Medium</span></div>
+  <p class="big">Offices arrive with years of spreadsheets. The assistant gets a messy file ready before anyone presses commit.</p>
+  <h3>What it does</h3>
+  <ul>
+    <li><b>Maps columns</b> whatever they're called ("Prénom", "Cell #", "Addr 2") to Writ's fields and custom fields, and explains each choice.</li>
+    <li><b>Fixes formats:</b> phone numbers to the international format Writ stores, postal codes, capitals, extra spaces, dates in mixed formats.</li>
+    <li><b>Guesses language</b> where the file doesn't say, marked as a guess.</li>
+    <li><b>Marks duplicates</b> inside the file and against people already in Writ, using the duplicate check.</li>
+    <li><b>Summarises</b> what will happen: rows added, rows changed, rows skipped and why, including rows skipped because the person was erased.</li>
+  </ul>
+  <p>Everything shows in the existing check-and-preview step. The import is still committed by a person, written whole or not at all, and can still be undone.</p>
+  <dl class="facts">
+    <dt>Built on</dt><dd>CSV import's upload, check, preview, commit and undo (0019), duplicates (0018), erasure fingerprints (0021).</dd>
+    <dt>New pieces</dt><dd>Suggested mappings and fixes in the check step. The file never leaves Canada and the assistant sees it only through the import's own job.</dd>
+  </dl>
+</section>
+
+<!-- Idea 6 -->
+<section class="idea">
+  <div class="idea-head"><span class="num">4.6</span><h2>Weekly briefing</h2></div>
+  <div class="tags"><span class="b next">Next</span><span class="b s">Small</span></div>
+  <p class="big">Every Monday, the elected member gets a one-page summary of the office's week, in their language, without logging in.</p>
+  <h3>What's in it</h3>
+  <ul>
+    <li>Cases opened and closed against the week before, by topic.</li>
+    <li><b>Issues people keep raising:</b> messages grouped by subject, such as "a dozen people wrote about the bridge closure this week".</li>
+    <li>What's overdue or waiting on an agency.</li>
+    <li>Cases solved, worded so the member could mention them, without names unless the office chooses.</li>
+    <li>Inbox and mailing activity in a sentence each.</li>
+  </ul>
+  <p>Staff see it first and can edit it before it goes. It is counts and summaries; it never includes notes or personal details unless the office turns that on.</p>
+  <dl class="facts">
+    <dt>Built on</dt><dd>Today's counts (0016), cases and topics (0015), the inbox (0024), email through SES (0028), each office's time zone (0030).</dd>
+    <dt>Why it matters</dt><dd>The member is usually the one who decides whether the office keeps paying. A useful Monday email shows them Writ's value every week.</dd>
+  </dl>
+</section>
+
+<!-- 5 How it's built -->
+<section class="keep">
+  <h2><span class="n">5</span>How it would be built</h2>
+  <p>The assistants fit Writ's existing architecture; nothing about the stack changes.</p>
+  <ul>
+    <li><b>One new module, <code>assist</code>,</b> owning its own tables (suggestions and their outcome), under row-level security like every other tenant table, with a test proving another tenant can't read or write them.</li>
+    <li><b>The model sits behind Writ's own Go interface,</b> like SES and Meta do today, with a stand-in for development and tests. Switching provider is a change in one place.</li>
+    <li><b>Assistants run as River jobs,</b> enqueued in the same transaction as the change that triggers them, with ids only in their arguments, never personal data.</li>
+    <li><b>Their tools are Writ's own services:</b> find a person, check duplicates, read a case, build a filter. They call these as the user, through the same permission checks, never by reading tables directly.</li>
+    <li><b>A suggestion is data, not an action.</b> Approving it runs the normal path, such as opening a case or sending through the existing job, so sending at most once, consent checks and the audit log all still apply.</li>
+    <li><b>API first.</b> New endpoints go in the OpenAPI spec before code, as always; every new screen and string in English and French.</li>
+  </ul>
+</section>
+
+<!-- 6 Phasing -->
+<section class="keep">
+  <h2><span class="n">6</span>Order of work</h2>
+  <table>
+    <thead><tr><th>Phase</th><th>What</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td class="name">0&nbsp; Groundwork</td><td>Choose and confirm the model hosted in Canada; the <code>assist</code> module, the provider interface and its stand-in; the suggestion record and approval card; owner switches.</td><td>After the pilot starts</td></tr>
+      <tr><td class="name">1&nbsp; Checker and inbox</td><td>Compliance checker (4.3) on mailings and posts; inbox sorting and drafts (4.2). The quickest to show value to pilot offices.</td><td>Pilot weeks 2–5</td></tr>
+      <tr><td class="name">2&nbsp; Casework intake</td><td>Reading the office's incoming email; intake and follow-ups (4.1).</td><td>After phase 1</td></tr>
+      <tr><td class="name">3&nbsp; The rest</td><td>Weekly briefing (4.6), lists from plain words (4.4), import cleanup (4.5).</td><td>Guided by pilot feedback</td></tr>
+    </tbody>
+  </table>
+  <p class="verify">Timings are proposals to agree with the team, not commitments.</p>
+</section>
+
+<!-- 7 Later -->
+<section>
+  <h2><span class="n">7</span>Later ideas, not proposed now</h2>
+  <ul>
+    <li><b>Writ for an office's own AI assistant.</b> Writ's API, described in its OpenAPI spec, offered as a tool set (an MCP server), so an assistant the office already uses could work in Writ as that user, with the same permission checks.</li>
+    <li><b>AI steps in automation journeys</b>, once journeys exist: "draft a personal follow-up", "summarise this person's history", each waiting for a person's approval.</li>
+    <li><b>Phone and walk-in notes:</b> a caseworker dictates after a call and the assistant fills in the case.</li>
+  </ul>
+</section>
+
+<!-- 8 Out of scope -->
+<section class="keep">
+  <h2><span class="n">8</span>Out of scope</h2>
+  <ul>
+    <li><b>Scoring or predicting people's politics</b>, choosing whom to persuade, or targeting messages by guessed opinions. Political opinions are sensitive under Canadian privacy law, it is reputationally risky, and Writ stays non-partisan.</li>
+    <li><b>Sending anything without a person's approval</b>, including automatic replies.</li>
+    <li><b>Automatic calls or texts.</b> These fall under CRTC rules and are not in Writ yet.</li>
+    <li><b>Training or fine-tuning a model on customers' data</b>, ours or a provider's.</li>
+  </ul>
+</section>
+
+<!-- 9 Risks -->
+<section>
+  <h2><span class="n">9</span>Risks and open questions</h2>
+  <table>
+    <thead><tr><th>Risk or question</th><th>Detail and response</th></tr></thead>
+    <tbody>
+      <tr><td class="name">Model hosted in Canada</td><td>The promise that data stays in Canada must hold for the model too. A candidate is Claude through Amazon Bedrock in ca-central-1, which fits Writ's AWS setup. <span class="verify">To verify: that the chosen model is served in ca-central-1 without routing requests to other regions, and that the terms forbid training on the data.</span></td></tr>
+      <tr><td class="name">Sign-in still in the US</td><td>Separate from this proposal, but the same promise: Zitadel moves to Canada first (issue #86).</td></tr>
+      <tr><td class="name">Wrong suggestions</td><td>An assistant may pick the wrong person or topic. Answer: low-confidence guesses are questions, nothing leaves without approval, and the approval rate is measured.</td></tr>
+      <tr><td class="name">Over-trusting the assistant</td><td>Busy staff may approve without reading. Answer: the card shows what changed and why, threats are never drafted, and the compliance check explains rather than ticks a box.</td></tr>
+      <tr><td class="name">Privacy notice and consent</td><td>Offices must be able to tell constituents that an assistant helps sort their messages. <span class="verify">Wording to agree with the privacy and election lawyers.</span></td></tr>
+      <tr><td class="name">Rules of the House and legislatures</td><td>Whether the partisan-wording check matches what each legislature allows. <span class="verify">To confirm with the election lawyer.</span></td></tr>
+      <tr><td class="name">Cost per office</td><td>Model use is charged per word processed. <span class="verify">To estimate from pilot volumes before pricing</span>; a monthly allowance per plan may be needed.</td></tr>
+      <tr><td class="name">Prompt injection</td><td>A message could try to instruct the assistant. Answer: incoming text is treated as data, the assistant's tools are limited to the user's permissions, and it can't send anything by itself.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p><b>Decision wanted.</b> Agree the rules in section 3, confirm a model hosted in Canada, and approve phase 0 and phase 1 (compliance checker and inbox drafts) to start once the pilot is running.</p>
+  </div>
+</section>
+
+</body>
+</html>
