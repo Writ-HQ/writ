@@ -218,7 +218,7 @@ func TestTenantCreationIsRestrictedToPlatformAdmins(t *testing.T) {
 		if got != tenant {
 			t.Errorf("GET returned %+v, want %+v", got, tenant)
 		}
-		if actions := auditActions(t, tenant.Id, admin); !slices.Equal(actions, []string{"tenant.created by " + admin.id.String() + ` {"kind": "office"}`}) {
+		if actions := auditActions(t, tenant.Id, admin); !slices.Equal(actions, []string{"tenant.created by " + admin.id.String() + ` {"kind": "office", "time_zone": "America/Toronto"}`}) {
 			t.Errorf("audit log = %v, want one tenant.created by the creator, with the kind", actions)
 		}
 	})
@@ -257,6 +257,9 @@ func TestTenantCreationValidates(t *testing.T) {
 		{"an unknown kind", map[string]any{"name": "Example Campaign", "kind": "party"}, "kind", apierror.DetailInvalid, http.StatusUnprocessableEntity},
 		{"a kind in capitals", map[string]any{"name": "Example Campaign", "kind": "Office"}, "kind", apierror.DetailInvalid, http.StatusUnprocessableEntity},
 		{"an unsupported language", map[string]any{"name": "Example Campaign", "kind": "campaign", "default_locale": "de"}, "default_locale", apierror.DetailInvalid, http.StatusUnprocessableEntity},
+		{"a time zone outside Canada", map[string]any{"name": "Example Campaign", "kind": "campaign", "time_zone": "Europe/Paris"}, "time_zone", apierror.DetailInvalid, http.StatusUnprocessableEntity},
+		{"a Canadian zone not on the list", map[string]any{"name": "Example Campaign", "kind": "campaign", "time_zone": "America/Dawson_Creek"}, "time_zone", apierror.DetailInvalid, http.StatusUnprocessableEntity},
+		{"a time zone in lower case", map[string]any{"name": "Example Campaign", "kind": "campaign", "time_zone": "america/regina"}, "time_zone", apierror.DetailInvalid, http.StatusUnprocessableEntity},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -572,7 +575,7 @@ func TestUpdateTenantByRole(t *testing.T) {
 
 	t.Run("each change is audited with who and which fields, not the values", func(t *testing.T) {
 		want := []string{
-			"tenant.created by " + owner.id.String() + ` {"kind": "campaign"}`,
+			"tenant.created by " + owner.id.String() + ` {"kind": "campaign", "time_zone": "America/Toronto"}`,
 			"tenant.updated by " + members["admin"].id.String() + ` {"fields": ["name"]}`,
 			"tenant.updated by " + owner.id.String() + ` {"fields": ["default_locale"]}`,
 			"tenant.updated by " + owner.id.String() + ` {"fields": ["name", "default_locale"]}`,
@@ -692,6 +695,45 @@ func TestTenantKind(t *testing.T) {
 
 // A tenant's time zone is Eastern until an owner or admin chooses another
 // of Canada's; staff cannot change it.
+// A tenant's clock is chosen when it is created, or is Eastern; either
+// way the audit event names it, and GET returns what was chosen.
+func TestTenantTimeZoneAtCreation(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	admin := newPlatformAdmin(t, api)
+	for _, tt := range []struct {
+		name string
+		zone *oapi.TimeZone
+		want oapi.TimeZone
+	}{
+		{"none", nil, oapi.AmericaToronto},
+		{"Saskatchewan", ptrTo(oapi.AmericaRegina), oapi.AmericaRegina},
+		{"Newfoundland", ptrTo(oapi.AmericaStJohns), oapi.AmericaStJohns},
+		{"Mountain standard all year", ptrTo(oapi.AmericaCreston), oapi.AmericaCreston},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			body := map[string]any{"name": "Example Office", "kind": "office"}
+			if tt.zone != nil {
+				body["time_zone"] = *tt.zone
+			}
+			rec := call(t, api, admin, http.MethodPost, "/v1/tenants", body)
+			requireStatus(t, rec, http.StatusCreated)
+			created := decode[oapi.Tenant](t, rec)
+			if created.TimeZone != tt.want {
+				t.Errorf("time_zone = %q, want %q", created.TimeZone, tt.want)
+			}
+			if got := decode[oapi.Tenant](t, call(t, api, admin, http.MethodGet, "/v1/tenants/"+created.Id.String(), nil)); got.TimeZone != tt.want {
+				t.Errorf("GET time_zone = %q, want %q", got.TimeZone, tt.want)
+			}
+			want := []string{"tenant.created by " + admin.id.String() + ` {"kind": "office", "time_zone": "` + string(tt.want) + `"}`}
+			if got := auditActions(t, created.Id, admin); !slices.Equal(got, want) {
+				t.Errorf("audit log = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func ptrTo[T any](v T) *T { return &v }
+
 func TestTenantTimeZone(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	tm := newTeam(t, api)

@@ -11,7 +11,7 @@ import { callApi } from "@/lib/api/call";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
 import { unreadBadge } from "@/lib/inbox/inbox";
-import { switchWorkspace } from "@/lib/workspace/actions";
+import { createWorkspace, switchWorkspace } from "@/lib/workspace/actions";
 import { can } from "@/lib/workspace/roles";
 import { workspaceContext } from "@/lib/workspace/server";
 import { DEFAULT_TIME_ZONE } from "@/lib/workspace/time-zone";
@@ -27,7 +27,8 @@ export const dynamic = "force-dynamic";
 // workspaces, and the sections their role in the current one can use,
 // with the number of unread open conversations beside Inbox (none if it
 // cannot be read: the badge is never worth an error). Someone in no
-// workspace yet is told how to join one. Times are shown on the
+// workspace yet is told how to join one (and a platform admin may create
+// one). Times are shown on the
 // workspace's clock.
 //
 // Layouts do not render again on navigation between sections, so pages
@@ -63,7 +64,11 @@ export default async function AppLayout({ children, params }: Props) {
         switchWorkspace={switchWorkspace}
         counts={unread ? { inbox: unread } : {}}
       >
-        {current ? children : <NoWorkspace email={me.data.email ?? null} />}
+        {current ? (
+          children
+        ) : (
+          <NoWorkspace email={me.data.email ?? null} {...(me.data.platform_admin ? { create: createWorkspace } : {})} />
+        )}
         <Toaster />
       </DashboardShell>
     </NextIntlClientProvider>

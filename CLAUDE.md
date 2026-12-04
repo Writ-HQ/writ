@@ -283,12 +283,15 @@ member who leaves or is removed is taken off every list
 (tenants.Service.OnMemberRemoved hooks, contacts.UnassignMember). A 503
 with error code provider_not_configured means this server is not set up
 for email or Meta; the web app does not retry it.
-Every tenant has a time_zone (one of Canada's eight; America/Toronto until an
-owner or admin changes it in Settings): "today" and "overdue" for cases
+Every tenant has a time_zone (one of Canada's eight; chosen on POST
+/v1/tenants, America/Toronto without one; owners and admins change it in
+Settings): "today" and "overdue" for cases
 are on its clock (tenants.Tenant.Today, passed to the cases queries), and
 the web app shows and schedules times in it (the app layout's
-NextIntlClientProvider; server pages pass ws.current.timeZone). See
-/docs/decisions/0030.
+NextIntlClientProvider; server pages pass ws.current.timeZone), and so
+do the dates in Writ's emails (invitation expiry). Exported files hold no
+times. Platform admins create workspaces in the web app (the app's home
+when they have none, and Settings). See /docs/decisions/0030.
 Amazon SES is in (package messaging/ses, worker only): with MAIL_FROM,
 the worker sends through SES v2 in ca-central-1 when
 SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one

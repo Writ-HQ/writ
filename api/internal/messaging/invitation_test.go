@@ -94,3 +94,43 @@ func TestExpiryDate(t *testing.T) {
 		t.Errorf("the first of the month = %q", got)
 	}
 }
+
+// The expiry date is the day on the tenant's clock, outside Eastern time
+// and across the nights clocks change: Saskatchewan, which never changes
+// them, and Newfoundland, half an hour off the others.
+func TestExpiryDateOnTenantClocks(t *testing.T) {
+	regina := tenants.Tenant{TimeZone: "America/Regina"}.Location()
+	stJohns := tenants.Tenant{TimeZone: "America/St_Johns"}.Location()
+	for _, tt := range []struct {
+		at     string
+		loc    *time.Location
+		en, fr string
+	}{
+		// Daylight time began at 2 a.m. on 14 March: 01:30 on the 14th in
+		// Toronto, 05:30 in UTC, still 23:30 on the 13th in Regina (UTC-6
+		// all year).
+		{"2027-03-14T05:30:00Z", regina, "March 13, 2027", "13 mars 2027"},
+		{"2027-03-14T06:30:00Z", regina, "March 14, 2027", "14 mars 2027"},
+		// Newfoundland on standard time (UTC-3:30) before the change...
+		{"2027-03-14T03:15:00Z", stJohns, "March 13, 2027", "13 mars 2027"},
+		{"2027-03-14T03:45:00Z", stJohns, "March 14, 2027", "14 mars 2027"},
+		// ...on daylight time (UTC-2:30) in summer...
+		{"2027-07-01T02:15:00Z", stJohns, "June 30, 2027", "30 juin 2027"},
+		{"2027-07-01T02:45:00Z", stJohns, "July 1, 2027", "1er juillet 2027"},
+		// ...and back on standard time since 7 November: 23:45 on the 7th,
+		// where daylight time would already say the 8th.
+		{"2027-11-08T03:15:00Z", stJohns, "November 7, 2027", "7 novembre 2027"},
+		{"2027-11-08T03:45:00Z", stJohns, "November 8, 2027", "8 novembre 2027"},
+	} {
+		when, err := time.Parse(time.RFC3339, tt.at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := expiryDate("en", when, tt.loc); got != tt.en {
+			t.Errorf("%s in %s: %q, want %q", tt.at, tt.loc, got, tt.en)
+		}
+		if got := expiryDate("fr", when, tt.loc); got != tt.fr {
+			t.Errorf("%s in %s: %q, want %q", tt.at, tt.loc, got, tt.fr)
+		}
+	}
+}

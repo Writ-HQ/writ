@@ -993,6 +993,25 @@
       "title": "Not available with your role",
       "body": "Ask an owner or admin of this workspace if you need it."
     },
+    "newWorkspace": {
+      "title": "Create a workspace",
+      "body": "A new workspace for an office, a campaign or a group, with you as its owner. Its data is kept apart from every other workspace.",
+      "name": "Name",
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Use {max} characters or fewer.",
+      "kind": "Kind",
+      "kindHint": "This can’t be changed later. An office’s data never moves to a campaign.",
+      "kindChoose": "Choose…",
+      "kindRequired": "Choose what kind of workspace this is.",
+      "kinds": {
+        "office": "Elected member’s office",
+        "campaign": "Campaign or riding association",
+        "advocacy": "Advocacy group or nonprofit"
+      },
+      "zoneHint": "What “today” and “late” mean for cases, and the zone times are shown in, in the app and in emails. Owners and admins can change it later in Settings.",
+      "zoneInvalid": "Choose one of the time zones listed.",
+      "create": "Create workspace"
+    },
     "noWorkspace": {
       "title": "Welcome to Writ",
       "description": "You’re signed in, but you’re not part of a workspace yet.",

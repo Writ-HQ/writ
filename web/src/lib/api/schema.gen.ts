@@ -19,7 +19,7 @@ export interface paths {
         put?: never;
         /**
          * Create a tenant
-         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards.
+         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards. The time zone is optional (`America/Toronto` without one) and an owner or admin can change it later.
          */
         post: operations["createTenant"];
         delete?: never;
@@ -2424,7 +2424,7 @@ export interface components {
          */
         TenantKind: "office" | "campaign" | "advocacy";
         /**
-         * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in. `America/Toronto` until an owner or admin changes it.
+         * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
          * @enum {string}
          */
         TimeZone: "America/St_Johns" | "America/Halifax" | "America/Blanc-Sablon" | "America/Toronto" | "America/Atikokan" | "America/Winnipeg" | "America/Regina" | "America/Edmonton" | "America/Creston" | "America/Vancouver" | "America/Whitehorse";
@@ -2466,6 +2466,7 @@ export interface components {
             name: string;
             kind: components["schemas"]["TenantKind"];
             default_locale?: components["schemas"]["Locale"];
+            time_zone?: components["schemas"]["TimeZone"];
         };
         /** @description At least one field is required. */
         UpdateTenantRequest: {
@@ -3691,7 +3692,8 @@ export interface operations {
                  * @example {
                  *       "name": "Example Riding Association",
                  *       "kind": "campaign",
-                 *       "default_locale": "fr"
+                 *       "default_locale": "fr",
+                 *       "time_zone": "America/Halifax"
                  *     }
                  */
                 "application/json": components["schemas"]["CreateTenantRequest"];

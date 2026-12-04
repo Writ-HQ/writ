@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -411,4 +412,59 @@ func findPending(t *testing.T, api http.Handler, tenantID uuid.UUID, as person, 
 	}
 	t.Fatalf("invitation %s is not pending", id)
 	return oapi.Invitation{}
+}
+
+// TestInvitationEmailOnTheTenantsClock: the day an emailed invitation
+// expires is the day on the clock chosen when the tenant was created
+// (Saskatchewan), and on the one an owner changes it to (Newfoundland),
+// on the nights clocks change, in both languages.
+func TestInvitationEmailOnTheTenantsClock(t *testing.T) {
+	api := newAPIWith(t, auth.Options{}, tenants.Options{EmailInvitations: true})
+	owner := newPlatformAdmin(t, api)
+	rec := call(t, api, owner, http.MethodPost, "/v1/tenants",
+		map[string]any{"name": "Example Office", "kind": "office", "time_zone": oapi.AmericaRegina})
+	requireStatus(t, rec, http.StatusCreated)
+	tenant := decode[oapi.Tenant](t, rec).Id
+	t.Cleanup(func() {
+		_, err := db.Superuser.Exec(context.Background(),
+			"DELETE FROM river.river_job WHERE kind = 'invitation.email' AND args->>'tenant_id' = $1", tenant.String())
+		if err != nil {
+			t.Errorf("deleting the test's jobs: %v", err)
+		}
+	})
+
+	box := &outbox{}
+	for i, tt := range []struct {
+		zone    oapi.TimeZone
+		expires string
+		en, fr  string
+	}{
+		// Daylight time has begun in Toronto, and Toronto and UTC already
+		// say the 14th; Regina (UTC-6 all year) says 23:30 on the 13th.
+		{oapi.AmericaRegina, "2027-03-14T05:30:00Z", "March 13, 2027", "13 mars 2027"},
+		// Newfoundland is back on standard time (UTC-3:30): 23:45 on the
+		// 7th, where daylight time and UTC say the 8th.
+		{oapi.AmericaStJohns, "2027-11-08T03:15:00Z", "November 7, 2027", "7 novembre 2027"},
+		{oapi.AmericaStJohns, "2027-11-08T03:45:00Z", "November 8, 2027", "8 novembre 2027"},
+	} {
+		if tt.zone != oapi.AmericaRegina {
+			rec := call(t, api, owner, http.MethodPatch, "/v1/tenants/"+tenant.String(), map[string]any{"time_zone": tt.zone})
+			requireStatus(t, rec, http.StatusOK)
+		}
+		address := fmt.Sprintf("clock%d@example.test", i)
+		inv := invite(t, api, owner, tenant, address, "staff")
+		_, err := db.Superuser.Exec(t.Context(), "UPDATE invitations SET expires_at = $2 WHERE id = $1", inv.Invitation.Id, tt.expires)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := workInvitationEmail(t, box, db.App, tenant, inv.Invitation.Id); err != nil {
+			t.Fatal(err)
+		}
+		mail := box.only(t, address)
+		for _, want := range []string{"The invitation expires on " + tt.en + ".", "L’invitation expire le " + tt.fr + "."} {
+			if !strings.Contains(mail.Text, want) || !strings.Contains(mail.HTML, want) {
+				t.Errorf("%s, expiring %s: the email lacks %q", tt.zone, tt.expires, want)
+			}
+		}
+	}
 }
