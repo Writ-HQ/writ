@@ -93,3 +93,36 @@ output "waf" {
     log_group = one(aws_cloudwatch_log_group.waf[*].name)
   }
 }
+
+output "office_hours" {
+  description = "When the environment runs (office_hours.tf): the schedules on the given time zone's clock, or null when it always runs."
+  value = local.hours_on ? merge(local.hours, {
+    timezone = var.office_hours.timezone
+    database = module.database.identifier
+    services = compact([module.api.service_name, one(module.web[*].service_name), one(module.worker[*].service_name)])
+  }) : null
+}
+
+output "tasks" {
+  description = "Each workload's CPU architecture, whether it runs on Fargate Spot, and its working-hours schedule (null when always on, or for one-off tasks)."
+  value = {
+    for k, m in merge(
+      { api = module.api, migrate = module.migrate, purge = module.purge, bootstrap_roles = module.bootstrap_roles },
+      { for w in module.web : "web" => w },
+      { for w in module.worker : "worker" => w },
+      ) : k => {
+      cpu_architecture = m.cpu_architecture
+      spot             = m.spot
+      schedule         = m.schedule
+    }
+  }
+}
+
+output "nat" {
+  description = "How the private subnets reach the internet: a NAT gateway or a NAT instance, and the public addresses the internet sees."
+  value = {
+    kind        = var.nat_instance ? "instance" : "gateway"
+    instance_id = module.network.nat_instance_id
+    public_ips  = module.network.nat_public_ips
+  }
+}

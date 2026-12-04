@@ -5,8 +5,9 @@ terraform {
 
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
+      source = "hashicorp/aws"
+      # 6.41 added aws_cloudwatch_alarm_mute_rule.
+      version = "~> 6.41"
     }
     random = {
       source  = "hashicorp/random"

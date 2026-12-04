@@ -80,6 +80,9 @@ locals {
     },
     var.entry_point == null ? {} : { entryPoint = var.entry_point },
     var.command == null ? {} : { command = var.command },
+    # Seconds between SIGTERM and SIGKILL when a task stops (ECS's default
+    # is 30).
+    var.stop_timeout == null ? {} : { stopTimeout = var.stop_timeout },
   )
 }
 
@@ -94,7 +97,7 @@ resource "aws_ecs_task_definition" "this" {
 
   runtime_platform {
     operating_system_family = "LINUX"
-    cpu_architecture        = "X86_64"
+    cpu_architecture        = var.cpu_architecture
   }
 
   container_definitions = jsonencode([local.container])
@@ -107,7 +110,23 @@ resource "aws_ecs_service" "this" {
   cluster         = var.cluster_arn
   task_definition = aws_ecs_task_definition.this.arn
   desired_count   = var.desired_count
-  launch_type     = "FARGATE"
+
+  # Plain Fargate, or the capacity providers given (Fargate Spot for the
+  # worker in staging). The two cannot be combined.
+  launch_type = length(var.capacity_provider_strategy) == 0 ? "FARGATE" : null
+
+  dynamic "capacity_provider_strategy" {
+    for_each = var.capacity_provider_strategy
+    content {
+      capacity_provider = capacity_provider_strategy.value.capacity_provider
+      weight            = capacity_provider_strategy.value.weight
+      base              = capacity_provider_strategy.value.base
+    }
+  }
+
+  # Moving a service to a capacity provider strategy needs a new
+  # deployment (the provider requires it to update the strategy).
+  force_new_deployment = length(var.capacity_provider_strategy) > 0
 
   network_configuration {
     subnets          = var.subnet_ids
@@ -141,4 +160,66 @@ resource "aws_ecs_service" "this" {
   lifecycle {
     ignore_changes = [task_definition]
   }
+}
+
+# Working hours (var.schedule): Application Auto Scaling sets the service
+# to desired_count tasks at schedule.start and to none at schedule.stop,
+# on schedule.timezone's clock (daylight saving time included). The
+# scheduled actions own the task count afterwards, so the target's own
+# minimum and maximum are only its starting values.
+locals {
+  scheduled   = var.create_service && var.schedule != null
+  resource_id = "service/${element(split("/", var.cluster_arn), length(split("/", var.cluster_arn)) - 1)}/${var.name}"
+}
+
+resource "aws_appautoscaling_target" "this" {
+  count = local.scheduled ? 1 : 0
+
+  service_namespace  = "ecs"
+  scalable_dimension = "ecs:service:DesiredCount"
+  resource_id        = local.resource_id
+  min_capacity       = var.desired_count
+  max_capacity       = var.desired_count
+
+  lifecycle {
+    # The scheduled actions change these every morning and evening.
+    ignore_changes = [min_capacity, max_capacity]
+  }
+
+  depends_on = [aws_ecs_service.this]
+}
+
+resource "aws_appautoscaling_scheduled_action" "start" {
+  count = local.scheduled ? 1 : 0
+
+  name               = "${var.name}-start"
+  service_namespace  = aws_appautoscaling_target.this[0].service_namespace
+  scalable_dimension = aws_appautoscaling_target.this[0].scalable_dimension
+  resource_id        = aws_appautoscaling_target.this[0].resource_id
+  schedule           = var.schedule.start
+  timezone           = var.schedule.timezone
+
+  scalable_target_action {
+    min_capacity = var.desired_count
+    max_capacity = var.desired_count
+  }
+}
+
+resource "aws_appautoscaling_scheduled_action" "stop" {
+  count = local.scheduled ? 1 : 0
+
+  name               = "${var.name}-stop"
+  service_namespace  = aws_appautoscaling_target.this[0].service_namespace
+  scalable_dimension = aws_appautoscaling_target.this[0].scalable_dimension
+  resource_id        = aws_appautoscaling_target.this[0].resource_id
+  schedule           = var.schedule.stop
+  timezone           = var.schedule.timezone
+
+  scalable_target_action {
+    min_capacity = 0
+    max_capacity = 0
+  }
+
+  # Actions on one target run in order; keep start first.
+  depends_on = [aws_appautoscaling_scheduled_action.start]
 }

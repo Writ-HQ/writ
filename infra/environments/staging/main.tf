@@ -47,4 +47,32 @@ module "staging" {
 
   budget_alert_emails         = var.budget_alert_emails
   budget_alert_thresholds_usd = [50, 100, 150]
+
+  # --- Cost (issue #81; docs/decisions/0003, Update) ---------------------
+  # Production keeps the module's defaults: NAT gateways, x86, on-demand
+  # Fargate, always on.
+
+  # One fck-nat t4g.nano instead of the NAT gateway.
+  nat_instance = true
+
+  # Graviton tasks. The deploy workflow builds the image for the
+  # architecture the task definitions ask for.
+  cpu_architecture = "ARM64"
+
+  # The worker may be stopped by AWS with two minutes' warning; it drains
+  # within 60 seconds and River retries what it did not finish.
+  worker_spot = true
+
+  # Weekdays 08:00 to 20:00, Toronto time. Database at 07:30 and 20:15,
+  # purge at 08:30, alarms muted while off (modules/environment/office_hours.tf).
+  office_hours = {
+    timezone   = "America/Toronto"
+    start_hour = 8
+    stop_hour  = 20
+  }
+  # The database is stopped at night, so backups and maintenance move into
+  # working hours. UTC: 12:00-13:00 (13:00-14:00 in summer) and Tuesday
+  # 13:30-14:30 (14:30-15:30 in summer), Toronto time.
+  db_backup_window      = "17:00-18:00"
+  db_maintenance_window = "tue:18:30-tue:19:30"
 }

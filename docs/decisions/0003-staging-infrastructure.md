@@ -203,3 +203,95 @@ syntax, nesting, capacity), that the redaction and log filter behave as
 documented, the alarms' metric math against real metrics, and which
 legitimate requests the managed rules would still catch (the reason
 staging starts in count mode; see the runbook).
+
+## Update: a cheaper staging
+
+Added 2026-12-04 for issue #81, plan-tested only, never applied. Staging
+was estimated at about 140 USD a month; with these changes about 80
+(runbooks/staging.md, "Cost"). Each change is a variable of the
+environment module (`variables_costs.tf`) whose default keeps an
+environment as it was; staging opts in, production keeps the defaults.
+
+- **A NAT instance instead of the NAT gateway** (`nat_instance`): one
+  t4g.nano running fck-nat in the first public subnet, with an Elastic
+  IP, the private subnets' default routes pointing at its interface
+  (`modules/network/nat_instance.tf`). Its security group admits only the
+  private subnets' ranges; no SSH, key pair or instance role; IMDSv2;
+  encrypted disk; EC2 automatic recovery. Written as plain resources
+  rather than with the fck-nat Terraform module (RaJiska/fck-nat 1.6.1),
+  because that module's security group admits the whole VPC, it adds an
+  Auto Scaling group, an instance role and a second provider (cloudinit),
+  and a single recoverable instance is enough for staging. The image is
+  found by name, pinned to one fck-nat release (1.4.0, account
+  568608671756), and a newer image never replaces the running instance by
+  itself; replacing it is a deliberate step in the runbook. The cost: one
+  zone, and minutes without outbound traffic when it recovers or is
+  replaced. The WAF's rate rule still exempts its address (the network
+  module's `nat_public_ips`).
+- **Graviton tasks** (`cpu_architecture`, every task including the
+  migration, purge and role bootstrap). The API image cross-compiles: the
+  Dockerfile's build stages run on the builder's platform and Go builds
+  for the target (no CGO, no QEMU); distroless static and postgres:18-alpine
+  are published for arm64. The deploy workflow reads the architecture
+  from the API's task definition and builds for it, tagging
+  `<commit>-arm64` or `-amd64`: a deploy is right whichever order
+  Terraform and the merge happen in, and each tag holds one image rather
+  than a multi-architecture index (whose untagged child images the ECR
+  lifecycle rule would count). CI builds both. **Production should
+  follow** (about 20% cheaper for the same CPU and memory) after staging
+  has run on Graviton for a few weeks; it is in before-launch.md. There
+  is no web image yet; when there is, it needs the same treatment.
+- **The worker on Fargate Spot** (`worker_spot`): the cluster gains the
+  FARGATE and FARGATE_SPOT capacity providers (no default strategy; the
+  other services and one-off tasks keep their launch type), and the
+  worker's service uses FARGATE_SPOT. AWS supports Graviton on Fargate
+  Spot since September 2024. A Spot interruption sends SIGTERM two
+  minutes before the task stops; the worker drains for up to 60 seconds
+  (decision 0019), and its `stopTimeout` is now 90 seconds
+  (`worker_stop_timeout_seconds`) everywhere, production included,
+  because ECS's default of 30 cut the drain short: a deliberate exception
+  to "defaults keep production as it was". A job still running is
+  rescued and retried by River. While Spot has no capacity the worker
+  waits, and its alarm says so.
+- **Off outside working hours** (`office_hours`): weekdays 08:00 to 20:00,
+  America/Toronto, as the issue proposed. The services are scaled to zero
+  and back by Application Auto Scaling scheduled actions (in the
+  ecs-service module, `schedule`), which own the task count afterwards
+  (the scalable target ignores later changes to its minimum and maximum).
+  The database is stopped at 20:15 and started at 07:30 by EventBridge
+  Scheduler's universal targets (`aws-sdk:rds:stopDBInstance` and
+  `startDBInstance`), with a role that may do only that to this instance,
+  in a schedule group of their own so that their failures do not raise
+  the purge's alarm. RDS restarts a stopped instance after seven days;
+  the weekday stop puts it back. Backups and maintenance move into the
+  day (`db_backup_window`, `db_maintenance_window`; a precondition
+  refuses `office_hours` with the night-time defaults). Redis stays on,
+  so rate limiting is still tested; the load balancer, WAF and NAT cannot
+  usefully stop.
+- **The purge moves into working hours** rather than pausing: 08:30 on
+  weekdays, after the database and services are up. Pausing would leave
+  the retention job untested in the one environment where it runs on a
+  schedule; a deadline slipping by a weekend does not matter with
+  fictional data.
+- **Alarms are muted, not disabled, while staging is off**, with
+  CloudWatch alarm mute rules (provider 6.41 or later, so the constraint
+  is now `~> 6.41`): 19:55 to 08:20 on weeknights and Friday 19:55 to
+  Monday 08:20, for the load balancer, worker and database alarms. Unlike
+  disabling actions on a schedule, a mute rule compares each alarm's state
+  at the end of the window with its state at the start and sends the
+  message then if they differ, so a morning start that failed still
+  emails at 08:20 and a normal night sends nothing.
+- Terraform must be applied in working hours (a stopped instance cannot
+  be modified; an apply at night would raise the services' task counts),
+  and a merge at night fails at the migration and deploys nothing. Both
+  are in the runbook, with commands to turn staging on by hand.
+- **The WAF stays** (`waf_enabled`), about 12 USD of the remaining 80:
+  staging is where its rules are tuned in count mode before production.
+
+Not verified, because nothing touched AWS: the universal target's input
+spelling (`DbInstanceIdentifier`, as AWS SDK-style examples use; the RDS
+API calls it `DBInstanceIdentifier`), the fck-nat image name in
+ca-central-1, the mute rules' behaviour at the end of a window, the
+first switch of the running worker service to a capacity provider
+strategy (the provider asks for a new deployment, which the module
+forces), and the cost figures, which are estimates.

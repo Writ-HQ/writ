@@ -100,3 +100,56 @@ variable "target_group_arn" {
   type        = string
   default     = null
 }
+
+variable "cpu_architecture" {
+  description = "X86_64, or ARM64 for Graviton. The deploy workflow builds the image for the architecture the task definition names."
+  type        = string
+  default     = "X86_64"
+
+  validation {
+    condition     = contains(["X86_64", "ARM64"], var.cpu_architecture)
+    error_message = "cpu_architecture must be X86_64 or ARM64."
+  }
+}
+
+variable "stop_timeout" {
+  description = "Seconds ECS waits after SIGTERM before it kills the container; null leaves ECS's default (30). At most 120: Fargate's limit, and Fargate Spot's warning."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.stop_timeout == null || try(var.stop_timeout >= 2 && var.stop_timeout <= 120, false)
+    error_message = "stop_timeout must be between 2 and 120 seconds."
+  }
+}
+
+variable "capacity_provider_strategy" {
+  description = "Capacity providers for the service, such as [{ capacity_provider = \"FARGATE_SPOT\", weight = 1 }]. Empty runs it on plain Fargate (launch type). The cluster must have the providers named."
+  type = list(object({
+    capacity_provider = string
+    weight            = number
+    base              = optional(number, 0)
+  }))
+  default = []
+
+  validation {
+    condition     = alltrue([for s in var.capacity_provider_strategy : contains(["FARGATE", "FARGATE_SPOT"], s.capacity_provider)])
+    error_message = "Only the FARGATE and FARGATE_SPOT capacity providers are used."
+  }
+}
+
+variable "schedule" {
+  description = <<-EOT
+    Working hours, or null to run all the time. start and stop are
+    Application Auto Scaling cron expressions, such as
+    cron(0 8 ? * MON-FRI *), on timezone's clock (an IANA name such as
+    America/Toronto). At start the service gets desired_count tasks; at
+    stop, none.
+  EOT
+  type = object({
+    timezone = string
+    start    = string
+    stop     = string
+  })
+  default = null
+}

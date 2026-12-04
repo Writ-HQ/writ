@@ -105,7 +105,22 @@ and verified, with the date.
       deleted people and cases, 30 days for import files, two years for
       the audit log and security events. See decisions/0021.
 - [ ] **Production uses one NAT gateway per zone and a multi-AZ
-      database.** See decisions/0003.
+      database.** See decisions/0003. Production keeps the environment
+      module's defaults for issue #81's savings: NAT gateways (not the
+      NAT instance), on-demand Fargate for the worker, and no
+      `office_hours`.
+- [ ] **Production's CPU architecture is decided** once staging has run
+      on Graviton (ARM64) for a few weeks: set `cpu_architecture =
+      "ARM64"` for production too unless staging showed a problem. The
+      deploy workflow builds for whichever the task definitions name.
+      See decisions/0003 (update for issue #81).
+- [ ] **Staging's working hours have run against real AWS** (issue
+      #81): the database stop and start schedules (the universal target's
+      `DbInstanceIdentifier` input spelling), the services' scheduled
+      actions, the alarm mute rules (no email overnight, an email at 08:20
+      when a morning start fails), the purge at 08:30, the NAT instance
+      passing traffic, and the worker on Fargate Spot. See
+      runbooks/staging.md.
 - [ ] **Web sign-in has run end to end against Zitadel, before the
       pilot.** It is tested against a fake identity provider only. Work
       through runbooks/zitadel-web-app.md, including the points to

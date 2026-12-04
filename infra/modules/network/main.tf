@@ -1,6 +1,7 @@
 # A VPC across several availability zones. Public subnets hold only the
-# load balancer and the NAT gateway. Private subnets hold everything that
-# runs or stores data, and reach the internet through the NAT gateway.
+# load balancer and the NAT gateway (or NAT instance, nat_instance.tf).
+# Private subnets hold everything that runs or stores data, and reach the
+# internet through it.
 
 terraform {
   required_version = ">= 1.11"
@@ -19,7 +20,8 @@ data "aws_availability_zones" "available" {
 locals {
   azs = slice(data.aws_availability_zones.available.names, 0, var.az_count)
   # One NAT gateway is cheaper; one per zone survives the loss of a zone.
-  nat_count = var.single_nat_gateway ? 1 : var.az_count
+  # With a NAT instance there are no gateways.
+  nat_count = var.nat_instance ? 0 : (var.single_nat_gateway ? 1 : var.az_count)
 }
 
 resource "aws_vpc" "this" {
@@ -78,7 +80,8 @@ resource "aws_route_table_association" "public" {
 }
 
 resource "aws_eip" "nat" {
-  count = local.nat_count
+  # One per gateway, or one for the NAT instance.
+  count = var.nat_instance ? 1 : local.nat_count
 
   domain = "vpc"
 
@@ -109,7 +112,8 @@ resource "aws_route" "private_nat" {
 
   route_table_id         = aws_route_table.private[count.index].id
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.this[var.single_nat_gateway ? 0 : count.index].id
+  nat_gateway_id         = var.nat_instance ? null : aws_nat_gateway.this[var.single_nat_gateway ? 0 : count.index].id
+  network_interface_id   = var.nat_instance ? aws_instance.nat[0].primary_network_interface_id : null
 }
 
 resource "aws_route_table_association" "private" {

@@ -49,3 +49,15 @@ output "alb_access_logs_bucket" {
 output "waf" {
   value = module.staging.waf
 }
+
+output "office_hours" {
+  value = module.staging.office_hours
+}
+
+output "nat" {
+  value = module.staging.nat
+}
+
+output "tasks" {
+  value = module.staging.tasks
+}

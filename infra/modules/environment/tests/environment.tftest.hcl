@@ -208,6 +208,49 @@ run "production_shape" {
   }
 }
 
+# Production keeps its settings (issue #81): NAT gateways, x86 tasks,
+# on-demand Fargate, always on, the purge at night.
+run "production_keeps_its_settings" {
+  command = plan
+
+  variables {
+    environment                 = "production"
+    vpc_cidr                    = "10.30.0.0/16"
+    create_github_oidc_provider = false
+    single_nat_gateway          = false
+    web_enabled                 = true
+    worker_enabled              = true
+  }
+
+  assert {
+    condition     = output.nat.kind == "gateway" && length(module.network.nat_public_ips) == 2 && module.network.nat_instance_id == null
+    error_message = "Production keeps a NAT gateway per zone, and no NAT instance."
+  }
+  assert {
+    condition = alltrue([for m in [module.api, module.web[0], module.worker[0], module.migrate, module.purge, module.bootstrap_roles] :
+    m.cpu_architecture == "X86_64"])
+    error_message = "Production's tasks stay x86."
+  }
+  assert {
+    condition     = length(aws_ecs_cluster_capacity_providers.this) == 0 && !module.worker[0].spot
+    error_message = "Production's worker stays on on-demand Fargate."
+  }
+  assert {
+    condition = (output.office_hours == null && !module.api.scheduled && !module.web[0].scheduled && !module.worker[0].scheduled &&
+      length(aws_scheduler_schedule.database) == 0 && length(aws_cloudwatch_alarm_mute_rule.office_hours) == 0 &&
+    length(aws_scheduler_schedule_group.office_hours) == 0)
+    error_message = "Production runs all the time: no service or database schedules, no muted alarms."
+  }
+  assert {
+    condition     = aws_scheduler_schedule.purge.schedule_expression == "cron(30 3 * * ? *)" && aws_scheduler_schedule.purge.schedule_expression_timezone == "America/Toronto"
+    error_message = "Production's purge stays at 03:30 Toronto time."
+  }
+  assert {
+    condition     = module.database.backup_window == "07:00-08:00" && module.database.maintenance_window == "sun:08:30-sun:09:30"
+    error_message = "Production's backups and maintenance stay in the small hours."
+  }
+}
+
 run "identity_provider_must_be_https" {
   command = plan
 
@@ -733,4 +776,129 @@ run "service_alarms_follow_the_services" {
     aws_cloudwatch_metric_alarm.db_freeable_memory.threshold == 268435456)
     error_message = "The thresholds are variables."
   }
+}
+
+# --- Cheaper staging (issue #81) ---------------------------------------------
+
+run "cheaper_staging" {
+  command = plan
+
+  variables {
+    web_enabled           = true
+    worker_enabled        = true
+    nat_instance          = true
+    cpu_architecture      = "ARM64"
+    worker_spot           = true
+    office_hours          = {}
+    db_backup_window      = "17:00-18:00"
+    db_maintenance_window = "tue:18:30-tue:19:30"
+  }
+
+  override_data {
+    target = module.network.data.aws_ami.fck_nat[0]
+    values = {
+      id = "ami-0123456789abcdef0"
+    }
+  }
+
+  assert {
+    condition     = output.nat.kind == "instance" && length(module.network.nat_public_ips) == 1
+    error_message = "A NAT instance with one address replaces the gateway."
+  }
+  assert {
+    condition = alltrue([for m in [module.api, module.web[0], module.worker[0], module.migrate, module.purge, module.bootstrap_roles] :
+    m.cpu_architecture == "ARM64"])
+    error_message = "Every task, the one-off ones included, runs on Graviton."
+  }
+  assert {
+    condition = (toset(aws_ecs_cluster_capacity_providers.this[0].capacity_providers) == toset(["FARGATE", "FARGATE_SPOT"]) &&
+    module.worker[0].spot && !module.api.spot && !module.web[0].spot)
+    error_message = "Only the worker runs on Fargate Spot; the cluster offers it."
+  }
+  assert {
+    condition     = module.worker[0].stop_timeout == 90 && module.api.stop_timeout == null
+    error_message = "The worker gets 90 seconds to drain after SIGTERM: more than its 60, within Spot's two minutes."
+  }
+  assert {
+    condition = alltrue([for m in [module.api, module.web[0], module.worker[0]] :
+      m.schedule.timezone == "America/Toronto" &&
+      m.schedule.start == "cron(0 8 ? * MON-FRI *)" && m.schedule.stop == "cron(0 20 ? * MON-FRI *)" &&
+    m.schedule.start_tasks == "1" && m.schedule.stop_tasks == "0"])
+    error_message = "The API, web and worker run weekdays 08:00 to 20:00, Toronto time."
+  }
+  assert {
+    condition = (aws_scheduler_schedule.database["start"].schedule_expression == "cron(30 7 ? * MON-FRI *)" &&
+      aws_scheduler_schedule.database["stop"].schedule_expression == "cron(15 20 ? * MON-FRI *)" &&
+      alltrue([for s in aws_scheduler_schedule.database : s.schedule_expression_timezone == "America/Toronto"]) &&
+      aws_scheduler_schedule.database["start"].target[0].arn == "arn:aws:scheduler:::aws-sdk:rds:startDBInstance" &&
+      aws_scheduler_schedule.database["stop"].target[0].arn == "arn:aws:scheduler:::aws-sdk:rds:stopDBInstance" &&
+    jsondecode(aws_scheduler_schedule.database["stop"].target[0].input) == { DbInstanceIdentifier = "writ-staging" })
+    error_message = "The database starts at 07:30, before the services, and stops at 20:15, after them."
+  }
+  assert {
+    condition     = alltrue([for s in aws_scheduler_schedule.database : s.group_name == "writ-staging-office-hours"]) && aws_cloudwatch_metric_alarm.purge_not_started.dimensions.ScheduleGroup == "writ-staging"
+    error_message = "The database schedules have their own group, so a failed stop does not raise the purge's alarm."
+  }
+  assert {
+    condition = (aws_scheduler_schedule.purge.schedule_expression == "cron(30 8 ? * MON-FRI *)" &&
+      aws_scheduler_schedule.purge.schedule_expression_timezone == "America/Toronto" &&
+    aws_scheduler_schedule.purge.state == "ENABLED")
+    error_message = "The purge runs at 08:30 on weekdays, while the database runs, instead of at night."
+  }
+  assert {
+    condition = ({ for k, r in aws_cloudwatch_alarm_mute_rule.office_hours : k => [one(one(r.rule).schedule).expression, one(one(r.rule).schedule).duration, one(one(r.rule).schedule).timezone] } == {
+      weeknights = ["cron(55 19 * * MON-THU)", "PT12H25M", "America/Toronto"]
+      weekend    = ["cron(55 19 * * FRI)", "P2DT12H25M", "America/Toronto"]
+    })
+    error_message = "Alarms are muted from 19:55 to 08:20 on weeknights, and from Friday 19:55 to Monday 08:20."
+  }
+  assert {
+    condition = alltrue([for r in aws_cloudwatch_alarm_mute_rule.office_hours :
+      toset(one(r.mute_targets).alarm_names) == toset([
+        "writ-staging-alb-5xx-rate", "writ-staging-target-5xx-rate",
+        "writ-staging-api-unhealthy-targets", "writ-staging-web-unhealthy-targets",
+        "writ-staging-api-no-healthy-targets", "writ-staging-web-no-healthy-targets",
+        "writ-staging-worker-not-running", "writ-staging-worker-errors",
+        "writ-staging-db-cpu", "writ-staging-db-free-storage", "writ-staging-db-freeable-memory",
+    ])])
+    error_message = "The muted alarms are those about the services and the database; Redis and the purge are not muted."
+  }
+  assert {
+    condition     = module.database.backup_window == "17:00-18:00" && module.database.maintenance_window == "tue:18:30-tue:19:30"
+    error_message = "Backups and maintenance happen while the database runs."
+  }
+  assert {
+    condition     = output.office_hours.db_start == "cron(30 7 ? * MON-FRI *)" && output.office_hours.services == tolist(["writ-staging-api", "writ-staging-web", "writ-staging-worker"])
+    error_message = "The output names the schedule and what it switches off."
+  }
+}
+
+run "office_hours_move_backups" {
+  command = plan
+
+  variables {
+    office_hours = {}
+  }
+
+  expect_failures = [aws_scheduler_schedule.database]
+}
+
+run "office_hours_are_whole_hours_in_a_day" {
+  command = plan
+
+  variables {
+    office_hours = { start_hour = 0, stop_hour = 20 }
+  }
+
+  expect_failures = [var.office_hours]
+}
+
+run "worker_must_outlast_its_drain" {
+  command = plan
+
+  variables {
+    worker_stop_timeout_seconds = 30
+  }
+
+  expect_failures = [var.worker_stop_timeout_seconds]
 }

@@ -24,7 +24,19 @@ output "security_group_id" {
   value = aws_security_group.this.id
 }
 
+output "arn" {
+  value = aws_db_instance.this.arn
+}
+
 output "identifier" {
   description = "The instance identifier: the DBInstanceIdentifier dimension of its CloudWatch metrics."
   value       = aws_db_instance.this.identifier
+}
+
+output "backup_window" {
+  value = aws_db_instance.this.backup_window
+}
+
+output "maintenance_window" {
+  value = aws_db_instance.this.maintenance_window
 }

@@ -114,7 +114,13 @@ locally with the hashicorp/terraform Docker image when it is not
 installed.
 .github/workflows/deploy-staging.yml deploys on merge to main through
 OIDC, but only when the repository variable DEPLOY_ENABLED is true. See
-/docs/runbooks/staging.md and /docs/decisions/0003. Tenants are in: the
+/docs/runbooks/staging.md and /docs/decisions/0003. Staging opts in to
+cost savings whose defaults keep production as it is (issue #81): a
+fck-nat instance instead of the NAT gateway, Graviton (ARM64) tasks (the
+deploy builds the image for the task definition's architecture), the
+worker on Fargate Spot, and office_hours (weekdays 08:00-20:00 Toronto:
+services scaled to zero and the database stopped outside them, the purge
+at 08:30, alarms muted overnight). Tenants are in: the
 tenant comes from the path (/v1/tenants/{tenant_id}/...), and
 httpserver.TenantContext checks membership for every operation with a
 {tenant_id} parameter and puts the tenant and role in the request context

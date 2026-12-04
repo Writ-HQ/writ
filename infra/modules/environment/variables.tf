@@ -250,7 +250,7 @@ variable "redis_credentials_version" {
 # --- Daily purge (decision 0021) ---------------------------------------------
 
 variable "purge_schedule" {
-  description = "When `purge retention` runs, as an EventBridge Scheduler expression on purge_timezone's clock."
+  description = "When `purge retention` runs, as an EventBridge Scheduler expression on purge_timezone's clock. Ignored with office_hours, which runs it at start_hour:30 on weekdays."
   type        = string
   default     = "cron(30 3 * * ? *)"
 }

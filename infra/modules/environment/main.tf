@@ -8,8 +8,9 @@ terraform {
   required_version = ">= 1.11"
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
+      source = "hashicorp/aws"
+      # 6.41 added aws_cloudwatch_alarm_mute_rule (office_hours.tf).
+      version = "~> 6.41"
     }
     random = {
       source  = "hashicorp/random"
@@ -49,6 +50,7 @@ module "network" {
   name               = local.name
   vpc_cidr           = var.vpc_cidr
   single_nat_gateway = var.single_nat_gateway
+  nat_instance       = var.nat_instance
 }
 
 module "database" {
@@ -65,6 +67,8 @@ module "database" {
   allocated_storage_gb  = var.db_allocated_storage_gb
   multi_az              = var.db_multi_az
   backup_retention_days = var.db_backup_retention_days
+  backup_window         = var.db_backup_window
+  maintenance_window    = var.db_maintenance_window
   deletion_protection   = var.deletion_protection
 }
 
@@ -111,6 +115,16 @@ resource "aws_ecs_cluster" "this" {
     name  = "containerInsights"
     value = var.container_insights ? "enabled" : "disabled"
   }
+}
+
+# Fargate Spot for the worker (var.worker_spot). The cluster must offer a
+# capacity provider before a service may name it. No default strategy:
+# the other services, the migration and the purge name their launch type.
+resource "aws_ecs_cluster_capacity_providers" "this" {
+  count = var.worker_spot ? 1 : 0
+
+  cluster_name       = aws_ecs_cluster.this.name
+  capacity_providers = ["FARGATE", "FARGATE_SPOT"]
 }
 
 # Shared by every task. Inbound only from the load balancer; outbound only

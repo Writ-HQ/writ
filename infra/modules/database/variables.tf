@@ -49,6 +49,18 @@ variable "backup_retention_days" {
   default = 7
 }
 
+variable "backup_window" {
+  description = "Daily automated backup window, in UTC (hh:mm-hh:mm). Must be while the instance runs: a stopped instance is not backed up."
+  type        = string
+  default     = "07:00-08:00" # the small hours in Canada
+}
+
+variable "maintenance_window" {
+  description = "Weekly maintenance window, in UTC (ddd:hh:mm-ddd:hh:mm). Must not overlap the backup window, and must be while the instance runs."
+  type        = string
+  default     = "sun:08:30-sun:09:30"
+}
+
 variable "deletion_protection" {
   type    = bool
   default = true
