@@ -1,7 +1,7 @@
 # 0033: Self-hosted Zitadel in ca-central-1
 
-Status: **Proposed — awaiting agreement.** No Terraform is written until
-this note is agreed (issue #86).
+Status: **Accepted 2026-12-04** by the product owner, with the
+recommendations below and the answers under "Open questions" (issue #86).
 
 Date: 2026-12-04
 
@@ -451,24 +451,25 @@ published for arm64 (to confirm).
 - **A long-lived IAM access key** for SES SMTP. Narrow policy, one
   address, rotated yearly.
 
-## Open questions for the product owner
+## Open questions, answered (2026-12-04)
 
-1. **Database**: agree to its own RDS instance (recommended, about US$15
-   a month in staging and US$55 in production more than sharing)?
-2. **Domain names**: `auth.<domain>` and `auth.staging.<domain>`? The
-   external domain is fixed at setup; changing it later changes the
-   issuer and needs setup again.
-3. **Sender address** for Zitadel's mail (`no-reply@<domain>`?) and the
-   name shown.
-4. **Local development**: retire Zitadel Cloud entirely, with developers
-   using a local Zitadel in docker-compose (decision 0004's follow-up),
-   or staging's Zitadel (not available outside staging's hours)?
-5. **Production sizing**: `db.t4g.small` multi-AZ and two tasks from the
-   first pilot day, or single-AZ until the pilot grows?
-6. **Backups outside ca-central-1**: none, as the rule says, or copies in
-   ca-west-1 (Calgary, still in Canada) for disaster recovery? The rule
-   says ca-central-1 only.
-7. **Login V2 from the start** (recommended) or V1 for the pilot?
+The product owner accepted the recommendations. Where the note gave none,
+these were chosen:
+
+1. **Database:** its own RDS PostgreSQL instance per environment.
+2. **Domain names:** `auth.<domain>` and `auth.staging.<domain>`, with
+   `<domain>` a Terraform variable set at apply time. The external
+   domain is fixed at setup, so choose it before the first apply.
+3. **Sender:** `no-reply@<domain>` by default (a variable), shown as
+   "Writ".
+4. **Local development:** a local Zitadel in docker-compose; Zitadel
+   Cloud is retired once staging's instance runs, since staging's is
+   off outside working hours.
+5. **Production sizing:** `db.t4g.small` multi-AZ and two tasks from the
+   first pilot day.
+6. **Backups:** ca-central-1 only, as CLAUDE.md requires; no copies in
+   ca-west-1.
+7. **Login V2** from the start.
 
 ## What the Terraform will add (issue #86, part 2)
 
