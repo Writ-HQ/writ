@@ -1,9 +1,42 @@
-# The workloads. api always runs. web and worker are defined but switched
-# off until their code exists. migrate and bootstrap-roles are one-off
-# tasks with no service.
+# The workloads. api always runs; web and worker are switched on by the
+# caller. migrate and bootstrap-roles are one-off tasks with no service,
+# and the daily purge is in purge.tf.
 
 locals {
   api_image = "${aws_ecr_repository.this["api"].repository_url}:${var.initial_image_tag}"
+  api_url   = "https://${var.domain_name}"
+
+  # The web app's origin, which the API allows (CORS) for the public
+  # pages and the worker puts in links (decision 0023). Empty when unset.
+  web_url_environment = var.web_url == null ? {} : { WEB_URL = var.web_url }
+
+  api_environment = merge({
+    PORT      = tostring(local.api_port)
+    LOG_LEVEL = var.log_level
+    # staging or production. Outside production the API serves its
+    # interactive documentation at /docs.
+    ENVIRONMENT   = var.environment
+    OIDC_ISSUER   = var.oidc_issuer
+    OIDC_AUDIENCE = var.oidc_audience
+    # The load balancer is the one proxy in front of the API: the client's
+    # address is the last one it adds to X-Forwarded-For (rate limiting).
+    TRUSTED_PROXY_HOPS = "1"
+  }, local.web_url_environment, local.api_mail_environment, local.files_environment)
+  api_secrets = merge({
+    DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
+    ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
+  }, local.redis_on ? { REDIS_URL = aws_secretsmanager_secret.redis_url[0].arn } : {})
+
+  # Imports check rows against erased people's fingerprints.
+  worker_secrets = {
+    DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
+    ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
+  }
+
+  worker_environment = merge({
+    LOG_LEVEL      = var.log_level
+    PUBLIC_API_URL = local.api_url
+  }, local.web_url_environment, local.worker_mail_environment, local.files_environment)
   web_image = "${aws_ecr_repository.this["web"].repository_url}:${var.initial_image_tag}"
 
   # The role script, preceded by fetching the RDS certificate authorities
@@ -28,18 +61,8 @@ module "api" {
   log_retention_days = var.log_retention_days
 
   container_port = local.api_port
-  environment = merge({
-    PORT      = tostring(local.api_port)
-    LOG_LEVEL = var.log_level
-    # staging or production. Outside production the API serves its
-    # interactive documentation at /docs.
-    ENVIRONMENT   = var.environment
-    OIDC_ISSUER   = var.oidc_issuer
-    OIDC_AUDIENCE = var.oidc_audience
-  }, local.api_mail_environment)
-  secrets = {
-    DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
-  }
+  environment    = local.api_environment
+  secrets        = local.api_secrets
 
   desired_count      = var.api_desired_count
   subnet_ids         = module.network.private_subnet_ids
@@ -94,12 +117,8 @@ module "worker" {
   memory             = var.worker_memory
   log_retention_days = var.log_retention_days
 
-  environment = merge({
-    LOG_LEVEL = var.log_level
-  }, local.worker_mail_environment)
-  secrets = {
-    DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
-  }
+  environment = local.worker_environment
+  secrets     = local.worker_secrets
 
   desired_count      = var.worker_desired_count
   subnet_ids         = module.network.private_subnet_ids

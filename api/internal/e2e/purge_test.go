@@ -14,6 +14,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/purge"
 )
@@ -47,13 +48,29 @@ func TestErasingAPersonThroughThePurgeTool(t *testing.T) {
 	rec := uploadCSV(t, api, admin, tenant, "First name,Email\nRiley,riley@example.test\n")
 	requireStatus(t, rec, http.StatusCreated)
 	imp := decode[oapi.Import](t, rec)
+	// The upload is in the store under the tenant's folder.
+	importKey := files.ImportKey(tenant, imp.Id)
+	if file, err := testFiles.Get(t.Context(), importKey); err != nil || !strings.Contains(string(file), "Riley") {
+		t.Fatalf("the uploaded file: %q, %v", file, err)
+	}
+	// Another tenant's upload stays.
+	other := newTeam(t, api)
+	rec = uploadCSV(t, api, other.people["admin"], other.tenant.Id, "First name\nSam\n")
+	requireStatus(t, rec, http.StatusCreated)
+	otherKey := files.ImportKey(other.tenant.Id, decode[oapi.Import](t, rec).Id)
 
-	erased, err := purge.Erase(t.Context(), db.Owner, testErasureKey, tenant, keep.Id, "Ticket 12")
+	erased, err := purge.Erase(t.Context(), db.Owner, testFiles, testErasureKey, tenant, keep.Id, "Ticket 12")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if erased.People != 2 || erased.Cases != 1 || erased.Imports != 1 {
 		t.Errorf("erased = %+v", erased)
+	}
+	if _, err := testFiles.Get(t.Context(), importKey); !errors.Is(err, files.ErrNotFound) {
+		t.Errorf("the erased tenant's upload: %v", err)
+	}
+	if _, err := testFiles.Get(t.Context(), otherKey); err != nil {
+		t.Errorf("the other tenant's upload: %v", err)
 	}
 
 	// Gone, and gone for good: no restore.
@@ -84,7 +101,7 @@ func TestErasingAPersonThroughThePurgeTool(t *testing.T) {
 	}
 
 	// The application's own database role cannot do any of this.
-	if _, err := purge.Erase(t.Context(), db.App, testErasureKey, tenant, neighbour.Id, "Ticket 13"); err == nil || errors.Is(err, purge.ErrNoSuchPerson) {
+	if _, err := purge.Erase(t.Context(), db.App, testFiles, testErasureKey, tenant, neighbour.Id, "Ticket 13"); err == nil || errors.Is(err, purge.ErrNoSuchPerson) {
 		t.Errorf("erasing as writ_app = %v", err)
 	}
 	getPerson(t, api, staff, tenant, neighbour.Id)
@@ -122,7 +139,7 @@ func TestErasedPeopleAreNotImportedAgain(t *testing.T) {
 	alex := addPerson(t, api, staff, tenant, map[string]any{
 		"first_name": "Alex", "emails": []string{"Alex@Example.test"}, "phones": []map[string]any{{"number": "613-555-0142"}},
 	})
-	erased, err := purge.Erase(t.Context(), db.Owner, testErasureKey, tenant, alex.Id, "Ticket 21")
+	erased, err := purge.Erase(t.Context(), db.Owner, testFiles, testErasureKey, tenant, alex.Id, "Ticket 21")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +219,7 @@ func TestAnErasedPersonSharingADetailWithSomeoneLiveStaysErased(t *testing.T) {
 				"emails": []string{"alice@example.test"}, "phones": []map[string]any{{"number": "613-555-0150", "kind": "home"}}})
 			addPerson(t, api, staff, tenant, map[string]any{"first_name": "Bob", "address": home,
 				"emails": []string{"bob@example.test"}, "phones": []map[string]any{{"number": "613-555-0150", "kind": "home"}}})
-			if _, err := purge.Erase(t.Context(), db.Owner, testErasureKey, tenant, alice.Id, "Ticket 31"); err != nil {
+			if _, err := purge.Erase(t.Context(), db.Owner, testFiles, testErasureKey, tenant, alice.Id, "Ticket 31"); err != nil {
 				t.Fatal(err)
 			}
 
@@ -251,7 +268,7 @@ func TestADeletedCopyOfAnErasedPersonIsNotRestored(t *testing.T) {
 	addPerson(t, api, staff, tenant, map[string]any{"first_name": "Carol", "phones": []map[string]any{{"number": "613-555-0170"}}})
 	alice := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alice",
 		"emails": []string{"alice@example.test"}, "phones": []map[string]any{{"number": "613-555-0170"}}})
-	if _, err := purge.Erase(t.Context(), db.Owner, testErasureKey, tenant, alice.Id, "Ticket 41"); err != nil {
+	if _, err := purge.Erase(t.Context(), db.Owner, testFiles, testErasureKey, tenant, alice.Id, "Ticket 41"); err != nil {
 		t.Fatal(err)
 	}
 

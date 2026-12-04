@@ -5,7 +5,8 @@
 // for an export and downloading it are both recorded in the audit log.
 //
 // It owns the exports table. People are read through package contacts.
-// The file is personal data: never log it.
+// The file is kept in a files.Store (decision 0032) under the key the
+// row records. It is personal data: never log it.
 package exports
 
 import (
@@ -24,6 +25,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -106,6 +108,8 @@ const (
 	MaxPageSize     = 100
 	// batchSize is how many people the job reads at a time.
 	batchSize = 500
+	// LinkLifetime is how long a download link works once issued.
+	LinkLifetime = 5 * time.Minute
 )
 
 // DB is what the service needs from the database.
@@ -117,13 +121,14 @@ type DB interface {
 type Service struct {
 	db       DB
 	inserter jobs.Inserter
+	files    files.Store
 	now      func() time.Time
 }
 
 // NewService returns a Service. db is the application pool; inserter
-// enqueues the job that writes the file.
-func NewService(db DB, inserter jobs.Inserter) *Service {
-	return &Service{db: db, inserter: inserter, now: time.Now}
+// enqueues the job that writes the file; store keeps the files.
+func NewService(db DB, inserter jobs.Inserter, store files.Store) *Service {
+	return &Service{db: db, inserter: inserter, files: store, now: time.Now}
 }
 
 // Create asks for an export of everyone, or of the people the list listID
@@ -243,16 +248,24 @@ func (s *Service) ListExports(ctx context.Context, user auth.User, m tenants.Mem
 	return out, next, nil
 }
 
-// File returns the file of a ready export, to the person who asked for it
+// Download is how to get an export's file: a link (URL) that works for
+// LinkLifetime, or, from a store with no links, the file itself (Data).
+type Download struct {
+	Export Export
+	// Name is what the file is called, for example
+	// writ-people-2026-12-02.csv.
+	Name string
+	URL  string
+	Data []byte
+}
+
+// File gives the file of a ready export, to the person who asked for it
 // only, and records the download in the audit log.
-func (s *Service) File(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) ([]byte, Export, error) {
+func (s *Service) File(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Download, error) {
 	if !m.Role.Can(tenants.ExportManage) {
-		return nil, Export{}, ErrForbidden
+		return Download{}, ErrForbidden
 	}
-	var (
-		file []byte
-		out  Export
-	)
+	var out Download
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := exportsdb.New(tx)
 		row, err := q.GetExport(ctx, id)
@@ -262,25 +275,51 @@ func (s *Service) File(ctx context.Context, user auth.User, m tenants.Membership
 		if row.CreatedBy != user.ID {
 			return ErrForbidden
 		}
-		out = toExport(row, s.now())
-		if out.Status != StatusReady {
+		out.Export = toExport(row, s.now())
+		if out.Export.Status != StatusReady {
 			return ErrNotReady
 		}
-		if file, err = q.GetExportFile(ctx, id); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
+		key, err := q.GetExportFile(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotReady
+		}
+		if err != nil {
+			return err
+		}
+		out.Name = fileName(out.Export)
+		// The link or the file is had before the download is recorded, so
+		// a failure records nothing.
+		if out.URL, err = s.files.DownloadURL(ctx, key, out.Name, LinkLifetime); err != nil {
+			return err
+		}
+		if out.URL == "" {
+			out.Data, err = s.files.Get(ctx, key)
+			if errors.Is(err, files.ErrNotFound) {
 				return ErrNotReady
 			}
-			return err
+			if err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "export.downloaded", EntityType: "export",
-			EntityID: id, Metadata: map[string]any{"people": out.PeopleCount},
+			EntityID: id, Metadata: map[string]any{"people": out.Export.PeopleCount},
 		})
 	})
 	if err != nil {
-		return nil, Export{}, wrap("downloading an export", err)
+		return Download{}, wrap("downloading an export", err)
 	}
-	return file, out, nil
+	return out, nil
+}
+
+// fileName names an export's file by what it holds and the day it was
+// asked for.
+func fileName(e Export) string {
+	what := "people"
+	if e.ListID != uuid.Nil {
+		what = "list"
+	}
+	return "writ-" + what + "-" + e.CreatedAt.UTC().Format("2006-01-02") + ".csv"
 }
 
 // PrepareArgs is the job that writes an export's file. It names the
@@ -301,7 +340,8 @@ func (PrepareArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{MaxAt
 // PrepareWorker writes an export's file, as the person who asked for it.
 type PrepareWorker struct {
 	river.WorkerDefaults[PrepareArgs]
-	DB DB
+	DB    DB
+	Files files.Store
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 }
@@ -319,8 +359,13 @@ func (w *PrepareWorker) Work(ctx context.Context, job *river.Job[PrepareArgs]) e
 		now = w.Now
 	}
 	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
-		return prepare(ctx, tx, a, now())
+		return prepare(ctx, tx, w.Files, a, now())
 	})
+	if err != nil {
+		// A file written before the transaction failed belongs to no
+		// export. (The bucket's lifecycle rule removes any left anyway.)
+		err = errors.Join(err, w.Files.Delete(context.WithoutCancel(ctx), files.ExportKey(a.TenantID, a.ExportID)))
+	}
 	if err != nil && job.Attempt >= job.MaxAttempts {
 		failErr := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
 			return fail(ctx, exportsdb.New(tx), a.ExportID, FailureError)
@@ -330,7 +375,7 @@ func (w *PrepareWorker) Work(ctx context.Context, job *river.Job[PrepareArgs]) e
 	return err
 }
 
-func prepare(ctx context.Context, tx pgx.Tx, a PrepareArgs, now time.Time) error {
+func prepare(ctx context.Context, tx pgx.Tx, store files.Store, a PrepareArgs, now time.Time) error {
 	q := exportsdb.New(tx)
 	row, err := q.GetExportForUpdate(ctx, a.ExportID)
 	if err != nil {
@@ -373,9 +418,13 @@ func prepare(ctx context.Context, tx pgx.Tx, a PrepareArgs, now time.Time) error
 	if err != nil {
 		return err
 	}
+	key := files.ExportKey(a.TenantID, a.ExportID)
+	if err := store.Put(ctx, key, file); err != nil {
+		return err
+	}
 	expires := now.Add(Lifetime)
 	if _, err := q.SetReady(ctx, exportsdb.SetReadyParams{
-		ID: a.ExportID, File: file, PeopleCount: int4(len(sheet.rows)), SizeBytes: int4(len(file)),
+		ID: a.ExportID, FileKey: &key, PeopleCount: int4(len(sheet.rows)), SizeBytes: int4(len(file)),
 		ReadyAt: &now, ExpiresAt: &expires,
 	}); err != nil {
 		return err
@@ -409,33 +458,49 @@ func (ExpireArgs) InsertOpts() river.InsertOpts { return river.InsertOpts{MaxAtt
 // ExpireWorker empties an export's file.
 type ExpireWorker struct {
 	river.WorkerDefaults[ExpireArgs]
-	DB DB
+	DB    DB
+	Files files.Store
 }
 
-// Work empties the file. A job that runs early waits until the time is
-// up.
+// Work empties the file: the export forgets it, then the store deletes
+// it. A job that runs early waits until the time is up.
 func (w *ExpireWorker) Work(ctx context.Context, job *river.Job[ExpireArgs]) error {
 	a := job.Args
-	var wait time.Duration
+	var (
+		wait    time.Duration
+		expired bool
+	)
 	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
 		q := exportsdb.New(tx)
-		n, err := q.SetExpired(ctx, a.ExportID)
-		if err != nil || n > 0 {
+		if _, err := q.SetExpired(ctx, a.ExportID); err != nil {
 			return err
 		}
 		row, err := q.GetExport(ctx, a.ExportID)
 		if err != nil {
 			return err
 		}
-		if Status(row.Status) == StatusReady && row.ExpiresAt != nil {
-			wait = time.Until(*row.ExpiresAt) + time.Second
+		switch Status(row.Status) {
+		case StatusExpired:
+			expired = true
+		case StatusReady:
+			if row.ExpiresAt != nil {
+				wait = time.Until(*row.ExpiresAt) + time.Second
+			}
 		}
 		return nil
 	})
-	if err == nil && wait > 0 {
+	switch {
+	case err != nil:
+		return err
+	case expired:
+		// Deleted whenever the export is expired, not only when this
+		// attempt expired it, so an attempt after a failed delete still
+		// deletes. Its file is the one ExportKey names.
+		return w.Files.Delete(ctx, files.ExportKey(a.TenantID, a.ExportID))
+	case wait > 0:
 		return river.JobSnooze(wait)
 	}
-	return err
+	return nil
 }
 
 // toExport turns a row into an Export. A ready export whose time is up is

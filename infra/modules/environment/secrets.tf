@@ -46,3 +46,22 @@ resource "aws_secretsmanager_secret_version" "db" {
   secret_string_wo         = local.db_secrets[each.key]
   secret_string_wo_version = var.db_credentials_version
 }
+
+# ERASURE_KEY (decision 0021): the key of erased people's fingerprints.
+# The API, the worker and the purge task refuse to start without it.
+#
+# Terraform creates only the empty secret; a person puts the value once
+# (openssl rand -base64 32, see the runbook) and keeps a backup apart from
+# the database's backups. It is never generated here: a copy in a plan or
+# a state file sits next to the database it protects, and a lost or
+# changed key means erased people's fingerprints stop matching. Destroying
+# it is refused; changing it follows the rotation in decision 0021.
+resource "aws_secretsmanager_secret" "erasure_key" {
+  name                    = "${var.project}/${var.environment}/app/erasure-key"
+  description             = "ERASURE_KEY: 32 random bytes in base64. Set by a person; never change it except by the rotation in decision 0021."
+  recovery_window_in_days = 30
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}

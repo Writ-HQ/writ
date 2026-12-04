@@ -30,13 +30,18 @@ variable "mail" {
   type = object({
     from              = string
     identity          = string
-    web_url           = string
     configuration_set = string
     events_topic_arn  = string
     events_queue_url  = string
     events_queue_arn  = string
   })
   default = null
+}
+
+variable "web_url" {
+  description = "The web app's origin, such as https://app.staging.example.ca, or null while it is not deployed. Required with mail."
+  type        = string
+  default     = null
 }
 
 variable "oidc_audience" {

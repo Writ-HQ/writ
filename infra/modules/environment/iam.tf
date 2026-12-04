@@ -14,8 +14,17 @@ data "aws_iam_policy_document" "assume_ecs_tasks" {
 
 locals {
   execution_secrets = {
-    app     = [aws_secretsmanager_secret.db["app-url"].arn]
+    # The API and the worker: the database, the erasure key, and the
+    # API's Redis URL when Redis is on.
+    app = concat(
+      [aws_secretsmanager_secret.db["app-url"].arn, aws_secretsmanager_secret.erasure_key.arn],
+      aws_secretsmanager_secret.redis_url[*].arn,
+    )
     migrate = [aws_secretsmanager_secret.db["owner-url"].arn]
+    # The purge, as writ_owner like the migration, with a role of its own
+    # so that each can be traced and changed apart. `purge erase`, run by
+    # a person on the same task, needs the erasure key.
+    purge = [aws_secretsmanager_secret.db["owner-url"].arn, aws_secretsmanager_secret.erasure_key.arn]
     bootstrap = [
       aws_secretsmanager_secret.db["role-passwords"].arn,
       module.database.admin_secret_arn,

@@ -24,7 +24,18 @@ module "staging" {
 
   api_desired_count = var.api_desired_count
   web_enabled       = false
-  worker_enabled    = false
+
+  # The worker runs imports, exports, email and posts. Like the API, it
+  # waits for the first image: 0 tasks, and no purge, until one exists.
+  worker_enabled         = true
+  worker_desired_count   = var.api_desired_count
+  purge_schedule_enabled = var.api_desired_count > 0
+
+  # The web app's origin, once it is deployed (decision 0023).
+  web_url = var.web_url
+
+  # Rate limiting (decision 0021). The defaults: one cache.t4g.micro node.
+  redis_enabled = true
 
   # Amazon SES, once set up by hand (docs/decisions/0028-ses.md). It
   # takes effect for sending when the worker is on.

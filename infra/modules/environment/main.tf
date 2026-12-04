@@ -36,6 +36,7 @@ locals {
     web     = "${local.name}-web"
     worker  = "${local.name}-worker"
     migrate = "${local.name}-migrate"
+    purge   = "${local.name}-purge"
   }
   task_role_arns = {
     for k, v in local.workloads : k => "arn:aws:iam::${local.account_id}:role/${v}-task"
@@ -166,7 +167,7 @@ module "github_deploy" {
   task_family_prefix    = "${local.name}-"
 
   passable_role_arns = concat(
-    [aws_iam_role.execution["app"].arn, aws_iam_role.execution["migrate"].arn],
+    [aws_iam_role.execution["app"].arn, aws_iam_role.execution["migrate"].arn, aws_iam_role.execution["purge"].arn],
     values(local.task_role_arns),
   )
 }

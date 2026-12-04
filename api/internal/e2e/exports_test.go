@@ -3,7 +3,9 @@ package e2e
 import (
 	"bytes"
 	"encoding/csv"
+	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -14,8 +16,10 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 func exportsPath(tenantID uuid.UUID) string {
@@ -56,16 +60,29 @@ func waitForExport(t *testing.T, api http.Handler, as person, tenantID, exportID
 	}
 }
 
-// download gets an export's file.
+// download gets an export's file: the API answers with a link, which
+// linkStore makes, and the file is read from where the link points.
 func download(t *testing.T, api http.Handler, as person, tenantID, exportID uuid.UUID) *bytes.Buffer {
 	t.Helper()
 	rec := call(t, api, as, http.MethodGet, exportPath(tenantID, exportID)+"/file", nil)
-	requireStatus(t, rec, http.StatusOK)
-	if rec.Header().Get("Content-Type") != "text/csv" || rec.Header().Get("Cache-Control") != "no-store" ||
-		!strings.HasPrefix(rec.Header().Get("Content-Disposition"), `attachment; filename="writ-`) {
+	requireStatus(t, rec, http.StatusSeeOther)
+	if rec.Header().Get("Cache-Control") != "no-store" {
 		t.Errorf("headers = %v", rec.Header())
 	}
-	return rec.Body
+	link, err := url.Parse(rec.Header().Get("Location"))
+	if err != nil || link.Host != linkHost {
+		t.Fatalf("Location = %q", rec.Header().Get("Location"))
+	}
+	key := strings.TrimPrefix(link.Path, "/")
+	if key != files.ExportKey(tenantID, exportID) || link.Query().Get("ttl") != "5m0s" ||
+		!strings.HasPrefix(link.Query().Get("filename"), "writ-") {
+		t.Errorf("link = %s", link)
+	}
+	file, err := testFiles.Get(t.Context(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bytes.NewBuffer(file)
 }
 
 // records parses a downloaded file, without its byte order mark and
@@ -258,8 +275,9 @@ func TestExportExpires(t *testing.T) {
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		var emptied bool
-		inTenantQuery(t, tenant, admin, "SELECT status = 'expired' AND file IS NULL FROM exports WHERE id = $1", []any{e.Id}, &emptied)
-		if emptied {
+		inTenantQuery(t, tenant, admin, "SELECT status = 'expired' AND file_key IS NULL FROM exports WHERE id = $1", []any{e.Id}, &emptied)
+		_, err := testFiles.Get(t.Context(), files.ExportKey(tenant, e.Id))
+		if emptied && errors.Is(err, files.ErrNotFound) {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -267,6 +285,40 @@ func TestExportExpires(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+// TestExportDownloadFromAFolder: with files in a folder (FILES_DIR, in
+// development) there are no links, and the API sends the file itself.
+func TestExportDownloadFromAFolder(t *testing.T) {
+	api := newAPIFull(t, auth.Options{}, tenants.Options{}, testFiles)
+	startWorker(t)
+	tm := newTeam(t, api)
+	admin, tenant := tm.people["admin"], tm.tenant.Id
+	addPerson(t, api, admin, tenant, map[string]any{"first_name": "Sam", "last_name": "Okafor", "language": "en"})
+	e := askForExport(t, api, admin, tenant, map[string]any{})
+	if e = waitForExport(t, api, admin, tenant, e.Id); e.Status != oapi.ExportStatusReady {
+		t.Fatalf("export = %+v", e)
+	}
+	rec := call(t, api, admin, http.MethodGet, exportPath(tenant, e.Id)+"/file", nil)
+	requireStatus(t, rec, http.StatusOK)
+	if rec.Header().Get("Content-Type") != "text/csv" || rec.Header().Get("Cache-Control") != "no-store" ||
+		rec.Header().Get("Content-Disposition") != `attachment; filename="writ-people-`+e.CreatedAt.UTC().Format("2006-01-02")+`.csv"` {
+		t.Errorf("headers = %v", rec.Header())
+	}
+	if rows := records(t, rec.Body.Bytes()); len(rows) != 2 || rows[1][0] != "Sam" {
+		t.Errorf("rows = %q", rows)
+	}
+	// The download is recorded, as one by link is.
+	var n int
+	inTenantQuery(t, tenant, admin, "SELECT count(*) FROM audit_log WHERE action = 'export.downloaded' AND entity_id = $1", []any{e.Id}, &n)
+	if n != 1 {
+		t.Errorf("%d download events", n)
+	}
+	// A file gone from the folder cannot be downloaded.
+	if err := testFiles.Delete(t.Context(), files.ExportKey(tenant, e.Id)); err != nil {
+		t.Fatal(err)
+	}
+	requireError(t, call(t, api, admin, http.MethodGet, exportPath(tenant, e.Id)+"/file", nil), http.StatusConflict, apierror.Conflict)
 }
 
 func TestExportForSomeoneNoLongerAnAdmin(t *testing.T) {

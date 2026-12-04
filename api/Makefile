@@ -31,6 +31,14 @@ OIDC_AUDIENCE ?= writ-local
 ENVIRONMENT ?= local
 export OIDC_REQUIRE_MFA OIDC_MFA_CLAIM OIDC_MFA_METHODS OIDC_JWKS_URL TENANT_SELF_SERVE REDIS_URL TRUSTED_PROXY_HOPS
 export MAIL_FROM MAIL_DIR PUBLIC_API_URL WEB_URL
+# Import and export files (decision 0032): a folder in development, kept
+# out of git (.gitignore). Deployed environments set FILES_BUCKET instead.
+# The API, the worker and the purge tool need the same one.
+FILES_DIR ?= $(abspath $(CURDIR)/../.files)
+ifneq ($(strip $(FILES_BUCKET)),)
+FILES_DIR :=
+endif
+export FILES_DIR FILES_BUCKET FILES_REGION
 # Required by the API and the worker (decision 0021); there is no default.
 # Generate one for ../.env with: openssl rand -base64 32
 export ERASURE_KEY

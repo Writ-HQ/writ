@@ -20,6 +20,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
@@ -116,6 +117,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}); err != nil {
 		return err
 	}
+	// Import and export files (decision 0032): S3 with FILES_BUCKET, a
+	// folder with FILES_DIR. Without either the API does not start.
+	store, err := files.FromEnv(ctx, getenv)
+	if err != nil {
+		return err
+	}
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)),
@@ -123,8 +130,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
-		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey)),
-		Exports:  exports.NewHandler(exports.NewService(pool, inserter)),
+		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
+		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
 		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),
 		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "")),
 		Social:   social.NewHandler(social.NewService(pool, inserter, socialOpts)),

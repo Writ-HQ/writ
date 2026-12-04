@@ -105,3 +105,19 @@ func TestRunNeedsTheErasureKey(t *testing.T) {
 		}
 	}
 }
+
+func TestRunNeedsAFileStore(t *testing.T) {
+	env := map[string]string{
+		"DATABASE_URL": "postgres://writ_app@localhost/writ",
+		"ERASURE_KEY":  "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+	}
+	err := run(t.Context(), func(k string) string { return env[k] }, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "FILES_BUCKET or FILES_DIR") {
+		t.Errorf("run without a file store = %v", err)
+	}
+	env["FILES_DIR"], env["FILES_BUCKET"] = t.TempDir(), "writ-staging-files"
+	err = run(t.Context(), func(k string) string { return env[k] }, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "set one") {
+		t.Errorf("run with two file stores = %v", err)
+	}
+}

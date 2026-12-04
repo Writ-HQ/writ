@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -200,14 +201,17 @@ type Service struct {
 	db         DB
 	inserter   jobs.Inserter
 	erasureKey contacts.ErasureKey
+	files      files.Store
 }
 
 // NewService returns a Service. db is the application pool; inserter
 // enqueues the commit job; erasureKey matches rows against the people
 // erased on request (decision 0021). Without a key, a check fails with
 // contacts.ErrNoErasureKey.
-func NewService(db DB, inserter jobs.Inserter, erasureKey contacts.ErasureKey) *Service {
-	return &Service{db: db, inserter: inserter, erasureKey: erasureKey}
+//
+// store keeps the uploaded files (decision 0032).
+func NewService(db DB, inserter jobs.Inserter, erasureKey contacts.ErasureKey, store files.Store) *Service {
+	return &Service{db: db, inserter: inserter, erasureKey: erasureKey, files: store}
 }
 
 // Upload takes a CSV file and keeps it, with its columns and what their
@@ -242,10 +246,18 @@ func (s *Service) Upload(ctx context.Context, user auth.User, m tenants.Membersh
 		return Import{}, err
 	}
 
+	// The file goes to the store first, under the import's own key, then
+	// the row that names it. If the row cannot be written, the file is
+	// removed again (and the bucket's lifecycle rule removes any left).
+	id := uuid.Must(uuid.NewV7())
+	key := files.ImportKey(m.Tenant.ID, id)
+	if err := s.files.Put(ctx, key, data); err != nil {
+		return Import{}, wrap("uploading", err)
+	}
 	var out Import
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		row, err := importsdb.New(tx).CreateImport(ctx, importsdb.CreateImportParams{
-			File: data, Delimiter: string(delimiter), Columns: encoded,
+			ID: id, FileKey: &key, Delimiter: string(delimiter), Columns: encoded,
 			RowCount: int32(len(rows)), CreatedBy: user.ID, //nolint:gosec // at most MaxRows
 		})
 		if err != nil {
@@ -255,7 +267,7 @@ func (s *Service) Upload(ctx context.Context, user auth.User, m tenants.Membersh
 		return err
 	})
 	if err != nil {
-		return Import{}, wrap("uploading", err)
+		return Import{}, errors.Join(wrap("uploading", err), s.files.Delete(context.WithoutCancel(ctx), key))
 	}
 	return out, nil
 }
@@ -368,7 +380,11 @@ func (s *Service) Check(ctx context.Context, user auth.User, m tenants.Membershi
 		if len(live) != len(opts.TagIDs) {
 			return invalid("options.tag_ids", "options.tag_ids contains an id that is not one of this tenant's tags.")
 		}
-		result, _, err := read(ctx, tx, s.erasureKey, row, mapping)
+		data, err := fileOf(ctx, s.files, row)
+		if err != nil {
+			return err
+		}
+		result, _, err := read(ctx, tx, s.erasureKey, row, data, mapping)
 		if err != nil {
 			return err
 		}
@@ -485,6 +501,8 @@ type CommitWorker struct {
 	// the check did (ERASURE_KEY, the API's key). Without it every commit
 	// fails, and the import is marked failed after the last attempt.
 	ErasureKey contacts.ErasureKey
+	// Files holds the uploaded file (decision 0032).
+	Files files.Store
 }
 
 // Work writes the import. An import no longer committing is left alone,
@@ -493,7 +511,7 @@ type CommitWorker struct {
 func (w *CommitWorker) Work(ctx context.Context, job *river.Job[CommitArgs]) error {
 	a := job.Args
 	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
-		return commit(ctx, tx, w.ErasureKey, a)
+		return commit(ctx, tx, w.ErasureKey, w.Files, a)
 	})
 	if err != nil && job.Attempt >= job.MaxAttempts {
 		failErr := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
@@ -505,7 +523,7 @@ func (w *CommitWorker) Work(ctx context.Context, job *river.Job[CommitArgs]) err
 	return err
 }
 
-func commit(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, a CommitArgs) error {
+func commit(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, store files.Store, a CommitArgs) error {
 	q := importsdb.New(tx)
 	row, err := q.GetImportForUpdate(ctx, a.ImportID)
 	if err != nil {
@@ -529,7 +547,11 @@ func commit(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, a CommitArg
 	if err != nil {
 		return err
 	}
-	result, people, err := read(ctx, tx, key, row, mapping)
+	data, err := fileOf(ctx, store, row)
+	if err != nil {
+		return err
+	}
+	result, people, err := read(ctx, tx, key, row, data, mapping)
 	if err != nil {
 		return err
 	}

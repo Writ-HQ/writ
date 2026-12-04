@@ -1,7 +1,8 @@
 name: Deploy staging
 
 # Builds the API image, pushes it, applies database migrations and rolls
-# the new image out to staging. It never changes infrastructure: Terraform
+# the new image out to staging: the API, then the background worker. The
+# daily purge's task definition gets the new image too, for its next run. It never changes infrastructure: Terraform
 # is applied by a person (docs/runbooks/staging.md).
 #
 # Authentication is OIDC. There are no AWS keys in GitHub: the job
@@ -40,6 +41,9 @@ env:
   API_SERVICE: writ-staging-api
   API_FAMILY: writ-staging-api
   MIGRATE_FAMILY: writ-staging-migrate
+  WORKER_SERVICE: writ-staging-worker
+  WORKER_FAMILY: writ-staging-worker
+  PURGE_FAMILY: writ-staging-purge
   API_REPOSITORY: writ-staging-api
   TAGS: key=project,value=writ key=environment,value=staging
 
@@ -122,6 +126,12 @@ jobs:
           }
           echo "migrate=$(register "$MIGRATE_FAMILY")" >> "$GITHUB_OUTPUT"
           echo "api=$(register "$API_FAMILY")" >> "$GITHUB_OUTPUT"
+          # The schedule runs the latest revision of the purge.
+          register "$PURGE_FAMILY" >/dev/null
+          # The worker only where Terraform created it (worker_enabled).
+          if aws ecs describe-task-definition --task-definition "$WORKER_FAMILY" >/dev/null 2>&1; then
+            echo "worker=$(register "$WORKER_FAMILY")" >> "$GITHUB_OUTPUT"
+          fi
 
       # Migrations run first, with the new image, in the private subnets.
       # They must be compatible with the version still serving traffic.
@@ -168,6 +178,26 @@ jobs:
             --output text)
           if [ "$running" != "$TASK_DEFINITION" ]; then
             echo "::error::The deploy was rolled back; the service is running $running."
+            exit 1
+          fi
+          echo "Deployed $TASK_DEFINITION"
+
+      # After the API: the worker runs the jobs the new API queues, and
+      # both read the same, already migrated, database.
+      - name: Deploy the worker
+        if: steps.register.outputs.worker != ''
+        env:
+          TASK_DEFINITION: ${{ steps.register.outputs.worker }}
+        run: |
+          aws ecs update-service --cluster "$CLUSTER" --service "$WORKER_SERVICE" \
+            --task-definition "$TASK_DEFINITION" >/dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$WORKER_SERVICE"
+          running=$(aws ecs describe-services --cluster "$CLUSTER" \
+            --services "$WORKER_SERVICE" \
+            --query 'services[0].deployments[?status==`PRIMARY`] | [0].taskDefinition' \
+            --output text)
+          if [ "$running" != "$TASK_DEFINITION" ]; then
+            echo "::error::The worker deploy was rolled back; the service is running $running."
             exit 1
           fi
           echo "Deployed $TASK_DEFINITION"

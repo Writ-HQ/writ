@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
 	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
@@ -153,8 +154,12 @@ func seedTenant(t *testing.T) tenantData {
 	seedCase(t, &d)
 	err = inUserAndTenant(t, d.tenant.ID, d.user.ID, func(tx pgx.Tx) error {
 		var err error
+		// The file itself would be in the store (decision 0032); these
+		// tests need only the row.
+		id := uuid.Must(uuid.NewV7())
+		key := files.ImportKey(d.tenant.ID, id)
 		d.imported, err = importsdb.New(tx).CreateImport(ctx, importsdb.CreateImportParams{
-			File: []byte("first\nAlex\n"), Delimiter: ",", Columns: []byte(`[{"index":0,"name":"first"}]`),
+			ID: id, FileKey: &key, Delimiter: ",", Columns: []byte(`[{"index":0,"name":"first"}]`),
 			RowCount: 1, CreatedBy: d.user.ID,
 		})
 		if err != nil {
@@ -2263,8 +2268,16 @@ func TestTenantCannotReadOrWriteAnotherTenantsImports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	insert := "INSERT INTO imports (tenant_id, status, file, delimiter, columns, row_count, created_by) VALUES ($1, 'uploaded', 'x', ',', '[]', 1, $2)"
-	requireSQLState(t, inA(t, insert, f.b.tenant.ID, f.a.user.ID), insufficientPrivilege)
+	insert := "INSERT INTO imports (id, tenant_id, status, file_key, delimiter, columns, row_count, created_by) VALUES ($1, $2, 'uploaded', $3, ',', '[]', 1, $4)"
+	otherID := uuid.Must(uuid.NewV7())
+	requireSQLState(t, inA(t, insert, otherID, f.b.tenant.ID, files.ImportKey(f.b.tenant.ID, otherID), f.a.user.ID), insufficientPrivilege)
+	// A row points only at its own file in its own tenant's folder.
+	ownID := uuid.Must(uuid.NewV7())
+	requireSQLState(t, inA(t, insert, ownID, f.a.tenant.ID, files.ImportKey(f.b.tenant.ID, ownID), f.a.user.ID), "23514")
+	requireSQLState(t, inA(t, insert, ownID, f.a.tenant.ID, files.ImportKey(f.a.tenant.ID, f.a.imported.ID), f.a.user.ID), "23514")
+	requireSQLState(t, inA(t, insert, ownID, f.a.tenant.ID, files.ExportKey(f.a.tenant.ID, ownID), f.a.user.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE imports SET file_key = $1 WHERE id = $2", files.ImportKey(f.b.tenant.ID, f.a.imported.ID), f.a.imported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE imports SET file_key = NULL WHERE id = $1", f.a.imported.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE imports SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
 	requireSQLState(t, inA(t, "DELETE FROM imports WHERE tenant_id = $1", f.a.tenant.ID), insufficientPrivilege)
 	// A person cannot claim to come from another tenant's import.
@@ -2306,9 +2319,13 @@ func TestTenantCannotReadOrWriteAnotherTenantsExports(t *testing.T) {
 	requireSQLState(t, inA(t, "DELETE FROM exports WHERE tenant_id = $1", f.a.tenant.ID), insufficientPrivilege)
 	// An export cannot name another tenant's list.
 	requireSQLState(t, inA(t, "UPDATE exports SET list_id = $1 WHERE id = $2", f.b.list.ID, f.a.exported.ID), "23503")
-	// Limits the database keeps: only a ready export holds a file, and
-	// only a failed one a reason.
-	requireSQLState(t, inA(t, "UPDATE exports SET file = 'x' WHERE id = $1", f.a.exported.ID), "23514")
+	// Limits the database keeps: only a ready export holds a file, its
+	// own in its tenant's folder, and only a failed one a reason.
+	requireSQLState(t, inA(t, "UPDATE exports SET file_key = $1 WHERE id = $2", files.ExportKey(f.a.tenant.ID, f.a.exported.ID), f.a.exported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE exports SET status = 'ready', ready_at = now(), expires_at = now() + interval '1 day', people_count = 0, size_bytes = 1, file_key = $1 WHERE id = $2",
+		files.ExportKey(f.b.tenant.ID, f.a.exported.ID), f.a.exported.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE exports SET status = 'ready', ready_at = now(), expires_at = now() + interval '1 day', people_count = 0, size_bytes = 1, file_key = $1 WHERE id = $2",
+		files.ImportKey(f.a.tenant.ID, f.a.exported.ID), f.a.exported.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE exports SET status = 'ready' WHERE id = $1", f.a.exported.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE exports SET status = 'failed' WHERE id = $1", f.a.exported.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE exports SET language = 'de' WHERE id = $1", f.a.exported.ID), "23514")

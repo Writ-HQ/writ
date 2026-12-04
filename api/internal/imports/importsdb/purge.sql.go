@@ -10,49 +10,86 @@ import (
 	"time"
 )
 
-const clearFinishedImports = `-- name: ClearFinishedImports :execrows
-UPDATE imports
-SET file = NULL,
-	check_result = CASE WHEN check_result IS NULL THEN NULL
-		ELSE jsonb_set(check_result, '{preview}', '[]'::jsonb) END
-WHERE tenant_id = current_tenant_id() AND status IN ('committed', 'undone', 'failed')
-	AND file IS NOT NULL
-	AND ($1::timestamptz IS NULL OR updated_at < $1)
+const clearFinishedImports = `-- name: ClearFinishedImports :many
+WITH old AS (
+	SELECT id, file_key FROM imports
+	WHERE tenant_id = current_tenant_id() AND status IN ('committed', 'undone', 'failed')
+		AND file_key IS NOT NULL
+		AND ($1::timestamptz IS NULL OR updated_at < $1)
+	FOR UPDATE
+)
+UPDATE imports i
+SET file_key = NULL,
+	check_result = CASE WHEN i.check_result IS NULL THEN NULL
+		ELSE jsonb_set(i.check_result, '{preview}', '[]'::jsonb) END
+FROM old WHERE i.id = old.id
+RETURNING old.file_key::text AS file_key
 `
 
-// ClearFinishedImports removes the file and preview of imports that are
+// ClearFinishedImports forgets the file and preview of imports that are
 // finished, and last changed before a time (any time, if before is null).
-// Their counts stay.
-func (q *Queries) ClearFinishedImports(ctx context.Context, before *time.Time) (int64, error) {
-	result, err := q.db.Exec(ctx, clearFinishedImports, before)
+// Their counts stay. It returns the files' keys, as above.
+func (q *Queries) ClearFinishedImports(ctx context.Context, before *time.Time) ([]string, error) {
+	rows, err := q.db.Query(ctx, clearFinishedImports, before)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var file_key string
+		if err := rows.Scan(&file_key); err != nil {
+			return nil, err
+		}
+		items = append(items, file_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
-const expireUnfinishedImports = `-- name: ExpireUnfinishedImports :execrows
+const expireUnfinishedImports = `-- name: ExpireUnfinishedImports :many
 
-UPDATE imports
-SET status = 'expired', file = NULL,
-	check_result = CASE WHEN check_result IS NULL THEN NULL
-		ELSE jsonb_set(check_result, '{preview}', '[]'::jsonb) END
-WHERE tenant_id = current_tenant_id() AND status IN ('uploaded', 'checked')
-	AND ($1::timestamptz IS NULL OR updated_at < $1)
+WITH old AS (
+	SELECT id, file_key FROM imports
+	WHERE tenant_id = current_tenant_id() AND status IN ('uploaded', 'checked')
+		AND ($1::timestamptz IS NULL OR updated_at < $1)
+	FOR UPDATE
+)
+UPDATE imports i
+SET status = 'expired', file_key = NULL,
+	check_result = CASE WHEN i.check_result IS NULL THEN NULL
+		ELSE jsonb_set(i.check_result, '{preview}', '[]'::jsonb) END
+FROM old WHERE i.id = old.id
+RETURNING old.file_key::text AS file_key
 `
 
 // Queries for the purge tool only (cmd/purge, docs/decisions/0021). They
 // run inside database.WithPurge, as writ_owner; anywhere else the
 // database refuses them or they find nothing.
-// ExpireUnfinishedImports removes the file and preview of imports that
+// ExpireUnfinishedImports forgets the file and the preview of imports that
 // were never committed, and last changed before a time (any time, if
-// before is null). They cannot be committed any more.
-func (q *Queries) ExpireUnfinishedImports(ctx context.Context, before *time.Time) (int64, error) {
-	result, err := q.db.Exec(ctx, expireUnfinishedImports, before)
+// before is null). They cannot be committed any more. It returns the
+// files' keys, for the caller to delete from the store.
+func (q *Queries) ExpireUnfinishedImports(ctx context.Context, before *time.Time) ([]string, error) {
+	rows, err := q.db.Query(ctx, expireUnfinishedImports, before)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var file_key string
+		if err := rows.Scan(&file_key); err != nil {
+			return nil, err
+		}
+		items = append(items, file_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const importBeingCommitted = `-- name: ImportBeingCommitted :one

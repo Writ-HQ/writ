@@ -21,7 +21,7 @@ func TestRunRefusesBadArguments(t *testing.T) {
 		{[]string{"erase", "-tenant", "x", "-person", person, "-reason", "Ticket 1"}, "-tenant"},
 		{[]string{"erase", "-tenant", tenant, "-person", "", "-reason", "Ticket 1"}, "-person"},
 		{[]string{"erase", "-tenant", tenant, "-person", person, "-reason", "Ticket 1"}, "ERASURE_KEY"},
-		{[]string{"retention"}, "DATABASE_URL"},
+		{[]string{"retention"}, "FILES_BUCKET or FILES_DIR"},
 	}
 	for _, tt := range tests {
 		var out bytes.Buffer
@@ -44,9 +44,14 @@ func TestEraseNeedsTheErasureKey(t *testing.T) {
 		"no key":     {map[string]string{}, "ERASURE_KEY: is required"},
 		"short key":  {map[string]string{"ERASURE_KEY": "c2hvcnQ="}, "ERASURE_KEY: must be"},
 		"not base64": {map[string]string{"ERASURE_KEY": "not base64!"}, "ERASURE_KEY: is not base64"},
-		// With a key, the next thing missing is the database.
-		"key": {map[string]string{"ERASURE_KEY": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="}, "DATABASE_URL"},
+		// With a key, the next things missing are the file store and the
+		// database.
+		"key":           {map[string]string{"ERASURE_KEY": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="}, "FILES_BUCKET or FILES_DIR"},
+		"key and files": {map[string]string{"ERASURE_KEY": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "FILES_DIR": "TEMP"}, "DATABASE_URL"},
 	} {
+		if tc.env["FILES_DIR"] == "TEMP" {
+			tc.env["FILES_DIR"] = t.TempDir()
+		}
 		var out bytes.Buffer
 		err := run(t.Context(), args, func(k string) string { return tc.env[k] }, &out, time.Now)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -59,6 +64,6 @@ func TestEraseNeedsTheErasureKey(t *testing.T) {
 	// Retention keeps no fingerprints, and does not need the key.
 	err := run(t.Context(), []string{"retention"}, func(string) string { return "" }, &bytes.Buffer{}, time.Now)
 	if err == nil || strings.Contains(err.Error(), "ERASURE_KEY") {
-		t.Errorf("retention without a key = %v, want an error about DATABASE_URL only", err)
+		t.Errorf("retention without a key = %v, want an error about the file store only", err)
 	}
 }
