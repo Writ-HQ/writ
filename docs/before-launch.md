@@ -52,7 +52,15 @@ and verified, with the date.
       See decisions/0003.
 - [ ] **Load balancer access logs, a web application firewall and
       alarms** (5xx rate, unhealthy targets, database CPU and storage).
-      See decisions/0003.
+      Written in Terraform 2026-12-04 (issue #80): access logs to a
+      private bucket kept 90 days, AWS WAF with four AWS managed rule
+      groups and a rate limit, logged to CloudWatch with credentials
+      redacted, and alarms on 5xx rates, targets, the database and
+      Redis. Plan-tested only; still to apply, to confirm the access log
+      test file and an alarm email arrive, and to run staging's firewall
+      in count mode against real traffic (imports, long mailings, the
+      Meta webhook, one-click unsubscribe) before switching it to block.
+      See decisions/0003 and the staging runbook.
 - [x] **Rate limiting** of unauthenticated requests. Per address without a
       token, per user with one, counted in Redis. Done 2026-12-02, tested
       with a stand-in Redis. See decisions/0004 and 0021.

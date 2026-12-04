@@ -41,3 +41,11 @@ output "erasure_key_secret_name" {
 output "files_bucket" {
   value = module.staging.files_bucket
 }
+
+output "alb_access_logs_bucket" {
+  value = module.staging.alb_access_logs_bucket
+}
+
+output "waf" {
+  value = module.staging.waf
+}

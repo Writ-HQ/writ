@@ -43,6 +43,14 @@ run "staging_plans" {
     condition     = contains(keys(output.log_groups), "worker") && contains(keys(output.log_groups), "purge")
     error_message = "Staging runs the worker and the daily purge."
   }
+  assert {
+    condition     = output.waf.mode == "count" && output.waf.log_group == "aws-waf-logs-writ-staging"
+    error_message = "Staging's firewall starts in count mode, logging what it would block."
+  }
+  assert {
+    condition     = output.alb_access_logs_bucket == "writ-staging-alb-logs-123456789012"
+    error_message = "Staging keeps load balancer access logs in its own bucket."
+  }
 }
 
 run "first_apply_before_an_image" {

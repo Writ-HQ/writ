@@ -37,6 +37,10 @@ module "staging" {
   # Rate limiting (decision 0021). The defaults: one cache.t4g.micro node.
   redis_enabled = true
 
+  # The firewall starts by only counting what it would block. Read its log
+  # (output waf) with real traffic, then set "block" (see the runbook).
+  waf_mode = "count"
+
   # Amazon SES, once set up by hand (docs/decisions/0028-ses.md). It
   # takes effect for sending when the worker is on.
   mail = var.mail

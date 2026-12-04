@@ -38,6 +38,16 @@ resource "aws_lb" "this" {
 
   drop_invalid_header_fields = true
   enable_deletion_protection = var.deletion_protection
+
+  # Access logs (alb_logs.tf). ELB checks that it can write when they are
+  # turned on, so the bucket policy comes first.
+  access_logs {
+    enabled = true
+    bucket  = aws_s3_bucket.alb_logs.id
+    prefix  = local.alb_logs_prefix
+  }
+
+  depends_on = [aws_s3_bucket_policy.alb_logs, aws_s3_bucket_server_side_encryption_configuration.alb_logs]
 }
 
 # Certificate, validated by DNS records. With a Route 53 zone the records

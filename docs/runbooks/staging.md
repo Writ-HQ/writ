@@ -22,6 +22,8 @@ rolling back by hand need an administrator role.
 | Redis | ElastiCache replication group `writ-staging-redis` (Valkey, one node) |
 | Import and export files | S3 bucket `writ-staging-files-<account id>` (private; exports removed after 2 days, imports after 45; decision 0032) |
 | Alarms | SNS topic `writ-staging-alarms`, emailed to `alarm_emails` (or the budget addresses) |
+| Load balancer access logs | S3 bucket `writ-staging-alb-logs-<account id>`, under `alb/` (private; deleted after 90 days; personal data: client IP addresses) |
+| Web application firewall | WAF web ACL `writ-staging` (regional, on the load balancer; staging starts in count mode), log group `aws-waf-logs-writ-staging` |
 | Role bootstrap task family | `writ-staging-bootstrap-roles` |
 | Logs | CloudWatch groups `/writ/staging/api`, `/writ/staging/worker`, `/writ/staging/purge`, `/writ/staging/migrate`, `/writ/staging/bootstrap/roles` |
 | Secrets | `writ/staging/database/app-url`, `owner-url`, `role-passwords`, `writ/staging/redis/url`, `writ/staging/app/erasure-key` (set by hand), plus the RDS-managed admin secret |
@@ -89,6 +91,16 @@ exists:
 AWS emails every alarm address (and the budget addresses, when
 `alarm_emails` is empty) to confirm its subscription to the alarms topic.
 Confirm them, or alarms reach no one.
+
+When access logs are turned on, Elastic Load Balancing writes a test file
+to prove it can. Check that it is there; if the apply failed at `aws_lb`
+with "Access Denied" for the bucket, the bucket policy is wrong (see
+"Load balancer access logs" below):
+
+```sh
+aws s3 ls --region ca-central-1 \
+  "s3://$(terraform output -raw alb_access_logs_bucket)/alb/AWSLogs/$(aws sts get-caller-identity --query Account --output text)/ELBAccessLogTestFile"
+```
 
 ### 5. Create the database roles
 
@@ -246,6 +258,90 @@ lifecycle rules remove them within 45 days:
 aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_bucket)/tenants/<tenant id>/imports/"
 aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_bucket)/tenants/<tenant id>/exports/"
 ```
+
+## Load balancer access logs
+
+Every request through the load balancer is logged to the access log
+bucket, in gzip files under `alb/AWSLogs/<account id>/elasticloadbalancing/ca-central-1/<yyyy>/<mm>/<dd>/`,
+every five minutes. **They are personal data**: each line has the
+client's IP address and the full URL, query string included, so they
+also hold unsubscribe tokens and, once, Meta's `hub.verify_token` (when
+the webhook is first verified; change `META_VERIFY_TOKEN` afterwards if
+that matters). Open them only to investigate an incident, with an
+administrator role, and do not copy them out of ca-central-1. S3 deletes
+them after 90 days (`alb_access_logs_retention_days`).
+
+```sh
+aws s3 cp --region ca-central-1 --recursive \
+  "s3://$(terraform output -raw alb_access_logs_bucket)/alb/AWSLogs/<account id>/elasticloadbalancing/ca-central-1/2026/12/04/" ./alb-logs/
+```
+
+Delete the local copy when done. Before ever deleting the bucket, turn
+access logs off first (AWS's advice: otherwise someone else's bucket of
+the same name could receive them).
+
+## The web application firewall
+
+An AWS WAF web ACL in front of the load balancer (decision 0003, issue
+#80): AWS's IP reputation list, known bad inputs, core and SQL injection
+rule groups, a rate limit of 3,000 requests per address in five minutes
+(`waf_rate_limit`), and two rules of ours that decide on large bodies and
+missing User-Agents. `terraform output waf` shows its mode and log group.
+
+**Staging starts in count mode** (`waf_mode = "count"`): nothing is
+blocked, and every request a rule would have blocked is logged. Before
+setting `waf_mode = "block"`, and again before production:
+
+1. Use staging for real for a few days: sign in, import a CSV of a few
+   thousand rows, write and send a long mailing (over 8 KB, in French
+   too), open a signup form and confirm it, unsubscribe through a link
+   and through Gmail's one-click button, accept an invitation, and let
+   Meta deliver webhook messages (including one with `<b>` or `' OR` in
+   its text).
+2. Look for anything counted in the WAF log. The log keeps only requests
+   a rule blocked or counted; the Authorization and Cookie headers and the
+   query string are redacted.
+
+   ```sh
+   aws logs start-query --region ca-central-1 --log-group-name aws-waf-logs-writ-staging \
+     --start-time $(date -v-7d +%s) --end-time $(date +%s) \
+     --query-string 'fields @timestamp, action, httpRequest.httpMethod, httpRequest.uri, terminatingRuleId
+       | sort @timestamp desc | limit 200'
+   aws logs get-query-results --region ca-central-1 --query-id <id from above>
+   ```
+
+   In count mode the request is allowed, so look in each record's
+   `nonTerminatingMatchingRules` and `ruleGroupList` for the rule that
+   matched. The WAF console's "Logging insights" tab shows the same.
+3. A legitimate request that would be blocked needs a change to
+   `infra/modules/environment/waf.tf` (a narrower path in a pattern set,
+   or one more rule of a group set to count), with a plan test, before
+   blocking. Then set `waf_mode = "block"`, plan and apply.
+
+If the firewall blocks something legitimate in block mode, the quickest
+relief is `waf_mode = "count"` and apply (a minute or two); then fix the
+rule. The CloudWatch metrics `AWS/WAFV2` (per rule, named
+`writ-staging-<rule>`) show what each rule matched.
+
+## Service alarms
+
+Besides the worker and purge alarms, these email the alarms topic (and
+again when they are over). The thresholds are variables of the
+environment module.
+
+| Alarm | Fires when | Look at |
+|---|---|---|
+| `writ-staging-target-5xx-rate` | more than 5% of requests in five minutes get a 5xx from the API (or web), in two of three periods, once there are 20 or more requests | the API's log group |
+| `writ-staging-alb-5xx-rate` | the same, for 5xx from the load balancer itself (no healthy target, timeouts) | the access logs, the target groups |
+| `writ-staging-api-unhealthy-targets` | an API task fails its health check (`/readyz`) for two of three minutes | the API's log group; the database |
+| `writ-staging-api-no-healthy-targets` | no API task is healthy for three of five minutes, while one should be running | ECS service events |
+| `writ-staging-db-cpu` | database CPU above 80% for 15 minutes | RDS Performance Insights, slow queries; `CPUCreditBalance` on a t4g instance |
+| `writ-staging-db-free-storage` | less than 2 GB of database storage free | raise `db_allocated_storage_gb` and apply |
+| `writ-staging-db-freeable-memory` | less than 100 MB of database memory free for 15 minutes | connections, instance class |
+| `writ-staging-redis-memory` | Redis above 80% of its memory for 15 minutes | key count; rate limit keys should expire |
+
+With web on, `writ-staging-web-unhealthy-targets` and
+`writ-staging-web-no-healthy-targets` are added.
 
 ## Rotating the Redis password
 
