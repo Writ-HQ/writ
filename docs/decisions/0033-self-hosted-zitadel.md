@@ -1,4 +1,4 @@
-# 0032: Self-hosted Zitadel in ca-central-1
+# 0033: Self-hosted Zitadel in ca-central-1
 
 Status: **Proposed — awaiting agreement.** No Terraform is written until
 this note is agreed (issue #86).
