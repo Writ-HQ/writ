@@ -178,7 +178,10 @@ type Purged struct {
 	// people purged.
 	Conversations int64
 	// Posts are scheduled posts deleted earlier than Periods.Deleted ago.
-	Posts          int64
+	Posts int64
+	// Pictures are those of the posts removed, and those on no post for
+	// social.LooseMediaKept (decision 0034), files and rows.
+	Pictures       int64
 	AuditEvents    int64
 	SecurityEvents int64
 }
@@ -186,11 +189,12 @@ type Purged struct {
 // Retention removes what has been kept longer than the periods allow, as
 // of now: people and cases deleted earlier than p.Deleted ago, import
 // files unchanged for p.ImportFiles, and audit and security events older
-// than p.Logs, and scheduled posts deleted earlier than p.Deleted ago.
+// than p.Logs, and scheduled posts deleted earlier than p.Deleted ago,
+// with their pictures, and pictures on no post for a day.
 // Conversations in the social inbox someone deleted cannot be restored,
 // and go at once. Each tenant is one transaction; a tenant that had
 // anything removed gets an audit event saying how much. Running it twice
-// removes nothing the second time. Import files are deleted from store
+// removes nothing the second time. Import files and pictures are deleted from store
 // after their tenant's transaction commits; the bucket's lifecycle rule
 // removes any a failure leaves (decision 0032).
 func Retention(ctx context.Context, db database.Beginner, store files.Store, now time.Time, p Periods) (Purged, error) {
@@ -216,6 +220,7 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.Signups += got.Signups
 		out.Conversations += got.Conversations
 		out.Posts += got.Posts
+		out.Pictures += got.Pictures
 		out.AuditEvents += got.AuditEvents
 	}
 	err = database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
@@ -269,18 +274,26 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		out.Conversations += deletedThreads
-		if out.Posts, err = social.PurgeDeletedPosts(ctx, tx, deleted); err != nil {
+		var pictureKeys []string
+		if out.Posts, pictureKeys, err = social.PurgeDeletedPosts(ctx, tx, deleted); err != nil {
 			return err
 		}
+		loose, err := social.PurgeLooseMedia(ctx, tx, now.Add(-social.LooseMediaKept))
+		if err != nil {
+			return err
+		}
+		pictureKeys = append(pictureKeys, loose...)
+		out.Pictures = int64(len(pictureKeys))
 		filesBefore := now.Add(-p.ImportFiles)
 		if keys, err = imports.ClearFiles(ctx, tx, &filesBefore); err != nil {
 			return err
 		}
 		out.ImportFiles = int64(len(keys))
+		keys = append(keys, pictureKeys...)
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.AuditEvents == 0 {
+		if out.People+out.Cases+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
@@ -288,7 +301,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			Metadata: map[string]any{
 				"people": out.People, "cases": out.Cases,
 				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
-				"posts": out.Posts, "audit_events": out.AuditEvents,
+				"posts": out.Posts, "pictures": out.Pictures, "audit_events": out.AuditEvents,
 			},
 		})
 	})

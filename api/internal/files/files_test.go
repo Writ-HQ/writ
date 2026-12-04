@@ -195,4 +195,44 @@ func TestS3DownloadURL(t *testing.T) {
 	if _, err := s.DownloadURL(t.Context(), "tenants/x.csv", "a.csv", time.Minute); !errors.Is(err, ErrInvalidKey) {
 		t.Errorf("a bad key = %v", err)
 	}
+	// A picture's link shows it, as a JPEG, rather than downloading it.
+	media := MediaKey(tenantA, rowID)
+	link, err = s.DownloadURL(t.Context(), media, "", 15*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u, err = url.Parse(link); err != nil {
+		t.Fatal(err)
+	}
+	q = u.Query()
+	if u.Path != "/"+media || q.Get("X-Amz-Expires") != "900" || q.Has("response-content-disposition") ||
+		q.Get("response-content-type") != "image/jpeg" || q.Get("response-cache-control") != "no-store" {
+		t.Errorf("picture link = %s", link)
+	}
+}
+
+func TestMediaKeys(t *testing.T) {
+	key := MediaKey(tenantA, rowID)
+	if key != "tenants/"+tenantA.String()+"/media/"+rowID.String()+".jpg" {
+		t.Errorf("MediaKey = %s", key)
+	}
+	if err := checkKey(key); err != nil {
+		t.Errorf("checkKey(%s) = %v", key, err)
+	}
+	if kindTag(key) != "kind=media" || contentType(key) != "image/jpeg" || contentType(ImportKey(tenantA, rowID)) != "text/csv; charset=utf-8" {
+		t.Errorf("tag %s, type %s", kindTag(key), contentType(key))
+	}
+	if err := checkPrefix(MediaPrefix(tenantA)); err != nil {
+		t.Errorf("checkPrefix(media) = %v", err)
+	}
+	for _, bad := range []string{
+		"tenants/" + tenantA.String() + "/media/" + rowID.String() + ".png",
+		"tenants/" + tenantA.String() + "/media/" + rowID.String() + ".csv",
+		"tenants/" + tenantA.String() + "/imports/" + rowID.String() + ".jpg",
+		"tenants/" + tenantA.String() + "/media/" + rowID.String() + ".jpg.tmp",
+	} {
+		if err := checkKey(bad); !errors.Is(err, ErrInvalidKey) {
+			t.Errorf("checkKey(%q) = %v, want ErrInvalidKey", bad, err)
+		}
+	}
 }

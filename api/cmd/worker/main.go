@@ -121,7 +121,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 
-	// Import and export files (decision 0032), as the API's: FILES_BUCKET
+	// Import and export files (decision 0032) and pictures for posts
+	// (decision 0034), as the API's: FILES_BUCKET
 	// or FILES_DIR. Without either the worker does not start.
 	store, err := files.FromEnv(ctx, getenv)
 	if err != nil {
@@ -149,7 +150,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
-	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer, Files: store})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: pool, Meta: meta})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger)

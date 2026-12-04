@@ -94,7 +94,7 @@ func (s *S3) Put(ctx context.Context, key string, data []byte) error {
 	// rules remove each kind on its own clock, whatever the tenant.
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket: &s.bucket, Key: &key, Body: bytes.NewReader(data),
-		ContentLength: aws.Int64(int64(len(data))), ContentType: aws.String("text/csv; charset=utf-8"),
+		ContentLength: aws.Int64(int64(len(data))), ContentType: aws.String(contentType(key)),
 		Tagging: aws.String(kindTag(key)),
 	})
 	if err != nil {
@@ -103,8 +103,8 @@ func (s *S3) Put(ctx context.Context, key string, data []byte) error {
 	return nil
 }
 
-// kindTag is the object tag naming a key's kind: kind=imports or
-// kind=exports. The key has been checked.
+// kindTag is the object tag naming a key's kind: kind=imports,
+// kind=exports or kind=media. The key has been checked.
 func kindTag(key string) string {
 	return "kind=" + strings.Split(key, "/")[2]
 }
@@ -186,15 +186,18 @@ func (s *S3) DownloadURL(ctx context.Context, key, filename string, ttl time.Dur
 	if err := checkKey(key); err != nil {
 		return "", err
 	}
-	if !fileNamePattern.MatchString(filename) {
-		return "", fmt.Errorf("files: invalid file name %q", filename)
+	if err := checkFileName(filename); err != nil {
+		return "", err
 	}
-	req, err := s.presign.PresignGetObject(ctx, &s3.GetObjectInput{
+	in := &s3.GetObjectInput{
 		Bucket: &s.bucket, Key: &key,
-		ResponseContentDisposition: aws.String(`attachment; filename="` + filename + `"`),
-		ResponseContentType:        aws.String("text/csv; charset=utf-8"),
-		ResponseCacheControl:       aws.String("no-store"),
-	}, s3.WithPresignExpires(ttl))
+		ResponseContentType:  aws.String(contentType(key)),
+		ResponseCacheControl: aws.String("no-store"),
+	}
+	if filename != "" {
+		in.ResponseContentDisposition = aws.String(`attachment; filename="` + filename + `"`)
+	}
+	req, err := s.presign.PresignGetObject(ctx, in, s3.WithPresignExpires(ttl))
 	if err != nil {
 		return "", fmt.Errorf("files: signing a link to %s: %w", key, err)
 	}

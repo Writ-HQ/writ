@@ -24,6 +24,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/social"
 )
@@ -42,6 +43,7 @@ type recordingMeta struct {
 	mu           sync.Mutex
 	sent         []sentReply
 	posts        []publishedPost
+	containers   map[string]social.OutgoingPost
 	unsubscribed []string
 	throttled    map[string]bool
 	// beforeRefusing runs, for a reply with that text, between the worker
@@ -95,13 +97,17 @@ func (m *recordingMeta) unsubscribedFrom(pageID string) int {
 }
 
 type publishedPost struct {
-	page social.PageToken
-	text string
-	link string
-	id   string
+	target   social.PostTarget
+	text     string
+	link     string
+	pictures []social.OutgoingPicture
+	// container is, on Instagram, the container published.
+	container string
+	id        string
 }
 
-func (m *recordingMeta) Publish(_ context.Context, page social.PageToken, text, link string) (string, error) {
+func (m *recordingMeta) Publish(_ context.Context, to social.PostTarget, post social.OutgoingPost) (string, error) {
+	text := post.Text
 	if text == "rejected" {
 		return "", social.ErrRejected
 	}
@@ -111,20 +117,64 @@ func (m *recordingMeta) Publish(_ context.Context, page social.PageToken, text, 
 	if strings.HasPrefix(text, "throttled once") && m.throttledOnce(text) {
 		return "", social.ErrThrottled
 	}
+	if to.Platform == social.Instagram && !m.prepared(post.Container) {
+		return "", social.ErrRejected
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	id := page.PageID + "_" + strconv.FormatInt(time.Now().UnixNano(), 10)
-	m.posts = append(m.posts, publishedPost{page: page, text: text, link: link, id: id})
+	id := to.AccountID + "_" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	m.posts = append(m.posts, publishedPost{target: to, text: text, link: post.Link, pictures: post.Pictures,
+		container: post.Container, id: id})
 	return id, nil
 }
 
-// publishedOn returns what was published on a Page.
-func (m *recordingMeta) publishedOn(pageID string) []publishedPost {
+// Prepare makes an Instagram container, as Meta does, and remembers it
+// and its pictures.
+func (m *recordingMeta) Prepare(ctx context.Context, to social.PostTarget, post social.OutgoingPost) (string, error) {
+	if strings.HasPrefix(post.Text, "prepare throttled once") && m.throttledOnce("prepare "+post.Text) {
+		return "", social.ErrThrottled
+	}
+	id, err := m.StandIn.Prepare(ctx, to, post)
+	if err != nil {
+		return "", err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.containers == nil {
+		m.containers = map[string]social.OutgoingPost{}
+	}
+	m.containers[id] = post
+	return id, nil
+}
+
+// prepared reports whether Prepare made a container.
+func (m *recordingMeta) prepared(container string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, ok := m.containers[container]
+	return ok
+}
+
+// containersFor counts the containers made for posts with text.
+func (m *recordingMeta) containersFor(text string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for _, p := range m.containers {
+		if p.Text == text {
+			n++
+		}
+	}
+	return n
+}
+
+// publishedOn returns what was published on a Page or Instagram account.
+func (m *recordingMeta) publishedOn(accountID string) []publishedPost {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var out []publishedPost
 	for _, p := range m.posts {
-		if p.page.PageID == pageID {
+		if p.target.AccountID == accountID {
 			out = append(out, p)
 		}
 	}
@@ -219,7 +269,15 @@ func testSealer(t *testing.T) *social.Sealer {
 
 func socialOptions(t *testing.T) social.Options {
 	t.Helper()
-	return social.Options{Meta: testMeta, Sealer: testSealer(t), AppSecret: metaSecret, VerifyToken: metaVerifyToken}
+	return socialOptionsWith(t, linkStore{testFiles})
+}
+
+// socialOptionsWith is socialOptions with the file store pictures are
+// kept in.
+func socialOptionsWith(t *testing.T, store files.Store) social.Options {
+	t.Helper()
+	return social.Options{Meta: testMeta, Sealer: testSealer(t), AppSecret: metaSecret, VerifyToken: metaVerifyToken,
+		Files: store}
 }
 
 func socialAccountsPath(tenantID uuid.UUID) string {

@@ -64,7 +64,7 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &social.ReplyWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.ProfileWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
-	river.AddWorker(workers, &social.PublishWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
+	river.AddWorker(workers, &social.PublishWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t), Files: linkStore{testFiles}})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: db.App, Meta: testMeta})
 	client, err := jobs.NewWorker(db.App, workers, 2, slog.New(slog.DiscardHandler))
 	if err != nil {

@@ -154,7 +154,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
 		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
 		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true)),
-		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptions(t))),
+		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptionsWith(t, store))),
 	}, httpserver.Options{})
 	return api
 }

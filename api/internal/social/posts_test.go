@@ -66,9 +66,9 @@ func TestCheckPost(t *testing.T) {
 func TestStandInPublish(t *testing.T) {
 	s := StandIn{Dir: filepath.Join(t.TempDir(), "social")}
 	ctx := context.Background()
-	page := PageToken{PageID: "100000000000123", Token: "standin-page-secret"}
-	id, err := s.Publish(ctx, page, "Office hours this Friday.", "https://example.org/hours")
-	if err != nil || !strings.HasPrefix(id, page.PageID+"_") {
+	page := PostTarget{Platform: Facebook, AccountID: "100000000000123", Token: "standin-page-secret"}
+	id, err := s.Publish(ctx, page, OutgoingPost{Text: "Office hours this Friday.", Link: "https://example.org/hours"})
+	if err != nil || !strings.HasPrefix(id, page.AccountID+"_") {
 		t.Fatalf("Publish() = %q, %v", id, err)
 	}
 	files, _ := filepath.Glob(filepath.Join(s.Dir, "*.json"))
@@ -77,15 +77,48 @@ func TestStandInPublish(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(files[0])
 	var written standInPost
-	if err := json.Unmarshal(raw, &written); err != nil || written.ID != id || written.Page != page.PageID ||
+	if err := json.Unmarshal(raw, &written); err != nil || written.ID != id || written.Account != page.AccountID ||
 		written.Text != "Office hours this Friday." || written.Link != "https://example.org/hours" {
 		t.Errorf("the file holds %s", raw)
 	}
 	if strings.Contains(string(raw), page.Token) {
 		t.Error("the file holds the token")
 	}
-	if _, err := s.Publish(ctx, page, "rejected", ""); !errors.Is(err, ErrRejected) {
+	if _, err := s.Publish(ctx, page, OutgoingPost{Text: "rejected"}); !errors.Is(err, ErrRejected) {
 		t.Errorf("Publish(rejected) error = %v", err)
+	}
+}
+
+func TestStandInInstagram(t *testing.T) {
+	s := StandIn{Dir: filepath.Join(t.TempDir(), "social")}
+	ctx := context.Background()
+	insta := PostTarget{Platform: Instagram, AccountID: "17800000000000123", Token: "standin-ig-secret"}
+	post := OutgoingPost{Text: "Our new office is open.", Pictures: []OutgoingPicture{{AltText: "The office's front door"}}}
+	// As Meta: no picture, no container; no container, nothing published.
+	if _, err := s.Prepare(ctx, insta, OutgoingPost{Text: "Words only."}); !errors.Is(err, ErrRejected) {
+		t.Errorf("Prepare(no picture) = %v", err)
+	}
+	if _, err := s.Publish(ctx, insta, post); !errors.Is(err, ErrRejected) {
+		t.Errorf("Publish(no container) = %v", err)
+	}
+	container, err := s.Prepare(ctx, insta, post)
+	if err != nil || !validMetaID(container) {
+		t.Fatalf("Prepare() = %q, %v", container, err)
+	}
+	if st, err := s.ContainerStatus(ctx, insta, container); err != nil || st != ContainerFinished {
+		t.Errorf("ContainerStatus() = %s, %v", st, err)
+	}
+	post.Container = container
+	id, err := s.Publish(ctx, insta, post)
+	if err != nil || !validMetaID(id) {
+		t.Fatalf("Publish() = %q, %v", id, err)
+	}
+	files, _ := filepath.Glob(filepath.Join(s.Dir, "*.json"))
+	raw, _ := os.ReadFile(files[0])
+	var written standInPost
+	if err := json.Unmarshal(raw, &written); err != nil || written.Platform != Instagram || written.Container != container ||
+		len(written.Pictures) != 1 || written.Pictures[0].AltText != "The office's front door" {
+		t.Errorf("the file holds %s", raw)
 	}
 }
 

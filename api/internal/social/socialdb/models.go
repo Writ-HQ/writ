@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type SocialAccount struct {
@@ -25,6 +26,22 @@ type SocialAccount struct {
 	UpdatedAt           time.Time
 	LinkedPageID        *string
 	NeedsReconnectSince *time.Time
+}
+
+type SocialMedium struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	FileKey     string
+	ContentType string
+	ByteSize    int32
+	Width       int32
+	Height      int32
+	PostID      uuid.NullUUID
+	Position    pgtype.Int2
+	AltText     *string
+	UploadedBy  uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 type SocialMessage struct {
@@ -66,6 +83,8 @@ type SocialPost struct {
 	UpdatedAt    time.Time
 	SentBackBy   uuid.NullUUID
 	SentBackAt   *time.Time
+	ContainerID  *string
+	ContainerAt  *time.Time
 }
 
 type SocialThread struct {
