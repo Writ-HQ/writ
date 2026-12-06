@@ -179,3 +179,44 @@ export async function deleteDocument(locale: string, caseId: string, documentId:
   if (result.ok) refresh();
   return result;
 }
+
+// Email forwarded to cases (decision 0037).
+
+export async function rotateMailbox(locale: string): Promise<ActionResult<{ address: string }>> {
+  const ctx = await withRole(locale, "mail_settings.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() => ctx.api.POST("/v1/tenants/{tenant_id}/case-mailbox/rotate", { params: { path: { tenant_id: ctx.current.id } } }));
+  const result = settle(got, ctx.session, ctx.locale, (m) => ({ address: m.address }));
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function fileEmail(locale: string, emailId: string, caseNumber: number): Promise<ActionResult<{ caseId: string }>> {
+  if (!id.safeParse(emailId).success || !z.number().int().min(1).max(999_999_999_999).safeParse(caseNumber).success) return badInput;
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/case-emails/{email_id}/file", {
+      params: { path: { tenant_id: ctx.current.id, email_id: emailId } },
+      body: { case_number: caseNumber },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, (e) => ({ caseId: e.case?.id ?? "" }));
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function deleteEmail(locale: string, emailId: string): Promise<ActionResult> {
+  if (!id.safeParse(emailId).success) return badInput;
+  const ctx = await withRole(locale, "case.delete");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.DELETE("/v1/tenants/{tenant_id}/case-emails/{email_id}", { params: { path: { tenant_id: ctx.current.id, email_id: emailId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}

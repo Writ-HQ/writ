@@ -158,8 +158,8 @@ run "defaults" {
   }
   assert {
     condition = ({ for r in aws_s3_bucket_lifecycle_configuration.files.rule : r.id => one(r.expiration).days if length(r.expiration) > 0 } ==
-    { exports = 2, imports = 45 })
-    error_message = "The bucket removes exports after 2 days and imports after 45, as a backstop, and pictures (kept while a post has them) never."
+    { exports = 2, imports = 45, mail = 35 })
+    error_message = "The bucket removes exports after 2 days, imports after 45 and forwarded email after 35, as a backstop, and pictures (kept while a post has them) never."
   }
   assert {
     condition = (local.api_environment.FILES_BUCKET == "writ-staging-files-123456789012" &&
@@ -416,6 +416,86 @@ run "mail_needs_web_url" {
   }
 
   expect_failures = [var.mail]
+}
+
+run "inbound_on" {
+  command = plan
+
+  variables {
+    worker_enabled = true
+    inbound = {
+      domain = "cases.staging.example.ca"
+    }
+  }
+
+  assert {
+    condition = (length(aws_ses_receipt_rule.inbound) == 1 &&
+      aws_ses_receipt_rule.inbound[0].recipients == toset(["cases.staging.example.ca"]) &&
+    aws_ses_receipt_rule.inbound[0].tls_policy == "Require" && aws_ses_receipt_rule.inbound[0].scan_enabled)
+    error_message = "SES receives for the domain only, over TLS, scanning each message."
+  }
+  assert {
+    condition     = one(aws_s3_bucket_lifecycle_configuration.inbound[0].rule).expiration[0].days == 1
+    error_message = "The inbound bucket forgets every message after a day."
+  }
+  assert {
+    condition     = aws_sqs_queue.inbound[0].sqs_managed_sse_enabled && !aws_sns_topic_subscription.inbound[0].raw_message_delivery
+    error_message = "The queue is encrypted and gets SNS's signed envelope."
+  }
+  assert {
+    condition = (local.api_environment.INBOUND_DOMAIN == "cases.staging.example.ca" && !contains(keys(local.api_environment), "INBOUND_BUCKET") &&
+    local.worker_environment.INBOUND_DOMAIN == "cases.staging.example.ca")
+    error_message = "The API and the worker know the domain."
+  }
+  assert {
+    condition = (toset(data.aws_iam_policy_document.worker_inbound[0].statement[0].actions) == toset(["sqs:ReceiveMessage", "sqs:DeleteMessage"]) &&
+    toset(data.aws_iam_policy_document.worker_inbound[0].statement[1].actions) == toset(["s3:GetObject", "s3:DeleteObject"]))
+    error_message = "The worker only reads and deletes."
+  }
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.inbound_dead) == 1
+    error_message = "A message that cannot be handled raises an alarm."
+  }
+}
+
+run "inbound_off_by_default" {
+  command = plan
+
+  variables {
+    worker_enabled = true
+  }
+
+  assert {
+    condition = (length(aws_ses_receipt_rule.inbound) == 0 && length(aws_s3_bucket.inbound) == 0 &&
+    length(local.api_inbound_environment) == 0 && length(local.worker_inbound_environment) == 0)
+    error_message = "Without inbound, nothing receives mail."
+  }
+}
+
+run "inbound_needs_the_worker" {
+  command = plan
+
+  variables {
+    worker_enabled = false
+    inbound = {
+      domain = "cases.staging.example.ca"
+    }
+  }
+
+  expect_failures = [var.inbound]
+}
+
+run "inbound_domain_must_be_a_domain" {
+  command = plan
+
+  variables {
+    worker_enabled = true
+    inbound = {
+      domain = "Not A Domain"
+    }
+  }
+
+  expect_failures = [var.inbound]
 }
 
 run "files_backstop_outlasts_retention" {

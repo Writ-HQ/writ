@@ -191,6 +191,9 @@ type Service struct {
 	// scanning is whether a malware scan reports on each document
 	// (decision 0036): true with S3, false with a folder in development.
 	scanning bool
+	// inboundDomain is where forwarded email is received (decision
+	// 0037); "" when this server receives none.
+	inboundDomain string
 }
 
 // WithFiles gives the service a file store for documents. scanning says

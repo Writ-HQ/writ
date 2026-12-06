@@ -902,6 +902,7 @@ func wrap(what string, err error) error {
 	case err == nil,
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrTopicNameTaken), errors.Is(err, ErrNotReady), errors.Is(err, ErrNoFiles),
+		errors.Is(err, ErrNoInbound), errors.Is(err, ErrAlreadyFiled),
 		errors.As(err, &invalidErr):
 		return err
 	default:

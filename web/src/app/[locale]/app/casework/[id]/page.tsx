@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { NoAccess } from "@/components/app/states";
 import { CaseDocuments } from "@/components/cases/case-documents";
+import { EmailList } from "@/components/cases/case-email";
 import { CaseForm } from "@/components/cases/case-form";
 import { CaseHistory } from "@/components/cases/case-history";
 import { CaseNotes } from "@/components/cases/case-notes";
@@ -50,9 +51,10 @@ export default async function CasePage({ params }: Props) {
   const kase = orProblem(got, ctx);
   if (!kase) throw new Error("case: could not be loaded");
 
-  const [notes, documents, history, topics, team] = await Promise.all([
+  const [notes, documents, emails, history, topics, team] = await Promise.all([
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases/{case_id}/notes", { params: { path, query: { limit: 50 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases/{case_id}/documents", { params: { path, query: { limit: 100 } } })),
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/case-emails", { params: { path: { tenant_id: ws.current.id }, query: { case_id: id, limit: 50 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases/{case_id}/history", { params: { path, query: { limit: 50 } } })),
     loadTopics(ctx),
     loadCaseTeam(ctx),
@@ -112,6 +114,9 @@ export default async function CasePage({ params }: Props) {
               upload={uploadDocument}
               remove={deleteDocument}
             />
+          </Card>
+          <Card title={t("email")}>
+            <EmailList emails={emails.ok ? emails.data.data : null} showCase={false} />
           </Card>
           <Card title={t("history")}>
             <CaseHistory events={history.ok ? history.data.data : null} topics={topics} team={team} />

@@ -13,8 +13,8 @@ import (
 // The purge tool's functions. They delete for good and run only inside
 // database.WithPurge.
 
-// PurgeCasesOf deletes the people's cases, with their notes, history and
-// documents, and says how many cases and which documents' files to delete
+// PurgeCasesOf deletes the people's cases, with their notes, history,
+// email and documents, and says how many cases and which documents' files to delete
 // from the store once the transaction commits.
 func PurgeCasesOf(ctx context.Context, tx pgx.Tx, personIDs []uuid.UUID) (int64, []string, error) {
 	ids, err := casesdb.New(tx).PurgeCaseIDsOfPeople(ctx, personIDs)
@@ -44,6 +44,25 @@ func PurgeOldDocuments(ctx context.Context, tx pgx.Tx, deletedBefore, closedBefo
 	})
 }
 
+// PurgeOldEmails deletes forwarded email deleted before deletedBefore,
+// and email never filed that arrived before unfiledBefore (decision
+// 0037), and says how many and which files to delete.
+func PurgeOldEmails(ctx context.Context, tx pgx.Tx, deletedBefore, unfiledBefore time.Time) (int64, []string, error) {
+	got, err := casesdb.New(tx).PurgeOldCaseEmails(ctx, casesdb.PurgeOldCaseEmailsParams{
+		DeletedBefore: &deletedBefore, UnfiledBefore: unfiledBefore,
+	})
+	if err != nil {
+		return 0, nil, err
+	}
+	var keys []string
+	for _, k := range got {
+		if k != nil {
+			keys = append(keys, *k)
+		}
+	}
+	return int64(len(got)), keys, nil
+}
+
 func purgeCases(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (int64, []string, error) {
 	if len(ids) == 0 {
 		return 0, nil, nil
@@ -51,6 +70,9 @@ func purgeCases(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (int64, []strin
 	q := casesdb.New(tx)
 	keys, err := q.PurgeCaseDocuments(ctx, ids)
 	if err != nil {
+		return 0, nil, err
+	}
+	if _, err := q.PurgeCaseEmails(ctx, ids); err != nil {
 		return 0, nil, err
 	}
 	if _, err := q.PurgeCaseEvents(ctx, ids); err != nil {

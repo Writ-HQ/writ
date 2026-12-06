@@ -51,6 +51,7 @@ const (
 	kindExports = "exports"
 	kindMedia   = "media"
 	kindCases   = "cases"
+	kindMail    = "mail"
 )
 
 // TenantPrefix is where all of a tenant's files are.
@@ -69,6 +70,13 @@ func MediaPrefix(tenantID uuid.UUID) string { return TenantPrefix(tenantID) + ki
 
 // CasesPrefix is a tenant's folder of case documents, one folder per case.
 func CasesPrefix(tenantID uuid.UUID) string { return TenantPrefix(tenantID) + kindCases + "/" }
+
+// MailKey is a forwarded email's whole message, kept until it is filed on
+// a case (decision 0037). Migration 00042 checks that the case_emails row
+// holds exactly this.
+func MailKey(tenantID, emailID uuid.UUID) string {
+	return TenantPrefix(tenantID) + kindMail + "/" + emailID.String() + ".eml"
+}
 
 // DocumentExtensions are the case documents' kinds of file, by content
 // type. Migration 00041 checks the same.
@@ -121,8 +129,8 @@ const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 var (
 	keyPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports)/` + uuidPattern + `\.csv|media/` +
-		uuidPattern + `\.jpg|cases/` + uuidPattern + `/` + uuidPattern + `\.(pdf|jpg|png|heic))$`)
-	prefixPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports|media|cases)/)?$`)
+		uuidPattern + `\.jpg|cases/` + uuidPattern + `/` + uuidPattern + `\.(pdf|jpg|png|heic)|mail/` + uuidPattern + `\.eml)$`)
+	prefixPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports|media|cases|mail)/)?$`)
 )
 
 // checkKey refuses anything but a key ImportKey, ExportKey, MediaKey or
@@ -159,6 +167,8 @@ func contentType(key string) string {
 		return "image/heic"
 	case "pdf":
 		return "application/pdf"
+	case "eml":
+		return "message/rfc822"
 	}
 	return "text/csv; charset=utf-8"
 }

@@ -277,6 +277,16 @@ refuses untagged documents); an infected file is deleted at once. With
 files in a folder they are `unscanned`. The purge removes documents
 deleted 90 days ago and those of cases closed two years ago. See
 /docs/decisions/0036.
+Email forwarded to cases is in (/v1/tenants/{tenant_id}/case-mailbox,
+/case-emails; package mailin): each tenant has a secret address at
+INBOUND_DOMAIN (find_case_mailbox finds its tenant); only a member with
+case.write forwarding from their verified address, with DMARC passed,
+is accepted. `[Case #N]` or `[Dossier no N]` in the subject files it,
+otherwise it waits to be filed by hand; attachments that are documents
+become the case's. SES receiving -> S3 -> SNS -> SQS -> worker
+(INBOUND_QUEUE_URL, INBOUND_TOPIC_ARN, INBOUND_BUCKET), or INBOUND_DIR (a
+folder of .eml files) in development. Unfiled email is purged after 30
+days. See /docs/decisions/0037.
 The web app works in the user's real workspaces
 (cookie writ-workspace, checked on every request; requireWorkspace in
 /web/src/lib/workspace/server.ts), shows only the sections their role

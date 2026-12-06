@@ -47,6 +47,7 @@ describe("messages", () => {
     "LocaleSwitcher.en",
     "App.case.documents.title",
     "App.case.documents.kinds.pdf",
+    "App.caseEmail.documents",
     "LocaleSwitcher.fr",
     "Landing.nav.solutions",
     "Landing.nav.menu",

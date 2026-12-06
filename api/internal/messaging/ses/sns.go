@@ -224,3 +224,15 @@ func (v *Verifier) confirm(ctx context.Context, e Envelope) error {
 	}
 	return nil
 }
+
+// Confirm follows a verified SubscriptionConfirmation's SubscribeURL, for
+// other intakes that read SNS through SQS (package mailin).
+func (v *Verifier) Confirm(ctx context.Context, e Envelope) error {
+	return v.confirm(ctx, e)
+}
+
+// SigningString is the text SNS signs for e, for tests elsewhere that
+// sign messages as SNS does (package sestest).
+func SigningString(e Envelope) (string, error) {
+	return stringToSign(e)
+}

@@ -280,3 +280,17 @@ func TestDocumentKeys(t *testing.T) {
 		t.Error("GuardDuty's validation object is a tenant's")
 	}
 }
+
+func TestMailKeys(t *testing.T) {
+	key := MailKey(tenantA, rowID)
+	if key != "tenants/"+tenantA.String()+"/mail/"+rowID.String()+".eml" || checkKey(key) != nil ||
+		kindTag(key) != "kind=mail" || contentType(key) != "message/rfc822" {
+		t.Errorf("MailKey = %s", key)
+	}
+	if got, ok := TenantOfKey(key); !ok || got != tenantA {
+		t.Errorf("TenantOfKey(%s) = %s", key, got)
+	}
+	if err := checkKey("tenants/" + tenantA.String() + "/mail/" + rowID.String() + ".pdf"); !errors.Is(err, ErrInvalidKey) {
+		t.Errorf("a mail key with another extension = %v", err)
+	}
+}
