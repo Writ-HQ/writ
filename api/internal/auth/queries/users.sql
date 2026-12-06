@@ -64,3 +64,9 @@ WHERE lower(email) = lower(sqlc.arg(email));
 -- name: SetAccountDisabled :one
 SELECT a.user_id::uuid AS user_id, a.locked::boolean AS locked
 FROM set_account_disabled(sqlc.arg(email)::text, sqlc.arg(disabled)::boolean, sqlc.arg(reason)::text) AS a;
+
+-- ListActiveUserIDsByEmail is ListUserIDsByEmail without the accounts
+-- locked (disabled_at).
+-- name: ListActiveUserIDsByEmail :many
+SELECT id FROM users
+WHERE lower(email) = lower(sqlc.arg(email)) AND disabled_at IS NULL;

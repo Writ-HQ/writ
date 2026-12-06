@@ -36,6 +36,33 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 	return i, err
 }
 
+const listActiveUserIDsByEmail = `-- name: ListActiveUserIDsByEmail :many
+SELECT id FROM users
+WHERE lower(email) = lower($1) AND disabled_at IS NULL
+`
+
+// ListActiveUserIDsByEmail is ListUserIDsByEmail without the accounts
+// locked (disabled_at).
+func (q *Queries) ListActiveUserIDsByEmail(ctx context.Context, email string) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listActiveUserIDsByEmail, email)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPeopleByID = `-- name: ListPeopleByID :many
 SELECT id, email, display_name FROM users
 WHERE id = ANY($1::uuid[])

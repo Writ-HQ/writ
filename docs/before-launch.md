@@ -292,6 +292,27 @@ and verified, with the date.
       the case (decision 0036). Ask the office whether its own records
       rules (House of Commons or the legislature's) want a different
       period, and change `Periods.ClosedCaseDocuments` if so.
+- [ ] **Forwarded email is received on staging** (decision 0037). A
+      person: chooses the receiving domain (a subdomain, such as
+      cases.staging.example.ca, so the main domain's mail is untouched),
+      verifies it in SES in ca-central-1, points its MX record at
+      `inbound-smtp.ca-central-1.amazonaws.com`, sets `inbound` in
+      staging's tfvars, applies, and makes the `writ-staging-cases` receipt
+      rule set active (Terraform does not, as an account has one active set
+      per region). Then from staging: forward a message with `[Case #N]`
+      from a member's verified address, and one without, and check one is
+      filed with its PDF as a document and the other waits; check mail from
+      a non-member, from a member's other address, and with a spoofed From
+      is refused and audited; read one real receipt notification and
+      compare it with the parser (internal/mailin); check that DMARC passes
+      for Gmail, Outlook and the office's own mail server, whose domain
+      must publish a DMARC record (Writ refuses mail without a DMARC pass); check a
+      message left in the dead-letter queue raises the alarm.
+- [ ] **The pilot office tries forwarding from its own mail program**
+      (decision 0037): Outlook's "Forward" and "Forward as attachment",
+      Gmail's, and Apple Mail's, with a constituent's PDF and photo;
+      that the text reads well, that `[Dossier no N]` works in French, and
+      whether 30 days is long enough for email waiting to be filed.
 - [ ] **Posts are published through the real Graph API.** `Publish` is
       written (decision 0029; the web app now asks for
       `pages_manage_posts` and `pages_read_engagement`). Remaining: pass

@@ -140,6 +140,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	// wait for the malware scan; the folder has none.
 	_, folder := store.(*files.Dir)
 	caseService.WithFiles(store, !folder)
+	caseService.WithInbound(inboundDomain)
 	contactService := contacts.NewService(db.App, testErasureKey)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)

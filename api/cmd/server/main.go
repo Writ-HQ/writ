@@ -26,6 +26,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/mailin"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/social"
@@ -129,6 +130,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// file and the worker records the result; a folder has no scan.
 	_, scanned := store.(*files.S3)
 	caseService.WithFiles(store, scanned)
+	// Email forwarded to cases (decision 0037): the API shows the
+	// forwarding address; the worker takes the mail in.
+	inbound, err := mailin.LoadConfig(getenv, false)
+	if err != nil {
+		return err
+	}
+	caseService.WithInbound(inbound.Domain)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)),

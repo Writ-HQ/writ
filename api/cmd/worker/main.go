@@ -28,6 +28,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/mailin"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/messaging/ses"
 	"github.com/Writ-HQ/writ/api/internal/social"
@@ -141,6 +142,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 
+	// Email forwarded to cases (decision 0037): from SES through S3, SNS
+	// and SQS, or a folder of .eml files in development.
+	inbound, err := mailin.LoadConfig(getenv, true)
+	if err != nil {
+		return err
+	}
+
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
 
@@ -212,8 +220,33 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	} else {
 		close(scanDone)
 	}
+	inboundDone := make(chan struct{})
+	if inbound.Domain != "" {
+		_, scanning := store.(*files.S3)
+		receiver := &cases.Receiver{DB: pool, Files: store, Domain: inbound.Domain, Scanning: scanning, Logger: logger}
+		var run func(context.Context)
+		if inbound.SES() {
+			sqsClient, s3Client, err := mailin.Clients(ctx)
+			if err != nil {
+				return err
+			}
+			run = (&mailin.SESIntake{
+				Queue: sqsClient, QueueURL: inbound.QueueURL, TopicARN: inbound.TopicARN,
+				Verifier: ses.NewVerifier(mailin.Region, nil), Objects: s3Client, Bucket: inbound.Bucket,
+				Receive: receiver.Receive, Logger: logger,
+			}).Run
+		} else {
+			run = (&mailin.DirIntake{Dir: inbound.Dir, Receive: receiver.Receive, Logger: logger}).Run
+		}
+		go func() {
+			defer close(inboundDone)
+			run(ctx)
+		}()
+	} else {
+		close(inboundDone)
+	}
 	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
-		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "")
+		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "", "case_email", inboundProvider(inbound))
 
 	<-ctx.Done()
 	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())
@@ -222,7 +255,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err := client.Stop(stopCtx); err != nil {
 		return fmt.Errorf("stopping: %w", err)
 	}
-	for _, done := range []chan struct{}{intakeDone, scanDone} {
+	for _, done := range []chan struct{}{intakeDone, scanDone, inboundDone} {
 		select {
 		case <-done:
 		case <-stopCtx.Done():
@@ -230,6 +263,17 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	logger.Info("shutdown complete")
 	return nil
+}
+
+// inboundProvider names where forwarded email comes from, for the log.
+func inboundProvider(c mailin.Config) string {
+	switch {
+	case c.SES():
+		return "ses"
+	case c.Dir != "":
+		return "dir"
+	}
+	return "off"
 }
 
 // mailProvider names the mail provider for the log.

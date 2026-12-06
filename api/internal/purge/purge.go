@@ -189,7 +189,10 @@ type Purged struct {
 	// Documents are those on the cases removed, those deleted earlier
 	// than Periods.Deleted ago, and those of cases closed longer than
 	// Periods.ClosedCaseDocuments, files and rows.
-	Documents   int64
+	Documents int64
+	// Emails are forwarded email deleted earlier than Periods.Deleted ago,
+	// and email no one filed for cases.UnfiledEmailKept (decision 0037).
+	Emails      int64
 	ImportFiles int64
 	// Signups are requests through signup forms never confirmed, whose
 	// link has expired.
@@ -239,6 +242,7 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.People += got.People
 		out.Cases += got.Cases
 		out.Documents += got.Documents
+		out.Emails += got.Emails
 		out.ImportFiles += got.ImportFiles
 		out.Signups += got.Signups
 		out.Conversations += got.Conversations
@@ -285,6 +289,11 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		}
 		documentKeys = append(documentKeys, old...)
 		out.Documents = int64(len(documentKeys))
+		var mailKeys []string
+		if out.Emails, mailKeys, err = cases.PurgeOldEmails(ctx, tx, deleted, now.Add(-cases.UnfiledEmailKept)); err != nil {
+			return err
+		}
+		documentKeys = append(documentKeys, mailKeys...)
 		if _, err = messaging.PurgeRecipientsOf(ctx, tx, people); err != nil {
 			return err
 		}
@@ -325,13 +334,13 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.Documents+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents == 0 {
+		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: tenantID, Action: "retention.purged", EntityType: "tenant", EntityID: tenantID,
 			Metadata: map[string]any{
-				"people": out.People, "cases": out.Cases, "documents": out.Documents,
+				"people": out.People, "cases": out.Cases, "documents": out.Documents, "emails": out.Emails,
 				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
 				"posts": out.Posts, "pictures": out.Pictures, "audit_events": out.AuditEvents,
 			},

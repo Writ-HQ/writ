@@ -55,3 +55,14 @@ func UsersWithEmail(ctx context.Context, tx pgx.Tx, email string) ([]uuid.UUID, 
 	}
 	return ids, nil
 }
+
+// ActiveUsersWithEmail is UsersWithEmail without the accounts that are
+// locked: for deciding whether mail from an address is from someone on
+// the team who may still act.
+func ActiveUsersWithEmail(ctx context.Context, tx pgx.Tx, email string) ([]uuid.UUID, error) {
+	ids, err := authdb.New(tx).ListActiveUserIDsByEmail(ctx, email)
+	if err != nil {
+		return nil, fmt.Errorf("auth: looking up an address: %w", err)
+	}
+	return ids, nil
+}

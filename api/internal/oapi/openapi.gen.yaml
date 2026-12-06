@@ -2462,6 +2462,199 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-mailbox:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getCaseMailbox
+      summary: The address the team forwards email to
+      description: >-
+        The tenant's secret forwarding address (decision 0037). A member
+        who works on cases forwards a constituent's email to it from their
+        own verified address; Writ files it on the case named in the
+        subject (`[Case #12]` or `[Dossier no 12]`), or lists it to be
+        filed by hand. Mail from anyone else is refused. Made the first
+        time it is asked for. Owners, admins and staff. `503`
+        `provider_not_configured` when this server does not receive email.
+      tags: [cases]
+      responses:
+        "200":
+          description: The address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseMailbox"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-mailbox/rotate:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: rotateCaseMailbox
+      summary: Give the team a new forwarding address
+      description: >-
+        For an address that got out: the old one stops working at once.
+        Owners and admins.
+      tags: [cases]
+      responses:
+        "200":
+          description: The new address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseMailbox"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-emails:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listCaseEmails
+      summary: Email forwarded to the team
+      description: >-
+        Newest first, without those deleted. `filed=false` lists those
+        waiting to be filed on a case; `case_id` those on one case. Owners,
+        admins and staff.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: filed
+          in: query
+          schema:
+            type: boolean
+        - name: case_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of email.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseEmailList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-emails/{email_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EmailId"
+    get:
+      operationId: getCaseEmail
+      summary: One forwarded email, with its text
+      description: Owners, admins and staff.
+      tags: [cases]
+      responses:
+        "200":
+          description: The email.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseEmailDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteCaseEmail
+      summary: Delete a forwarded email
+      description: >-
+        It leaves the list and its case; documents already made from its
+        attachments stay. The purge removes it and its file after 90 days.
+        Owners and admins.
+      tags: [cases]
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-emails/{email_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EmailId"
+    post:
+      operationId: fileCaseEmail
+      summary: File a forwarded email on a case
+      description: >-
+        By the case's number. Its attachments that are PDF, JPEG, PNG or
+        HEIC files of at most 5 MB become the case's documents. Only an
+        email not yet filed (`409` otherwise). Owners, admins and staff.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileCaseEmailRequest"
+      responses:
+        "200":
+          description: The email, filed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseEmailDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/case-topics:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -4614,6 +4807,14 @@ components:
       in: path
       required: true
       description: A case's `id`. `404` unless it is a case of this tenant.
+      schema:
+        type: string
+        format: uuid
+    EmailId:
+      name: email_id
+      in: path
+      required: true
+      description: A forwarded email's `id`.
       schema:
         type: string
         format: uuid
@@ -7086,6 +7287,91 @@ components:
         created_at:
           type: string
           format: date-time
+    CaseMailbox:
+      type: object
+      required: [address]
+      properties:
+        address:
+          type: string
+          description: The forwarding address, such as `riverside-office-k3m9q2x7wd4p@cases.example.ca`.
+    CaseEmail:
+      type: object
+      required: [id, subject, forwarded_by, received_at, case, attachments]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        forwarded_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        received_at:
+          type: string
+          format: date-time
+        case:
+          description: The case it is filed on; null while waiting to be filed.
+          oneOf:
+            - $ref: "#/components/schemas/CaseEmailCase"
+            - type: "null"
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseEmailAttachment"
+    CaseEmailCase:
+      type: object
+      required: [id, number]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int64
+    CaseEmailAttachment:
+      type: object
+      required: [name, content_type, byte_size, kept]
+      properties:
+        name:
+          type: string
+        content_type:
+          type: string
+        byte_size:
+          type: integer
+        kept:
+          type: boolean
+          description: >-
+            Whether it becomes a document when the email is filed: a PDF,
+            JPEG, PNG or HEIC file of at most 5 MB. Anything else is listed
+            but never kept.
+    CaseEmailDetail:
+      allOf:
+        - $ref: "#/components/schemas/CaseEmail"
+        - type: object
+          required: [text]
+          properties:
+            text:
+              type: string
+              description: The email's text, as forwarded (plain text; HTML is turned into text).
+    CaseEmailList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseEmail"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    FileCaseEmailRequest:
+      type: object
+      required: [case_number]
+      properties:
+        case_number:
+          type: integer
+          format: int64
+          minimum: 1
     CaseDocumentList:
       type: object
       required: [data, page]
@@ -7116,7 +7402,8 @@ components:
         One entry in a case's history. `action` is `created`, `changed`
         (with `changes` by field), `note_added` (with `note_id` in
         `changes`), `deleted`, `restored`, `document_added` or
-        `document_deleted` (with `document_id` in `changes`).
+        `document_deleted` (with `document_id` in `changes`), or
+        `email_filed` (with `email_id` in `changes`).
       required: [id, action, actor, changes, created_at]
       properties:
         id:
@@ -7124,7 +7411,7 @@ components:
           format: uuid
         action:
           type: string
-          enum: [created, changed, note_added, deleted, restored, document_added, document_deleted]
+          enum: [created, changed, note_added, deleted, restored, document_added, document_deleted, email_filed]
         actor:
           oneOf:
             - $ref: "#/components/schemas/Teammate"

@@ -97,6 +97,22 @@ resource "aws_s3_bucket_lifecycle_configuration" "files" {
     }
   }
 
+  # Forwarded email waiting to be filed (decision 0037): the purge
+  # removes it after 30 days, or when it is filed or deleted.
+  rule {
+    id     = "mail"
+    status = "Enabled"
+    filter {
+      tag {
+        key   = "kind"
+        value = "mail"
+      }
+    }
+    expiration {
+      days = 35
+    }
+  }
+
   # Every file: uploads never finished. Nothing is removed whole here
   # (see above).
   rule {
