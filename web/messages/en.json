@@ -2595,5 +2595,40 @@
         "St_Johns": "Newfoundland time"
       }
     }
+  },
+  "About": {
+    "metaTitle": "About Writ",
+    "metaDescription": "Writ keeps every supporter, case and conversation in one place, for the people who run campaigns and serve constituents in Canada.",
+    "home": "Writ home",
+    "statement": "We help the people who run campaigns and serve constituents keep every supporter, case and conversation in one place.",
+    "p1": "Staying in touch with people looks simple.",
+    "p2": "It is not. Every person has a story: what they asked for, what they agreed to receive, who on your team spoke to them last, and what was promised.",
+    "p3": "Most campaigns and offices keep that across many tools. A spreadsheet of supporters, an inbox full of requests, a separate tool for email, messages on someone's phone, and the rest in people's heads. When a volunteer moves on or an election ends, much of it leaves with them.",
+    "p4": "That does not last.",
+    "p5": "Writ puts it in one place: contacts and households, lists, casework, email and signup forms, the Facebook and Instagram inbox, and a team where each person sees only what their role needs. Consent is recorded for every person and every channel.",
+    "p6": "So you can spend your time on people, not on tools.",
+    "principles": {
+      "title": "What we hold to",
+      "yours": {
+        "title": "Your data is yours.",
+        "desc": "We never sell it, share it or use it for anything but running Writ for you."
+      },
+      "apart": {
+        "title": "Offices and campaigns stay apart.",
+        "desc": "Writ will not move a constituency office's people into a campaign."
+      },
+      "canada": {
+        "title": "Built for Canada.",
+        "desc": "Hosted in Canada, with consent, retention and deletion designed in from the start."
+      },
+      "everyone": {
+        "title": "Open to everyone.",
+        "desc": "Writ is non-partisan: it serves every party, and people of no party at all."
+      }
+    },
+    "signoff": "With thanks,",
+    "team": "The Writ team",
+    "manifesto": "Read our manifesto",
+    "contact": "Write to us"
   }
 }

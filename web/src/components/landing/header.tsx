@@ -162,7 +162,7 @@ function useMenus() {
     { label: t("builtFor.advocacy.title"), href: "/#built-for", icon: ChatSolid },
   ];
   const company: MenuItem[] = [
-    { label: t("nav.about"), icon: InfoSolid },
+    { label: t("nav.about"), href: "/about", icon: InfoSolid },
     { label: t("nav.manifesto"), href: "/manifesto", icon: LedgerSolid },
     { label: t("nav.blog"), icon: NewspaperSolid },
     { label: t("nav.help"), icon: LifebuoySolid },

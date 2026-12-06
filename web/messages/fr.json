@@ -2595,5 +2595,40 @@
         "St_Johns": "Heure de Terre-Neuve"
       }
     }
+  },
+  "About": {
+    "metaTitle": "À propos de Writ",
+    "metaDescription": "Writ réunit chaque sympathisant, dossier et échange au même endroit, pour les personnes qui mènent des campagnes et servent la population au Canada.",
+    "home": "Accueil de Writ",
+    "statement": "Nous aidons les personnes qui mènent des campagnes et servent la population à réunir chaque sympathisant, dossier et échange au même endroit.",
+    "p1": "Garder le contact avec les gens semble simple.",
+    "p2": "Ça ne l'est pas. Chaque personne a son histoire : ce qu'elle a demandé, ce qu'elle a accepté de recevoir, qui de votre équipe lui a parlé en dernier et ce qui lui a été promis.",
+    "p3": "La plupart des campagnes et des bureaux gardent tout cela dans de nombreux outils. Un tableur de sympathisants, une boîte pleine de demandes, un outil à part pour les courriels, des messages sur le téléphone de quelqu'un, et le reste dans la tête des gens. Quand un bénévole s'en va ou qu'une élection se termine, une bonne partie part avec lui.",
+    "p4": "Ça ne tient pas.",
+    "p5": "Writ réunit tout au même endroit : contacts et ménages, listes, dossiers, courriels et formulaires d'inscription, la messagerie Facebook et Instagram, et une équipe où chacun ne voit que ce dont son rôle a besoin. Le consentement est enregistré pour chaque personne et chaque canal.",
+    "p6": "Pour que vous passiez votre temps avec les gens, pas avec les outils.",
+    "principles": {
+      "title": "Ce à quoi nous tenons",
+      "yours": {
+        "title": "Vos données vous appartiennent.",
+        "desc": "Nous ne les vendons jamais, ne les partageons jamais et ne nous en servons que pour faire fonctionner Writ pour vous."
+      },
+      "apart": {
+        "title": "Bureaux et campagnes restent séparés.",
+        "desc": "Writ ne transfère pas les personnes d'un bureau de circonscription vers une campagne."
+      },
+      "canada": {
+        "title": "Conçu pour le Canada.",
+        "desc": "Hébergé au Canada, avec le consentement, la conservation et la suppression prévus dès le départ."
+      },
+      "everyone": {
+        "title": "Ouvert à tous.",
+        "desc": "Writ est non partisan : il sert tous les partis, et les personnes sans parti."
+      }
+    },
+    "signoff": "Avec nos remerciements,",
+    "team": "L'équipe Writ",
+    "manifesto": "Lire notre manifeste",
+    "contact": "Nous écrire"
   }
 }
