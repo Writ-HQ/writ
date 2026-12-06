@@ -15,7 +15,7 @@
     },
     "nav": {
       "home": "Writ home",
-      "product": "Product",
+      "product": "Features",
       "solutions": "Solutions",
       "company": "Company",
       "login": "Log in",
@@ -278,7 +278,7 @@
       "start": "Join the waitlist"
     },
     "footer": {
-      "product": "Product",
+      "product": "Features",
       "solutions": "Solutions",
       "company": "Company",
       "resources": "Resources",

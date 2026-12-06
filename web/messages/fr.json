@@ -15,7 +15,7 @@
     },
     "nav": {
       "home": "Accueil de Writ",
-      "product": "Produit",
+      "product": "Fonctionnalités",
       "solutions": "Solutions",
       "company": "Entreprise",
       "login": "Se connecter",
@@ -278,7 +278,7 @@
       "start": "Rejoindre la liste"
     },
     "footer": {
-      "product": "Produit",
+      "product": "Fonctionnalités",
       "solutions": "Solutions",
       "company": "Entreprise",
       "resources": "Ressources",
