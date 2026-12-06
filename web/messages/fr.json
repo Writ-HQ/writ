@@ -1602,7 +1602,7 @@
         "error": "Impossible de charger les documents.",
         "add": "Ajouter un document",
         "uploading": "Ajout…",
-        "added": "Le document a été ajouté. Il s’ouvrira une fois l’analyse antivirus terminée.",
+        "added": "Le document a été ajouté.",
         "hint": "PDF, JPEG, PNG ou HEIC, jusqu’à 5 Mo : une facture, un formulaire de consentement signé, une lettre d’un organisme.",
         "kb": "{value} Ko",
         "mb": "{value} Mo",

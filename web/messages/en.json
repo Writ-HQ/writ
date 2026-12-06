@@ -1602,7 +1602,7 @@
         "error": "Documents couldn’t be loaded.",
         "add": "Add a document",
         "uploading": "Adding…",
-        "added": "The document was added. It opens once it has been checked for viruses.",
+        "added": "The document was added.",
         "hint": "PDF, JPEG, PNG or HEIC, up to 5 MB: a bill, a signed consent form, a letter from an agency.",
         "kb": "{value} KB",
         "mb": "{value} MB",
