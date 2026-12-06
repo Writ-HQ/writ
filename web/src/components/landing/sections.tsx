@@ -5,7 +5,6 @@ import {
   BoltSolid,
   BriefcaseSolid,
   BrowserSolid,
-  BuildingSolid,
   CalendarSolid,
   ChatSolid,
   Check,
@@ -250,50 +249,6 @@ export function Features() {
         <Feature key={key} featureKey={key} icon={icon} bullets={bullets} Mock={Mock} sky={sky} fill={fill} flip={i % 2 === 1} />
       ))}
     </>
-  );
-}
-
-// Who it is for. Cards rather than customer quotes: there are no
-// customers yet, and no quote is invented.
-export function BuiltFor() {
-  const t = useTranslations("Landing.builtFor");
-  const cards: { key: "candidates" | "ridings" | "offices" | "advocacy"; icon: IconType; className: string; inverse?: boolean }[] = [
-    {
-      key: "candidates",
-      icon: UsersSolid,
-      className: "bg-ink-soft text-white bg-[radial-gradient(ellipse_80%_60%_at_80%_100%,rgb(255_255_255/0.14),transparent_70%)]",
-      inverse: true,
-    },
-    { key: "ridings", icon: BuildingSolid, className: "bg-mist" },
-    { key: "offices", icon: BriefcaseSolid, className: "bg-sage" },
-    { key: "advocacy", icon: ChatSolid, className: "bg-sky" },
-  ];
-  return (
-    <section id="built-for" className="py-28 sm:py-36">
-      <Container>
-        <SectionTitle className="mx-auto max-w-[640px] text-center">
-          {t("title1")}
-          <br />
-          {t("title2")}
-        </SectionTitle>
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {cards.map(({ key, icon: Icon, className, inverse }) => (
-            <article key={key} className={`flex min-h-[380px] flex-col justify-between rounded-[6px] p-7 lg:min-h-[440px] ${className}`}>
-              <div>
-                <Icon className="h-6 w-6" />
-                <h3 className="mt-6 text-[28px] leading-none tracking-[-0.03em]">{t(`${key}.title`)}</h3>
-                <p className={`mt-4 max-w-[340px] text-[14px] leading-snug ${inverse ? "text-white/80" : "text-ink/80"}`}>{t(`${key}.desc`)}</p>
-              </div>
-              <div className="mt-10">
-                <Pill variant={inverse ? "outline-inverse" : "outline"} size="sm">
-                  {t(`${key}.cta`)}
-                </Pill>
-              </div>
-            </article>
-          ))}
-        </div>
-      </Container>
-    </section>
   );
 }
 

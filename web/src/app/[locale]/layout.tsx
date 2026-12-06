@@ -51,8 +51,11 @@ export default async function LocaleLayout({ children, params }: Props) {
     notFound();
   }
 
+  // data-scroll-behavior: the page scrolls smoothly to its own anchors,
+  // but Next.js turns that off while changing page, so a new page starts
+  // at its top instead of gliding there from where you were.
   return (
-    <html lang={locale} className={instrumentSerif.variable}>
+    <html lang={locale} className={instrumentSerif.variable} data-scroll-behavior="smooth">
       <body className="min-h-dvh font-sans antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
