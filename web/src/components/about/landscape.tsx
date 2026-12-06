@@ -1,79 +1,108 @@
-// A lake among hills at dusk, drawn in code in place of a photograph: a
-// sky from lavender to peach, a low sun, two ranges of hills, the lake
-// holding the sky's light, and a shore of pines in front. Muted and
-// pastel, so no colour reads as a party's. Decorative.
+// Hills at dusk above a meadow of wildflowers, drawn in code to look
+// painted, in place of a photograph: a sky in horizontal brush streaks
+// from lavender to peach, three ranges of hills whose edges wobble like a
+// brush's, a meadow of small pink, white and gold dabs in front, and a
+// grain over everything like paper. Muted and pastel, so no colour reads
+// as a party's. Decorative.
 
-// Pines along the shore: x position, height and width, fixed so the
-// picture is the same on every render.
-const PINES: [number, number, number][] = [
-  [-4, 58, 22], [12, 44, 18], [26, 66, 24], [44, 50, 20], [58, 38, 16], [70, 56, 22],
-  [96, 34, 14], [108, 46, 18], [520, 40, 16], [536, 62, 24], [554, 48, 20], [570, 70, 26],
-  [590, 52, 20], [606, 40, 16], [620, 60, 22], [640, 46, 18], [654, 68, 24], [674, 50, 20],
-  [690, 36, 14], [702, 58, 22], [722, 44, 18], [736, 64, 24], [754, 50, 20], [770, 72, 26],
-  [790, 54, 22],
-];
+const W = 800;
+const H = 500;
 
-function pine([x, h, w]: [number, number, number]) {
-  const base = 412;
-  // Three tiers, each narrower and higher, so the tree reads as a pine.
-  const tier = (top: number, bottom: number, half: number) => `M${x} ${base - top} L${x + half} ${base - bottom} L${x - half} ${base - bottom} Z`;
-  return tier(h, h * 0.45, w * 0.32) + tier(h * 0.72, h * 0.18, w * 0.42) + tier(h * 0.45, 0, w * 0.5) + `M${x - 1.5} ${base} h3 v-6 h-3 Z`;
+/** A small seeded random number generator, so the meadow is the same on every render (and on the server). */
+function seeded(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
+
+// The meadow: dabs get bigger and denser towards the bottom, as if nearer.
+const FLOWER_COLOURS = ["#f6c6d8", "#ee9fc0", "#fbe3ec", "#ffffff", "#d97aa6", "#f3dca6", "#c9a0d8"];
+const flowers = (() => {
+  const rand = seeded(20261206);
+  const out: { x: number; y: number; rx: number; ry: number; fill: string; opacity: number }[] = [];
+  for (let i = 0; i < 1500; i++) {
+    const depth = Math.pow(rand(), 0.7); // 0 far (top of the meadow), 1 near
+    const y = 404 + depth * (H - 400) + (rand() - 0.5) * 6;
+    const size = 0.8 + depth * 3.2 + rand() * 1.2;
+    out.push({
+      x: rand() * W,
+      y,
+      rx: size,
+      ry: size * (0.55 + rand() * 0.35),
+      fill: FLOWER_COLOURS[Math.floor(rand() * FLOWER_COLOURS.length)]!,
+      opacity: 0.55 + rand() * 0.45,
+    });
+  }
+  return out;
+})();
 
 export function Landscape() {
   return (
-    <svg viewBox="0 0 800 500" className="block h-auto w-full" role="presentation" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="presentation" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="about-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5d5a8a" />
-          <stop offset="0.38" stopColor="#9c8db4" />
-          <stop offset="0.62" stopColor="#d9b3bd" />
-          <stop offset="0.78" stopColor="#f2cda9" />
+          <stop offset="0" stopColor="#8f88b0" />
+          <stop offset="0.3" stopColor="#b8a7c4" />
+          <stop offset="0.52" stopColor="#dcc3c8" />
+          <stop offset="0.66" stopColor="#f0d7c0" />
         </linearGradient>
-        <radialGradient id="about-sun" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#fff3dc" stopOpacity="0.95" />
-          <stop offset="0.35" stopColor="#ffe2bd" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ffe2bd" stopOpacity="0" />
+        <radialGradient id="about-glow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#fbe6cf" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#fbe6cf" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id="about-lake" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e9c2b0" />
-          <stop offset="0.35" stopColor="#a991b2" />
-          <stop offset="1" stopColor="#4a4472" />
+        <linearGradient id="about-meadow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6c4a76" />
+          <stop offset="1" stopColor="#3d2747" />
         </linearGradient>
-        <linearGradient id="about-haze" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0.18" />
-        </linearGradient>
+
+        {/* Brush streaks: noise stretched sideways, lightening the sky in long strokes. */}
+        <filter id="about-streaks" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.0018 0.032" numOctaves="4" seed="4" />
+          <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.55" />
+        </filter>
+        <filter id="about-streaks-dark" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.002 0.028" numOctaves="4" seed="11" />
+          <feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.3  0 0 0 0 0.5  0 0 0 1.3 -0.6" />
+        </filter>
+        {/* Hills with a brush's edge: their outline pushed about by noise. */}
+        <filter id="about-brush" x="-5%" y="-10%" width="110%" height="130%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.018 0.06" numOctaves="3" seed="7" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="22" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        {/* Paper grain over the whole picture. */}
+        <filter id="about-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="2" />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 0.62" />
+        </filter>
       </defs>
 
-      <rect width="800" height="500" fill="url(#about-sky)" />
-      {/* Thin streaks of cloud. */}
-      <g fill="#ffffff" opacity="0.14">
-        <ellipse cx="190" cy="120" rx="170" ry="7" />
-        <ellipse cx="560" cy="90" rx="210" ry="6" />
-        <ellipse cx="420" cy="170" rx="150" ry="5" />
-        <ellipse cx="660" cy="200" rx="120" ry="4" />
-      </g>
-      <circle cx="430" cy="300" r="150" fill="url(#about-sun)" />
+      {/* Sky, streaked lighter and darker. */}
+      <rect width={W} height={H} fill="url(#about-sky)" />
+      <rect width={W} height="340" filter="url(#about-streaks-dark)" opacity="0.3" />
+      <rect width={W} height="340" filter="url(#about-streaks)" opacity="0.45" />
+      <ellipse cx="430" cy="285" rx="420" ry="70" fill="url(#about-glow)" />
 
-      {/* Far hills, then nearer ones, darker as they come forward. */}
-      <path d="M0 300 C 80 262, 150 250, 230 276 S 380 236, 470 262 S 640 230, 720 258 S 790 270, 800 266 V 330 H 0 Z" fill="#9a88b2" />
-      <path d="M0 316 C 60 292, 130 286, 200 304 S 330 282, 400 306 S 520 290, 600 300 S 740 280, 800 296 V 330 H 0 Z" fill="#7a6a9c" />
-      <rect y="250" width="800" height="80" fill="url(#about-haze)" />
-
-      {/* The lake, with the sun's path across it. */}
-      <rect y="328" width="800" height="172" fill="url(#about-lake)" />
-      <g fill="#fff1dc">
-        <rect x="380" y="336" width="100" height="2.5" rx="1.25" opacity="0.6" />
-        <rect x="400" y="348" width="64" height="2" rx="1" opacity="0.5" />
-        <rect x="392" y="362" width="84" height="2" rx="1" opacity="0.4" />
-        <rect x="414" y="378" width="40" height="1.5" rx="0.75" opacity="0.35" />
-        <rect x="404" y="396" width="56" height="1.5" rx="0.75" opacity="0.25" />
+      {/* Three ranges of hills, darker and more violet as they come forward. */}
+      <g filter="url(#about-brush)">
+        <path d="M-20 300 C 70 270, 140 250, 230 268 S 360 226, 450 248 S 600 214, 690 240 S 790 250, 820 246 V 360 H -20 Z" fill="#a898bf" opacity="0.9" />
+        <path d="M-20 322 C 60 296, 150 282, 240 300 S 380 270, 470 292 S 620 268, 720 288 S 800 296, 820 292 V 380 H -20 Z" fill="#8a6f9f" />
+        <path d="M-20 360 C 80 340, 170 330, 270 346 S 430 324, 530 340 S 700 322, 820 338 V 420 H -20 Z" fill="#6f527f" />
       </g>
 
-      {/* The near shore and its pines. */}
-      <path d="M0 412 C 120 404, 220 418, 330 426 S 560 404, 800 410 V 500 H 0 Z" fill="#2b2443" />
-      <path d={PINES.map(pine).join(" ")} fill="#2b2443" />
+      {/* The meadow and its flowers. */}
+      <path d="M-20 400 C 120 390, 260 400, 400 396 S 660 386, 820 394 V 520 H -20 Z" fill="url(#about-meadow)" filter="url(#about-brush)" />
+      <g>
+        {flowers.map((f, i) => (
+          <ellipse key={i} cx={f.x.toFixed(1)} cy={f.y.toFixed(1)} rx={f.rx.toFixed(2)} ry={f.ry.toFixed(2)} fill={f.fill} opacity={f.opacity.toFixed(2)} />
+        ))}
+      </g>
+
+      {/* Grain. */}
+      <rect width={W} height={H} filter="url(#about-grain)" opacity="0.18" />
     </svg>
   );
 }
