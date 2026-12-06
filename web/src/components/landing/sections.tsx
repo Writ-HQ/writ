@@ -29,7 +29,7 @@ import { CampaignBox } from "./campaign-box";
 import { Container, SectionTitle } from "./container";
 import { CountUp } from "./count-up";
 import { MockReveal } from "./mock-reveal";
-import { ConsentPanel, ContactsPanel, EmailPanel, SocialPanel, TeamPanel } from "./live-mocks";
+import { CaseworkPanel, ConsentPanel, ContactsPanel, EmailPanel, SocialPanel, TeamPanel } from "./live-mocks";
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -103,7 +103,7 @@ export function Overview() {
     [
       { key: "reviews", icon: StarSolid },
       { key: "websites", icon: BrowserSolid },
-      { key: "casework", icon: BriefcaseSolid },
+      { key: "casework", icon: BriefcaseSolid, href: "#casework" },
     ],
   ];
   return (
@@ -161,14 +161,15 @@ export function Overview() {
   );
 }
 
-type FeatureKey = "contacts" | "email" | "social" | "volunteers" | "consent";
+type FeatureKey = "contacts" | "casework" | "email" | "social" | "volunteers" | "consent";
 
 // Each feature has its own sky behind its picture and on its icon tile.
 // `fill`: the picture fills its panel instead of sitting centred in it.
 const features: { key: FeatureKey; icon: IconType; bullets: string[]; Mock: ComponentType; sky: string; fill?: boolean }[] = [
   { key: "contacts", icon: UsersSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: ContactsPanel, sky: "bg-sky", fill: true },
+  { key: "casework", icon: BriefcaseSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: CaseworkPanel, sky: "bg-haze", fill: true },
   { key: "email", icon: MailSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: EmailPanel, sky: "bg-dawn", fill: true },
-  { key: "social", icon: ChatSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: SocialPanel, sky: "bg-lavender", fill: true },
+  { key: "social", icon: ChatSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: SocialPanel, sky: "bg-lavender", fill: true },
   { key: "volunteers", icon: LayersSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: TeamPanel, sky: "bg-sage", fill: true },
   { key: "consent", icon: ShieldSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: ConsentPanel, sky: "bg-dusk", fill: true },
 ];

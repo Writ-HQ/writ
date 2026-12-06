@@ -1,7 +1,7 @@
 {
   "Metadata": {
     "title": "Writ — The campaign CRM built for Canada",
-    "description": "Contacts, lists, bilingual email and your social inbox in one place, for candidates, riding associations, constituency offices and advocacy groups. Hosted in Canada."
+    "description": "Contacts, lists, email, casework and your social inbox in one place, for candidates, riding associations, constituency offices and advocacy groups. Hosted in Canada."
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -95,8 +95,8 @@
         "desc": "Build lists by riding, tag or interest. They update themselves."
       },
       "email": {
-        "title": "Bilingual email",
-        "desc": "Write once in both languages. Each person gets theirs."
+        "title": "Email",
+        "desc": "Send to a list or everyone, only to people who said yes."
       },
       "social": {
         "title": "Social inbox",
@@ -139,30 +139,41 @@
       "contacts": {
         "eyebrow": "Contacts and households",
         "title": "Every supporter, household and conversation in one record.",
-        "b1": "Import a spreadsheet, with a preview before anything is saved.",
+        "b1": "Import a spreadsheet: check a preview first, and undo it if something looks wrong.",
         "b2": "Group people into households at the same address.",
         "b3": "Tags and custom fields that fit your riding.",
-        "b4": "Find and merge duplicates before they cause problems.",
-        "b5": "See every email, reply and sign-up on one timeline.",
+        "b4": "Saved lists that update themselves as people change.",
+        "b5": "Find and merge duplicates, keeping each record's details and consent history.",
         "cta": "Explore contacts"
       },
+      "casework": {
+        "eyebrow": "Casework",
+        "title": "Every request followed through, from first message to case closed.",
+        "b1": "Open a case from a person, with a topic, a due date and the agency involved.",
+        "b2": "Assign each case to someone on your team.",
+        "b3": "Cases that are overdue, or quiet for 14 days, are flagged for attention.",
+        "b4": "Today shows what needs doing first, and how this week compares with last.",
+        "b5": "Notes and a full history on every case.",
+        "cta": "Explore casework"
+      },
       "email": {
-        "eyebrow": "Bilingual email",
-        "title": "Write once in English and French. Send each person theirs.",
-        "b1": "Templates with an English and a French version side by side.",
-        "b2": "Each contact receives the language they prefer.",
-        "b3": "Unsubscribes and consent handled automatically.",
-        "b4": "See who opened and clicked.",
-        "b5": "Sign-up forms and landing pages that add people straight to your lists.",
+        "eyebrow": "Email and signup forms",
+        "title": "Reach the people who asked to hear from you.",
+        "b1": "Send to a saved list or everyone, and see how many it will reach before you send.",
+        "b2": "Only people who opted in get it. Unsubscribed and bounced addresses are skipped.",
+        "b3": "One-click unsubscribe in every email, recorded on the person straight away.",
+        "b4": "Send yourself a test before anyone else gets it.",
+        "b5": "Signup forms with a confirmation email, that add people to your contacts with the right tags.",
         "cta": "Explore email"
       },
       "social": {
-        "eyebrow": "Social inbox",
+        "eyebrow": "Social inbox and posts",
         "title": "Every Facebook and Instagram message, matched to the right person.",
-        "b1": "One inbox for messages and comments from every platform.",
-        "b2": "Each conversation linked to the contact it came from.",
-        "b3": "Schedule posts in both languages.",
-        "b4": "Nothing goes out without the approvals you set.",
+        "b1": "Messages and comments from your Facebook Page and Instagram account in one inbox.",
+        "b2": "Link each conversation to the person it came from.",
+        "b3": "Reply from Writ, without switching apps.",
+        "b4": "Schedule posts with pictures to Facebook and Instagram.",
+        "b5": "Nothing goes out until an owner or admin approves it.",
         "cta": "Explore the inbox"
       },
       "volunteers": {
@@ -178,8 +189,8 @@
         "eyebrow": "Consent and privacy",
         "title": "Consent and privacy, built in rather than bolted on.",
         "b1": "Consent and opt-out recorded per person, per channel.",
-        "b2": "Retention and deletion requests handled in one place.",
-        "b3": "Every export, role change and send is recorded.",
+        "b2": "Erase a person on request, and keep them out of future imports.",
+        "b3": "Every export, import, role change and send is recorded.",
         "b4": "Your supporters' data is never sold or shared.",
         "cta": "Explore privacy"
       }
@@ -371,8 +382,6 @@
       "tl4": "Replied to “Help with winter heating”",
       "tl5": "Asked for a lawn sign",
       "tl6": "Joined the Saturday canvass",
-      "subjectOther": "Assemblée publique jeudi",
-      "bodyOther": "Joignez-vous à nous jeudi à 19 h au centre communautaire pour parler de ce qui compte à Lakeview-Nord.",
       "m4": "Can someone call me about my pension?",
       "m5": "Thanks for the newsletter, see you Thursday.",
       "contacts": {
@@ -431,12 +440,18 @@
         "nothingElse": "Nothing else is visible to her"
       },
       "emailPanel": {
-        "english": "English version",
-        "french": "French version",
+        "list": "Lakeview North supporters",
+        "rule1": "Has an email address",
+        "rule2": "Opted in to email",
+        "rule3": "Not unsubscribed or bounced",
+        "mailing": "Email",
+        "sending": "Sending",
         "sentTo": "Sent to",
         "people": "{count, number} people",
-        "opened": "Opened",
-        "unsubscribed": "Unsubscribed"
+        "skipped": "Skipped, no consent",
+        "unsubscribed": "Unsubscribed",
+        "sentOne": "Sent",
+        "skippedOne": "Skipped"
       },
       "consentPanel": {
         "consent": "Consent",
@@ -447,6 +462,21 @@
         "recorded": "Recorded",
         "shared": "Sold or shared",
         "never": "Never"
+      },
+      "casePanel": {
+        "number": "Case {number}",
+        "s1": "Help with winter heating",
+        "s2": "Question about a pension",
+        "s3": "Pothole on Elm Street",
+        "open": "Open",
+        "waiting": "Waiting",
+        "closed": "Closed",
+        "waitingOn": "Waiting on the agency",
+        "attention": "Needs attention",
+        "person": "Person",
+        "assignee": "Assigned to",
+        "status": "Status",
+        "updated": "Updated"
       }
     }
   },

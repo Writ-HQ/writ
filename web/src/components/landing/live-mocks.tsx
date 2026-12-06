@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { CalendarSolid, Check, ClipboardSolid, HomeSolid, ListSolid, MailSolid } from "@/components/ui/icons";
@@ -43,71 +43,73 @@ function useTick(ms = STEP) {
   return [ref, tick] as const;
 }
 
-// Email: the English and French versions of one email as two cards, fanned
-// like the team panel, taking turns at the front every few seconds. Each
-// says who it goes to and how it did. In the corner, a contact with the
-// language they get, changing with the card in front.
+// Email: one mailing being sent. Behind it, who it goes to: a saved list
+// and the rules every send follows. In front, the email, its status and
+// counts. Every few seconds another person is reached: the sent count goes
+// up, and the corner shows who, or that they were skipped for having no
+// consent. Every name and message is fictional.
 export function EmailPanel() {
   const t = useTranslations("Landing.mock");
   const e = useTranslations("Landing.mock.emailPanel");
   const format = useFormatter();
-  const locale = useLocale();
-  const [ref, tick] = useTick(3200);
-  // The page's own language starts in front.
-  const frFront = (locale === "fr") !== (tick % 2 === 1);
-  // In each message file, subjectValue and bodyPreview are in the page's
-  // language and subjectOther and bodyOther in the other one.
-  const own = { subject: t("subjectValue"), body: t("bodyPreview") };
-  const other = { subject: t("subjectOther"), body: t("bodyOther") };
-  const versions = {
-    en: { ...(locale === "fr" ? other : own), title: e("english"), sent: 703, opened: 0.58, out: 3 },
-    fr: { ...(locale === "fr" ? own : other), title: e("french"), sent: 581, opened: 0.63, out: 2 },
-  };
-  const card = (lang: "en" | "fr") => {
-    const v = versions[lang];
-    const front = (lang === "fr") === frFront;
-    return (
-      <div
-        key={lang}
-        className={`absolute w-[56%] min-w-[320px] rounded-[26px] bg-white p-2.5 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-          front ? "top-[38%] left-[36%] z-10 shadow-[0_14px_44px_-10px_rgb(24_39_75/0.28)]" : "top-[9%] left-[10%] z-0 shadow-[0_10px_40px_-10px_rgb(24_39_75/0.16)]"
-        }`}
-      >
+  const [ref, tick] = useTick(2600);
+  // Each step reaches one person; every third has no consent and is skipped.
+  const order = [people.owen, people.marie, people.dev, people.priya, people.sam, people.jordan];
+  const skippedNow = tick > 0 && tick % 3 === 0;
+  const skips = Math.floor(tick / 3);
+  const sent = 1168 + tick - skips;
+  const skipped = 41 + skips;
+  const who = order[tick % order.length]!;
+  const rules = [e("rule1"), e("rule2"), e("rule3")];
+  return (
+    <div ref={ref} className="absolute inset-0 text-ink">
+      {/* Who it goes to. */}
+      <div className="absolute top-[9%] left-[10%] w-[52%] min-w-[300px] rounded-[26px] bg-white p-2.5 shadow-[0_10px_40px_-10px_rgb(24_39_75/0.16)]">
+        <div className="flex items-center gap-3 px-3 pt-2 pb-2">
+          <ListSolid className="size-5 shrink-0 text-ink/70" />
+          <span className="min-w-0 flex-1 truncate text-[19px] tracking-[-0.02em]">{e("list")}</span>
+        </div>
+        <ul className="px-3 pb-2">
+          {rules.map((rule) => (
+            <li key={rule} className="flex items-center gap-2.5 py-1.5 text-[15px] text-ink/75">
+              <Check strokeWidth={2} className="size-4 shrink-0 text-positive" />
+              <span className="truncate">{rule}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* The email. */}
+      <div className="absolute top-[40%] left-[34%] z-10 w-[56%] min-w-[320px] rounded-[26px] bg-white p-2.5 shadow-[0_14px_44px_-10px_rgb(24_39_75/0.28)]">
         <div className="rounded-[18px] bg-panel px-6 pt-5 pb-4">
-          <p className="flex items-center gap-2.5 text-[13px] text-muted">
-            <span className="rounded-full bg-ink px-2.5 py-0.5 text-[12px] font-medium text-white">{lang.toUpperCase()}</span>
-            {v.title}
+          <p className="flex items-center justify-between gap-3 text-[13px] text-muted">
+            <span className="flex items-center gap-2">
+              <MailSolid className="size-4" />
+              {e("mailing")}
+            </span>
+            <Status tone="positive">{e("sending")}</Status>
           </p>
-          <p className="mt-3 truncate text-[24px] leading-8 tracking-[-0.03em]">{v.subject}</p>
-          <p className="mt-1.5 line-clamp-2 text-[15px] leading-[21px] text-ink/65">{v.body}</p>
+          <p className="mt-3 truncate text-[24px] leading-8 tracking-[-0.03em]">{t("subjectValue")}</p>
+          <p className="mt-1.5 line-clamp-2 text-[15px] leading-[21px] text-ink/65">{t("bodyPreview")}</p>
           <div className="mt-4 border-t border-dashed border-ink/15 pt-3">
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[15px]">
               <dt className="text-muted">{e("sentTo")}</dt>
-              <dd className="truncate">{e("people", { count: v.sent })}</dd>
-              <dt className="text-muted">{e("opened")}</dt>
-              <dd className="truncate">{format.number(v.opened, { style: "percent" })}</dd>
+              <dd key={`s-${sent}`} className="live-fade truncate">{e("people", { count: sent })}</dd>
+              <dt className="text-muted">{e("skipped")}</dt>
+              <dd key={`k-${skipped}`} className="live-fade truncate">{format.number(skipped)}</dd>
               <dt className="text-muted">{e("unsubscribed")}</dt>
-              <dd className="truncate">{format.number(v.out)}</dd>
+              <dd className="truncate">{format.number(3)}</dd>
             </dl>
           </div>
         </div>
       </div>
-    );
-  };
-  const who = frFront ? { person: people.marie, lang: "FR" } : { person: people.owen, lang: "EN" };
-  return (
-    <div ref={ref} className="absolute inset-0 text-ink">
-      {card("en")}
-      {card("fr")}
-      {/* A contact and the language they get. */}
+
+      {/* The person just reached. */}
       <div className="absolute bottom-[7%] left-[5%] z-20 flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-2 pl-1.5 shadow-[0_8px_24px_-10px_rgb(24_39_75/0.3)]">
-        <span key={who.lang} className="live-fade flex items-center gap-2.5">
-          <MemberTile person={who.person} size="size-7 text-[10px] rounded-full" />
-          <span className="text-[15px] whitespace-nowrap">{who.person.name}</span>
-          <svg viewBox="0 0 16 16" className="size-3.5 text-muted" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-          <span className="rounded-full bg-ink px-2.5 py-1 text-[12px] leading-4 font-medium text-white">{who.lang}</span>
+        <span key={tick} className="live-fade flex items-center gap-2.5">
+          <MemberTile person={who} size="size-7 text-[10px] rounded-full" />
+          <span className="text-[15px] whitespace-nowrap">{who.name}</span>
+          <Status tone={skippedNow ? "warning" : "positive"}>{skippedNow ? e("skippedOne") : e("sentOne")}</Status>
         </span>
       </div>
     </div>
@@ -438,6 +440,70 @@ export function ConsentPanel() {
               <dt className="text-muted">{c("shared")}</dt>
               <dd className="truncate">{c("never")}</dd>
               <Allowed yes={false} />
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Casework, laid out like the team panel: the office's cases in a card,
+// the first one needing attention; over its corner, that case open, with
+// who it is for, who has it and when it is due. Every few seconds the case
+// moves on (open, waiting on an agency, closed) and its row in the list
+// follows. Every name and case is fictional.
+export function CaseworkPanel() {
+  const t = useTranslations("Landing.mock");
+  const c = useTranslations("Landing.mock.casePanel");
+  const [ref, tick] = useTick(3000);
+  type State = "open" | "waiting" | "closed";
+  const states: State[] = ["open", "waiting", "closed"];
+  const now = states[tick % states.length]!;
+  const tone = { open: "warning", waiting: "neutral", closed: "positive" } as const;
+  const rows: { number: number; subject: string; person: Person; state: State }[] = [
+    { number: 128, subject: c("s1"), person: people.marie, state: now },
+    { number: 131, subject: c("s2"), person: people.owen, state: "waiting" },
+    { number: 124, subject: c("s3"), person: people.priya, state: "closed" },
+  ];
+  return (
+    <div ref={ref} className="absolute inset-0 text-ink">
+      {/* The office's cases. */}
+      <div className="absolute top-[9%] left-[8%] w-[56%] min-w-[320px] rounded-[26px] bg-white p-2.5 shadow-[0_10px_40px_-10px_rgb(24_39_75/0.18)]">
+        <ul>
+          {rows.map(({ number, subject, person, state }, i) => (
+            <li key={number} className={`flex items-center gap-3.5 rounded-[14px] px-3 py-3 ${i === 0 ? "bg-panel" : ""}`}>
+              <MemberTile person={person} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[18px] leading-6 tracking-[-0.02em]">{subject}</span>
+                <span className="block truncate text-[13px] text-muted">{c("number", { number })}</span>
+              </span>
+              <span key={i === 0 ? state : undefined} className={i === 0 && tick > 0 ? "live-pop" : ""}>
+                <Status tone={tone[state]}>{c(state)}</Status>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* The first case, open. */}
+      <div className="absolute top-[47%] left-[36%] w-[56%] min-w-[320px] rounded-[26px] bg-white p-2.5 shadow-[0_14px_44px_-10px_rgb(24_39_75/0.26)]">
+        <div className="rounded-[18px] bg-panel px-6 pt-5 pb-4">
+          <p className="flex items-center justify-between gap-3 text-[13px] text-muted">
+            {c("number", { number: 128 })}
+            {now === "open" && <span className="font-medium text-warning">{c("attention")}</span>}
+          </p>
+          <p className="mt-2 truncate text-[24px] leading-8 tracking-[-0.03em]">{c("s1")}</p>
+          <div className="mt-4 border-t border-dashed border-ink/15 pt-3">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[15px]">
+              <dt className="text-muted">{c("person")}</dt>
+              <dd className="truncate">{people.marie.name}</dd>
+              <dt className="text-muted">{c("assignee")}</dt>
+              <dd className="truncate">{people.jordan.name}</dd>
+              <dt className="text-muted">{c("status")}</dt>
+              <dd key={`s-${tick}`} className="live-fade truncate">{now === "waiting" ? c("waitingOn") : c(now)}</dd>
+              <dt className="text-muted">{c("updated")}</dt>
+              <dd key={`u-${tick}`} className="live-fade truncate">{tick === 0 ? t("t3") : t("justNow")}</dd>
             </dl>
           </div>
         </div>

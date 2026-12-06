@@ -1,7 +1,7 @@
 {
   "Metadata": {
     "title": "Writ — Le CRM de campagne conçu pour le Canada",
-    "description": "Contacts, listes, courriels bilingues et messagerie sociale au même endroit, pour les candidats, les associations de circonscription, les bureaux de circonscription et les groupes de défense d'intérêts. Hébergé au Canada."
+    "description": "Contacts, listes, courriels, dossiers et messagerie sociale au même endroit, pour les candidats, les associations de circonscription, les bureaux de circonscription et les groupes de défense d'intérêts. Hébergé au Canada."
   },
   "LocaleSwitcher": {
     "label": "Langue",
@@ -95,8 +95,8 @@
         "desc": "Créez des listes par circonscription, étiquette ou intérêt. Elles se mettent à jour d'elles-mêmes."
       },
       "email": {
-        "title": "Courriels bilingues",
-        "desc": "Rédigez une fois dans les deux langues. Chacun reçoit la sienne."
+        "title": "Courriels",
+        "desc": "Envoyez à une liste ou à tous, seulement aux personnes qui ont dit oui."
       },
       "social": {
         "title": "Messagerie sociale",
@@ -139,30 +139,41 @@
       "contacts": {
         "eyebrow": "Contacts et ménages",
         "title": "Chaque sympathisant, ménage et échange dans une seule fiche.",
-        "b1": "Importez un tableur, avec un aperçu avant que rien ne soit enregistré.",
+        "b1": "Importez un tableur : vérifiez un aperçu d'abord, et annulez si quelque chose cloche.",
         "b2": "Regroupez les personnes d'une même adresse en ménages.",
         "b3": "Des étiquettes et des champs personnalisés adaptés à votre circonscription.",
-        "b4": "Repérez et fusionnez les doublons avant qu'ils ne causent des problèmes.",
-        "b5": "Voyez chaque courriel, réponse et inscription sur un seul fil.",
+        "b4": "Des listes enregistrées qui se mettent à jour d'elles-mêmes.",
+        "b5": "Repérez et fusionnez les doublons, en gardant les détails et l'historique de consentement de chaque fiche.",
         "cta": "Découvrir les contacts"
       },
+      "casework": {
+        "eyebrow": "Dossiers",
+        "title": "Chaque demande suivie jusqu'au bout, du premier message au dossier fermé.",
+        "b1": "Ouvrez un dossier depuis une fiche, avec un sujet, une échéance et l'organisme concerné.",
+        "b2": "Confiez chaque dossier à un membre de votre équipe.",
+        "b3": "Les dossiers en retard, ou sans suivi depuis 14 jours, sont signalés.",
+        "b4": "Aujourd'hui montre ce qui presse, et compare cette semaine à la précédente.",
+        "b5": "Des notes et un historique complet pour chaque dossier.",
+        "cta": "Découvrir les dossiers"
+      },
       "email": {
-        "eyebrow": "Courriels bilingues",
-        "title": "Rédigez une fois en français et en anglais. Chacun reçoit sa langue.",
-        "b1": "Des modèles avec une version française et une version anglaise côte à côte.",
-        "b2": "Chaque contact reçoit la langue qu'il préfère.",
-        "b3": "Désabonnements et consentements gérés automatiquement.",
-        "b4": "Voyez qui a ouvert et cliqué.",
-        "b5": "Des formulaires d'inscription et des pages d'accueil qui ajoutent les gens directement à vos listes.",
+        "eyebrow": "Courriels et formulaires d'inscription",
+        "title": "Joignez les personnes qui ont demandé à avoir de vos nouvelles.",
+        "b1": "Envoyez à une liste enregistrée ou à tous, et voyez combien de personnes seront jointes avant l'envoi.",
+        "b2": "Seules les personnes qui ont consenti le reçoivent. Les adresses désabonnées ou en échec sont écartées.",
+        "b3": "Un désabonnement en un clic dans chaque courriel, inscrit aussitôt sur la fiche.",
+        "b4": "Envoyez-vous un essai avant que quiconque ne le reçoive.",
+        "b5": "Des formulaires d'inscription avec courriel de confirmation, qui ajoutent les gens à vos contacts avec les bonnes étiquettes.",
         "cta": "Découvrir les courriels"
       },
       "social": {
-        "eyebrow": "Messagerie sociale",
+        "eyebrow": "Messagerie et publications sociales",
         "title": "Chaque message Facebook et Instagram, associé à la bonne personne.",
-        "b1": "Une seule boîte pour les messages et commentaires de toutes les plateformes.",
-        "b2": "Chaque conversation liée au contact dont elle provient.",
-        "b3": "Planifiez vos publications dans les deux langues.",
-        "b4": "Rien ne part sans les approbations que vous avez définies.",
+        "b1": "Les messages et commentaires de votre page Facebook et de votre compte Instagram dans une seule boîte.",
+        "b2": "Liez chaque conversation à la personne dont elle provient.",
+        "b3": "Répondez depuis Writ, sans changer d'application.",
+        "b4": "Planifiez des publications avec photos sur Facebook et Instagram.",
+        "b5": "Rien ne part avant l'approbation d'un propriétaire ou d'un administrateur.",
         "cta": "Découvrir la messagerie"
       },
       "volunteers": {
@@ -178,8 +189,8 @@
         "eyebrow": "Consentement et confidentialité",
         "title": "Le consentement et la confidentialité, intégrés dès le départ.",
         "b1": "Consentement et désabonnement enregistrés par personne et par canal.",
-        "b2": "Demandes de conservation et de suppression traitées au même endroit.",
-        "b3": "Chaque exportation, changement de rôle et envoi est consigné.",
+        "b2": "Effacez une personne sur demande, et tenez-la à l'écart des importations futures.",
+        "b3": "Chaque exportation, importation, changement de rôle et envoi est consigné.",
         "b4": "Les données de vos sympathisants ne sont jamais vendues ni partagées.",
         "cta": "Découvrir la confidentialité"
       }
@@ -371,8 +382,6 @@
       "tl4": "A répondu à « Aide pour le chauffage cet hiver »",
       "tl5": "A demandé une pancarte",
       "tl6": "S’est joint au porte-à-porte de samedi",
-      "subjectOther": "Town hall on Thursday",
-      "bodyOther": "Join us Thursday at 7 pm at the community centre to talk about what matters in Lakeview North.",
       "m4": "Quelqu’un peut-il m’appeler au sujet de ma pension?",
       "m5": "Merci pour l’infolettre, à jeudi!",
       "contacts": {
@@ -431,12 +440,18 @@
         "nothingElse": "Elle ne voit rien d’autre"
       },
       "emailPanel": {
-        "english": "Version anglaise",
-        "french": "Version française",
+        "list": "Sympathisants de Lakeview-Nord",
+        "rule1": "A une adresse courriel",
+        "rule2": "A consenti aux courriels",
+        "rule3": "Ni désabonné ni en échec",
+        "mailing": "Courriel",
+        "sending": "Envoi en cours",
         "sentTo": "Envoyé à",
         "people": "{count, number} personnes",
-        "opened": "Ouvert",
-        "unsubscribed": "Désabonnements"
+        "skipped": "Écartés, sans consentement",
+        "unsubscribed": "Désabonnements",
+        "sentOne": "Envoyé",
+        "skippedOne": "Écarté"
       },
       "consentPanel": {
         "consent": "Consentement",
@@ -447,6 +462,21 @@
         "recorded": "Consigné",
         "shared": "Vendu ou partagé",
         "never": "Jamais"
+      },
+      "casePanel": {
+        "number": "Dossier {number}",
+        "s1": "Aide pour le chauffage cet hiver",
+        "s2": "Question sur une pension",
+        "s3": "Nid-de-poule rue des Ormes",
+        "open": "Ouvert",
+        "waiting": "En attente",
+        "closed": "Fermé",
+        "waitingOn": "En attente de l'organisme",
+        "attention": "À traiter",
+        "person": "Personne",
+        "assignee": "Confié à",
+        "status": "Statut",
+        "updated": "Mis à jour"
       }
     }
   },
