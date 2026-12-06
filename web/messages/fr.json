@@ -203,73 +203,50 @@
       "next": "Suivant",
       "candidates": {
         "title": "Candidats",
-        "window": "Listes",
-        "desc": "De l'investiture au jour du scrutin, chaque sympathisant, bénévole et échange au même endroit.",
-        "w": {
-          "heading": "Listes enregistrées",
-          "l1": "Porte-à-porte de samedi",
-          "r1": "Codes postaux commençant par M4C",
-          "l2": "Demandes de pancartes",
-          "r2": "Étiquette : pancarte",
-          "l3": "Bénévoles",
-          "r3": "Étiquette : bénévole",
-          "l4": "Nouvelles par courriel",
-          "r4": "A consenti aux courriels"
+        "desc": "De l'investiture au jour du scrutin, chaque sympathisant, bénévole et porte au même endroit.",
+        "scene": {
+          "title": "Porte-à-porte de samedi",
+          "street": "Rue des Érables, côté pair",
+          "d1": "12, rue des Érables",
+          "d2": "14, rue des Érables",
+          "d3": "16, rue des Érables",
+          "d4": "18, rue des Érables",
+          "d5": "20, rue des Érables",
+          "tag": "portes sur cette liste"
         }
       },
       "ridings": {
         "title": "Associations de circonscription",
-        "window": "Courriels",
         "desc": "Gardez vos membres, donateurs et bénévoles organisés entre les élections, pas seulement pendant.",
-        "w": {
-          "subject": "Assemblée générale annuelle",
-          "ready": "Prêt à envoyer",
-          "to": "À",
-          "toValue": "Membres",
-          "reach": "Joindra",
-          "reachValue": "1 284 personnes",
-          "consent": "Seulement les personnes qui ont consenti",
-          "forms": "Formulaires d'inscription",
-          "form1": "Devenir membre",
-          "form1Note": "Ajoute l'étiquette « membre »",
-          "form2": "Faire du bénévolat",
-          "form2Note": "Ajoute l'étiquette « bénévole »"
+        "scene": {
+          "association": "Association de circonscription de Lakeview-Nord",
+          "member": "Membre",
+          "volunteer": "Bénévole",
+          "since": "Membre depuis 2019",
+          "tag": "Inscrite par votre formulaire"
         }
       },
       "offices": {
         "title": "Bureaux de circonscription",
-        "window": "Dossiers",
-        "desc": "Répondez à chaque citoyen qui vous écrit et suivez chaque dossier, toute l'année.",
-        "w": {
-          "today": "Aujourd'hui",
-          "todayValue": "3 dossiers à traiter",
-          "cases": "Dossiers",
-          "c1": "Aide pour le chauffage cet hiver",
-          "c1Note": "Dossier 128 · Jordan Lee",
-          "overdue": "En retard",
-          "c2": "Question sur une pension",
-          "c2Note": "Dossier 131 · Owen Clarke",
-          "waiting": "En attente",
-          "c3": "Nid-de-poule rue des Ormes",
-          "c3Note": "Dossier 124 · Priya Nair",
-          "closed": "Fermé"
+        "desc": "Répondez à chaque citoyen qui vous écrit et menez chaque dossier à terme, toute l'année.",
+        "scene": {
+          "from": "Bureau de circonscription · Dossier 128",
+          "dear": "Madame Gagnon,",
+          "body": "Bonne nouvelle : votre demande d'aide pour le chauffage cet hiver a été acceptée.",
+          "signoff": "Salutations distinguées",
+          "stamp": "Dossier fermé",
+          "tag": "Réponse en 4 jours"
         }
       },
       "advocacy": {
         "title": "Groupes de défense d'intérêts",
-        "window": "Messagerie",
         "desc": "Faites grandir une liste de sympathisants partout au pays et répondez à chacun de leurs messages.",
-        "w": {
-          "inbox": "Messages reçus",
-          "m1": "Où puis-je signer la pétition?",
-          "m1Note": "Instagram · Associé à Dev Sharma",
-          "m2": "Je serai au rassemblement!",
-          "m2Note": "Facebook · Associé à Sam Taylor",
-          "post": "Publication Facebook, vendredi 9 h",
-          "waiting": "En attente d'approbation",
-          "postText": "Merci à toutes les personnes présentes samedi. Voici la suite.",
-          "approve": "Approuver",
-          "sendBack": "Renvoyer"
+        "scene": {
+          "account": "Action climat Lakeview",
+          "incoming": "Où puis-je signer la pétition?",
+          "reply": "Voici le lien. Merci de vous joindre à nous!",
+          "thanks": "C'est signé! 🙌",
+          "tag": "Associé à Dev Sharma"
         }
       }
     },

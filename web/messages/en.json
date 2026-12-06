@@ -203,73 +203,50 @@
       "next": "Next",
       "candidates": {
         "title": "Candidates",
-        "window": "Lists",
-        "desc": "Get from nomination to election day with every supporter, volunteer and conversation in one place.",
-        "w": {
-          "heading": "Saved lists",
-          "l1": "Saturday canvass",
-          "r1": "Postal codes starting M4C",
-          "l2": "Lawn sign requests",
-          "r2": "Tag: lawn sign",
-          "l3": "Volunteers",
-          "r3": "Tag: volunteer",
-          "l4": "Email updates",
-          "r4": "Opted in to email"
+        "desc": "From nomination to election day, every supporter, volunteer and door in one place.",
+        "scene": {
+          "title": "Saturday canvass",
+          "street": "Maple Street, even side",
+          "d1": "12 Maple Street",
+          "d2": "14 Maple Street",
+          "d3": "16 Maple Street",
+          "d4": "18 Maple Street",
+          "d5": "20 Maple Street",
+          "tag": "doors on this list"
         }
       },
       "ridings": {
         "title": "Riding associations",
-        "window": "Email",
         "desc": "Keep your members, donors and volunteers organized between elections, not only during them.",
-        "w": {
-          "subject": "Annual general meeting",
-          "ready": "Ready to send",
-          "to": "To",
-          "toValue": "Members",
-          "reach": "Will reach",
-          "reachValue": "1,284 people",
-          "consent": "Only people who opted in",
-          "forms": "Signup forms",
-          "form1": "Become a member",
-          "form1Note": "Adds the tag “member”",
-          "form2": "Volunteer with us",
-          "form2Note": "Adds the tag “volunteer”"
+        "scene": {
+          "association": "Lakeview North Riding Association",
+          "member": "Member",
+          "volunteer": "Volunteer",
+          "since": "Member since 2019",
+          "tag": "Joined through your signup form"
         }
       },
       "offices": {
         "title": "Constituency offices",
-        "window": "Casework",
-        "desc": "Answer every constituent who writes and keep track of each case, all year round.",
-        "w": {
-          "today": "Today",
-          "todayValue": "3 cases need attention",
-          "cases": "Cases",
-          "c1": "Help with winter heating",
-          "c1Note": "Case 128 · Jordan Lee",
-          "overdue": "Overdue",
-          "c2": "Question about a pension",
-          "c2Note": "Case 131 · Owen Clarke",
-          "waiting": "Waiting",
-          "c3": "Pothole on Elm Street",
-          "c3Note": "Case 124 · Priya Nair",
-          "closed": "Closed"
+        "desc": "Answer every constituent who writes and follow each case through, all year round.",
+        "scene": {
+          "from": "Constituency office · Case 128",
+          "dear": "Dear Ms. Gagnon,",
+          "body": "Good news: your application for winter heating assistance has been approved.",
+          "signoff": "With best wishes",
+          "stamp": "Case closed",
+          "tag": "Answered in 4 days"
         }
       },
       "advocacy": {
         "title": "Advocacy groups",
-        "window": "Inbox",
         "desc": "Grow a list of supporters across the country and answer every message they send.",
-        "w": {
-          "inbox": "Messages",
-          "m1": "Where can I sign the petition?",
-          "m1Note": "Instagram · Matched to Dev Sharma",
-          "m2": "Count me in for the rally!",
-          "m2Note": "Facebook · Matched to Sam Taylor",
-          "post": "Facebook post, Friday 09:00",
-          "waiting": "Waiting for approval",
-          "postText": "Thank you to everyone who came out on Saturday. Here's what happens next.",
-          "approve": "Approve",
-          "sendBack": "Send back"
+        "scene": {
+          "account": "Lakeview Climate Action",
+          "incoming": "Where can I sign the petition?",
+          "reply": "Here's the link. Thank you for joining!",
+          "thanks": "Signed! 🙌",
+          "tag": "Matched to Dev Sharma"
         }
       }
     },

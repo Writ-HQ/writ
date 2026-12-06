@@ -1,23 +1,24 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 
-import { BriefcaseSolid, BuildingSolid, ChatSolid, Check, ListSolid, MailSolid, UsersSolid } from "@/components/ui/icons";
+import { Check } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/pill";
 
 import { BrandLogo } from "./brand-logos";
 import { Container, SectionTitle } from "./container";
+import { Avatar, people } from "./mocks";
 
-type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 type Key = "candidates" | "ridings" | "offices" | "advocacy";
 
 // Who Writ is for, as a row of tall cards that runs off the right edge and
-// scrolls sideways: each a sky with its title on top and a window of Writ
-// below, showing what that kind of team would see. Each card overlaps the
-// one before it a little; on large screens, hovering one moves the cards
-// after it right, uncovering it. The cards before it stay put. Every name and number
-// is fictional. Cards rather than customer quotes: there are no customers
+// scrolls sideways: each a sky with its title and a line on top, and below
+// an object from that team's day, drawn in code: a canvass clipboard, a
+// membership card, a reply letter, a phone. Each card overlaps the one
+// before it a little; on large screens, hovering one moves the cards after
+// it right, uncovering it, and lifts its object. The cards before it stay
+// put. Every name, place and number is fictional. Cards rather than customer quotes: there are no customers
 // yet, and no quote is invented.
 export function BuiltFor() {
   const t = useTranslations("Landing.builtFor");
@@ -44,11 +45,11 @@ export function BuiltFor() {
     el.scrollBy({ left: dir * step, behavior: "smooth" });
   };
 
-  const cards: { key: Key; icon: IconType; sky: string; Window: ComponentType }[] = [
-    { key: "candidates", icon: UsersSolid, sky: "bg-sky", Window: CandidatesWindow },
-    { key: "ridings", icon: BuildingSolid, sky: "bg-dawn", Window: RidingsWindow },
-    { key: "offices", icon: BriefcaseSolid, sky: "bg-sage", Window: OfficesWindow },
-    { key: "advocacy", icon: ChatSolid, sky: "bg-lavender", Window: AdvocacyWindow },
+  const cards: { key: Key; sky: string; Scene: ComponentType }[] = [
+    { key: "candidates", sky: "bg-sky", Scene: Clipboard },
+    { key: "ridings", sky: "bg-dawn", Scene: MemberCard },
+    { key: "offices", sky: "bg-sage", Scene: Letter },
+    { key: "advocacy", sky: "bg-lavender", Scene: Phone },
   ];
 
   return (
@@ -73,34 +74,18 @@ export function BuiltFor() {
         className="mt-14 flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ paddingInline: "max(1.25rem, calc((100vw - 1440px) / 2 + 4rem))", scrollPaddingInline: "max(1.25rem, calc((100vw - 1440px) / 2 + 4rem))" }}
       >
-        {cards.map(({ key, icon: Icon, sky, Window }, i) => (
+        {cards.map(({ key, sky, Scene }, i) => (
           <article
             key={key}
-            className={`${sky} peer relative flex h-[520px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden rounded-[12px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-4 motion-reduce:transition-none sm:h-[560px] sm:w-[330px] sm:max-w-none lg:w-[360px] lg:not-first:-ml-6 lg:peer-hover:translate-x-6`}
+            className={`${sky} group peer relative flex h-[520px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden rounded-[12px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-4 motion-reduce:transition-none sm:h-[560px] sm:w-[330px] sm:max-w-none lg:w-[360px] lg:not-first:-ml-6 lg:peer-hover:translate-x-6`}
             style={{ zIndex: i + 1 }}
           >
-            <div className="px-7 pt-8 pb-6">
+            <div className="px-7 pt-8">
               <h3 className="text-[32px] leading-none tracking-[-0.035em] sm:text-[36px]">{t(`${key}.title`)}</h3>
+              <p className="mt-3 text-[15px] leading-snug text-ink/75">{t(`${key}.desc`)}</p>
             </div>
-            {/* A window of Writ, running off the right and bottom edges. */}
-            <div className="ml-7 flex min-h-0 flex-1 flex-col rounded-tl-[10px] bg-white shadow-[0_10px_40px_-12px_rgb(24_39_75/0.25)]">
-              <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-                <span aria-hidden="true" className="flex gap-1.5">
-                  <span className="size-2 rounded-full bg-ink/15" />
-                  <span className="size-2 rounded-full bg-ink/15" />
-                  <span className="size-2 rounded-full bg-ink/15" />
-                </span>
-                <span className="flex items-center gap-2 text-[13px] text-ink/70">
-                  <Icon className="size-3.5" />
-                  {t(`${key}.window`)}
-                </span>
-              </div>
-              <div className="min-h-0 flex-1 overflow-hidden px-5 pt-4">
-                <p className="text-[14px] leading-snug text-muted">{t(`${key}.desc`)}</p>
-                <div aria-hidden="true" className="mt-5">
-                  <Window />
-                </div>
-              </div>
+            <div aria-hidden="true" className="relative min-h-0 flex-1">
+              <Scene />
             </div>
           </article>
         ))}
@@ -132,136 +117,146 @@ function ArrowButton({ label, disabled, onClick, flip }: { label: string; disabl
   );
 }
 
-// Shared pieces of the windows.
+// The objects. Each sits on its sky, slightly turned, and straightens and
+// lifts while its card is hovered (still for people who ask for less
+// motion), with a small white tag floating beside it.
 
-function Heading({ children }: { children: ReactNode }) {
-  return <p className="mb-1 text-[13px] text-muted">{children}</p>;
-}
+const lift =
+  "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:-translate-y-2 group-hover:rotate-0";
+const shadow = "shadow-[0_18px_50px_-14px_rgb(24_39_75/0.35)]";
 
-function Row({ icon, title, note, aside }: { icon: ReactNode; title: string; note: string; aside?: ReactNode }) {
+function Tag({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <li className="flex items-start gap-3 py-2">
-      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-ink/60">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] leading-5">{title}</span>
-        <span className="block truncate text-[13px] leading-5 text-muted">{note}</span>
-      </span>
-      {aside}
-    </li>
+    <span
+      className={`absolute z-10 flex items-center gap-2 rounded-full bg-white py-1.5 pr-3 pl-1.5 text-[13px] whitespace-nowrap shadow-[0_8px_24px_-10px_rgb(24_39_75/0.35)] ${className}`}
+    >
+      {children}
+    </span>
   );
 }
 
-function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "warning" | "positive" }) {
-  const tones = {
-    neutral: "bg-panel text-ink/60",
-    warning: "bg-[#fff4e5] text-warning",
-    positive: "bg-positive-soft text-positive",
-  };
-  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap ${tones[tone]}`}>{children}</span>;
+function Tick({ done }: { done: boolean }) {
+  return (
+    <span className={`flex size-4 shrink-0 items-center justify-center rounded-[4px] border ${done ? "border-ink bg-ink text-white" : "border-ink/25"}`}>
+      {done && <Check strokeWidth={2.5} className="size-3" />}
+    </span>
+  );
 }
 
-// Candidates: saved lists for the campaign, each a filter that keeps
-// itself up to date.
-function CandidatesWindow() {
-  const w = useTranslations("Landing.builtFor.candidates.w");
-  const format = useFormatter();
-  const lists = [
-    { name: w("l1"), rule: w("r1"), count: 412 },
-    { name: w("l2"), rule: w("r2"), count: 86 },
-    { name: w("l3"), rule: w("r3"), count: 38 },
-    { name: w("l4"), rule: w("r4"), count: 1204 },
+// Candidates: the clipboard for Saturday's canvass, doors ticked off.
+function Clipboard() {
+  const s = useTranslations("Landing.builtFor.candidates.scene");
+  const doors = [
+    { address: s("d1"), done: true },
+    { address: s("d2"), done: true },
+    { address: s("d3"), done: true },
+    { address: s("d4"), done: false },
+    { address: s("d5"), done: false },
   ];
   return (
     <>
-      <Heading>{w("heading")}</Heading>
-      <ul>
-        {lists.map((l) => (
-          <Row key={l.name} icon={<ListSolid className="size-4" />} title={l.name} note={l.rule} aside={<Tag>{format.number(l.count)}</Tag>} />
-        ))}
-      </ul>
-    </>
-  );
-}
-
-// Riding associations: a members' email waiting for approval, and the
-// membership form that feeds the list.
-function RidingsWindow() {
-  const w = useTranslations("Landing.builtFor.ridings.w");
-  const format = useFormatter();
-  const added = (n: number) => format.number(n, { signDisplay: "always" });
-  return (
-    <>
-      <div className="rounded-[12px] border border-line p-4">
-        <p className="flex items-center justify-between gap-2">
-          <span className="truncate text-[15px] font-medium">{w("subject")}</span>
-          <Tag tone="warning">{w("ready")}</Tag>
-        </p>
-        <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[13px]">
-          <dt className="text-muted">{w("to")}</dt>
-          <dd className="truncate">{w("toValue")}</dd>
-          <dt className="text-muted">{w("reach")}</dt>
-          <dd className="truncate">{w("reachValue")}</dd>
-        </dl>
-        <p className="mt-3 flex items-center gap-2 text-[13px] text-ink/70">
-          <Check strokeWidth={2} className="size-3.5 shrink-0 text-positive" />
-          {w("consent")}
-        </p>
-      </div>
-      <div className="mt-4">
-        <Heading>{w("forms")}</Heading>
-        <ul>
-          <Row icon={<MailSolid className="size-4" />} title={w("form1")} note={w("form1Note")} aside={<Tag tone="positive">{added(23)}</Tag>} />
-          <Row icon={<MailSolid className="size-4" />} title={w("form2")} note={w("form2Note")} aside={<Tag tone="positive">{added(9)}</Tag>} />
-        </ul>
-      </div>
-    </>
-  );
-}
-
-// Constituency offices: what needs doing today, then the cases.
-function OfficesWindow() {
-  const w = useTranslations("Landing.builtFor.offices.w");
-  return (
-    <>
-      <div className="rounded-[12px] bg-panel px-4 py-3">
-        <p className="text-[13px] text-muted">{w("today")}</p>
-        <p className="mt-0.5 text-[15px]">{w("todayValue")}</p>
-      </div>
-      <div className="mt-4">
-        <Heading>{w("cases")}</Heading>
-        <ul>
-          <Row icon={<BriefcaseSolid className="size-4" />} title={w("c1")} note={w("c1Note")} aside={<Tag tone="warning">{w("overdue")}</Tag>} />
-          <Row icon={<BriefcaseSolid className="size-4" />} title={w("c2")} note={w("c2Note")} aside={<Tag>{w("waiting")}</Tag>} />
-          <Row icon={<BriefcaseSolid className="size-4" />} title={w("c3")} note={w("c3Note")} aside={<Tag tone="positive">{w("closed")}</Tag>} />
-        </ul>
-      </div>
-    </>
-  );
-}
-
-// Advocacy groups: messages from Facebook and Instagram matched to
-// people, and a post waiting for approval.
-function AdvocacyWindow() {
-  const w = useTranslations("Landing.builtFor.advocacy.w");
-  const mark = (name: "facebook" | "instagram") => <BrandLogo name={name} className="size-4" />;
-  return (
-    <>
-      <Heading>{w("inbox")}</Heading>
-      <ul>
-        <Row icon={mark("instagram")} title={w("m1")} note={w("m1Note")} />
-        <Row icon={mark("facebook")} title={w("m2")} note={w("m2Note")} />
-      </ul>
-      <div className="mt-3 rounded-[12px] border border-line p-4">
-        <p className="flex items-center justify-between gap-2">
-          <span className="text-[13px] text-muted">{w("post")}</span>
-          <Tag tone="warning">{w("waiting")}</Tag>
-        </p>
-        <p className="mt-2 line-clamp-2 text-[14px] leading-5">{w("postText")}</p>
-        <div className="mt-3 flex gap-2">
-          <span className="rounded-full bg-ink px-3 py-1.5 text-[13px] text-white">{w("approve")}</span>
-          <span className="rounded-full bg-panel px-3 py-1.5 text-[13px]">{w("sendBack")}</span>
+      <div className={`absolute top-8 left-1/2 w-[230px] -translate-x-1/2 rotate-[-4deg] rounded-[16px] bg-[#cfc6b8] p-3 pt-6 ${shadow} ${lift}`}>
+        <span className="absolute -top-2 left-1/2 h-6 w-20 -translate-x-1/2 rounded-[6px] bg-ink/80" />
+        <div className="rounded-[8px] bg-white px-4 pt-4 pb-5">
+          <p className="text-[15px] font-medium tracking-[-0.01em]">{s("title")}</p>
+          <p className="text-[12px] text-muted">{s("street")}</p>
+          <ul className="mt-3 space-y-2.5">
+            {doors.map(({ address, done }) => (
+              <li key={address} className="flex items-center gap-2.5 text-[13px]">
+                <Tick done={done} />
+                <span className={done ? "text-ink/45 line-through decoration-ink/30" : ""}>{address}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
+      <Tag className="right-5 bottom-10">
+        <span className="flex size-6 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold">412</span>
+        {s("tag")}
+      </Tag>
+    </>
+  );
+}
+
+// Riding associations: a member's card, with a volunteer's behind it.
+function MemberCard() {
+  const s = useTranslations("Landing.builtFor.ridings.scene");
+  return (
+    <>
+      <div className={`absolute top-6 left-1/2 h-[150px] w-[240px] -translate-x-[40%] rotate-[8deg] rounded-[16px] bg-white p-5 ${shadow}`}>
+        <p className="text-right text-[11px] tracking-[0.08em] text-muted uppercase">{s("volunteer")}</p>
+      </div>
+      <div className={`absolute top-16 left-1/2 flex h-[160px] w-[250px] -translate-x-1/2 rotate-[-5deg] flex-col justify-between rounded-[16px] bg-ink p-5 text-white ${shadow} ${lift}`}>
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-[12px] leading-4 text-white/70">{s("association")}</p>
+          <span className="text-[11px] tracking-[0.08em] text-white/60 uppercase">{s("member")}</span>
+        </div>
+        <div>
+          <p className="text-[20px] leading-6 tracking-[-0.02em]">{people.marie.name}</p>
+          <p className="mt-1 text-[12px] text-white/60">{s("since")}</p>
+        </div>
+      </div>
+      <Tag className="bottom-12 left-6">
+        <Avatar person={people.marie} />
+        {s("tag")}
+      </Tag>
+    </>
+  );
+}
+
+// Constituency offices: the reply to a constituent, stamped closed.
+function Letter() {
+  const s = useTranslations("Landing.builtFor.offices.scene");
+  const line = "h-[5px] rounded-full bg-ink/10";
+  return (
+    <>
+      <div className={`absolute top-6 left-1/2 w-[230px] -translate-x-1/2 rotate-[3deg] rounded-[6px] bg-white px-5 pt-5 pb-7 ${shadow} ${lift}`}>
+        <p className="text-[11px] text-muted">{s("from")}</p>
+        <p className="mt-4 text-[14px]">{s("dear")}</p>
+        <p className="mt-2 text-[13px] leading-[18px] text-ink/80">{s("body")}</p>
+        <div className="mt-3 space-y-2">
+          <div className={`${line} w-full`} />
+          <div className={`${line} w-[85%]`} />
+          <div className={`${line} w-[60%]`} />
+        </div>
+        <p className="mt-4 text-[13px] text-ink/70">{s("signoff")}</p>
+        <span className="absolute right-4 bottom-5 rotate-[-12deg] rounded-[6px] border-2 border-positive/70 px-2 py-1 text-[11px] font-semibold tracking-[0.06em] text-positive/80 uppercase">
+          {s("stamp")}
+        </span>
+      </div>
+      <Tag className="right-5 bottom-8">
+        <span className="flex size-6 items-center justify-center rounded-full bg-positive-soft text-positive">
+          <Check strokeWidth={2.5} className="size-3.5" />
+        </span>
+        {s("tag")}
+      </Tag>
+    </>
+  );
+}
+
+// Advocacy groups: a supporter's message on a phone, and the reply.
+function Phone() {
+  const s = useTranslations("Landing.builtFor.advocacy.scene");
+  return (
+    <>
+      <div className={`absolute top-6 left-1/2 h-[330px] w-[200px] -translate-x-1/2 rotate-[-3deg] rounded-[34px] bg-ink p-2 ${shadow} ${lift}`}>
+        <div className="flex h-full flex-col rounded-[27px] bg-white px-3 pt-3">
+          <span className="mx-auto h-4 w-16 rounded-full bg-ink" />
+          <p className="mt-3 flex items-center gap-1.5 border-b border-line pb-2 text-[12px] font-medium">
+            <BrandLogo name="instagram" className="size-3.5" />
+            {s("account")}
+          </p>
+          <div className="mt-3 space-y-2 text-[12px] leading-4">
+            <p className="max-w-[80%] rounded-[14px] rounded-bl-[4px] bg-panel px-3 py-2">{s("incoming")}</p>
+            <p className="ml-auto max-w-[80%] rounded-[14px] rounded-br-[4px] bg-ink px-3 py-2 text-white">{s("reply")}</p>
+            <p className="max-w-[80%] rounded-[14px] rounded-bl-[4px] bg-panel px-3 py-2">{s("thanks")}</p>
+          </div>
+        </div>
+      </div>
+      <Tag className="bottom-12 left-5">
+        <Avatar person={people.dev} />
+        {s("tag")}
+      </Tag>
     </>
   );
 }
