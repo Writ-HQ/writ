@@ -5,7 +5,6 @@ import {
   BoltSolid,
   BriefcaseSolid,
   BrowserSolid,
-  BuildingSolid,
   CalendarSolid,
   ChatSolid,
   Check,
@@ -29,7 +28,7 @@ import { CampaignBox } from "./campaign-box";
 import { Container, SectionTitle } from "./container";
 import { CountUp } from "./count-up";
 import { MockReveal } from "./mock-reveal";
-import { ConsentPanel, ContactsPanel, EmailPanel, SocialPanel, TeamPanel } from "./live-mocks";
+import { CaseworkPanel, ConsentPanel, ContactsPanel, EmailPanel, SocialPanel, TeamPanel } from "./live-mocks";
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -103,7 +102,7 @@ export function Overview() {
     [
       { key: "reviews", icon: StarSolid },
       { key: "websites", icon: BrowserSolid },
-      { key: "casework", icon: BriefcaseSolid },
+      { key: "casework", icon: BriefcaseSolid, href: "#casework" },
     ],
   ];
   return (
@@ -161,14 +160,15 @@ export function Overview() {
   );
 }
 
-type FeatureKey = "contacts" | "email" | "social" | "volunteers" | "consent";
+type FeatureKey = "contacts" | "casework" | "email" | "social" | "volunteers" | "consent";
 
 // Each feature has its own sky behind its picture and on its icon tile.
 // `fill`: the picture fills its panel instead of sitting centred in it.
 const features: { key: FeatureKey; icon: IconType; bullets: string[]; Mock: ComponentType; sky: string; fill?: boolean }[] = [
   { key: "contacts", icon: UsersSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: ContactsPanel, sky: "bg-sky", fill: true },
+  { key: "casework", icon: BriefcaseSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: CaseworkPanel, sky: "bg-haze", fill: true },
   { key: "email", icon: MailSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: EmailPanel, sky: "bg-dawn", fill: true },
-  { key: "social", icon: ChatSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: SocialPanel, sky: "bg-lavender", fill: true },
+  { key: "social", icon: ChatSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: SocialPanel, sky: "bg-lavender", fill: true },
   { key: "volunteers", icon: LayersSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: TeamPanel, sky: "bg-sage", fill: true },
   { key: "consent", icon: ShieldSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: ConsentPanel, sky: "bg-dusk", fill: true },
 ];
@@ -252,50 +252,6 @@ export function Features() {
   );
 }
 
-// Who it is for. Cards rather than customer quotes: there are no
-// customers yet, and no quote is invented.
-export function BuiltFor() {
-  const t = useTranslations("Landing.builtFor");
-  const cards: { key: "candidates" | "ridings" | "offices" | "advocacy"; icon: IconType; className: string; inverse?: boolean }[] = [
-    {
-      key: "candidates",
-      icon: UsersSolid,
-      className: "bg-ink-soft text-white bg-[radial-gradient(ellipse_80%_60%_at_80%_100%,rgb(255_255_255/0.14),transparent_70%)]",
-      inverse: true,
-    },
-    { key: "ridings", icon: BuildingSolid, className: "bg-mist" },
-    { key: "offices", icon: BriefcaseSolid, className: "bg-sage" },
-    { key: "advocacy", icon: ChatSolid, className: "bg-sky" },
-  ];
-  return (
-    <section id="built-for" className="py-28 sm:py-36">
-      <Container>
-        <SectionTitle className="mx-auto max-w-[640px] text-center">
-          {t("title1")}
-          <br />
-          {t("title2")}
-        </SectionTitle>
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {cards.map(({ key, icon: Icon, className, inverse }) => (
-            <article key={key} className={`flex min-h-[380px] flex-col justify-between rounded-[6px] p-7 lg:min-h-[440px] ${className}`}>
-              <div>
-                <Icon className="h-6 w-6" />
-                <h3 className="mt-6 text-[28px] leading-none tracking-[-0.03em]">{t(`${key}.title`)}</h3>
-                <p className={`mt-4 max-w-[340px] text-[14px] leading-snug ${inverse ? "text-white/80" : "text-ink/80"}`}>{t(`${key}.desc`)}</p>
-              </div>
-              <div className="mt-10">
-                <Pill variant={inverse ? "outline-inverse" : "outline"} size="sm">
-                  {t(`${key}.cta`)}
-                </Pill>
-              </div>
-            </article>
-          ))}
-        </div>
-      </Container>
-    </section>
-  );
-}
-
 // How the data is protected, in a ruled grid of solid black lines, sized
 // from the reference: each side is four 164px rows. Left: sky, then the
 // heading between two 123px cells, then a 246px cell, then the same three
@@ -340,8 +296,8 @@ export function Security() {
           <ul>
             {items.map(({ key, icon: Icon }) => (
               <li key={key} className="mx-6 flex flex-col justify-center border-b border-ink py-8 last:border-0 sm:mx-10 lg:h-[164px] lg:py-0">
-                <div className="grid grid-cols-[20px_1fr] gap-x-[17px] gap-y-2 sm:pl-[35px]">
-                  <Icon className="mt-[1px] h-5 w-5" />
+                <div className="grid grid-cols-[30px_1fr] items-start gap-x-4 gap-y-2 sm:pl-[35px]">
+                  <Icon className="-mt-[3px] h-[30px] w-[30px]" />
                   <h3 className="text-xl leading-[23px] font-normal">{t(`${key}.title`)}</h3>
                   <p className="col-start-2 max-w-[360px] text-sm leading-[18px]">{t(`${key}.desc`)}</p>
                 </div>

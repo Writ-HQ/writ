@@ -93,7 +93,8 @@ function HeroTitle() {
 // label; screen readers hear "Works with" and each name once. The list is
 // drawn twice and slid by half its width, so the loop has no seam; the
 // copy is hidden from screen readers. It stops on hover, and stands still
-// for people who ask for less motion. 64px below the hairline, 50px tall.
+// for people who ask for less motion. 64px below the hairline, 64px tall,
+// with 22px names and 28px icons.
 const FEATURE_ICONS: Record<FeatureKey, ComponentType<SVGProps<SVGSVGElement>>> = {
   newsletters: MailSolid,
   sms: MessageSolid,
@@ -119,15 +120,15 @@ function Band() {
         <li
           key={`${copy}-${i}`}
           aria-hidden={copy > 0 || i >= bandItems.length || undefined}
-          className="flex shrink-0 items-center gap-2 pr-[88px] whitespace-nowrap text-ink"
+          className="flex shrink-0 items-center gap-3 pr-[96px] whitespace-nowrap text-ink"
         >
-          {Icon ? <Icon className="size-5 shrink-0" /> : item.kind === "platform" && <BrandLogo name={item.logo} className="size-5 shrink-0" />}
-          <span className="text-[17px] font-semibold tracking-[-0.02em]">{item.kind === "feature" ? t(`features.${item.key}`) : item.name}</span>
+          {Icon ? <Icon className="size-7 shrink-0" /> : item.kind === "platform" && <BrandLogo name={item.logo} className="size-7 shrink-0" />}
+          <span className="text-[22px] font-semibold tracking-[-0.02em]">{item.kind === "feature" ? t(`features.${item.key}`) : item.name}</span>
         </li>
       );
     });
   return (
-    <div className="group mt-16 flex min-h-[50px] items-center overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+    <div className="group mt-16 flex min-h-[64px] items-center overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
       <ul aria-label={t("label")} className="animate-marquee flex w-max [animation-duration:70s] group-hover:[animation-play-state:paused]">
         {items(0)}
         {items(1)}
