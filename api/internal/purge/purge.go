@@ -49,6 +49,9 @@ type Periods struct {
 	ImportFiles time.Duration
 	// Logs is how long the audit log and security events are kept.
 	Logs time.Duration
+	// ClosedCaseDocuments is how long the documents on a case are kept
+	// after it is closed (decision 0036). The case itself stays.
+	ClosedCaseDocuments time.Duration
 }
 
 // DefaultPeriods are the retention periods of decision 0021.
@@ -56,6 +59,8 @@ var DefaultPeriods = Periods{
 	Deleted:     90 * 24 * time.Hour,
 	ImportFiles: 30 * 24 * time.Hour,
 	Logs:        730 * 24 * time.Hour,
+	// Two years, as the audit log.
+	ClosedCaseDocuments: 730 * 24 * time.Hour,
 }
 
 // Erased is what an erasure removed.
@@ -63,6 +68,8 @@ type Erased struct {
 	// People counts the person and the duplicates merged into them.
 	People int64
 	Cases  int64
+	// Documents are the files on their cases.
+	Documents int64
 	// Conversations are the threads in the social inbox linked to them,
 	// conversations and comment threads, with the commenter's other
 	// comment threads on the same account (decision 0035).
@@ -94,7 +101,10 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 	if reason == "" || utf8.RuneCountInString(reason) > 200 {
 		return Erased{}, ErrInvalidReason
 	}
-	var out Erased
+	var (
+		out          Erased
+		documentKeys []string
+	)
 	err := database.WithPurge(ctx, db, tenantID, func(tx pgx.Tx) error {
 		out = Erased{}
 		committing, err := imports.Committing(ctx, tx)
@@ -111,9 +121,10 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 		if len(ids) == 0 {
 			return ErrNoSuchPerson
 		}
-		if out.Cases, err = cases.PurgeCasesOf(ctx, tx, ids); err != nil {
+		if out.Cases, documentKeys, err = cases.PurgeCasesOf(ctx, tx, ids); err != nil {
 			return err
 		}
+		out.Documents = int64(len(documentKeys))
 		if _, err = messaging.PurgeRecipientsOf(ctx, tx, ids); err != nil {
 			return err
 		}
@@ -143,13 +154,16 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: tenantID, Action: "person.erased", EntityType: "person", EntityID: personID,
 			Metadata: map[string]any{
-				"reason": reason, "people": out.People, "cases": out.Cases, "conversations": out.Conversations,
+				"reason": reason, "people": out.People, "cases": out.Cases, "documents": out.Documents, "conversations": out.Conversations,
 				"imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
 			},
 		})
 	})
 	if err != nil {
 		return out, err
+	}
+	if err := store.Delete(ctx, documentKeys...); err != nil {
+		return out, fmt.Errorf("purge: the person is erased, but deleting the documents on their cases failed (delete them by hand; the keys are in the bucket under the cases' folders): %w", err)
 	}
 	if err := deleteFolders(ctx, store, tenantID); err != nil {
 		return out, fmt.Errorf("purge: the person is erased, but deleting the tenant's import and export files failed (the bucket's lifecycle rule removes them later): %w", err)
@@ -169,9 +183,16 @@ func deleteFolders(ctx context.Context, store files.Store, tenantID uuid.UUID) e
 
 // Purged is what a retention run removed.
 type Purged struct {
-	Tenants     int
-	People      int64
-	Cases       int64
+	Tenants int
+	People  int64
+	Cases   int64
+	// Documents are those on the cases removed, those deleted earlier
+	// than Periods.Deleted ago, and those of cases closed longer than
+	// Periods.ClosedCaseDocuments, files and rows.
+	Documents int64
+	// Emails are forwarded email deleted earlier than Periods.Deleted ago,
+	// and email no one filed for cases.UnfiledEmailKept (decision 0037).
+	Emails      int64
 	ImportFiles int64
 	// Signups are requests through signup forms never confirmed, whose
 	// link has expired.
@@ -192,7 +213,9 @@ type Purged struct {
 // of now: people and cases deleted earlier than p.Deleted ago, import
 // files unchanged for p.ImportFiles, and audit and security events older
 // than p.Logs, and scheduled posts deleted earlier than p.Deleted ago,
-// with their pictures, and pictures on no post for a day.
+// with their pictures, and pictures on no post for a day; documents on
+// cases deleted earlier than p.Deleted ago, and on cases closed longer
+// than p.ClosedCaseDocuments.
 // Conversations and comment threads in the social inbox someone deleted
 // cannot be restored, and go at once. Each tenant is one transaction; a tenant that had
 // anything removed gets an audit event saying how much. Running it twice
@@ -218,6 +241,8 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.Tenants++
 		out.People += got.People
 		out.Cases += got.Cases
+		out.Documents += got.Documents
+		out.Emails += got.Emails
 		out.ImportFiles += got.ImportFiles
 		out.Signups += got.Signups
 		out.Conversations += got.Conversations
@@ -242,7 +267,8 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		out = Purged{}
 		deleted := now.Add(-p.Deleted)
 		var err error
-		if out.Cases, err = cases.PurgeDeletedCases(ctx, tx, deleted); err != nil {
+		var documentKeys []string
+		if out.Cases, documentKeys, err = cases.PurgeDeletedCases(ctx, tx, deleted); err != nil {
 			return err
 		}
 		// Whoever was merged into someone deleted was deleted no later
@@ -251,11 +277,23 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if err != nil {
 			return err
 		}
-		n, err := cases.PurgeCasesOf(ctx, tx, people)
+		n, more, err := cases.PurgeCasesOf(ctx, tx, people)
 		if err != nil {
 			return err
 		}
 		out.Cases += n
+		documentKeys = append(documentKeys, more...)
+		old, err := cases.PurgeOldDocuments(ctx, tx, deleted, now.Add(-p.ClosedCaseDocuments))
+		if err != nil {
+			return err
+		}
+		documentKeys = append(documentKeys, old...)
+		out.Documents = int64(len(documentKeys))
+		var mailKeys []string
+		if out.Emails, mailKeys, err = cases.PurgeOldEmails(ctx, tx, deleted, now.Add(-cases.UnfiledEmailKept)); err != nil {
+			return err
+		}
+		documentKeys = append(documentKeys, mailKeys...)
 		if _, err = messaging.PurgeRecipientsOf(ctx, tx, people); err != nil {
 			return err
 		}
@@ -292,16 +330,17 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		}
 		out.ImportFiles = int64(len(keys))
 		keys = append(keys, pictureKeys...)
+		keys = append(keys, documentKeys...)
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents == 0 {
+		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: tenantID, Action: "retention.purged", EntityType: "tenant", EntityID: tenantID,
 			Metadata: map[string]any{
-				"people": out.People, "cases": out.Cases,
+				"people": out.People, "cases": out.Cases, "documents": out.Documents, "emails": out.Emails,
 				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
 				"posts": out.Posts, "pictures": out.Pictures, "audit_events": out.AuditEvents,
 			},

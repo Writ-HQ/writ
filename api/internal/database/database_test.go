@@ -83,6 +83,13 @@ type tenantData struct {
 	topic   casesdb.CaseTopic
 	caseRow casesdb.Case
 	note    casesdb.CaseNote
+	// document is a PDF on caseRow (its file is in no store).
+	document casesdb.CaseDocument
+	// mailbox is the tenant's forwarding address; filedEmail is filed on
+	// caseRow and unfiledEmail waits to be filed (decision 0037).
+	mailbox      casesdb.CaseMailbox
+	filedEmail   casesdb.CaseEmail
+	unfiledEmail casesdb.CaseEmail
 	// imported is an uploaded import.
 	imported importsdb.Import
 	// exported is an export being prepared.
@@ -275,6 +282,20 @@ func seedCase(t *testing.T, d *tenantData) {
 		}); err != nil {
 			return fmt.Errorf("note: %w", err)
 		}
+		docID := uuid.Must(uuid.NewV7())
+		key, err := files.DocumentKey(d.tenant.ID, d.caseRow.ID, docID, "application/pdf")
+		if err != nil {
+			return err
+		}
+		if d.document, err = q.AddCaseDocument(ctx, casesdb.AddCaseDocumentParams{
+			ID: docID, CaseID: d.caseRow.ID, Name: "Passport application.pdf", FileKey: key, ContentType: "application/pdf",
+			ByteSize: 100, ScanStatus: "unscanned", UploadedBy: d.user.ID,
+		}); err != nil {
+			return fmt.Errorf("document: %w", err)
+		}
+		if err := seedCaseEmail(t, d, q); err != nil {
+			return fmt.Errorf("case email: %w", err)
+		}
 		return q.RecordCaseEvent(ctx, casesdb.RecordCaseEventParams{
 			CaseID: d.caseRow.ID, ActorID: uuid.NullUUID{UUID: d.user.ID, Valid: true}, Action: "created", Changes: []byte("{}"),
 		})
@@ -435,7 +456,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
+	"audit_log", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
@@ -711,8 +732,9 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		defer conn.Release()
 
 		// One row of everything per tenant, but two threads: the
-		// conversation and the comment thread (seedSocial).
-		want := map[string]int{"social_threads": 2}
+		// conversation and the comment thread (seedSocial); and two
+		// emails, one filed and one not (seedCaseEmail).
+		want := map[string]int{"social_threads": 2, "case_emails": 2}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1450,8 +1472,9 @@ func TestProvisionUser(t *testing.T) {
 
 		// The only other SECURITY DEFINER functions in the schema are
 		// set_account_disabled, find_unsubscribe, find_signup_form,
-		// find_signup, find_social_account and social_page_in_use, locked
-		// down the same way (TestSetAccountDisabledIsLockedDown,
+		// find_signup, find_social_account, social_page_in_use and
+		// find_case_mailbox, locked down the same way
+		// (TestCaseMailboxLookupIsLockedDown, TestSetAccountDisabledIsLockedDown,
 		// TestFindUnsubscribeIsLockedDown, TestSignupLookupsAreLockedDown,
 		// TestSocialAccountLookupIsLockedDown and
 		// TestSocialPageInUseIsLockedDown).
@@ -1463,7 +1486,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
+		want := []string{"find_case_mailbox", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
 			"set_account_disabled", "social_page_in_use"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)

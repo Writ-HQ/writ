@@ -21,6 +21,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -36,6 +37,11 @@ var (
 	// ErrTopicNameTaken means the tenant already has a topic with that
 	// name, ignoring case.
 	ErrTopicNameTaken = errors.New("cases: a topic with that name exists")
+	// ErrNotReady means a document cannot be opened: its malware scan has
+	// not passed.
+	ErrNotReady = errors.New("cases: the document has not passed its scan")
+	// ErrNoFiles means the server has no file store for documents.
+	ErrNoFiles = errors.New("cases: no file store for documents")
 )
 
 // InvalidError reports input that failed validation. Message never
@@ -180,6 +186,22 @@ type DB interface {
 type Service struct {
 	db  DB
 	now func() time.Time
+	// files keeps documents; nil when the server has no file store.
+	files files.Store
+	// scanning is whether a malware scan reports on each document
+	// (decision 0036): true with S3, false with a folder in development.
+	scanning bool
+	// inboundDomain is where forwarded email is received (decision
+	// 0037); "" when this server receives none.
+	inboundDomain string
+}
+
+// WithFiles gives the service a file store for documents. scanning says
+// whether a malware scan will report on each one: new documents then wait
+// for it, and are otherwise unscanned.
+func (s *Service) WithFiles(store files.Store, scanning bool) *Service {
+	s.files, s.scanning = store, scanning
+	return s
 }
 
 // NewService returns a Service. db is the application pool.

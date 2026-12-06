@@ -94,7 +94,7 @@ func TestPostPictures(t *testing.T) {
 	// Staff upload a picture. Writ keeps a fresh JPEG without the EXIF,
 	// so the place it was taken is not kept, nor ever published.
 	front := uploaded(t, api, staff, tenant, 120, 90)
-	if front.Width != 120 || front.Height != 90 || front.ContentType != oapi.Imagejpeg || front.ByteSize < 1 {
+	if front.Width != 120 || front.Height != 90 || front.ContentType != oapi.SocialMediaContentTypeImagejpeg || front.ByteSize < 1 {
 		t.Errorf("uploaded = %+v", front)
 	}
 	key := files.MediaKey(tenant, front.Id)

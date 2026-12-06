@@ -312,6 +312,29 @@ variable "mail" {
   }
 }
 
+variable "inbound" {
+  description = <<-EOT
+    Email forwarded to cases through Amazon SES receiving (docs/decisions/0037-case-email.md).
+    Null leaves it off: there is no forwarding address.
+    domain: the receiving domain, such as cases.staging.example.ca; a person
+    verifies it in SES, points its MX record at SES and activates the rule set.
+  EOT
+  type = object({
+    domain = string
+  })
+  default = null
+
+  validation {
+    condition     = var.inbound == null || can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$", try(var.inbound.domain, "")))
+    error_message = "inbound.domain must be a lower-case domain such as cases.example.ca."
+  }
+
+  validation {
+    condition     = var.inbound == null || var.worker_enabled
+    error_message = "inbound needs the worker: it takes the mail in."
+  }
+}
+
 # --- Deploys ---------------------------------------------------------------
 
 variable "github_repository" {

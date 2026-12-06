@@ -38,7 +38,7 @@ func (h *Handler) UploadSocialMedia(ctx context.Context, req oapi.UploadSocialMe
 		}
 	}
 	return oapi.UploadSocialMedia201JSONResponse(oapi.SocialMedia{
-		Id: openapi_types.UUID(media.ID), ContentType: oapi.Imagejpeg, Width: media.Width, Height: media.Height,
+		Id: openapi_types.UUID(media.ID), ContentType: oapi.SocialMediaContentTypeImagejpeg, Width: media.Width, Height: media.Height,
 		ByteSize: media.ByteSize, CreatedAt: media.CreatedAt.UTC(),
 	}), nil
 }

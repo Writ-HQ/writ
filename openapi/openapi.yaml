@@ -2257,6 +2257,177 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/documents:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: listCaseDocuments
+      summary: A case's documents
+      description: >-
+        Oldest first, without those deleted. Each says whether it has passed
+        the malware scan (`scan_status`). Owners, admins and staff only.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of documents.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseDocumentList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: addCaseDocument
+      summary: Add a document to a case
+      description: >-
+        The body is the file itself: a PDF, JPEG, PNG or HEIC picture of at
+        most 5 MB. Its type is read from its bytes; the Content-Type header
+        is ignored (`422`, field `file`, for anything else). `name` is what
+        it is called on the case. Writ keeps the file as it was sent, in
+        the tenant's private storage in Canada (decision 0036). Deployed, it
+        is scanned for malware first and cannot be opened until the scan
+        passes (`scan_status` `pending`, then `clean`). Owners, admins and
+        staff, on a case that is not deleted.
+      tags: [cases]
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: 1 to 200 characters, such as the file's own name.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: The document.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+      - $ref: "#/components/parameters/DocumentId"
+    delete:
+      operationId: deleteCaseDocument
+      summary: Delete a document
+      description: >-
+        It leaves the case at once and cannot be opened again; the file is
+        removed for good by the retention purge. Recorded in the case's
+        history and the audit log. Owners and admins only.
+      tags: [cases]
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: downloadCaseDocument
+      summary: A document's file
+      description: >-
+        A deployed server answers `303` with a link to the file in storage
+        that works for five minutes, named for download; follow it without
+        the access token. A development server with files in a folder sends
+        the file itself (`200`). `409` while the malware scan has not
+        passed. Each link or file given is recorded in the audit log.
+        Owners, admins and staff.
+      tags: [cases]
+      responses:
+        "303":
+          description: A link to the file, for five minutes. Ask again for a new one.
+          headers:
+            Location:
+              description: The link. It carries its own signature; send no token with it.
+              required: true
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              required: true
+              schema:
+                type: string
+        "200":
+          description: The file.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+            Content-Disposition:
+              description: The file's name, as an attachment.
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/cases/{case_id}/history:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -2287,6 +2458,199 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-mailbox:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getCaseMailbox
+      summary: The address the team forwards email to
+      description: >-
+        The tenant's secret forwarding address (decision 0037). A member
+        who works on cases forwards a constituent's email to it from their
+        own verified address; Writ files it on the case named in the
+        subject (`[Case #12]` or `[Dossier no 12]`), or lists it to be
+        filed by hand. Mail from anyone else is refused. Made the first
+        time it is asked for. Owners, admins and staff. `503`
+        `provider_not_configured` when this server does not receive email.
+      tags: [cases]
+      responses:
+        "200":
+          description: The address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseMailbox"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-mailbox/rotate:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: rotateCaseMailbox
+      summary: Give the team a new forwarding address
+      description: >-
+        For an address that got out: the old one stops working at once.
+        Owners and admins.
+      tags: [cases]
+      responses:
+        "200":
+          description: The new address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseMailbox"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-emails:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listCaseEmails
+      summary: Email forwarded to the team
+      description: >-
+        Newest first, without those deleted. `filed=false` lists those
+        waiting to be filed on a case; `case_id` those on one case. Owners,
+        admins and staff.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: filed
+          in: query
+          schema:
+            type: boolean
+        - name: case_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of email.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseEmailList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-emails/{email_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EmailId"
+    get:
+      operationId: getCaseEmail
+      summary: One forwarded email, with its text
+      description: Owners, admins and staff.
+      tags: [cases]
+      responses:
+        "200":
+          description: The email.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseEmailDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteCaseEmail
+      summary: Delete a forwarded email
+      description: >-
+        It leaves the list and its case; documents already made from its
+        attachments stay. The purge removes it and its file after 90 days.
+        Owners and admins.
+      tags: [cases]
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-emails/{email_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EmailId"
+    post:
+      operationId: fileCaseEmail
+      summary: File a forwarded email on a case
+      description: >-
+        By the case's number. Its attachments that are PDF, JPEG, PNG or
+        HEIC files of at most 5 MB become the case's documents. Only an
+        email not yet filed (`409` otherwise). Owners, admins and staff.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileCaseEmailRequest"
+      responses:
+        "200":
+          description: The email, filed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseEmailDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -4443,6 +4807,22 @@ components:
       in: path
       required: true
       description: A case's `id`. `404` unless it is a case of this tenant.
+      schema:
+        type: string
+        format: uuid
+    EmailId:
+      name: email_id
+      in: path
+      required: true
+      description: A forwarded email's `id`.
+      schema:
+        type: string
+        format: uuid
+    DocumentId:
+      name: document_id
+      in: path
+      required: true
+      description: A document's `id`. `404` unless it is a document of this case.
       schema:
         type: string
         format: uuid
@@ -6876,6 +7256,132 @@ components:
             $ref: "#/components/schemas/CaseNote"
         page:
           $ref: "#/components/schemas/PageInfo"
+    CaseDocument:
+      type: object
+      required: [id, name, content_type, byte_size, scan_status, uploaded_by, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        content_type:
+          type: string
+          enum: [application/pdf, image/jpeg, image/png, image/heic]
+        byte_size:
+          type: integer
+        scan_status:
+          type: string
+          description: >-
+            `pending` until the malware scan has run; `clean` once it passed;
+            `infected` when it found something (the file is deleted at
+            once); `failed` when it could not scan the file (it stays
+            closed; delete it and add it again); `unscanned` on a
+            development server with files in a folder. Only `clean` and
+            `unscanned` documents can be opened.
+          enum: [pending, clean, infected, failed, unscanned]
+        uploaded_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+    CaseMailbox:
+      type: object
+      required: [address]
+      properties:
+        address:
+          type: string
+          description: The forwarding address, such as `riverside-office-k3m9q2x7wd4p@cases.example.ca`.
+    CaseEmail:
+      type: object
+      required: [id, subject, forwarded_by, received_at, case, attachments]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        forwarded_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        received_at:
+          type: string
+          format: date-time
+        case:
+          description: The case it is filed on; null while waiting to be filed.
+          oneOf:
+            - $ref: "#/components/schemas/CaseEmailCase"
+            - type: "null"
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseEmailAttachment"
+    CaseEmailCase:
+      type: object
+      required: [id, number]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int64
+    CaseEmailAttachment:
+      type: object
+      required: [name, content_type, byte_size, kept]
+      properties:
+        name:
+          type: string
+        content_type:
+          type: string
+        byte_size:
+          type: integer
+        kept:
+          type: boolean
+          description: >-
+            Whether it becomes a document when the email is filed: a PDF,
+            JPEG, PNG or HEIC file of at most 5 MB. Anything else is listed
+            but never kept.
+    CaseEmailDetail:
+      allOf:
+        - $ref: "#/components/schemas/CaseEmail"
+        - type: object
+          required: [text]
+          properties:
+            text:
+              type: string
+              description: The email's text, as forwarded (plain text; HTML is turned into text).
+    CaseEmailList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseEmail"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    FileCaseEmailRequest:
+      type: object
+      required: [case_number]
+      properties:
+        case_number:
+          type: integer
+          format: int64
+          minimum: 1
+    CaseDocumentList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseDocument"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     AddCaseNoteRequest:
       type: object
       required: [body]
@@ -6895,7 +7401,9 @@ components:
       description: >-
         One entry in a case's history. `action` is `created`, `changed`
         (with `changes` by field), `note_added` (with `note_id` in
-        `changes`), `deleted` or `restored`.
+        `changes`), `deleted`, `restored`, `document_added` or
+        `document_deleted` (with `document_id` in `changes`), or
+        `email_filed` (with `email_id` in `changes`).
       required: [id, action, actor, changes, created_at]
       properties:
         id:
@@ -6903,7 +7411,7 @@ components:
           format: uuid
         action:
           type: string
-          enum: [created, changed, note_added, deleted, restored]
+          enum: [created, changed, note_added, deleted, restored, document_added, document_deleted, email_filed]
         actor:
           oneOf:
             - $ref: "#/components/schemas/Teammate"

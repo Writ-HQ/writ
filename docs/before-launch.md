@@ -277,6 +277,42 @@ and verified, with the date.
 - [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
       allows 7 days but needs Meta's approval; without it, replies are
       refused after a day (`reply_window_closed`). See decisions/0024.
+- [ ] **Documents on cases are scanned for malware on staging**
+      (decision 0036). After applying staging: confirm the GuardDuty
+      malware protection plan is active for the files bucket; upload the
+      EICAR test file (renamed .pdf, with a `%PDF-` first line) and check
+      it comes back `infected`, is deleted from the bucket, and is audited;
+      upload a clean PDF and a phone photo (HEIC) and check they come back
+      `clean` and open; check the bucket policy refuses a link to a
+      document before its tag lands, and that a result left in the
+      dead-letter queue raises the alarm. Read one real result event and
+      compare it with the parser (internal/files/scan).
+- [ ] **The pilot office agrees how long documents are kept.** Writ
+      removes the documents of a case two years after it closes, and keeps
+      the case (decision 0036). Ask the office whether its own records
+      rules (House of Commons or the legislature's) want a different
+      period, and change `Periods.ClosedCaseDocuments` if so.
+- [ ] **Forwarded email is received on staging** (decision 0037). A
+      person: chooses the receiving domain (a subdomain, such as
+      cases.staging.example.ca, so the main domain's mail is untouched),
+      verifies it in SES in ca-central-1, points its MX record at
+      `inbound-smtp.ca-central-1.amazonaws.com`, sets `inbound` in
+      staging's tfvars, applies, and makes the `writ-staging-cases` receipt
+      rule set active (Terraform does not, as an account has one active set
+      per region). Then from staging: forward a message with `[Case #N]`
+      from a member's verified address, and one without, and check one is
+      filed with its PDF as a document and the other waits; check mail from
+      a non-member, from a member's other address, and with a spoofed From
+      is refused and audited; read one real receipt notification and
+      compare it with the parser (internal/mailin); check that DMARC passes
+      for Gmail, Outlook and the office's own mail server, whose domain
+      must publish a DMARC record (Writ refuses mail without a DMARC pass); check a
+      message left in the dead-letter queue raises the alarm.
+- [ ] **The pilot office tries forwarding from its own mail program**
+      (decision 0037): Outlook's "Forward" and "Forward as attachment",
+      Gmail's, and Apple Mail's, with a constituent's PDF and photo;
+      that the text reads well, that `[Dossier no N]` works in French, and
+      whether 30 days is long enough for email waiting to be filed.
 - [ ] **Posts are published through the real Graph API.** `Publish` is
       written (decision 0029; the web app now asks for
       `pages_manage_posts` and `pages_read_engagement`). Remaining: pass

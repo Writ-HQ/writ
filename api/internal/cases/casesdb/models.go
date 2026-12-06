@@ -34,6 +34,42 @@ type Case struct {
 	UpdatedAt       time.Time
 }
 
+type CaseDocument struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	CaseID      uuid.UUID
+	Name        string
+	FileKey     string
+	ContentType string
+	ByteSize    int32
+	ScanStatus  string
+	ScannedAt   *time.Time
+	UploadedBy  uuid.UUID
+	DeletedAt   *time.Time
+	DeletedBy   uuid.NullUUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type CaseEmail struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	CaseID      uuid.NullUUID
+	ForwardedBy uuid.UUID
+	MessageID   string
+	Subject     string
+	Body        string
+	Attachments json.RawMessage
+	FileKey     *string
+	ReceivedAt  time.Time
+	FiledAt     *time.Time
+	FiledBy     uuid.NullUUID
+	DeletedAt   *time.Time
+	DeletedBy   uuid.NullUUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type CaseEvent struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID
@@ -42,6 +78,14 @@ type CaseEvent struct {
 	Action    string
 	Changes   json.RawMessage
 	CreatedAt time.Time
+}
+
+type CaseMailbox struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	LocalPart string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type CaseNote struct {

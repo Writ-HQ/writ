@@ -1583,7 +1583,8 @@
       "deleteTopicTitle": "Supprimer le sujet {name}?",
       "deleteTopicBody": "Les dossiers qui l’ont le conservent; il ne peut plus être donné à de nouveaux dossiers.",
       "newTopic": "Nouveau sujet",
-      "addTopic": "Ajouter"
+      "addTopic": "Ajouter",
+      "email": "Courriels transférés"
     },
     "case": {
       "metaTitle": "Dossier",
@@ -1596,6 +1597,38 @@
       "notes": "Notes de suivi",
       "history": "Historique",
       "details": "Détails",
+      "documents": {
+        "title": "Documents",
+        "none": "Aucun document pour l’instant.",
+        "error": "Impossible de charger les documents.",
+        "add": "Ajouter un document",
+        "uploading": "Ajout…",
+        "added": "Le document a été ajouté.",
+        "hint": "PDF, JPEG, PNG ou HEIC, jusqu’à 5 Mo : une facture, un formulaire de consentement signé, une lettre d’un organisme.",
+        "kb": "{value} Ko",
+        "mb": "{value} Mo",
+        "formerMember": "un ancien membre de l’équipe",
+        "kinds": {
+          "pdf": "PDF",
+          "jpeg": "Image JPEG",
+          "png": "Image PNG",
+          "heic": "Image HEIC"
+        },
+        "scan": {
+          "pending": "Analyse antivirus en cours…",
+          "infected": "Un virus a été détecté. Le fichier a été supprimé; seul son nom est conservé.",
+          "failed": "L’analyse antivirus a échoué, le document reste donc fermé. Supprimez-le et ajoutez-le de nouveau, ou demandez-en une autre copie."
+        },
+        "problems": {
+          "empty": "Ce fichier est vide.",
+          "too_large": "Ce fichier dépasse 5 Mo.",
+          "not_document": "Ce n’est pas un fichier PDF, JPEG, PNG ou HEIC."
+        },
+        "delete": "Supprimer",
+        "deleteTitle": "Supprimer ce document?",
+        "deleteBody": "« {name} » est retiré du dossier. Il sera supprimé définitivement après 90 jours.",
+        "deleted": "Le document a été supprimé."
+      },
       "topic": "Sujet",
       "assignee": "Responsable",
       "due": "Échéance",
@@ -1617,7 +1650,10 @@
         "note_added": "A ajouté une note",
         "deleted": "A supprimé le dossier",
         "restored": "A restauré le dossier",
-        "merged": "A transféré le dossier lors de la fusion de deux fiches"
+        "merged": "A transféré le dossier lors de la fusion de deux fiches",
+        "document_added": "A ajouté un document",
+        "document_deleted": "A supprimé un document",
+        "email_filed": "A classé un courriel transféré"
       },
       "fields": {
         "summary": "Besoin",
@@ -1636,7 +1672,8 @@
       "deleteBody": "Il quitte la liste immédiatement. Vous pourrez annuler tout de suite, et un propriétaire ou un administrateur pourra le restaurer plus tard.",
       "deleted": "Le dossier no {number} a été supprimé.",
       "undo": "Annuler",
-      "restored": "Le dossier no {number} a été restauré."
+      "restored": "Le dossier no {number} a été restauré.",
+      "email": "Courriels"
     },
     "caseForm": {
       "openTitle": "Ouvrir un dossier",
@@ -2594,6 +2631,57 @@
         "Blanc-Sablon": "Heure normale de l’Atlantique toute l’année, sans heure avancée (Basse-Côte-Nord du Québec)",
         "St_Johns": "Heure de Terre-Neuve"
       }
+    },
+    "caseEmail": {
+      "title": "Courriels transférés",
+      "metaTitle": "Courriel transféré",
+      "about": "Transférez le courriel d’une personne à l’adresse de votre bureau depuis votre propre courriel. Writ le classe dans le dossier indiqué dans l’objet, ou le garde ici jusqu’à ce que quelqu’un le classe.",
+      "back": "Dossiers",
+      "waiting": "À classer",
+      "address": "Adresse de transfert de votre bureau",
+      "copy": "Copier",
+      "copied": "Copiée",
+      "private": "Gardez cette adresse au sein de votre équipe. Seuls les courriels transférés par un membre de l’équipe qui travaille sur les dossiers, depuis l’adresse avec laquelle il se connecte, sont acceptés; tout le reste est refusé.",
+      "rotate": "Obtenir une nouvelle adresse",
+      "rotateTitle": "Obtenir une nouvelle adresse de transfert?",
+      "rotateBody": "L’adresse actuelle cesse de fonctionner immédiatement. Toute l’équipe aura besoin de la nouvelle.",
+      "rotated": "Le bureau a une nouvelle adresse de transfert.",
+      "how": {
+        "forward": "Transférez le courriel depuis l’adresse avec laquelle vous vous connectez à Writ.",
+        "subject": "Pour le classer dans un dossier, ajoutez son numéro à l’objet, par exemple {tag}.",
+        "attachments": "Les pièces jointes PDF, JPEG, PNG et HEIC de 5 Mo ou moins deviennent des documents du dossier. Les autres fichiers sont listés, mais pas conservés.",
+        "others": "Sans numéro, il attend ici d’être classé. Un courriel que personne ne classe est supprimé après 30 jours."
+      },
+      "off": "Ce serveur n’est pas encore configuré pour recevoir des courriels.",
+      "addressError": "L’adresse de transfert n’a pas pu être chargée.",
+      "listError": "Les courriels n’ont pas pu être chargés.",
+      "noneWaiting": "Rien n’attend d’être classé.",
+      "noneOnCase": "Aucun courriel n’a été classé dans ce dossier.",
+      "noSubject": "(sans objet)",
+      "formerMember": "un ancien membre de l’équipe",
+      "forwardedBy": "Transféré par {name}",
+      "documents": "{count, plural, one {# document} other {# documents}}",
+      "text": "Courriel",
+      "noText": "Ce courriel n’a pas de texte.",
+      "attachments": "Pièces jointes",
+      "noAttachments": "Aucune pièce jointe.",
+      "keptFiled": "ajoutée aux documents du dossier",
+      "keptWaiting": "deviendra un document une fois classée",
+      "notKept": "non conservée : seuls les fichiers PDF, JPEG, PNG et HEIC de 5 Mo ou moins le sont",
+      "notFiled": "Pas encore classé",
+      "waitingToBeFiled": "En attente d’être classé par un membre de l’équipe.",
+      "filedOn": "Classé dans le dossier no {number}",
+      "openCase": "Ouvrir le dossier no {number}",
+      "backToCase": "Dossier no {number}",
+      "fileLabel": "Numéro de dossier",
+      "file": "Classer dans ce dossier",
+      "fileHint": "Ses pièces jointes qui sont des documents s’ajoutent au dossier.",
+      "fileInvalid": "Entrez un numéro de dossier, par exemple 12.",
+      "filed": "Classé dans le dossier no {number}.",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer ce courriel?",
+      "deleteBody": "Il est retiré de Writ. Les documents déjà ajoutés à un dossier à partir de celui-ci y restent.",
+      "deleted": "Le courriel a été supprimé."
     }
   },
   "About": {

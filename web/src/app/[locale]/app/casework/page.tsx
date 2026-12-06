@@ -3,9 +3,11 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { buttonStyles } from "@/components/app/button";
 import { LoadError, NoAccess } from "@/components/app/states";
 import { CasesView } from "@/components/cases/cases-view";
 import { PageTitle } from "@/components/dashboard/kit";
+import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
 import { getMe } from "@/lib/api/server";
@@ -34,7 +36,19 @@ export default async function CaseworkPage({ params, searchParams }: Props) {
   const ctx = { ...ws, locale };
   const tn = await getTranslations("Dashboard");
   const t = await getTranslations("App.casework");
-  const title = <PageTitle title={tn("nav.casework")} description={tn("about.casework")} />;
+  const title = (
+    <PageTitle
+      title={tn("nav.casework")}
+      description={tn("about.casework")}
+      action={
+        can(ws.current.role, "case.write") && (
+          <Link href="/app/casework/email" className={buttonStyles({ variant: "secondary" })}>
+            {t("email")}
+          </Link>
+        )
+      }
+    />
+  );
   if (!can(ws.current.role, "case.read")) {
     const tx = await getTranslations("App.noAccess");
     return (

@@ -45,6 +45,10 @@ module "staging" {
   # takes effect for sending when the worker is on.
   mail = var.mail
 
+  # Email forwarded to cases, once the domain is verified in SES
+  # (docs/decisions/0037-case-email.md). Needs the worker.
+  inbound = var.inbound
+
   budget_alert_emails         = var.budget_alert_emails
   budget_alert_thresholds_usd = [50, 100, 150]
 

@@ -48,13 +48,67 @@ func (e CaseClearableField) Valid() bool {
 	}
 }
 
+// Defines values for CaseDocumentContentType.
+const (
+	CaseDocumentContentTypeApplicationpdf CaseDocumentContentType = "application/pdf"
+	CaseDocumentContentTypeImageheic      CaseDocumentContentType = "image/heic"
+	CaseDocumentContentTypeImagejpeg      CaseDocumentContentType = "image/jpeg"
+	CaseDocumentContentTypeImagepng       CaseDocumentContentType = "image/png"
+)
+
+// Valid indicates whether the value is a known member of the CaseDocumentContentType enum.
+func (e CaseDocumentContentType) Valid() bool {
+	switch e {
+	case CaseDocumentContentTypeApplicationpdf:
+		return true
+	case CaseDocumentContentTypeImageheic:
+		return true
+	case CaseDocumentContentTypeImagejpeg:
+		return true
+	case CaseDocumentContentTypeImagepng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaseDocumentScanStatus.
+const (
+	CaseDocumentScanStatusClean     CaseDocumentScanStatus = "clean"
+	CaseDocumentScanStatusFailed    CaseDocumentScanStatus = "failed"
+	CaseDocumentScanStatusInfected  CaseDocumentScanStatus = "infected"
+	CaseDocumentScanStatusPending   CaseDocumentScanStatus = "pending"
+	CaseDocumentScanStatusUnscanned CaseDocumentScanStatus = "unscanned"
+)
+
+// Valid indicates whether the value is a known member of the CaseDocumentScanStatus enum.
+func (e CaseDocumentScanStatus) Valid() bool {
+	switch e {
+	case CaseDocumentScanStatusClean:
+		return true
+	case CaseDocumentScanStatusFailed:
+		return true
+	case CaseDocumentScanStatusInfected:
+		return true
+	case CaseDocumentScanStatusPending:
+		return true
+	case CaseDocumentScanStatusUnscanned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseEventAction.
 const (
-	Changed   CaseEventAction = "changed"
-	Created   CaseEventAction = "created"
-	Deleted   CaseEventAction = "deleted"
-	NoteAdded CaseEventAction = "note_added"
-	Restored  CaseEventAction = "restored"
+	Changed         CaseEventAction = "changed"
+	Created         CaseEventAction = "created"
+	Deleted         CaseEventAction = "deleted"
+	DocumentAdded   CaseEventAction = "document_added"
+	DocumentDeleted CaseEventAction = "document_deleted"
+	EmailFiled      CaseEventAction = "email_filed"
+	NoteAdded       CaseEventAction = "note_added"
+	Restored        CaseEventAction = "restored"
 )
 
 // Valid indicates whether the value is a known member of the CaseEventAction enum.
@@ -65,6 +119,12 @@ func (e CaseEventAction) Valid() bool {
 	case Created:
 		return true
 	case Deleted:
+		return true
+	case DocumentAdded:
+		return true
+	case DocumentDeleted:
+		return true
+	case EmailFiled:
 		return true
 	case NoteAdded:
 		return true
@@ -818,13 +878,13 @@ func (e SocialCommentModeration) Valid() bool {
 
 // Defines values for SocialMediaContentType.
 const (
-	Imagejpeg SocialMediaContentType = "image/jpeg"
+	SocialMediaContentTypeImagejpeg SocialMediaContentType = "image/jpeg"
 )
 
 // Valid indicates whether the value is a known member of the SocialMediaContentType enum.
 func (e SocialMediaContentType) Valid() bool {
 	switch e {
-	case Imagejpeg:
+	case SocialMediaContentTypeImagejpeg:
 		return true
 	default:
 		return false
@@ -1267,7 +1327,85 @@ type Case struct {
 // CaseClearableField defines model for CaseClearableField.
 type CaseClearableField string
 
-// CaseEvent One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted` or `restored`.
+// CaseDocument defines model for CaseDocument.
+type CaseDocument struct {
+	ByteSize    int                     `json:"byte_size"`
+	ContentType CaseDocumentContentType `json:"content_type"`
+	CreatedAt   time.Time               `json:"created_at"`
+	Id          openapi_types.UUID      `json:"id"`
+	Name        string                  `json:"name"`
+
+	// ScanStatus `pending` until the malware scan has run; `clean` once it passed; `infected` when it found something (the file is deleted at once); `failed` when it could not scan the file (it stays closed; delete it and add it again); `unscanned` on a development server with files in a folder. Only `clean` and `unscanned` documents can be opened.
+	ScanStatus CaseDocumentScanStatus `json:"scan_status"`
+	UploadedBy *Teammate              `json:"uploaded_by"`
+}
+
+// CaseDocumentContentType defines model for CaseDocument.ContentType.
+type CaseDocumentContentType string
+
+// CaseDocumentScanStatus `pending` until the malware scan has run; `clean` once it passed; `infected` when it found something (the file is deleted at once); `failed` when it could not scan the file (it stays closed; delete it and add it again); `unscanned` on a development server with files in a folder. Only `clean` and `unscanned` documents can be opened.
+type CaseDocumentScanStatus string
+
+// CaseDocumentList defines model for CaseDocumentList.
+type CaseDocumentList struct {
+	Data []CaseDocument `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// CaseEmail defines model for CaseEmail.
+type CaseEmail struct {
+	Attachments []CaseEmailAttachment `json:"attachments"`
+
+	// Case The case it is filed on; null while waiting to be filed.
+	Case        *CaseEmailCase     `json:"case"`
+	ForwardedBy *Teammate          `json:"forwarded_by"`
+	Id          openapi_types.UUID `json:"id"`
+	ReceivedAt  time.Time          `json:"received_at"`
+	Subject     string             `json:"subject"`
+}
+
+// CaseEmailAttachment defines model for CaseEmailAttachment.
+type CaseEmailAttachment struct {
+	ByteSize    int    `json:"byte_size"`
+	ContentType string `json:"content_type"`
+
+	// Kept Whether it becomes a document when the email is filed: a PDF, JPEG, PNG or HEIC file of at most 5 MB. Anything else is listed but never kept.
+	Kept bool   `json:"kept"`
+	Name string `json:"name"`
+}
+
+// CaseEmailCase defines model for CaseEmailCase.
+type CaseEmailCase struct {
+	Id     openapi_types.UUID `json:"id"`
+	Number int64              `json:"number"`
+}
+
+// CaseEmailDetail defines model for CaseEmailDetail.
+type CaseEmailDetail struct {
+	Attachments []CaseEmailAttachment `json:"attachments"`
+
+	// Case The case it is filed on; null while waiting to be filed.
+	Case        *CaseEmailCase     `json:"case"`
+	ForwardedBy *Teammate          `json:"forwarded_by"`
+	Id          openapi_types.UUID `json:"id"`
+	ReceivedAt  time.Time          `json:"received_at"`
+	Subject     string             `json:"subject"`
+
+	// Text The email's text, as forwarded (plain text; HTML is turned into text).
+	Text string `json:"text"`
+}
+
+// CaseEmailList defines model for CaseEmailList.
+type CaseEmailList struct {
+	Data []CaseEmail `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// CaseEvent One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted`, `restored`, `document_added` or `document_deleted` (with `document_id` in `changes`), or `email_filed` (with `email_id` in `changes`).
 type CaseEvent struct {
 	Action    CaseEventAction            `json:"action"`
 	Actor     *Teammate                  `json:"actor"`
@@ -1306,6 +1444,12 @@ type CaseList struct {
 
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
+}
+
+// CaseMailbox defines model for CaseMailbox.
+type CaseMailbox struct {
+	// Address The forwarding address, such as `riverside-office-k3m9q2x7wd4p@cases.example.ca`.
+	Address string `json:"address"`
 }
 
 // CaseNote defines model for CaseNote.
@@ -1742,6 +1886,11 @@ type FieldValues map[string]interface{}
 
 // FieldValuesInput Values to set, keyed by field `id`; `null` clears a value. Fields not given keep their values. Each value must suit its field's kind: a string, a number, a boolean, or `null`.
 type FieldValuesInput map[string]interface{}
+
+// FileCaseEmailRequest defines model for FileCaseEmailRequest.
+type FileCaseEmailRequest struct {
+	CaseNumber int64 `json:"case_number"`
+}
 
 // HealthStatus defines model for HealthStatus.
 type HealthStatus struct {
@@ -3001,6 +3150,12 @@ type CaseId = openapi_types.UUID
 // Cursor defines model for Cursor.
 type Cursor = string
 
+// DocumentId defines model for DocumentId.
+type DocumentId = openapi_types.UUID
+
+// EmailId defines model for EmailId.
+type EmailId = openapi_types.UUID
+
 // ExportId defines model for ExportId.
 type ExportId = openapi_types.UUID
 
@@ -3127,6 +3282,17 @@ type ListTenantsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListCaseEmailsParams defines parameters for ListCaseEmails.
+type ListCaseEmailsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit  *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+	Filed  *bool               `form:"filed,omitempty" json:"filed,omitempty"`
+	CaseId *openapi_types.UUID `form:"case_id,omitempty" json:"case_id,omitempty"`
+}
+
 // ListCaseTopicsParams defines parameters for ListCaseTopics.
 type ListCaseTopicsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -3164,6 +3330,21 @@ type ListCasesParams struct {
 
 	// NeedsAttention `true` for cases that need attention.
 	NeedsAttention *bool `form:"needs_attention,omitempty" json:"needs_attention,omitempty"`
+}
+
+// ListCaseDocumentsParams defines parameters for ListCaseDocuments.
+type ListCaseDocumentsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// AddCaseDocumentParams defines parameters for AddCaseDocument.
+type AddCaseDocumentParams struct {
+	// Name 1 to 200 characters, such as the file's own name.
+	Name string `form:"name" json:"name"`
 }
 
 // ListCaseHistoryParams defines parameters for ListCaseHistory.
@@ -3412,6 +3593,9 @@ type CreateTenantJSONRequestBody = CreateTenantRequest
 // UpdateTenantJSONRequestBody defines body for UpdateTenant for application/json ContentType.
 type UpdateTenantJSONRequestBody = UpdateTenantRequest
 
+// FileCaseEmailJSONRequestBody defines body for FileCaseEmail for application/json ContentType.
+type FileCaseEmailJSONRequestBody = FileCaseEmailRequest
+
 // CreateCaseTopicJSONRequestBody defines body for CreateCaseTopic for application/json ContentType.
 type CreateCaseTopicJSONRequestBody = CaseTopicRequest
 
@@ -3570,6 +3754,24 @@ type ServerInterface interface {
 	// UpdateTenant Change a tenant's name or default language
 	// (PATCH /v1/tenants/{tenant_id})
 	UpdateTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// ListCaseEmails Email forwarded to the team
+	// (GET /v1/tenants/{tenant_id}/case-emails)
+	ListCaseEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseEmailsParams)
+	// DeleteCaseEmail Delete a forwarded email
+	// (DELETE /v1/tenants/{tenant_id}/case-emails/{email_id})
+	DeleteCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId)
+	// GetCaseEmail One forwarded email, with its text
+	// (GET /v1/tenants/{tenant_id}/case-emails/{email_id})
+	GetCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId)
+	// FileCaseEmail File a forwarded email on a case
+	// (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/file)
+	FileCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId)
+	// GetCaseMailbox The address the team forwards email to
+	// (GET /v1/tenants/{tenant_id}/case-mailbox)
+	GetCaseMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// RotateCaseMailbox Give the team a new forwarding address
+	// (POST /v1/tenants/{tenant_id}/case-mailbox/rotate)
+	RotateCaseMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListCaseTopics The tenant's case topics
 	// (GET /v1/tenants/{tenant_id}/case-topics)
 	ListCaseTopics(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseTopicsParams)
@@ -3597,6 +3799,18 @@ type ServerInterface interface {
 	// UpdateCase Change a case
 	// (PATCH /v1/tenants/{tenant_id}/cases/{case_id})
 	UpdateCase(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId)
+	// ListCaseDocuments A case's documents
+	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/documents)
+	ListCaseDocuments(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, params ListCaseDocumentsParams)
+	// AddCaseDocument Add a document to a case
+	// (POST /v1/tenants/{tenant_id}/cases/{case_id}/documents)
+	AddCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, params AddCaseDocumentParams)
+	// DeleteCaseDocument Delete a document
+	// (DELETE /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id})
+	DeleteCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, documentId DocumentId)
+	// DownloadCaseDocument A document's file
+	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}/file)
+	DownloadCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, documentId DocumentId)
 	// ListCaseHistory A case's history
 	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/history)
 	ListCaseHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, params ListCaseHistoryParams)
@@ -3972,6 +4186,42 @@ func (_ Unimplemented) UpdateTenant(w http.ResponseWriter, r *http.Request, tena
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListCaseEmails Email forwarded to the team
+// (GET /v1/tenants/{tenant_id}/case-emails)
+func (_ Unimplemented) ListCaseEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseEmailsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteCaseEmail Delete a forwarded email
+// (DELETE /v1/tenants/{tenant_id}/case-emails/{email_id})
+func (_ Unimplemented) DeleteCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCaseEmail One forwarded email, with its text
+// (GET /v1/tenants/{tenant_id}/case-emails/{email_id})
+func (_ Unimplemented) GetCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// FileCaseEmail File a forwarded email on a case
+// (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/file)
+func (_ Unimplemented) FileCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCaseMailbox The address the team forwards email to
+// (GET /v1/tenants/{tenant_id}/case-mailbox)
+func (_ Unimplemented) GetCaseMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RotateCaseMailbox Give the team a new forwarding address
+// (POST /v1/tenants/{tenant_id}/case-mailbox/rotate)
+func (_ Unimplemented) RotateCaseMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListCaseTopics The tenant's case topics
 // (GET /v1/tenants/{tenant_id}/case-topics)
 func (_ Unimplemented) ListCaseTopics(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseTopicsParams) {
@@ -4023,6 +4273,30 @@ func (_ Unimplemented) GetCase(w http.ResponseWriter, r *http.Request, tenantId 
 // UpdateCase Change a case
 // (PATCH /v1/tenants/{tenant_id}/cases/{case_id})
 func (_ Unimplemented) UpdateCase(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCaseDocuments A case's documents
+// (GET /v1/tenants/{tenant_id}/cases/{case_id}/documents)
+func (_ Unimplemented) ListCaseDocuments(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, params ListCaseDocumentsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddCaseDocument Add a document to a case
+// (POST /v1/tenants/{tenant_id}/cases/{case_id}/documents)
+func (_ Unimplemented) AddCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, params AddCaseDocumentParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteCaseDocument Delete a document
+// (DELETE /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id})
+func (_ Unimplemented) DeleteCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, documentId DocumentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadCaseDocument A document's file
+// (GET /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}/file)
+func (_ Unimplemented) DownloadCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, documentId DocumentId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4935,6 +5209,244 @@ func (siw *ServerInterfaceWrapper) UpdateTenant(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListCaseEmails operation middleware
+func (siw *ServerInterfaceWrapper) ListCaseEmails(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListCaseEmailsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "filed" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "filed", r.URL.Query(), &params.Filed, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "filed"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "filed", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "case_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "case_id", r.URL.Query(), &params.CaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "case_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "case_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCaseEmails(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCaseEmail operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCaseEmail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "email_id" -------------
+	var emailId EmailId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "email_id", chi.URLParam(r, "email_id"), &emailId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "email_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCaseEmail(w, r, tenantId, emailId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCaseEmail operation middleware
+func (siw *ServerInterfaceWrapper) GetCaseEmail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "email_id" -------------
+	var emailId EmailId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "email_id", chi.URLParam(r, "email_id"), &emailId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "email_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCaseEmail(w, r, tenantId, emailId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FileCaseEmail operation middleware
+func (siw *ServerInterfaceWrapper) FileCaseEmail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "email_id" -------------
+	var emailId EmailId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "email_id", chi.URLParam(r, "email_id"), &emailId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "email_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FileCaseEmail(w, r, tenantId, emailId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCaseMailbox operation middleware
+func (siw *ServerInterfaceWrapper) GetCaseMailbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCaseMailbox(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RotateCaseMailbox operation middleware
+func (siw *ServerInterfaceWrapper) RotateCaseMailbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RotateCaseMailbox(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListCaseTopics operation middleware
 func (siw *ServerInterfaceWrapper) ListCaseTopics(w http.ResponseWriter, r *http.Request) {
 
@@ -5354,6 +5866,209 @@ func (siw *ServerInterfaceWrapper) UpdateCase(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateCase(w, r, tenantId, caseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCaseDocuments operation middleware
+func (siw *ServerInterfaceWrapper) ListCaseDocuments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "case_id" -------------
+	var caseId CaseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "case_id", chi.URLParam(r, "case_id"), &caseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "case_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListCaseDocumentsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCaseDocuments(w, r, tenantId, caseId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddCaseDocument operation middleware
+func (siw *ServerInterfaceWrapper) AddCaseDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "case_id" -------------
+	var caseId CaseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "case_id", chi.URLParam(r, "case_id"), &caseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "case_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AddCaseDocumentParams
+
+	// ------------- Required query parameter "name" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "name", r.URL.Query(), &params.Name, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "name"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddCaseDocument(w, r, tenantId, caseId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCaseDocument operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCaseDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "case_id" -------------
+	var caseId CaseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "case_id", chi.URLParam(r, "case_id"), &caseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "case_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "document_id" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "document_id", chi.URLParam(r, "document_id"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "document_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCaseDocument(w, r, tenantId, caseId, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadCaseDocument operation middleware
+func (siw *ServerInterfaceWrapper) DownloadCaseDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "case_id" -------------
+	var caseId CaseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "case_id", chi.URLParam(r, "case_id"), &caseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "case_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "document_id" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "document_id", chi.URLParam(r, "document_id"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "document_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadCaseDocument(w, r, tenantId, caseId, documentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9355,7 +10070,37 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/cases/{case_id}/notes", wrapper.AddCaseNote)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/cases/{case_id}/documents", wrapper.ListCaseDocuments)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/cases/{case_id}/documents", wrapper.AddCaseDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}", wrapper.DeleteCaseDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}/file", wrapper.DownloadCaseDocument)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/cases/{case_id}/history", wrapper.ListCaseHistory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/case-mailbox", wrapper.GetCaseMailbox)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/case-mailbox/rotate", wrapper.RotateCaseMailbox)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/case-emails", wrapper.ListCaseEmails)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/case-emails/{email_id}", wrapper.DeleteCaseEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/case-emails/{email_id}", wrapper.GetCaseEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/case-emails/{email_id}/file", wrapper.FileCaseEmail)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/case-topics", wrapper.ListCaseTopics)
@@ -10942,6 +11687,641 @@ func (response UpdateTenant503JSONResponse) VisitUpdateTenantResponse(w http.Res
 	return err
 }
 
+type ListCaseEmailsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListCaseEmailsParams
+}
+
+type ListCaseEmailsResponseObject interface {
+	VisitListCaseEmailsResponse(w http.ResponseWriter) error
+}
+
+type ListCaseEmails200JSONResponse CaseEmailList
+
+func (response ListCaseEmails200JSONResponse) VisitListCaseEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseEmails400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListCaseEmails400JSONResponse) VisitListCaseEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseEmails401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListCaseEmails401JSONResponse) VisitListCaseEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseEmails403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListCaseEmails403JSONResponse) VisitListCaseEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseEmails404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListCaseEmails404JSONResponse) VisitListCaseEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseEmails500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListCaseEmails500JSONResponse) VisitListCaseEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseEmails503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListCaseEmails503JSONResponse) VisitListCaseEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseEmailRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EmailId  EmailId  `json:"email_id"`
+}
+
+type DeleteCaseEmailResponseObject interface {
+	VisitDeleteCaseEmailResponse(w http.ResponseWriter) error
+}
+
+type DeleteCaseEmail204Response struct {
+}
+
+func (response DeleteCaseEmail204Response) VisitDeleteCaseEmailResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteCaseEmail400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeleteCaseEmail400JSONResponse) VisitDeleteCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseEmail401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteCaseEmail401JSONResponse) VisitDeleteCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseEmail403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteCaseEmail403JSONResponse) VisitDeleteCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseEmail404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteCaseEmail404JSONResponse) VisitDeleteCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseEmail500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteCaseEmail500JSONResponse) VisitDeleteCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseEmail503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteCaseEmail503JSONResponse) VisitDeleteCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseEmailRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EmailId  EmailId  `json:"email_id"`
+}
+
+type GetCaseEmailResponseObject interface {
+	VisitGetCaseEmailResponse(w http.ResponseWriter) error
+}
+
+type GetCaseEmail200JSONResponse CaseEmailDetail
+
+func (response GetCaseEmail200JSONResponse) VisitGetCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseEmail400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetCaseEmail400JSONResponse) VisitGetCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseEmail401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetCaseEmail401JSONResponse) VisitGetCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseEmail403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetCaseEmail403JSONResponse) VisitGetCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseEmail404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetCaseEmail404JSONResponse) VisitGetCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseEmail500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetCaseEmail500JSONResponse) VisitGetCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseEmail503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetCaseEmail503JSONResponse) VisitGetCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmailRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EmailId  EmailId  `json:"email_id"`
+	Body     *FileCaseEmailJSONRequestBody
+}
+
+type FileCaseEmailResponseObject interface {
+	VisitFileCaseEmailResponse(w http.ResponseWriter) error
+}
+
+type FileCaseEmail200JSONResponse CaseEmailDetail
+
+func (response FileCaseEmail200JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmail400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response FileCaseEmail400JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmail401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response FileCaseEmail401JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmail403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response FileCaseEmail403JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmail404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response FileCaseEmail404JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmail409JSONResponse struct{ ConflictJSONResponse }
+
+func (response FileCaseEmail409JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmail422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response FileCaseEmail422JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmail500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response FileCaseEmail500JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FileCaseEmail503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response FileCaseEmail503JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseMailboxRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetCaseMailboxResponseObject interface {
+	VisitGetCaseMailboxResponse(w http.ResponseWriter) error
+}
+
+type GetCaseMailbox200JSONResponse CaseMailbox
+
+func (response GetCaseMailbox200JSONResponse) VisitGetCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseMailbox400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetCaseMailbox400JSONResponse) VisitGetCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseMailbox401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetCaseMailbox401JSONResponse) VisitGetCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseMailbox403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetCaseMailbox403JSONResponse) VisitGetCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseMailbox500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetCaseMailbox500JSONResponse) VisitGetCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseMailbox503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetCaseMailbox503JSONResponse) VisitGetCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateCaseMailboxRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type RotateCaseMailboxResponseObject interface {
+	VisitRotateCaseMailboxResponse(w http.ResponseWriter) error
+}
+
+type RotateCaseMailbox200JSONResponse CaseMailbox
+
+func (response RotateCaseMailbox200JSONResponse) VisitRotateCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateCaseMailbox400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RotateCaseMailbox400JSONResponse) VisitRotateCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateCaseMailbox401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RotateCaseMailbox401JSONResponse) VisitRotateCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateCaseMailbox403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RotateCaseMailbox403JSONResponse) VisitRotateCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateCaseMailbox500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RotateCaseMailbox500JSONResponse) VisitRotateCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateCaseMailbox503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RotateCaseMailbox503JSONResponse) VisitRotateCaseMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListCaseTopicsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListCaseTopicsParams
@@ -11968,6 +13348,495 @@ func (response UpdateCase500JSONResponse) VisitUpdateCaseResponse(w http.Respons
 type UpdateCase503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UpdateCase503JSONResponse) VisitUpdateCaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseDocumentsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	CaseId   CaseId   `json:"case_id"`
+	Params   ListCaseDocumentsParams
+}
+
+type ListCaseDocumentsResponseObject interface {
+	VisitListCaseDocumentsResponse(w http.ResponseWriter) error
+}
+
+type ListCaseDocuments200JSONResponse CaseDocumentList
+
+func (response ListCaseDocuments200JSONResponse) VisitListCaseDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseDocuments400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListCaseDocuments400JSONResponse) VisitListCaseDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseDocuments401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListCaseDocuments401JSONResponse) VisitListCaseDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseDocuments403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListCaseDocuments403JSONResponse) VisitListCaseDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseDocuments404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListCaseDocuments404JSONResponse) VisitListCaseDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseDocuments500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListCaseDocuments500JSONResponse) VisitListCaseDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCaseDocuments503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListCaseDocuments503JSONResponse) VisitListCaseDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCaseDocumentRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	CaseId   CaseId   `json:"case_id"`
+	Params   AddCaseDocumentParams
+	Body     io.Reader
+}
+
+type AddCaseDocumentResponseObject interface {
+	VisitAddCaseDocumentResponse(w http.ResponseWriter) error
+}
+
+type AddCaseDocument201JSONResponse CaseDocument
+
+func (response AddCaseDocument201JSONResponse) VisitAddCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCaseDocument400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response AddCaseDocument400JSONResponse) VisitAddCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCaseDocument401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AddCaseDocument401JSONResponse) VisitAddCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCaseDocument403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AddCaseDocument403JSONResponse) VisitAddCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCaseDocument404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AddCaseDocument404JSONResponse) VisitAddCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCaseDocument422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response AddCaseDocument422JSONResponse) VisitAddCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCaseDocument500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response AddCaseDocument500JSONResponse) VisitAddCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCaseDocument503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response AddCaseDocument503JSONResponse) VisitAddCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseDocumentRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	CaseId     CaseId     `json:"case_id"`
+	DocumentId DocumentId `json:"document_id"`
+}
+
+type DeleteCaseDocumentResponseObject interface {
+	VisitDeleteCaseDocumentResponse(w http.ResponseWriter) error
+}
+
+type DeleteCaseDocument204Response struct {
+}
+
+func (response DeleteCaseDocument204Response) VisitDeleteCaseDocumentResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteCaseDocument400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeleteCaseDocument400JSONResponse) VisitDeleteCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseDocument401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteCaseDocument401JSONResponse) VisitDeleteCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseDocument403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteCaseDocument403JSONResponse) VisitDeleteCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseDocument404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteCaseDocument404JSONResponse) VisitDeleteCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseDocument500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteCaseDocument500JSONResponse) VisitDeleteCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCaseDocument503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteCaseDocument503JSONResponse) VisitDeleteCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCaseDocumentRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	CaseId     CaseId     `json:"case_id"`
+	DocumentId DocumentId `json:"document_id"`
+}
+
+type DownloadCaseDocumentResponseObject interface {
+	VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error
+}
+
+type DownloadCaseDocument200ResponseHeaders struct {
+	CacheControl       *string
+	ContentDisposition *string
+}
+
+type DownloadCaseDocument200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       DownloadCaseDocument200ResponseHeaders
+	ContentLength int64
+}
+
+func (response DownloadCaseDocument200ApplicationoctetStreamResponse) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentDisposition != nil {
+		w.Header().Set("Content-Disposition", fmt.Sprint(*response.Headers.ContentDisposition))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type DownloadCaseDocument303ResponseHeaders struct {
+	CacheControl string
+	Location     string
+}
+
+type DownloadCaseDocument303Response struct {
+	Headers DownloadCaseDocument303ResponseHeaders
+}
+
+func (response DownloadCaseDocument303Response) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(303)
+	return nil
+}
+
+type DownloadCaseDocument400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DownloadCaseDocument400JSONResponse) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCaseDocument401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DownloadCaseDocument401JSONResponse) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCaseDocument403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DownloadCaseDocument403JSONResponse) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCaseDocument404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DownloadCaseDocument404JSONResponse) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCaseDocument409JSONResponse struct{ ConflictJSONResponse }
+
+func (response DownloadCaseDocument409JSONResponse) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCaseDocument500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DownloadCaseDocument500JSONResponse) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadCaseDocument503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DownloadCaseDocument503JSONResponse) VisitDownloadCaseDocumentResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -22631,6 +24500,24 @@ type StrictServerInterface interface {
 	// UpdateTenant Change a tenant's name or default language
 	// (PATCH /v1/tenants/{tenant_id})
 	UpdateTenant(ctx context.Context, request UpdateTenantRequestObject) (UpdateTenantResponseObject, error)
+	// ListCaseEmails Email forwarded to the team
+	// (GET /v1/tenants/{tenant_id}/case-emails)
+	ListCaseEmails(ctx context.Context, request ListCaseEmailsRequestObject) (ListCaseEmailsResponseObject, error)
+	// DeleteCaseEmail Delete a forwarded email
+	// (DELETE /v1/tenants/{tenant_id}/case-emails/{email_id})
+	DeleteCaseEmail(ctx context.Context, request DeleteCaseEmailRequestObject) (DeleteCaseEmailResponseObject, error)
+	// GetCaseEmail One forwarded email, with its text
+	// (GET /v1/tenants/{tenant_id}/case-emails/{email_id})
+	GetCaseEmail(ctx context.Context, request GetCaseEmailRequestObject) (GetCaseEmailResponseObject, error)
+	// FileCaseEmail File a forwarded email on a case
+	// (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/file)
+	FileCaseEmail(ctx context.Context, request FileCaseEmailRequestObject) (FileCaseEmailResponseObject, error)
+	// GetCaseMailbox The address the team forwards email to
+	// (GET /v1/tenants/{tenant_id}/case-mailbox)
+	GetCaseMailbox(ctx context.Context, request GetCaseMailboxRequestObject) (GetCaseMailboxResponseObject, error)
+	// RotateCaseMailbox Give the team a new forwarding address
+	// (POST /v1/tenants/{tenant_id}/case-mailbox/rotate)
+	RotateCaseMailbox(ctx context.Context, request RotateCaseMailboxRequestObject) (RotateCaseMailboxResponseObject, error)
 	// ListCaseTopics The tenant's case topics
 	// (GET /v1/tenants/{tenant_id}/case-topics)
 	ListCaseTopics(ctx context.Context, request ListCaseTopicsRequestObject) (ListCaseTopicsResponseObject, error)
@@ -22658,6 +24545,18 @@ type StrictServerInterface interface {
 	// UpdateCase Change a case
 	// (PATCH /v1/tenants/{tenant_id}/cases/{case_id})
 	UpdateCase(ctx context.Context, request UpdateCaseRequestObject) (UpdateCaseResponseObject, error)
+	// ListCaseDocuments A case's documents
+	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/documents)
+	ListCaseDocuments(ctx context.Context, request ListCaseDocumentsRequestObject) (ListCaseDocumentsResponseObject, error)
+	// AddCaseDocument Add a document to a case
+	// (POST /v1/tenants/{tenant_id}/cases/{case_id}/documents)
+	AddCaseDocument(ctx context.Context, request AddCaseDocumentRequestObject) (AddCaseDocumentResponseObject, error)
+	// DeleteCaseDocument Delete a document
+	// (DELETE /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id})
+	DeleteCaseDocument(ctx context.Context, request DeleteCaseDocumentRequestObject) (DeleteCaseDocumentResponseObject, error)
+	// DownloadCaseDocument A document's file
+	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}/file)
+	DownloadCaseDocument(ctx context.Context, request DownloadCaseDocumentRequestObject) (DownloadCaseDocumentResponseObject, error)
 	// ListCaseHistory A case's history
 	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/history)
 	ListCaseHistory(ctx context.Context, request ListCaseHistoryRequestObject) (ListCaseHistoryResponseObject, error)
@@ -23401,6 +25300,173 @@ func (sh *strictHandler) UpdateTenant(w http.ResponseWriter, r *http.Request, te
 	}
 }
 
+// ListCaseEmails operation middleware
+func (sh *strictHandler) ListCaseEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseEmailsParams) {
+	var request ListCaseEmailsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListCaseEmails(ctx, request.(ListCaseEmailsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCaseEmails")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCaseEmailsResponseObject); ok {
+		if err := validResponse.VisitListCaseEmailsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCaseEmail operation middleware
+func (sh *strictHandler) DeleteCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId) {
+	var request DeleteCaseEmailRequestObject
+
+	request.TenantId = tenantId
+	request.EmailId = emailId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteCaseEmail(ctx, request.(DeleteCaseEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCaseEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteCaseEmailResponseObject); ok {
+		if err := validResponse.VisitDeleteCaseEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCaseEmail operation middleware
+func (sh *strictHandler) GetCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId) {
+	var request GetCaseEmailRequestObject
+
+	request.TenantId = tenantId
+	request.EmailId = emailId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetCaseEmail(ctx, request.(GetCaseEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCaseEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCaseEmailResponseObject); ok {
+		if err := validResponse.VisitGetCaseEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FileCaseEmail operation middleware
+func (sh *strictHandler) FileCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId) {
+	var request FileCaseEmailRequestObject
+
+	request.TenantId = tenantId
+	request.EmailId = emailId
+
+	var body FileCaseEmailJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.FileCaseEmail(ctx, request.(FileCaseEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FileCaseEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FileCaseEmailResponseObject); ok {
+		if err := validResponse.VisitFileCaseEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCaseMailbox operation middleware
+func (sh *strictHandler) GetCaseMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetCaseMailboxRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetCaseMailbox(ctx, request.(GetCaseMailboxRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCaseMailbox")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCaseMailboxResponseObject); ok {
+		if err := validResponse.VisitGetCaseMailboxResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RotateCaseMailbox operation middleware
+func (sh *strictHandler) RotateCaseMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request RotateCaseMailboxRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RotateCaseMailbox(ctx, request.(RotateCaseMailboxRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RotateCaseMailbox")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RotateCaseMailboxResponseObject); ok {
+		if err := validResponse.VisitRotateCaseMailboxResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListCaseTopics operation middleware
 func (sh *strictHandler) ListCaseTopics(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseTopicsParams) {
 	var request ListCaseTopicsRequestObject
@@ -23663,6 +25729,120 @@ func (sh *strictHandler) UpdateCase(w http.ResponseWriter, r *http.Request, tena
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateCaseResponseObject); ok {
 		if err := validResponse.VisitUpdateCaseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCaseDocuments operation middleware
+func (sh *strictHandler) ListCaseDocuments(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, params ListCaseDocumentsParams) {
+	var request ListCaseDocumentsRequestObject
+
+	request.TenantId = tenantId
+	request.CaseId = caseId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListCaseDocuments(ctx, request.(ListCaseDocumentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCaseDocuments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCaseDocumentsResponseObject); ok {
+		if err := validResponse.VisitListCaseDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddCaseDocument operation middleware
+func (sh *strictHandler) AddCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, params AddCaseDocumentParams) {
+	var request AddCaseDocumentRequestObject
+
+	request.TenantId = tenantId
+	request.CaseId = caseId
+	request.Params = params
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AddCaseDocument(ctx, request.(AddCaseDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddCaseDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddCaseDocumentResponseObject); ok {
+		if err := validResponse.VisitAddCaseDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCaseDocument operation middleware
+func (sh *strictHandler) DeleteCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, documentId DocumentId) {
+	var request DeleteCaseDocumentRequestObject
+
+	request.TenantId = tenantId
+	request.CaseId = caseId
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteCaseDocument(ctx, request.(DeleteCaseDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCaseDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteCaseDocumentResponseObject); ok {
+		if err := validResponse.VisitDeleteCaseDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DownloadCaseDocument operation middleware
+func (sh *strictHandler) DownloadCaseDocument(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, documentId DocumentId) {
+	var request DownloadCaseDocumentRequestObject
+
+	request.TenantId = tenantId
+	request.CaseId = caseId
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DownloadCaseDocument(ctx, request.(DownloadCaseDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DownloadCaseDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DownloadCaseDocumentResponseObject); ok {
+		if err := validResponse.VisitDownloadCaseDocumentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -1583,7 +1583,8 @@
       "deleteTopicTitle": "Delete the topic {name}?",
       "deleteTopicBody": "Cases that have it keep it; it can’t be given to new ones.",
       "newTopic": "New topic",
-      "addTopic": "Add"
+      "addTopic": "Add",
+      "email": "Forwarded email"
     },
     "case": {
       "metaTitle": "Case",
@@ -1596,6 +1597,38 @@
       "notes": "Notes",
       "history": "History",
       "details": "Details",
+      "documents": {
+        "title": "Documents",
+        "none": "No documents yet.",
+        "error": "Documents couldn’t be loaded.",
+        "add": "Add a document",
+        "uploading": "Adding…",
+        "added": "The document was added.",
+        "hint": "PDF, JPEG, PNG or HEIC, up to 5 MB: a bill, a signed consent form, a letter from an agency.",
+        "kb": "{value} KB",
+        "mb": "{value} MB",
+        "formerMember": "a former team member",
+        "kinds": {
+          "pdf": "PDF",
+          "jpeg": "JPEG picture",
+          "png": "PNG picture",
+          "heic": "HEIC picture"
+        },
+        "scan": {
+          "pending": "Being checked for viruses…",
+          "infected": "A virus was found. The file was deleted; only its name is kept.",
+          "failed": "It couldn’t be checked for viruses, so it stays closed. Delete it and add it again, or ask for another copy."
+        },
+        "problems": {
+          "empty": "That file is empty.",
+          "too_large": "That file is over 5 MB.",
+          "not_document": "That isn’t a PDF, JPEG, PNG or HEIC file."
+        },
+        "delete": "Delete",
+        "deleteTitle": "Delete this document?",
+        "deleteBody": "“{name}” leaves the case. It is removed for good after 90 days.",
+        "deleted": "The document was deleted."
+      },
       "topic": "Topic",
       "assignee": "Assigned to",
       "due": "Due",
@@ -1617,7 +1650,10 @@
         "note_added": "Added a note",
         "deleted": "Deleted the case",
         "restored": "Restored the case",
-        "merged": "Moved the case over when two people were merged"
+        "merged": "Moved the case over when two people were merged",
+        "document_added": "Added a document",
+        "document_deleted": "Deleted a document",
+        "email_filed": "Filed a forwarded email"
       },
       "fields": {
         "summary": "What they need",
@@ -1636,7 +1672,8 @@
       "deleteBody": "It leaves the list straight away. You can undo this right after, and an owner or admin can restore it later.",
       "deleted": "Case #{number} was deleted.",
       "undo": "Undo",
-      "restored": "Case #{number} was restored."
+      "restored": "Case #{number} was restored.",
+      "email": "Email"
     },
     "caseForm": {
       "openTitle": "Open a case",
@@ -2594,6 +2631,57 @@
         "Blanc-Sablon": "Atlantic standard time all year, no daylight time (Quebec’s Lower North Shore)",
         "St_Johns": "Newfoundland time"
       }
+    },
+    "caseEmail": {
+      "title": "Forwarded email",
+      "metaTitle": "Forwarded email",
+      "about": "Forward a constituent’s email to your office’s address from your own email. Writ puts it on the case named in the subject, or keeps it here until someone files it.",
+      "back": "Casework",
+      "waiting": "Waiting to be filed",
+      "address": "Your office’s forwarding address",
+      "copy": "Copy",
+      "copied": "Copied",
+      "private": "Keep this address within your team. Only email forwarded by a team member who works on cases, from the address they sign in with, is accepted; anything else is refused.",
+      "rotate": "Get a new address",
+      "rotateTitle": "Get a new forwarding address?",
+      "rotateBody": "The current address stops working straight away. Everyone on the team will need the new one.",
+      "rotated": "The office has a new forwarding address.",
+      "how": {
+        "forward": "Forward the email from the address you sign in to Writ with.",
+        "subject": "To file it on a case, add the case’s number to the subject, such as {tag}.",
+        "attachments": "PDF, JPEG, PNG and HEIC attachments up to 5 MB become the case’s documents. Other files are listed but not kept.",
+        "others": "Without a number, it waits here to be filed. Email no one files is deleted after 30 days."
+      },
+      "off": "This server isn’t set up to receive email yet.",
+      "addressError": "The forwarding address couldn’t be loaded.",
+      "listError": "Email couldn’t be loaded.",
+      "noneWaiting": "Nothing is waiting to be filed.",
+      "noneOnCase": "No email has been filed on this case.",
+      "noSubject": "(no subject)",
+      "formerMember": "a former team member",
+      "forwardedBy": "Forwarded by {name}",
+      "documents": "{count, plural, one {# document} other {# documents}}",
+      "text": "Email",
+      "noText": "This email has no text.",
+      "attachments": "Attachments",
+      "noAttachments": "No attachments.",
+      "keptFiled": "added to the case’s documents",
+      "keptWaiting": "becomes a document when filed",
+      "notKept": "not kept: only PDF, JPEG, PNG and HEIC files up to 5 MB are",
+      "notFiled": "Not filed yet",
+      "waitingToBeFiled": "Waiting for someone on the team to file it.",
+      "filedOn": "Filed on case #{number}",
+      "openCase": "Open case #{number}",
+      "backToCase": "Case #{number}",
+      "fileLabel": "Case number",
+      "file": "File on this case",
+      "fileHint": "Its attachments that are documents join the case.",
+      "fileInvalid": "Type a case number, such as 12.",
+      "filed": "Filed on case #{number}.",
+      "delete": "Delete",
+      "deleteTitle": "Delete this email?",
+      "deleteBody": "It is removed from Writ. Documents already added to a case from it stay on the case.",
+      "deleted": "The email was deleted."
     }
   },
   "About": {

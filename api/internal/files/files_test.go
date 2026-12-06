@@ -236,3 +236,61 @@ func TestMediaKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestDocumentKeys(t *testing.T) {
+	caseID := uuid.MustParse("0195a1b2-0000-7000-8000-0000000000c1")
+	want := map[string]string{"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/heic": ".heic"}
+	for ct, ext := range want {
+		key, err := DocumentKey(tenantA, caseID, rowID, ct)
+		if err != nil || key != "tenants/"+tenantA.String()+"/cases/"+caseID.String()+"/"+rowID.String()+ext {
+			t.Errorf("DocumentKey(%s) = %s, %v", ct, key, err)
+			continue
+		}
+		if err := checkKey(key); err != nil {
+			t.Errorf("checkKey(%s) = %v", key, err)
+		}
+		if kindTag(key) != "kind=cases" || contentType(key) != ct {
+			t.Errorf("%s: tag %s, type %s", key, kindTag(key), contentType(key))
+		}
+		if got, ok := TenantOfKey(key); !ok || got != tenantA {
+			t.Errorf("TenantOfKey(%s) = %s, %v", key, got, ok)
+		}
+	}
+	if _, err := DocumentKey(tenantA, caseID, rowID, "text/html"); !errors.Is(err, ErrInvalidKey) {
+		t.Errorf("DocumentKey(text/html) = %v", err)
+	}
+	if err := checkPrefix(CasesPrefix(tenantA)); err != nil {
+		t.Errorf("checkPrefix(cases) = %v", err)
+	}
+	for _, bad := range []string{
+		"tenants/" + tenantA.String() + "/cases/" + rowID.String() + ".pdf",
+		"tenants/" + tenantA.String() + "/cases/" + caseID.String() + "/" + rowID.String() + ".exe",
+		"tenants/" + tenantA.String() + "/cases/" + caseID.String() + "/../" + rowID.String() + ".pdf",
+		"tenants/" + tenantA.String() + "/cases/x/" + rowID.String() + ".pdf",
+		"tenants/" + tenantA.String() + "/media/" + caseID.String() + "/" + rowID.String() + ".pdf",
+	} {
+		if err := checkKey(bad); !errors.Is(err, ErrInvalidKey) {
+			t.Errorf("checkKey(%q) = %v, want ErrInvalidKey", bad, err)
+		}
+		if _, ok := TenantOfKey(bad); ok {
+			t.Errorf("TenantOfKey(%q) is a tenant's", bad)
+		}
+	}
+	if _, ok := TenantOfKey("malware-protection-resource-validation-object"); ok {
+		t.Error("GuardDuty's validation object is a tenant's")
+	}
+}
+
+func TestMailKeys(t *testing.T) {
+	key := MailKey(tenantA, rowID)
+	if key != "tenants/"+tenantA.String()+"/mail/"+rowID.String()+".eml" || checkKey(key) != nil ||
+		kindTag(key) != "kind=mail" || contentType(key) != "message/rfc822" {
+		t.Errorf("MailKey = %s", key)
+	}
+	if got, ok := TenantOfKey(key); !ok || got != tenantA {
+		t.Errorf("TenantOfKey(%s) = %s", key, got)
+	}
+	if err := checkKey("tenants/" + tenantA.String() + "/mail/" + rowID.String() + ".pdf"); !errors.Is(err, ErrInvalidKey) {
+		t.Errorf("a mail key with another extension = %v", err)
+	}
+}

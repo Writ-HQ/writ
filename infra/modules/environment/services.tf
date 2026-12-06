@@ -21,7 +21,7 @@ locals {
     # The load balancer is the one proxy in front of the API: the client's
     # address is the last one it adds to X-Forwarded-For (rate limiting).
     TRUSTED_PROXY_HOPS = "1"
-  }, local.web_url_environment, local.api_mail_environment, local.files_environment)
+  }, local.web_url_environment, local.api_mail_environment, local.files_environment, local.api_inbound_environment)
   api_secrets = merge({
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
     ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
@@ -36,7 +36,7 @@ locals {
   worker_environment = merge({
     LOG_LEVEL      = var.log_level
     PUBLIC_API_URL = local.api_url
-  }, local.web_url_environment, local.worker_mail_environment, local.files_environment)
+  }, local.web_url_environment, local.worker_mail_environment, local.files_environment, local.scan_environment, local.worker_inbound_environment)
   web_image = "${aws_ecr_repository.this["web"].repository_url}:${var.initial_image_tag}"
 
   # The role script, preceded by fetching the RDS certificate authorities

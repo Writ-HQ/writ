@@ -136,6 +136,11 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	}
 	tenantService := tenants.NewService(db.App, tenantOpts)
 	caseService := cases.NewServiceWithClock(db.App, api.CaseNow)
+	// As the server: a store with links stands for S3, whose documents
+	// wait for the malware scan; the folder has none.
+	_, folder := store.(*files.Dir)
+	caseService.WithFiles(store, !folder)
+	caseService.WithInbound(inboundDomain)
 	contactService := contacts.NewService(db.App, testErasureKey)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)

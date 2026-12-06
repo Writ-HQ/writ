@@ -38,6 +38,14 @@ variable "mail" {
   default = null
 }
 
+variable "inbound" {
+  description = "Email forwarded to cases through SES receiving (see modules/environment), or null to leave it off."
+  type = object({
+    domain = string
+  })
+  default = null
+}
+
 variable "web_url" {
   description = "The web app's origin, such as https://app.staging.example.ca, or null while it is not deployed. Required with mail."
   type        = string
