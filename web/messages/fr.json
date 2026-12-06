@@ -205,6 +205,7 @@
       },
       "ridings": {
         "title": "Associations de circonscription",
+        "cardTitle": "Associations de\ncirconscription",
         "desc": "Gardez vos membres, donateurs et bénévoles organisés entre les élections, pas seulement pendant."
       },
       "offices": {
