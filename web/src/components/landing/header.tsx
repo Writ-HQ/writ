@@ -23,6 +23,8 @@ import { Pill } from "@/components/ui/pill";
 import { Link } from "@/i18n/navigation";
 import { authPagesEnabled } from "@/lib/flags";
 
+import { Glide } from "./glide";
+
 type MenuItem = {
   label: string;
   desc?: string;
@@ -48,13 +50,14 @@ function MenuEntry({ item, compact = true }: { item: MenuItem; compact?: boolean
       </span>
     </>
   );
-  const classes = "flex w-full items-center gap-3 rounded-[8px] px-2.5 py-2 text-left transition-colors hover:bg-[#f3f3f3]";
+  // The hover background is the list's shared highlight (glide.tsx).
+  const classes = "relative flex w-full items-center gap-3 rounded-[8px] px-2.5 py-2 text-left";
   return item.href ? (
-    <Link href={item.href} className={classes}>
+    <Link href={item.href} className={classes} data-glide>
       {body}
     </Link>
   ) : (
-    <button type="button" className={classes}>
+    <button type="button" className={classes} data-glide>
       {body}
     </button>
   );
@@ -130,11 +133,11 @@ function Dropdown({ label, items, card }: { label: string; items: MenuItem[]; ca
       </button>
       <div className="invisible absolute top-full -left-2.5 -mt-3 translate-y-1 opacity-0 transition-all duration-150 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
         <div className="flex gap-3 rounded-[20px] bg-white p-3 shadow-[0_0_0_1px_rgb(0_0_0/0.04),0_24px_48px_-16px_rgb(0_0_0/0.18),0_8px_16px_-8px_rgb(0_0_0/0.08)]">
-          <div className={`flex w-[220px] flex-col gap-0.5 ${card ? "justify-between" : "py-0.5"}`}>
+          <Glide className={`flex w-[220px] flex-col gap-0.5 ${card ? "justify-between" : "py-0.5"}`}>
             {items.map((item) => (
               <MenuEntry key={item.label} item={item} />
             ))}
-          </div>
+          </Glide>
           {card && <FeatureCard {...card} />}
         </div>
       </div>
@@ -267,9 +270,11 @@ export function Navbar() {
               ].map(([label, items]) => (
                 <div key={label as string} className="border-b border-line py-2 last:border-0">
                   <p className="px-2.5 pb-1 text-[11px] font-medium text-muted uppercase">{label as string}</p>
-                  {(items as MenuItem[]).map((item) => (
-                    <MenuEntry key={item.label} item={item} />
-                  ))}
+                  <Glide>
+                    {(items as MenuItem[]).map((item) => (
+                      <MenuEntry key={item.label} item={item} />
+                    ))}
+                  </Glide>
                 </div>
               ))}
               <div className="flex items-center justify-end gap-3 pt-3">
