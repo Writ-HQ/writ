@@ -1,7 +1,4 @@
-"use client";
-
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Pill } from "@/components/ui/pill";
 
@@ -9,37 +6,15 @@ import { Container, SectionTitle } from "./container";
 
 type Key = "candidates" | "ridings" | "offices" | "advocacy";
 
-// Who Writ is for, as a row of tall cards that runs off the right edge and
-// scrolls sideways: each a sky with its title at the top and a few words
-// at the foot, and nothing else. Each card overlaps the one before it a
-// little; on large screens, hovering one moves the cards after it right,
-// uncovering it. The cards before it stay put. Cards rather than customer quotes: there are no customers
-// yet, and no quote is invented.
+// Who Writ is for, as a row of tall cards: each a sky with its title at the
+// top and a few words at the foot, and nothing else. On large screens the
+// row fills the content width, its right edge level with the button
+// above, and each card overlaps the one before it; hovering one moves the
+// cards after it right, uncovering it, while the cards before it stay put.
+// Smaller screens scroll the row sideways. Cards rather than customer
+// quotes: there are no customers yet, and no quote is invented.
 export function BuiltFor() {
   const t = useTranslations("Landing.builtFor");
-  const scroller = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: false });
-
-  const measure = useCallback(() => {
-    const el = scroller.current;
-    if (!el) return;
-    setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
-  }, []);
-  useEffect(() => {
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [measure]);
-
-  const move = (dir: 1 | -1) => {
-    const el = scroller.current;
-    const cards = el?.querySelectorAll("article");
-    if (!el || !cards || cards.length < 2) return;
-    // One step is the distance between two cards, which overlap.
-    const step = cards[1]!.getBoundingClientRect().left - cards[0]!.getBoundingClientRect().left;
-    el.scrollBy({ left: dir * step, behavior: "smooth" });
-  };
-
   const cards: { key: Key; sky: string }[] = [
     { key: "candidates", sky: "bg-sky" },
     { key: "ridings", sky: "bg-dawn" },
@@ -60,50 +35,20 @@ export function BuiltFor() {
             {t("cta")}
           </Pill>
         </div>
-      </Container>
 
-      {/* The cards start at the content's left edge and run off the right. */}
-      <div
-        ref={scroller}
-        onScroll={measure}
-        className="mt-14 flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ paddingInline: "max(1.25rem, calc((100vw - 1440px) / 2 + 4rem))", scrollPaddingInline: "max(1.25rem, calc((100vw - 1440px) / 2 + 4rem))" }}
-      >
-        {cards.map(({ key, sky }, i) => (
-          <article
-            key={key}
-            className={`${sky} peer relative flex h-[400px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden rounded-[12px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-4 motion-reduce:transition-none sm:h-[420px] sm:w-[330px] sm:max-w-none lg:w-[360px] lg:not-first:-ml-6 lg:peer-hover:translate-x-6`}
-            style={{ zIndex: i + 1 }}
-          >
-            <h3 className="px-7 pt-8 text-[32px] leading-none tracking-[-0.035em] sm:text-[36px]">{t(`${key}.title`)}</h3>
-            <p className="mt-auto px-7 pb-8 text-[19px] leading-[25px] tracking-[-0.01em] text-ink/80">{t(`${key}.desc`)}</p>
-          </article>
-        ))}
-      </div>
-
-      <Container>
-        <div className="mt-6 flex justify-end gap-3">
-          <ArrowButton label={t("previous")} disabled={edge.start} onClick={() => move(-1)} flip />
-          <ArrowButton label={t("next")} disabled={edge.end} onClick={() => move(1)} />
+        <div className="-mx-5 mt-14 flex snap-x snap-mandatory scroll-px-5 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+          {cards.map(({ key, sky }, i) => (
+            <article
+              key={key}
+              className={`${sky} peer relative flex h-[400px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden rounded-[12px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-6 motion-reduce:transition-none sm:h-[420px] sm:w-[330px] sm:max-w-none lg:w-auto lg:min-w-0 lg:flex-1 lg:shrink lg:not-first:-ml-10 lg:peer-hover:translate-x-8`}
+              style={{ zIndex: i + 1 }}
+            >
+              <h3 className="px-7 pt-8 text-[32px] leading-none tracking-[-0.035em] sm:text-[36px]">{t(`${key}.title`)}</h3>
+              <p className="mt-auto px-7 pb-8 text-[19px] leading-[25px] tracking-[-0.01em] text-ink/80">{t(`${key}.desc`)}</p>
+            </article>
+          ))}
         </div>
       </Container>
     </section>
   );
 }
-
-function ArrowButton({ label, disabled, onClick, flip }: { label: string; disabled: boolean; onClick: () => void; flip?: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-full border border-ink/15 text-ink transition-colors hover:bg-panel disabled:cursor-default disabled:text-ink/25 disabled:hover:bg-transparent"
-    >
-      <svg viewBox="0 0 16 16" className={`size-4 ${flip ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 8h10M9 4l4 4-4 4" />
-      </svg>
-    </button>
-  );
-}
-
