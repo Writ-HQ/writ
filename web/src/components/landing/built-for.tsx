@@ -40,7 +40,7 @@ export function BuiltFor() {
           {cards.map(({ key, sky }, i) => (
             <article
               key={key}
-              className={`${sky} peer relative flex h-[400px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden rounded-[12px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-6 motion-reduce:transition-none sm:h-[420px] sm:w-[330px] sm:max-w-none lg:w-auto lg:min-w-0 lg:flex-1 lg:shrink lg:not-first:-ml-10 lg:peer-hover:translate-x-8`}
+              className={`${sky} peer relative flex h-[400px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-6 motion-reduce:transition-none sm:h-[420px] sm:w-[330px] sm:max-w-none lg:w-auto lg:min-w-0 lg:flex-1 lg:shrink lg:not-first:-ml-10 lg:peer-hover:translate-x-8`}
               style={{ zIndex: i + 1 }}
             >
               <h3 className="px-7 pt-8 text-[32px] leading-none tracking-[-0.035em] sm:text-[36px]">{t(`${key}.title`)}</h3>
