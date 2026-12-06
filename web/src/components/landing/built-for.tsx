@@ -16,7 +16,7 @@ type Key = "candidates" | "ridings" | "offices" | "advocacy";
 // scrolls sideways: each a sky with its title on top and a window of Writ
 // below, showing what that kind of team would see. Each card overlaps the
 // one before it a little; on large screens, hovering one moves the cards
-// before it left and those after it right, uncovering it. Every name and number
+// after it right, uncovering it. The cards before it stay put. Every name and number
 // is fictional. Cards rather than customer quotes: there are no customers
 // yet, and no quote is invented.
 export function BuiltFor() {
@@ -76,7 +76,7 @@ export function BuiltFor() {
         {cards.map(({ key, icon: Icon, sky, Window }, i) => (
           <article
             key={key}
-            className={`${sky} peer relative flex h-[520px] w-[86vw] max-w-[420px] shrink-0 snap-start flex-col overflow-hidden rounded-[12px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-4 motion-reduce:transition-none sm:h-[560px] sm:w-[460px] sm:max-w-none lg:w-[540px] lg:not-first:-ml-6 lg:peer-hover:translate-x-6 lg:[&:has(~article:hover)]:-translate-x-6`}
+            className={`${sky} peer relative flex h-[520px] w-[86vw] max-w-[420px] shrink-0 snap-start flex-col overflow-hidden rounded-[12px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-4 motion-reduce:transition-none sm:h-[560px] sm:w-[460px] sm:max-w-none lg:w-[540px] lg:not-first:-ml-6 lg:peer-hover:translate-x-6`}
             style={{ zIndex: i + 1 }}
           >
             <div className="px-7 pt-8 pb-6">
