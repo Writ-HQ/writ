@@ -154,7 +154,6 @@ function useMenus() {
     { label: t("overview.email.title"), desc: t("overview.email.desc"), href: "/#email", icon: MailSolid },
     { label: t("overview.social.title"), desc: t("overview.social.desc"), href: "/#social", icon: ChatSolid },
     { label: t("overview.volunteers.title"), desc: t("overview.volunteers.desc"), href: "/#volunteers", icon: LayersSolid },
-    { label: t("overview.consent.title"), desc: t("overview.consent.desc"), href: "/#consent", icon: ShieldSolid },
   ];
   const solutions: MenuItem[] = [
     { label: t("builtFor.candidates.title"), href: "/#built-for", icon: UsersSolid },
