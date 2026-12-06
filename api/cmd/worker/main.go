@@ -19,10 +19,12 @@ import (
 
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
+	"github.com/Writ-HQ/writ/api/internal/files/scan"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
@@ -128,6 +130,16 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
+	// With a bucket, the malware scan's results for documents on cases
+	// arrive on their own queue (decision 0036).
+	filesCfg, bucketOn, err := files.LoadConfig(getenv)
+	if err != nil {
+		return err
+	}
+	scanQueueURL, err := scan.QueueURLFromEnv(getenv, bucketOn)
+	if err != nil {
+		return err
+	}
 
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
@@ -181,8 +193,27 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	} else {
 		close(intakeDone)
 	}
+	scanDone := make(chan struct{})
+	if scanQueueURL != "" {
+		scanQueue, err := scan.NewQueue(ctx, filesCfg.Region)
+		if err != nil {
+			return err
+		}
+		intake := &scan.Intake{
+			Queue: scanQueue, QueueURL: scanQueueURL, Bucket: filesCfg.Bucket, Logger: logger,
+			Record: func(ctx context.Context, r scan.Result) error {
+				return cases.RecordScan(ctx, pool, store, r.Key, cases.ScanStatus(r.Verdict))
+			},
+		}
+		go func() {
+			defer close(scanDone)
+			intake.Run(ctx)
+		}()
+	} else {
+		close(scanDone)
+	}
 	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
-		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta))
+		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "")
 
 	<-ctx.Done()
 	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())
@@ -191,9 +222,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err := client.Stop(stopCtx); err != nil {
 		return fmt.Errorf("stopping: %w", err)
 	}
-	select {
-	case <-intakeDone:
-	case <-stopCtx.Done():
+	for _, done := range []chan struct{}{intakeDone, scanDone} {
+		select {
+		case <-done:
+		case <-stopCtx.Done():
+		}
 	}
 	logger.Info("shutdown complete")
 	return nil

@@ -1,5 +1,6 @@
 // Package files keeps the files Writ makes from people's data, import
-// uploads and exports, and the pictures for posts (decision 0034), outside
+// uploads and exports, the pictures for posts (decision 0034) and the
+// documents on cases (decision 0036), outside
 // the database (decision 0032): in Amazon S3
 // in ca-central-1 when deployed, in a folder in development and tests.
 //
@@ -49,6 +50,7 @@ const (
 	kindImports = "imports"
 	kindExports = "exports"
 	kindMedia   = "media"
+	kindCases   = "cases"
 )
 
 // TenantPrefix is where all of a tenant's files are.
@@ -64,6 +66,39 @@ func ExportsPrefix(tenantID uuid.UUID) string { return TenantPrefix(tenantID) + 
 
 // MediaPrefix is a tenant's folder of pictures for posts.
 func MediaPrefix(tenantID uuid.UUID) string { return TenantPrefix(tenantID) + kindMedia + "/" }
+
+// CasesPrefix is a tenant's folder of case documents, one folder per case.
+func CasesPrefix(tenantID uuid.UUID) string { return TenantPrefix(tenantID) + kindCases + "/" }
+
+// DocumentExtensions are the case documents' kinds of file, by content
+// type. Migration 00041 checks the same.
+var DocumentExtensions = map[string]string{
+	"application/pdf": "pdf",
+	"image/jpeg":      "jpg",
+	"image/png":       "png",
+	"image/heic":      "heic",
+}
+
+// DocumentKey is a case document's file. contentType is one of
+// DocumentExtensions'; Migration 00041 checks that the case_documents row
+// holds exactly this.
+func DocumentKey(tenantID, caseID, documentID uuid.UUID, contentType string) (string, error) {
+	ext, ok := DocumentExtensions[contentType]
+	if !ok {
+		return "", fmt.Errorf("%w: a document of type %q", ErrInvalidKey, contentType)
+	}
+	return CasesPrefix(tenantID) + caseID.String() + "/" + documentID.String() + "." + ext, nil
+}
+
+// TenantOfKey returns the tenant whose folder a key is in, for a key
+// Writ makes; false for anything else.
+func TenantOfKey(key string) (uuid.UUID, bool) {
+	if checkKey(key) != nil {
+		return uuid.Nil, false
+	}
+	id, err := uuid.Parse(strings.Split(key, "/")[1])
+	return id, err == nil
+}
 
 // MediaKey is a picture's file, always a JPEG (decision 0034). Migration
 // 00039 checks that the social_media row holds exactly this.
@@ -86,11 +121,12 @@ const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 var (
 	keyPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports)/` + uuidPattern + `\.csv|media/` +
-		uuidPattern + `\.jpg)$`)
-	prefixPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports|media)/)?$`)
+		uuidPattern + `\.jpg|cases/` + uuidPattern + `/` + uuidPattern + `\.(pdf|jpg|png|heic))$`)
+	prefixPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports|media|cases)/)?$`)
 )
 
-// checkKey refuses anything but a key ImportKey, ExportKey or MediaKey makes, so a
+// checkKey refuses anything but a key ImportKey, ExportKey, MediaKey or
+// DocumentKey makes, so a
 // store never reads or writes outside a tenant's folders.
 func checkKey(key string) error {
 	if !keyPattern.MatchString(key) {
@@ -111,11 +147,18 @@ func checkPrefix(prefix string) error {
 // fileNamePattern is what a download may be called: ids, dates, letters.
 var fileNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,100}$`)
 
-// contentType is what a key's file is: CSV, or a JPEG picture. The key
-// has been checked.
+// contentType is what a key's file is, from its extension: CSV, a
+// picture or a PDF. The key has been checked.
 func contentType(key string) string {
-	if strings.HasSuffix(key, ".jpg") {
+	switch key[strings.LastIndexByte(key, '.')+1:] {
+	case "jpg":
 		return "image/jpeg"
+	case "png":
+		return "image/png"
+	case "heic":
+		return "image/heic"
+	case "pdf":
+		return "application/pdf"
 	}
 	return "text/csv; charset=utf-8"
 }

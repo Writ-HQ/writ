@@ -125,6 +125,10 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	socialOpts.Files = store
+	// Documents on cases (decision 0036). In S3, GuardDuty scans each new
+	// file and the worker records the result; a folder has no scan.
+	_, scanned := store.(*files.S3)
+	caseService.WithFiles(store, scanned)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)),

@@ -83,6 +83,8 @@ type tenantData struct {
 	topic   casesdb.CaseTopic
 	caseRow casesdb.Case
 	note    casesdb.CaseNote
+	// document is a PDF on caseRow (its file is in no store).
+	document casesdb.CaseDocument
 	// imported is an uploaded import.
 	imported importsdb.Import
 	// exported is an export being prepared.
@@ -275,6 +277,17 @@ func seedCase(t *testing.T, d *tenantData) {
 		}); err != nil {
 			return fmt.Errorf("note: %w", err)
 		}
+		docID := uuid.Must(uuid.NewV7())
+		key, err := files.DocumentKey(d.tenant.ID, d.caseRow.ID, docID, "application/pdf")
+		if err != nil {
+			return err
+		}
+		if d.document, err = q.AddCaseDocument(ctx, casesdb.AddCaseDocumentParams{
+			ID: docID, CaseID: d.caseRow.ID, Name: "Passport application.pdf", FileKey: key, ContentType: "application/pdf",
+			ByteSize: 100, ScanStatus: "unscanned", UploadedBy: d.user.ID,
+		}); err != nil {
+			return fmt.Errorf("document: %w", err)
+		}
 		return q.RecordCaseEvent(ctx, casesdb.RecordCaseEventParams{
 			CaseID: d.caseRow.ID, ActorID: uuid.NullUUID{UUID: d.user.ID, Valid: true}, Action: "created", Changes: []byte("{}"),
 		})
@@ -435,7 +448,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
+	"audit_log", "case_counters", "case_documents", "case_events", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",

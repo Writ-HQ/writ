@@ -982,6 +982,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/cases/{case_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A case's documents
+         * @description Oldest first, without those deleted. Each says whether it has passed the malware scan (`scan_status`). Owners, admins and staff only.
+         */
+        get: operations["listCaseDocuments"];
+        put?: never;
+        /**
+         * Add a document to a case
+         * @description The body is the file itself: a PDF, JPEG, PNG or HEIC picture of at most 5 MB. Its type is read from its bytes; the Content-Type header is ignored (`422`, field `file`, for anything else). `name` is what it is called on the case. Writ keeps the file as it was sent, in the tenant's private storage in Canada (decision 0036). Deployed, it is scanned for malware first and cannot be opened until the scan passes (`scan_status` `pending`, then `clean`). Owners, admins and staff, on a case that is not deleted.
+         */
+        post: operations["addCaseDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+                /** @description A document's `id`. `404` unless it is a document of this case. */
+                document_id: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a document
+         * @description It leaves the case at once and cannot be opened again; the file is removed for good by the retention purge. Recorded in the case's history and the audit log. Owners and admins only.
+         */
+        delete: operations["deleteCaseDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+                /** @description A document's `id`. `404` unless it is a document of this case. */
+                document_id: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A document's file
+         * @description A deployed server answers `303` with a link to the file in storage that works for five minutes, named for download; follow it without the access token. A development server with files in a folder sends the file itself (`200`). `409` while the malware scan has not passed. Each link or file given is recorded in the audit log. Owners, admins and staff.
+         */
+        get: operations["downloadCaseDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/cases/{case_id}/history": {
         parameters: {
             query?: never;
@@ -3327,6 +3410,26 @@ export interface components {
             data: components["schemas"]["CaseNote"][];
             page: components["schemas"]["PageInfo"];
         };
+        CaseDocument: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            content_type: "application/pdf" | "image/jpeg" | "image/png" | "image/heic";
+            byte_size: number;
+            /**
+             * @description `pending` until the malware scan has run; `clean` once it passed; `infected` when it found something (the file is deleted at once); `failed` when it could not scan the file (it stays closed; delete it and add it again); `unscanned` on a development server with files in a folder. Only `clean` and `unscanned` documents can be opened.
+             * @enum {string}
+             */
+            scan_status: "pending" | "clean" | "infected" | "failed" | "unscanned";
+            uploaded_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CaseDocumentList: {
+            data: components["schemas"]["CaseDocument"][];
+            page: components["schemas"]["PageInfo"];
+        };
         AddCaseNoteRequest: {
             /** @description 1 to 10,000 characters; line breaks allowed. */
             body: string;
@@ -3336,12 +3439,12 @@ export interface components {
             from: unknown;
             to: unknown;
         };
-        /** @description One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted` or `restored`. */
+        /** @description One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted`, `restored`, `document_added` or `document_deleted` (with `document_id` in `changes`). */
         CaseEvent: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            action: "created" | "changed" | "note_added" | "deleted" | "restored";
+            action: "created" | "changed" | "note_added" | "deleted" | "restored" | "document_added" | "document_deleted";
             actor: components["schemas"]["Teammate"] | null;
             changes: {
                 [key: string]: components["schemas"]["CaseFieldChange"];
@@ -3863,6 +3966,8 @@ export interface components {
         TagId: string;
         /** @description A case's `id`. `404` unless it is a case of this tenant. */
         CaseId: string;
+        /** @description A document's `id`. `404` unless it is a document of this case. */
+        DocumentId: string;
         /** @description A case topic's `id`. `404` unless it is a live topic of this tenant. */
         TopicId: string;
         /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
@@ -6020,6 +6125,161 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCaseDocuments: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of documents. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDocumentList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    addCaseDocument: {
+        parameters: {
+            query: {
+                /** @description 1 to 200 characters, such as the file's own name. */
+                name: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The document. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDocument"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteCaseDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+                /** @description A document's `id`. `404` unless it is a document of this case. */
+                document_id: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    downloadCaseDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+                /** @description A document's `id`. `404` unless it is a document of this case. */
+                document_id: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    /** @description Always `no-store`. */
+                    "Cache-Control"?: string;
+                    /** @description The file's name, as an attachment. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description A link to the file, for five minutes. Ask again for a new one. */
+            303: {
+                headers: {
+                    /** @description The link. It carries its own signature; send no token with it. */
+                    Location: string;
+                    /** @description Always `no-store`. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

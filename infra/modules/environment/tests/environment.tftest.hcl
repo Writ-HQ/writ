@@ -137,6 +137,26 @@ run "defaults" {
     error_message = "Files are encrypted at rest."
   }
   assert {
+    condition = (one(one(aws_guardduty_malware_protection_plan.files.protected_resource).s3_bucket).bucket_name == aws_s3_bucket.files.bucket &&
+      one(one(aws_guardduty_malware_protection_plan.files.protected_resource).s3_bucket).object_prefixes != null &&
+      toset(one(one(aws_guardduty_malware_protection_plan.files.protected_resource).s3_bucket).object_prefixes) == toset(["tenants/"]) &&
+    one(one(aws_guardduty_malware_protection_plan.files.actions).tagging).status == "ENABLED")
+    error_message = "GuardDuty scans every file under tenants/ and tags it with the result (decision 0036)."
+  }
+  assert {
+    condition = (jsondecode(aws_cloudwatch_event_rule.scan_results.event_pattern).detail.s3ObjectDetails.bucketName == [aws_s3_bucket.files.bucket] &&
+    aws_sqs_queue.scan_results.sqs_managed_sse_enabled && aws_sqs_queue.scan_results_dead.sqs_managed_sse_enabled)
+    error_message = "Scan results for the files bucket go to an encrypted queue with a dead-letter queue."
+  }
+  assert {
+    condition     = contains(keys(local.worker_environment), "SCAN_RESULTS_QUEUE_URL") && !contains(keys(local.api_environment), "SCAN_RESULTS_QUEUE_URL")
+    error_message = "The worker reads the scan results; the API does not."
+  }
+  assert {
+    condition     = contains([for s in data.aws_iam_policy_document.files_bucket.statement : s.sid], "OnlyScannedDocuments")
+    error_message = "The bucket refuses to serve a document GuardDuty has not tagged clean."
+  }
+  assert {
     condition = ({ for r in aws_s3_bucket_lifecycle_configuration.files.rule : r.id => one(r.expiration).days if length(r.expiration) > 0 } ==
     { exports = 2, imports = 45 })
     error_message = "The bucket removes exports after 2 days and imports after 45, as a backstop, and pictures (kept while a post has them) never."

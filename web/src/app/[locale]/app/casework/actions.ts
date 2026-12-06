@@ -7,6 +7,7 @@ import { callApi } from "@/lib/api/call";
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
 import { consentKinds, statuses } from "@/lib/cases/cases";
+import { documentProblem, MAX_DOCUMENT_NAME, type DocumentProblem } from "@/lib/cases/documents";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 
@@ -124,6 +125,55 @@ export async function deleteTopic(locale: string, topicId: string): Promise<Acti
   if (ctx === "denied") return denied;
   const got = await callApi(() =>
     ctx.api.DELETE("/v1/tenants/{tenant_id}/case-topics/{topic_id}", { params: { path: { tenant_id: ctx.current.id, topic_id: topicId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/**
+ * Adds the file in `form` ("file") to a case, named `name`. Its bytes go
+ * to the API as they are: the API reads its type from them and keeps it
+ * closed until the malware scan passes (decision 0036).
+ */
+export async function uploadDocument(
+  locale: string,
+  caseId: string,
+  name: string,
+  form: FormData,
+): Promise<ActionResult | { ok: false; error: "file"; problem: DocumentProblem }> {
+  const file = form.get("file");
+  const n = z.string().trim().min(1).max(MAX_DOCUMENT_NAME * 4).refine((s) => [...s].length <= MAX_DOCUMENT_NAME).safeParse(name);
+  if (!(file instanceof File) || !id.safeParse(caseId).success || !n.success) return badInput;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const problem = documentProblem(file.size, bytes.subarray(0, 16));
+  if (problem) return { ok: false, error: "file", problem };
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/cases/{case_id}/documents", {
+      params: { path: { tenant_id: ctx.current.id, case_id: caseId }, query: { name: n.data } },
+      // The schema types the body as text; the bytes go as they are.
+      body: bytes as unknown as string,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { "Content-Type": "application/octet-stream" },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function deleteDocument(locale: string, caseId: string, documentId: string): Promise<ActionResult> {
+  if (!id.safeParse(caseId).success || !id.safeParse(documentId).success) return badInput;
+  const ctx = await withRole(locale, "case.delete");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.DELETE("/v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}", {
+      params: { path: { tenant_id: ctx.current.id, case_id: caseId, document_id: documentId } },
+    }),
   );
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();

@@ -2257,6 +2257,177 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/documents:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: listCaseDocuments
+      summary: A case's documents
+      description: >-
+        Oldest first, without those deleted. Each says whether it has passed
+        the malware scan (`scan_status`). Owners, admins and staff only.
+      tags: [cases]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of documents.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseDocumentList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: addCaseDocument
+      summary: Add a document to a case
+      description: >-
+        The body is the file itself: a PDF, JPEG, PNG or HEIC picture of at
+        most 5 MB. Its type is read from its bytes; the Content-Type header
+        is ignored (`422`, field `file`, for anything else). `name` is what
+        it is called on the case. Writ keeps the file as it was sent, in
+        the tenant's private storage in Canada (decision 0036). Deployed, it
+        is scanned for malware first and cannot be opened until the scan
+        passes (`scan_status` `pending`, then `clean`). Owners, admins and
+        staff, on a case that is not deleted.
+      tags: [cases]
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: 1 to 200 characters, such as the file's own name.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: The document.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+      - $ref: "#/components/parameters/DocumentId"
+    delete:
+      operationId: deleteCaseDocument
+      summary: Delete a document
+      description: >-
+        It leaves the case at once and cannot be opened again; the file is
+        removed for good by the retention purge. Recorded in the case's
+        history and the audit log. Owners and admins only.
+      tags: [cases]
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/documents/{document_id}/file:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: downloadCaseDocument
+      summary: A document's file
+      description: >-
+        A deployed server answers `303` with a link to the file in storage
+        that works for five minutes, named for download; follow it without
+        the access token. A development server with files in a folder sends
+        the file itself (`200`). `409` while the malware scan has not
+        passed. Each link or file given is recorded in the audit log.
+        Owners, admins and staff.
+      tags: [cases]
+      responses:
+        "303":
+          description: A link to the file, for five minutes. Ask again for a new one.
+          headers:
+            Location:
+              description: The link. It carries its own signature; send no token with it.
+              required: true
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              required: true
+              schema:
+                type: string
+        "200":
+          description: The file.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+            Content-Disposition:
+              description: The file's name, as an attachment.
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/cases/{case_id}/history:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -4443,6 +4614,14 @@ components:
       in: path
       required: true
       description: A case's `id`. `404` unless it is a case of this tenant.
+      schema:
+        type: string
+        format: uuid
+    DocumentId:
+      name: document_id
+      in: path
+      required: true
+      description: A document's `id`. `404` unless it is a document of this case.
       schema:
         type: string
         format: uuid
@@ -6876,6 +7055,47 @@ components:
             $ref: "#/components/schemas/CaseNote"
         page:
           $ref: "#/components/schemas/PageInfo"
+    CaseDocument:
+      type: object
+      required: [id, name, content_type, byte_size, scan_status, uploaded_by, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        content_type:
+          type: string
+          enum: [application/pdf, image/jpeg, image/png, image/heic]
+        byte_size:
+          type: integer
+        scan_status:
+          type: string
+          description: >-
+            `pending` until the malware scan has run; `clean` once it passed;
+            `infected` when it found something (the file is deleted at
+            once); `failed` when it could not scan the file (it stays
+            closed; delete it and add it again); `unscanned` on a
+            development server with files in a folder. Only `clean` and
+            `unscanned` documents can be opened.
+          enum: [pending, clean, infected, failed, unscanned]
+        uploaded_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+    CaseDocumentList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseDocument"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     AddCaseNoteRequest:
       type: object
       required: [body]
@@ -6895,7 +7115,8 @@ components:
       description: >-
         One entry in a case's history. `action` is `created`, `changed`
         (with `changes` by field), `note_added` (with `note_id` in
-        `changes`), `deleted` or `restored`.
+        `changes`), `deleted`, `restored`, `document_added` or
+        `document_deleted` (with `document_id` in `changes`).
       required: [id, action, actor, changes, created_at]
       properties:
         id:
@@ -6903,7 +7124,7 @@ components:
           format: uuid
         action:
           type: string
-          enum: [created, changed, note_added, deleted, restored]
+          enum: [created, changed, note_added, deleted, restored, document_added, document_deleted]
         actor:
           oneOf:
             - $ref: "#/components/schemas/Teammate"

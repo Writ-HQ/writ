@@ -36,7 +36,7 @@ locals {
   worker_environment = merge({
     LOG_LEVEL      = var.log_level
     PUBLIC_API_URL = local.api_url
-  }, local.web_url_environment, local.worker_mail_environment, local.files_environment)
+  }, local.web_url_environment, local.worker_mail_environment, local.files_environment, local.scan_environment)
   web_image = "${aws_ecr_repository.this["web"].repository_url}:${var.initial_image_tag}"
 
   # The role script, preceded by fetching the RDS certificate authorities

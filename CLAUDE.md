@@ -267,6 +267,16 @@ to ten, each with alternative text. Instagram posts need one (4:5 to
 (container_id) and published at most once; Meta fetches pictures from
 half-hour presigned links the worker signs. Pictures on no post for a
 day go in `purge retention`. See /docs/decisions/0034.
+Documents on cases are in (/v1/tenants/{tenant_id}/cases/{case_id}/documents):
+PDF, JPEG, PNG or HEIC by their bytes, at most 5 MB, kept as sent under
+tenants/<tenant>/cases/<case>/<id>.<ext>; staff add and open them
+(case.write, case.read), owners and admins delete (case.delete). None
+opens until GuardDuty's malware scan says clean (EventBridge -> SQS ->
+worker, SCAN_RESULTS_QUEUE_URL, package files/scan; a bucket policy also
+refuses untagged documents); an infected file is deleted at once. With
+files in a folder they are `unscanned`. The purge removes documents
+deleted 90 days ago and those of cases closed two years ago. See
+/docs/decisions/0036.
 The web app works in the user's real workspaces
 (cookie writ-workspace, checked on every request; requireWorkspace in
 /web/src/lib/workspace/server.ts), shows only the sections their role

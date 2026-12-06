@@ -120,4 +120,17 @@ func TestRunNeedsAFileStore(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "set one") {
 		t.Errorf("run with two file stores = %v", err)
 	}
+	// With a bucket, documents wait for the malware scan's results: the
+	// worker does not start without the queue they arrive on.
+	delete(env, "FILES_DIR")
+	err = run(t.Context(), func(k string) string { return env[k] }, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "SCAN_RESULTS_QUEUE_URL") {
+		t.Errorf("run with a bucket and no scan results = %v", err)
+	}
+	env["FILES_DIR"], env["SCAN_RESULTS_QUEUE_URL"] = t.TempDir(), "https://sqs.ca-central-1.amazonaws.com/123456789012/q"
+	delete(env, "FILES_BUCKET")
+	err = run(t.Context(), func(k string) string { return env[k] }, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "SCAN_RESULTS_QUEUE_URL") {
+		t.Errorf("run with scan results and a folder = %v", err)
+	}
 }

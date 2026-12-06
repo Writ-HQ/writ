@@ -1596,6 +1596,38 @@
       "notes": "Notes de suivi",
       "history": "Historique",
       "details": "Détails",
+      "documents": {
+        "title": "Documents",
+        "none": "Aucun document pour l’instant.",
+        "error": "Impossible de charger les documents.",
+        "add": "Ajouter un document",
+        "uploading": "Ajout…",
+        "added": "Le document a été ajouté. Il s’ouvrira une fois l’analyse antivirus terminée.",
+        "hint": "PDF, JPEG, PNG ou HEIC, jusqu’à 5 Mo : une facture, un formulaire de consentement signé, une lettre d’un organisme.",
+        "kb": "{value} Ko",
+        "mb": "{value} Mo",
+        "formerMember": "un ancien membre de l’équipe",
+        "kinds": {
+          "pdf": "PDF",
+          "jpeg": "Image JPEG",
+          "png": "Image PNG",
+          "heic": "Image HEIC"
+        },
+        "scan": {
+          "pending": "Analyse antivirus en cours…",
+          "infected": "Un virus a été détecté. Le fichier a été supprimé; seul son nom est conservé.",
+          "failed": "L’analyse antivirus a échoué, le document reste donc fermé. Supprimez-le et ajoutez-le de nouveau, ou demandez-en une autre copie."
+        },
+        "problems": {
+          "empty": "Ce fichier est vide.",
+          "too_large": "Ce fichier dépasse 5 Mo.",
+          "not_document": "Ce n’est pas un fichier PDF, JPEG, PNG ou HEIC."
+        },
+        "delete": "Supprimer",
+        "deleteTitle": "Supprimer ce document?",
+        "deleteBody": "« {name} » est retiré du dossier. Il sera supprimé définitivement après 90 jours.",
+        "deleted": "Le document a été supprimé."
+      },
       "topic": "Sujet",
       "assignee": "Responsable",
       "due": "Échéance",
@@ -1617,7 +1649,9 @@
         "note_added": "A ajouté une note",
         "deleted": "A supprimé le dossier",
         "restored": "A restauré le dossier",
-        "merged": "A transféré le dossier lors de la fusion de deux fiches"
+        "merged": "A transféré le dossier lors de la fusion de deux fiches",
+        "document_added": "A ajouté un document",
+        "document_deleted": "A supprimé un document"
       },
       "fields": {
         "summary": "Besoin",

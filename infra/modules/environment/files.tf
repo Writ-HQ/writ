@@ -1,5 +1,6 @@
-# Import and export files (decision 0032) and pictures for posts (decision
-# 0034): one private bucket in the environment's region. Every file is
+# Import and export files (decision 0032), pictures for posts (decision
+# 0034) and documents on cases (decision 0036, scanned as scan.tf says):
+# one private bucket in the environment's region. Every file is
 # under tenants/<tenant id>/, named by its row, which records the key. The
 # API writes uploads and reads them to check; the worker reads uploads to
 # commit and writes exports; the API signs five-minute download links to
@@ -122,6 +123,29 @@ data "aws_iam_policy_document" "files_bucket" {
       test     = "Bool"
       variable = "aws:SecureTransport"
       values   = ["false"]
+    }
+  }
+
+  # Documents on cases open only once GuardDuty has tagged them clean
+  # (scan.tf, decision 0036); GuardDuty itself reads them to scan.
+  statement {
+    sid       = "OnlyScannedDocuments"
+    effect    = "Deny"
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    resources = [local.documents_objects]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "StringNotEquals"
+      variable = "s3:ExistingObjectTag/GuardDutyMalwareScanStatus"
+      values   = ["NO_THREATS_FOUND"]
+    }
+    condition {
+      test     = "ArnNotEquals"
+      variable = "aws:PrincipalArn"
+      values   = [aws_iam_role.scan.arn]
     }
   }
 }

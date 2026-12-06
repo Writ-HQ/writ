@@ -277,6 +277,21 @@ and verified, with the date.
 - [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
       allows 7 days but needs Meta's approval; without it, replies are
       refused after a day (`reply_window_closed`). See decisions/0024.
+- [ ] **Documents on cases are scanned for malware on staging**
+      (decision 0036). After applying staging: confirm the GuardDuty
+      malware protection plan is active for the files bucket; upload the
+      EICAR test file (renamed .pdf, with a `%PDF-` first line) and check
+      it comes back `infected`, is deleted from the bucket, and is audited;
+      upload a clean PDF and a phone photo (HEIC) and check they come back
+      `clean` and open; check the bucket policy refuses a link to a
+      document before its tag lands, and that a result left in the
+      dead-letter queue raises the alarm. Read one real result event and
+      compare it with the parser (internal/files/scan).
+- [ ] **The pilot office agrees how long documents are kept.** Writ
+      removes the documents of a case two years after it closes, and keeps
+      the case (decision 0036). Ask the office whether its own records
+      rules (House of Commons or the legislature's) want a different
+      period, and change `Periods.ClosedCaseDocuments` if so.
 - [ ] **Posts are published through the real Graph API.** `Publish` is
       written (decision 0029; the web app now asks for
       `pages_manage_posts` and `pages_read_engagement`). Remaining: pass

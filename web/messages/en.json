@@ -1596,6 +1596,38 @@
       "notes": "Notes",
       "history": "History",
       "details": "Details",
+      "documents": {
+        "title": "Documents",
+        "none": "No documents yet.",
+        "error": "Documents couldn’t be loaded.",
+        "add": "Add a document",
+        "uploading": "Adding…",
+        "added": "The document was added. It opens once it has been checked for viruses.",
+        "hint": "PDF, JPEG, PNG or HEIC, up to 5 MB: a bill, a signed consent form, a letter from an agency.",
+        "kb": "{value} KB",
+        "mb": "{value} MB",
+        "formerMember": "a former team member",
+        "kinds": {
+          "pdf": "PDF",
+          "jpeg": "JPEG picture",
+          "png": "PNG picture",
+          "heic": "HEIC picture"
+        },
+        "scan": {
+          "pending": "Being checked for viruses…",
+          "infected": "A virus was found. The file was deleted; only its name is kept.",
+          "failed": "It couldn’t be checked for viruses, so it stays closed. Delete it and add it again, or ask for another copy."
+        },
+        "problems": {
+          "empty": "That file is empty.",
+          "too_large": "That file is over 5 MB.",
+          "not_document": "That isn’t a PDF, JPEG, PNG or HEIC file."
+        },
+        "delete": "Delete",
+        "deleteTitle": "Delete this document?",
+        "deleteBody": "“{name}” leaves the case. It is removed for good after 90 days.",
+        "deleted": "The document was deleted."
+      },
       "topic": "Topic",
       "assignee": "Assigned to",
       "due": "Due",
@@ -1617,7 +1649,9 @@
         "note_added": "Added a note",
         "deleted": "Deleted the case",
         "restored": "Restored the case",
-        "merged": "Moved the case over when two people were merged"
+        "merged": "Moved the case over when two people were merged",
+        "document_added": "Added a document",
+        "document_deleted": "Deleted a document"
       },
       "fields": {
         "summary": "What they need",

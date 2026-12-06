@@ -34,6 +34,23 @@ type Case struct {
 	UpdatedAt       time.Time
 }
 
+type CaseDocument struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	CaseID      uuid.UUID
+	Name        string
+	FileKey     string
+	ContentType string
+	ByteSize    int32
+	ScanStatus  string
+	ScannedAt   *time.Time
+	UploadedBy  uuid.UUID
+	DeletedAt   *time.Time
+	DeletedBy   uuid.NullUUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type CaseEvent struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID
