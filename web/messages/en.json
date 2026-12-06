@@ -203,51 +203,19 @@
       "next": "Next",
       "candidates": {
         "title": "Candidates",
-        "desc": "From nomination to election day, every supporter, volunteer and door in one place.",
-        "scene": {
-          "title": "Saturday canvass",
-          "street": "Maple Street, even side",
-          "d1": "12 Maple Street",
-          "d2": "14 Maple Street",
-          "d3": "16 Maple Street",
-          "d4": "18 Maple Street",
-          "d5": "20 Maple Street",
-          "tag": "doors on this list"
-        }
+        "desc": "From nomination to election day, every supporter, volunteer and door in one place."
       },
       "ridings": {
         "title": "Riding associations",
-        "desc": "Keep your members, donors and volunteers organized between elections, not only during them.",
-        "scene": {
-          "association": "Lakeview North Riding Association",
-          "member": "Member",
-          "volunteer": "Volunteer",
-          "since": "Member since 2019",
-          "tag": "Joined through your signup form"
-        }
+        "desc": "Keep your members, donors and volunteers organized between elections, not only during them."
       },
       "offices": {
         "title": "Constituency offices",
-        "desc": "Answer every constituent who writes and follow each case through, all year round.",
-        "scene": {
-          "from": "Constituency office · Case 128",
-          "dear": "Dear Ms. Gagnon,",
-          "body": "Good news: your application for winter heating assistance has been approved.",
-          "signoff": "With best wishes",
-          "stamp": "Case closed",
-          "tag": "Answered in 4 days"
-        }
+        "desc": "Answer every constituent who writes and follow each case through, all year round."
       },
       "advocacy": {
         "title": "Advocacy groups",
-        "desc": "Grow a list of supporters across the country and answer every message they send.",
-        "scene": {
-          "account": "Lakeview Climate Action",
-          "incoming": "Where can I sign the petition?",
-          "reply": "Here's the link. Thank you for joining!",
-          "thanks": "Signed! 🙌",
-          "tag": "Matched to Dev Sharma"
-        }
+        "desc": "Grow a list of supporters across the country and answer every message they send."
       }
     },
     "security": {

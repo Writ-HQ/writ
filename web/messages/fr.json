@@ -203,51 +203,19 @@
       "next": "Suivant",
       "candidates": {
         "title": "Candidats",
-        "desc": "De l'investiture au jour du scrutin, chaque sympathisant, bénévole et porte au même endroit.",
-        "scene": {
-          "title": "Porte-à-porte de samedi",
-          "street": "Rue des Érables, côté pair",
-          "d1": "12, rue des Érables",
-          "d2": "14, rue des Érables",
-          "d3": "16, rue des Érables",
-          "d4": "18, rue des Érables",
-          "d5": "20, rue des Érables",
-          "tag": "portes sur cette liste"
-        }
+        "desc": "De l'investiture au jour du scrutin, chaque sympathisant, bénévole et porte au même endroit."
       },
       "ridings": {
         "title": "Associations de circonscription",
-        "desc": "Gardez vos membres, donateurs et bénévoles organisés entre les élections, pas seulement pendant.",
-        "scene": {
-          "association": "Association de circonscription de Lakeview-Nord",
-          "member": "Membre",
-          "volunteer": "Bénévole",
-          "since": "Membre depuis 2019",
-          "tag": "Inscrite par votre formulaire"
-        }
+        "desc": "Gardez vos membres, donateurs et bénévoles organisés entre les élections, pas seulement pendant."
       },
       "offices": {
         "title": "Bureaux de circonscription",
-        "desc": "Répondez à chaque citoyen qui vous écrit et menez chaque dossier à terme, toute l'année.",
-        "scene": {
-          "from": "Bureau de circonscription · Dossier 128",
-          "dear": "Madame Gagnon,",
-          "body": "Bonne nouvelle : votre demande d'aide pour le chauffage cet hiver a été acceptée.",
-          "signoff": "Salutations distinguées",
-          "stamp": "Dossier fermé",
-          "tag": "Réponse en 4 jours"
-        }
+        "desc": "Répondez à chaque citoyen qui vous écrit et menez chaque dossier à terme, toute l'année."
       },
       "advocacy": {
         "title": "Groupes de défense d'intérêts",
-        "desc": "Faites grandir une liste de sympathisants partout au pays et répondez à chacun de leurs messages.",
-        "scene": {
-          "account": "Action climat Lakeview",
-          "incoming": "Où puis-je signer la pétition?",
-          "reply": "Voici le lien. Merci de vous joindre à nous!",
-          "thanks": "C'est signé! 🙌",
-          "tag": "Associé à Dev Sharma"
-        }
+        "desc": "Faites grandir une liste de sympathisants partout au pays et répondez à chacun de leurs messages."
       }
     },
     "security": {
