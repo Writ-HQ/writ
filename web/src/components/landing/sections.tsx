@@ -296,8 +296,8 @@ export function Security() {
           <ul>
             {items.map(({ key, icon: Icon }) => (
               <li key={key} className="mx-6 flex flex-col justify-center border-b border-ink py-8 last:border-0 sm:mx-10 lg:h-[164px] lg:py-0">
-                <div className="grid grid-cols-[20px_1fr] gap-x-[17px] gap-y-2 sm:pl-[35px]">
-                  <Icon className="mt-[1px] h-5 w-5" />
+                <div className="grid grid-cols-[30px_1fr] items-start gap-x-4 gap-y-2 sm:pl-[35px]">
+                  <Icon className="-mt-[3px] h-[30px] w-[30px]" />
                   <h3 className="text-xl leading-[23px] font-normal">{t(`${key}.title`)}</h3>
                   <p className="col-start-2 max-w-[360px] text-sm leading-[18px]">{t(`${key}.desc`)}</p>
                 </div>
