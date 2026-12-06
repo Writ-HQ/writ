@@ -150,6 +150,7 @@ function useMenus() {
   const product: MenuItem[] = [
     { label: t("overview.contacts.title"), desc: t("overview.contacts.desc"), href: "/#contacts", icon: UsersSolid },
     { label: t("overview.lists.title"), desc: t("overview.lists.desc"), href: "/#overview", icon: ListSolid },
+    { label: t("overview.casework.title"), desc: t("overview.casework.desc"), href: "/#casework", icon: BriefcaseSolid },
     { label: t("overview.email.title"), desc: t("overview.email.desc"), href: "/#email", icon: MailSolid },
     { label: t("overview.social.title"), desc: t("overview.social.desc"), href: "/#social", icon: ChatSolid },
     { label: t("overview.volunteers.title"), desc: t("overview.volunteers.desc"), href: "/#volunteers", icon: LayersSolid },
