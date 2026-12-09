@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createBody, cursorFrom, emptyForm, formLink, formTitle, formToValues, tagNames, updateBody, type SignupForm } from "./forms";
+import { createBody, cursorFrom, embedSnippet, emptyForm, formLink, formTitle, formToValues, pictureLink, tagNames, updateBody, type SignupForm } from "./forms";
 
 const T1 = "11111111-1111-4111-8111-111111111111";
 const T2 = "22222222-2222-4222-8222-222222222222";
@@ -14,6 +14,7 @@ const form: SignupForm = {
   fr: { title: "Recevez notre infolettre" },
   ask_phone: false,
   tag_ids: [T1],
+  picture: null,
   stats: { pending: 2, confirmed: 14 },
   created_by: "44444444-4444-4444-8444-444444444444",
   created_at: "2026-11-30T15:00:00Z",
@@ -32,8 +33,8 @@ describe("createBody", () => {
     const v = { ...emptyForm(true), name: "  Town hall ", title_en: " Stay in touch ", intro_en: "\n", title_fr: "Restez informé", tag_ids: [T1, T1, T2] };
     expect(createBody(v)).toEqual({
       name: "Town hall",
-      en: { title: "Stay in touch", intro: "" },
-      fr: { title: "Restez informé", intro: "" },
+      en: { title: "Stay in touch", intro: "", thanks: "", picture_alt: "" },
+      fr: { title: "Restez informé", intro: "", thanks: "", picture_alt: "" },
       ask_phone: false,
       tag_ids: [T1, T2],
       status: "open",
@@ -50,7 +51,7 @@ describe("updateBody", () => {
 
   it("sends a language whole when its title or intro changed", () => {
     expect(updateBody({ ...before, intro_fr: "Des nouvelles du bureau." }, before)).toEqual({
-      fr: { title: "Recevez notre infolettre", intro: "Des nouvelles du bureau." },
+      fr: { title: "Recevez notre infolettre", intro: "Des nouvelles du bureau.", thanks: "", picture_alt: "" },
     });
   });
 
@@ -97,5 +98,36 @@ describe("cursorFrom", () => {
     expect(cursorFrom(["a", "b"])).toBeUndefined();
     expect(cursorFrom("")).toBeUndefined();
     expect(cursorFrom("x".repeat(501))).toBeUndefined();
+  });
+});
+
+describe("landing page text", () => {
+  it("sends a language whole when only its thank-you message or picture description changed", () => {
+    const before = formToValues({ ...form, en: { ...form.en, thanks: "Thank you!" } });
+    expect(before.thanks_en).toBe("Thank you!");
+    expect(updateBody({ ...before, picture_alt_fr: "  Une rivière " }, before)).toEqual({
+      fr: { title: "Recevez notre infolettre", intro: "", thanks: "", picture_alt: "Une rivière" },
+    });
+    expect(updateBody({ ...before, thanks_en: "See you Saturday" }, before).en).toEqual({
+      title: "Get our newsletter",
+      intro: "News from the office.",
+      thanks: "See you Saturday",
+      picture_alt: "",
+    });
+  });
+});
+
+describe("pictureLink", () => {
+  it("asks the API for the open form's picture, named by its id", () => {
+    expect(pictureLink("https://api.example.test/", "aB3dE5fG7hJ9", "p1")).toBe("https://api.example.test/v1/signup-form/picture?key=aB3dE5fG7hJ9&v=p1");
+  });
+});
+
+describe("embedSnippet", () => {
+  it("frames the embed page with the form's title, escaped", () => {
+    const html = embedSnippet("https://app.example.test", "fr", "aB3dE5fG7hJ9", `Le "grand" <ménage> & plus`);
+    expect(html).toContain(`src="https://app.example.test/fr/forms/aB3dE5fG7hJ9/embed"`);
+    expect(html).toContain(`title="Le &quot;grand&quot; &lt;ménage&gt; &amp; plus"`);
+    expect(html.startsWith("<iframe ")).toBe(true);
   });
 });

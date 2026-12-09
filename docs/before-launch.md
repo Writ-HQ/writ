@@ -18,6 +18,10 @@ and verified, with the date.
 
 ## Before launch
 
+- [ ] **Pictures of deleted signup forms.** `purge retention` does not
+      yet delete the picture file of a deleted form (decision 0045). Add
+      it with the other file clean-ups.
+
 - [ ] **Zitadel is self-hosted in AWS ca-central-1.** Development uses
       Zitadel Cloud in a US region. Names, email addresses and sign-in
       history of campaign staff are personal data, and the project's rule

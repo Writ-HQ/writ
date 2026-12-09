@@ -1673,7 +1673,27 @@
         "fr": "Page en français",
         "copy": "Copier",
         "copied": "Copié",
-        "open": "Ouvrir"
+        "open": "Ouvrir",
+        "embed": "L’ajouter à votre site Web",
+        "embedHint": "Collez ce code dans une page de votre propre site pour y afficher le formulaire. Il montre l’image, le texte et le formulaire, et fonctionne comme la page."
+      },
+      "picture": {
+        "title": "Image",
+        "hint": "Affichée en haut de la page du formulaire. Writ en garde une nouvelle copie, sans le lieu ni les détails de l’appareil. Décrivez-la dans chaque langue avec le texte du formulaire.",
+        "none": "Aucune image pour l’instant.",
+        "closedPreview": "Affichée quand le formulaire est ouvert",
+        "size": "{width} × {height} pixels",
+        "add": "Ajouter une image",
+        "replace": "Remplacer",
+        "remove": "Retirer",
+        "working": "Enregistrement…",
+        "rules": "JPEG ou PNG, 8 Mo au plus. Une image large convient le mieux.",
+        "errors": {
+          "empty": "Ce fichier est vide.",
+          "too_large": "Cette image dépasse 8 Mo. Réduisez-la et réessayez.",
+          "not_picture": "Ce n’est pas une image JPEG ou PNG que Writ peut lire, ou elle dépasse 25 mégapixels.",
+          "failed": "L’image n’a pas pu être enregistrée. Réessayez dans un moment."
+        }
       },
       "editor": {
         "newTitle": "Nouveau formulaire d’inscription",
@@ -1693,6 +1713,10 @@
         "title": "Titre",
         "intro": "Texte d’introduction",
         "introHint": "Facultatif. Laissez une ligne vide entre les paragraphes.",
+        "thanks": "Message de remerciement",
+        "thanksHint": "Facultatif. Affiché quand une personne confirme par courriel, après le message de Writ. Laissez une ligne vide entre les paragraphes.",
+        "pictureAlt": "Décrire l’image",
+        "pictureAltHint": "Pour les personnes qui ne la voient pas. Laissez vide si l’image est purement décorative.",
         "asks": "Ce qu’il demande",
         "asksHint": "Chaque formulaire demande un prénom et une adresse courriel; le nom de famille est facultatif.",
         "askPhone": "Demander un numéro de téléphone",

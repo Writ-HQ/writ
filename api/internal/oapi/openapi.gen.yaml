@@ -3415,6 +3415,71 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/signup-forms/{form_id}/picture:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SignupFormId"
+    put:
+      operationId: setSignupFormPicture
+      summary: Give a form its picture
+      description: >-
+        The body is the picture itself: a JPEG or PNG of at most 8 MB and
+        25 megapixels, read by its bytes. Writ keeps a fresh JPEG of it,
+        upright and without EXIF, GPS or other metadata, in place of any
+        picture the form had (decision 0045). Describe it in each
+        language with `picture_alt`. `422` (field `file`) for anything
+        else. Owners and admins; recorded in the audit log.
+      tags: [signup]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: The form, with its picture.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: removeSignupFormPicture
+      summary: Take a form's picture away
+      description: Owners and admins; recorded in the audit log.
+      tags: [signup]
+      responses:
+        "200":
+          description: The form, without a picture.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/signup-form:
     get:
       operationId: getPublicSignupForm
@@ -3436,6 +3501,62 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicSignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/signup-form/picture:
+    get:
+      operationId: getPublicSignupFormPicture
+      summary: A signup form's picture, for its public page
+      description: >-
+        Public. The picture of an open form, as a JPEG without metadata. A
+        deployed server answers `303` with a link to the file in storage
+        that works for five minutes; a development server with files in a
+        folder sends the file itself (`200`). `404` for a form that does not
+        exist, is closed or has no picture (decision 0045).
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupFormKey"
+        - name: v
+          in: query
+          description: The picture's id, so a new picture is a new address. Not checked.
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        "303":
+          description: A link to the picture, for five minutes.
+          headers:
+            Location:
+              description: The link. It carries its own signature.
+              required: true
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              required: true
+              schema:
+                type: string
+        "200":
+          description: The picture.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -5276,8 +5397,20 @@ components:
           maxLength: 200
         intro:
           type: string
-          maxLength: 2000
+          maxLength: 8000
           description: Shown above the form. Plain text; blank lines separate paragraphs. Empty for none.
+        thanks:
+          type: string
+          maxLength: 1000
+          description: >-
+            Shown once someone confirms (decision 0045). Plain text. Empty
+            for the usual words. Not on the public form.
+        picture_alt:
+          type: string
+          maxLength: 300
+          description: >-
+            What the form's picture shows, for people who cannot see it.
+            Empty marks the picture as decoration.
     SignupFormStatus:
       type: string
       enum: [open, closed]
@@ -5294,7 +5427,7 @@ components:
           format: int32
     SignupForm:
       type: object
-      required: [id, key, name, status, en, fr, ask_phone, tag_ids, stats, created_by, created_at, updated_at]
+      required: [id, key, name, status, en, fr, ask_phone, tag_ids, picture, stats, created_by, created_at, updated_at]
       properties:
         id:
           type: string
@@ -5320,6 +5453,11 @@ components:
           items:
             type: string
             format: uuid
+        picture:
+          description: The picture at the top of the form's page; null for none.
+          oneOf:
+            - $ref: "#/components/schemas/SignupFormPicture"
+            - type: "null"
         stats:
           $ref: "#/components/schemas/SignupFormStats"
         created_by:
@@ -5400,7 +5538,7 @@ components:
           type: string
     PublicSignupForm:
       type: object
-      required: [key, en, fr, ask_phone, organisation]
+      required: [key, en, fr, ask_phone, picture, organisation]
       properties:
         key:
           type: string
@@ -5410,6 +5548,13 @@ components:
           $ref: "#/components/schemas/SignupFormContent"
         ask_phone:
           type: boolean
+        picture:
+          description: >-
+            The form's picture, shown from `GET /v1/signup-form/picture`;
+            null for none.
+          oneOf:
+            - $ref: "#/components/schemas/SignupFormPicture"
+            - type: "null"
         organisation:
           $ref: "#/components/schemas/SignupOrganisation"
     SignupRequest:
@@ -5441,15 +5586,30 @@ components:
           type: string
           maxLength: 200
           description: Leave empty. A form a program fills in fills it in, and is then quietly ignored.
+    SignupFormPicture:
+      type: object
+      required: [id, width, height]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Changes when the picture does.
+        width:
+          type: integer
+        height:
+          type: integer
     SignupConfirmation:
       type: object
-      required: [organisation_name, title, language, confirmed]
+      required: [organisation_name, title, thanks, language, confirmed]
       properties:
         organisation_name:
           type: string
         title:
           type: string
           description: The form's title, in the person's language.
+        thanks:
+          type: string
+          description: The form's thank-you message in the person's language; empty for the usual words.
         language:
           type: string
           enum: [en, fr]

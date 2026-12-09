@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
@@ -59,7 +60,9 @@ func invalid(field, message string) error { return &InvalidError{Field: field, M
 const (
 	MaxNameRunes    = 200
 	MaxTitleRunes   = 200
-	MaxIntroRunes   = 2000
+	MaxIntroRunes   = 8000
+	MaxThanksRunes  = 1000
+	MaxAltRunes     = 300
 	MaxTags         = 20
 	DefaultPageSize = 25
 	MaxPageSize     = 100
@@ -79,6 +82,17 @@ type Content struct {
 	Title string
 	// Intro is plain text shown above the form; "" for none.
 	Intro string
+	// Thanks is shown once someone confirms; "" for the usual words.
+	Thanks string
+	// PictureAlt describes the picture for people who cannot see it; ""
+	// marks it as decoration.
+	PictureAlt string
+}
+
+// Picture is a form's picture: always a JPEG.
+type Picture struct {
+	ID            uuid.UUID
+	Width, Height int
 }
 
 // Stats count a form's requests.
@@ -97,6 +111,7 @@ type Form struct {
 	EN, FR    Content
 	AskPhone  bool
 	TagIDs    []uuid.UUID
+	Picture   *Picture
 	Stats     Stats
 	CreatedBy uuid.UUID
 	CreatedAt time.Time
@@ -132,12 +147,20 @@ type Service struct {
 	db       DB
 	inserter jobs.Inserter
 	mailOn   bool
+	files    files.Store
 }
 
 // NewService returns a Service. inserter enqueues the jobs that send
 // confirmation links; mailOn says whether this deployment can send email.
 func NewService(db DB, inserter jobs.Inserter, mailOn bool) *Service {
 	return &Service{db: db, inserter: inserter, mailOn: mailOn}
+}
+
+// WithFiles keeps forms' pictures in store; without it a form cannot have
+// one.
+func (s *Service) WithFiles(store files.Store) *Service {
+	s.files = store
+	return s
 }
 
 func allowed(m tenants.Membership, p tenants.Permission) error {
@@ -178,6 +201,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 			row, err = createForm(ctx, tx, q, formsdb.CreateFormParams{
 				PublicKey: key, Name: d.Name, Status: string(d.Status), TitleEn: d.EN.Title, IntroEn: d.EN.Intro,
 				TitleFr: d.FR.Title, IntroFr: d.FR.Intro, AskPhone: d.AskPhone, TagIds: d.TagIDs, CreatedBy: user.ID,
+				ThanksEn: d.EN.Thanks, ThanksFr: d.FR.Thanks, PictureAltEn: d.EN.PictureAlt, PictureAltFr: d.FR.PictureAlt,
 			})
 			if err == nil || !errors.Is(err, errKeyTaken) || attempt == 2 {
 				if err != nil {
@@ -314,6 +338,7 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 		row, err = q.UpdateForm(ctx, formsdb.UpdateFormParams{
 			ID: id, Name: d.Name, Status: string(d.Status), TitleEn: d.EN.Title, IntroEn: d.EN.Intro,
 			TitleFr: d.FR.Title, IntroFr: d.FR.Intro, AskPhone: d.AskPhone, TagIds: d.TagIDs,
+			ThanksEn: d.EN.Thanks, ThanksFr: d.FR.Thanks, PictureAltEn: d.EN.PictureAlt, PictureAltFr: d.FR.PictureAlt,
 		})
 		if err != nil {
 			return err
@@ -364,11 +389,19 @@ func validDraft(d Draft) (Draft, error) {
 		field, c := lang.field, lang.c
 		c.Title = strings.TrimSpace(c.Title)
 		c.Intro = strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(c.Intro, "\r\n", "\n"), "\r", "\n"))
+		c.Thanks = strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(c.Thanks, "\r\n", "\n"), "\r", "\n"))
+		c.PictureAlt = strings.TrimSpace(c.PictureAlt)
 		if c.Title == "" || utf8.RuneCountInString(c.Title) > MaxTitleRunes || hasControl(c.Title) {
 			return Draft{}, invalid(field+".title", field+".title must be 1 to 200 characters on one line.")
 		}
 		if utf8.RuneCountInString(c.Intro) > MaxIntroRunes {
-			return Draft{}, invalid(field+".intro", field+".intro must be at most 2000 characters.")
+			return Draft{}, invalid(field+".intro", field+".intro must be at most 8000 characters.")
+		}
+		if utf8.RuneCountInString(c.Thanks) > MaxThanksRunes {
+			return Draft{}, invalid(field+".thanks", field+".thanks must be at most 1000 characters.")
+		}
+		if utf8.RuneCountInString(c.PictureAlt) > MaxAltRunes || hasControl(c.PictureAlt) {
+			return Draft{}, invalid(field+".picture_alt", field+".picture_alt must be at most 300 characters on one line.")
 		}
 	}
 	switch d.Status {
@@ -444,10 +477,18 @@ func toForm(row formsdb.SignupForm, stats Stats) Form {
 	}
 	return Form{
 		ID: row.ID, Key: row.PublicKey, Name: row.Name, Status: Status(row.Status),
-		EN: Content{Title: row.TitleEn, Intro: row.IntroEn}, FR: Content{Title: row.TitleFr, Intro: row.IntroFr},
-		AskPhone: row.AskPhone, TagIDs: tags, Stats: stats, CreatedBy: row.CreatedBy,
+		EN:       Content{Title: row.TitleEn, Intro: row.IntroEn, Thanks: row.ThanksEn, PictureAlt: row.PictureAltEn},
+		FR:       Content{Title: row.TitleFr, Intro: row.IntroFr, Thanks: row.ThanksFr, PictureAlt: row.PictureAltFr},
+		AskPhone: row.AskPhone, TagIDs: tags, Picture: pictureOf(row), Stats: stats, CreatedBy: row.CreatedBy,
 		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
+}
+
+func pictureOf(row formsdb.SignupForm) *Picture {
+	if !row.PictureID.Valid || !row.PictureWidth.Valid || !row.PictureHeight.Valid {
+		return nil
+	}
+	return &Picture{ID: row.PictureID.UUID, Width: int(row.PictureWidth.Int32), Height: int(row.PictureHeight.Int32)}
 }
 
 // keyAlphabet leaves out letters and digits easily mistaken for others.

@@ -1673,7 +1673,27 @@
         "fr": "French page",
         "copy": "Copy",
         "copied": "Copied",
-        "open": "Open"
+        "open": "Open",
+        "embed": "Put it on your website",
+        "embedHint": "Paste this into a page of your own website to show the form there. It shows the picture, the text and the form, and works the same as the page."
+      },
+      "picture": {
+        "title": "Picture",
+        "hint": "Shown at the top of the form’s page. Writ keeps a fresh copy without the location or camera details. Describe it in each language with the form’s text.",
+        "none": "No picture yet.",
+        "closedPreview": "Shown once the form is open",
+        "size": "{width} × {height} pixels",
+        "add": "Add a picture",
+        "replace": "Replace",
+        "remove": "Remove",
+        "working": "Saving…",
+        "rules": "JPEG or PNG, up to 8 MB. A wide picture works best.",
+        "errors": {
+          "empty": "That file is empty.",
+          "too_large": "That picture is over 8 MB. Make it smaller and try again.",
+          "not_picture": "That isn’t a JPEG or PNG picture Writ can read, or it’s over 25 megapixels.",
+          "failed": "The picture couldn’t be saved. Try again in a moment."
+        }
       },
       "editor": {
         "newTitle": "New signup form",
@@ -1693,6 +1713,10 @@
         "title": "Title",
         "intro": "Introduction",
         "introHint": "Optional. Leave a blank line between paragraphs.",
+        "thanks": "Thank-you message",
+        "thanksHint": "Optional. Shown when someone confirms by email, after Writ’s own words. Leave a blank line between paragraphs.",
+        "pictureAlt": "Describe the picture",
+        "pictureAltHint": "For people who can’t see it. Leave empty if the picture is only decoration.",
         "asks": "What it asks",
         "asksHint": "Every form asks for a first name and an email address; a last name is optional.",
         "askPhone": "Ask for a phone number",
