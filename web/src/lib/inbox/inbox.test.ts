@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  threadName,
   anyCommentInFlight,
   anyInFlight,
   canReplyNow,
@@ -519,5 +520,20 @@ describe("what can be done with a comment", () => {
     const queued: SocialComment = { ...later, direction: "out", status: "queued" };
     expect(anyCommentInFlight([comment, queued])).toBe(true);
     expect(anyCommentInFlight([{ ...comment, moderation: "delete" }])).toBe(true);
+  });
+});
+
+describe("threadName", () => {
+  const person = { id: "0192f0c4-a1b2-7c3d-8e4f-5a6b7c8d9e0f", name: "Alex Moreau", deleted: false };
+  it("prefers the name Facebook or Instagram gives", () => {
+    expect(threadName({ participant: "Alex M.", person })).toBe("Alex M.");
+  });
+  it("falls back to the linked person's name", () => {
+    expect(threadName({ participant: null, person })).toBe("Alex Moreau");
+  });
+  it("does not use a deleted or nameless person", () => {
+    expect(threadName({ participant: null, person: { ...person, deleted: true } })).toBeNull();
+    expect(threadName({ participant: null, person: { ...person, name: null } })).toBeNull();
+    expect(threadName({ participant: null, person: null })).toBeNull();
   });
 });

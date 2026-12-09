@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import type { Connected } from "@/app/[locale]/app/inbox/actions";
 import { errorText } from "@/lib/actions/errors";
 import type { ActionResult } from "@/lib/actions/result";
+import type { MetaReturn } from "@/lib/inbox/inbox";
 
 import { PlatformMark } from "./platform";
 
@@ -17,22 +18,41 @@ type Finish = (locale: string, input: { code: string; state: string }) => Promis
  * Sends Writ the code Meta returned, once, and says what was connected and
  * what is already connected to another workspace. The code is taken out of
  * the address bar first, so it is not left in history.
+ *
+ * What Meta returned is kept from the first render: the action sets a
+ * cookie, which makes Next.js render the page again from an address that
+ * no longer holds the code, and that render must not replace the result
+ * with "this sign-in expired".
  */
-export function FinishConnect({ code, state, finish }: { code: string; state: string; finish: Finish }) {
+export function FinishConnect({ back, finish }: { back: MetaReturn; finish: Finish }) {
   const t = useTranslations("App.inbox.connect");
   const te = useTranslations("App.errors");
   const locale = useLocale();
   const started = useRef(false);
+  const [returned] = useState(back);
   const [result, setResult] = useState<ActionResult<Connected> | null>(null);
 
   useEffect(() => {
-    if (started.current) return;
+    if (started.current || returned.kind !== "code") return;
     started.current = true;
     window.history.replaceState(null, "", window.location.pathname);
-    finish(locale, { code, state })
+    finish(locale, { code: returned.code, state: returned.state })
       .then(setResult)
       .catch(() => setResult({ ok: false, error: "unavailable" }));
-  }, [code, state, locale, finish]);
+  }, [returned, locale, finish]);
+
+  if (returned.kind !== "code") {
+    return (
+      <div className="flex flex-col gap-4 text-[14px]">
+        <p>{returned.kind === "cancelled" ? t("cancelled") : t("expired")}</p>
+        <div>
+          <Link href="/app/inbox/accounts" className={buttonStyles({ variant: "primary" })}>
+            {t("tryAgain")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!result) {
     return (

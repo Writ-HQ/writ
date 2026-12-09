@@ -22,6 +22,7 @@ import {
   anyInFlight,
   commentsInReadingOrder,
   inReadingOrder,
+  threadName,
   threadNeedsReconnect,
   toThreadRow,
 } from "@/lib/inbox/inbox";
@@ -75,7 +76,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
   ]);
   const row = toThreadRow(thread);
   const account = accounts?.find((a) => a.id === thread.account_id);
-  const who = row.participant ?? t(`someoneOn.${row.platform}`);
+  const who = threadName(row) ?? t(`someoneOn.${row.platform}`);
   const list = messages?.ok ? inReadingOrder(messages.data.data) : null;
   const commentList = comments?.ok ? commentsInReadingOrder(comments.data.data) : null;
   const older = messages?.ok ? (messages.data.page.next_cursor ?? null) : comments?.ok ? (comments.data.page.next_cursor ?? null) : null;
