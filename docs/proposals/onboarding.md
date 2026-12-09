@@ -6,10 +6,10 @@ Decided (decision 0047): anyone can sign up and create a workspace on
 their own, of every kind, and every new workspace gets a 14-day free
 trial.
 
-This builds on docs/proposals/writ-for-everyone.md (decision 0046),
-which proposes the kinds `charity` and `business` and feature packs per
-kind. Until that is approved, sign-up offers today's kinds only:
-`office`, `campaign` and `advocacy`.
+This builds on docs/proposals/writ-for-everyone.md (decision 0046).
+Its kinds `charity` and `business` and its feature packs per kind are
+built (decision 0048), so sign-up offers all five kinds: `office`,
+`campaign`, `advocacy`, `charity` and `business`.
 
 ## Summary
 
