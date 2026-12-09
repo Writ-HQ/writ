@@ -58,7 +58,13 @@ LIMIT sqlc.arg(page_size);
 UPDATE tenants
 SET name           = COALESCE(sqlc.narg(name), name),
     default_locale = COALESCE(sqlc.narg(default_locale), default_locale),
-    time_zone      = COALESCE(sqlc.narg(time_zone), time_zone)
+    time_zone      = COALESCE(sqlc.narg(time_zone), time_zone),
+    -- Hiding keeps the first time it was hidden; showing again clears it.
+    checklist_hidden_at = CASE
+        WHEN sqlc.narg(checklist_hidden)::boolean IS NULL THEN checklist_hidden_at
+        WHEN sqlc.narg(checklist_hidden)::boolean THEN COALESCE(checklist_hidden_at, now())
+        ELSE NULL
+    END
 WHERE id = current_tenant_id() AND deleted_at IS NULL
 RETURNING *;
 
@@ -103,3 +109,7 @@ SELECT kind FROM tenants WHERE id = current_tenant_id();
 -- CurrentTenantTimeZone is the clock of the tenant of the transaction.
 -- name: CurrentTenantTimeZone :one
 SELECT time_zone FROM tenants WHERE id = current_tenant_id();
+
+-- CurrentTenantName is the name of the tenant of the transaction.
+-- name: CurrentTenantName :one
+SELECT name FROM tenants WHERE id = current_tenant_id();

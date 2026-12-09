@@ -107,6 +107,25 @@ func TestTenantCannotReadOrWriteAnotherTenantsMailings(t *testing.T) {
 		pic, "tenants/"+f.a.tenant.ID.String()+"/mailings/"+pic.String()+".jpg", f.a.mailing.ID); err != nil {
 		t.Errorf("a picture kept where it belongs: %v", err)
 	}
+	// A scheduled mailing has its time and who scheduled it; a draft has
+	// neither, and only a draft says why a schedule failed (decision 0058).
+	var draft uuid.UUID
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "INSERT INTO mailings (tenant_id, name, subject_en, body_en, created_by) VALUES ($1, 'Draft', 's', 'b', $2) RETURNING id",
+			f.a.tenant.ID, f.a.user.ID).Scan(&draft)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireSQLState(t, inA(t, "UPDATE mailings SET status = 'scheduled' WHERE id = $1", draft), "23514")
+	requireSQLState(t, inA(t, "UPDATE mailings SET scheduled_at = now() WHERE id = $1", draft), "23514")
+	requireSQLState(t, inA(t, "UPDATE mailings SET status = 'scheduled', scheduled_at = now(), scheduled_by = $2, schedule_failure = 'list_gone' WHERE id = $1",
+		draft, f.a.user.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE mailings SET schedule_failure = 'something' WHERE id = $1", draft), "23514")
+	requireSQLState(t, inA(t, "UPDATE mailings SET schedule_failure = 'list_gone' WHERE id = $1", f.a.mailing.ID), "23514")
+	if err := inA(t, "UPDATE mailings SET status = 'scheduled', scheduled_at = now(), scheduled_by = $2 WHERE id = $1", draft, f.a.user.ID); err != nil {
+		t.Errorf("scheduling a draft: %v", err)
+	}
 }
 
 func TestFindUnsubscribeIsLockedDown(t *testing.T) {

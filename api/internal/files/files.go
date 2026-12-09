@@ -122,7 +122,7 @@ func FormPictureKey(tenantID, pictureID uuid.UUID) string {
 }
 
 // MailingPictureKey is a mailing's picture, always a JPEG (decision
-// 0052). Migration 00050 checks that the mailings row holds exactly this.
+// 0052). Migration 00059 checks that the mailings row holds exactly this.
 func MailingPictureKey(tenantID, pictureID uuid.UUID) string {
 	return TenantPrefix(tenantID) + "mailings/" + pictureID.String() + ".jpg"
 }

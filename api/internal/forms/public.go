@@ -232,6 +232,9 @@ func (s *Service) confirm(ctx context.Context, token string, apply bool) (Confir
 			return err
 		}
 		out.Confirmed = true
+		if err := messaging.QueueWelcome(ctx, tx, s.inserter, found.TenantID, personID, sub.ID); err != nil {
+			return err
+		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: found.TenantID, Action: "signup.confirmed", EntityType: "person", EntityID: personID,
 			Metadata: map[string]any{"form_id": form.ID, "added": added},

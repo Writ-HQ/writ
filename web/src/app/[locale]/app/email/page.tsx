@@ -63,9 +63,14 @@ export default async function EmailPage({ params, searchParams }: Props) {
         title={tn("nav.email")}
         description={tn("about.email")}
         action={
-          <Link href="/app/email/new" className={buttonStyles({ variant: "primary" })}>
-            {t("new")}
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/app/email/templates" className={buttonStyles({ variant: "secondary" })}>
+              {t("templates.title")}
+            </Link>
+            <Link href="/app/email/new" className={buttonStyles({ variant: "primary" })}>
+              {t("new")}
+            </Link>
+          </div>
         }
       />
 
@@ -94,6 +99,16 @@ export default async function EmailPage({ params, searchParams }: Props) {
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         )}
       </div>
+
+      {manage && (
+        <div className="mt-8 max-w-3xl">
+          <Card title={t("automatic.title")} hint={t("automatic.intro")}>
+            <Link href="/app/email/automatic" className={buttonStyles({ variant: "secondary" })}>
+              {t("automatic.open")}
+            </Link>
+          </Card>
+        </div>
+      )}
 
       <div id="sender" className="mt-8 max-w-3xl scroll-mt-6">
         <Card title={t("settings.title")} hint={t("settings.hint")}>

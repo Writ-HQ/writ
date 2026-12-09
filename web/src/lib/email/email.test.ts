@@ -1,17 +1,59 @@
 import { describe, expect, it } from "vitest";
 
-import { audienceKey, mailingPictureSrc, resultLines, audienceOf, audienceParts, createBody, cursorFrom, emptyMailing, isSending, languagesOf, listQuery, mailProblem, mailingToForm, progressOf, sendBlocker, settingsBody, settingsToForm, testBlocker, type Mailing, type MailingStats, type Reach, updateBody, versionProblems, writtenIn } from "./email";
+import {
+  isUnsent,
+  scheduleBlocker,
+  scheduleProblem,
+  audienceKey,
+  mailingPictureSrc,
+  resultLines,
+  audienceOf,
+  audienceParts,
+  createBody,
+  cursorFrom,
+  emptyMailing,
+  isSending,
+  languagesOf,
+  listQuery,
+  mailProblem,
+  mailingToForm,
+  progressOf,
+  sendBlocker,
+  settingsBody,
+  settingsToForm,
+  testBlocker,
+  type Mailing,
+  type MailingStats,
+  type Reach,
+  updateBody,
+  versionProblems,
+  writtenIn,
+} from "./email";
 
 const L1 = "11111111-1111-4111-8111-111111111111";
 const L2 = "22222222-2222-4222-8222-222222222222";
 
-const zero: MailingStats = { waiting: 0, sent: 0, failed: 0, cancelled: 0, delivered: 0, bounced: 0, complained: 0, opened: 0, clicked: 0, unsubscribed: 0 };
+const zero: MailingStats = {
+  waiting: 0,
+  sent: 0,
+  failed: 0,
+  cancelled: 0,
+  delivered: 0,
+  bounced: 0,
+  complained: 0,
+  opened: 0,
+  clicked: 0,
+  unsubscribed: 0,
+};
 
 const mailing: Mailing = {
   id: "m1",
   name: "Spring newsletter",
   status: "draft",
-  en: { subject: "Office hours this spring", body: "Hello,\n\nOur office is open." },
+  en: {
+    subject: "Office hours this spring",
+    body: "Hello,\n\nOur office is open.",
+  },
   fr: null,
   list_id: L1,
   require_opt_in: true,
@@ -22,6 +64,9 @@ const mailing: Mailing = {
   sent_by: null,
   started_at: null,
   finished_at: null,
+  scheduled_at: null,
+  scheduled_by: null,
+  schedule_failure: null,
   created_at: "2026-11-01T12:00:00Z",
   updated_at: "2026-11-02T12:00:00Z",
 };
@@ -41,19 +86,28 @@ describe("the list", () => {
 
   it("says which languages a mailing is written in, English first", () => {
     expect(languagesOf(mailing)).toEqual(["en"]);
-    expect(languagesOf({ en: mailing.en, fr: { subject: "Heures", body: "Bonjour" } })).toEqual(["en", "fr"]);
+    expect(
+      languagesOf({
+        en: mailing.en,
+        fr: { subject: "Heures", body: "Bonjour" },
+      }),
+    ).toEqual(["en", "fr"]);
     expect(languagesOf({ en: null, fr: null })).toEqual([]);
   });
 
   it("keeps reloading only while sending", () => {
     expect(isSending("sending")).toBe(true);
-    for (const s of ["draft", "sent", "cancelled"] as const) expect(isSending(s)).toBe(false);
+    for (const s of ["draft", "sent", "cancelled"] as const)
+      expect(isSending(s)).toBe(false);
   });
 
   it("names the audience, and a list that no longer exists", () => {
     const lists = [{ id: L1, name: "Neighbourhood updates" }];
     expect(audienceOf(null, lists)).toEqual({ kind: "everyone" });
-    expect(audienceOf(L1, lists)).toEqual({ kind: "list", name: "Neighbourhood updates" });
+    expect(audienceOf(L1, lists)).toEqual({
+      kind: "list",
+      name: "Neighbourhood updates",
+    });
     expect(audienceOf(L2, lists)).toEqual({ kind: "deletedList" });
   });
 });
@@ -64,18 +118,44 @@ describe("progressOf", () => {
   });
 
   it("counts sent, failed and stopped as done", () => {
-    expect(progressOf({ recipient_count: 200, stats: { ...zero, sent: 90, failed: 5, cancelled: 5, waiting: 100 } })).toEqual({ total: 200, done: 100, percent: 50 });
+    expect(
+      progressOf({
+        recipient_count: 200,
+        stats: { ...zero, sent: 90, failed: 5, cancelled: 5, waiting: 100 },
+      }),
+    ).toEqual({ total: 200, done: 100, percent: 50 });
   });
 
   it("rounds down, so it says 100% only when every one is done", () => {
-    expect(progressOf({ recipient_count: 3, stats: { ...zero, sent: 2, waiting: 1 } })?.percent).toBe(66);
-    expect(progressOf({ recipient_count: 1000, stats: { ...zero, sent: 999, waiting: 1 } })?.percent).toBe(99);
-    expect(progressOf({ recipient_count: 3, stats: { ...zero, sent: 3 } })?.percent).toBe(100);
+    expect(
+      progressOf({
+        recipient_count: 3,
+        stats: { ...zero, sent: 2, waiting: 1 },
+      })?.percent,
+    ).toBe(66);
+    expect(
+      progressOf({
+        recipient_count: 1000,
+        stats: { ...zero, sent: 999, waiting: 1 },
+      })?.percent,
+    ).toBe(99);
+    expect(
+      progressOf({ recipient_count: 3, stats: { ...zero, sent: 3 } })?.percent,
+    ).toBe(100);
   });
 
   it("copes with no recipients and with counts the total does not cover", () => {
-    expect(progressOf({ recipient_count: 0, stats: zero })).toEqual({ total: 0, done: 0, percent: 100 });
-    expect(progressOf({ recipient_count: null, stats: { ...zero, sent: 4, waiting: 6 } })).toEqual({ total: 10, done: 4, percent: 40 });
+    expect(progressOf({ recipient_count: 0, stats: zero })).toEqual({
+      total: 0,
+      done: 0,
+      percent: 100,
+    });
+    expect(
+      progressOf({
+        recipient_count: null,
+        stats: { ...zero, sent: 4, waiting: 6 },
+      }),
+    ).toEqual({ total: 10, done: 4, percent: 40 });
   });
 });
 
@@ -99,14 +179,32 @@ describe("the draft form", () => {
 
   it("wants a version whole or not at all", () => {
     expect(versionProblems(emptyMailing)).toEqual({});
-    expect(versionProblems({ ...emptyMailing, en_subject: "Hello" })).toEqual({ en_body: "required" });
-    expect(versionProblems({ ...emptyMailing, fr_body: "  Bonjour  " })).toEqual({ fr_subject: "required" });
-    expect(versionProblems({ ...emptyMailing, en_subject: " ", en_body: " " })).toEqual({});
+    expect(versionProblems({ ...emptyMailing, en_subject: "Hello" })).toEqual({
+      en_body: "required",
+    });
+    expect(
+      versionProblems({ ...emptyMailing, fr_body: "  Bonjour  " }),
+    ).toEqual({ fr_subject: "required" });
+    expect(
+      versionProblems({ ...emptyMailing, en_subject: " ", en_body: " " }),
+    ).toEqual({});
   });
 
   it("creates with only what was typed", () => {
-    expect(createBody({ ...emptyMailing, name: "  Spring  " })).toEqual({ name: "Spring", require_opt_in: true });
-    expect(createBody({ ...emptyMailing, name: "Spring", fr_subject: " Heures ", fr_body: "Bonjour", list_id: L1, require_opt_in: false })).toEqual({
+    expect(createBody({ ...emptyMailing, name: "  Spring  " })).toEqual({
+      name: "Spring",
+      require_opt_in: true,
+    });
+    expect(
+      createBody({
+        ...emptyMailing,
+        name: "Spring",
+        fr_subject: " Heures ",
+        fr_body: "Bonjour",
+        list_id: L1,
+        require_opt_in: false,
+      }),
+    ).toEqual({
       name: "Spring",
       fr: { subject: "Heures", body: "Bonjour" },
       list_id: L1,
@@ -116,29 +214,59 @@ describe("the draft form", () => {
 
   it("sends nothing when nothing changed", () => {
     const before = mailingToForm(mailing);
-    expect(updateBody({ ...before, name: ` ${before.name} ` }, before)).toEqual({});
+    expect(updateBody({ ...before, name: ` ${before.name} ` }, before)).toEqual(
+      {},
+    );
   });
 
   it("sends a changed version whole, and clears an emptied one", () => {
     const before = mailingToForm(mailing);
-    expect(updateBody({ ...before, en_body: "New text", fr_subject: "Heures", fr_body: "Bonjour" }, before)).toEqual({
+    expect(
+      updateBody(
+        {
+          ...before,
+          en_body: "New text",
+          fr_subject: "Heures",
+          fr_body: "Bonjour",
+        },
+        before,
+      ),
+    ).toEqual({
       en: { subject: "Office hours this spring", body: "New text" },
       fr: { subject: "Heures", body: "Bonjour" },
     });
-    expect(updateBody({ ...before, en_subject: "", en_body: "" }, before)).toEqual({ clear: ["en"] });
+    expect(
+      updateBody({ ...before, en_subject: "", en_body: "" }, before),
+    ).toEqual({ clear: ["en"] });
   });
 
   it("clears the list for everyone, and sends the opt-in choice when it changes", () => {
     const before = mailingToForm(mailing);
-    expect(updateBody({ ...before, list_id: "", require_opt_in: false }, before)).toEqual({ require_opt_in: false, clear: ["list_id"] });
-    expect(updateBody({ ...before, list_id: L2, name: "Renamed" }, before)).toEqual({ name: "Renamed", list_id: L2 });
+    expect(
+      updateBody({ ...before, list_id: "", require_opt_in: false }, before),
+    ).toEqual({ require_opt_in: false, clear: ["list_id"] });
+    expect(
+      updateBody({ ...before, list_id: L2, name: "Renamed" }, before),
+    ).toEqual({ name: "Renamed", list_id: L2 });
   });
 });
 
 describe("mail settings", () => {
   it("starts empty when not set", () => {
-    expect(settingsToForm(null)).toEqual({ from_name: "", reply_to: "", postal_address: "" });
-    expect(settingsToForm({ configured: false, from_name: null, reply_to: null, postal_address: null, updated_at: null })).toEqual({
+    expect(settingsToForm(null)).toEqual({
+      from_name: "",
+      reply_to: "",
+      postal_address: "",
+    });
+    expect(
+      settingsToForm({
+        configured: false,
+        from_name: null,
+        reply_to: null,
+        postal_address: null,
+        updated_at: null,
+      }),
+    ).toEqual({
       from_name: "",
       reply_to: "",
       postal_address: "",
@@ -146,7 +274,13 @@ describe("mail settings", () => {
   });
 
   it("trims, and keeps the postal address one line per line", () => {
-    expect(settingsBody({ from_name: " Riverside Community Office ", reply_to: " office@example.test ", postal_address: " 100 Example St \r\n\n Ottawa ON K1A 0A1 \n" })).toEqual({
+    expect(
+      settingsBody({
+        from_name: " Riverside Community Office ",
+        reply_to: " office@example.test ",
+        postal_address: " 100 Example St \r\n\n Ottawa ON K1A 0A1 \n",
+      }),
+    ).toEqual({
       from_name: "Riverside Community Office",
       reply_to: "office@example.test",
       postal_address: "100 Example St\nOttawa ON K1A 0A1",
@@ -156,8 +290,12 @@ describe("mail settings", () => {
 
 describe("mailProblem", () => {
   it("says email is not set up when sending or testing is refused with 503", () => {
-    expect(mailProblem("send", "provider_not_configured")).toBe("notConfigured");
-    expect(mailProblem("test", "provider_not_configured")).toBe("notConfigured");
+    expect(mailProblem("send", "provider_not_configured")).toBe(
+      "notConfigured",
+    );
+    expect(mailProblem("test", "provider_not_configured")).toBe(
+      "notConfigured",
+    );
     // An outage is not "not set up": the app's general words say to try again.
     expect(mailProblem("send", "service_unavailable")).toBeNull();
     expect(mailProblem("save", "service_unavailable")).toBeNull();
@@ -165,15 +303,27 @@ describe("mailProblem", () => {
 
   it("words no recipients and missing settings", () => {
     expect(mailProblem("send", "no_recipients")).toBe("noRecipients");
-    expect(mailProblem("send", "mail_settings_required")).toBe("settingsRequired");
-    expect(mailProblem("test", "mail_settings_required")).toBe("settingsRequired");
+    expect(mailProblem("send", "mail_settings_required")).toBe(
+      "settingsRequired",
+    );
+    expect(mailProblem("test", "mail_settings_required")).toBe(
+      "settingsRequired",
+    );
   });
 
   it("says what is wrong with a draft that cannot go", () => {
-    expect(mailProblem("send", "validation_failed", { list_id: "invalid" })).toBe("listGone");
-    expect(mailProblem("send", "validation_failed", { en: "invalid" })).toBe("noVersion");
-    expect(mailProblem("test", "validation_failed", { en: "invalid" })).toBe("noVersion");
-    expect(mailProblem("save", "validation_failed", { name: "invalid" })).toBeNull();
+    expect(
+      mailProblem("send", "validation_failed", { list_id: "invalid" }),
+    ).toBe("listGone");
+    expect(mailProblem("send", "validation_failed", { en: "invalid" })).toBe(
+      "noVersion",
+    );
+    expect(mailProblem("test", "validation_failed", { en: "invalid" })).toBe(
+      "noVersion",
+    );
+    expect(
+      mailProblem("save", "validation_failed", { name: "invalid" }),
+    ).toBeNull();
   });
 
   it("reads a conflict by what was being done", () => {
@@ -195,53 +345,142 @@ describe("audienceParts", () => {
       { version: "en", count: 12 },
       { version: "fr", count: 3 },
     ]);
-    expect(audienceParts({ count: 2, en: 0, fr: 0, both: 2 })).toEqual([{ version: "both", count: 2 }]);
+    expect(audienceParts({ count: 2, en: 0, fr: 0, both: 2 })).toEqual([
+      { version: "both", count: 2 },
+    ]);
     expect(audienceParts({ count: 0, en: 0, fr: 0, both: 0 })).toEqual([]);
   });
 });
 
 describe("audienceKey", () => {
-  const saved = { ...emptyMailing, name: "Town hall", en_subject: "Town hall", en_body: "Monday." };
+  const saved = {
+    ...emptyMailing,
+    name: "Town hall",
+    en_subject: "Town hall",
+    en_body: "Monday.",
+  };
   it("changes with what decides who a draft goes to, and in which language", () => {
     expect(writtenIn(saved)).toEqual(["en"]);
     const key = audienceKey(saved);
     expect(audienceKey({ ...saved, list_id: L1 })).not.toBe(key);
     expect(audienceKey({ ...saved, require_opt_in: false })).not.toBe(key);
-    expect(audienceKey({ ...saved, fr_subject: "Assemblée", fr_body: "Lundi." })).not.toBe(key);
+    expect(
+      audienceKey({ ...saved, fr_subject: "Assemblée", fr_body: "Lundi." }),
+    ).not.toBe(key);
   });
   it("stays the same when only the words or the name change, so saving them does not count again", () => {
-    expect(audienceKey({ ...saved, name: "Renamed", en_subject: "Town hall!", en_body: "Tuesday." })).toBe(audienceKey(saved));
+    expect(
+      audienceKey({
+        ...saved,
+        name: "Renamed",
+        en_subject: "Town hall!",
+        en_body: "Tuesday.",
+      }),
+    ).toBe(audienceKey(saved));
     // A version with only a subject is not written.
-    expect(audienceKey({ ...saved, fr_subject: "Assemblée" })).toBe(audienceKey(saved));
+    expect(audienceKey({ ...saved, fr_subject: "Assemblée" })).toBe(
+      audienceKey(saved),
+    );
   });
 });
 
 describe("send blockers", () => {
-  const ready = { configured: true, dirty: false, written: 1, listMissing: false, requireOptIn: true };
-  const known = (count: number): Reach => ({ state: "known", audience: { count, en: count, fr: 0, both: 0 } });
+  const ready = {
+    configured: true,
+    dirty: false,
+    written: 1,
+    listMissing: false,
+    requireOptIn: true,
+  };
+  const known = (count: number): Reach => ({
+    state: "known",
+    audience: { count, en: count, fr: 0, both: 0 },
+  });
 
   it("blocks a test only on the draft itself", () => {
-    expect(testBlocker({ configured: false, dirty: true, written: 0 })).toBe("settings");
-    expect(testBlocker({ configured: true, dirty: true, written: 0 })).toBe("unsaved");
-    expect(testBlocker({ configured: true, dirty: false, written: 0 })).toBe("noVersion");
-    expect(testBlocker({ configured: true, dirty: false, written: 2 })).toBeNull();
+    expect(testBlocker({ configured: false, dirty: true, written: 0 })).toBe(
+      "settings",
+    );
+    expect(testBlocker({ configured: true, dirty: true, written: 0 })).toBe(
+      "unsaved",
+    );
+    expect(testBlocker({ configured: true, dirty: false, written: 0 })).toBe(
+      "noVersion",
+    );
+    expect(
+      testBlocker({ configured: true, dirty: false, written: 2 }),
+    ).toBeNull();
   });
 
   it("keeps Send disabled until the count is known and above zero", () => {
-    expect(sendBlocker({ ...ready, reach: { state: "counting" } })).toBe("counting");
-    expect(sendBlocker({ ...ready, reach: { state: "failed" } })).toBe("countFailed");
+    expect(sendBlocker({ ...ready, reach: { state: "counting" } })).toBe(
+      "counting",
+    );
+    expect(sendBlocker({ ...ready, reach: { state: "failed" } })).toBe(
+      "countFailed",
+    );
     expect(sendBlocker({ ...ready, reach: known(3) })).toBeNull();
   });
 
   it("words no one to send to by whether the draft needs opt-in", () => {
     expect(sendBlocker({ ...ready, reach: known(0) })).toBe("nobodyOptedIn");
-    expect(sendBlocker({ ...ready, requireOptIn: false, reach: known(0) })).toBe("nobodyNotOptedOut");
+    expect(
+      sendBlocker({ ...ready, requireOptIn: false, reach: known(0) }),
+    ).toBe("nobodyNotOptedOut");
   });
 
   it("puts the draft's own problems first", () => {
-    expect(sendBlocker({ ...ready, configured: false, reach: known(0) })).toBe("settings");
-    expect(sendBlocker({ ...ready, dirty: true, reach: { state: "counting" } })).toBe("unsaved");
-    expect(sendBlocker({ ...ready, listMissing: true, reach: { state: "failed" } })).toBe("listGone");
+    expect(sendBlocker({ ...ready, configured: false, reach: known(0) })).toBe(
+      "settings",
+    );
+    expect(
+      sendBlocker({ ...ready, dirty: true, reach: { state: "counting" } }),
+    ).toBe("unsaved");
+    expect(
+      sendBlocker({ ...ready, listMissing: true, reach: { state: "failed" } }),
+    ).toBe("listGone");
+  });
+});
+
+describe("scheduling", () => {
+  const now = new Date("2026-12-10T15:00:00Z");
+
+  it("treats a scheduled mailing as one that can still change", () => {
+    expect(isUnsent("draft")).toBe(true);
+    expect(isUnsent("scheduled")).toBe(true);
+    expect(isUnsent("sending")).toBe(false);
+    expect(isUnsent("sent")).toBe(false);
+  });
+
+  it("checks the time chosen as the API does", () => {
+    expect(scheduleProblem(null, false, now)).toBe("required");
+    expect(scheduleProblem(null, true, now)).toBe("invalid");
+    expect(scheduleProblem("2026-12-10T15:00:30Z", true, now)).toBe("past");
+    expect(scheduleProblem("2027-12-11T15:00:00Z", true, now)).toBe("tooFar");
+    expect(scheduleProblem("2026-12-11T14:00:00Z", true, now)).toBeNull();
+  });
+
+  it("can't be scheduled until it could be tested, nor with its list deleted", () => {
+    const ready = {
+      configured: true,
+      dirty: false,
+      written: 1,
+      listMissing: false,
+    };
+    expect(scheduleBlocker(ready)).toBeNull();
+    expect(scheduleBlocker({ ...ready, dirty: true })).toBe("unsaved");
+    expect(scheduleBlocker({ ...ready, listMissing: true })).toBe("listGone");
+  });
+
+  it("words its own failures", () => {
+    expect(
+      mailProblem("schedule", "validation_failed", { send_at: "invalid" }),
+    ).toBe("badTime");
+    expect(
+      mailProblem("schedule", "validation_failed", { list_id: "invalid" }),
+    ).toBe("listGone");
+    expect(mailProblem("schedule", "conflict")).toBe("notDraft");
+    expect(mailProblem("unschedule", "conflict")).toBe("notScheduled");
   });
 });
 
