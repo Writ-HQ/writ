@@ -174,14 +174,19 @@ module "github_deploy" {
   branch               = var.deploy_branch
   create_oidc_provider = var.create_github_oidc_provider
 
-  ecr_repository_arns   = [for r in aws_ecr_repository.this : r.arn]
+  ecr_repository_arns   = concat([for r in aws_ecr_repository.this : r.arn], [for r in aws_ecr_repository.zitadel : r.arn])
   cluster_name          = aws_ecs_cluster.this.name
-  service_names         = [local.workloads.api, local.workloads.web, local.workloads.worker]
+  service_names         = concat([local.workloads.api, local.workloads.web, local.workloads.worker], local.zitadel_on ? [local.zitadel_workloads.service] : [])
   migration_task_family = local.workloads.migrate
-  task_family_prefix    = "${local.name}-"
+  # Zitadel's upgrade workflow runs setup (decision 0033); never the
+  # bootstrap or init tasks, which a person runs.
+  other_task_families = local.zitadel_on ? [local.zitadel_workloads.setup] : []
+  task_family_prefix  = "${local.name}-"
 
   passable_role_arns = concat(
     [aws_iam_role.execution["app"].arn, aws_iam_role.execution["migrate"].arn, aws_iam_role.execution["purge"].arn],
     values(local.task_role_arns),
+    [for k in ["service", "setup"] : aws_iam_role.zitadel_execution[k].arn if local.zitadel_on],
+    local.zitadel_on ? [for k in ["service", "setup"] : "arn:aws:iam::${local.account_id}:role/${local.zitadel_workloads[k]}-task"] : [],
   )
 }

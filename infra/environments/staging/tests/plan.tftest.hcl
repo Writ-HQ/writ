@@ -28,7 +28,7 @@ mock_provider "aws" {
 variables {
   domain_name         = "api.staging.example.ca"
   budget_alert_emails = ["alerts@example.ca"]
-  oidc_issuer         = "https://auth.example.ca"
+  base_domain         = "example.ca"
   oidc_audience       = "writ-api"
 }
 
@@ -80,6 +80,26 @@ run "staging_plans" {
   assert {
     condition     = output.office_hours.purge == "cron(30 8 ? * MON-FRI *)"
     error_message = "The purge runs at 08:30 on weekdays, while the database runs."
+  }
+
+  # Decision 0033: staging's own Zitadel.
+  assert {
+    condition     = output.oidc_issuer == "https://auth.staging.example.ca" && output.zitadel.url == output.oidc_issuer
+    error_message = "Staging's API trusts staging's own Zitadel, at auth.staging.<domain>."
+  }
+  assert {
+    condition = (output.tasks.zitadel.cpu_architecture == "ARM64" &&
+      output.tasks.zitadel.schedule.start == "cron(45 7 ? * MON-FRI *)" &&
+    output.tasks.zitadel.schedule.stop == "cron(0 20 ? * MON-FRI *)")
+    error_message = "Zitadel runs on Graviton, from 07:45 (before the API) to 20:00 on weekdays."
+  }
+  assert {
+    condition     = contains(output.office_hours.databases, "writ-staging-zitadel") && contains(output.office_hours.services, "writ-staging-zitadel")
+    error_message = "Zitadel and its database are off outside working hours, like the rest of staging."
+  }
+  assert {
+    condition     = toset(keys(output.zitadel.run_task_commands)) == toset(["bootstrap_db", "init", "setup"])
+    error_message = "The one-off tasks to start Zitadel are given."
   }
 }
 

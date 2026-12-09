@@ -13,6 +13,9 @@ locals {
   alarm_target_groups = merge(
     { api = { arn_suffix = aws_lb_target_group.api.arn_suffix, expected = var.api_desired_count > 0 } },
     { for tg in aws_lb_target_group.web : "web" => { arn_suffix = tg.arn_suffix, expected = var.web_desired_count > 0 } },
+    # Zitadel's API and login UI (decision 0033).
+    { for tg in aws_lb_target_group.zitadel : "zitadel" => { arn_suffix = tg.arn_suffix, expected = var.zitadel_desired_count > 0 } },
+    { for tg in aws_lb_target_group.zitadel_login : "zitadel-login" => { arn_suffix = tg.arn_suffix, expected = var.zitadel_desired_count > 0 } },
   )
 }
 

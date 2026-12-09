@@ -40,3 +40,20 @@ output "backup_window" {
 output "maintenance_window" {
   value = aws_db_instance.this.maintenance_window
 }
+
+output "instance_class" {
+  value = aws_db_instance.this.instance_class
+}
+
+output "multi_az" {
+  value = aws_db_instance.this.multi_az
+}
+
+output "backup_retention_days" {
+  value = aws_db_instance.this.backup_retention_period
+}
+
+output "allowed_from" {
+  description = "Labels of the security groups that may connect."
+  value       = sort(keys(var.allowed_security_group_ids))
+}

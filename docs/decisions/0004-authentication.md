@@ -133,7 +133,9 @@ application issuing JWT access tokens and Force MFA on:
 - **Zitadel moves to a self-hosted instance in ca-central-1 before
   launch.** Development uses Zitadel Cloud in a US region, which holds
   staff names, addresses and sign-in history outside Canada. Tracked in
-  `docs/before-launch.md`.
+  `docs/before-launch.md`. How: decision 0033 (Terraform in
+  `infra/modules/environment/zitadel*.tf`, runbook
+  `docs/runbooks/zitadel.md`).
 
 ## Follow-ups
 
@@ -148,6 +150,7 @@ application issuing JWT access tokens and Force MFA on:
   disabled in Zitadel. Keep access tokens short-lived; add introspection
   only if that is not enough.
 - **A local Zitadel** in docker-compose, so the whole flow can be run
-  without a hosted instance.
+  without a hosted instance. Added with decision 0033: the `zitadel`
+  profile, `make zitadel-up`, `docs/runbooks/zitadel-local.md`.
 - **Retention** of `security_events`, with the privacy purge path in 0002.
 - **Rate limiting** of unauthenticated requests (Redis), before the pilot.

@@ -3,13 +3,15 @@
 # With the defaults (08:00 to 20:00, America/Toronto), on each weekday:
 #
 #   07:30  the database starts (EventBridge Scheduler, RDS StartDBInstance)
+#   07:45  Zitadel gets its tasks back (with zitadel_enabled; its own
+#          database starts with Writ's at 07:30 and stops with it)
 #   08:00  the API, web and worker services get their tasks back
 #          (Application Auto Scaling scheduled actions, in ecs-service)
 #   08:20  alarms are unmuted; one still in ALARM is sent then
 #   08:30  the daily retention purge runs (purge.tf)
 #   19:55  alarms about the services and the database are muted
-#   20:00  the services go to no tasks
-#   20:15  the database stops (RDS StopDBInstance)
+#   20:00  the services, Zitadel included, go to no tasks
+#   20:15  the databases stop (RDS StopDBInstance)
 #
 # From Friday evening to Monday morning everything stays off. Each
 # schedule names its time zone, so daylight saving time is followed.
@@ -32,6 +34,7 @@ locals {
   # var.office_hours.timezone's clock.
   hours = local.hours_on ? {
     db_start       = "cron(30 ${var.office_hours.start_hour - 1} ? * MON-FRI *)"
+    zitadel_start  = "cron(45 ${var.office_hours.start_hour - 1} ? * MON-FRI *)"
     services_start = "cron(0 ${var.office_hours.start_hour} ? * MON-FRI *)"
     purge          = "cron(30 ${var.office_hours.start_hour} ? * MON-FRI *)"
     services_stop  = "cron(0 ${var.office_hours.stop_hour} ? * MON-FRI *)"
@@ -41,6 +44,14 @@ locals {
   service_schedule = local.hours_on ? {
     timezone = var.office_hours.timezone
     start    = local.hours.services_start
+    stop     = local.hours.services_stop
+  } : null
+
+  # Zitadel (decision 0033) starts a quarter of an hour before the API, so
+  # that sign-in works when the API does, and stops with the services.
+  zitadel_schedule = local.hours_on ? {
+    timezone = var.office_hours.timezone
+    start    = local.hours.zitadel_start
     stop     = local.hours.services_stop
   } : null
 
@@ -76,7 +87,7 @@ data "aws_iam_policy_document" "office_hours" {
   statement {
     sid       = "StartAndStopTheDatabase"
     actions   = ["rds:StartDBInstance", "rds:StopDBInstance"]
-    resources = [module.database.arn]
+    resources = concat([module.database.arn], module.zitadel_database[*].arn)
   }
 }
 
@@ -136,6 +147,36 @@ resource "aws_scheduler_schedule" "database" {
   }
 }
 
+# Zitadel's own database (decision 0033) keeps the same hours as Writ's.
+resource "aws_scheduler_schedule" "zitadel_database" {
+  for_each = local.hours_on && local.zitadel_on ? {
+    start = { action = "startDBInstance", expression = local.hours.db_start, what = "Starts Zitadel's database before working hours." }
+    stop  = { action = "stopDBInstance", expression = local.hours.db_stop, what = "Stops Zitadel's database after working hours." }
+  } : {}
+
+  name        = "${local.name}-zitadel-database-${each.key}"
+  group_name  = aws_scheduler_schedule_group.office_hours[0].name
+  description = "${each.value.what} (issue #81, decision 0033)"
+
+  schedule_expression          = each.value.expression
+  schedule_expression_timezone = var.office_hours.timezone
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:rds:${each.value.action}"
+    role_arn = aws_iam_role.office_hours[0].arn
+    input    = jsonencode({ DbInstanceIdentifier = module.zitadel_database[0].identifier })
+
+    retry_policy {
+      maximum_event_age_in_seconds = 1800
+      maximum_retry_attempts       = 3
+    }
+  }
+}
+
 # --- Alarms ------------------------------------------------------------------
 
 # The alarms about what is switched off at night: the load balancer's
@@ -173,6 +214,9 @@ resource "aws_cloudwatch_alarm_mute_rule" "office_hours" {
         aws_cloudwatch_metric_alarm.db_free_storage.alarm_name,
         aws_cloudwatch_metric_alarm.db_freeable_memory.alarm_name,
       ],
+      # Zitadel's, which goes off with the rest (zitadel_alarms.tf).
+      [for a in aws_cloudwatch_metric_alarm.zitadel : a.alarm_name],
+      aws_cloudwatch_metric_alarm.zitadel_5xx_rate[*].alarm_name,
     ))
   }
 }

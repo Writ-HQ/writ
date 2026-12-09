@@ -8,9 +8,17 @@ domain_name = "api.staging.example.ca"
 
 budget_alert_emails = ["alerts@example.ca"]
 
-# The staging Zitadel instance, and the project ID (or client ID) its
-# access tokens carry as audience.
-oidc_issuer   = "https://auth.staging.example.ca"
+# Writ's domain. Staging's own Zitadel is served at auth.staging.<domain>
+# (decision 0033), which becomes the issuer of every token: choose it
+# before the first apply, because Zitadel's setup fixes it.
+base_domain = "example.ca"
+
+# 0 for the first apply: Zitadel waits for its masterkey, its images and
+# its setup (docs/runbooks/zitadel.md). Then 1.
+# zitadel_desired_count = 0
+
+# The ID of the project created in staging's Zitadel after its first
+# start: its access tokens carry it as audience.
 oidc_audience = "123456789012345678"
 
 # The web app's origin, once it is deployed: the API lets its public

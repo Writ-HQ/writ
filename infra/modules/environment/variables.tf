@@ -91,12 +91,18 @@ variable "deletion_protection" {
 # --- Identity provider -----------------------------------------------------
 
 variable "oidc_issuer" {
-  description = "Issuer URL of the identity provider (Zitadel), for example https://auth.example.ca. The API accepts only tokens from it."
+  description = "Issuer URL of an identity provider outside this environment, for example https://auth.example.ca. The API accepts only tokens from it. Null when zitadel_enabled: the issuer is then the environment's own Zitadel."
   type        = string
+  default     = null
 
   validation {
-    condition     = startswith(var.oidc_issuer, "https://")
+    condition     = var.oidc_issuer == null || startswith(coalesce(var.oidc_issuer, "-"), "https://")
     error_message = "oidc_issuer must be an https URL."
+  }
+
+  validation {
+    condition     = (var.oidc_issuer == null) == var.zitadel_enabled
+    error_message = "Give oidc_issuer, or turn on zitadel_enabled, which sets the issuer to the environment's own Zitadel; not both."
   }
 }
 
