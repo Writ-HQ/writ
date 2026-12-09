@@ -147,3 +147,13 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
         omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/payments/queries
+    gen:
+      go:
+        package: paymentsdb
+        out: internal/payments/paymentsdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true

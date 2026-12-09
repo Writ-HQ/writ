@@ -211,8 +211,13 @@ export function PeopleView({
               ))}
             </Select>
           )}
-          {(canAdd || canImport || canExport) && (
+          {(canSearch || canAdd || canImport || canExport) && (
             <div className="ml-auto flex gap-2">
+              {canSearch && (
+                <Link href="/app/contacts/organisations" className={buttonStyles({})}>
+                  {t("organisations")}
+                </Link>
+              )}
               {canImport && (
                 <Link href="/app/contacts/import" className={buttonStyles({})}>
                   {t("import")}

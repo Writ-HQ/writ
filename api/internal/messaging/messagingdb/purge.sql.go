@@ -11,6 +11,19 @@ import (
 	"github.com/google/uuid"
 )
 
+const purgeAutomaticSendsOfPeople = `-- name: PurgeAutomaticSendsOfPeople :execrows
+DELETE FROM automatic_sends
+WHERE tenant_id = current_tenant_id() AND person_id = ANY($1::uuid[])
+`
+
+func (q *Queries) PurgeAutomaticSendsOfPeople(ctx context.Context, personIds []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeAutomaticSendsOfPeople, personIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgeRecipientsOfPeople = `-- name: PurgeRecipientsOfPeople :execrows
 
 DELETE FROM mailing_recipients

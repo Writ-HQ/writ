@@ -11,6 +11,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AutomaticMessage struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	Kind            string
+	Enabled         bool
+	SubjectEn       *string
+	BodyEn          *string
+	SubjectFr       *string
+	BodyFr          *string
+	BirthdayFieldID uuid.NullUUID
+	UpdatedBy       uuid.NullUUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type AutomaticSend struct {
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	Kind                 string
+	Occasion             string
+	PersonID             uuid.NullUUID
+	UserID               uuid.NullUUID
+	Email                string
+	Language             string
+	Status               string
+	UnsubscribeTokenHash []byte
+	ProviderID           *string
+	SentAt               *time.Time
+	BouncedAt            *time.Time
+	ComplainedAt         *time.Time
+	UnsubscribedAt       *time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
 type MailSetting struct {
 	ID            uuid.UUID
 	TenantID      uuid.UUID

@@ -12,7 +12,7 @@ import "slices"
 // kind is what tells them apart.
 type Kind string
 
-// The three kinds.
+// The five kinds.
 const (
 	// KindOffice is the constituency office of an elected member, at any
 	// level of government.
@@ -20,19 +20,25 @@ const (
 	// KindCampaign is a candidate's campaign, a riding association or
 	// another partisan organisation.
 	KindCampaign Kind = "campaign"
-	// KindAdvocacy is an advocacy group or a nonprofit.
+	// KindAdvocacy is an advocacy group or a nonprofit that is not a
+	// registered charity.
 	KindAdvocacy Kind = "advocacy"
+	// KindCharity is a registered charity, which may issue official
+	// donation receipts (decision 0048).
+	KindCharity Kind = "charity"
+	// KindBusiness is any business.
+	KindBusiness Kind = "business"
 )
 
-// Kinds lists every kind.
-var Kinds = []Kind{KindOffice, KindCampaign, KindAdvocacy}
+// Kinds lists every kind, in the order the web app offers them.
+var Kinds = []Kind{KindOffice, KindCampaign, KindAdvocacy, KindCharity, KindBusiness}
 
 func validKind(kind Kind) error {
 	switch {
 	case kind == "":
 		return &InvalidError{Field: "kind", Required: true, Message: "kind is required."}
 	case !slices.Contains(Kinds, kind):
-		return &InvalidError{Field: "kind", Message: "kind must be office, campaign or advocacy."}
+		return &InvalidError{Field: "kind", Message: "kind must be office, campaign, advocacy, charity or business."}
 	}
 	return nil
 }

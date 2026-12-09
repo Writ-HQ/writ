@@ -427,7 +427,7 @@ func TestSocialComments(t *testing.T) {
 
 	// Another tenant sees none of it, whatever it names.
 	outsider := newPlatformAdmin(t, api)
-	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.TenantKindCampaign).Id
 	requireError(t, call(t, api, outsider, http.MethodGet, commentsPath(campaign, fbThread.Id), nil), http.StatusNotFound, apierror.NotFound)
 	requireError(t, call(t, api, outsider, http.MethodPost, commentsPath(campaign, fbThread.Id),
 		map[string]any{"reply_to": first.Id, "text": "Hi"}), http.StatusNotFound, apierror.NotFound)

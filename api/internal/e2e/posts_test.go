@@ -283,7 +283,7 @@ func TestScheduledPosts(t *testing.T) {
 
 	// Other tenants see none of it.
 	outsider := newPlatformAdmin(t, api)
-	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.TenantKindCampaign).Id
 	requireError(t, call(t, api, outsider, http.MethodGet, postPath(tenant, draft.Id), nil), http.StatusNotFound, apierror.NotFound)
 	requireError(t, call(t, api, outsider, http.MethodGet, postPath(campaign, draft.Id), nil), http.StatusNotFound, apierror.NotFound)
 	requireError(t, call(t, api, outsider, http.MethodPost, postPath(campaign, refused.Id)+"/approve", nil), http.StatusNotFound, apierror.NotFound)
@@ -487,7 +487,7 @@ func TestPostsInScheduleOrder(t *testing.T) {
 	// Another tenant's cursors are refused just as one naming no post is,
 	// and the other tenant's posts never show.
 	outsider := newPlatformAdmin(t, api)
-	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.TenantKindCampaign).Id
 	theirPage := connectSocial(t, api, outsider, campaign, "code-"+uuid.NewString()).Connected[0]
 	var theirs []uuid.UUID
 	for _, text := range []string{"Their first", "Their second"} {

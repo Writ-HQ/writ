@@ -235,6 +235,9 @@ func (s *Service) Merge(ctx context.Context, user auth.User, m tenants.Membershi
 				return err
 			}
 		}
+		if err := mergeConnections(ctx, q, keepID, duplicateID); err != nil {
+			return err
+		}
 		for _, hook := range s.mergeHooks {
 			if err := hook(ctx, tx, user.ID, duplicateID, keepID); err != nil {
 				return err

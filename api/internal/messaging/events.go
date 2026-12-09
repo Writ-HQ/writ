@@ -58,7 +58,7 @@ func ApplyEvents(ctx context.Context, db DB, events []Event) error {
 			q := messagingdb.New(tx)
 			r, err := q.GetRecipientForUpdate(ctx, e.RecipientID)
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil
+				return applyAutomaticEvent(ctx, tx, e, at)
 			}
 			if err != nil {
 				return err
@@ -81,6 +81,40 @@ func ApplyEvents(ctx context.Context, db DB, events []Event) error {
 		if err != nil {
 			return wrap("applying a mail event", err)
 		}
+	}
+	return nil
+}
+
+// applyAutomaticEvent is ApplyEvents for an automatic message (decision
+// 0051): the same suppression, and for a complaint, the same withdrawal of
+// consent when the message was to a person.
+func applyAutomaticEvent(ctx context.Context, tx pgx.Tx, e Event, at time.Time) error {
+	q := messagingdb.New(tx)
+	r, err := q.GetAutomaticSendForUpdate(ctx, e.RecipientID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	switch e.Kind {
+	case EventBounced, EventComplained:
+	default:
+		return nil
+	}
+	if err := q.RecordAutomaticEvent(ctx, messagingdb.RecordAutomaticEventParams{ID: r.ID, Kind: string(e.Kind), At: at}); err != nil {
+		return err
+	}
+	reason := "bounced"
+	if e.Kind == EventComplained {
+		reason = "complained"
+	}
+	if err := q.Suppress(ctx, messagingdb.SuppressParams{AddressHash: addressHash(e.TenantID, r.Email), Reason: reason}); err != nil {
+		return err
+	}
+	if e.Kind == EventComplained && r.PersonID.Valid {
+		_, err := contacts.OptOutOfEmail(ctx, tx, r.PersonID.UUID, contacts.SourceSpamComplaint, at)
+		return err
 	}
 	return nil
 }
