@@ -14,6 +14,7 @@ export type Permission =
   | "person.read"
   | "person.write"
   | "person.delete"
+  | "activity.manage"
   | "tag.manage"
   | "field.manage"
   | "case.read"
@@ -34,6 +35,9 @@ export type Permission =
   | "social.manage"
   | "post.write"
   | "post.approve"
+  | "payment.read"
+  | "payment.request"
+  | "payment.manage"
   | "api_key.manage"
   | "audit.read";
 
@@ -45,6 +49,7 @@ const manager: readonly Permission[] = [
   "person.read",
   "person.write",
   "person.delete",
+  "activity.manage",
   "tag.manage",
   "field.manage",
   "case.read",
@@ -65,11 +70,13 @@ const manager: readonly Permission[] = [
   "social.manage",
   "post.write",
   "post.approve",
+  "payment.read",
+  "payment.request",
   "api_key.manage",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {
-  owner: [...manager, "audit.read"],
+  owner: [...manager, "payment.manage", "audit.read"],
   admin: manager,
   staff: [
     "tenant.read",
@@ -86,6 +93,8 @@ export const rolePermissions: Record<Role, readonly Permission[]> = {
     "inbox.read",
     "inbox.reply",
     "post.write",
+    "payment.read",
+    "payment.request",
   ],
   volunteer: ["tenant.read", "list.read"],
 };

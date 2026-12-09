@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -28,7 +29,9 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -70,6 +73,12 @@ type Erased struct {
 	Cases  int64
 	// Documents are the files on their cases.
 	Documents int64
+	// Activities are the calls, meetings and notes on their records
+	// (decision 0054).
+	Activities int64
+	// Tasks are the team's tasks about them, whose titles may name them
+	// (decision 0055).
+	Tasks int64
 	// Conversations are the threads in the social inbox linked to them,
 	// conversations and comment threads, with the commenter's other
 	// comment threads on the same account (decision 0035).
@@ -134,6 +143,15 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 		if out.Conversations, err = social.PurgeThreadsOf(ctx, tx, ids); err != nil {
 			return err
 		}
+		if _, err = payments.ForgetPayersOf(ctx, tx, ids); err != nil {
+			return err
+		}
+		if out.Activities, err = activities.PurgeActivitiesOf(ctx, tx, ids); err != nil {
+			return err
+		}
+		if out.Tasks, err = tasks.PurgeTasksOf(ctx, tx, ids); err != nil {
+			return err
+		}
 		// Before the people go: their addresses and numbers are read
 		// from them.
 		if out.Fingerprints, err = contacts.RememberErased(ctx, tx, key, tenantID, ids); err != nil {
@@ -155,7 +173,7 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 			TenantID: tenantID, Action: "person.erased", EntityType: "person", EntityID: personID,
 			Metadata: map[string]any{
 				"reason": reason, "people": out.People, "cases": out.Cases, "documents": out.Documents, "conversations": out.Conversations,
-				"imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
+				"activities": out.Activities, "tasks": out.Tasks, "imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
 			},
 		})
 	})
@@ -205,6 +223,12 @@ type Purged struct {
 	// Organisations are those deleted earlier than Periods.Deleted ago,
 	// with every link to them (decision 0049).
 	Organisations int64
+	// Activities are those deleted earlier than Periods.Deleted ago, and
+	// those of people purged (decision 0054).
+	Activities int64
+	// Tasks are those deleted earlier than Periods.Deleted ago, and those
+	// about people purged (decision 0055).
+	Tasks int64
 	// Pictures are those of the posts removed, and those on no post for
 	// social.LooseMediaKept (decision 0034), files and rows.
 	Pictures       int64
@@ -251,6 +275,8 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.Conversations += got.Conversations
 		out.Posts += got.Posts
 		out.Organisations += got.Organisations
+		out.Activities += got.Activities
+		out.Tasks += got.Tasks
 		out.Pictures += got.Pictures
 		out.AuditEvents += got.AuditEvents
 	}
@@ -307,6 +333,25 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.Conversations, err = social.PurgeThreadsOf(ctx, tx, people); err != nil {
 			return err
 		}
+		if out.Activities, err = activities.PurgeActivitiesOf(ctx, tx, people); err != nil {
+			return err
+		}
+		deletedActivities, err := activities.PurgeDeletedActivities(ctx, tx, deleted)
+		if err != nil {
+			return err
+		}
+		out.Activities += deletedActivities
+		if _, err = payments.ForgetPayersOf(ctx, tx, people); err != nil {
+			return err
+		}
+		if out.Tasks, err = tasks.PurgeTasksOf(ctx, tx, people); err != nil {
+			return err
+		}
+		deletedTasks, err := tasks.PurgeDeletedTasks(ctx, tx, deleted)
+		if err != nil {
+			return err
+		}
+		out.Tasks += deletedTasks
 		if out.People, err = contacts.PurgePeople(ctx, tx, people); err != nil {
 			return err
 		}
@@ -314,6 +359,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		if out.Signups, err = forms.PurgeUnconfirmed(ctx, tx, now); err != nil {
+			return err
+		}
+		if _, err = payments.PurgeWorkedEvents(ctx, tx, now.Add(-payments.EventsKept)); err != nil {
 			return err
 		}
 		deletedThreads, err := social.PurgeDeletedThreads(ctx, tx, now)
@@ -341,7 +389,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations == 0 {
+		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations+out.Activities+out.Tasks == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
@@ -350,7 +398,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 				"people": out.People, "cases": out.Cases, "documents": out.Documents, "emails": out.Emails,
 				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
 				"posts": out.Posts, "pictures": out.Pictures, "audit_events": out.AuditEvents,
-				"organisations": out.Organisations,
+				"organisations": out.Organisations, "activities": out.Activities, "tasks": out.Tasks,
 			},
 		})
 	})

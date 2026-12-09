@@ -290,6 +290,21 @@ func (s *Service) List(ctx context.Context, user auth.User, m tenants.Membership
 	return out, next, nil
 }
 
+// HasOpenForm says whether the tenant has a signup form open, for Today's
+// checklist (decision 0053).
+func (s *Service) HasOpenForm(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
+	if err := allowed(m, tenants.FormRead); err != nil {
+		return false, err
+	}
+	var open bool
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		var err error
+		open, err = formsdb.New(tx).HasOpenForm(ctx)
+		return err
+	})
+	return open, wrap("checking for an open form", err)
+}
+
 // Update changes a form.
 func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, p Patch) (Form, error) {
 	if err := allowed(m, tenants.FormManage); err != nil {

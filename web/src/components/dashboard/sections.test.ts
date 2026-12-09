@@ -8,11 +8,18 @@ const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(ro
 
 describe("visibleSections", () => {
   it("shows the preview everything", () => {
-    expect(keys(undefined)).toHaveLength(10);
+    expect(keys(undefined)).toHaveLength(12);
   });
 
-  it("shows owners everything", () => {
-    expect(keys("owner")).toHaveLength(10);
+  it("shows owners everything their workspace's packs allow", () => {
+    expect(keys("owner")).toHaveLength(11);
+    expect(visibleSections("owner", ["payments"]).map((s) => s.key)).toContain("payments");
+  });
+
+  it("shows Payments to staff in a workspace that takes them, never to volunteers", () => {
+    expect(visibleSections("staff", ["nonprofit", "payments"]).map((s) => s.key)).toContain("payments");
+    expect(visibleSections("staff", ["political"]).map((s) => s.key)).not.toContain("payments");
+    expect(visibleSections("volunteer", ["payments"]).map((s) => s.key)).not.toContain("payments");
   });
 
   it("shows Auto-replies to everyone who reads the inbox", () => {
@@ -25,7 +32,7 @@ describe("visibleSections", () => {
   });
 
   it("shows staff the day-to-day sections", () => {
-    expect(keys("staff")).toEqual(expect.arrayContaining(["casework", "contacts", "inbox", "posts", "email", "forms"]));
+    expect(keys("staff")).toEqual(expect.arrayContaining(["casework", "tasks", "contacts", "inbox", "posts", "email", "forms"]));
   });
 
   it("shows someone in no workspace only what needs none", () => {
@@ -34,6 +41,7 @@ describe("visibleSections", () => {
 
   it("shows every kind the shared core, whatever its packs", () => {
     expect(visibleSections("owner", ["charity_receipts", "nonprofit"]).map((s) => s.key)).toEqual(keys("owner"));
+    expect(visibleSections("owner", ["business"]).map((s) => s.key)).toEqual(keys("owner"));
   });
 });
 
@@ -52,8 +60,8 @@ describe("allowed", () => {
     expect(allowed({ key: "canvass", pack: "political" }, "owner", ["business"])).toBe(false);
   });
 
-  it("puts no section in a pack yet", () => {
-    expect(sections.filter((s) => "pack" in s)).toEqual([]);
+  it("puts only Payments in a pack", () => {
+    expect(sections.filter((s) => "pack" in s).map((s) => s.key)).toEqual(["payments"]);
   });
 });
 

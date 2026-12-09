@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -20,9 +21,12 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
 
@@ -40,6 +44,10 @@ type Handlers struct {
 	Mail     *messaging.Handler
 	Forms    *forms.Handler
 	Social   *social.Handler
+	Activity *activities.Handler
+	Timeline *timeline.Handler
+	Tasks    *tasks.Handler
+	Payments *payments.Handler
 	APIKeys  *apikeys.Handler
 }
 
@@ -58,24 +66,32 @@ type api struct {
 	*messagingHandler
 	*formsHandler
 	*socialHandler
+	*activitiesHandler
+	*timelineHandler
+	*tasksHandler
+	*paymentsHandler
 	*apiKeysHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
 // called Handler.
 type (
-	accountHandler   = auth.Handler
-	tenantsHandler   = tenants.Handler
-	contactsHandler  = contacts.Handler
-	casesHandler     = cases.Handler
-	todayHandler     = today.Handler
-	auditHandler     = auditlog.Handler
-	importsHandler   = imports.Handler
-	exportsHandler   = exports.Handler
-	messagingHandler = messaging.Handler
-	formsHandler     = forms.Handler
-	socialHandler    = social.Handler
-	apiKeysHandler   = apikeys.Handler
+	accountHandler    = auth.Handler
+	tenantsHandler    = tenants.Handler
+	contactsHandler   = contacts.Handler
+	casesHandler      = cases.Handler
+	todayHandler      = today.Handler
+	auditHandler      = auditlog.Handler
+	importsHandler    = imports.Handler
+	exportsHandler    = exports.Handler
+	messagingHandler  = messaging.Handler
+	formsHandler      = forms.Handler
+	socialHandler     = social.Handler
+	paymentsHandler   = payments.Handler
+	activitiesHandler = activities.Handler
+	timelineHandler   = timeline.Handler
+	tasksHandler      = tasks.Handler
+	apiKeysHandler    = apikeys.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -146,7 +162,8 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	strict := oapi.NewStrictHandlerWithOptions(api{
 		Handler: h.Health, accountHandler: h.Account, tenantsHandler: h.Tenants, contactsHandler: h.Contacts,
 		casesHandler: h.Cases, todayHandler: h.Today, auditHandler: h.Audit, importsHandler: h.Imports,
-		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social,
+		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social, paymentsHandler: h.Payments,
+		activitiesHandler: h.Activity, timelineHandler: h.Timeline, tasksHandler: h.Tasks,
 		apiKeysHandler: h.APIKeys,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,

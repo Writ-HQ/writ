@@ -75,6 +75,9 @@ const (
 	// ProviderNotConfigured: this server is not set up for the provider
 	// the request needs (email, or Meta); retrying does not help (503).
 	ProviderNotConfigured Code = oapi.ErrorCodeProviderNotConfigured
+	// PaymentAccountRequired: the workspace has no Stripe account that can
+	// take payments yet (409, decision 0057).
+	PaymentAccountRequired Code = oapi.ErrorCodePaymentAccountRequired
 )
 
 // Codes lists every error code.
@@ -102,6 +105,7 @@ var Codes = []Code{
 	InternalError,
 	ServiceUnavailable,
 	ProviderNotConfigured,
+	PaymentAccountRequired,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

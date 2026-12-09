@@ -39,6 +39,10 @@ const (
 	PersonWrite Permission = "person.write"
 	// PersonDelete: delete a person, and undo that. Nothing is erased.
 	PersonDelete Permission = "person.delete"
+	// ActivityManage: change or delete any activity on a person's record.
+	// Logging one is PersonWrite, and whoever logged an activity may change
+	// or delete it with PersonWrite alone (decision 0054).
+	ActivityManage Permission = "activity.manage"
 	// TagManage: rename or delete a tag, which changes it for everyone
 	// who has it.
 	TagManage Permission = "tag.manage"
@@ -102,6 +106,15 @@ const (
 	// tools use to call the API as the member who made them (decision
 	// 0056).
 	APIKeyManage Permission = "api_key.manage"
+	// PaymentRead: see whether the workspace's Stripe account is
+	// connected, and its payments (decision 0057).
+	PaymentRead Permission = "payment.read"
+	// PaymentRequest: make a payment link, for an amount once or every
+	// month.
+	PaymentRequest Permission = "payment.request"
+	// PaymentManage: connect and disconnect the Stripe account the
+	// workspace's money goes to. Owners only, as billing is.
+	PaymentManage Permission = "payment.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -110,19 +123,21 @@ const (
 // the table; changing who can do what means changing that test too.
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
+		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
-		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead, APIKeyManage},
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
+		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
+		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
-		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, APIKeyManage},
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
+		PaymentRead, PaymentRequest, APIKeyManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
-		InboxRead, InboxReply, PostWrite},
+		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},

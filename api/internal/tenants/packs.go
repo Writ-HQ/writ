@@ -21,10 +21,15 @@ const (
 	// PackBusiness: features for businesses, such as pipelines and
 	// invoices.
 	PackBusiness Pack = "business"
+	// PackPayments: taking payments through the workspace's own Stripe
+	// account (decision 0057). Not an office, which must not raise money,
+	// and not a campaign until contribution limits and receipts are in
+	// (#122).
+	PackPayments Pack = "payments"
 )
 
 // Packs lists every pack.
-var Packs = []Pack{PackPolitical, PackNonprofit, PackCharityReceipts, PackBusiness}
+var Packs = []Pack{PackPolitical, PackNonprofit, PackCharityReceipts, PackBusiness, PackPayments}
 
 // kindPacks is the whole pack table: which packs each kind of tenant has.
 // Like rolePermissions it is explicit, one line per kind, and a test pins
@@ -33,9 +38,9 @@ var Packs = []Pack{PackPolitical, PackNonprofit, PackCharityReceipts, PackBusine
 var kindPacks = map[Kind][]Pack{
 	KindOffice:   {},
 	KindCampaign: {PackPolitical},
-	KindAdvocacy: {PackNonprofit},
-	KindCharity:  {PackNonprofit, PackCharityReceipts},
-	KindBusiness: {PackBusiness},
+	KindAdvocacy: {PackNonprofit, PackPayments},
+	KindCharity:  {PackNonprofit, PackCharityReceipts, PackPayments},
+	KindBusiness: {PackBusiness, PackPayments},
 }
 
 // Packs returns the kind's packs, in the order of Packs. An unknown kind
