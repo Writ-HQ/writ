@@ -424,4 +424,56 @@ export const en: Record<LegalSlug, LegalDoc> = {
       },
     ],
   },
+  accessibility: {
+    title: "Accessibility",
+    description: "How Writ works to be usable by everyone, what is not there yet, and how to tell us.",
+    intro: [
+      "Writ is used by constituency offices, campaigns and advocacy groups, and by the people who write to them. Everyone should be able to use it, whatever device, browser or assistive technology they use.",
+    ],
+    short: [
+      "We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA.",
+      "Writ has not yet been audited by an independent accessibility expert.",
+      "Tell us about any barrier at {contactEmail}, and we will help you another way while we fix it.",
+    ],
+    sections: [
+      {
+        title: "What we do",
+        body: [
+          {
+            list: [
+              "Every page works with a keyboard alone, and shows where the keyboard is.",
+              "Form fields have labels, and errors say what went wrong and how to fix it.",
+              "Text and controls meet WCAG’s contrast ratios, and pages still work when text is enlarged to 200%.",
+              "Pages are built with headings, landmarks and lists that screen readers announce.",
+              "Everything is in English and French, and each page says which language it is in.",
+              "Animations on this website stop when your device asks for reduced motion.",
+            ],
+          },
+        ],
+      },
+      {
+        title: "What is not there yet",
+        body: [
+          {
+            list: [
+              "The pictures of the product on this website are drawings with made-up data. They are described in text, but not every detail is.",
+              "Reports printed or saved as PDF from Writ are not yet tagged for screen readers.",
+              "Pictures and files that people send to an office through Facebook, Instagram or email can only be as accessible as they were made.",
+            ],
+          },
+        ],
+      },
+      {
+        title: "Other formats",
+        body: ["If you need something from Writ or this website in another format, such as large print or plain text, ask us at {contactEmail}."],
+      },
+      {
+        title: "Tell us about a barrier",
+        body: [
+          "Write to {contactEmail} and tell us the page, what you were trying to do and what got in the way. We answer within five business days, and we will tell you when it is fixed.",
+          "By post: {entity}, {address}.",
+        ],
+      },
+    ],
+  },
 };
