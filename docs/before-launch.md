@@ -486,3 +486,15 @@ and verified, with the date.
 - **API key usage rows.** `api_key_uses` gains a row per key a day and
   nothing removes them yet. Add them to `purge retention` (older than a
   year, say) before keys see real use. See decision 0056.
+
+- **Webhooks: key and egress.** Before webhooks work in a deployed
+  environment:
+  - Add `WEBHOOK_SECRET_KEY` to Terraform as an empty Secrets Manager
+    secret, like `ERASURE_KEY`, passed to the API and the worker. A
+    person sets its value once.
+  - Check that the worker's tasks can reach the internet on 443 through
+    the NAT.
+  - Decide whether an endpoint that fails for days should be paused
+    automatically, and its owner emailed.
+
+  See decision 0059.

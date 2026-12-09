@@ -39,6 +39,7 @@ export type Permission =
   | "payment.request"
   | "payment.manage"
   | "api_key.manage"
+  | "webhook.manage"
   | "audit.read";
 
 const manager: readonly Permission[] = [
@@ -73,6 +74,7 @@ const manager: readonly Permission[] = [
   "payment.read",
   "payment.request",
   "api_key.manage",
+  "webhook.manage",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {

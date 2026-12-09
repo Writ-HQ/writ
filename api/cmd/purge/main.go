@@ -115,7 +115,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d documents, %d emails, %d import files, %d unconfirmed signups, %d conversations, %d posts, %d pictures, %d organisations, %d activities, %d tasks, %d audit events, %d security events\n",
-		purged.Tenants, purged.People, purged.Cases, purged.Documents, purged.Emails, purged.ImportFiles, purged.Signups, purged.Conversations, purged.Posts, purged.Pictures, purged.Organisations, purged.Activities, purged.Tasks, purged.AuditEvents, purged.SecurityEvents)
+	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d documents, %d emails, %d import files, %d unconfirmed signups, %d conversations, %d posts, %d pictures, %d organisations, %d activities, %d tasks, %d audit events, %d security events, %d webhook deliveries\n",
+		purged.Tenants, purged.People, purged.Cases, purged.Documents, purged.Emails, purged.ImportFiles, purged.Signups, purged.Conversations, purged.Posts, purged.Pictures, purged.Organisations, purged.Activities, purged.Tasks, purged.AuditEvents, purged.SecurityEvents, purged.WebhookDeliveries)
 	return nil
 }

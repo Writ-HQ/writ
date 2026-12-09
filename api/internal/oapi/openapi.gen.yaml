@@ -62,6 +62,29 @@ info:
     (`api_key_id` in its metadata), and each key counts its requests by
     day. Keys are limited by key, like accounts.
 
+    ## Webhooks
+
+    A workspace can have Writ tell another tool when something happens:
+    a person added or changed, a signup confirmed, a case opened or
+    closed (decision 0059). Owners and admins add an endpoint, an `https`
+    address, and choose its events. Writ then POSTs each event to it as
+    JSON (`WebhookPayload`), signed as the Standard Webhooks
+    specification describes:
+
+    - `webhook-id`: the delivery's id, the same on every attempt; use it
+      to ignore a delivery already handled;
+    - `webhook-timestamp`: seconds since 1970, when this attempt was sent;
+    - `webhook-signature`: `v1,` and the base64 HMAC-SHA256, under the
+      endpoint's secret (the bytes after `whsec_`, base64-decoded), of
+      `{webhook-id}.{webhook-timestamp}.{body}`.
+
+    A `2xx` answer within 10 seconds is a delivery. Anything else is tried
+    again, eight times in all over about a day. Redirects are not
+    followed, and addresses on private networks are refused. Payloads
+    carry ids only, unless the endpoint's `include_personal_data` is on:
+    then person events also carry the person as `GET .../people/{id}`
+    returns them.
+
     ## Errors
 
     Every error response, on every endpoint, has a body that follows the
@@ -135,6 +158,8 @@ tags:
     description: Tenants and the caller's membership of them
   - name: api-keys
     description: Keys other tools use to call the API for a workspace
+  - name: webhooks
+    description: Telling other tools when something happens in a workspace
 security:
   - bearerAuth: []
 paths:
@@ -3758,6 +3783,258 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/webhooks:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listWebhooks
+      summary: The workspace's webhook endpoints
+      description: >-
+        Every endpoint, newest first. An endpoint's secret is shown only
+        when it is made or replaced. Owners and admins (`webhook.manage`,
+        decision 0059).
+      tags: [webhooks]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of endpoints.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createWebhook
+      summary: Add a webhook endpoint
+      description: >-
+        Writ will POST the chosen events to `url`, signed with the secret
+        returned here, the only time it is shown (it can be replaced). A
+        workspace may have at most 10 endpoints (`409`,
+        `too_many_webhooks`). `503 provider_not_configured` when this server
+        cannot send webhooks. Recorded in the audit log (`webhook.created`).
+      tags: [webhooks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWebhookRequest"
+      responses:
+        "201":
+          description: The endpoint, with its secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedWebhook"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/webhooks/{webhook_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/WebhookId"
+    get:
+      operationId: getWebhook
+      summary: A webhook endpoint
+      tags: [webhooks]
+      responses:
+        "200":
+          description: The endpoint.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Webhook"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateWebhook
+      summary: Change a webhook endpoint
+      description: >-
+        Changes what is given. A paused endpoint is sent nothing; events
+        that happen while it is paused are not sent later. Deliveries
+        already queued go to the address they were made for only if it is
+        unchanged. Recorded in the audit log (`webhook.updated`, with
+        whether personal data was turned on or off).
+      tags: [webhooks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWebhookRequest"
+      responses:
+        "200":
+          description: The endpoint as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Webhook"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteWebhook
+      summary: Remove a webhook endpoint
+      description: >-
+        Nothing more is sent to it, including deliveries still being tried.
+        Recorded in the audit log (`webhook.deleted`).
+      tags: [webhooks]
+      responses:
+        "204":
+          description: The endpoint is removed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/webhooks/{webhook_id}/secret:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/WebhookId"
+    post:
+      operationId: rotateWebhookSecret
+      summary: Replace a webhook endpoint's secret
+      description: >-
+        Every delivery from now on, retries included, is signed with the
+        new secret, shown here once. Recorded in the audit log
+        (`webhook.secret_rotated`).
+      tags: [webhooks]
+      responses:
+        "200":
+          description: The new secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSecret"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/webhooks/{webhook_id}/test:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/WebhookId"
+    post:
+      operationId: testWebhook
+      summary: Send a test event
+      description: >-
+        Queues one `webhook.test` delivery, with no data, even to a paused
+        endpoint. Its result shows in the endpoint's deliveries.
+      tags: [webhooks]
+      responses:
+        "202":
+          description: The delivery, queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDelivery"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/webhooks/{webhook_id}/deliveries:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/WebhookId"
+    get:
+      operationId: listWebhookDeliveries
+      summary: A webhook endpoint's recent deliveries
+      description: >-
+        Newest first, from the last 30 days. What the endpoint answered is
+        not kept, only its status code.
+      tags: [webhooks]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of deliveries.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDeliveryPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/api-keys:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -6816,6 +7093,14 @@ components:
       schema:
         type: string
         format: uuid
+    WebhookId:
+      name: webhook_id
+      in: path
+      required: true
+      description: A webhook endpoint's `id`. `404` unless it is one of this tenant's.
+      schema:
+        type: string
+        format: uuid
     ApiKeyId:
       name: api_key_id
       in: path
@@ -8775,6 +9060,7 @@ components:
         - already_member
         - too_many_invitations
         - too_many_api_keys
+        - too_many_webhooks
         - validation_failed
         - mail_settings_required
         - no_recipients
@@ -9923,6 +10209,194 @@ components:
         created_at:
           type: string
           format: date-time
+    WebhookEventType:
+      type: string
+      description: >-
+        What happened. `person.merged` names the person kept
+        (`person_id`) and the one merged into them (`merged_person_id`);
+        `consent.changed` names the `channel`; `signup.confirmed` names
+        the `signup_form_id`; case events name the `case_id` and its
+        `person_id`. People added by a CSV import send no event.
+      enum:
+        - person.created
+        - person.updated
+        - person.deleted
+        - person.restored
+        - person.merged
+        - consent.changed
+        - signup.confirmed
+        - case.opened
+        - case.updated
+        - case.closed
+    Webhook:
+      type: object
+      required: [id, url, description, events, include_personal_data, status, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        description:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookEventType"
+        include_personal_data:
+          type: boolean
+          description: Whether person events carry the person's details, not only their id.
+        status:
+          type: string
+          enum: [active, paused]
+        created_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreatedWebhook:
+      allOf:
+        - $ref: "#/components/schemas/Webhook"
+        - type: object
+          required: [secret]
+          properties:
+            secret:
+              type: string
+              description: The signing secret, `whsec_` and base64. Shown this once.
+    WebhookSecret:
+      type: object
+      required: [secret]
+      properties:
+        secret:
+          type: string
+          description: The new signing secret. Shown this once.
+    WebhookPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Webhook"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateWebhookRequest:
+      type: object
+      required: [url, events]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          description: An `https` address, at most 2,000 characters, without user names or passwords.
+          maxLength: 2000
+        description:
+          type: string
+          description: What the endpoint is for, at most 200 characters on one line.
+          maxLength: 200
+        events:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/WebhookEventType"
+        include_personal_data:
+          type: boolean
+          default: false
+    UpdateWebhookRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          maxLength: 2000
+        description:
+          type: string
+          maxLength: 200
+        events:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/WebhookEventType"
+        include_personal_data:
+          type: boolean
+        paused:
+          type: boolean
+    WebhookDelivery:
+      type: object
+      required: [id, event_type, status, attempts, response_status, error, created_at, last_attempt_at, delivered_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Sent as `webhook-id`.
+        event_type:
+          type: string
+          description: One of `WebhookEventType`, or `webhook.test`.
+        status:
+          type: string
+          description: "`pending` while it is still being tried."
+          enum: [pending, succeeded, failed]
+        attempts:
+          type: integer
+        response_status:
+          type: ["integer", "null"]
+          description: The HTTP status of the last answer, if there was one.
+        error:
+          description: Why the last attempt failed, when the status code alone does not say.
+          oneOf:
+            - type: string
+              enum: [timeout, connection_failed, address_not_allowed, redirect, endpoint_removed, endpoint_paused]
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        last_attempt_at:
+          type: ["string", "null"]
+          format: date-time
+        delivered_at:
+          type: ["string", "null"]
+          format: date-time
+    WebhookDeliveryPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookDelivery"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    WebhookPayload:
+      type: object
+      description: What Writ POSTs to an endpoint.
+      required: [id, type, created_at, workspace_id, data]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The delivery's id, as in `webhook-id`.
+        type:
+          type: string
+          description: One of `WebhookEventType`, or `webhook.test`.
+        created_at:
+          type: string
+          format: date-time
+          description: When it happened.
+        workspace_id:
+          type: string
+          format: uuid
+        data:
+          type: object
+          description: Ids, and for `consent.changed` the channel. Never personal data.
+          additionalProperties:
+            type: string
+        person:
+          $ref: "#/components/schemas/Person"
     ApiKeyRole:
       type: string
       description: >-

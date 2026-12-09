@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
@@ -148,6 +149,14 @@ type Service struct {
 	inserter jobs.Inserter
 	mailOn   bool
 	files    files.Store
+	events   events.Publisher
+}
+
+// WithEvents publishes confirmed signups, and the people they add
+// (decision 0059).
+func (s *Service) WithEvents(p events.Publisher) *Service {
+	s.events = p
+	return s
 }
 
 // NewService returns a Service. inserter enqueues the jobs that send

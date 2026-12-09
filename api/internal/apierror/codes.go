@@ -48,6 +48,9 @@ const (
 	// TooManyAPIKeys: the tenant has as many live API keys as it may
 	// (409).
 	TooManyAPIKeys Code = oapi.ErrorCodeTooManyApiKeys
+	// TooManyWebhooks: the tenant has as many webhook endpoints as it may
+	// (409).
+	TooManyWebhooks Code = oapi.ErrorCodeTooManyWebhooks
 	// ValidationFailed: the request body failed validation (422).
 	ValidationFailed Code = oapi.ErrorCodeValidationFailed
 	// MailSettingsRequired: the tenant must say who its email is from
@@ -95,6 +98,7 @@ var Codes = []Code{
 	AlreadyMember,
 	TooManyInvitations,
 	TooManyAPIKeys,
+	TooManyWebhooks,
 	ValidationFailed,
 	MailSettingsRequired,
 	NoRecipients,

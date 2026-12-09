@@ -106,6 +106,9 @@ const (
 	// tools use to call the API as the member who made them (decision
 	// 0056).
 	APIKeyManage Permission = "api_key.manage"
+	// WebhookManage: add, change and remove the workspace's webhook
+	// endpoints, which send what happens to other tools (decision 0059).
+	WebhookManage Permission = "webhook.manage"
 	// PaymentRead: see whether the workspace's Stripe account is
 	// connected, and its payments (decision 0057).
 	PaymentRead Permission = "payment.read"
@@ -127,13 +130,13 @@ var rolePermissions = map[Role][]Permission{
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
-		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage},
+		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
-		PaymentRead, PaymentRequest, APIKeyManage},
+		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,

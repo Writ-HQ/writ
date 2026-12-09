@@ -46,6 +46,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
+	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
 var db *dbtest.DB
@@ -147,14 +148,16 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		tenantOpts.Inserter = inserter(t)
 	}
 	tenantService := tenants.NewService(db.App, tenantOpts)
-	caseService := cases.NewServiceWithClock(db.App, api.CaseNow)
+	// Webhooks reach the test's own servers, on 127.0.0.1 (decision 0059).
+	webhookService := webhooks.NewService(db.App, inserter(t), testWebhookSealer(t), true)
+	caseService := cases.NewServiceWithClock(db.App, api.CaseNow).WithEvents(webhookService)
 	taskService := tasks.NewServiceWithClock(db.App, api.CaseNow)
 	// As the server: a store with links stands for S3, whose documents
 	// wait for the malware scan; the folder has none.
 	_, folder := store.(*files.Dir)
 	caseService.WithFiles(store, !folder)
 	caseService.WithInbound(inboundDomain)
-	contactService := contacts.NewService(db.App, testErasureKey)
+	contactService := contacts.NewService(db.App, testErasureKey).WithEvents(webhookService)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
 	contactService.OnMerge(activities.MovePersonActivities)
@@ -165,8 +168,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	for _, hook := range removed {
 		tenantService.OnMemberRemoved(hook)
 	}
-	mailService := messaging.NewService(db.App, inserter(t), true).WithFiles(store)
-	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store)
+	mailService := messaging.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
+	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(db.App, inserter(t), socialOptionsWith(t, store))
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
@@ -190,6 +193,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
 		Tasks:    tasks.NewHandler(taskService),
 		APIKeys:  apikeys.NewHandler(apiKeyService),
+		Webhooks: webhooks.NewHandler(webhookService),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }

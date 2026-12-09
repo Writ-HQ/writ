@@ -12,12 +12,15 @@
 package contacts
 
 import (
+	"context"
 	"errors"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -182,6 +185,7 @@ type Service struct {
 	db         DB
 	erasureKey ErasureKey
 	mergeHooks []MergeHook
+	events     events.Publisher
 }
 
 // NewService returns a Service. db is the application pool; erasureKey
@@ -189,6 +193,24 @@ type Service struct {
 // Without a key, restoring a person fails with ErrNoErasureKey.
 func NewService(db DB, erasureKey ErasureKey) *Service {
 	return &Service{db: db, erasureKey: erasureKey}
+}
+
+// WithEvents publishes what happens to people (decision 0059): added,
+// changed, deleted, restored, merged, and changes of consent. Without it
+// nothing is published.
+func (s *Service) WithEvents(p events.Publisher) *Service {
+	s.events = p
+	return s
+}
+
+// publish publishes an event about one person, in the change's
+// transaction.
+func (s *Service) publish(ctx context.Context, tx pgx.Tx, t events.Type, personID uuid.UUID, data map[string]string) error {
+	return events.Publish(ctx, s.events, tx, events.Event{Type: t, PersonID: personID, Data: data})
+}
+
+func (s *Service) publishMerged(ctx context.Context, tx pgx.Tx, keepID, mergedID uuid.UUID) error {
+	return s.publish(ctx, tx, events.PersonMerged, keepID, map[string]string{"merged_person_id": mergedID.String()})
 }
 
 func allowed(m tenants.Membership, p tenants.Permission) error {

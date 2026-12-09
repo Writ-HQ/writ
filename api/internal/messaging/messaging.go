@@ -28,6 +28,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
@@ -183,6 +184,7 @@ type Service struct {
 	db       DB
 	inserter jobs.Inserter
 	mailOn   bool
+	events   events.Publisher
 	files    files.Store
 }
 

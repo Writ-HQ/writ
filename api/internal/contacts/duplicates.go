@@ -254,6 +254,9 @@ func (s *Service) Merge(ctx context.Context, user auth.User, m tenants.Membershi
 		}); err != nil {
 			return err
 		}
+		if err := s.publishMerged(ctx, tx, keepID, duplicateID); err != nil {
+			return err
+		}
 		row, err := q.GetPerson(ctx, keepID)
 		if err != nil {
 			return err

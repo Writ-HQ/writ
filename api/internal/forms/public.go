@@ -15,6 +15,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 )
@@ -233,6 +234,16 @@ func (s *Service) confirm(ctx context.Context, token string, apply bool) (Confir
 		}
 		out.Confirmed = true
 		if err := messaging.QueueWelcome(ctx, tx, s.inserter, found.TenantID, personID, sub.ID); err != nil {
+			return err
+		}
+		if added {
+			if err := events.Publish(ctx, s.events, tx, events.About(events.PersonCreated, personID)); err != nil {
+				return err
+			}
+		}
+		if err := events.Publish(ctx, s.events, tx, events.Event{
+			Type: events.SignupConfirmed, PersonID: personID, Data: map[string]string{"signup_form_id": form.ID.String()},
+		}); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Event{

@@ -10,6 +10,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 )
 
@@ -84,8 +85,12 @@ func (s *Service) unsubscribe(ctx context.Context, token string, apply bool) (Un
 		if _, err := q.RecordEvent(ctx, messagingdb.RecordEventParams{ID: r.ID, Kind: "unsubscribed", At: now}); err != nil {
 			return err
 		}
-		if _, err := contacts.OptOutOfEmail(ctx, tx, r.PersonID, contacts.SourceUnsubscribeLink, now); err != nil {
+		if added, err := contacts.OptOutOfEmail(ctx, tx, r.PersonID, contacts.SourceUnsubscribeLink, now); err != nil {
 			return err
+		} else if added {
+			if err := s.publishOptOut(ctx, tx, r.PersonID); err != nil {
+				return err
+			}
 		}
 		out.Unsubscribed = true
 		return nil
@@ -117,11 +122,28 @@ func (s *Service) unsubscribeAutomatic(ctx context.Context, tenantID, sendID uui
 		if err := q.RecordAutomaticEvent(ctx, messagingdb.RecordAutomaticEventParams{ID: r.ID, Kind: "unsubscribed", At: now}); err != nil {
 			return err
 		}
-		if _, err := contacts.OptOutOfEmail(ctx, tx, r.PersonID.UUID, contacts.SourceUnsubscribeLink, now); err != nil {
+		if added, err := contacts.OptOutOfEmail(ctx, tx, r.PersonID.UUID, contacts.SourceUnsubscribeLink, now); err != nil {
 			return err
+		} else if added {
+			if err := s.publishOptOut(ctx, tx, r.PersonID.UUID); err != nil {
+				return err
+			}
 		}
 		out.Unsubscribed = true
 		return nil
 	})
 	return out, wrap("unsubscribing", err)
+}
+
+// WithEvents publishes the opt-outs of people who follow an unsubscribe
+// link, as consent.changed (decision 0059).
+func (s *Service) WithEvents(p events.Publisher) *Service {
+	s.events = p
+	return s
+}
+
+func (s *Service) publishOptOut(ctx context.Context, tx pgx.Tx, personID uuid.UUID) error {
+	return events.Publish(ctx, s.events, tx, events.Event{
+		Type: events.ConsentChanged, PersonID: personID, Data: map[string]string{"channel": string(contacts.ChannelEmail)},
+	})
 }

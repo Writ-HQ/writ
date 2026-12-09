@@ -10,6 +10,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts/contactsdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -122,6 +123,9 @@ func (s *Service) RecordConsent(ctx context.Context, user auth.User, m tenants.M
 			RecordedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
 		})
 		if err != nil {
+			return err
+		}
+		if err := s.publish(ctx, tx, events.ConsentChanged, personID, map[string]string{"channel": string(in.Channel)}); err != nil {
 			return err
 		}
 		changes, err := toConsentChanges(ctx, tx, []contactsdb.ConsentEvent{row})

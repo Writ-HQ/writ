@@ -28,6 +28,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
+	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
 // Handlers are the modules' implementations of the API operations.
@@ -49,6 +50,7 @@ type Handlers struct {
 	Tasks    *tasks.Handler
 	Payments *payments.Handler
 	APIKeys  *apikeys.Handler
+	Webhooks *webhooks.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -71,6 +73,7 @@ type api struct {
 	*tasksHandler
 	*paymentsHandler
 	*apiKeysHandler
+	*webhooksHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
@@ -92,6 +95,7 @@ type (
 	timelineHandler   = timeline.Handler
 	tasksHandler      = tasks.Handler
 	apiKeysHandler    = apikeys.Handler
+	webhooksHandler   = webhooks.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -164,7 +168,8 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		casesHandler: h.Cases, todayHandler: h.Today, auditHandler: h.Audit, importsHandler: h.Imports,
 		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social, paymentsHandler: h.Payments,
 		activitiesHandler: h.Activity, timelineHandler: h.Timeline, tasksHandler: h.Tasks,
-		apiKeysHandler: h.APIKeys,
+		apiKeysHandler:  h.APIKeys,
+		webhooksHandler: h.Webhooks,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger, reporter),
