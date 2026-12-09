@@ -14,6 +14,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts/contactsdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -216,6 +217,9 @@ func (s *Service) CreatePerson(ctx context.Context, user auth.User, m tenants.Me
 		if err := setFieldValues(ctx, q, row.ID, in.Fields); err != nil {
 			return err
 		}
+		if err := s.publish(ctx, tx, events.PersonCreated, row.ID, nil); err != nil {
+			return err
+		}
 		out, err = loadOne(ctx, q, row)
 		return err
 	})
@@ -340,6 +344,9 @@ func (s *Service) UpdatePerson(ctx context.Context, user auth.User, m tenants.Me
 		if err := setFieldValues(ctx, q, id, c.Fields); err != nil {
 			return err
 		}
+		if err := s.publish(ctx, tx, events.PersonUpdated, row.ID, nil); err != nil {
+			return err
+		}
 		out, err = loadOne(ctx, q, row)
 		return err
 	})
@@ -363,6 +370,9 @@ func (s *Service) DeletePerson(ctx context.Context, user auth.User, m tenants.Me
 		}
 		if n != 1 {
 			return ErrNotFound
+		}
+		if err := s.publish(ctx, tx, events.PersonDeleted, id, nil); err != nil {
+			return err
 		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: m.Tenant.ID, ActorUserID: user.ID,
@@ -407,6 +417,9 @@ func (s *Service) RestorePerson(ctx context.Context, user auth.User, m tenants.M
 		}); err != nil {
 			return err
 		}
+		if err := s.publish(ctx, tx, events.PersonRestored, id, nil); err != nil {
+			return err
+		}
 		out, err = loadOne(ctx, q, row)
 		return err
 	})
@@ -438,6 +451,9 @@ func (s *Service) MovePerson(ctx context.Context, user auth.User, m tenants.Memb
 		}
 		row, err := q.SetPersonHousehold(ctx, contactsdb.SetPersonHouseholdParams{ID: id, HouseholdID: household})
 		if err != nil {
+			return err
+		}
+		if err := s.publish(ctx, tx, events.PersonUpdated, row.ID, nil); err != nil {
 			return err
 		}
 		out, err = loadOne(ctx, q, row)

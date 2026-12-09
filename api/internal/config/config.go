@@ -108,6 +108,11 @@ type Config struct {
 	// it must never change without the rotation in decision 0021. It is
 	// never stored in the database. Secret: never log it.
 	ErasureKey []byte
+	// WebhookSecretKey seals webhook endpoints' signing secrets
+	// (WEBHOOK_SECRET_KEY: 32 random bytes in base64; decision 0057).
+	// Without it, endpoints cannot be added. The worker needs the same
+	// key. Secret: never log it.
+	WebhookSecretKey []byte
 }
 
 // Values of Config.Environment.
@@ -268,6 +273,14 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if cfg.SocialDir != "" && cfg.SocialTokenKey == nil {
 		errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with SOCIAL_DIR"))
+	}
+
+	if v := strings.TrimSpace(getenv("WEBHOOK_SECRET_KEY")); v != "" {
+		key, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(key) != 32 {
+			errs = append(errs, errors.New("WEBHOOK_SECRET_KEY: must be 32 bytes in base64 (openssl rand -base64 32)"))
+		}
+		cfg.WebhookSecretKey = key
 	}
 
 	// Imports and restores check every row and record against the erased

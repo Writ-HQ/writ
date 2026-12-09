@@ -22,6 +22,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
 func importsPath(tenantID uuid.UUID) string {
@@ -71,6 +72,7 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &social.PublishWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t), Files: linkStore{testFiles}})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: db.App, Meta: testMeta})
 	river.AddWorker(workers, &social.HistoryWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
+	river.AddWorker(workers, &webhooks.DeliverWorker{DB: db.App, Sealer: testWebhookSealer(t), AllowPrivate: true})
 	client, err := jobs.NewWorker(db.App, workers, 2, slog.New(slog.DiscardHandler), errreport.Nop{})
 	if err != nil {
 		t.Fatal(err)

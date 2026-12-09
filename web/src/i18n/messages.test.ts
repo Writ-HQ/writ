@@ -46,6 +46,9 @@ describe("messages", () => {
   const sameInBothLanguages = new Set([
     "LocaleSwitcher.en",
     "App.apiKeys.statuses.active",
+    "App.settings.webhooks",
+    "App.webhooks.title",
+    "App.webhooks.description",
     "App.forms.picture.size",
     "App.email.automatic.body",
     "App.case.documents.title",

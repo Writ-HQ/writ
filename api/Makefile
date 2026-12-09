@@ -34,6 +34,8 @@ export MAIL_FROM MAIL_DIR PUBLIC_API_URL WEB_URL
 # Facebook and Instagram (decisions 0024 and 0029): the stand-in
 # (SOCIAL_DIR) or the real Meta app, as set in ../.env.
 export SOCIAL_DIR SOCIAL_TOKEN_KEY META_APP_ID META_APP_SECRET META_VERIFY_TOKEN META_GRAPH_VERSION
+# Webhooks (decision 0057), as set in ../.env.
+export WEBHOOK_SECRET_KEY
 # Import and export files (decision 0032): a folder in development, kept
 # out of git (.gitignore). Deployed environments set FILES_BUCKET instead.
 # The API, the worker and the purge tool need the same one.

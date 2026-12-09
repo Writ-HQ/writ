@@ -36,6 +36,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
+	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
 // flushTimeout is how long shutdown waits for error reports in flight.
@@ -106,8 +107,18 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
-	caseService := cases.NewService(pool)
-	contactService := contacts.NewService(pool, erasureKey)
+	// Webhooks (decision 0057): what happens to people and cases is
+	// published, in the change's transaction, to the workspace's
+	// endpoints. Without WEBHOOK_SECRET_KEY endpoints cannot be added.
+	var webhookSealer *webhooks.Sealer
+	if cfg.WebhookSecretKey != nil {
+		if webhookSealer, err = webhooks.NewSealer(cfg.WebhookSecretKey); err != nil {
+			return err
+		}
+	}
+	webhookService := webhooks.NewService(pool, inserter, webhookSealer, cfg.Environment == config.EnvLocal)
+	caseService := cases.NewService(pool).WithEvents(webhookService)
+	contactService := contacts.NewService(pool, erasureKey).WithEvents(webhookService)
 	// A merge of two people moves the duplicate's cases and
 	// conversations, in the same transaction.
 	contactService.OnMerge(cases.MovePersonCases)
@@ -165,10 +176,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Audit:    auditlog.NewHandler(pool),
 		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
 		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
-		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),
-		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)),
+		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "").WithEvents(webhookService)),
+		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService)),
 		Social:   social.NewHandler(social.NewService(pool, inserter, socialOpts)),
 		APIKeys:  apikeys.NewHandler(apiKeyService),
+		Webhooks: webhooks.NewHandler(webhookService),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

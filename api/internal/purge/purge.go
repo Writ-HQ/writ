@@ -30,6 +30,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
 // Errors from Erase.
@@ -207,9 +208,13 @@ type Purged struct {
 	Organisations int64
 	// Pictures are those of the posts removed, and those on no post for
 	// social.LooseMediaKept (decision 0034), files and rows.
-	Pictures       int64
-	AuditEvents    int64
-	SecurityEvents int64
+	Pictures int64
+	// WebhookDeliveries are deliveries older than webhooks.DeliveriesKept
+	// (decision 0057). They hold ids only, so their removal is not
+	// recorded in the audit log.
+	WebhookDeliveries int64
+	AuditEvents       int64
+	SecurityEvents    int64
 }
 
 // Retention removes what has been kept longer than the periods allow, as
@@ -253,6 +258,7 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.Organisations += got.Organisations
 		out.Pictures += got.Pictures
 		out.AuditEvents += got.AuditEvents
+		out.WebhookDeliveries += got.WebhookDeliveries
 	}
 	err = database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
 		var err error
@@ -339,6 +345,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		keys = append(keys, pictureKeys...)
 		keys = append(keys, documentKeys...)
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
+			return err
+		}
+		if out.WebhookDeliveries, err = webhooks.Purge(ctx, tx, now); err != nil {
 			return err
 		}
 		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations == 0 {

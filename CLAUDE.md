@@ -225,7 +225,15 @@ the key's role and the maker's, in their own workspace only, and only for
 operations marked `x-writ-api-key: true` in the spec (others 403,
 another workspace 404). A key ends when revoked, expired, or its maker
 leaves; audit events made with a key carry api_key_id. See
-/docs/decisions/0056. Access reports are in: an owner or admin
+/docs/decisions/0056. Outgoing webhooks are in (module webhooks,
+package events; /v1/tenants/{tenant_id}/webhooks, web Settings ->
+Webhooks): owners and admins add up to 10 https endpoints and choose
+events (people, consent, signups, cases); modules publish through
+events.Publisher in the change's transaction, and a River job delivers
+each, signed as Standard Webhooks (secret sealed with
+WEBHOOK_SECRET_KEY), eight attempts over about a day; payloads carry ids
+unless the endpoint opts in to personal data; private addresses are
+refused when connecting. See /docs/decisions/0057. Access reports are in: an owner or admin
 opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document

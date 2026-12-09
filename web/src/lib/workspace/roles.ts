@@ -35,6 +35,7 @@ export type Permission =
   | "post.write"
   | "post.approve"
   | "api_key.manage"
+  | "webhook.manage"
   | "audit.read";
 
 const manager: readonly Permission[] = [
@@ -66,6 +67,7 @@ const manager: readonly Permission[] = [
   "post.write",
   "post.approve",
   "api_key.manage",
+  "webhook.manage",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {

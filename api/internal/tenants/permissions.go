@@ -102,6 +102,9 @@ const (
 	// tools use to call the API as the member who made them (decision
 	// 0056).
 	APIKeyManage Permission = "api_key.manage"
+	// WebhookManage: add, change and remove the workspace's webhook
+	// endpoints, which send what happens to other tools (decision 0057).
+	WebhookManage Permission = "webhook.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -113,12 +116,12 @@ var rolePermissions = map[Role][]Permission{
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
-		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead, APIKeyManage},
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead, APIKeyManage, WebhookManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
-		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, APIKeyManage},
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, APIKeyManage, WebhookManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,

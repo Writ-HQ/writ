@@ -79,6 +79,10 @@ export const knownActions = [
   "tenant.updated",
   "topic.deleted",
   "topic.renamed",
+  "webhook.created",
+  "webhook.deleted",
+  "webhook.secret_rotated",
+  "webhook.updated",
 ] as const;
 
 export type KnownAction = (typeof knownActions)[number];

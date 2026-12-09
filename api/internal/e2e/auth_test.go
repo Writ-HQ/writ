@@ -41,6 +41,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
+	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
 var db *dbtest.DB
@@ -139,13 +140,15 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		tenantOpts.Inserter = inserter(t)
 	}
 	tenantService := tenants.NewService(db.App, tenantOpts)
-	caseService := cases.NewServiceWithClock(db.App, api.CaseNow)
+	// Webhooks reach the test's own servers, on 127.0.0.1 (decision 0057).
+	webhookService := webhooks.NewService(db.App, inserter(t), testWebhookSealer(t), true)
+	caseService := cases.NewServiceWithClock(db.App, api.CaseNow).WithEvents(webhookService)
 	// As the server: a store with links stands for S3, whose documents
 	// wait for the malware scan; the folder has none.
 	_, folder := store.(*files.Dir)
 	caseService.WithFiles(store, !folder)
 	caseService.WithInbound(inboundDomain)
-	contactService := contacts.NewService(db.App, testErasureKey)
+	contactService := contacts.NewService(db.App, testErasureKey).WithEvents(webhookService)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
@@ -162,10 +165,11 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Audit:    auditlog.NewHandler(db.App),
 		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
-		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
-		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true).WithFiles(store)),
+		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true).WithEvents(webhookService)),
+		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)),
 		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptionsWith(t, store))),
 		APIKeys:  apikeys.NewHandler(apiKeyService),
+		Webhooks: webhooks.NewHandler(webhookService),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }

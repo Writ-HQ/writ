@@ -320,3 +320,19 @@ func TestLoadErasureKey(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadWebhookSecretKey(t *testing.T) {
+	cfg, err := Load(required(nil))
+	if err != nil || cfg.WebhookSecretKey != nil {
+		t.Fatalf("without the key: %v, %v", cfg.WebhookSecretKey, err)
+	}
+	const key = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=" //nolint:gosec // fictional
+	cfg, err = Load(required(map[string]string{"WEBHOOK_SECRET_KEY": key}))
+	if err != nil || len(cfg.WebhookSecretKey) != 32 {
+		t.Fatalf("with the key: %d bytes, %v", len(cfg.WebhookSecretKey), err)
+	}
+	_, err = Load(required(map[string]string{"WEBHOOK_SECRET_KEY": "c2hvcnQ="})) //nolint:gosec // fictional
+	if err == nil || !strings.Contains(err.Error(), "WEBHOOK_SECRET_KEY") || strings.Contains(err.Error(), "c2hvcnQ") {
+		t.Errorf("a short key: error = %v", err)
+	}
+}

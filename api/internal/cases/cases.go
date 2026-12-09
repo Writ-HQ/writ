@@ -11,6 +11,7 @@
 package cases
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -19,8 +20,11 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/cases/casesdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -194,6 +198,19 @@ type Service struct {
 	// inboundDomain is where forwarded email is received (decision
 	// 0037); "" when this server receives none.
 	inboundDomain string
+	// events publishes cases opened, changed and closed (decision 0057).
+	events events.Publisher
+}
+
+// WithEvents publishes cases opened, changed and closed (decision 0057).
+func (s *Service) WithEvents(p events.Publisher) *Service {
+	s.events = p
+	return s
+}
+
+// publish publishes an event about a case, in the change's transaction.
+func (s *Service) publish(ctx context.Context, tx pgx.Tx, t events.Type, row casesdb.Case) error {
+	return events.Publish(ctx, s.events, tx, events.Event{Type: t, PersonID: row.PersonID, Data: map[string]string{"case_id": row.ID.String()}})
 }
 
 // WithFiles gives the service a file store for documents. scanning says

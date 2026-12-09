@@ -18,6 +18,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/cases/casesdb"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -197,6 +198,9 @@ func (s *Service) CreateCase(ctx context.Context, user auth.User, m tenants.Memb
 		if err := recordEvent(ctx, q, row.ID, user.ID, "created", nil); err != nil {
 			return err
 		}
+		if err := s.publish(ctx, tx, events.CaseOpened, row); err != nil {
+			return err
+		}
 		out, err = s.loadOne(ctx, tx, row, m.Tenant.Today(s.now()))
 		return err
 	})
@@ -252,6 +256,13 @@ func (s *Service) UpdateCase(ctx context.Context, user auth.User, m tenants.Memb
 			return err
 		}
 		if err := recordEvent(ctx, q, id, user.ID, "changed", changes); err != nil {
+			return err
+		}
+		ev := events.CaseUpdated
+		if row.Status == "closed" && current.Status != "closed" {
+			ev = events.CaseClosed
+		}
+		if err := s.publish(ctx, tx, ev, row); err != nil {
 			return err
 		}
 		out, err = s.loadOne(ctx, tx, row, m.Tenant.Today(s.now()))

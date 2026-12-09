@@ -34,6 +34,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/messaging/ses"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
 func main() {
@@ -160,6 +161,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 
+	// Webhook deliveries (decision 0057) are signed with endpoints'
+	// secrets, sealed with the API's WEBHOOK_SECRET_KEY. Without it they
+	// wait, retrying, until a worker with it takes them. Only a local
+	// worker may reach http and private addresses.
+	webhookSealer, err := webhooks.SealerFromBase64(strings.TrimSpace(getenv("WEBHOOK_SECRET_KEY")))
+	if err != nil {
+		return err
+	}
+
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
 
@@ -195,6 +205,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer, Files: store})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: pool, Meta: meta})
 	river.AddWorker(workers, &social.HistoryWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &webhooks.DeliverWorker{DB: pool, Sealer: webhookSealer, AllowPrivate: environment(getenv) == "local"})
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.AutomaticScanWorker{DB: pool})
 	river.AddWorker(workers, &messaging.AutomaticDailyWorker{DB: pool, Mailer: mailer, QuietCases: quietCases})
