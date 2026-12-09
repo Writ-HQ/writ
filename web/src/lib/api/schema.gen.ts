@@ -1034,6 +1034,85 @@ export interface paths {
         patch: operations["updateTag"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/people/{person_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a call, meeting, visit, letter or note
+         * @description Something that happened with the person, recorded by the caller. `occurred_at` defaults to now and cannot be in the future. Owners, admins and staff (decision 0054).
+         */
+        post: operations["createActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Everything that happened with a person
+         * @description Activities, cases opened, closed and reopened, mailings sent, consent changes and social conversations, newest first. Each kind is there only for a role that may see it elsewhere: cases need case access, mailings email access, conversations inbox access. `show` keeps only some kinds. Owners, admins and staff (decision 0054).
+         */
+        get: operations["getPersonTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an activity. */
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an activity
+         * @description Whoever recorded it, or any owner or admin. Recorded in the audit log. Deleted activities are removed for good by the retention purge.
+         */
+        delete: operations["deleteActivity"];
+        options?: never;
+        head?: never;
+        /**
+         * Change an activity
+         * @description Whoever recorded it (owners, admins and staff), or any owner or admin. Fields left out stay as they are.
+         */
+        patch: operations["updateActivity"];
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/organisations": {
         parameters: {
             query?: never;
@@ -5128,6 +5207,122 @@ export interface components {
             mapping: components["schemas"]["ImportColumnMapping"][];
             options?: components["schemas"]["ImportOptions"];
         };
+        /**
+         * @description What kind of thing happened.
+         * @enum {string}
+         */
+        ActivityKind: "call" | "meeting" | "visit" | "email" | "letter" | "note" | "other";
+        /** @description Something that happened with a person (decision 0054). The summary and details are personal data. */
+        Activity: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            person_id: string;
+            kind: components["schemas"]["ActivityKind"];
+            /** @description One line, what it was about. */
+            summary: string;
+            /** @description Empty when none were written. */
+            details: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @description Null when the member who recorded it is unknown. */
+            recorded_by: components["schemas"]["Teammate"] | null;
+            /** @description Whether the caller may change or delete it. */
+            editable: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateActivityRequest: {
+            kind: components["schemas"]["ActivityKind"];
+            summary: string;
+            details?: string;
+            /**
+             * Format: date-time
+             * @description When it happened; now when left out. Not in the future.
+             */
+            occurred_at?: string;
+        };
+        UpdateActivityRequest: {
+            kind?: components["schemas"]["ActivityKind"];
+            summary?: string;
+            details?: string;
+            /** Format: date-time */
+            occurred_at?: string;
+        };
+        /**
+         * @description A kind of thing the timeline shows.
+         * @enum {string}
+         */
+        TimelineSource: "activities" | "cases" | "mailings" | "consent" | "conversations";
+        /**
+         * @description What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`.
+         * @enum {string}
+         */
+        TimelineItemKind: "activity" | "case_opened" | "case_closed" | "case_reopened" | "mailing_sent" | "consent_changed" | "conversation";
+        TimelineCase: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: number;
+            summary: string;
+        };
+        /** @description A mailing the person was sent, and what the mail provider reported. */
+        TimelineMailing: {
+            /**
+             * Format: uuid
+             * @description The mailing's ID.
+             */
+            id: string;
+            name: string;
+            delivered: boolean;
+            bounced: boolean;
+            complained: boolean;
+            clicked: boolean;
+            unsubscribed: boolean;
+        };
+        TimelineConsent: {
+            channel: components["schemas"]["ConsentChannel"];
+            status: components["schemas"]["ConsentStatus"];
+            source: components["schemas"]["ConsentSource"];
+        };
+        TimelineConversation: {
+            /**
+             * Format: uuid
+             * @description The conversation's ID.
+             */
+            id: string;
+            platform: components["schemas"]["SocialPlatform"];
+            /** @description The Page or account it is with. */
+            account_name: string;
+            /** @enum {string} */
+            status: "open" | "done";
+        };
+        TimelineItem: {
+            /**
+             * Format: uuid
+             * @description The ID of the activity, case event, recipient, consent change or conversation.
+             */
+            id: string;
+            kind: components["schemas"]["TimelineItemKind"];
+            /**
+             * Format: date-time
+             * @description When it happened; for a conversation, its latest message.
+             */
+            at: string;
+            /** @description The member who did it, when there is one. */
+            by: components["schemas"]["Teammate"] | null;
+            activity?: components["schemas"]["Activity"];
+            case?: components["schemas"]["TimelineCase"];
+            mailing?: components["schemas"]["TimelineMailing"];
+            consent?: components["schemas"]["TimelineConsent"];
+            conversation?: components["schemas"]["TimelineConversation"];
+        };
+        TimelinePage: {
+            data: components["schemas"]["TimelineItem"][];
+            page: components["schemas"]["PageInfo"];
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -5339,6 +5534,8 @@ export interface components {
         ListId: string;
         /** @description An organisation's `id`. `404` unless it is a live organisation of this tenant. */
         OrganisationId: string;
+        /** @description The `id` of an activity. */
+        ActivityId: string;
         /** @description The `id` of one of the person's links to an organisation. */
         LinkId: string;
         /** @description The `id` of one of the person's relationships. */
@@ -7516,6 +7713,152 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "kind": "call",
+                 *       "summary": "Asked about the community garden",
+                 *       "details": "Wants to volunteer on Saturdays."
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description The activity. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPersonTimeline: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The kinds to show; all those the caller may see when left out. */
+                show?: components["schemas"]["TimelineSource"][];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of the timeline. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelinePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an activity. */
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activity is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an activity. */
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description The activity after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

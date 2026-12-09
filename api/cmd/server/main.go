@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -35,6 +36,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
 
@@ -110,6 +112,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// conversations, in the same transaction.
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
+	contactService.OnMerge(activities.MovePersonActivities)
 	contactService.OnMerge(payments.MovePersonPayments)
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
@@ -181,6 +184,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Payments: payments.NewHandler(payments.NewService(pool, inserter, payments.Options{
 			Provider: paymentProvider, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
 		})),
+		Activity: activities.NewHandler(activities.NewService(pool)),
+		Timeline: timeline.NewHandler(timeline.NewService(pool)),
 	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

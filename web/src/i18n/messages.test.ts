@@ -44,6 +44,11 @@ describe("messages", () => {
   // Keys whose French really is the same as the English. Anything else
   // identical in both files is taken to be English left untranslated.
   const sameInBothLanguages = new Set([
+    // The same word, or a name, in both languages.
+    "App.person.timeline.sources.conversations",
+    "App.person.timeline.kinds.note",
+    "App.person.timeline.platforms.facebook",
+    "App.person.timeline.platforms.instagram",
     "LocaleSwitcher.en",
     "App.forms.picture.size",
     "App.email.automatic.body",

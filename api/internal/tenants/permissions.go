@@ -39,6 +39,10 @@ const (
 	PersonWrite Permission = "person.write"
 	// PersonDelete: delete a person, and undo that. Nothing is erased.
 	PersonDelete Permission = "person.delete"
+	// ActivityManage: change or delete any activity on a person's record.
+	// Logging one is PersonWrite, and whoever logged an activity may change
+	// or delete it with PersonWrite alone (decision 0054).
+	ActivityManage Permission = "activity.manage"
 	// TagManage: rename or delete a tag, which changes it for everyone
 	// who has it.
 	TagManage Permission = "tag.manage"
@@ -115,13 +119,13 @@ const (
 // the table; changing who can do what means changing that test too.
 var rolePermissions = map[Role][]Permission{
 	RoleOwner: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
+		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
 		PaymentRead, PaymentRequest, PaymentManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
-		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
+		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,

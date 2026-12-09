@@ -236,7 +236,15 @@ POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document
 names, filed email), conversations and the mailings they were sent (GET
 .../people/{id}/mailings) into one page to print or save as a PDF. See
-/docs/decisions/0042. The background worker is in: River in its own
+/docs/decisions/0042. Activities are in (module activities;
+POST .../people/{id}/activities, PATCH and DELETE .../activities/{id}):
+calls, meetings, visits, emails, letters and notes on a person, with a
+one-line summary and details (personal data); person.write logs and
+changes one's own, activity.manage (owners, admins) any. GET
+.../people/{id}/timeline (package timeline, no tables) merges
+activities, case milestones, mailings sent, consent changes and linked
+conversations, each only for a role that may see it; its cursor is a
+source and an id. See /docs/decisions/0054. The background worker is in: River in its own
 schema `river` (writ_app may DELETE there only), River's migrations run
 by cmd/migrate, jobs enqueued with InsertTx in the change's own
 transaction (args: tenant, user and ids only, never personal data), and
@@ -484,7 +492,7 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
 
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
-  imports, messaging, social (more later).
+  imports, messaging, social, activities (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.

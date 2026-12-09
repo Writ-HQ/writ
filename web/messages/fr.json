@@ -1172,6 +1172,75 @@
           "colleague": "Collègue"
         }
       },
+      "timeline": {
+        "title": "Historique",
+        "filterLabel": "Afficher",
+        "all": "Tout",
+        "sources": {
+          "activities": "Appels et notes",
+          "cases": "Dossiers",
+          "mailings": "Courriel",
+          "consent": "Consentement",
+          "conversations": "Conversations"
+        },
+        "loadError": "L’historique n’a pas pu être chargé. Rechargez la page pour réessayer.",
+        "none": "Rien pour l’instant. Notez un appel, une rencontre ou une note pour commencer son historique.",
+        "noneShown": "Rien de ce genre pour l’instant.",
+        "more": "Afficher plus",
+        "log": "Noter un appel ou une note",
+        "logTitle": "Noter un appel, une rencontre ou une note",
+        "editTitle": "Modifier cette activité",
+        "kind": "Ce qui s’est passé",
+        "kinds": {
+          "call": "Appel",
+          "meeting": "Rencontre",
+          "visit": "Visite",
+          "email": "Courriel",
+          "letter": "Lettre",
+          "note": "Note",
+          "other": "Autre"
+        },
+        "summary": "Résumé",
+        "summaryHint": "Une ligne, le sujet.",
+        "summaryProblem": "Écrivez une ligne de 200 caractères ou moins.",
+        "details": "Détails",
+        "detailsHint": "Facultatif. Toute personne qui voit cette personne peut les lire.",
+        "date": "Jour",
+        "time": "Heure",
+        "whenProblem": "Choisissez un jour et une heure déjà passés.",
+        "logSave": "Noter",
+        "save": "Enregistrer",
+        "logged": "Noté.",
+        "changed": "Enregistré.",
+        "edit": "Modifier",
+        "editLabel": "Modifier « {summary} »",
+        "delete": "Supprimer",
+        "deleteTitle": "Supprimer cette activité?",
+        "deleteBody": "Elle disparaît de l’historique de cette personne pour tout le monde. Cette action est irréversible.",
+        "deleted": "Supprimée.",
+        "by": "Par {name}",
+        "formerMember": "une personne qui ne fait plus partie de l’équipe",
+        "items": {
+          "case_opened": "Dossier no {number} ouvert",
+          "case_closed": "Dossier no {number} fermé",
+          "case_reopened": "Dossier no {number} rouvert",
+          "mailing_sent": "Courriel envoyé",
+          "consent_changed": "Consentement modifié",
+          "conversation": "Conversation sur {platform}"
+        },
+        "outcomes": {
+          "sent": "envoyé",
+          "delivered": "livré",
+          "clicked": "a cliqué sur un lien",
+          "unsubscribed": "désabonné",
+          "bounced": "rejeté",
+          "complained": "signalé comme pourriel"
+        },
+        "platforms": {
+          "facebook": "Facebook",
+          "instagram": "Instagram"
+        }
+      },
       "payments": "Paiements",
       "requestPayment": "Demander un paiement à cette personne"
     },
@@ -3065,6 +3134,7 @@
         "tenant__updated": "a modifié les paramètres de l’espace de travail",
         "topic__deleted": "a supprimé un sujet de dossier",
         "topic__renamed": "a renommé un sujet de dossier",
+        "activity__deleted": "a supprimé une activité du dossier d’une personne",
         "mailing__scheduled": "a programmé un envoi",
         "mailing__unscheduled": "a déprogrammé un envoi",
         "mailing__schedule_failed": "n’a pas pu faire partir un envoi programmé",

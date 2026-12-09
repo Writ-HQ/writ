@@ -14,6 +14,7 @@ export type Permission =
   | "person.read"
   | "person.write"
   | "person.delete"
+  | "activity.manage"
   | "tag.manage"
   | "field.manage"
   | "case.read"
@@ -47,6 +48,7 @@ const manager: readonly Permission[] = [
   "person.read",
   "person.write",
   "person.delete",
+  "activity.manage",
   "tag.manage",
   "field.manage",
   "case.read",

@@ -1172,6 +1172,75 @@
           "colleague": "Colleague"
         }
       },
+      "timeline": {
+        "title": "Timeline",
+        "filterLabel": "Show",
+        "all": "Everything",
+        "sources": {
+          "activities": "Calls and notes",
+          "cases": "Cases",
+          "mailings": "Email",
+          "consent": "Consent",
+          "conversations": "Conversations"
+        },
+        "loadError": "The timeline couldn’t be loaded. Reload the page to try again.",
+        "none": "Nothing yet. Log a call, meeting or note to start their timeline.",
+        "noneShown": "Nothing of this kind yet.",
+        "more": "Show more",
+        "log": "Log a call or note",
+        "logTitle": "Log a call, meeting or note",
+        "editTitle": "Change this activity",
+        "kind": "What happened",
+        "kinds": {
+          "call": "Call",
+          "meeting": "Meeting",
+          "visit": "Visit",
+          "email": "Email",
+          "letter": "Letter",
+          "note": "Note",
+          "other": "Other"
+        },
+        "summary": "Summary",
+        "summaryHint": "One line, what it was about.",
+        "summaryProblem": "Write one line of 200 characters or fewer.",
+        "details": "Details",
+        "detailsHint": "Optional. Anyone who can see this person can read it.",
+        "date": "Day",
+        "time": "Time",
+        "whenProblem": "Choose a day and time that has already happened.",
+        "logSave": "Log it",
+        "save": "Save",
+        "logged": "Logged.",
+        "changed": "Saved.",
+        "edit": "Edit",
+        "editLabel": "Edit “{summary}”",
+        "delete": "Delete",
+        "deleteTitle": "Delete this activity?",
+        "deleteBody": "It goes from this person’s timeline for everyone. This can’t be undone.",
+        "deleted": "Deleted.",
+        "by": "By {name}",
+        "formerMember": "someone no longer on the team",
+        "items": {
+          "case_opened": "Case #{number} opened",
+          "case_closed": "Case #{number} closed",
+          "case_reopened": "Case #{number} reopened",
+          "mailing_sent": "Sent an email",
+          "consent_changed": "Consent changed",
+          "conversation": "Conversation on {platform}"
+        },
+        "outcomes": {
+          "sent": "sent",
+          "delivered": "delivered",
+          "clicked": "clicked a link",
+          "unsubscribed": "unsubscribed",
+          "bounced": "bounced",
+          "complained": "marked as spam"
+        },
+        "platforms": {
+          "facebook": "Facebook",
+          "instagram": "Instagram"
+        }
+      },
       "payments": "Payments",
       "requestPayment": "Ask this person for a payment"
     },
@@ -3065,6 +3134,7 @@
         "tenant__updated": "changed the workspace’s settings",
         "topic__deleted": "deleted a case topic",
         "topic__renamed": "renamed a case topic",
+        "activity__deleted": "deleted an activity from someone’s record",
         "mailing__scheduled": "scheduled a mailing",
         "mailing__unscheduled": "unscheduled a mailing",
         "mailing__schedule_failed": "couldn’t send a scheduled mailing",

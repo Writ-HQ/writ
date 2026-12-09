@@ -156,6 +156,11 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	if _, err := db.Superuser.Exec(ctx, "INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $3, 'parent')", f.a.tenant.ID, f.a.person.ID, child); err != nil {
 		t.Fatal(err)
 	}
+	// A call logged on their record, and one deleted since (decision 0054).
+	if _, err := db.Superuser.Exec(ctx, `INSERT INTO activities (tenant_id, person_id, kind, summary, occurred_at, deleted_at)
+		VALUES ($1, $2, 'call', 'Asked about the garden', now(), NULL), ($1, $2, 'note', 'Old note', now(), now())`, f.a.tenant.ID, f.a.person.ID); err != nil {
+		t.Fatal(err)
+	}
 	// An automatic welcome they were sent, and a reminder to a member,
 	// which stays (decision 0051).
 	if _, err := db.Superuser.Exec(ctx, `INSERT INTO automatic_sends (tenant_id, kind, occasion, person_id, email, language, unsubscribe_token_hash)
@@ -184,7 +189,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 || erased.Conversations != 1 || erased.Fingerprints != 2 {
+	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 || erased.Conversations != 1 || erased.Fingerprints != 2 || erased.Activities != 2 {
 		t.Errorf("erased = %+v", erased)
 	}
 	after := visibleRows(t, db.Superuser)
@@ -200,6 +205,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0, "social_media": 0,
 		"erased_fingerprints":  -2,
 		"person_organisations": 1, "person_relationships": 1, "organisations": 0,
+		"activities":      2,
 		"automatic_sends": 1,
 		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_events": 0,
 	} {
@@ -527,9 +533,44 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		orgs[org] = age
 	}
 
+	// Activities (decision 0054): one on tenant a's person, purged with
+	// them; tenant b's deleted 91 days ago goes, and 89 days ago stays.
+	activityAges := map[uuid.UUID]*time.Duration{}
+	for _, a := range []struct {
+		tenant, person uuid.UUID
+		deleted        *time.Duration
+	}{
+		{f.a.tenant.ID, f.a.person.ID, nil},
+		{f.b.tenant.ID, f.b.person.ID, new(91 * 24 * time.Hour)},
+		{f.b.tenant.ID, f.b.person.ID, new(89 * 24 * time.Hour)},
+	} {
+		var deletedAt *time.Time
+		if a.deleted != nil {
+			deletedAt = new(now.Add(-*a.deleted))
+		}
+		var id uuid.UUID
+		if err := db.Superuser.QueryRow(ctx, `INSERT INTO activities (tenant_id, person_id, kind, summary, occurred_at, deleted_at)
+			VALUES ($1, $2, 'call', 'A call', $3, $4) RETURNING id`, a.tenant, a.person, now.Add(-100*24*time.Hour), deletedAt).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		activityAges[id] = a.deleted
+	}
+
 	purged, err := purge.Retention(ctx, db.Owner, store, now, purge.DefaultPeriods)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if purged.Activities != 2 {
+		t.Errorf("activities purged = %d, want 2", purged.Activities)
+	}
+	for id, deleted := range activityAges {
+		var n int
+		if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM activities WHERE id = $1", id).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if want := map[bool]int{true: 1, false: 0}[deleted != nil && *deleted < 90*24*time.Hour]; n != want {
+			t.Errorf("activity deleted %v ago: %d left, want %d", deleted, n, want)
+		}
 	}
 	if purged.Organisations != 1 {
 		t.Errorf("organisations purged = %d, want 1", purged.Organisations)

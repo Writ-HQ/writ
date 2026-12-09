@@ -12,11 +12,13 @@ import { DuplicatesPanel } from "@/components/contacts/duplicates-panel";
 import { HouseholdPanel } from "@/components/contacts/household-panel";
 import { OrganisationsPanel } from "@/components/contacts/organisations-panel";
 import { RelationshipsPanel } from "@/components/contacts/relationships-panel";
+import { TimelinePanel } from "@/components/contacts/timeline-panel";
 import { Card } from "@/components/dashboard/kit";
 import { PaymentsTable } from "@/components/payments/payments-table";
 import { RequestPayment } from "@/components/payments/request-payment";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { visibleSources } from "@/lib/activities/activities";
 import { callApi } from "@/lib/api/call";
 import { displayPhone, fieldToText, fullName, initialsOf } from "@/lib/people/people";
 import { loadPaymentAccount, loadPayments } from "@/lib/payments/server";
@@ -26,6 +28,7 @@ import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
 import { deletePerson, mergePeople, moveHousehold, movePerson, recordConsent, restorePerson, searchPeople } from "../actions";
+import { changeActivity, deleteActivity, loadTimeline, logActivity } from "../activities/actions";
 import { requestPayment } from "../../payments/actions";
 import { addRelationship, linkOrganisation, removeRelationship, searchOrganisations, unlinkOrganisation } from "../organisations/actions";
 
@@ -57,7 +60,7 @@ export default async function PersonPage({ params }: Props) {
   const person = orProblem(got, ctx);
   if (!person) throw new Error("person: could not be loaded");
 
-  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount] = await Promise.all([
+  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
@@ -71,6 +74,7 @@ export default async function PersonPage({ params }: Props) {
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/relationships", { params: { path } })),
     loadPayments(ctx, { personId: id, limit: 10 }),
     loadPaymentAccount(ctx),
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/timeline", { params: { path, query: { limit: 25 } } })),
   ]);
   const format = await getFormatter();
   const write = can(role, "person.write");
@@ -237,6 +241,19 @@ export default async function PersonPage({ params }: Props) {
           </Section>
         )}
       </div>
+
+      <section className="mt-5">
+        <Card title={t("timeline.title")}>
+          <TimelinePanel
+            personId={id}
+            initial={timeline.ok ? timeline.data : null}
+            sources={visibleSources(role)}
+            canWrite={write}
+            timeZone={ws.current.timeZone}
+            actions={{ log: logActivity, change: changeActivity, remove: deleteActivity, load: loadTimeline }}
+          />
+        </Card>
+      </section>
 
       {duplicates.ok && duplicates.data.data.length > 0 && (
         <section className="mt-5">

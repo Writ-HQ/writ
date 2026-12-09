@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -41,6 +42,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
 
@@ -150,6 +152,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService := contacts.NewService(db.App, testErasureKey)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
+	contactService.OnMerge(activities.MovePersonActivities)
 	contactService.OnMerge(payments.MovePersonPayments)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	for _, hook := range removed {
@@ -176,6 +179,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Payments: payments.NewHandler(payments.NewService(db.App, inserter(t), payments.Options{
 			Provider: testPayments, WebhookSecret: testStripeSecret, WebURL: "https://app.example.test",
 		})),
+		Activity: activities.NewHandler(activities.NewService(db.App)),
+		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
 	}, httpserver.Options{})
 	return api
 }
