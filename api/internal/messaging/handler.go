@@ -186,7 +186,10 @@ func (h *Handler) CreateMailing(ctx context.Context, req oapi.CreateMailingReque
 	if req.Body == nil {
 		return oapi.CreateMailing400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "body"))}, nil
 	}
-	d := Draft{Name: req.Body.Name, EN: fromAPIContent(req.Body.En), FR: fromAPIContent(req.Body.Fr), RequireOptIn: true}
+	d := Draft{
+		Name: req.Body.Name, EN: fromAPIContent(req.Body.En), FR: fromAPIContent(req.Body.Fr), RequireOptIn: true,
+		TemplateID: fromAPITemplateID(req.Body.TemplateId),
+	}
 	if req.Body.ListId != nil {
 		d.ListID = *req.Body.ListId
 	}

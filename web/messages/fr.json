@@ -1973,7 +1973,8 @@
           "required": "Remplissez ce champ, ou laissez vides les deux champs de cette langue.",
           "tooLong": "C’est trop long.",
           "oneLine": "L’objet doit tenir sur une ligne.",
-          "invalid": "Ce n’est pas valide."
+          "invalid": "Ce n’est pas valide.",
+          "nameRequired": "Donnez-lui un nom."
         },
         "unschedulesOnSave": "Enregistrer ces modifications déprogramme l’envoi : il ne partira pas avant d’être programmé de nouveau.",
         "failed": {
@@ -2061,7 +2062,9 @@
         "notDraft": "Cet envoi est déjà parti et ne peut plus changer. Rechargez la page.",
         "notSending": "Cet envoi n’est plus en cours. Rechargez la page.",
         "badTime": "Choisissez une heure dans au moins une minute et dans moins d’un an.",
-        "notScheduled": "Cet envoi n’est plus programmé. Rechargez la page."
+        "notScheduled": "Cet envoi n’est plus programmé. Rechargez la page.",
+        "tooManyTemplates": "Cet espace de travail a 100 modèles, le maximum. Supprimez d’abord un modèle que vous n’utilisez plus.",
+        "templateGone": "Ce modèle a été supprimé. Rechargez la page."
       },
       "scheduledFor": "Programmé pour le {date}",
       "schedule": {
@@ -2090,6 +2093,44 @@
           "past": "Choisissez une heure dans au moins une minute.",
           "tooFar": "Choisissez une heure dans moins d’un an."
         }
+      },
+      "templates": {
+        "title": "Modèles",
+        "description": "Les textes que votre équipe envoie souvent, en anglais, en français ou dans les deux langues. Commencez un envoi à partir d’un modèle et changez ce qu’il faut : le modèle, lui, ne change pas.",
+        "new": "Nouveau modèle",
+        "newTitle": "Nouveau modèle",
+        "newDescription": "Rédigez-le en anglais, en français ou dans les deux langues. Les envois commencés à partir de ce modèle en reçoivent une copie.",
+        "metaTitle": "Modèle",
+        "back": "Tous les modèles",
+        "startFrom": "Ou commencez à partir d’un modèle",
+        "tableLabel": "Modèles",
+        "empty": "Aucun modèle pour l’instant. Rédigez-en un ici, ou enregistrez un envoi comme modèle depuis sa page.",
+        "loadError": "Les modèles n’ont pas pu être chargés.",
+        "nameHint": "Seule votre équipe le voit.",
+        "versionHint": "Laissez les deux champs vides pour ne pas écrire dans cette langue.",
+        "noVersion": "Rédigez la version anglaise, la version française ou les deux.",
+        "create": "Enregistrer le modèle",
+        "created": "Modèle enregistré.",
+        "editTitle": "Modèle",
+        "useCardTitle": "Commencer un envoi",
+        "useCardHint": "Le nouveau brouillon reçoit une copie de ce texte. Modifier le modèle plus tard ne le change pas.",
+        "saveFirst": "Enregistrez d’abord vos modifications.",
+        "use": "Utiliser le modèle",
+        "useTitle": "Commencer un envoi à partir de ce modèle",
+        "useBody": "Vous pourrez changer le texte, les destinataires et le reste avant l’envoi.",
+        "useConfirm": "Commencer l’envoi",
+        "mailingName": "Nom de l’envoi",
+        "started": "Brouillon commencé à partir du modèle.",
+        "saveAs": "Enregistrer comme modèle",
+        "saveAsTitle": "Enregistrer comme modèle",
+        "saveAsBody": "Enregistre le texte de cet envoi, tel qu’il a été enregistré, pour que votre équipe puisse commencer d’autres envois à partir de celui-ci.",
+        "saveAsConfirm": "Enregistrer le modèle",
+        "templateName": "Nom du modèle",
+        "savedAs": "Enregistré comme modèle.",
+        "delete": "Supprimer le modèle",
+        "deleteTitle": "Supprimer « {name} »?",
+        "deleteBody": "Les envois déjà commencés à partir de ce modèle gardent leur texte.",
+        "deleted": "Modèle supprimé."
       },
       "automatic": {
         "title": "Messages automatiques",
@@ -2708,6 +2749,25 @@
         "St_Johns": "Heure de Terre-Neuve"
       }
     },
+    "checklist": {
+      "title": "Bien démarrer",
+      "hint": "{done} sur {total} terminées. Chaque étape se coche d’elle-même.",
+      "items": {
+        "add_people": "Importez vos contacts",
+        "invite_team": "Invitez votre équipe",
+        "connect_social": "Connectez votre page Facebook ou votre compte Instagram",
+        "open_signup_form": "Ouvrez un formulaire d’inscription",
+        "send_mailing": "Envoyez votre premier bulletin"
+      },
+      "done": "Terminé",
+      "hide": "Masquer",
+      "show": "L’afficher de nouveau",
+      "hiddenToast": "Liste masquée. Vous pouvez l’afficher de nouveau dans les paramètres.",
+      "shown": "La liste est de retour sur la vue d’ensemble.",
+      "settingsTitle": "Liste pour bien démarrer",
+      "settingsShown": "Affichée sur la vue d’ensemble aux propriétaires et aux administrateurs jusqu’à ce que toutes les étapes soient terminées.",
+      "settingsHidden": "Masquée pour tout le monde dans cet espace de travail."
+    },
     "caseEmail": {
       "title": "Courriels transférés",
       "metaTitle": "Courriel transféré",
@@ -2763,6 +2823,7 @@
       "index": {
         "label": "Sur cette page",
         "timeZone": "Fuseau horaire",
+        "checklist": "Liste pour bien démarrer",
         "team": "Équipe",
         "fields": "Champs personnalisés",
         "tags": "Étiquettes",

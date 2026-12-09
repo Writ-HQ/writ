@@ -116,8 +116,11 @@ export function mailingToForm(m: Mailing): MailingFormValues {
   };
 }
 
+/** The form fields that hold the two versions, shared by mailings and templates. */
+export type VersionFields = Pick<MailingFormValues, "en_subject" | "en_body" | "fr_subject" | "fr_body">;
+
 /** One language's version from the form: null when both parts are empty. */
-function versionOf(v: MailingFormValues, l: Lang): MailingContent | null {
+export function versionOf(v: VersionFields, l: Lang): MailingContent | null {
   const subject = v[`${l}_subject`].trim();
   const body = v[`${l}_body`].trim();
   return subject || body ? { subject, body } : null;
@@ -127,8 +130,8 @@ function versionOf(v: MailingFormValues, l: Lang): MailingContent | null {
  * The form fields that need filling: a version is both a subject and a
  * body, or left out altogether. Keyed by form field, as "required".
  */
-export function versionProblems(v: MailingFormValues): Partial<Record<keyof MailingFormValues, "required">> {
-  const out: Partial<Record<keyof MailingFormValues, "required">> = {};
+export function versionProblems(v: VersionFields): Partial<Record<keyof VersionFields, "required">> {
+  const out: Partial<Record<keyof VersionFields, "required">> = {};
   for (const l of langs) {
     const c = versionOf(v, l);
     if (!c) continue;
@@ -194,7 +197,7 @@ export function settingsBody(v: MailSettingsFormValues): MailSettingsFormValues 
 // ---- Errors ----
 
 /** What the screen was doing when an action failed: the same code means different things. */
-export type MailStep = "save" | "test" | "send" | "cancel" | "delete" | "settings" | "schedule" | "unschedule";
+export type MailStep = "save" | "test" | "send" | "cancel" | "delete" | "settings" | "schedule" | "unschedule" | "template";
 
 /** Messages the Email screen words itself, under App.email.errors. */
 export type MailProblem =
@@ -207,7 +210,9 @@ export type MailProblem =
   | "notDraft"
   | "notSending"
   | "badTime"
-  | "notScheduled";
+  | "notScheduled"
+  | "tooManyTemplates"
+  | "templateGone";
 
 /**
  * The Email screen's own wording for an action's failure, or null to use
@@ -219,6 +224,12 @@ export function mailProblem(step: MailStep, error: ActionError, fields?: Record<
   if (error === "mail_settings_required") return "settingsRequired";
   if (error === "no_recipients") return "noRecipients";
   if (error === "validation_failed" && step === "schedule" && fields && "send_at" in fields) return "badTime";
+  if (error === "validation_failed" && fields && "template_id" in fields) return "templateGone";
+  if (step === "template") {
+    if (error === "conflict") return "tooManyTemplates";
+    if (error === "validation_failed" && fields && ("en" in fields || "mailing_id" in fields)) return "noVersion";
+    return null;
+  }
   if (error === "validation_failed" && (step === "send" || step === "test" || step === "schedule")) {
     if (fields && "list_id" in fields) return "listGone";
     if (fields && ("en" in fields || "fr" in fields)) return "noVersion";

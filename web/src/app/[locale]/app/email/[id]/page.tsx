@@ -9,6 +9,7 @@ import { Card } from "@/components/dashboard/kit";
 import { MailingEditor } from "@/components/email/mailing-editor";
 import { MailingContentView, MailingResults } from "@/components/email/mailing-results";
 import { MailingStatusBadge } from "@/components/email/status";
+import { SaveAsTemplateButton } from "@/components/email/template-actions";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
@@ -25,6 +26,7 @@ import {
   countAudience,
   createMailing,
   deleteMailing,
+  saveAsTemplate,
   scheduleMailing,
   sendMailing,
   testMailing,
@@ -97,7 +99,7 @@ export default async function MailingPage({ params }: Props) {
               at: mailing.status === "scheduled" ? mailing.scheduled_at : null,
               failure: mailing.schedule_failure,
             }}
-            actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing }}
+            actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing, saveAsTemplate }}
           />
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -115,6 +117,11 @@ export default async function MailingPage({ params }: Props) {
               </Card>
               <Card title={t("content")}>
                 <MailingContentView mailing={mailing} />
+                {(mailing.en || mailing.fr) && (
+                  <div className="mt-4">
+                    <SaveAsTemplateButton mailingId={mailing.id} name={mailing.name} save={saveAsTemplate} />
+                  </div>
+                )}
               </Card>
             </div>
           </div>

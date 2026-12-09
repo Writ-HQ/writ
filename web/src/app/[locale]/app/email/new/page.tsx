@@ -13,7 +13,7 @@ import { loadLists } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { countAudience, createMailing, deleteMailing, scheduleMailing, sendMailing, testMailing, unscheduleMailing, updateMailing } from "../actions";
+import { countAudience, createMailing, deleteMailing, saveAsTemplate, scheduleMailing, sendMailing, testMailing, unscheduleMailing, updateMailing } from "../actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -42,6 +42,11 @@ export default async function NewMailingPage({ params }: Props) {
       </Link>
       <div className="mt-3">
         <PageTitle title={t("form.newTitle")} description={t("form.newDescription")} />
+        <p className="mt-2 text-[13.5px]">
+          <Link href="/app/email/templates" className="font-medium underline underline-offset-2 hover:text-ink">
+            {t("templates.startFrom")}
+          </Link>
+        </p>
       </div>
       <div className="mt-6 max-w-3xl">
         <MailingEditor
@@ -51,7 +56,7 @@ export default async function NewMailingPage({ params }: Props) {
           canSend={false}
           configured={false}
           scheduling={{ timeZone: ws.current.timeZone, zoneLabel: "", at: null, failure: null }}
-          actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing }}
+          actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing, saveAsTemplate }}
         />
       </div>
     </div>

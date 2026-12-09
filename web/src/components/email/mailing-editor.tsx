@@ -36,6 +36,7 @@ import {
 import { postTimeFormat } from "@/lib/posts/time";
 
 import { ScheduleButton } from "./schedule-button";
+import { SaveAsTemplateButton } from "./template-actions";
 import { useMailAction } from "./use-mail-action";
 
 const schema = z
@@ -63,6 +64,8 @@ type Actions = {
   remove: (locale: string, id: string) => Promise<ActionResult>;
   /** Who the saved draft would go to now (decision 0031). */
   count: (locale: string, id: string) => Promise<ActionResult<MailingAudience>>;
+  /** Saves the saved draft's text as a new template (decision 0050). */
+  saveAsTemplate: (locale: string, id: string, name: unknown) => Promise<ActionResult<{ id: string }>>;
   /** Sends the saved draft later (decision 0058), or moves it. */
   schedule: (locale: string, id: string, sendAt: unknown) => Promise<ActionResult>;
   unschedule: (locale: string, id: string) => Promise<ActionResult>;
@@ -351,7 +354,8 @@ function SendPanel({
           {canSend && scheduleBlocked && !scheduling.at && <p className="text-[12.5px] text-muted">{t(`blocked.${scheduleBlocked}`)}</p>}
         </div>
       </Card>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-2">
+        <SaveAsTemplateButton mailingId={mailingId} name={saved.name} disabled={dirty || draft.written === 0} save={actions.saveAsTemplate} />
         <ConfirmButton
           variant="danger-ghost"
           danger

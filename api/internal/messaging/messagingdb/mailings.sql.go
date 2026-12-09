@@ -194,6 +194,19 @@ func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailin
 	return i, err
 }
 
+const hasSentMailing = `-- name: HasSentMailing :one
+SELECT EXISTS (SELECT 1 FROM mailings WHERE deleted_at IS NULL AND status IN ('sending', 'sent'))
+`
+
+// HasSentMailing says whether the tenant has sent, or is sending, a
+// mailing (Today's checklist, decision 0053).
+func (q *Queries) HasSentMailing(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasSentMailing)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listMailings = `-- name: ListMailings :many
 SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure FROM mailings
 WHERE deleted_at IS NULL
