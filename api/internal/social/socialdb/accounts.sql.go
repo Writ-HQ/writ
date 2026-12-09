@@ -12,6 +12,26 @@ import (
 	"github.com/google/uuid"
 )
 
+const accountHeldElsewhere = `-- name: AccountHeldElsewhere :one
+SELECT social_account_held_elsewhere($1::text, $2::text,
+	$3::uuid)::boolean AS elsewhere
+`
+
+type AccountHeldElsewhereParams struct {
+	Platform   string
+	ExternalID string
+	TenantID   uuid.UUID
+}
+
+// AccountHeldElsewhere is whether another tenant has ever had the account
+// (migration 00043).
+func (q *Queries) AccountHeldElsewhere(ctx context.Context, arg AccountHeldElsewhereParams) (bool, error) {
+	row := q.db.QueryRow(ctx, accountHeldElsewhere, arg.Platform, arg.ExternalID, arg.TenantID)
+	var elsewhere bool
+	err := row.Scan(&elsewhere)
+	return elsewhere, err
+}
+
 const clearNeedsReconnect = `-- name: ClearNeedsReconnect :exec
 WITH worked AS (
 	SELECT CASE WHEN platform = 'facebook' THEN external_id ELSE linked_page_id END AS page_id
@@ -43,7 +63,7 @@ const createAccount = `-- name: CreateAccount :one
 INSERT INTO social_accounts (tenant_id, platform, external_id, name, access_token, connected_by, linked_page_id)
 VALUES (current_tenant_id(), $1, $2, $3, $4,
 	$5, $6)
-RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since
+RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since, history_import, history_imported_at, history_conversations, history_messages
 `
 
 type CreateAccountParams struct {
@@ -80,6 +100,10 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (S
 		&i.UpdatedAt,
 		&i.LinkedPageID,
 		&i.NeedsReconnectSince,
+		&i.HistoryImport,
+		&i.HistoryImportedAt,
+		&i.HistoryConversations,
+		&i.HistoryMessages,
 	)
 	return i, err
 }
@@ -88,7 +112,7 @@ const disconnectAccount = `-- name: DisconnectAccount :one
 UPDATE social_accounts SET status = 'disconnected', access_token = NULL, disconnected_at = now(),
 	needs_reconnect_since = NULL
 WHERE id = $1 AND status = 'connected'
-RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since
+RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since, history_import, history_imported_at, history_conversations, history_messages
 `
 
 func (q *Queries) DisconnectAccount(ctx context.Context, id uuid.UUID) (SocialAccount, error) {
@@ -109,6 +133,10 @@ func (q *Queries) DisconnectAccount(ctx context.Context, id uuid.UUID) (SocialAc
 		&i.UpdatedAt,
 		&i.LinkedPageID,
 		&i.NeedsReconnectSince,
+		&i.HistoryImport,
+		&i.HistoryImportedAt,
+		&i.HistoryConversations,
+		&i.HistoryMessages,
 	)
 	return i, err
 }
@@ -137,8 +165,34 @@ func (q *Queries) FindAccount(ctx context.Context, arg FindAccountParams) (FindA
 	return i, err
 }
 
+const finishHistoryImport = `-- name: FinishHistoryImport :one
+UPDATE social_accounts SET history_import = $1::text,
+	history_imported_at = CASE WHEN $1::text = 'done' THEN now() END
+WHERE id = $2 AND history_import = 'pending'
+RETURNING history_conversations, history_messages
+`
+
+type FinishHistoryImportParams struct {
+	Outcome string
+	ID      uuid.UUID
+}
+
+type FinishHistoryImportRow struct {
+	HistoryConversations int32
+	HistoryMessages      int32
+}
+
+// FinishHistoryImport records how the import ended: done, failed or
+// skipped. It returns nothing if the import was not pending.
+func (q *Queries) FinishHistoryImport(ctx context.Context, arg FinishHistoryImportParams) (FinishHistoryImportRow, error) {
+	row := q.db.QueryRow(ctx, finishHistoryImport, arg.Outcome, arg.ID)
+	var i FinishHistoryImportRow
+	err := row.Scan(&i.HistoryConversations, &i.HistoryMessages)
+	return i, err
+}
+
 const getAccount = `-- name: GetAccount :one
-SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since FROM social_accounts WHERE id = $1
+SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since, history_import, history_imported_at, history_conversations, history_messages FROM social_accounts WHERE id = $1
 `
 
 func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (SocialAccount, error) {
@@ -159,12 +213,16 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (SocialAccount, 
 		&i.UpdatedAt,
 		&i.LinkedPageID,
 		&i.NeedsReconnectSince,
+		&i.HistoryImport,
+		&i.HistoryImportedAt,
+		&i.HistoryConversations,
+		&i.HistoryMessages,
 	)
 	return i, err
 }
 
 const getAccountByExternalID = `-- name: GetAccountByExternalID :one
-SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since FROM social_accounts WHERE platform = $1 AND external_id = $2 FOR UPDATE
+SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since, history_import, history_imported_at, history_conversations, history_messages FROM social_accounts WHERE platform = $1 AND external_id = $2 FOR UPDATE
 `
 
 type GetAccountByExternalIDParams struct {
@@ -190,12 +248,16 @@ func (q *Queries) GetAccountByExternalID(ctx context.Context, arg GetAccountByEx
 		&i.UpdatedAt,
 		&i.LinkedPageID,
 		&i.NeedsReconnectSince,
+		&i.HistoryImport,
+		&i.HistoryImportedAt,
+		&i.HistoryConversations,
+		&i.HistoryMessages,
 	)
 	return i, err
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since FROM social_accounts
+SELECT id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since, history_import, history_imported_at, history_conversations, history_messages FROM social_accounts
 WHERE ($1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id > $1::uuid)
 ORDER BY id
 LIMIT $2
@@ -230,6 +292,10 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]S
 			&i.UpdatedAt,
 			&i.LinkedPageID,
 			&i.NeedsReconnectSince,
+			&i.HistoryImport,
+			&i.HistoryImportedAt,
+			&i.HistoryConversations,
+			&i.HistoryMessages,
 		); err != nil {
 			return nil, err
 		}
@@ -288,6 +354,24 @@ func (q *Queries) MarkNeedsReconnect(ctx context.Context, arg MarkNeedsReconnect
 	return items, nil
 }
 
+const noteHistoryProgress = `-- name: NoteHistoryProgress :exec
+UPDATE social_accounts SET history_conversations = history_conversations + $1::integer,
+	history_messages = history_messages + $2::integer
+WHERE id = $3
+`
+
+type NoteHistoryProgressParams struct {
+	Conversations int32
+	Messages      int32
+	ID            uuid.UUID
+}
+
+// NoteHistoryProgress adds what one conversation of the import brought.
+func (q *Queries) NoteHistoryProgress(ctx context.Context, arg NoteHistoryProgressParams) error {
+	_, err := q.db.Exec(ctx, noteHistoryProgress, arg.Conversations, arg.Messages, arg.ID)
+	return err
+}
+
 const pageInUse = `-- name: PageInUse :one
 SELECT social_page_in_use($1::text)::boolean AS in_use
 `
@@ -307,7 +391,7 @@ UPDATE social_accounts SET status = 'connected', name = $1, access_token = $2,
 	connected_by = $3, connected_at = now(), disconnected_at = NULL,
 	linked_page_id = $4, needs_reconnect_since = NULL
 WHERE id = $5
-RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since
+RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since, history_import, history_imported_at, history_conversations, history_messages
 `
 
 type ReconnectAccountParams struct {
@@ -343,6 +427,47 @@ func (q *Queries) ReconnectAccount(ctx context.Context, arg ReconnectAccountPara
 		&i.UpdatedAt,
 		&i.LinkedPageID,
 		&i.NeedsReconnectSince,
+		&i.HistoryImport,
+		&i.HistoryImportedAt,
+		&i.HistoryConversations,
+		&i.HistoryMessages,
+	)
+	return i, err
+}
+
+const startHistoryImport = `-- name: StartHistoryImport :one
+UPDATE social_accounts SET history_import = 'pending'
+WHERE id = $1 AND platform = 'facebook' AND status = 'connected'
+	AND (history_import IS NULL OR history_import = 'failed')
+RETURNING id, tenant_id, platform, external_id, name, status, access_token, connected_by, connected_at, disconnected_at, created_at, updated_at, linked_page_id, needs_reconnect_since, history_import, history_imported_at, history_conversations, history_messages
+`
+
+// StartHistoryImport asks for a Facebook Page's earlier conversations to
+// be imported (decision 0039), unless they were, or are being, or another
+// workspace had the Page first. It returns the account if the import is
+// to be queued.
+func (q *Queries) StartHistoryImport(ctx context.Context, id uuid.UUID) (SocialAccount, error) {
+	row := q.db.QueryRow(ctx, startHistoryImport, id)
+	var i SocialAccount
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Platform,
+		&i.ExternalID,
+		&i.Name,
+		&i.Status,
+		&i.AccessToken,
+		&i.ConnectedBy,
+		&i.ConnectedAt,
+		&i.DisconnectedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LinkedPageID,
+		&i.NeedsReconnectSince,
+		&i.HistoryImport,
+		&i.HistoryImportedAt,
+		&i.HistoryConversations,
+		&i.HistoryMessages,
 	)
 	return i, err
 }

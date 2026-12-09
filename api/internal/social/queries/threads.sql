@@ -136,3 +136,27 @@ WHERE id = sqlc.arg(id);
 -- ThreadKind is whether a thread is a conversation or comments.
 -- name: ThreadKind :one
 SELECT kind FROM social_threads WHERE id = $1 AND deleted_at IS NULL;
+
+-- FindThreadForImport returns the conversation with someone, the one not
+-- deleted first; a deleted one tells the import to leave them alone.
+-- name: FindThreadForImport :one
+SELECT id, history_imported_at, deleted_at FROM social_threads
+WHERE account_id = sqlc.arg(account_id) AND participant_id = sqlc.arg(participant_id) AND kind = 'messages'
+ORDER BY (deleted_at IS NULL) DESC, created_at DESC, id DESC
+LIMIT 1;
+
+-- NoteImported records that the import brought a conversation's history:
+-- its last message, and the person's last message, move on if the
+-- history has later ones. Whether it is open or unread is left alone.
+-- name: NoteImported :exec
+UPDATE social_threads SET last_message_at = greatest(last_message_at, sqlc.arg(last_at)),
+	last_inbound_at = CASE WHEN sqlc.narg(last_inbound_at)::timestamptz IS NULL THEN last_inbound_at
+		ELSE greatest(coalesce(last_inbound_at, sqlc.narg(last_inbound_at)::timestamptz),
+			sqlc.narg(last_inbound_at)::timestamptz) END,
+	history_imported_at = now()
+WHERE id = sqlc.arg(id);
+
+-- TriageImported sets where a conversation the import started is in the
+-- team's work (decision 0039).
+-- name: TriageImported :exec
+UPDATE social_threads SET status = sqlc.arg(status), unread = sqlc.arg(unread) WHERE id = sqlc.arg(id);

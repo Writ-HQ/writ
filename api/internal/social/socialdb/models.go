@@ -12,20 +12,24 @@ import (
 )
 
 type SocialAccount struct {
-	ID                  uuid.UUID
-	TenantID            uuid.UUID
-	Platform            string
-	ExternalID          string
-	Name                string
-	Status              string
-	AccessToken         []byte
-	ConnectedBy         uuid.UUID
-	ConnectedAt         time.Time
-	DisconnectedAt      *time.Time
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	LinkedPageID        *string
-	NeedsReconnectSince *time.Time
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	Platform             string
+	ExternalID           string
+	Name                 string
+	Status               string
+	AccessToken          []byte
+	ConnectedBy          uuid.UUID
+	ConnectedAt          time.Time
+	DisconnectedAt       *time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	LinkedPageID         *string
+	NeedsReconnectSince  *time.Time
+	HistoryImport        *string
+	HistoryImportedAt    *time.Time
+	HistoryConversations int32
+	HistoryMessages      int32
 }
 
 type SocialComment struct {
@@ -112,20 +116,21 @@ type SocialPost struct {
 }
 
 type SocialThread struct {
-	ID              uuid.UUID
-	TenantID        uuid.UUID
-	AccountID       uuid.UUID
-	ParticipantID   string
-	ParticipantName *string
-	PersonID        uuid.NullUUID
-	Status          string
-	Unread          bool
-	LastMessageAt   time.Time
-	LastInboundAt   *time.Time
-	DeletedAt       *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Kind            string
-	PostExternalID  *string
-	PostUrl         *string
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	AccountID         uuid.UUID
+	ParticipantID     string
+	ParticipantName   *string
+	PersonID          uuid.NullUUID
+	Status            string
+	Unread            bool
+	LastMessageAt     time.Time
+	LastInboundAt     *time.Time
+	DeletedAt         *time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Kind              string
+	PostExternalID    *string
+	PostUrl           *string
+	HistoryImportedAt *time.Time
 }

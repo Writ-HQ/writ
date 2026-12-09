@@ -68,6 +68,7 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &social.ModerateWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.PublishWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t), Files: linkStore{testFiles}})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: db.App, Meta: testMeta})
+	river.AddWorker(workers, &social.HistoryWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	client, err := jobs.NewWorker(db.App, workers, 2, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)

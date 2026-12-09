@@ -72,6 +72,57 @@ type Meta interface {
 	// DeleteComment deletes a comment. A comment already gone counts as
 	// deleted, so it may be tried again.
 	DeleteComment(ctx context.Context, on CommentTarget) error
+	// Conversations lists a Facebook Page's Messenger conversations, the
+	// most recently active first, at most limit (decision 0039). Reading
+	// changes nothing, so it may be tried again after any error.
+	Conversations(ctx context.Context, page PageAccess, limit int) ([]Conversation, error)
+	// ConversationMessages returns the most recent messages of one of
+	// the Page's conversations, newest first, at most limit and never more
+	// than MaxHistoryMessages: Meta gives the details of a conversation's
+	// 20 most recent messages only.
+	ConversationMessages(ctx context.Context, page PageAccess, conversationID string, limit int) ([]HistoryMessage, error)
+}
+
+// MaxHistoryMessages is the most messages of one conversation Meta gives
+// the details of: its 20 most recent (decision 0039).
+const MaxHistoryMessages = 20
+
+// PageAccess is a Facebook Page and its token.
+type PageAccess struct {
+	// PageID is Meta's id for the Page.
+	PageID string
+	Token  string
+}
+
+// Conversation is one of a Page's Messenger conversations.
+type Conversation struct {
+	// ID is Meta's id for the conversation.
+	ID string
+	// UpdatedAt is when its last message was sent.
+	UpdatedAt time.Time
+	// Participants are who is in it, the Page among them, with their
+	// names when Meta gives them.
+	Participants []Participant
+}
+
+// Participant is someone in a conversation.
+type Participant struct {
+	ID   string
+	Name string
+}
+
+// HistoryMessage is one message of a conversation, as Meta lists it.
+type HistoryMessage struct {
+	// ID is Meta's id for the message: the same as the webhook's mid.
+	ID        string
+	CreatedAt time.Time
+	// FromID is who sent it: the Page, or the person.
+	FromID string
+	// ToIDs are who it was sent to.
+	ToIDs []string
+	Text  string
+	// Attachments are the kinds of its attachments (image, video, file).
+	Attachments []string
 }
 
 // CommentTarget is a comment on one of an account's posts, and the
@@ -182,6 +233,10 @@ var (
 //     Prepare makes up an Instagram container, which is always ready.
 //   - ReplyComment, HideComment and DeleteComment write what they did to
 //     a file in Dir; a reply gets a made-up id.
+//   - Conversations and ConversationMessages give every Page the same
+//     three made-up conversations with fictional people, with ids made
+//     from the Page's, so importing twice finds the same messages: one
+//     whose person wrote an hour ago, and two older ones (decision 0039).
 type StandIn struct {
 	Dir string
 }

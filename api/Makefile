@@ -31,6 +31,8 @@ OIDC_AUDIENCE ?= writ-local
 ENVIRONMENT ?= local
 export OIDC_REQUIRE_MFA OIDC_MFA_CLAIM OIDC_MFA_METHODS OIDC_JWKS_URL TENANT_SELF_SERVE REDIS_URL TRUSTED_PROXY_HOPS
 export MAIL_FROM MAIL_DIR PUBLIC_API_URL WEB_URL
+# Facebook and Instagram (decisions 0024 and 0029; docs/runbooks/meta-facebook-test.md).
+export SOCIAL_DIR SOCIAL_TOKEN_KEY META_APP_ID META_APP_SECRET META_VERIFY_TOKEN META_GRAPH_VERSION
 # Import and export files (decision 0032): a folder in development, kept
 # out of git (.gitignore). Deployed environments set FILES_BUCKET instead.
 # The API, the worker and the purge tool need the same one.

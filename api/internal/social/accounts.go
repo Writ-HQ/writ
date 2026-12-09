@@ -96,6 +96,9 @@ func (s *Service) Connect(ctx context.Context, user auth.User, m tenants.Members
 			if err != nil {
 				return err
 			}
+			if row, err = s.queueHistory(ctx, tx, m.Tenant.ID, row); err != nil {
+				return err
+			}
 			out.Connected = append(out.Connected, toAccount(row))
 			if err := audit.Record(ctx, tx, audit.Event{
 				TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "social_account.connected",
@@ -183,6 +186,27 @@ func connectOne(ctx context.Context, tx pgx.Tx, userID uuid.UUID, g Grant, seale
 	return row, err
 }
 
+// queueHistory queues the import of a Facebook Page's earlier
+// conversations (decision 0039), in the connect's own transaction, the
+// first time the Page is connected, and again if an import failed. It
+// returns the account as it now is.
+func (s *Service) queueHistory(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, row socialdb.SocialAccount) (socialdb.SocialAccount, error) {
+	if Platform(row.Platform) != Facebook {
+		return row, nil
+	}
+	started, err := socialdb.New(tx).StartHistoryImport(ctx, row.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return row, nil
+	}
+	if err != nil {
+		return row, err
+	}
+	if _, err := s.inserter.InsertTx(ctx, tx, HistoryArgs{TenantID: tenantID, AccountID: row.ID}, nil); err != nil {
+		return row, err
+	}
+	return started, nil
+}
+
 // Disconnect forgets an account's token and stops taking its messages.
 // Its conversations stay. A job then unsubscribes its Page from Meta's
 // webhook, unless the Page is still in use (UnsubscribeWorker).
@@ -213,9 +237,16 @@ func (s *Service) Disconnect(ctx context.Context, user auth.User, m tenants.Memb
 }
 
 func toAccount(r socialdb.SocialAccount) Account {
-	return Account{
+	a := Account{
 		ID: r.ID, Platform: Platform(r.Platform), ExternalID: r.ExternalID, Name: r.Name, Status: AccountStatus(r.Status),
 		ConnectedBy: r.ConnectedBy, ConnectedAt: r.ConnectedAt, DisconnectedAt: r.DisconnectedAt,
-		NeedsReconnectSince: r.NeedsReconnectSince, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		NeedsReconnectSince: r.NeedsReconnectSince, HistoryImportedAt: r.HistoryImportedAt,
+		HistoryConversations: int(r.HistoryConversations), HistoryMessages: int(r.HistoryMessages),
+		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
+	if r.HistoryImport != nil {
+		h := HistoryState(*r.HistoryImport)
+		a.History = &h
+	}
+	return a
 }
