@@ -134,12 +134,14 @@ type Mailing struct {
 	UpdatedAt  time.Time
 }
 
-// Draft is a new mailing.
+// Draft is a new mailing. With TemplateID, its text is copied from that
+// template, and EN and FR must be nil.
 type Draft struct {
 	Name         string
 	EN, FR       *Content
 	ListID       uuid.UUID
 	RequireOptIn bool
+	TemplateID   uuid.UUID
 }
 
 // Patch changes a draft. Nil fields are left alone; the Clear fields
@@ -241,6 +243,9 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 		return Mailing{}, err
 	}
 	d.Name = strings.TrimSpace(d.Name)
+	if d.TemplateID != uuid.Nil && (d.EN != nil || d.FR != nil) {
+		return Mailing{}, invalid("template_id", "Send template_id, or en and fr, not both.")
+	}
 	if err := validDraft(d.Name, d.EN, d.FR); err != nil {
 		return Mailing{}, err
 	}
@@ -248,6 +253,12 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		if err := liveList(ctx, tx, d.ListID); err != nil {
 			return err
+		}
+		if d.TemplateID != uuid.Nil {
+			var err error
+			if d.EN, d.FR, err = templateText(ctx, tx, d.TemplateID); err != nil {
+				return err
+			}
 		}
 		enS, enB := contentArgs(d.EN)
 		frS, frB := contentArgs(d.FR)
@@ -852,7 +863,7 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrMailOff), errors.Is(err, ErrNoSettings), errors.Is(err, ErrNotDraft),
 		errors.Is(err, ErrNotSending), errors.Is(err, ErrNoRecipients), errors.Is(err, ErrNoAddress),
-		errors.Is(err, ErrCountTooSlow), errors.As(err, &invalidErr):
+		errors.Is(err, ErrCountTooSlow), errors.Is(err, ErrTooManyTemplates), errors.As(err, &invalidErr):
 		return err
 	}
 	return fmt.Errorf("messaging: %s: %w", what, err)

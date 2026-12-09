@@ -9,6 +9,7 @@ import { Card } from "@/components/dashboard/kit";
 import { MailingEditor } from "@/components/email/mailing-editor";
 import { MailingContentView, MailingResults } from "@/components/email/mailing-results";
 import { MailingStatusBadge } from "@/components/email/status";
+import { SaveAsTemplateButton } from "@/components/email/template-actions";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
@@ -19,7 +20,7 @@ import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
-import { cancelMailing, countAudience, createMailing, deleteMailing, sendMailing, testMailing, updateMailing } from "../actions";
+import { cancelMailing, countAudience, createMailing, deleteMailing, saveAsTemplate, sendMailing, testMailing, updateMailing } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -79,7 +80,7 @@ export default async function MailingPage({ params }: Props) {
             lists={lists}
             canSend={can(role, "mailing.send")}
             configured={settings?.configured ?? false}
-            actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience }}
+            actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, saveAsTemplate }}
           />
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -97,6 +98,11 @@ export default async function MailingPage({ params }: Props) {
               </Card>
               <Card title={t("content")}>
                 <MailingContentView mailing={mailing} />
+                {(mailing.en || mailing.fr) && (
+                  <div className="mt-4">
+                    <SaveAsTemplateButton mailingId={mailing.id} name={mailing.name} save={saveAsTemplate} />
+                  </div>
+                )}
               </Card>
             </div>
           </div>

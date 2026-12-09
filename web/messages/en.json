@@ -1972,7 +1972,8 @@
           "required": "Fill this in, or leave both fields for this language empty.",
           "tooLong": "That’s too long.",
           "oneLine": "Keep the subject on one line.",
-          "invalid": "This isn’t valid."
+          "invalid": "This isn’t valid.",
+          "nameRequired": "Give it a name."
         }
       },
       "send": {
@@ -2050,7 +2051,47 @@
         "listGone": "The list this was going to has been deleted. Choose another and save.",
         "noVerifiedAddress": "Your account has no verified email address to send the test to.",
         "notDraft": "This mailing has already been sent, so it can’t change. Reload the page.",
-        "notSending": "This mailing isn’t being sent any more. Reload the page."
+        "notSending": "This mailing isn’t being sent any more. Reload the page.",
+        "tooManyTemplates": "This workspace has 100 templates, the most it can keep. Delete one you no longer use first.",
+        "templateGone": "That template was deleted. Reload the page."
+      },
+      "templates": {
+        "title": "Templates",
+        "description": "Text your team sends again and again, in English, French or both. Start a mailing from one and change what you need: the template stays as it is.",
+        "new": "New template",
+        "newTitle": "New template",
+        "newDescription": "Write it in English, French or both. Mailings started from it get a copy of this text.",
+        "metaTitle": "Template",
+        "back": "All templates",
+        "startFrom": "Or start from a template",
+        "tableLabel": "Templates",
+        "empty": "No templates yet. Write one here, or save a mailing as a template from its page.",
+        "loadError": "The templates couldn’t be loaded.",
+        "nameHint": "Only your team sees this.",
+        "versionHint": "Leave both fields empty to skip this language.",
+        "noVersion": "Write the English version, the French version or both.",
+        "create": "Save template",
+        "created": "Template saved.",
+        "editTitle": "Template",
+        "useCardTitle": "Start a mailing",
+        "useCardHint": "The new draft gets a copy of this text. Changing the template later doesn’t change it.",
+        "saveFirst": "Save your changes first.",
+        "use": "Use template",
+        "useTitle": "Start a mailing from this template",
+        "useBody": "You can change its text, who gets it and everything else before you send it.",
+        "useConfirm": "Start mailing",
+        "mailingName": "Mailing name",
+        "started": "Draft started from the template.",
+        "saveAs": "Save as template",
+        "saveAsTitle": "Save as template",
+        "saveAsBody": "Saves this mailing’s text, as last saved, so your team can start other mailings from it.",
+        "saveAsConfirm": "Save template",
+        "templateName": "Template name",
+        "savedAs": "Saved as a template.",
+        "delete": "Delete template",
+        "deleteTitle": "Delete “{name}”?",
+        "deleteBody": "Mailings already started from it keep their text.",
+        "deleted": "Template deleted."
       },
       "automatic": {
         "title": "Automatic messages",

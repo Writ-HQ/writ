@@ -3792,6 +3792,154 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mail-templates:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listMailTemplates
+      summary: The tenant's mail templates
+      description: >-
+        Newest first. A tenant has at most 100. Owners, admins and staff
+        (decision 0050).
+      tags: [mailings]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of templates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTemplatePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createMailTemplate
+      summary: Save a mail template
+      description: >-
+        From text (`en`, `fr` or both), or from a mailing (`mailing_id`,
+        a draft or one sent), whose English and French versions are
+        copied; not both. `409 conflict` when the tenant has 100
+        templates. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMailTemplateRequest"
+      responses:
+        "201":
+          description: The template.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTemplate"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mail-templates/{template_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailTemplateId"
+    get:
+      operationId: getMailTemplate
+      summary: One mail template
+      description: Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The template.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTemplate"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateMailTemplate
+      summary: Change a mail template
+      description: >-
+        Fields left out stay as they are. Mailings already started from it
+        do not change. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMailTemplateRequest"
+      responses:
+        "200":
+          description: The template.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTemplate"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteMailTemplate
+      summary: Delete a mail template
+      description: Mailings started from it do not change. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/mailings:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -3827,7 +3975,9 @@ paths:
       summary: Write a mailing
       description: >-
         A draft, in English, French or both; either may be left out until
-        it is sent. Owners, admins and staff.
+        it is sent. With `template_id`, the draft starts as a copy of that
+        template's English and French versions (not with `en` or `fr`).
+        Owners, admins and staff.
       tags: [mailings]
       requestBody:
         required: true
@@ -5817,6 +5967,14 @@ components:
       schema:
         type: string
         format: uuid
+    MailTemplateId:
+      name: template_id
+      in: path
+      required: true
+      description: A mail template's `id`. `404` unless it is a live template of this tenant.
+      schema:
+        type: string
+        format: uuid
     MailingId:
       name: mailing_id
       in: path
@@ -6465,6 +6623,86 @@ components:
             $ref: "#/components/schemas/ReceivedMailing"
         page:
           $ref: "#/components/schemas/PageInfo"
+    MailTemplate:
+      type: object
+      description: Text a new mailing can start from (decision 0050).
+      required: [id, name, en, fr, created_by, updated_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: The team's own name for it.
+        en:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        fr:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        created_by:
+          type: string
+          format: uuid
+        updated_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MailTemplatePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/MailTemplate"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateMailTemplateRequest:
+      type: object
+      description: At least one language, from `en`, `fr` or `mailing_id`.
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/MailingContent"
+        fr:
+          $ref: "#/components/schemas/MailingContent"
+        mailing_id:
+          type: string
+          format: uuid
+          description: >-
+            Copy the English and French versions of this mailing, a draft
+            or one sent. Not with `en` or `fr`. `422` with `mailing_id`
+            when it is not a mailing of this tenant.
+    UpdateMailTemplateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/MailingContent"
+        fr:
+          $ref: "#/components/schemas/MailingContent"
+        clear:
+          type: array
+          description: Languages to remove. A template keeps at least one, and a language may not be both set and cleared.
+          items:
+            $ref: "#/components/schemas/MailTemplateClearableField"
+    MailTemplateClearableField:
+      type: string
+      enum: [en, fr]
     MailingPage:
       type: object
       required: [data, page]
@@ -6487,6 +6725,13 @@ components:
           $ref: "#/components/schemas/MailingContent"
         fr:
           $ref: "#/components/schemas/MailingContent"
+        template_id:
+          type: string
+          format: uuid
+          description: >-
+            Start from this template: its English and French versions are
+            copied into the draft. Not with `en` or `fr`. `422` with
+            `template_id` when it is not a live template of this tenant.
         list_id:
           type: string
           format: uuid
