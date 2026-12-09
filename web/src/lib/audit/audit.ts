@@ -4,6 +4,8 @@
 // records.
 
 export const knownActions = [
+  "automatic_message.sent",
+  "automatic_message.updated",
   "case.deleted",
   "case.restored",
   "case_document.deleted",
@@ -35,6 +37,13 @@ export const knownActions = [
   "member.removed",
   "member.role_changed",
   "membership.created",
+  "organisation.deleted",
+  "payment.received",
+  "payment.refunded",
+  "payment.requested",
+  "payment_account.connected",
+  "payment_account.disconnected",
+  "payment_subscription.cancelled",
   "person.access_report",
   "person.deleted",
   "person.erased",

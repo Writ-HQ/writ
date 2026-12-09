@@ -134,6 +134,40 @@ func TestOnlyTheOwnerPurgesAndOnlyWhilePurging(t *testing.T) {
 func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
+	// The person works at an organisation and is someone's parent: the
+	// link and the relationship go, the organisation and the other person
+	// stay.
+	var org, child uuid.UUID
+	for _, step := range []struct {
+		sql  string
+		args []any
+		dest *uuid.UUID
+	}{
+		{"INSERT INTO organisations (tenant_id, name) VALUES ($1, 'Example Food Bank') RETURNING id", []any{f.a.tenant.ID}, &org},
+		{"INSERT INTO people (tenant_id, first_name) VALUES ($1, 'Kim') RETURNING id", []any{f.a.tenant.ID}, &child},
+	} {
+		if err := db.Superuser.QueryRow(ctx, step.sql, step.args...).Scan(step.dest); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Superuser.Exec(ctx, "INSERT INTO person_organisations (tenant_id, person_id, organisation_id) VALUES ($1, $2, $3)", f.a.tenant.ID, f.a.person.ID, org); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Superuser.Exec(ctx, "INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $3, 'parent')", f.a.tenant.ID, f.a.person.ID, child); err != nil {
+		t.Fatal(err)
+	}
+	// An automatic welcome they were sent, and a reminder to a member,
+	// which stays (decision 0051).
+	if _, err := db.Superuser.Exec(ctx, `INSERT INTO automatic_sends (tenant_id, kind, occasion, person_id, email, language, unsubscribe_token_hash)
+		VALUES ($1, 'welcome', 'signup:1', $2, 'alex@example.test', 'en', $3)`, f.a.tenant.ID, f.a.person.ID, make([]byte, 32)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Superuser.Exec(ctx, `INSERT INTO automatic_sends (tenant_id, kind, occasion, user_id, email, language)
+		VALUES ($1, 'case_quiet', 'case:1', $2, 'member@example.test', 'both')`, f.a.tenant.ID, f.a.user.ID); err != nil {
+		t.Fatal(err)
+	}
+	// A monthly payment they made, which stays without them (decision 0057).
+	paid := seedPayments(t, f.a.tenant.ID, f.a.person.ID, f.a.user.ID, "erase")
 	before := visibleRows(t, db.Superuser)
 	// Each tenant's import file, and a file of tenant a's no row points
 	// at, as a failed upload could leave.
@@ -164,11 +198,24 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"consent_events": 1, "cases": 1, "case_notes": 1, "households": 1, "mailing_recipients": 1, "audit_log": -1,
 		"signup_submissions": 1, "mailings": 0, "email_suppressions": 0, "signup_forms": 0,
 		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0, "social_media": 0,
-		"erased_fingerprints": -2,
+		"erased_fingerprints":  -2,
+		"person_organisations": 1, "person_relationships": 1, "organisations": 0,
+		"automatic_sends": 1,
+		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_events": 0,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
 		}
+	}
+	var payer, payerName, payerEmail, subscriber *string
+	var amount int64
+	if err := db.Superuser.QueryRow(ctx, `SELECT p.person_id::text, p.payer_name, p.payer_email, p.amount_cents, s.person_id::text
+		FROM payments p JOIN payment_subscriptions s ON s.id = p.subscription_id WHERE p.id = $1`, paid.payment).
+		Scan(&payer, &payerName, &payerEmail, &amount, &subscriber); err != nil {
+		t.Fatal(err)
+	}
+	if payer != nil || payerName != nil || payerEmail != nil || subscriber != nil || amount != 1000 {
+		t.Errorf("after erasing, the payment is %v %v %v %v, amount %d", payer, payerName, payerEmail, subscriber, amount)
 	}
 	var events int
 	if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM case_events WHERE case_id = $1", f.a.caseRow.ID).Scan(&events); err != nil || events != 0 {
@@ -461,9 +508,41 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Organisations deleted 91 and 89 days ago, each with someone linked
+	// (decision 0049): the old one and its link go, the other stays.
+	orgs := map[uuid.UUID]time.Duration{}
+	for tenant, age := range map[uuid.UUID]time.Duration{f.a.tenant.ID: 91 * 24 * time.Hour, f.b.tenant.ID: 89 * 24 * time.Hour} {
+		var org, kim uuid.UUID
+		if err := db.Superuser.QueryRow(ctx, "INSERT INTO organisations (tenant_id, name, deleted_at) VALUES ($1, 'Example Club', $2) RETURNING id",
+			tenant, now.Add(-age)).Scan(&org); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Superuser.QueryRow(ctx, "INSERT INTO people (tenant_id, first_name) VALUES ($1, 'Kim') RETURNING id", tenant).Scan(&kim); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Superuser.Exec(ctx, "INSERT INTO person_organisations (tenant_id, person_id, organisation_id, deleted_at) VALUES ($1, $2, $3, $4)",
+			tenant, kim, org, now.Add(-age)); err != nil {
+			t.Fatal(err)
+		}
+		orgs[org] = age
+	}
+
 	purged, err := purge.Retention(ctx, db.Owner, store, now, purge.DefaultPeriods)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if purged.Organisations != 1 {
+		t.Errorf("organisations purged = %d, want 1", purged.Organisations)
+	}
+	for org, age := range orgs {
+		var n int
+		if err := db.Superuser.QueryRow(ctx,
+			"SELECT (SELECT count(*) FROM organisations WHERE id = $1) + (SELECT count(*) FROM person_organisations WHERE organisation_id = $1)", org).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if want := map[bool]int{true: 0, false: 2}[age > 90*24*time.Hour]; n != want {
+			t.Errorf("organisation deleted %v ago: %d rows left, want %d", age, n, want)
+		}
 	}
 	// Tenant a's deleted post took its picture; tenant b's loose picture
 	// of two days went; the rest stay, rows and files.

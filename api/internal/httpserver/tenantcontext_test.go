@@ -4,15 +4,18 @@ import (
 	"bytes"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 func TestTenantContextAdmitsAMember(t *testing.T) {
@@ -126,5 +129,85 @@ func TestEveryTenantPathUsesTheTenantParameter(t *testing.T) {
 		if strings.Contains(string(spec), other) {
 			t.Errorf("the spec uses %s; tenants are identified only by the {%s} path parameter", other, tenantParam)
 		}
+	}
+}
+
+// An operation in a pack the tenant's kind lacks is 404, exactly like an
+// unknown path; one in a pack it has goes through.
+func TestTenantContextHidesOtherKindsPacks(t *testing.T) {
+	saved := packOperations
+	t.Cleanup(func() { packOperations = saved })
+	r := newTestRouter(discardLogger(), health.New(discardLogger()))
+	unknownPath := request(t, r, http.MethodGet, "/v1/nothing-here", "Bearer "+stubToken)
+
+	// The stub tenant is a campaign.
+	for pack, want := range map[tenants.Pack]int{
+		tenants.PackPolitical:       http.StatusOK,
+		tenants.PackCharityReceipts: http.StatusNotFound,
+		tenants.PackNonprofit:       http.StatusNotFound,
+		tenants.PackBusiness:        http.StatusNotFound,
+	} {
+		t.Run(string(pack), func(t *testing.T) {
+			packOperations = map[string]tenants.Pack{"GET /v1/tenants/{tenant_id}": pack}
+			rec := request(t, r, http.MethodGet, "/v1/tenants/"+stubTenantID.String(), "Bearer "+stubToken)
+			if rec.Code != want {
+				t.Fatalf("status = %d (%s), want %d", rec.Code, rec.Body.String(), want)
+			}
+			if want == http.StatusNotFound && rec.Body.String() != unknownPath.Body.String() {
+				t.Errorf("body = %s, want exactly %s", rec.Body.String(), unknownPath.Body.String())
+			}
+			// Another method on the same path is not in the pack.
+			if rec := request(t, r, http.MethodPatch, "/v1/tenants/"+stubTenantID.String(), "Bearer "+stubToken); rec.Code == http.StatusNotFound {
+				t.Errorf("PATCH = 404, want it outside the pack")
+			}
+		})
+	}
+}
+
+// packOperations must be exactly the operations the spec marks with
+// `x-writ-pack`, each naming a pack that exists, and each tenant-scoped.
+func TestPackOperationsMatchTheSpec(t *testing.T) {
+	spec, err := os.ReadFile("../../../openapi/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var (
+		marked       = map[string]tenants.Pack{}
+		path, method string
+		pathLine     = regexp.MustCompile(`^  (/\S*):$`)
+		methodLine   = regexp.MustCompile(`^    (get|put|post|delete|patch|head|options):$`)
+		packLine     = regexp.MustCompile(`^      x-writ-pack: (\S+)$`)
+		inPaths      bool
+	)
+	for _, line := range strings.Split(string(spec), "\n") {
+		switch {
+		case line == "paths:":
+			inPaths = true
+		case inPaths && line != "" && !strings.HasPrefix(line, " "):
+			inPaths = false
+		case !inPaths:
+		case pathLine.MatchString(line):
+			path = pathLine.FindStringSubmatch(line)[1]
+		case methodLine.MatchString(line):
+			method = strings.ToUpper(methodLine.FindStringSubmatch(line)[1])
+		case packLine.MatchString(line):
+			marked[method+" "+path] = tenants.Pack(packLine.FindStringSubmatch(line)[1])
+		}
+	}
+	// A mark anywhere else, such as on a path rather than an operation,
+	// would be ignored by this walk, so it must not exist.
+	if n := len(regexp.MustCompile(`(?m)^\s+x-writ-pack:`).FindAll(spec, -1)); n != len(marked) {
+		t.Errorf("x-writ-pack appears %d times, but %d operations carry it", n, len(marked))
+	}
+	for op, pack := range marked {
+		if !slices.Contains(tenants.Packs, pack) {
+			t.Errorf("%s is in pack %q, which does not exist", op, pack)
+		}
+		if !strings.Contains(op, "{tenant_id}") {
+			t.Errorf("%s is in a pack but is not tenant-scoped", op)
+		}
+	}
+	if !maps.Equal(marked, packOperations) {
+		t.Errorf("operations marked x-writ-pack in the spec = %v, packOperations = %v", marked, packOperations)
 	}
 }

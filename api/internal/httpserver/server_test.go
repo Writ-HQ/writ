@@ -53,7 +53,7 @@ func (stubResolver) Resolve(_ context.Context, user auth.User, tenantID uuid.UUI
 	switch {
 	case tenantID == stubTenantID && user.ID == stubUser.ID:
 		return tenants.Membership{
-			Tenant: tenants.Tenant{ID: stubTenantID, Name: "Example Campaign", Slug: "example-campaign-bcdfghjk", DefaultLocale: "en"},
+			Tenant: tenants.Tenant{ID: stubTenantID, Name: "Example Campaign", Slug: "example-campaign-bcdfghjk", Kind: tenants.KindCampaign, DefaultLocale: "en"},
 			Role:   tenants.RoleAdmin,
 		}, nil
 	case tenantID == brokenTenantID:
