@@ -2,7 +2,6 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { NoWorkspace } from "@/components/app/no-workspace";
 import { Toaster } from "@/components/app/toaster";
 import { accountFrom } from "@/components/dashboard/account";
 import { DashboardShell } from "@/components/dashboard/shell";
@@ -11,7 +10,7 @@ import { callApi } from "@/lib/api/call";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
 import { unreadBadge } from "@/lib/inbox/inbox";
-import { createWorkspace, switchWorkspace } from "@/lib/workspace/actions";
+import { switchWorkspace } from "@/lib/workspace/actions";
 import { can } from "@/lib/workspace/roles";
 import { workspaceContext } from "@/lib/workspace/server";
 import { DEFAULT_TIME_ZONE } from "@/lib/workspace/time-zone";
@@ -27,8 +26,9 @@ export const dynamic = "force-dynamic";
 // workspaces, and the sections their role in the current one can use,
 // with the number of unread open conversations beside Inbox (none if it
 // cannot be read: the badge is never worth an error). Someone in no
-// workspace yet is told how to join one (and a platform admin may create
-// one). Times are shown on the
+// workspace yet is told how to join one on the app's home (and a platform
+// admin may create one at /app/new-workspace); pages that need a
+// workspace send them there (requireWorkspace). Times are shown on the
 // workspace's clock.
 //
 // Layouts do not render again on navigation between sections, so pages
@@ -65,11 +65,7 @@ export default async function AppLayout({ children, params }: Props) {
         switchWorkspace={switchWorkspace}
         counts={unread ? { inbox: unread } : {}}
       >
-        {current ? (
-          children
-        ) : (
-          <NoWorkspace email={me.data.email ?? null} {...(me.data.platform_admin ? { create: createWorkspace } : {})} />
-        )}
+        {children}
         <Toaster />
       </DashboardShell>
     </NextIntlClientProvider>

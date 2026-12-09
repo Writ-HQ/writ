@@ -926,14 +926,20 @@
       },
       "zoneHint": "What “today” and “late” mean for cases, and the zone times are shown in, in the app and in emails. Owners and admins can change it later in Settings.",
       "zoneInvalid": "Choose one of the time zones listed.",
-      "create": "Create workspace"
+      "create": "Create workspace",
+      "back": "Back",
+      "notAllowedTitle": "You can’t create workspaces",
+      "notAllowedBody": "Workspaces are set up by Writ for now. To join one, ask an owner or admin to invite you."
     },
     "noWorkspace": {
       "title": "Welcome to Writ",
       "description": "You’re signed in, but you’re not part of a workspace yet.",
       "emptyTitle": "Join a workspace with an invitation",
       "body": "Ask an owner or admin of your office, campaign or group to invite you, then open the link they send.",
-      "bodyWithEmail": "Ask an owner or admin of your office, campaign or group to invite {email}, then open the link they send."
+      "bodyWithEmail": "Ask an owner or admin of your office, campaign or group to invite {email}, then open the link they send.",
+      "createTitle": "Start a workspace",
+      "createBody": "Set one up for your office, campaign or group. You’ll be its owner and can invite your team.",
+      "create": "Create a workspace"
     },
     "roles": {
       "owner": "Owner",

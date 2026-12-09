@@ -36,3 +36,7 @@ resolve, and a twelve-month chart.
   shows. Its post times are counted from the current hour and the page
   is rebuilt hourly, so they never fall in the past. The old preview
   overview, its chart and its range picker are gone.
+- **Creating a workspace has a page of its own** (/app/new-workspace,
+  platform admins only). Someone in no workspace sees the welcome
+  screen with a button to it, not the form; the workspace menu in the
+  top bar links to it too, and Settings no longer carries the form.

@@ -383,7 +383,7 @@ function WorkspaceMenu({
           {canCreate && (
             <div className="mt-1 border-t border-line/70 pt-1">
               <Link
-                href="/app/settings#new-workspace"
+                href="/app/new-workspace"
                 role="menuitem"
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"

@@ -926,14 +926,20 @@
       },
       "zoneHint": "Ce que « aujourd’hui » et « en retard » veulent dire pour les dossiers, et le fuseau des heures affichées, dans l’application et dans les courriels. Les propriétaires et les administrateurs pourront le modifier dans les Paramètres.",
       "zoneInvalid": "Choisissez l’un des fuseaux horaires proposés.",
-      "create": "Créer l’espace de travail"
+      "create": "Créer l’espace de travail",
+      "back": "Retour",
+      "notAllowedTitle": "Vous ne pouvez pas créer d’espace de travail",
+      "notAllowedBody": "Pour l’instant, les espaces de travail sont créés par Writ. Pour en rejoindre un, demandez à un propriétaire ou à un administrateur de vous inviter."
     },
     "noWorkspace": {
       "title": "Bienvenue dans Writ",
       "description": "Vous êtes connecté, mais vous ne faites encore partie d’aucun espace de travail.",
       "emptyTitle": "Rejoignez un espace de travail sur invitation",
       "body": "Demandez à un propriétaire ou à un administrateur de votre bureau, campagne ou groupe de vous inviter, puis ouvrez le lien reçu.",
-      "bodyWithEmail": "Demandez à un propriétaire ou à un administrateur de votre bureau, campagne ou groupe d’inviter {email}, puis ouvrez le lien reçu."
+      "bodyWithEmail": "Demandez à un propriétaire ou à un administrateur de votre bureau, campagne ou groupe d’inviter {email}, puis ouvrez le lien reçu.",
+      "createTitle": "Démarrer un espace de travail",
+      "createBody": "Créez-en un pour votre bureau, votre campagne ou votre groupe. Vous en serez propriétaire et pourrez inviter votre équipe.",
+      "create": "Créer un espace de travail"
     },
     "roles": {
       "owner": "Propriétaire",

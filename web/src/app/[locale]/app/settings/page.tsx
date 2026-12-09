@@ -3,7 +3,6 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-import { CreateWorkspace } from "@/components/app/create-workspace";
 import { LoadError } from "@/components/app/states";
 import { Team, type TeamInvitation, type TeamMember } from "@/components/app/team";
 import { WorkspaceClock } from "@/components/app/workspace-clock";
@@ -18,7 +17,6 @@ import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
 import { loadTopics } from "@/lib/cases/server";
 import { loadFields, loadTags } from "@/lib/people/server";
-import { createWorkspace } from "@/lib/workspace/actions";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
@@ -36,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // it and with what role, the invitations still open, and inviting
 // someone); and, for owners and admins, what its records are organised
 // by: custom fields on people, tags, and case topics. Platform admins can
-// also create another workspace here. Email settings live with Email, and
+// create another workspace from the workspace menu (/app/new-workspace). Email settings live with Email, and
 // connected social accounts with the Inbox.
 export default async function SettingsPage({ params }: Props) {
   const { locale } = await params;
@@ -120,11 +118,6 @@ export default async function SettingsPage({ params }: Props) {
       {managesTopics && (
         <section id="topics" aria-labelledby="topics-heading" className="mt-8 scroll-mt-20">
           <TopicSettings headingId="topics-heading" topics={topics} create={createTopic} rename={renameTopic} remove={deleteTopic} />
-        </section>
-      )}
-      {me.data.platform_admin && (
-        <section id="new-workspace" aria-labelledby="new-workspace-heading" className="mt-8 scroll-mt-20">
-          <CreateWorkspace headingId="new-workspace-heading" create={createWorkspace} />
         </section>
       )}
     </div>
