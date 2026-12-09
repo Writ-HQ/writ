@@ -106,5 +106,4 @@ RETURNING history_conversations, history_messages;
 -- AccountHeldElsewhere is whether another tenant has ever had the account
 -- (migration 00043).
 -- name: AccountHeldElsewhere :one
-SELECT social_account_held_elsewhere(sqlc.arg(platform)::text, sqlc.arg(external_id)::text,
-	sqlc.arg(tenant_id)::uuid)::boolean AS elsewhere;
+SELECT social_account_held_elsewhere(sqlc.arg(platform)::text, sqlc.arg(external_id)::text)::boolean AS elsewhere;

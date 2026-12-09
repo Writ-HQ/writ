@@ -109,7 +109,7 @@ func (w *HistoryWorker) Work(ctx context.Context, job *river.Job[HistoryArgs]) e
 			return finishHistory(ctx, tx, a.TenantID, a.AccountID, HistoryFailed)
 		}
 		elsewhere, err := q.AccountHeldElsewhere(ctx, socialdb.AccountHeldElsewhereParams{
-			Platform: account.Platform, ExternalID: account.ExternalID, TenantID: a.TenantID,
+			Platform: account.Platform, ExternalID: account.ExternalID,
 		})
 		if err != nil {
 			return err

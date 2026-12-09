@@ -28,25 +28,28 @@ ALTER TABLE social_threads ADD COLUMN history_imported_at timestamptz;
 -- workspace (decision 0024), and an office's never goes to a campaign
 -- (decision 0008). Read through the social_accounts_webhook_lookup policy
 -- (migration 00026), which shows writ_owner only the account being looked
--- up; it answers yes or no.
+-- up; it answers yes or no. The tenant asking is the transaction's own
+-- (app.tenant_id), never an argument, so no caller can ask on another
+-- tenant's behalf; without one it answers yes, and nothing is imported.
 -- +goose StatementBegin
-CREATE FUNCTION social_account_held_elsewhere(p_platform text, p_external_id text, p_tenant_id uuid)
+CREATE FUNCTION social_account_held_elsewhere(p_platform text, p_external_id text)
 RETURNS boolean
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 AS $$
 DECLARE
 	elsewhere boolean;
+	asking uuid := NULLIF(current_setting('app.tenant_id', true), '')::uuid;
 BEGIN
 	IF p_platform IS NULL OR p_platform NOT IN ('facebook', 'instagram')
-		OR p_external_id IS NULL OR p_external_id !~ '^[0-9]{1,30}$' OR p_tenant_id IS NULL THEN
+		OR p_external_id IS NULL OR p_external_id !~ '^[0-9]{1,30}$' OR asking IS NULL THEN
 		RETURN true;
 	END IF;
 	PERFORM set_config('app.social_platform', p_platform, true);
 	PERFORM set_config('app.social_external_id', p_external_id, true);
 	SELECT EXISTS (
 		SELECT 1 FROM public.social_accounts a
-		WHERE a.platform = p_platform AND a.external_id = p_external_id AND a.tenant_id <> p_tenant_id
+		WHERE a.platform = p_platform AND a.external_id = p_external_id AND a.tenant_id <> asking
 	) INTO elsewhere;
 	PERFORM set_config('app.social_platform', '', true);
 	PERFORM set_config('app.social_external_id', '', true);
@@ -55,11 +58,11 @@ END
 $$;
 -- +goose StatementEnd
 
-REVOKE ALL ON FUNCTION social_account_held_elsewhere(text, text, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION social_account_held_elsewhere(text, text, uuid) TO writ_app;
+REVOKE ALL ON FUNCTION social_account_held_elsewhere(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION social_account_held_elsewhere(text, text) TO writ_app;
 
 -- +goose Down
-DROP FUNCTION social_account_held_elsewhere(text, text, uuid);
+DROP FUNCTION social_account_held_elsewhere(text, text);
 ALTER TABLE social_threads DROP COLUMN history_imported_at;
 ALTER TABLE social_accounts
 	DROP CONSTRAINT social_accounts_history_imported_when_done,

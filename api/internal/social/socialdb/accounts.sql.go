@@ -13,20 +13,18 @@ import (
 )
 
 const accountHeldElsewhere = `-- name: AccountHeldElsewhere :one
-SELECT social_account_held_elsewhere($1::text, $2::text,
-	$3::uuid)::boolean AS elsewhere
+SELECT social_account_held_elsewhere($1::text, $2::text)::boolean AS elsewhere
 `
 
 type AccountHeldElsewhereParams struct {
 	Platform   string
 	ExternalID string
-	TenantID   uuid.UUID
 }
 
 // AccountHeldElsewhere is whether another tenant has ever had the account
 // (migration 00043).
 func (q *Queries) AccountHeldElsewhere(ctx context.Context, arg AccountHeldElsewhereParams) (bool, error) {
-	row := q.db.QueryRow(ctx, accountHeldElsewhere, arg.Platform, arg.ExternalID, arg.TenantID)
+	row := q.db.QueryRow(ctx, accountHeldElsewhere, arg.Platform, arg.ExternalID)
 	var elsewhere bool
 	err := row.Scan(&elsewhere)
 	return elsewhere, err

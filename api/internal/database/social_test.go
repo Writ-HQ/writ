@@ -646,3 +646,89 @@ func TestTenantCannotReadOrWriteAnotherTenantsMedia(t *testing.T) {
 	requireSQLState(t, inA(t, "UPDATE social_posts SET container_id = 'x/y', container_at = now() WHERE id = $1", f.a.post.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE social_posts SET container_id = '178000000000001' WHERE id = $1", f.a.post.ID), "23514")
 }
+
+// social_account_held_elsewhere answers only for the transaction's own
+// tenant: no argument can make it ask on another tenant's behalf, and with
+// no tenant it answers yes, so no history is imported.
+func TestSocialAccountHeldElsewhereIsLockedDown(t *testing.T) {
+	ctx := t.Context()
+	var owner string
+	var securityDefiner, appCanExecute, publicCanExecute bool
+	var config []string
+	err := db.Superuser.QueryRow(ctx, `
+		SELECT pg_get_userbyid(p.proowner), p.prosecdef, p.proconfig,
+		       has_function_privilege('writ_app', p.oid, 'EXECUTE'),
+		       EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0)
+		FROM pg_proc p
+		WHERE p.oid = 'public.social_account_held_elsewhere(text, text)'::regprocedure`,
+	).Scan(&owner, &securityDefiner, &config, &appCanExecute, &publicCanExecute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if owner != "writ_owner" || !securityDefiner || !appCanExecute || publicCanExecute {
+		t.Errorf("owner=%s security definer=%v writ_app execute=%v public execute=%v",
+			owner, securityDefiner, appCanExecute, publicCanExecute)
+	}
+	if !slices.Contains(config, "search_path=pg_catalog, pg_temp") {
+		t.Errorf("function settings = %v, want a fixed search_path", config)
+	}
+
+	f := newFixture(t)
+	page := f.b.account.ExternalID // tenant B's Facebook Page
+	ask := func(tenantID uuid.UUID, platform, externalID string) bool {
+		t.Helper()
+		var got bool
+		err := database.WithSystem(ctx, db.App, tenantID, func(tx pgx.Tx) error {
+			var err error
+			got, err = socialdb.New(tx).AccountHeldElsewhere(ctx, socialdb.AccountHeldElsewhereParams{
+				Platform: platform, ExternalID: externalID,
+			})
+			if err != nil {
+				return err
+			}
+			var setting string
+			if err := tx.QueryRow(ctx, "SELECT current_setting('app.social_external_id', true)").Scan(&setting); err != nil {
+				return err
+			}
+			if setting != "" {
+				t.Errorf("app.social_external_id is left as %q", setting)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if !ask(f.a.tenant.ID, "facebook", page) {
+		t.Error("tenant A asking about tenant B's Page: want held elsewhere")
+	}
+	if ask(f.b.tenant.ID, "facebook", page) {
+		t.Error("tenant B asking about its own Page: want not held elsewhere")
+	}
+	if ask(f.a.tenant.ID, "facebook", metaID()) {
+		t.Error("an unknown Page: want not held elsewhere")
+	}
+	for _, bad := range [][2]string{{"facebook", "%"}, {"facebook", ""}, {"x", page}} {
+		if !ask(f.b.tenant.ID, bad[0], bad[1]) {
+			t.Errorf("AccountHeldElsewhere(%q, %q) = false, want true for bad input", bad[0], bad[1])
+		}
+	}
+
+	// With no tenant in the transaction, the answer is yes.
+	err = pgx.BeginFunc(ctx, db.App, func(tx pgx.Tx) error {
+		got, err := socialdb.New(tx).AccountHeldElsewhere(ctx, socialdb.AccountHeldElsewhereParams{
+			Platform: "facebook", ExternalID: page,
+		})
+		if err != nil {
+			return err
+		}
+		if !got {
+			t.Error("no tenant: want held elsewhere")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
