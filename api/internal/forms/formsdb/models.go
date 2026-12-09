@@ -8,24 +8,33 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type SignupForm struct {
-	ID        uuid.UUID
-	TenantID  uuid.UUID
-	PublicKey string
-	Name      string
-	Status    string
-	TitleEn   string
-	IntroEn   string
-	TitleFr   string
-	IntroFr   string
-	AskPhone  bool
-	TagIds    []uuid.UUID
-	CreatedBy uuid.UUID
-	DeletedAt *time.Time
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	PublicKey     string
+	Name          string
+	Status        string
+	TitleEn       string
+	IntroEn       string
+	TitleFr       string
+	IntroFr       string
+	AskPhone      bool
+	TagIds        []uuid.UUID
+	CreatedBy     uuid.UUID
+	DeletedAt     *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	ThanksEn      string
+	ThanksFr      string
+	PictureID     uuid.NullUUID
+	PictureKey    *string
+	PictureWidth  pgtype.Int4
+	PictureHeight pgtype.Int4
+	PictureAltEn  string
+	PictureAltFr  string
 }
 
 type SignupSubmission struct {

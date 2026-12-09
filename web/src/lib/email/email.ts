@@ -72,7 +72,8 @@ export function progressOf(m: Pick<Mailing, "recipient_count" | "stats">): Progr
 }
 
 /** The counts the provider reports, in the order the page shows them. */
-export const reportedCounts = ["delivered", "opened", "clicked", "unsubscribed", "bounced", "complained"] as const satisfies readonly (keyof MailingStats)[];
+// Opens are not among them: Writ never counts opens (decision 0044).
+export const reportedCounts = ["delivered", "clicked", "unsubscribed", "bounced", "complained"] as const satisfies readonly (keyof MailingStats)[];
 
 // ---- The draft form ----
 

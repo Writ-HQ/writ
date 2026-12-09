@@ -51,7 +51,7 @@ differ or a value is empty. Next.js 16 calls middleware proxy.ts
 requires it. The landing page is /web/src/app/[locale]/page.tsx, built
 from /web/src/components/landing (Host Grotesk font, black and white with a pale
 sky gradient; product visuals are coded mock-ups with fictional data, not
-screenshots). Its buttons are not wired to anything yet. A second test
+screenshots). Its buttons go to the waitlist, the contact form (demo, help), the public preview and the legal pages, which include an accessibility statement (/accessibility, WCAG 2.1 AA as the aim, not yet audited); only Blog has no page yet. A second test
 fails if a French value is identical to the English one unless the key is
 allowlisted. Web sign-in is in: authorization code with PKCE against
 Zitadel's hosted login through openid-client (routes /api/auth/login,
@@ -250,7 +250,14 @@ without changing them, records consent (signup_form) and adds the form's
 tags; form.manage is owners and admins, form.read adds staff. The web
 app's public pages (/[locale]/forms/[key], /forms/confirm,
 /unsubscribe) call the API from the browser (NEXT_PUBLIC_API_URL); the
-API allows only WEB_URL's origin (CORS). See /docs/decisions/0023. The
+API allows only WEB_URL's origin (CORS). See /docs/decisions/0023. A
+form is also the landing page: an introduction of up to 8,000
+characters, a thank-you message shown on confirming, a picture (PUT and
+DELETE .../signup-forms/{form_id}/picture, cleaned like post pictures,
+under tenants/<tenant>/forms/<id>.jpg; public GET
+/v1/signup-form/picture for open forms) described in each language, and
+an embed page /[locale]/forms/[key]/embed, the only form path other
+sites may frame. See /docs/decisions/0045. The
 social inbox is in (module social; /v1/tenants/{tenant_id}/social-accounts
 and /social-threads; public GET and POST /v1/webhooks/meta): Facebook
 Pages and Instagram accounts connected one tenant at a time, messages
@@ -272,7 +279,15 @@ their time by a River job named by its approval, at most once, through
 social.Meta's Publish. Any change returns a post to draft. A post
 sent back carries who and when (sent_back_by, sent_back_at), and
 order=scheduled lists the next to go out first. See
-/docs/decisions/0025. Pictures for posts are in (POST
+/docs/decisions/0025. Auto-replies are in (GET and PUT
+/v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies,
+table social_auto_replies, web /app/replies): per account, an instant
+reply when someone first writes and an away message outside office
+hours (weekdays and times on the tenant's clock, tenants.LocationOf),
+each in English, French or both and sent together; at most one a day
+per conversation, through the reply job, leaving it unread; messages
+carry auto_reply. inbox.read sees them, social.manage changes them. See
+/docs/decisions/0041. Pictures for posts are in (POST
 /v1/tenants/{tenant_id}/social-media, table social_media): JPEG or PNG
 by their bytes, at most 8 MB and 25 megapixels, kept as a fresh JPEG
 without EXIF or GPS under tenants/<tenant>/media/<id>.jpg; a post has up
@@ -326,8 +341,7 @@ server action, so next.config.ts raises serverActions.bodySizeLimit to 9 MB (pic
 server actions that return error codes, worded from App.errors; shared
 building blocks are in /web/src/components/app. See
 /docs/decisions/0026. Every section in the sidebar now has a real page
-(Email, Signup forms, Volunteers, Inbox and Posts too; Auto-replies is
-hidden until it has an API); a test fails if a section has no page. Meta
+(Email, Signup forms, Volunteers, Inbox, Auto-replies and Posts too); a test fails if a section has no page. Meta
 login is configured in the web app (META_APP_ID, or META_STAND_IN for
 testing). See /docs/decisions/0027, which also lists the API gaps found.
 Lists are made and changed under Contacts (/app/contacts/lists). Setting a
@@ -350,7 +364,10 @@ the worker sends through SES v2 in ca-central-1 when
 SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one
 of the two); credentials from the AWS chain; bounces and complaints come
 SES -> SNS -> SQS (SES_EVENTS_TOPIC_ARN, SES_EVENTS_QUEUE_URL), each SNS
-signature and topic checked. See /docs/decisions/0028. Import and export files are in S3 (package
+signature and topic checked. See /docs/decisions/0028. Opens are never
+counted; clicks only with MAIL_TRACK_CLICKS (Terraform mail.track_clicks,
+off by default), otherwise every link is marked ses:no-track, and the
+unsubscribe link always is. See /docs/decisions/0044. Import and export files are in S3 (package
 files; FILES_BUCKET, or FILES_DIR in development, which `make` defaults
 to ./.files): keys tenants/<tenant>/imports|exports/<id>.csv, checked
 by the database (file_key); the API writes uploads, the worker writes

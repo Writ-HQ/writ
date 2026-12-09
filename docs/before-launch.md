@@ -18,6 +18,10 @@ and verified, with the date.
 
 ## Before launch
 
+- [ ] **Pictures of deleted signup forms.** `purge retention` does not
+      yet delete the picture file of a deleted form (decision 0045). Add
+      it with the other file clean-ups.
+
 - [ ] **Zitadel is self-hosted in AWS ca-central-1.** Development uses
       Zitadel Cloud in a US region. Names, email addresses and sign-in
       history of campaign staff are personal data, and the project's rule
@@ -213,10 +217,11 @@ and verified, with the date.
 - [ ] **Signup spam is watched** during the pilot: requests per form and
       address, links never confirmed. Revisit the 30-an-hour limit and the
       decision against a CAPTCHA if forms are abused. See decisions/0023.
-- [ ] **Open and click tracking is decided.** Writ records opens and
-      clicks only if SES reports them, and adds no pixel itself. Decide
-      whether to turn SES's tracking on, and say so in the privacy
-      policy, before it is. See decisions/0022.
+- [ ] **Click tracking is turned on or left off.** Opens are never
+      counted; clicks only with `mail.track_clicks` (off by default). To
+      turn it on: update the privacy policy's paragraph, add Click to the
+      configuration set's events, and consider a custom tracking domain.
+      See decisions/0044.
 - [ ] **How long mailing recipients' addresses are kept** is decided and
       enforced by `purge retention`. Today they stay until the person is
       erased or purged. See decisions/0022.
@@ -296,6 +301,12 @@ and verified, with the date.
       (Writ takes code 100, subcode 33 as deleted); and whether
       Instagram comment moderation needs `ads_management` or `ads_read`
       when the person's Page role comes through a business portfolio.
+- [ ] **Auto-replies run against real Meta,** on a Page and an Instagram
+      account in Development mode: the instant reply and the away message
+      arrive, once a day at most, and Meta's echo of each matches the
+      message Writ queued. Check Meta's Messenger and Instagram messaging
+      policies on automated replies (and whether either asks a page to
+      say a reply is automatic) before the pilot. See decisions/0041.
 - [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
       allows 7 days but needs Meta's approval; without it, replies are
       refused after a day (`reply_window_closed`). See decisions/0024.

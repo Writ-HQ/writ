@@ -460,7 +460,7 @@ var allTables = []string{
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
 	"person_field_values", "person_phones",
-	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_comments", "social_media",
+	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
 	"social_posts", "social_threads", "tags", "tenants", "users",
 }

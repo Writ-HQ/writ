@@ -220,7 +220,7 @@ function Feature({
                 ))}
               </ul>
               <div className="mt-9">
-                <Pill variant="outline" size="feature">
+                <Pill variant="outline" size="feature" href="/preview">
                   {t("cta")}
                 </Pill>
               </div>
@@ -331,7 +331,7 @@ export function Faq() {
               {t("title2")}
             </h2>
             <p className="text-base leading-[21px]">{t("subtitle")}</p>
-            <Pill variant="outline" size="sm" className="h-9">
+            <Pill variant="outline" size="sm" className="h-9" href="/contact?topic=demo">
               {t("cta")}
             </Pill>
           </div>

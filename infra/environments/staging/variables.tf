@@ -40,6 +40,7 @@ variable "mail" {
     events_topic_arn  = string
     events_queue_url  = string
     events_queue_arn  = string
+    track_clicks      = optional(bool, false)
   })
   default = null
 }

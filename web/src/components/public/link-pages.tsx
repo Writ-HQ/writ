@@ -14,7 +14,7 @@ type Unsubscription = components["schemas"]["Unsubscription"];
 const noApi = { status: 0 };
 
 const fromConfirmation = (c?: SignupConfirmation): LinkInfo | undefined =>
-  c && { organisation: c.organisation_name, title: c.title, done: c.confirmed };
+  c && { organisation: c.organisation_name, title: c.title, thanks: c.thanks, done: c.confirmed };
 
 const fromUnsubscription = (u?: Unsubscription): LinkInfo | undefined =>
   u && { organisation: u.from_name, done: u.unsubscribed };

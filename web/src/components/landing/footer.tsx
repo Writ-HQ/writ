@@ -102,10 +102,9 @@ export function Footer() {
               <LinkColumn
                 title={f("resources")}
                 links={[
-                  { label: f("help") },
+                  { label: f("help"), href: "/contact?topic=support" },
                   { label: f("security"), href: "/#security" },
-                  { label: f("accessibility") },
-                  { label: f("status") },
+                  { label: f("accessibility"), href: "/accessibility" },
                   { label: f("cookies"), href: "/cookies" },
                   { label: f("subprocessors"), href: "/subprocessors" },
                 ]}

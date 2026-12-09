@@ -53,7 +53,7 @@ const addReply = `-- name: AddReply :one
 INSERT INTO social_messages (tenant_id, thread_id, account_id, direction, text, status, sent_by, occurred_at)
 VALUES (current_tenant_id(), $1, $2, 'out', $3, 'queued',
 	$4, now())
-RETURNING id, tenant_id, thread_id, account_id, direction, external_id, text, attachments, status, failure, sent_by, occurred_at, created_at, updated_at
+RETURNING id, tenant_id, thread_id, account_id, direction, external_id, text, attachments, status, failure, sent_by, occurred_at, created_at, updated_at, auto_reply
 `
 
 type AddReplyParams struct {
@@ -86,6 +86,7 @@ func (q *Queries) AddReply(ctx context.Context, arg AddReplyParams) (SocialMessa
 		&i.OccurredAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AutoReply,
 	)
 	return i, err
 }
@@ -111,7 +112,7 @@ func (q *Queries) ForgetUnsent(ctx context.Context, arg ForgetUnsentParams) (int
 }
 
 const getMessageForUpdate = `-- name: GetMessageForUpdate :one
-SELECT id, tenant_id, thread_id, account_id, direction, external_id, text, attachments, status, failure, sent_by, occurred_at, created_at, updated_at FROM social_messages WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, thread_id, account_id, direction, external_id, text, attachments, status, failure, sent_by, occurred_at, created_at, updated_at, auto_reply FROM social_messages WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetMessageForUpdate(ctx context.Context, id uuid.UUID) (SocialMessage, error) {
@@ -132,12 +133,13 @@ func (q *Queries) GetMessageForUpdate(ctx context.Context, id uuid.UUID) (Social
 		&i.OccurredAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AutoReply,
 	)
 	return i, err
 }
 
 const listMessages = `-- name: ListMessages :many
-SELECT m.id, m.tenant_id, m.thread_id, m.account_id, m.direction, m.external_id, m.text, m.attachments, m.status, m.failure, m.sent_by, m.occurred_at, m.created_at, m.updated_at FROM social_messages m
+SELECT m.id, m.tenant_id, m.thread_id, m.account_id, m.direction, m.external_id, m.text, m.attachments, m.status, m.failure, m.sent_by, m.occurred_at, m.created_at, m.updated_at, m.auto_reply FROM social_messages m
 WHERE m.thread_id = $1
 	AND ($2::uuid IS NULL OR (m.occurred_at, m.id) < (
 		SELECT c.occurred_at, c.id FROM social_messages c WHERE c.id = $2::uuid))
@@ -178,6 +180,7 @@ func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]S
 			&i.OccurredAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AutoReply,
 		); err != nil {
 			return nil, err
 		}

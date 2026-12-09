@@ -101,6 +101,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
         title: "Lorsqu’une campagne utilise Writ",
         body: [
           "Lorsque le produit Writ sera lancé, des campagnes, des associations de circonscription, des bureaux et des groupes de défense d’intérêts l’utiliseront pour gérer leurs propres sympathisants et contacts. Ce sont eux qui décident des renseignements qu’ils recueillent et des raisons pour lesquelles ils le font; Writ les traite pour leur compte, conformément à l’Addenda sur le traitement des données. Si vous figurez sur l’une de leurs listes, veuillez d’abord communiquer avec eux; nous les aiderons à vous répondre.",
+          "Les courriels envoyés par Writ ne contiennent jamais d’image cachée servant à savoir si vous les avez ouverts. Lorsque le suivi des clics est activé, un lien dans le courriel passe d’abord par notre fournisseur de courriel, Amazon SES, qui indique à Writ que le lien a été cliqué et à quel moment, afin que l’expéditeur sache combien de personnes l’ont suivi. Le lien de désabonnement n’est jamais suivi. Le suivi des clics est désactivé pour l’instant; nous mettrons à jour la présente politique avant de l’activer.",
         ],
       },
       {
@@ -419,6 +420,58 @@ export const fr: Record<LegalSlug, LegalDoc> = {
       {
         title: "Modifications",
         body: ["Nous mettons à jour cette page avant qu’un nouveau sous-traitant commence ses activités, et nous donnons aux clients un préavis de 30 jours. Questions : {privacyEmail}."],
+      },
+    ],
+  },
+  accessibility: {
+    title: "Accessibilité",
+    description: "Comment Writ s’efforce d’être utilisable par tous, ce qui manque encore et comment nous le signaler.",
+    intro: [
+      "Writ est utilisé par des bureaux de circonscription, des campagnes et des groupes de défense des intérêts, ainsi que par les personnes qui leur écrivent. Tout le monde doit pouvoir s’en servir, quels que soient l’appareil, le navigateur ou la technologie d’assistance utilisés.",
+    ],
+    short: [
+      "Nous visons à respecter les Règles pour l’accessibilité des contenus Web (WCAG) 2.1, niveau AA.",
+      "Writ n’a pas encore été évalué par un expert indépendant en accessibilité.",
+      "Signalez-nous tout obstacle à {contactEmail} : nous vous aiderons autrement pendant que nous le corrigeons.",
+    ],
+    sections: [
+      {
+        title: "Ce que nous faisons",
+        body: [
+          {
+            list: [
+              "Chaque page fonctionne au clavier seul et montre où se trouve le clavier.",
+              "Les champs de formulaire ont des étiquettes, et les erreurs disent ce qui ne va pas et comment le corriger.",
+              "Le texte et les commandes respectent les rapports de contraste des WCAG, et les pages fonctionnent encore quand le texte est agrandi à 200 %.",
+              "Les pages sont construites avec des titres, des repères et des listes que les lecteurs d’écran annoncent.",
+              "Tout est en français et en anglais, et chaque page indique sa langue.",
+              "Les animations de ce site s’arrêtent quand votre appareil demande moins de mouvement.",
+            ],
+          },
+        ],
+      },
+      {
+        title: "Ce qui manque encore",
+        body: [
+          {
+            list: [
+              "Les images du produit sur ce site sont des illustrations avec des données fictives. Elles sont décrites en texte, mais pas dans tous leurs détails.",
+              "Les rapports imprimés ou enregistrés en PDF depuis Writ ne sont pas encore balisés pour les lecteurs d’écran.",
+              "Les images et fichiers envoyés à un bureau par Facebook, Instagram ou courriel ne peuvent être plus accessibles qu’ils ne l’ont été à leur création.",
+            ],
+          },
+        ],
+      },
+      {
+        title: "Autres formats",
+        body: ["Si vous avez besoin d’un contenu de Writ ou de ce site dans un autre format, comme en gros caractères ou en texte brut, écrivez-nous à {contactEmail}."],
+      },
+      {
+        title: "Signaler un obstacle",
+        body: [
+          "Écrivez à {contactEmail} en indiquant la page, ce que vous tentiez de faire et ce qui vous en a empêché. Nous répondons dans un délai de cinq jours ouvrables et vous dirons quand le problème sera corrigé.",
+          "Par la poste : {entity}, {address}.",
+        ],
       },
     ],
   },

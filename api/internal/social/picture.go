@@ -236,3 +236,14 @@ func tiffOrientation(t []byte) int {
 	}
 	return 1
 }
+
+// CleanPicture is preparePicture for other modules: a signup form's
+// picture (decision 0045). It returns the JPEG to keep, upright and
+// without metadata, and its size; errors are *InvalidError for "file".
+func CleanPicture(data []byte) (jpeg []byte, width, height int, err error) {
+	p, err := preparePicture(data)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	return p.data, p.width, p.height, nil
+}

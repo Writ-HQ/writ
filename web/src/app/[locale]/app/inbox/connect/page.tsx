@@ -3,11 +3,9 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-import { buttonStyles } from "@/components/app/button";
 import { NoAccess } from "@/components/app/states";
 import { Card, PageTitle } from "@/components/dashboard/kit";
 import { FinishConnect } from "@/components/inbox/finish-connect";
-import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { readMetaReturn } from "@/lib/inbox/inbox";
 import { can } from "@/lib/workspace/roles";
@@ -42,18 +40,9 @@ export default async function ConnectPage({ params, searchParams }: Props) {
       <PageTitle title={t("title")} />
       <div className="mt-6 max-w-3xl">
         <Card>
-          {back.kind === "code" ? (
-            <FinishConnect code={back.code} state={back.state} finish={finishConnect} />
-          ) : (
-            <div className="flex flex-col gap-4 text-[14px]">
-              <p>{back.kind === "cancelled" ? t("cancelled") : t("expired")}</p>
-              <div>
-                <Link href="/app/inbox/accounts" className={buttonStyles({ variant: "primary" })}>
-                  {t("tryAgain")}
-                </Link>
-              </div>
-            </div>
-          )}
+          {/* Always the same component, so its state outlives the render
+              that follows the action (see FinishConnect). */}
+          <FinishConnect back={back} finish={finishConnect} />
         </Card>
       </div>
     </div>

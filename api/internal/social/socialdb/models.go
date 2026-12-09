@@ -32,6 +32,24 @@ type SocialAccount struct {
 	HistoryMessages      int32
 }
 
+type SocialAutoReply struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	AccountID uuid.UUID
+	InstantOn bool
+	InstantEn *string
+	InstantFr *string
+	AwayOn    bool
+	AwayEn    *string
+	AwayFr    *string
+	Days      []int16
+	Opens     pgtype.Time
+	Closes    pgtype.Time
+	UpdatedBy uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type SocialComment struct {
 	ID                uuid.UUID
 	TenantID          uuid.UUID
@@ -87,6 +105,7 @@ type SocialMessage struct {
 	OccurredAt  time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	AutoReply   *string
 }
 
 type SocialPost struct {
@@ -133,4 +152,5 @@ type SocialThread struct {
 	PostExternalID    *string
 	PostUrl           *string
 	HistoryImportedAt *time.Time
+	AutoRepliedAt     *time.Time
 }

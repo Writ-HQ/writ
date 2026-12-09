@@ -419,6 +419,10 @@ func toMessages(ctx context.Context, tx pgx.Tx, rows []socialdb.SocialMessage) (
 		if r.SentBy.Valid {
 			msg.SentBy = &Teammate{ID: r.SentBy.UUID, DisplayName: team[r.SentBy.UUID].DisplayName}
 		}
+		if r.AutoReply != nil {
+			k := AutoReplyKind(*r.AutoReply)
+			msg.AutoReply = &k
+		}
 		out[i] = msg
 	}
 	return out, nil

@@ -17,7 +17,7 @@ export function Messages({ messages, who, zone }: { messages: SocialMessage[]; w
         return (
           <li key={m.id} className={cn("flex flex-col gap-1", out ? "items-end" : "items-start")}>
             <p className="text-[12px] text-muted">
-              {out ? (m.sent_by?.display_name ? t("byTeammate", { name: m.sent_by.display_name }) : t("byPage")) : who} · <time dateTime={m.occurred_at}>{when}</time>
+              {out ? (m.auto_reply ? t(`autoReply.${m.auto_reply}`) : m.sent_by?.display_name ? t("byTeammate", { name: m.sent_by.display_name }) : t("byPage")) : who} · <time dateTime={m.occurred_at}>{when}</time>
             </p>
             <div
               className={cn(

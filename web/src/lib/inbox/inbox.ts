@@ -176,6 +176,18 @@ export function toThreadRow(t: SocialThread): ThreadRow {
   };
 }
 
+/**
+ * Who a conversation is with, for headings and the inbox list: the name
+ * Facebook or Instagram gives, otherwise the name of the person the team
+ * linked it to (not one since deleted), otherwise null, for the caller's
+ * "Someone on Facebook".
+ */
+export function threadName(row: Pick<ThreadRow, "participant" | "person">): string | null {
+  if (row.participant) return row.participant;
+  if (row.person && !row.person.deleted && row.person.name) return row.person.name;
+  return null;
+}
+
 function personName(p: {
   first_name: string;
   last_name: string;

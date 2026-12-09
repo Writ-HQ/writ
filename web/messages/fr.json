@@ -290,7 +290,6 @@
       "help": "Centre d'aide",
       "security": "Sécurité",
       "accessibility": "Accessibilité",
-      "status": "État du service",
       "notesTitle": "Remarques",
       "n1": "Writ est un logiciel non partisan. Il offre le même service aux campagnes de tous les horizons politiques et n'appuie ni ne s'oppose à aucun candidat, parti, position ou résultat référendaire.",
       "n2": "Les données des sympathisants sont stockées dans des centres de données canadiens et chiffrées en transit et au repos. Elles ne sont pas transférées hors du Canada pour y être stockées ou traitées.",
@@ -530,7 +529,8 @@
       "email": "Courriel",
       "forms": "Formulaires d’inscription",
       "volunteers": "Bénévoles",
-      "settings": "Paramètres"
+      "settings": "Paramètres",
+      "replies": "Réponses automatiques"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -557,7 +557,8 @@
       "email": "Infolettres et mises à jour, avec le désabonnement et le consentement gérés pour vous.",
       "forms": "Des pages publiques où les gens demandent à recevoir vos courriels. Chaque personne confirme par courriel avant d’être ajoutée.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
-      "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers."
+      "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
+      "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais."
     },
     "preview": {
       "posts": {
@@ -1674,7 +1675,9 @@
         "fr": "Page en français",
         "copy": "Copier",
         "copied": "Copié",
-        "open": "Ouvrir"
+        "open": "Ouvrir",
+        "embed": "L’ajouter à votre site Web",
+        "embedHint": "Collez ce code dans une page de votre propre site pour y afficher le formulaire. Il montre l’image, le texte et le formulaire, et fonctionne comme la page."
       },
       "editor": {
         "newTitle": "Nouveau formulaire d’inscription",
@@ -1713,7 +1716,11 @@
           "tooLong": "Ce texte est trop long.",
           "tooManyTags": "Choisissez au plus 20 étiquettes.",
           "invalid": "Vérifiez ce champ."
-        }
+        },
+        "thanks": "Message de remerciement",
+        "thanksHint": "Facultatif. Affiché quand une personne confirme par courriel, après le message de Writ. Laissez une ligne vide entre les paragraphes.",
+        "pictureAlt": "Décrire l’image",
+        "pictureAltHint": "Pour les personnes qui ne la voient pas. Laissez vide si l’image est purement décorative."
       },
       "form": {
         "metaTitle": "Formulaire d’inscription",
@@ -1746,6 +1753,24 @@
         "noPhone": "Ne demande pas de numéro de téléphone.",
         "tags": "Étiquettes attribuées à la confirmation : {tags}",
         "noTags": "N’attribue aucune étiquette."
+      },
+      "picture": {
+        "title": "Image",
+        "hint": "Affichée en haut de la page du formulaire. Writ en garde une nouvelle copie, sans le lieu ni les détails de l’appareil. Décrivez-la dans chaque langue avec le texte du formulaire.",
+        "none": "Aucune image pour l’instant.",
+        "closedPreview": "Affichée quand le formulaire est ouvert",
+        "size": "{width} × {height} pixels",
+        "add": "Ajouter une image",
+        "replace": "Remplacer",
+        "remove": "Retirer",
+        "working": "Enregistrement…",
+        "rules": "JPEG ou PNG, 8 Mo au plus. Une image large convient le mieux.",
+        "errors": {
+          "empty": "Ce fichier est vide.",
+          "too_large": "Cette image dépasse 8 Mo. Réduisez-la et réessayez.",
+          "not_picture": "Ce n’est pas une image JPEG ou PNG que Writ peut lire, ou elle dépasse 25 mégapixels.",
+          "failed": "L’image n’a pas pu être enregistrée. Réessayez dans un moment."
+        }
       }
     },
     "volunteers": {
@@ -1939,9 +1964,8 @@
         "cancelled": "Non envoyés (arrêt)",
         "failedHint": "Les messages qui n’ont pas pu partir ne sont pas renvoyés, pour que personne ne reçoive le même courriel deux fois.",
         "reportedTitle": "Signalé par le fournisseur de courriel",
-        "reportedHint": "Comptés seulement si le fournisseur de courriel les signale. Writ n’ajoute aucun suivi, donc ces chiffres peuvent rester à zéro.",
+        "reportedHint": "Comptés lorsque le fournisseur de courriel les signale. Les clics sur les liens ne sont comptés que si le suivi des clics est activé; les ouvertures ne sont jamais comptées.",
         "delivered": "Livrés",
-        "opened": "Ouverts",
         "clicked": "Lien cliqué",
         "unsubscribed": "Désabonnements",
         "bounced": "Retournés",
@@ -2232,7 +2256,11 @@
         },
         "latest": "Revenir aux derniers messages",
         "earlier": "Afficher les messages précédents",
-        "loadError": "Impossible de charger les messages. Rechargez la page dans un instant."
+        "loadError": "Impossible de charger les messages. Rechargez la page dans un instant.",
+        "autoReply": {
+          "instant": "Réponse immédiate",
+          "away": "Message d’absence"
+        }
       },
       "thread": {
         "metaTitle": "Conversation",
@@ -2739,6 +2767,36 @@
         "none": "Aucun",
         "verbal": "Verbal",
         "written": "Écrit"
+      }
+    },
+    "replies": {
+      "title": "Réponses automatiques",
+      "description": "Répondez aux personnes qui écrivent à votre page Facebook ou à votre compte Instagram, même quand personne n’est au bureau. Une personne de l’équipe leur répond quand même ensuite.",
+      "none": "Aucune page Facebook ni aucun compte Instagram n’est encore connecté.",
+      "toAccounts": "Connecter un compte",
+      "loadError": "Les réponses automatiques n’ont pas pu être chargées.",
+      "loadErrorBody": "Réessayez dans un instant.",
+      "instant": "Réponse immédiate",
+      "instantHint": "Envoyée une fois, quand quelqu’un vous écrit pour la première fois.",
+      "away": "Message d’absence",
+      "awayHint": "Envoyé quand quelqu’un écrit en dehors de vos heures d’ouverture.",
+      "english": "En anglais",
+      "french": "En français",
+      "preview": "Ce que la personne reçoit",
+      "hours": "Heures d’ouverture",
+      "opens": "Ouverture",
+      "closes": "Fermeture",
+      "hoursHint": "Selon le fuseau horaire de votre espace de travail. Si aucun jour n’est choisi, le message d’absence répond chaque fois.",
+      "save": "Enregistrer les réponses automatiques",
+      "saved": "Réponses automatiques enregistrées.",
+      "rules": "Une conversation reçoit au plus une réponse automatique par jour, et seulement quand Meta permet de répondre (dans les 24 heures suivant le message de la personne). Si vous écrivez dans les deux langues, les deux sont envoyées ensemble, l’anglais d’abord. La conversation reste non lue, pour que l’équipe la voie.",
+      "askManager": "Les propriétaires et les administrateurs modifient les réponses automatiques.",
+      "problems": {
+        "instantText": "Rédigez la réponse immédiate en anglais, en français ou dans les deux, ou désactivez-la.",
+        "awayText": "Rédigez le message d’absence en anglais, en français ou dans les deux, ou désactivez-le.",
+        "tooLong": "Chaque message peut compter au plus 900 caractères.",
+        "time": "Entrez les heures, par exemple 09:00.",
+        "hoursOrder": "Le bureau doit ouvrir avant de fermer, le même jour."
       }
     }
   },

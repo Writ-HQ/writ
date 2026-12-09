@@ -99,3 +99,7 @@ FOR SHARE;
 -- CurrentTenantKind is the kind of the tenant of the transaction.
 -- name: CurrentTenantKind :one
 SELECT kind FROM tenants WHERE id = current_tenant_id();
+
+-- CurrentTenantTimeZone is the clock of the tenant of the transaction.
+-- name: CurrentTenantTimeZone :one
+SELECT time_zone FROM tenants WHERE id = current_tenant_id();

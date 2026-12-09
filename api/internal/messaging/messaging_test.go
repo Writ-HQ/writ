@@ -34,7 +34,7 @@ var versions = map[string]Content{
 }
 
 func TestRenderOneLanguage(t *testing.T) {
-	msg := render(versions, "fr", settings, "https://app.example.test/fr/unsubscribe?token=abc", false)
+	msg := render(versions, "fr", settings, "https://app.example.test/fr/unsubscribe?token=abc", false, false)
 	if msg.Subject != "Assemblée publique" {
 		t.Errorf("subject = %q", msg.Subject)
 	}
@@ -55,7 +55,7 @@ func TestRenderOneLanguage(t *testing.T) {
 }
 
 func TestRenderBothLanguages(t *testing.T) {
-	msg := render(versions, "both", settings, "https://app.example.test/en/unsubscribe?token=abc", false)
+	msg := render(versions, "both", settings, "https://app.example.test/en/unsubscribe?token=abc", false, false)
 	if msg.Subject != "Town hall / Assemblée publique" {
 		t.Errorf("subject = %q", msg.Subject)
 	}
@@ -72,10 +72,10 @@ func TestRenderBothLanguages(t *testing.T) {
 }
 
 func TestRenderTest(t *testing.T) {
-	if got := render(versions, "en", settings, "x", true).Subject; got != "[Test] Town hall" {
+	if got := render(versions, "en", settings, "x", true, false).Subject; got != "[Test] Town hall" {
 		t.Errorf("subject = %q", got)
 	}
-	if got := render(versions, "fr", settings, "x", true).Subject; got != "[Essai] Assemblée publique" {
+	if got := render(versions, "fr", settings, "x", true, false).Subject; got != "[Essai] Assemblée publique" {
 		t.Errorf("subject = %q", got)
 	}
 }
@@ -85,7 +85,7 @@ func TestRenderEscapesTheTeamsText(t *testing.T) {
 		"see https://example.test/a?b=1&c=2. and (https://example.test/x)"}}
 	s := settings
 	s.FromName = `100% <Office> "%s"`
-	msg := render(v, "en", s, "https://app.example.test/en/unsubscribe?token=abc", false)
+	msg := render(v, "en", s, "https://app.example.test/en/unsubscribe?token=abc", false, false)
 	for _, bad := range []string{"<script>", "<b>Hi</b>", "<Office>", `href="javascript`} {
 		if strings.Contains(msg.HTML, bad) {
 			t.Errorf("HTML holds %q unescaped:\n%s", bad, msg.HTML)
@@ -93,8 +93,8 @@ func TestRenderEscapesTheTeamsText(t *testing.T) {
 	}
 	for _, want := range []string{
 		"a &lt;script&gt;alert(1)&lt;/script&gt; &amp; b<br>next line",
-		`<a href="https://example.test/a?b=1&amp;c=2" style="color:#111111">https://example.test/a?b=1&amp;c=2</a>.`,
-		`(<a href="https://example.test/x" style="color:#111111">https://example.test/x</a>)`,
+		`<a ses:no-track href="https://example.test/a?b=1&amp;c=2" style="color:#111111">https://example.test/a?b=1&amp;c=2</a>.`,
+		`(<a ses:no-track href="https://example.test/x" style="color:#111111">https://example.test/x</a>)`,
 		`This email was sent by 100% &lt;Office&gt; &#34;%s&#34;`,
 	} {
 		if !strings.Contains(msg.HTML, want) {
@@ -374,5 +374,32 @@ func TestMailOff(t *testing.T) {
 	}
 	if status, body := problem(ctx, ErrMailOff); status != http.StatusServiceUnavailable || body.Code != apierror.ProviderNotConfigured {
 		t.Errorf("problem(ErrMailOff) = %d %q, want 503 provider_not_configured", status, body.Code)
+	}
+}
+
+// Decision 0044: links are left for the provider to count only when click
+// tracking is on, never the unsubscribe link, and never in a test.
+func TestRenderClickTracking(t *testing.T) {
+	const unsubscribe = "https://app.example.test/en/unsubscribe?token=abc"
+	body := `href="https://example.test/town-hall"`
+	off := render(versions, "en", settings, unsubscribe, false, false).HTML
+	if !strings.Contains(off, `<a ses:no-track `+body) {
+		t.Errorf("with tracking off, a link is not marked:\n%s", off)
+	}
+	on := render(versions, "en", settings, unsubscribe, false, true).HTML
+	if !strings.Contains(on, `<a `+body) || strings.Contains(on, `<a ses:no-track `+body) {
+		t.Errorf("with tracking on, the link is still marked:\n%s", on)
+	}
+	for _, html := range []string{off, on, render(versions, "en", settings, unsubscribe, true, true).HTML} {
+		if !strings.Contains(html, `<a ses:no-track href="`+unsubscribe+`"`) {
+			t.Errorf("the unsubscribe link is not marked:\n%s", html)
+		}
+	}
+	if test := render(versions, "en", settings, unsubscribe, true, true).HTML; !strings.Contains(test, `<a ses:no-track `+body) {
+		t.Errorf("a test mailing's link is tracked:\n%s", test)
+	}
+	// The plain-text part is never changed.
+	if a, b := render(versions, "en", settings, unsubscribe, false, false).Text, render(versions, "en", settings, unsubscribe, false, true).Text; a != b {
+		t.Errorf("text differs: %q vs %q", a, b)
 	}
 }

@@ -105,11 +105,90 @@ func seedSocial(t *testing.T, d *tenantData) {
 		}); err != nil {
 			return fmt.Errorf("attaching: %w", err)
 		}
+		// The Page's auto-replies (decision 0041).
+		instant := "Thanks for writing. We answer within two working days."
+		if _, err := q.SetAutoReplies(ctx, socialdb.SetAutoRepliesParams{
+			AccountID: d.account.ID, InstantOn: true, InstantEn: &instant, Days: []int16{1, 2, 3, 4, 5},
+			Opens: pgtype.Time{Microseconds: 9 * 3600e6, Valid: true}, Closes: pgtype.Time{Microseconds: 17 * 3600e6, Valid: true},
+			UpdatedBy: d.user.ID,
+		}); err != nil {
+			return fmt.Errorf("auto-replies: %w", err)
+		}
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("seeding the social inbox: %v", err)
 	}
+}
+
+func TestTenantCannotReadOrWriteAnotherTenantsAutoReplies(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		if _, err := q.GetAutoReplies(ctx, f.b.account.ID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's auto-replies: err = %v", err)
+		}
+		var n int
+		if err := tx.QueryRow(ctx, "SELECT count(*) FROM social_auto_replies").Scan(&n); err != nil {
+			return err
+		}
+		if n != 1 {
+			t.Errorf("tenant A sees %d auto-reply rows, want only its own", n)
+		}
+		tag, err := tx.Exec(ctx, "UPDATE social_auto_replies SET away_on = false WHERE account_id = $1", f.b.account.ID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 0 {
+			t.Errorf("tenant A changed %d of tenant B's auto-reply rows", tag.RowsAffected())
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// writ_app has no DELETE: settings are changed, not removed.
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, "DELETE FROM social_auto_replies")
+		return err
+	})
+	requireSQLState(t, err, "42501")
+	// Writing a row for tenant B's account from tenant A fails: the
+	// policy's check, or the account is not tenant A's.
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO social_auto_replies (tenant_id, account_id, updated_by) VALUES ($1, $2, $3)`,
+			f.b.tenant.ID, f.b.account.ID, f.a.user.ID)
+		return err
+	})
+	requireSQLState(t, err, "42501")
+	// Tenant B's second Page, with no auto-replies yet.
+	var second socialdb.SocialAccount
+	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+		var err error
+		second, err = socialdb.New(tx).CreateAccount(ctx, socialdb.CreateAccountParams{
+			Platform: "facebook", ExternalID: metaID(), Name: "Second Page", AccessToken: []byte("sealed"), ConnectedBy: f.b.user.ID,
+		})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO social_auto_replies (tenant_id, account_id, updated_by) VALUES ($1, $2, $3)`,
+			f.a.tenant.ID, second.ID, f.a.user.ID)
+		return err
+	})
+	requireSQLState(t, err, "23503")
+
+	// An auto-reply is written by no one on the team.
+	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO social_messages (tenant_id, thread_id, account_id, direction, text, status, sent_by,
+			auto_reply, occurred_at) VALUES ($1, $2, $3, 'out', 'Thanks.', 'queued', $4, 'instant', now())`,
+			f.a.tenant.ID, f.a.thread.ID, f.a.account.ID, f.a.user.ID)
+		return err
+	})
+	requireSQLState(t, err, "23514")
 }
 
 func TestTenantCannotReadOrWriteAnotherTenantsSocialInbox(t *testing.T) {
