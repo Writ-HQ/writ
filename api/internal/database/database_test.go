@@ -736,11 +736,11 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// One row of everything per tenant, but two threads: the
 		// conversation and the comment thread (seedSocial); and two
 		// emails, one filed and one not (seedCaseEmail).
-		// Organisations, relationships, automatic messages and payments
-		// are not in the shared fixture: their own isolation tests seed
-		// and check them.
+		// Organisations, relationships, automatic messages, payments and
+		// mail templates are not in the shared fixture: their own
+		// isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
-			"automatic_messages": 0, "automatic_sends": 0,
+			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0,
 			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
