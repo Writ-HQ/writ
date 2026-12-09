@@ -32,7 +32,6 @@ type sesEvent struct {
 		Timestamp        string  `json:"timestamp"`
 	} `json:"complaint"`
 	Delivery *stamped `json:"delivery"`
-	Open     *stamped `json:"open"`
 	Click    *stamped `json:"click"`
 }
 
@@ -43,7 +42,8 @@ type stamped struct {
 // ParseEvent turns one SES event record into what messaging.ApplyEvents
 // records. ok is false for an event Writ does not record (a send, a
 // delay, a test message with no recipient tag, a complaint SES made up
-// from its own suppression list) and for one that is not SES's.
+// from its own suppression list, an open: Writ counts clicks, never
+// opens, decision 0044) and for one that is not SES's.
 func ParseEvent(raw []byte) (e messaging.Event, ok bool) {
 	var r sesEvent
 	if err := json.Unmarshal(raw, &r); err != nil {
@@ -73,8 +73,6 @@ func ParseEvent(raw []byte) (e messaging.Event, ok bool) {
 		e.Kind, e.At = messaging.EventComplained, stamp(r.Complaint.Timestamp)
 	case r.EventType == "Delivery" && r.Delivery != nil:
 		e.Kind, e.At = messaging.EventDelivered, stamp(r.Delivery.Timestamp)
-	case r.EventType == "Open" && r.Open != nil:
-		e.Kind, e.At = messaging.EventOpened, stamp(r.Open.Timestamp)
 	case r.EventType == "Click" && r.Click != nil:
 		e.Kind, e.At = messaging.EventClicked, stamp(r.Click.Timestamp)
 	default:

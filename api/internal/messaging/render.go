@@ -60,8 +60,11 @@ func languagesOf(language string) []string {
 
 // render builds a recipient's message from the mailing's versions in
 // their language ("en", "fr" or "both") and the tenant's settings. test
-// marks the subject as a test.
-func render(versions map[string]Content, language string, s Settings, unsubscribe string, test bool) message {
+// marks the subject as a test. trackClicks leaves the links in the team's
+// text for the provider to count (decision 0044); without it, and always
+// for the unsubscribe link, each link is marked ses:no-track, so SES never
+// rewrites it whatever the configuration set says.
+func render(versions map[string]Content, language string, s Settings, unsubscribe string, test, trackClicks bool) message {
 	langs := languagesOf(language)
 	var subjects, texts, footerTexts []string
 	var sections []htmlSection
@@ -79,7 +82,7 @@ func render(versions map[string]Content, language string, s Settings, unsubscrib
 		sentBy := sprintf(f.sentBy, s.FromName, address)
 		stop := sprintf(f.stop, s.FromName)
 		footerTexts = append(footerTexts, sentBy+"\n"+stop+" "+unsubscribe)
-		sections = append(sections, htmlSection{Lang: lang, Paragraphs: paragraphs(c.Body)})
+		sections = append(sections, htmlSection{Lang: lang, Paragraphs: paragraphs(c.Body, trackClicks && !test)})
 		htmlFooters = append(htmlFooters, htmlFooter{Lang: lang, SentBy: sentBy, Stop: stop, Link: f.link})
 	}
 	text := strings.Join(texts, "\n\n* * *\n\n") + "\n\n-- \n" + strings.Join(footerTexts, "\n\n") + "\n"
@@ -150,7 +153,7 @@ var page = template.Must(template.New("mail").Parse(`<!doctype html>
 </div>{{end}}
 <hr style="border:none;border-top:1px solid #dddddd;margin:32px 0 16px">
 {{- range .Footers}}
-<p lang="{{.Lang}}" style="margin:0 0 12px;font-size:13px;color:#555555">{{.SentBy}}<br>{{.Stop}} <a href="{{$.Unsubscribe}}" style="color:#555555">{{.Link}}</a></p>
+<p lang="{{.Lang}}" style="margin:0 0 12px;font-size:13px;color:#555555">{{.SentBy}}<br>{{.Stop}} <a ses:no-track href="{{$.Unsubscribe}}" style="color:#555555">{{.Link}}</a></p>
 {{- end}}
 </div>
 </body>
@@ -162,9 +165,13 @@ var page = template.Must(template.New("mail").Parse(`<!doctype html>
 var webAddress = regexp.MustCompile(`https?://[^\s<>"]+[^\s<>".,;:!?)\]'}]`)
 
 // paragraphs turns the team's plain text into HTML paragraphs: escaped,
-// with line breaks kept and web addresses made links. Blank lines
-// separate paragraphs.
-func paragraphs(body string) []template.HTML {
+// with line breaks kept and web addresses made links, marked not to be
+// tracked unless track. Blank lines separate paragraphs.
+func paragraphs(body string, track bool) []template.HTML {
+	open := `<a ses:no-track href="`
+	if track {
+		open = `<a href="`
+	}
 	var out []template.HTML
 	for _, para := range strings.Split(normalise(body), "\n\n") {
 		para = strings.TrimSpace(para)
@@ -180,7 +187,7 @@ func paragraphs(body string) []template.HTML {
 			for _, m := range webAddress.FindAllStringIndex(line, -1) {
 				b.WriteString(template.HTMLEscapeString(line[last:m[0]]))
 				link := template.HTMLEscapeString(line[m[0]:m[1]])
-				b.WriteString(`<a href="` + link + `" style="color:#111111">` + link + `</a>`)
+				b.WriteString(open + link + `" style="color:#111111">` + link + `</a>`)
 				last = m[1]
 			}
 			b.WriteString(template.HTMLEscapeString(line[last:]))

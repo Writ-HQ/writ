@@ -213,10 +213,11 @@ and verified, with the date.
 - [ ] **Signup spam is watched** during the pilot: requests per form and
       address, links never confirmed. Revisit the 30-an-hour limit and the
       decision against a CAPTCHA if forms are abused. See decisions/0023.
-- [ ] **Open and click tracking is decided.** Writ records opens and
-      clicks only if SES reports them, and adds no pixel itself. Decide
-      whether to turn SES's tracking on, and say so in the privacy
-      policy, before it is. See decisions/0022.
+- [ ] **Click tracking is turned on or left off.** Opens are never
+      counted; clicks only with `mail.track_clicks` (off by default). To
+      turn it on: update the privacy policy's paragraph, add Click to the
+      configuration set's events, and consider a custom tracking domain.
+      See decisions/0044.
 - [ ] **How long mailing recipients' addresses are kept** is decided and
       enforced by `purge retention`. Today they stay until the person is
       erased or purged. See decisions/0022.

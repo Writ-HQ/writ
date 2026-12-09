@@ -34,4 +34,6 @@ oidc_audience = "123456789012345678"
 #   events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events"
 #   events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
 #   events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
+#   # Count clicks on mailing links (decision 0044); off unless set.
+#   track_clicks      = false
 # }

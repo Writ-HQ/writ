@@ -34,6 +34,10 @@ type Mailer struct {
 	// unsubscribe links.
 	APIURL string
 	WebURL string
+	// TrackClicks lets the provider count clicks on the links in a
+	// mailing's text (MAIL_TRACK_CLICKS, decision 0044). Off, every link
+	// is marked not to be tracked.
+	TrackClicks bool
 }
 
 // NewMailer checks a worker's mail settings and returns its Mailer. from
@@ -214,7 +218,7 @@ func stop(ctx context.Context, tx pgx.Tx, a SendArgs, why string) error {
 func (w *SendWorker) deliver(ctx context.Context, a SendArgs, b batch) error {
 	for i, r := range b.recipients {
 		l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, r.Language, b.tokens[r.ID])
-		msg := render(b.versions, r.Language, b.settings, l.Page, false)
+		msg := render(b.versions, r.Language, b.settings, l.Page, false, w.Mailer.TrackClicks)
 		providerID, err := w.Mailer.Sender.Send(ctx, Email{
 			From: w.Mailer.From, FromName: b.settings.FromName, ReplyTo: b.settings.ReplyTo, To: r.Email,
 			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Unsubscribe: l.OneClick,
@@ -314,7 +318,7 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 		// A test's unsubscribe link leads to a page that says it is not
 		// a real one.
 		l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, lang, "test")
-		msg := render(versions, lang, settings, l.Page, true)
+		msg := render(versions, lang, settings, l.Page, true, false)
 		_, err := w.Mailer.Sender.Send(ctx, Email{
 			From: w.Mailer.From, FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: to,
 			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML,

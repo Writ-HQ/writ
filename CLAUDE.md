@@ -344,7 +344,10 @@ the worker sends through SES v2 in ca-central-1 when
 SES_CONFIGURATION_SET is set, or writes files with MAIL_DIR (exactly one
 of the two); credentials from the AWS chain; bounces and complaints come
 SES -> SNS -> SQS (SES_EVENTS_TOPIC_ARN, SES_EVENTS_QUEUE_URL), each SNS
-signature and topic checked. See /docs/decisions/0028. Import and export files are in S3 (package
+signature and topic checked. See /docs/decisions/0028. Opens are never
+counted; clicks only with MAIL_TRACK_CLICKS (Terraform mail.track_clicks,
+off by default), otherwise every link is marked ses:no-track, and the
+unsubscribe link always is. See /docs/decisions/0044. Import and export files are in S3 (package
 files; FILES_BUCKET, or FILES_DIR in development, which `make` defaults
 to ./.files): keys tenants/<tenant>/imports|exports/<id>.csv, checked
 by the database (file_key); the API writes uploads, the worker writes
