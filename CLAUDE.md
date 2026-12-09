@@ -197,7 +197,13 @@ suggests matches (email, phone, name; household), and POST
 consent history over, and deletes it (people.merged_into; never
 restored). Other modules move their data in the same transaction
 through contacts.Service.OnMerge hooks (cases.MovePersonCases). See
-/docs/decisions/0018. The background worker is in: River in its own
+/docs/decisions/0018. Access reports are in: an owner or admin
+opens a person's access report (/app/contacts/[id]/access-report), which
+POST .../people/{id}/access-report records in the audit log before the
+web app gathers the person's details, consent, cases (notes, document
+names, filed email), conversations and the mailings they were sent (GET
+.../people/{id}/mailings) into one page to print or save as a PDF. See
+/docs/decisions/0042. The background worker is in: River in its own
 schema `river` (writ_app may DELETE there only), River's migrations run
 by cmd/migrate, jobs enqueued with InsertTx in the change's own
 transaction (args: tenant, user and ids only, never personal data), and

@@ -1107,7 +1107,8 @@
       "cases": "Cases",
       "noCases": "No cases.",
       "casesError": "Cases couldn’t be loaded.",
-      "openCase": "Open a case"
+      "openCase": "Open a case",
+      "accessReport": "Access report"
     },
     "cases": {
       "status": {
@@ -2843,6 +2844,61 @@
         "tooLong": "Each message can be at most 900 characters.",
         "time": "Enter the hours as times, such as 09:00.",
         "hoursOrder": "The office must open before it closes, on the same day."
+      }
+    },
+    "accessReport": {
+      "metaTitle": "Access report",
+      "back": "Back to the person",
+      "print": "Print or save as PDF",
+      "intro": "Everything Writ holds about this person, to answer their request for access to their personal information. Making this report is recorded in the audit log. Read it before you send it: remove nothing they are entitled to, and check nothing here is about someone else.",
+      "title": "Personal information held about {name}",
+      "unnamed": "an unnamed person",
+      "madeBy": "Prepared by {workspace} on {date}.",
+      "details": "Details",
+      "name": "Name",
+      "language": "Language",
+      "languages": {
+        "en": "English",
+        "fr": "French",
+        "unknown": "Not known"
+      },
+      "emails": "Email",
+      "phones": "Phone numbers",
+      "address": "Address",
+      "tags": "Tags",
+      "added": "Added",
+      "changed": "Last changed",
+      "none": "None",
+      "consent": "Consent",
+      "noneRecorded": "None recorded.",
+      "cases": "Cases",
+      "status": "Status",
+      "topic": "Topic",
+      "agency": "Agency",
+      "consentToAct": "Consent to act",
+      "opened": "Opened",
+      "closed": "Closed",
+      "notes": "Notes",
+      "documents": "Documents",
+      "conversations": "Facebook and Instagram conversations",
+      "conversationOn": "{platform, select, facebook {Facebook} instagram {Instagram} other {Social}}: {account}",
+      "direction": {
+        "in": "They wrote",
+        "out": "Office replied"
+      },
+      "attachmentOnly": "(a picture or file, without text)",
+      "mailings": "Emails sent",
+      "notSent": "Not sent",
+      "unsubscribed": "unsubscribed {date}",
+      "partFailed": "This part could not be loaded. Try again before sending the report.",
+      "incomplete": "This part is longer than the report can show. Contact support before sending the report.",
+      "footer": "Sign-in records and the audit log are kept about the team, not about this person, and are not part of this report.",
+      "loadError": "The report could not be made",
+      "loadErrorBody": "Nothing was gathered. Try again in a moment.",
+      "consentToActLevel": {
+        "none": "None",
+        "verbal": "Verbal",
+        "written": "Written"
       }
     }
   },

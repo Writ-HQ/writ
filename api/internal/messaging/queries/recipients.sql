@@ -69,3 +69,16 @@ FROM find_unsubscribe(sqlc.arg(token_hash)::bytea) AS f;
 -- name: Requeue :exec
 UPDATE mailing_recipients SET status = 'queued', unsubscribe_token_hash = NULL
 WHERE id = $1 AND status = 'sending';
+
+-- ListSentTo is one page of the mailings a person was sent or queued for,
+-- newest first, for answering their request for access (decision 0042).
+-- A mailing deleted since is still listed: they got it.
+-- name: ListSentTo :many
+SELECT r.id, r.mailing_id, m.name, m.subject_en, m.subject_fr, r.email, r.language, r.status, r.sent_at,
+	r.delivered_at, r.bounced_at, r.complained_at, r.opened_at, r.clicked_at, r.unsubscribed_at
+FROM mailing_recipients r
+JOIN mailings m ON m.tenant_id = r.tenant_id AND m.id = r.mailing_id
+WHERE r.person_id = sqlc.arg(person_id)
+	AND (sqlc.arg(after)::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR r.id < sqlc.arg(after)::uuid)
+ORDER BY r.id DESC
+LIMIT sqlc.arg(page_size);
