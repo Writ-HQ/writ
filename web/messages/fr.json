@@ -1106,7 +1106,8 @@
       "cases": "Dossiers",
       "noCases": "Aucun dossier.",
       "casesError": "Impossible de charger les dossiers.",
-      "openCase": "Ouvrir un dossier"
+      "openCase": "Ouvrir un dossier",
+      "accessReport": "Rapport d’accès"
     },
     "cases": {
       "status": {
@@ -2684,6 +2685,61 @@
       "signOutTitle": "Déconnexion",
       "signOutBody": "Vous déconnecte de Writ sur cet appareil.",
       "signOut": "Se déconnecter"
+    },
+    "accessReport": {
+      "metaTitle": "Rapport d’accès",
+      "back": "Retour à la personne",
+      "print": "Imprimer ou enregistrer en PDF",
+      "intro": "Tout ce que Writ détient sur cette personne, pour répondre à sa demande d’accès à ses renseignements personnels. La création de ce rapport est consignée dans le journal d’audit. Relisez-le avant de l’envoyer : ne retirez rien à quoi elle a droit et vérifiez que rien ne concerne quelqu’un d’autre.",
+      "title": "Renseignements personnels détenus sur {name}",
+      "unnamed": "une personne sans nom",
+      "madeBy": "Préparé par {workspace} le {date}.",
+      "details": "Coordonnées",
+      "name": "Nom",
+      "language": "Langue",
+      "languages": {
+        "en": "Anglais",
+        "fr": "Français",
+        "unknown": "Inconnue"
+      },
+      "emails": "Courriel",
+      "phones": "Numéros de téléphone",
+      "address": "Adresse",
+      "tags": "Étiquettes",
+      "added": "Ajoutée le",
+      "changed": "Dernière modification",
+      "none": "Aucun",
+      "consent": "Consentement",
+      "noneRecorded": "Rien d’enregistré.",
+      "cases": "Dossiers",
+      "status": "Statut",
+      "topic": "Sujet",
+      "agency": "Organisme",
+      "consentToAct": "Consentement à agir",
+      "opened": "Ouvert le",
+      "closed": "Fermé le",
+      "notes": "Notes",
+      "documents": "Documents",
+      "conversations": "Conversations Facebook et Instagram",
+      "conversationOn": "{platform, select, facebook {Facebook} instagram {Instagram} other {Réseau social}} : {account}",
+      "direction": {
+        "in": "La personne a écrit",
+        "out": "Le bureau a répondu"
+      },
+      "attachmentOnly": "(une image ou un fichier, sans texte)",
+      "mailings": "Courriels envoyés",
+      "notSent": "Non envoyé",
+      "unsubscribed": "désabonnement le {date}",
+      "partFailed": "Cette partie n’a pas pu être chargée. Réessayez avant d’envoyer le rapport.",
+      "incomplete": "Cette partie est plus longue que ce que le rapport peut afficher. Communiquez avec le soutien avant d’envoyer le rapport.",
+      "footer": "Les connexions et le journal d’audit concernent l’équipe, pas cette personne, et ne font pas partie de ce rapport.",
+      "loadError": "Le rapport n’a pas pu être créé",
+      "loadErrorBody": "Rien n’a été rassemblé. Réessayez dans un instant.",
+      "consentToActLevel": {
+        "none": "Aucun",
+        "verbal": "Verbal",
+        "written": "Écrit"
+      }
     }
   },
   "About": {

@@ -738,6 +738,54 @@ func (e PhoneKind) Valid() bool {
 	}
 }
 
+// Defines values for ReceivedMailingLanguage.
+const (
+	ReceivedMailingLanguageBoth ReceivedMailingLanguage = "both"
+	ReceivedMailingLanguageEn   ReceivedMailingLanguage = "en"
+	ReceivedMailingLanguageFr   ReceivedMailingLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the ReceivedMailingLanguage enum.
+func (e ReceivedMailingLanguage) Valid() bool {
+	switch e {
+	case ReceivedMailingLanguageBoth:
+		return true
+	case ReceivedMailingLanguageEn:
+		return true
+	case ReceivedMailingLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReceivedMailingStatus.
+const (
+	ReceivedMailingStatusCancelled ReceivedMailingStatus = "cancelled"
+	ReceivedMailingStatusFailed    ReceivedMailingStatus = "failed"
+	ReceivedMailingStatusQueued    ReceivedMailingStatus = "queued"
+	ReceivedMailingStatusSending   ReceivedMailingStatus = "sending"
+	ReceivedMailingStatusSent      ReceivedMailingStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the ReceivedMailingStatus enum.
+func (e ReceivedMailingStatus) Valid() bool {
+	switch e {
+	case ReceivedMailingStatusCancelled:
+		return true
+	case ReceivedMailingStatusFailed:
+		return true
+	case ReceivedMailingStatusQueued:
+		return true
+	case ReceivedMailingStatusSending:
+		return true
+	case ReceivedMailingStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Role.
 const (
 	Admin     Role = "admin"
@@ -2465,6 +2513,43 @@ type PublicSignupForm struct {
 	Organisation SignupOrganisation `json:"organisation"`
 }
 
+// ReceivedMailing One mailing a person was sent or queued for.
+type ReceivedMailing struct {
+	BouncedAt    *time.Time `json:"bounced_at"`
+	ClickedAt    *time.Time `json:"clicked_at"`
+	ComplainedAt *time.Time `json:"complained_at"`
+	DeliveredAt  *time.Time `json:"delivered_at"`
+
+	// Email The address it went to.
+	Email     string                  `json:"email"`
+	Id        openapi_types.UUID      `json:"id"`
+	Language  ReceivedMailingLanguage `json:"language"`
+	MailingId openapi_types.UUID      `json:"mailing_id"`
+
+	// Name The team's own name for the mailing.
+	Name           string                `json:"name"`
+	OpenedAt       *time.Time            `json:"opened_at"`
+	SentAt         *time.Time            `json:"sent_at"`
+	Status         ReceivedMailingStatus `json:"status"`
+	SubjectEn      *string               `json:"subject_en"`
+	SubjectFr      *string               `json:"subject_fr"`
+	UnsubscribedAt *time.Time            `json:"unsubscribed_at"`
+}
+
+// ReceivedMailingLanguage defines model for ReceivedMailing.Language.
+type ReceivedMailingLanguage string
+
+// ReceivedMailingStatus defines model for ReceivedMailing.Status.
+type ReceivedMailingStatus string
+
+// ReceivedMailingPage defines model for ReceivedMailingPage.
+type ReceivedMailingPage struct {
+	Data []ReceivedMailing `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
 // RecordConsentRequest defines model for RecordConsentRequest.
 type RecordConsentRequest struct {
 	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
@@ -3498,6 +3583,15 @@ type ListConsentHistoryParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListPersonMailingsParams defines parameters for ListPersonMailings.
+type ListPersonMailingsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListSignupFormsParams defines parameters for ListSignupForms.
 type ListSignupFormsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -4001,6 +4095,9 @@ type ServerInterface interface {
 	// UpdatePerson Change a person's details
 	// (PATCH /v1/tenants/{tenant_id}/people/{person_id})
 	UpdatePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// RecordAccessReport Record an access report on a person
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/access-report)
+	RecordAccessReport(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
 	// ListConsentHistory A person's consent history
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
 	ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams)
@@ -4013,6 +4110,9 @@ type ServerInterface interface {
 	// MovePerson Change where one person lives
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 	MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListPersonMailings The mailings a person was sent
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/mailings)
+	ListPersonMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonMailingsParams)
 	// MergePerson Merge a duplicate into this person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/merge)
 	MergePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
@@ -4643,6 +4743,12 @@ func (_ Unimplemented) UpdatePerson(w http.ResponseWriter, r *http.Request, tena
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RecordAccessReport Record an access report on a person
+// (POST /v1/tenants/{tenant_id}/people/{person_id}/access-report)
+func (_ Unimplemented) RecordAccessReport(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListConsentHistory A person's consent history
 // (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
 func (_ Unimplemented) ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams) {
@@ -4664,6 +4770,12 @@ func (_ Unimplemented) ListDuplicates(w http.ResponseWriter, r *http.Request, te
 // MovePerson Change where one person lives
 // (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 func (_ Unimplemented) MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPersonMailings The mailings a person was sent
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/mailings)
+func (_ Unimplemented) ListPersonMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonMailingsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8074,6 +8186,41 @@ func (siw *ServerInterfaceWrapper) UpdatePerson(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// RecordAccessReport operation middleware
+func (siw *ServerInterfaceWrapper) RecordAccessReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordAccessReport(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListConsentHistory operation middleware
 func (siw *ServerInterfaceWrapper) ListConsentHistory(w http.ResponseWriter, r *http.Request) {
 
@@ -8234,6 +8381,70 @@ func (siw *ServerInterfaceWrapper) MovePerson(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MovePerson(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPersonMailings operation middleware
+func (siw *ServerInterfaceWrapper) ListPersonMailings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPersonMailingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPersonMailings(w, r, tenantId, personId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9988,6 +10199,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/consent", wrapper.RecordConsent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/access-report", wrapper.RecordAccessReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/mailings", wrapper.ListPersonMailings)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/restore", wrapper.RestorePerson)
@@ -19792,6 +20009,93 @@ func (response UpdatePerson503JSONResponse) VisitUpdatePersonResponse(w http.Res
 	return err
 }
 
+type RecordAccessReportRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+}
+
+type RecordAccessReportResponseObject interface {
+	VisitRecordAccessReportResponse(w http.ResponseWriter) error
+}
+
+type RecordAccessReport204Response struct {
+}
+
+func (response RecordAccessReport204Response) VisitRecordAccessReportResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RecordAccessReport401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RecordAccessReport401JSONResponse) VisitRecordAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordAccessReport403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RecordAccessReport403JSONResponse) VisitRecordAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordAccessReport404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RecordAccessReport404JSONResponse) VisitRecordAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordAccessReport500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RecordAccessReport500JSONResponse) VisitRecordAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordAccessReport503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RecordAccessReport503JSONResponse) VisitRecordAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListConsentHistoryRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	PersonId PersonId `json:"person_id"`
@@ -20240,6 +20544,114 @@ func (response MovePerson500JSONResponse) VisitMovePersonResponse(w http.Respons
 type MovePerson503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response MovePerson503JSONResponse) VisitMovePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonMailingsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Params   ListPersonMailingsParams
+}
+
+type ListPersonMailingsResponseObject interface {
+	VisitListPersonMailingsResponse(w http.ResponseWriter) error
+}
+
+type ListPersonMailings200JSONResponse ReceivedMailingPage
+
+func (response ListPersonMailings200JSONResponse) VisitListPersonMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonMailings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPersonMailings400JSONResponse) VisitListPersonMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonMailings401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPersonMailings401JSONResponse) VisitListPersonMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonMailings403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListPersonMailings403JSONResponse) VisitListPersonMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonMailings404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPersonMailings404JSONResponse) VisitListPersonMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonMailings500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListPersonMailings500JSONResponse) VisitListPersonMailingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonMailings503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListPersonMailings503JSONResponse) VisitListPersonMailingsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -24747,6 +25159,9 @@ type StrictServerInterface interface {
 	// UpdatePerson Change a person's details
 	// (PATCH /v1/tenants/{tenant_id}/people/{person_id})
 	UpdatePerson(ctx context.Context, request UpdatePersonRequestObject) (UpdatePersonResponseObject, error)
+	// RecordAccessReport Record an access report on a person
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/access-report)
+	RecordAccessReport(ctx context.Context, request RecordAccessReportRequestObject) (RecordAccessReportResponseObject, error)
 	// ListConsentHistory A person's consent history
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
 	ListConsentHistory(ctx context.Context, request ListConsentHistoryRequestObject) (ListConsentHistoryResponseObject, error)
@@ -24759,6 +25174,9 @@ type StrictServerInterface interface {
 	// MovePerson Change where one person lives
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 	MovePerson(ctx context.Context, request MovePersonRequestObject) (MovePersonResponseObject, error)
+	// ListPersonMailings The mailings a person was sent
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/mailings)
+	ListPersonMailings(ctx context.Context, request ListPersonMailingsRequestObject) (ListPersonMailingsResponseObject, error)
 	// MergePerson Merge a duplicate into this person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/merge)
 	MergePerson(ctx context.Context, request MergePersonRequestObject) (MergePersonResponseObject, error)
@@ -27377,6 +27795,33 @@ func (sh *strictHandler) UpdatePerson(w http.ResponseWriter, r *http.Request, te
 	}
 }
 
+// RecordAccessReport operation middleware
+func (sh *strictHandler) RecordAccessReport(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request RecordAccessReportRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RecordAccessReport(ctx, request.(RecordAccessReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordAccessReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordAccessReportResponseObject); ok {
+		if err := validResponse.VisitRecordAccessReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListConsentHistory operation middleware
 func (sh *strictHandler) ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams) {
 	var request ListConsentHistoryRequestObject
@@ -27493,6 +27938,34 @@ func (sh *strictHandler) MovePerson(w http.ResponseWriter, r *http.Request, tena
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MovePersonResponseObject); ok {
 		if err := validResponse.VisitMovePersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPersonMailings operation middleware
+func (sh *strictHandler) ListPersonMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonMailingsParams) {
+	var request ListPersonMailingsRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPersonMailings(ctx, request.(ListPersonMailingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPersonMailings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPersonMailingsResponseObject); ok {
+		if err := validResponse.VisitListPersonMailingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
