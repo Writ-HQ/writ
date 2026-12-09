@@ -18,6 +18,39 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for ActivityKind.
+const (
+	ActivityKindCall    ActivityKind = "call"
+	ActivityKindEmail   ActivityKind = "email"
+	ActivityKindLetter  ActivityKind = "letter"
+	ActivityKindMeeting ActivityKind = "meeting"
+	ActivityKindNote    ActivityKind = "note"
+	ActivityKindOther   ActivityKind = "other"
+	ActivityKindVisit   ActivityKind = "visit"
+)
+
+// Valid indicates whether the value is a known member of the ActivityKind enum.
+func (e ActivityKind) Valid() bool {
+	switch e {
+	case ActivityKindCall:
+		return true
+	case ActivityKindEmail:
+		return true
+	case ActivityKindLetter:
+		return true
+	case ActivityKindMeeting:
+		return true
+	case ActivityKindNote:
+		return true
+	case ActivityKindOther:
+		return true
+	case ActivityKindVisit:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AutoReplyKind.
 const (
 	Away    AutoReplyKind = "away"
@@ -1308,6 +1341,84 @@ func (e TimeZone) Valid() bool {
 	}
 }
 
+// Defines values for TimelineConversationStatus.
+const (
+	TimelineConversationStatusDone TimelineConversationStatus = "done"
+	TimelineConversationStatusOpen TimelineConversationStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the TimelineConversationStatus enum.
+func (e TimelineConversationStatus) Valid() bool {
+	switch e {
+	case TimelineConversationStatusDone:
+		return true
+	case TimelineConversationStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TimelineItemKind.
+const (
+	TimelineItemKindActivity       TimelineItemKind = "activity"
+	TimelineItemKindCaseClosed     TimelineItemKind = "case_closed"
+	TimelineItemKindCaseOpened     TimelineItemKind = "case_opened"
+	TimelineItemKindCaseReopened   TimelineItemKind = "case_reopened"
+	TimelineItemKindConsentChanged TimelineItemKind = "consent_changed"
+	TimelineItemKindConversation   TimelineItemKind = "conversation"
+	TimelineItemKindMailingSent    TimelineItemKind = "mailing_sent"
+)
+
+// Valid indicates whether the value is a known member of the TimelineItemKind enum.
+func (e TimelineItemKind) Valid() bool {
+	switch e {
+	case TimelineItemKindActivity:
+		return true
+	case TimelineItemKindCaseClosed:
+		return true
+	case TimelineItemKindCaseOpened:
+		return true
+	case TimelineItemKindCaseReopened:
+		return true
+	case TimelineItemKindConsentChanged:
+		return true
+	case TimelineItemKindConversation:
+		return true
+	case TimelineItemKindMailingSent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TimelineSource.
+const (
+	TimelineSourceActivities    TimelineSource = "activities"
+	TimelineSourceCases         TimelineSource = "cases"
+	TimelineSourceConsent       TimelineSource = "consent"
+	TimelineSourceConversations TimelineSource = "conversations"
+	TimelineSourceMailings      TimelineSource = "mailings"
+)
+
+// Valid indicates whether the value is a known member of the TimelineSource enum.
+func (e TimelineSource) Valid() bool {
+	switch e {
+	case TimelineSourceActivities:
+		return true
+	case TimelineSourceCases:
+		return true
+	case TimelineSourceConsent:
+		return true
+	case TimelineSourceConversations:
+		return true
+	case TimelineSourceMailings:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TodayTaskKind.
 const (
 	MyCasesOverdue  TodayTaskKind = "my_cases_overdue"
@@ -1397,6 +1508,33 @@ type AccountLockResult struct {
 	Locked bool               `json:"locked"`
 	UserId openapi_types.UUID `json:"user_id"`
 }
+
+// Activity Something that happened with a person (decision 0054). The summary and details are personal data.
+type Activity struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// Details Empty when none were written.
+	Details string `json:"details"`
+
+	// Editable Whether the caller may change or delete it.
+	Editable bool               `json:"editable"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// Kind What kind of thing happened.
+	Kind       ActivityKind       `json:"kind"`
+	OccurredAt time.Time          `json:"occurred_at"`
+	PersonId   openapi_types.UUID `json:"person_id"`
+
+	// RecordedBy Null when the member who recorded it is unknown.
+	RecordedBy *Teammate `json:"recorded_by"`
+
+	// Summary One line, what it was about.
+	Summary   string    `json:"summary"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ActivityKind What kind of thing happened.
+type ActivityKind string
 
 // AddCaseNoteRequest defines model for AddCaseNoteRequest.
 type AddCaseNoteRequest struct {
@@ -1809,6 +1947,18 @@ type ConsentStatus string
 
 // ConsentToAct The person's permission for the office to act for them: `none`, `verbal` or `written`.
 type ConsentToAct string
+
+// CreateActivityRequest defines model for CreateActivityRequest.
+type CreateActivityRequest struct {
+	Details *string `json:"details,omitempty"`
+
+	// Kind What kind of thing happened.
+	Kind ActivityKind `json:"kind"`
+
+	// OccurredAt When it happened; now when left out. Not in the future.
+	OccurredAt *time.Time `json:"occurred_at,omitempty"`
+	Summary    string     `json:"summary"`
+}
 
 // CreateCaseRequest defines model for CreateCaseRequest.
 type CreateCaseRequest struct {
@@ -3417,6 +3567,90 @@ type TenantList struct {
 // TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
 type TimeZone string
 
+// TimelineCase defines model for TimelineCase.
+type TimelineCase struct {
+	Id      openapi_types.UUID `json:"id"`
+	Number  int64              `json:"number"`
+	Summary string             `json:"summary"`
+}
+
+// TimelineConsent defines model for TimelineConsent.
+type TimelineConsent struct {
+	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
+	Channel ConsentChannel `json:"channel"`
+
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+	Source ConsentSource `json:"source"`
+
+	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
+	Status ConsentStatus `json:"status"`
+}
+
+// TimelineConversation defines model for TimelineConversation.
+type TimelineConversation struct {
+	// AccountName The Page or account it is with.
+	AccountName string `json:"account_name"`
+
+	// Id The conversation's ID.
+	Id       openapi_types.UUID         `json:"id"`
+	Platform SocialPlatform             `json:"platform"`
+	Status   TimelineConversationStatus `json:"status"`
+}
+
+// TimelineConversationStatus defines model for TimelineConversation.Status.
+type TimelineConversationStatus string
+
+// TimelineItem defines model for TimelineItem.
+type TimelineItem struct {
+	// Activity Something that happened with a person (decision 0054). The summary and details are personal data.
+	Activity *Activity `json:"activity,omitempty"`
+
+	// At When it happened; for a conversation, its latest message.
+	At time.Time `json:"at"`
+
+	// By The member who did it, when there is one.
+	By           *Teammate             `json:"by"`
+	Case         *TimelineCase         `json:"case,omitempty"`
+	Consent      *TimelineConsent      `json:"consent,omitempty"`
+	Conversation *TimelineConversation `json:"conversation,omitempty"`
+
+	// Id The ID of the activity, case event, recipient, consent change or conversation.
+	Id openapi_types.UUID `json:"id"`
+
+	// Kind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`.
+	Kind TimelineItemKind `json:"kind"`
+
+	// Mailing A mailing the person was sent, and what the mail provider reported.
+	Mailing *TimelineMailing `json:"mailing,omitempty"`
+}
+
+// TimelineItemKind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`.
+type TimelineItemKind string
+
+// TimelineMailing A mailing the person was sent, and what the mail provider reported.
+type TimelineMailing struct {
+	Bounced    bool `json:"bounced"`
+	Clicked    bool `json:"clicked"`
+	Complained bool `json:"complained"`
+	Delivered  bool `json:"delivered"`
+
+	// Id The mailing's ID.
+	Id           openapi_types.UUID `json:"id"`
+	Name         string             `json:"name"`
+	Unsubscribed bool               `json:"unsubscribed"`
+}
+
+// TimelinePage defines model for TimelinePage.
+type TimelinePage struct {
+	Data []TimelineItem `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// TimelineSource A kind of thing the timeline shows.
+type TimelineSource string
+
 // Today defines model for Today.
 type Today struct {
 	// Cases `null` when the caller's role may not read cases.
@@ -3447,6 +3681,16 @@ type Unsubscription struct {
 
 // UnsubscriptionLanguage The language of the email, for the page.
 type UnsubscriptionLanguage string
+
+// UpdateActivityRequest defines model for UpdateActivityRequest.
+type UpdateActivityRequest struct {
+	Details *string `json:"details,omitempty"`
+
+	// Kind What kind of thing happened.
+	Kind       *ActivityKind `json:"kind,omitempty"`
+	OccurredAt *time.Time    `json:"occurred_at,omitempty"`
+	Summary    *string       `json:"summary,omitempty"`
+}
 
 // UpdateCaseRequest At least one change is required.
 type UpdateCaseRequest struct {
@@ -3599,6 +3843,9 @@ type UpdateTenantRequest struct {
 	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
 	TimeZone *TimeZone `json:"time_zone,omitempty"`
 }
+
+// ActivityId defines model for ActivityId.
+type ActivityId = openapi_types.UUID
 
 // CaseId defines model for CaseId.
 type CaseId = openapi_types.UUID
@@ -3980,6 +4227,18 @@ type ListPersonMailingsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetPersonTimelineParams defines parameters for GetPersonTimeline.
+type GetPersonTimelineParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Show The kinds to show; all those the caller may see when left out.
+	Show *[]TimelineSource `form:"show,omitempty" json:"show,omitempty"`
+}
+
 // ListSignupFormsParams defines parameters for ListSignupForms.
 type ListSignupFormsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -4112,6 +4371,9 @@ type CreateTenantJSONRequestBody = CreateTenantRequest
 // UpdateTenantJSONRequestBody defines body for UpdateTenant for application/json ContentType.
 type UpdateTenantJSONRequestBody = UpdateTenantRequest
 
+// UpdateActivityJSONRequestBody defines body for UpdateActivity for application/json ContentType.
+type UpdateActivityJSONRequestBody = UpdateActivityRequest
+
 // FileCaseEmailJSONRequestBody defines body for FileCaseEmail for application/json ContentType.
 type FileCaseEmailJSONRequestBody = FileCaseEmailRequest
 
@@ -4186,6 +4448,9 @@ type SearchPeopleJSONRequestBody = SearchPeopleRequest
 
 // UpdatePersonJSONRequestBody defines body for UpdatePerson for application/json ContentType.
 type UpdatePersonJSONRequestBody = UpdatePersonRequest
+
+// CreateActivityJSONRequestBody defines body for CreateActivity for application/json ContentType.
+type CreateActivityJSONRequestBody = CreateActivityRequest
 
 // RecordConsentJSONRequestBody defines body for RecordConsent for application/json ContentType.
 type RecordConsentJSONRequestBody = RecordConsentRequest
@@ -4297,6 +4562,12 @@ type ServerInterface interface {
 	// UpdateTenant Change a tenant's name or default language
 	// (PATCH /v1/tenants/{tenant_id})
 	UpdateTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteActivity Delete an activity
+	// (DELETE /v1/tenants/{tenant_id}/activities/{activity_id})
+	DeleteActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, activityId ActivityId)
+	// UpdateActivity Change an activity
+	// (PATCH /v1/tenants/{tenant_id}/activities/{activity_id})
+	UpdateActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, activityId ActivityId)
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAuditEventsParams)
@@ -4534,6 +4805,9 @@ type ServerInterface interface {
 	// RecordAccessReport Record an access report on a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/access-report)
 	RecordAccessReport(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// CreateActivity Log a call, meeting, visit, letter or note
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/activities)
+	CreateActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
 	// ListConsentHistory A person's consent history
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
 	ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams)
@@ -4576,6 +4850,9 @@ type ServerInterface interface {
 	// RestorePerson Undo deleting a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 	RestorePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// GetPersonTimeline Everything that happened with a person
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/timeline)
+	GetPersonTimeline(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params GetPersonTimelineParams)
 	// ListSignupForms The tenant's signup forms
 	// (GET /v1/tenants/{tenant_id}/signup-forms)
 	ListSignupForms(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSignupFormsParams)
@@ -4795,6 +5072,18 @@ func (_ Unimplemented) GetTenant(w http.ResponseWriter, r *http.Request, tenantI
 // UpdateTenant Change a tenant's name or default language
 // (PATCH /v1/tenants/{tenant_id})
 func (_ Unimplemented) UpdateTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteActivity Delete an activity
+// (DELETE /v1/tenants/{tenant_id}/activities/{activity_id})
+func (_ Unimplemented) DeleteActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, activityId ActivityId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateActivity Change an activity
+// (PATCH /v1/tenants/{tenant_id}/activities/{activity_id})
+func (_ Unimplemented) UpdateActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, activityId ActivityId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5272,6 +5561,12 @@ func (_ Unimplemented) RecordAccessReport(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CreateActivity Log a call, meeting, visit, letter or note
+// (POST /v1/tenants/{tenant_id}/people/{person_id}/activities)
+func (_ Unimplemented) CreateActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListConsentHistory A person's consent history
 // (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
 func (_ Unimplemented) ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams) {
@@ -5353,6 +5648,12 @@ func (_ Unimplemented) DeleteRelationship(w http.ResponseWriter, r *http.Request
 // RestorePerson Undo deleting a person
 // (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 func (_ Unimplemented) RestorePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPersonTimeline Everything that happened with a person
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/timeline)
+func (_ Unimplemented) GetPersonTimeline(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params GetPersonTimelineParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5984,6 +6285,76 @@ func (siw *ServerInterfaceWrapper) UpdateTenant(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateTenant(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteActivity operation middleware
+func (siw *ServerInterfaceWrapper) DeleteActivity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "activity_id" -------------
+	var activityId ActivityId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "activity_id", chi.URLParam(r, "activity_id"), &activityId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "activity_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteActivity(w, r, tenantId, activityId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateActivity operation middleware
+func (siw *ServerInterfaceWrapper) UpdateActivity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "activity_id" -------------
+	var activityId ActivityId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "activity_id", chi.URLParam(r, "activity_id"), &activityId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "activity_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateActivity(w, r, tenantId, activityId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9226,6 +9597,41 @@ func (siw *ServerInterfaceWrapper) RecordAccessReport(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// CreateActivity operation middleware
+func (siw *ServerInterfaceWrapper) CreateActivity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateActivity(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListConsentHistory operation middleware
 func (siw *ServerInterfaceWrapper) ListConsentHistory(w http.ResponseWriter, r *http.Request) {
 
@@ -9792,6 +10198,83 @@ func (siw *ServerInterfaceWrapper) RestorePerson(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RestorePerson(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPersonTimeline operation middleware
+func (siw *ServerInterfaceWrapper) GetPersonTimeline(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPersonTimelineParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "show" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "show", r.URL.Query(), &params.Show, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "show"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "show", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPersonTimeline(w, r, tenantId, personId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11738,6 +12221,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/tags/{tag_id}", wrapper.UpdateTag)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/activities", wrapper.CreateActivity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/timeline", wrapper.GetPersonTimeline)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/activities/{activity_id}", wrapper.DeleteActivity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/activities/{activity_id}", wrapper.UpdateActivity)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/organisations", wrapper.ListOrganisations)
 	})
 	r.Group(func(r chi.Router) {
@@ -13532,6 +14027,229 @@ func (response UpdateTenant500JSONResponse) VisitUpdateTenantResponse(w http.Res
 type UpdateTenant503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UpdateTenant503JSONResponse) VisitUpdateTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteActivityRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	ActivityId ActivityId `json:"activity_id"`
+}
+
+type DeleteActivityResponseObject interface {
+	VisitDeleteActivityResponse(w http.ResponseWriter) error
+}
+
+type DeleteActivity204Response struct {
+}
+
+func (response DeleteActivity204Response) VisitDeleteActivityResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteActivity400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeleteActivity400JSONResponse) VisitDeleteActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteActivity401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteActivity401JSONResponse) VisitDeleteActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteActivity403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteActivity403JSONResponse) VisitDeleteActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteActivity404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteActivity404JSONResponse) VisitDeleteActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteActivity500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteActivity500JSONResponse) VisitDeleteActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteActivity503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteActivity503JSONResponse) VisitDeleteActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateActivityRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	ActivityId ActivityId `json:"activity_id"`
+	Body       *UpdateActivityJSONRequestBody
+}
+
+type UpdateActivityResponseObject interface {
+	VisitUpdateActivityResponse(w http.ResponseWriter) error
+}
+
+type UpdateActivity200JSONResponse Activity
+
+func (response UpdateActivity200JSONResponse) VisitUpdateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateActivity400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateActivity400JSONResponse) VisitUpdateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateActivity401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateActivity401JSONResponse) VisitUpdateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateActivity403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateActivity403JSONResponse) VisitUpdateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateActivity404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateActivity404JSONResponse) VisitUpdateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateActivity422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateActivity422JSONResponse) VisitUpdateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateActivity500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateActivity500JSONResponse) VisitUpdateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateActivity503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateActivity503JSONResponse) VisitUpdateActivityResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -22592,6 +23310,128 @@ func (response RecordAccessReport503JSONResponse) VisitRecordAccessReportRespons
 	return err
 }
 
+type CreateActivityRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Body     *CreateActivityJSONRequestBody
+}
+
+type CreateActivityResponseObject interface {
+	VisitCreateActivityResponse(w http.ResponseWriter) error
+}
+
+type CreateActivity201JSONResponse Activity
+
+func (response CreateActivity201JSONResponse) VisitCreateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateActivity400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateActivity400JSONResponse) VisitCreateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateActivity401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateActivity401JSONResponse) VisitCreateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateActivity403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateActivity403JSONResponse) VisitCreateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateActivity404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateActivity404JSONResponse) VisitCreateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateActivity422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateActivity422JSONResponse) VisitCreateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateActivity500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateActivity500JSONResponse) VisitCreateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateActivity503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateActivity503JSONResponse) VisitCreateActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListConsentHistoryRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	PersonId PersonId `json:"person_id"`
@@ -24204,6 +25044,114 @@ func (response RestorePerson500JSONResponse) VisitRestorePersonResponse(w http.R
 type RestorePerson503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response RestorePerson503JSONResponse) VisitRestorePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonTimelineRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Params   GetPersonTimelineParams
+}
+
+type GetPersonTimelineResponseObject interface {
+	VisitGetPersonTimelineResponse(w http.ResponseWriter) error
+}
+
+type GetPersonTimeline200JSONResponse TimelinePage
+
+func (response GetPersonTimeline200JSONResponse) VisitGetPersonTimelineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonTimeline400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPersonTimeline400JSONResponse) VisitGetPersonTimelineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonTimeline401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetPersonTimeline401JSONResponse) VisitGetPersonTimelineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonTimeline403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetPersonTimeline403JSONResponse) VisitGetPersonTimelineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonTimeline404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPersonTimeline404JSONResponse) VisitGetPersonTimelineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonTimeline500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPersonTimeline500JSONResponse) VisitGetPersonTimelineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonTimeline503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetPersonTimeline503JSONResponse) VisitGetPersonTimelineResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -28691,6 +29639,12 @@ type StrictServerInterface interface {
 	// UpdateTenant Change a tenant's name or default language
 	// (PATCH /v1/tenants/{tenant_id})
 	UpdateTenant(ctx context.Context, request UpdateTenantRequestObject) (UpdateTenantResponseObject, error)
+	// DeleteActivity Delete an activity
+	// (DELETE /v1/tenants/{tenant_id}/activities/{activity_id})
+	DeleteActivity(ctx context.Context, request DeleteActivityRequestObject) (DeleteActivityResponseObject, error)
+	// UpdateActivity Change an activity
+	// (PATCH /v1/tenants/{tenant_id}/activities/{activity_id})
+	UpdateActivity(ctx context.Context, request UpdateActivityRequestObject) (UpdateActivityResponseObject, error)
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -28928,6 +29882,9 @@ type StrictServerInterface interface {
 	// RecordAccessReport Record an access report on a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/access-report)
 	RecordAccessReport(ctx context.Context, request RecordAccessReportRequestObject) (RecordAccessReportResponseObject, error)
+	// CreateActivity Log a call, meeting, visit, letter or note
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/activities)
+	CreateActivity(ctx context.Context, request CreateActivityRequestObject) (CreateActivityResponseObject, error)
 	// ListConsentHistory A person's consent history
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/consent)
 	ListConsentHistory(ctx context.Context, request ListConsentHistoryRequestObject) (ListConsentHistoryResponseObject, error)
@@ -28970,6 +29927,9 @@ type StrictServerInterface interface {
 	// RestorePerson Undo deleting a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 	RestorePerson(ctx context.Context, request RestorePersonRequestObject) (RestorePersonResponseObject, error)
+	// GetPersonTimeline Everything that happened with a person
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/timeline)
+	GetPersonTimeline(ctx context.Context, request GetPersonTimelineRequestObject) (GetPersonTimelineResponseObject, error)
 	// ListSignupForms The tenant's signup forms
 	// (GET /v1/tenants/{tenant_id}/signup-forms)
 	ListSignupForms(ctx context.Context, request ListSignupFormsRequestObject) (ListSignupFormsResponseObject, error)
@@ -29573,6 +30533,67 @@ func (sh *strictHandler) UpdateTenant(w http.ResponseWriter, r *http.Request, te
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateTenantResponseObject); ok {
 		if err := validResponse.VisitUpdateTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteActivity operation middleware
+func (sh *strictHandler) DeleteActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, activityId ActivityId) {
+	var request DeleteActivityRequestObject
+
+	request.TenantId = tenantId
+	request.ActivityId = activityId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteActivity(ctx, request.(DeleteActivityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteActivity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteActivityResponseObject); ok {
+		if err := validResponse.VisitDeleteActivityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateActivity operation middleware
+func (sh *strictHandler) UpdateActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, activityId ActivityId) {
+	var request UpdateActivityRequestObject
+
+	request.TenantId = tenantId
+	request.ActivityId = activityId
+
+	var body UpdateActivityJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateActivity(ctx, request.(UpdateActivityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateActivity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateActivityResponseObject); ok {
+		if err := validResponse.VisitUpdateActivityResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -31883,6 +32904,40 @@ func (sh *strictHandler) RecordAccessReport(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// CreateActivity operation middleware
+func (sh *strictHandler) CreateActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request CreateActivityRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	var body CreateActivityJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateActivity(ctx, request.(CreateActivityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateActivity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateActivityResponseObject); ok {
+		if err := validResponse.VisitCreateActivityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListConsentHistory operation middleware
 func (sh *strictHandler) ListConsentHistory(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListConsentHistoryParams) {
 	var request ListConsentHistoryRequestObject
@@ -32301,6 +33356,34 @@ func (sh *strictHandler) RestorePerson(w http.ResponseWriter, r *http.Request, t
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestorePersonResponseObject); ok {
 		if err := validResponse.VisitRestorePersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPersonTimeline operation middleware
+func (sh *strictHandler) GetPersonTimeline(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params GetPersonTimelineParams) {
+	var request GetPersonTimelineRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPersonTimeline(ctx, request.(GetPersonTimelineRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPersonTimeline")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPersonTimelineResponseObject); ok {
+		if err := validResponse.VisitGetPersonTimelineResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

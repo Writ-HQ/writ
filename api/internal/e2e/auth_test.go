@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -39,6 +40,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
 
@@ -145,6 +147,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService := contacts.NewService(db.App, testErasureKey)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
+	contactService.OnMerge(activities.MovePersonActivities)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	for _, hook := range removed {
 		tenantService.OnMemberRemoved(hook)
@@ -162,6 +165,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
 		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true).WithFiles(store)),
 		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptionsWith(t, store))),
+		Activity: activities.NewHandler(activities.NewService(db.App)),
+		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
 	}, httpserver.Options{})
 	return api
 }

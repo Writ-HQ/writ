@@ -4,6 +4,7 @@
 // records.
 
 export const knownActions = [
+  "activity.deleted",
   "case.deleted",
   "case.restored",
   "case_document.deleted",

@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -22,6 +23,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
 
@@ -39,6 +41,8 @@ type Handlers struct {
 	Mail     *messaging.Handler
 	Forms    *forms.Handler
 	Social   *social.Handler
+	Activity *activities.Handler
+	Timeline *timeline.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -56,22 +60,26 @@ type api struct {
 	*messagingHandler
 	*formsHandler
 	*socialHandler
+	*activitiesHandler
+	*timelineHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
 // called Handler.
 type (
-	accountHandler   = auth.Handler
-	tenantsHandler   = tenants.Handler
-	contactsHandler  = contacts.Handler
-	casesHandler     = cases.Handler
-	todayHandler     = today.Handler
-	auditHandler     = auditlog.Handler
-	importsHandler   = imports.Handler
-	exportsHandler   = exports.Handler
-	messagingHandler = messaging.Handler
-	formsHandler     = forms.Handler
-	socialHandler    = social.Handler
+	accountHandler    = auth.Handler
+	tenantsHandler    = tenants.Handler
+	contactsHandler   = contacts.Handler
+	casesHandler      = cases.Handler
+	todayHandler      = today.Handler
+	auditHandler      = auditlog.Handler
+	importsHandler    = imports.Handler
+	exportsHandler    = exports.Handler
+	messagingHandler  = messaging.Handler
+	formsHandler      = forms.Handler
+	socialHandler     = social.Handler
+	activitiesHandler = activities.Handler
+	timelineHandler   = timeline.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -140,6 +148,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		Handler: h.Health, accountHandler: h.Account, tenantsHandler: h.Tenants, contactsHandler: h.Contacts,
 		casesHandler: h.Cases, todayHandler: h.Today, auditHandler: h.Audit, importsHandler: h.Imports,
 		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social,
+		activitiesHandler: h.Activity, timelineHandler: h.Timeline,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger, reporter),

@@ -2243,6 +2243,157 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/activities:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: createActivity
+      summary: Log a call, meeting, visit, letter or note
+      description: >-
+        Something that happened with the person, recorded by the caller.
+        `occurred_at` defaults to now and cannot be in the future. Owners,
+        admins and staff (decision 0054).
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActivityRequest"
+            example:
+              kind: call
+              summary: Asked about the community garden
+              details: Wants to volunteer on Saturdays.
+      responses:
+        "201":
+          description: The activity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/timeline:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: getPersonTimeline
+      summary: Everything that happened with a person
+      description: >-
+        Activities, cases opened, closed and reopened, mailings sent,
+        consent changes and social conversations, newest first. Each kind
+        is there only for a role that may see it elsewhere: cases need
+        case access, mailings email access, conversations inbox access.
+        `show` keeps only some kinds. Owners, admins and staff (decision
+        0054).
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: show
+          in: query
+          required: false
+          description: The kinds to show; all those the caller may see when left out.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 5
+            items:
+              $ref: "#/components/schemas/TimelineSource"
+      responses:
+        "200":
+          description: One page of the timeline.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelinePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/activities/{activity_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ActivityId"
+    patch:
+      operationId: updateActivity
+      summary: Change an activity
+      description: >-
+        Whoever recorded it (owners, admins and staff), or any owner or
+        admin. Fields left out stay as they are.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateActivityRequest"
+      responses:
+        "200":
+          description: The activity after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteActivity
+      summary: Delete an activity
+      description: >-
+        Whoever recorded it, or any owner or admin. Recorded in the audit
+        log. Deleted activities are removed for good by the retention purge.
+      tags: [people]
+      responses:
+        "204":
+          description: The activity is deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/organisations:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -5559,6 +5710,14 @@ components:
       in: path
       required: true
       description: An organisation's `id`. `404` unless it is a live organisation of this tenant.
+      schema:
+        type: string
+        format: uuid
+    ActivityId:
+      name: activity_id
+      in: path
+      required: true
+      description: The `id` of an activity.
       schema:
         type: string
         format: uuid
@@ -9183,6 +9342,193 @@ components:
             $ref: "#/components/schemas/ImportColumnMapping"
         options:
           $ref: "#/components/schemas/ImportOptions"
+    ActivityKind:
+      type: string
+      description: What kind of thing happened.
+      enum: [call, meeting, visit, email, letter, note, other]
+    Activity:
+      type: object
+      description: >-
+        Something that happened with a person (decision 0054). The summary
+        and details are personal data.
+      required: [id, person_id, kind, summary, details, occurred_at, recorded_by, editable, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        person_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/ActivityKind"
+        summary:
+          type: string
+          description: One line, what it was about.
+        details:
+          type: string
+          description: Empty when none were written.
+        occurred_at:
+          type: string
+          format: date-time
+        recorded_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: Null when the member who recorded it is unknown.
+        editable:
+          type: boolean
+          description: Whether the caller may change or delete it.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateActivityRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, summary]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ActivityKind"
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 200
+        details:
+          type: string
+          maxLength: 10000
+        occurred_at:
+          type: string
+          format: date-time
+          description: When it happened; now when left out. Not in the future.
+    UpdateActivityRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: "#/components/schemas/ActivityKind"
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 200
+        details:
+          type: string
+          maxLength: 10000
+        occurred_at:
+          type: string
+          format: date-time
+    TimelineSource:
+      type: string
+      description: A kind of thing the timeline shows.
+      enum: [activities, cases, mailings, consent, conversations]
+    TimelineItemKind:
+      type: string
+      description: >-
+        What one item is. Each kind fills one of the item's optional
+        fields: `activity`; `case_opened`, `case_closed` and
+        `case_reopened` fill `case`; `mailing_sent` fills `mailing`;
+        `consent_changed` fills `consent`; `conversation` fills
+        `conversation`.
+      enum: [activity, case_opened, case_closed, case_reopened, mailing_sent, consent_changed, conversation]
+    TimelineCase:
+      type: object
+      required: [id, number, summary]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int64
+        summary:
+          type: string
+    TimelineMailing:
+      type: object
+      description: A mailing the person was sent, and what the mail provider reported.
+      required: [id, name, delivered, bounced, complained, clicked, unsubscribed]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The mailing's ID.
+        name:
+          type: string
+        delivered:
+          type: boolean
+        bounced:
+          type: boolean
+        complained:
+          type: boolean
+        clicked:
+          type: boolean
+        unsubscribed:
+          type: boolean
+    TimelineConsent:
+      type: object
+      required: [channel, status, source]
+      properties:
+        channel:
+          $ref: "#/components/schemas/ConsentChannel"
+        status:
+          $ref: "#/components/schemas/ConsentStatus"
+        source:
+          $ref: "#/components/schemas/ConsentSource"
+    TimelineConversation:
+      type: object
+      required: [id, platform, account_name, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The conversation's ID.
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        account_name:
+          type: string
+          description: The Page or account it is with.
+        status:
+          type: string
+          enum: [open, done]
+    TimelineItem:
+      type: object
+      required: [id, kind, at, by]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The ID of the activity, case event, recipient, consent change or conversation.
+        kind:
+          $ref: "#/components/schemas/TimelineItemKind"
+        at:
+          type: string
+          format: date-time
+          description: When it happened; for a conversation, its latest message.
+        by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: The member who did it, when there is one.
+        activity:
+          $ref: "#/components/schemas/Activity"
+        case:
+          $ref: "#/components/schemas/TimelineCase"
+        mailing:
+          $ref: "#/components/schemas/TimelineMailing"
+        consent:
+          $ref: "#/components/schemas/TimelineConsent"
+        conversation:
+          $ref: "#/components/schemas/TimelineConversation"
+    TimelinePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineItem"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

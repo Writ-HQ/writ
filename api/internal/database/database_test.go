@@ -457,7 +457,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
+	"activities", "audit_log", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "organisations", "people", "person_emails",
 	"person_field_values", "person_organisations", "person_phones", "person_relationships",
@@ -735,10 +735,11 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// One row of everything per tenant, but two threads: the
 		// conversation and the comment thread (seedSocial); and two
 		// emails, one filed and one not (seedCaseEmail).
-		// Organisations and relationships are not in the shared fixture:
-		// TestTenantCannotReadOrWriteAnotherTenantsOrganisations seeds and
-		// checks them.
-		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0}
+		// Organisations, relationships and activities are not in the
+		// shared fixture: TestTenantCannotReadOrWriteAnotherTenantsOrganisations
+		// and ...Activities seed and check them.
+		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
+			"activities": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
