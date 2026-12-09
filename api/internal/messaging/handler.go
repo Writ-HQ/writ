@@ -326,7 +326,7 @@ func (h *Handler) SendMailing(ctx context.Context, req oapi.SendMailingRequestOb
 	return oapi.SendMailing202JSONResponse(toAPIMailing(ml)), nil
 }
 
-// ScheduleMailing sets a draft to be sent later (decision 0051).
+// ScheduleMailing sets a draft to be sent later (decision 0058).
 func (h *Handler) ScheduleMailing(ctx context.Context, req oapi.ScheduleMailingRequestObject) (oapi.ScheduleMailingResponseObject, error) {
 	user, m, err := userAndMembership(ctx)
 	if err != nil {

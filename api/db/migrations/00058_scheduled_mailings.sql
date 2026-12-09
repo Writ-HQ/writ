@@ -1,5 +1,5 @@
 -- +goose Up
--- Scheduled mailings (decision 0051). A draft an owner or admin schedules
+-- Scheduled mailings (decision 0058). A draft an owner or admin schedules
 -- waits as 'scheduled' until scheduled_at, when a job checks it again and
 -- sends it as scheduled_by, or returns it to draft with schedule_failure
 -- saying why. The audience is fixed when it goes out, not when scheduled.

@@ -21,7 +21,7 @@ var errTooLarge = errors.New("exports: the file would be too large")
 type words struct {
 	firstName, lastName, email, phone, language string
 	line1, line2, city, region, postalCode      string
-	country, tags                               string
+	country, tags, organisations                string
 	consent                                     map[contacts.Channel]string
 	yes, no, english, french                    string
 }
@@ -30,7 +30,7 @@ var vocabulary = map[string]words{
 	"en": {
 		firstName: "First name", lastName: "Last name", email: "Email", phone: "Phone", language: "Language",
 		line1: "Address", line2: "Address 2", city: "City", region: "Province", postalCode: "Postal code",
-		country: "Country", tags: "Tags",
+		country: "Country", tags: "Tags", organisations: "Organisations",
 		consent: map[contacts.Channel]string{
 			contacts.ChannelEmail: "Email consent", contacts.ChannelSMS: "Text message consent",
 			contacts.ChannelPhone: "Phone consent", contacts.ChannelMail: "Mail consent",
@@ -40,7 +40,7 @@ var vocabulary = map[string]words{
 	"fr": {
 		firstName: "Prénom", lastName: "Nom", email: "Courriel", phone: "Téléphone", language: "Langue",
 		line1: "Adresse", line2: "Appartement", city: "Ville", region: "Province", postalCode: "Code postal",
-		country: "Pays", tags: "Étiquettes",
+		country: "Pays", tags: "Étiquettes", organisations: "Organisations",
 		consent: map[contacts.Channel]string{
 			contacts.ChannelEmail: "Consentement courriel", contacts.ChannelSMS: "Consentement texto",
 			contacts.ChannelPhone: "Consentement téléphone", contacts.ChannelMail: "Consentement courrier",
@@ -97,8 +97,15 @@ func (s *sheet) add(people []contacts.Person) error {
 		for i, t := range p.Tags {
 			tags[i] = t.Name
 		}
+		orgs := make([]string, len(p.Organisations))
+		for i, o := range p.Organisations {
+			orgs[i] = o.OrganisationName
+			if o.Role != "" {
+				orgs[i] += " (" + o.Role + ")"
+			}
+		}
 		r.rest = []string{s.languageText(p.Language), a.Line1, a.Line2, a.City, a.Region, a.PostalCode, a.Country,
-			strings.Join(tags, "; ")}
+			strings.Join(tags, "; "), strings.Join(orgs, "; ")}
 		for _, c := range contacts.Channels {
 			r.rest = append(r.rest, s.consentText(p.Consent[c]))
 		}
@@ -162,7 +169,7 @@ func (s *sheet) header() []string {
 	h := []string{w.firstName, w.lastName}
 	h = append(h, numbered(w.email, s.maxEmails)...)
 	h = append(h, numbered(w.phone, s.maxPhones)...)
-	h = append(h, w.language, w.line1, w.line2, w.city, w.region, w.postalCode, w.country, w.tags)
+	h = append(h, w.language, w.line1, w.line2, w.city, w.region, w.postalCode, w.country, w.tags, w.organisations)
 	for _, c := range contacts.Channels {
 		h = append(h, w.consent[c])
 	}

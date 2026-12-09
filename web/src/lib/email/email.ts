@@ -288,7 +288,7 @@ export function sendBlocker(d: Draft & { listMissing: boolean; requireOptIn: boo
   return null;
 }
 
-// ---- Scheduling (decision 0051) ----
+// ---- Scheduling (decision 0058) ----
 
 /**
  * Why the draft can't be scheduled yet: as for a test, or its list was

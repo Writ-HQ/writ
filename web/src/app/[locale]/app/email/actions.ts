@@ -6,6 +6,7 @@ import { z } from "zod";
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
 import { callApi } from "@/lib/api/call";
+import { AUTO_BODY_MAX, AUTO_SUBJECT_MAX, automaticKinds } from "@/lib/email/automatic";
 import { BODY_MAX, NAME_MAX, SUBJECT_MAX, type MailingAudience } from "@/lib/email/email";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
@@ -147,7 +148,26 @@ export async function saveMailSettings(locale: string, body: unknown): Promise<A
   return result;
 }
 
-// ---- Scheduling (decision 0051) ----
+const automaticContent = z.object({ subject: z.string().trim().min(1).max(AUTO_SUBJECT_MAX), body: z.string().trim().min(1).max(AUTO_BODY_MAX) }).strict();
+const automatic = z.object({ enabled: z.boolean(), en: automaticContent, fr: automaticContent, birthday_field_id: id }).partial().required({ enabled: true }).strict();
+
+/** Turns a switch on or off and sets what it sends (decision 0051). */
+export async function saveAutomatic(locale: string, kind: string, body: unknown): Promise<ActionResult> {
+  const k = z.enum(automaticKinds).safeParse(kind);
+  const b = automatic.safeParse(body);
+  if (!k.success || !b.success) return badInput;
+  const ctx = await withRole(locale, "mail_settings.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.PUT("/v1/tenants/{tenant_id}/automatic-messages/{kind}", { params: { path: { tenant_id: ctx.current.id, kind: k.data } }, body: b.data }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+// ---- Scheduling (decision 0058) ----
 
 export async function scheduleMailing(locale: string, mailingId: string, sendAt: unknown): Promise<ActionResult> {
   const at = z.iso.datetime({ offset: true }).safeParse(sendAt);

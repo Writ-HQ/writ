@@ -132,4 +132,4 @@ on old mailings otherwise is not decided yet.
   invitation token would be made when the email is sent.
 - Reusable templates, images, attachments, scheduled sends, and per-tenant
   sending limits.
-  (Scheduled sends since decision 0051.)
+  (Scheduled sends since decision 0058.)

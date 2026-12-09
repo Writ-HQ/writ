@@ -60,7 +60,7 @@ FROM mailing_recipients
 WHERE mailing_id = ANY(sqlc.arg(mailing_ids)::uuid[])
 GROUP BY mailing_id;
 
--- Scheduling (decision 0051).
+-- Scheduling (decision 0058).
 
 -- name: ScheduleMailing :one
 UPDATE mailings SET status = 'scheduled', scheduled_at = sqlc.arg(scheduled_at), scheduled_by = sqlc.arg(scheduled_by),

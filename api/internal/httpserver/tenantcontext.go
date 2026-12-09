@@ -24,8 +24,16 @@ const tenantParam = "tenant_id"
 // the spec writes it. They must be exactly the operations marked
 // `x-writ-pack` in openapi/openapi.yaml; a test fails if the two disagree.
 // For a tenant whose kind lacks the pack, TenantContext answers 404, as for
-// an unknown path. No pack has an operation yet.
-var packOperations = map[string]tenants.Pack{}
+// an unknown path.
+var packOperations = map[string]tenants.Pack{
+	"GET /v1/tenants/{tenant_id}/payment-account":             tenants.PackPayments,
+	"DELETE /v1/tenants/{tenant_id}/payment-account":          tenants.PackPayments,
+	"POST /v1/tenants/{tenant_id}/payment-account/onboarding": tenants.PackPayments,
+	"POST /v1/tenants/{tenant_id}/payment-account/refresh":    tenants.PackPayments,
+	"GET /v1/tenants/{tenant_id}/payments":                    tenants.PackPayments,
+	"POST /v1/tenants/{tenant_id}/payments":                   tenants.PackPayments,
+	"GET /v1/tenants/{tenant_id}/payments/{payment_id}":       tenants.PackPayments,
+}
 
 // errNoUser is reported when a tenant-scoped request arrives without an
 // authenticated user, which the middleware order should make impossible.

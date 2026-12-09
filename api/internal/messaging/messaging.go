@@ -135,7 +135,7 @@ type Mailing struct {
 	StartedAt  *time.Time
 	FinishedAt *time.Time
 	// ScheduledAt and ScheduledBy say when it is to be sent and by whom,
-	// while scheduled, and stay once sent (decision 0051).
+	// while scheduled, and stay once sent (decision 0058).
 	ScheduledAt *time.Time
 	ScheduledBy uuid.UUID
 	// ScheduleFailure says why a scheduled mailing returned to draft.

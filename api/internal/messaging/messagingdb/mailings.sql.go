@@ -328,7 +328,7 @@ type ScheduleMailingParams struct {
 	ID          uuid.UUID
 }
 
-// Scheduling (decision 0051).
+// Scheduling (decision 0058).
 func (q *Queries) ScheduleMailing(ctx context.Context, arg ScheduleMailingParams) (Mailing, error) {
 	row := q.db.QueryRow(ctx, scheduleMailing, arg.ScheduledAt, arg.ScheduledBy, arg.ID)
 	var i Mailing

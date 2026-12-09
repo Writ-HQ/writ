@@ -90,7 +90,7 @@ func TestTenantCannotReadOrWriteAnotherTenantsMailings(t *testing.T) {
 	requireSQLState(t, inA(t, "UPDATE mailings SET subject_en = 'Line' || chr(10) || 'break' WHERE id = $1", f.a.mailing.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE mail_settings SET reply_to = 'a b@example.test'"), "23514")
 	// A scheduled mailing has its time and who scheduled it; a draft has
-	// neither, and only a draft says why a schedule failed (decision 0051).
+	// neither, and only a draft says why a schedule failed (decision 0058).
 	var draft uuid.UUID
 	err = inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, "INSERT INTO mailings (tenant_id, name, subject_en, body_en, created_by) VALUES ($1, 'Draft', 's', 'b', $2) RETURNING id",

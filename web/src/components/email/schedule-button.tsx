@@ -15,7 +15,7 @@ import { useMailAction } from "./use-mail-action";
 
 /**
  * Picks a day and time on the workspace's clock and schedules the mailing
- * for it (decision 0051), or moves it when `current` is its time now.
+ * for it (decision 0058), or moves it when `current` is its time now.
  */
 export function ScheduleButton({
   mailingId,

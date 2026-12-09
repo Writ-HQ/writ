@@ -18,7 +18,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
-// Scheduled mailings (decision 0051). An owner or admin schedules a draft
+// Scheduled mailings (decision 0058). An owner or admin schedules a draft
 // for a time; then a job checks it again and sends it as them, or returns
 // it to draft saying why.
 

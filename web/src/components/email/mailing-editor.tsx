@@ -63,7 +63,7 @@ type Actions = {
   remove: (locale: string, id: string) => Promise<ActionResult>;
   /** Who the saved draft would go to now (decision 0031). */
   count: (locale: string, id: string) => Promise<ActionResult<MailingAudience>>;
-  /** Sends the saved draft later (decision 0051), or moves it. */
+  /** Sends the saved draft later (decision 0058), or moves it. */
   schedule: (locale: string, id: string, sendAt: unknown) => Promise<ActionResult>;
   unschedule: (locale: string, id: string) => Promise<ActionResult>;
 };

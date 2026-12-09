@@ -36,6 +36,7 @@ func PurgePeople(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (int64, error)
 	q := contactsdb.New(tx)
 	for _, purge := range []func(context.Context, []uuid.UUID) (int64, error){
 		q.PurgeConsentOfPeople, q.PurgeFieldValuesOfPeople, q.PurgeTagsOfPeople,
+		q.PurgeOrganisationLinksOfPeople, q.PurgeRelationshipsOfPeople,
 		q.PurgeEmailsOfPeople, q.PurgePhonesOfPeople,
 	} {
 		if _, err := purge(ctx, ids); err != nil {
@@ -58,4 +59,16 @@ func PurgePeople(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (int64, error)
 		}
 	}
 	return int64(len(households)), nil
+}
+
+// PurgeDeletedOrganisations removes for good the organisations deleted
+// before the time, and every link to them, and returns how many
+// organisations that was. Only the purge tool calls it, inside
+// database.WithPurge.
+func PurgeDeletedOrganisations(ctx context.Context, tx pgx.Tx, before time.Time) (int64, error) {
+	q := contactsdb.New(tx)
+	if _, err := q.PurgeLinksToOrganisationsDeletedBefore(ctx, &before); err != nil {
+		return 0, err
+	}
+	return q.PurgeOrganisationsDeletedBefore(ctx, &before)
 }

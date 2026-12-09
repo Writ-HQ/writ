@@ -530,7 +530,8 @@
       "forms": "Formulaires d’inscription",
       "volunteers": "Bénévoles",
       "settings": "Paramètres",
-      "replies": "Réponses automatiques"
+      "replies": "Réponses automatiques",
+      "payments": "Paiements"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -558,7 +559,8 @@
       "forms": "Des pages publiques où les gens demandent à recevoir vos courriels. Chaque personne confirme par courriel avant d’être ajoutée.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
       "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
-      "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais."
+      "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais.",
+      "payments": "Demandez un paiement, unique ou mensuel, par votre propre compte Stripe, et voyez ce qui a été payé."
     },
     "preview": {
       "posts": {
@@ -882,7 +884,8 @@
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
       "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
       "provider_not_configured": "Cette fonction n’est pas encore configurée sur ce serveur Writ. Adressez-vous à la personne qui gère Writ pour votre organisation.",
-      "comment_unavailable": "Ce commentaire a été retiré, ou il est masqué sur Instagram, qui ne permet pas de répondre aux commentaires masqués."
+      "comment_unavailable": "Ce commentaire a été retiré, ou il est masqué sur Instagram, qui ne permet pas de répondre aux commentaires masqués.",
+      "payment_account_required": "Connectez d’abord un compte Stripe qui peut recevoir des paiements."
     },
     "pager": {
       "label": "Pagination",
@@ -1066,7 +1069,8 @@
       "import": "Importer",
       "export": "Exporter",
       "allLists": "Toutes les listes",
-      "aboutList": "À propos de cette liste"
+      "aboutList": "À propos de cette liste",
+      "organisations": "Organismes"
     },
     "person": {
       "metaTitle": "Fiche",
@@ -1112,7 +1116,64 @@
       "noCases": "Aucun dossier.",
       "casesError": "Impossible de charger les dossiers.",
       "openCase": "Ouvrir un dossier",
-      "accessReport": "Rapport d’accès"
+      "accessReport": "Rapport d’accès",
+      "organisations": {
+        "title": "Organismes",
+        "none": "Lié à aucun organisme.",
+        "loadError": "Les organismes n’ont pas pu être chargés.",
+        "add": "Lier à un organisme",
+        "addTitle": "Lier à un organisme",
+        "addBody": "Trouvez l’organisme par son nom, puis indiquez ce que cette personne y fait.",
+        "searchPlaceholder": "Nom de l’organisme",
+        "searchLabel": "Chercher des organismes",
+        "search": "Chercher",
+        "noMatches": "Aucun organisme ne porte ce nom.",
+        "addOrganisation": "Ajouter un organisme",
+        "chosen": "Organisme :",
+        "role": "Rôle",
+        "roleHint": "Par exemple trésorière ou enseignant. Facultatif.",
+        "back": "Retour",
+        "save": "Lier",
+        "linked": "Lien ajouté.",
+        "alreadyLinked": "Cette personne est déjà liée à cet organisme.",
+        "unlink": "Retirer le lien",
+        "unlinkLabel": "Retirer le lien avec {name}",
+        "unlinked": "Lien retiré."
+      },
+      "relationships": {
+        "title": "Liens entre personnes",
+        "none": "Aucun lien enregistré.",
+        "loadError": "Les liens n’ont pas pu être chargés.",
+        "unnamed": "Sans nom",
+        "add": "Ajouter un lien",
+        "addTitle": "Ajouter un lien",
+        "addBody": "Trouvez l’autre personne, puis indiquez ce qu’elle est pour cette personne. Le lien s’affiche sur la page des deux.",
+        "searchPlaceholder": "Nom, courriel ou téléphone",
+        "searchLabel": "Chercher des personnes",
+        "search": "Chercher",
+        "noMatches": "Personne ne correspond à cette recherche.",
+        "roleLabel": "Pour cette personne, {name} est",
+        "back": "Retour",
+        "save": "Ajouter",
+        "added": "Lien ajouté.",
+        "already": "Ce lien est déjà enregistré.",
+        "remove": "Retirer",
+        "removeLabel": "Retirer le lien avec {name}",
+        "removed": "Lien retiré.",
+        "roles": {
+          "partner": "Conjoint ou conjointe",
+          "parent": "Parent",
+          "child": "Enfant",
+          "sibling": "Frère ou sœur",
+          "relative": "Membre de la famille",
+          "caregiver": "Proche aidant",
+          "cared_for": "Personne aidée",
+          "friend": "Ami ou amie",
+          "colleague": "Collègue"
+        }
+      },
+      "payments": "Paiements",
+      "requestPayment": "Demander un paiement à cette personne"
     },
     "cases": {
       "status": {
@@ -2029,6 +2090,50 @@
           "past": "Choisissez une heure dans au moins une minute.",
           "tooFar": "Choisissez une heure dans moins d’un an."
         }
+      },
+      "automatic": {
+        "title": "Messages automatiques",
+        "intro": "Des courriels que Writ envoie pour vous quand quelque chose se produit. Chacun est désactivé au départ; activez ceux que vous voulez.",
+        "open": "Configurer les messages automatiques",
+        "back": "Retour à Courriel",
+        "loadError": "Impossible de charger les messages automatiques",
+        "loadErrorBody": "Writ est injoignable pour le moment. Rechargez la page dans un instant.",
+        "on": "Activé",
+        "off": "Désactivé",
+        "save": "Enregistrer",
+        "saved": "Enregistré",
+        "subject": "Objet",
+        "body": "Message",
+        "bodyHint": "'{first_name}' devient le prénom de la personne. Writ ajoute vos coordonnées d’expéditeur et un lien de désabonnement.",
+        "language": {
+          "en": "Anglais",
+          "fr": "Français"
+        },
+        "sent": "{count, plural, =0 {Aucun envoi au cours des 30 derniers jours} one {# envoi au cours des 30 derniers jours} other {# envois au cours des 30 derniers jours}}",
+        "updated": "modifié le {when}",
+        "problems": {
+          "subjectMissing": "Ajoutez un objet, ou videz cette langue.",
+          "bodyMissing": "Ajoutez un message, ou videz cette langue.",
+          "noLanguage": "Rédigez le message en anglais, en français ou dans les deux avant de l’activer.",
+          "noField": "Choisissez le champ de date qui contient les anniversaires."
+        },
+        "welcome": {
+          "title": "Courriel de bienvenue",
+          "what": "Envoyé une fois quand une personne confirme un formulaire d’inscription, dans sa langue."
+        },
+        "birthday": {
+          "title": "Courriel d’anniversaire",
+          "what": "Envoyé le jour de l’anniversaire d’une personne, entre 9 h et 20 h, aux personnes qui ont consenti aux courriels.",
+          "field": "Champ d’anniversaire",
+          "fieldHint": "Un champ de date des personnes. Seuls le jour et le mois sont utilisés.",
+          "noFields": "Ajoutez d’abord un champ de date sous Paramètres → Champs personnalisés.",
+          "choose": "Choisissez un champ"
+        },
+        "case_quiet": {
+          "title": "Rappel de dossier inactif",
+          "what": "Rappelle à la personne responsable d’un dossier qu’il est sans activité depuis 14 jours.",
+          "wording": "Writ rédige ce rappel en anglais et en français. Il ne donne que le numéro du dossier et un lien, jamais la personne ni le sujet."
+        }
       }
     },
     "posts": {
@@ -2661,7 +2766,8 @@
         "team": "Équipe",
         "fields": "Champs personnalisés",
         "tags": "Étiquettes",
-        "topics": "Sujets de dossiers"
+        "topics": "Sujets de dossiers",
+        "payments": "Paiements"
       },
       "rename": "Renommer",
       "renameLabel": "Nouveau nom pour « {name} »",
@@ -2734,7 +2840,12 @@
         "deleteBody": "Les dossiers classés sous ce sujet le gardent, mais il ne peut plus être choisi pour les nouveaux.",
         "conflict": "Un sujet porte déjà ce nom."
       },
-      "activityLog": "Journal d’activité"
+      "activityLog": "Journal d’activité",
+      "payments": {
+        "title": "Paiements",
+        "body": "Connectez le compte Stripe de l’espace de travail pour recevoir des paiements. L’argent y est versé directement.",
+        "open": "Compte Stripe"
+      }
     },
     "profile": {
       "title": "Profil",
@@ -2787,6 +2898,8 @@
         "tenant": "Espace de travail"
       },
       "actions": {
+        "automatic_message__sent": "a envoyé un message automatique",
+        "automatic_message__updated": "a modifié un message automatique",
         "case__deleted": "a supprimé un dossier",
         "case__restored": "a rétabli un dossier supprimé",
         "case_document__deleted": "a supprimé un document d’un dossier",
@@ -2818,6 +2931,7 @@
         "member__removed": "a retiré quelqu’un de l’équipe",
         "member__role_changed": "a modifié le rôle de quelqu’un",
         "membership__created": "s’est joint à l’espace de travail",
+        "organisation__deleted": "a supprimé un organisme",
         "person__access_report": "a produit un rapport d’accès sur une personne",
         "person__deleted": "a supprimé une personne",
         "person__erased": "a effacé une personne à sa demande",
@@ -2859,7 +2973,13 @@
         "topic__renamed": "a renommé un sujet de dossier",
         "mailing__scheduled": "a programmé un envoi",
         "mailing__unscheduled": "a déprogrammé un envoi",
-        "mailing__schedule_failed": "n’a pas pu faire partir un envoi programmé"
+        "mailing__schedule_failed": "n’a pas pu faire partir un envoi programmé",
+        "payment__received": "a enregistré un paiement",
+        "payment__refunded": "a enregistré un remboursement",
+        "payment__requested": "a créé un lien de paiement",
+        "payment_account__connected": "a connecté un compte Stripe",
+        "payment_account__disconnected": "a déconnecté le compte Stripe",
+        "payment_subscription__cancelled": "a enregistré l’arrêt d’un paiement mensuel"
       }
     },
     "replies": {
@@ -2946,6 +3066,158 @@
         "verbal": "Verbal",
         "written": "Écrit"
       }
+    },
+    "organisations": {
+      "title": "Organismes",
+      "metaTitle": "Organisme",
+      "back": "Personnes",
+      "backToAll": "Organismes",
+      "description": "Employeurs, écoles, clubs, entreprises et groupes dont font partie les personnes avec qui vous travaillez.",
+      "add": "Ajouter un organisme",
+      "searchPlaceholder": "Nom de l’organisme",
+      "searchLabel": "Chercher des organismes",
+      "search": "Chercher",
+      "tableLabel": "Organismes",
+      "noMatches": "Aucun organisme ne porte ce nom.",
+      "emptyTitle": "Aucun organisme pour l’instant",
+      "emptyBody": "Ajoutez un organisme, puis liez-y des personnes à partir de leur page.",
+      "more": "Seuls les 100 premiers sont affichés. Faites une recherche pour trouver les autres.",
+      "loadError": "Les organismes n’ont pas pu être chargés",
+      "loadErrorBody": "Rechargez la page pour réessayer.",
+      "edit": "Modifier",
+      "details": "Coordonnées",
+      "noDetails": "Aucune coordonnée ni note.",
+      "people": "Personnes",
+      "peopleError": "Les personnes liées n’ont pas pu être chargées.",
+      "noPeople": "Personne n’est encore lié à cet organisme. Liez des personnes à partir de leur page.",
+      "unnamed": "Sans nom",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer cet organisme?",
+      "deleteBody": "Il sera retiré de Writ.",
+      "deleteBodyLinked": "Il sera retiré de Writ, et {count, plural, one {la personne qui y est liée perd ce lien} other {les # personnes qui y sont liées perdent ce lien}}. Leurs fiches restent.",
+      "deleted": "Organisme supprimé.",
+      "form": {
+        "newTitle": "Ajouter un organisme",
+        "newDescription": "Seul le nom est requis. Les personnes sont liées à partir de leur page.",
+        "editTitle": "Modifier l’organisme",
+        "back": "Organismes",
+        "backTo": "{name}",
+        "name": "Nom",
+        "email": "Courriel",
+        "phone": "Téléphone",
+        "website": "Site Web",
+        "websiteHint": "Commence par https:// ou http://",
+        "notes": "Notes",
+        "notesHint": "Jusqu’à 2 000 caractères.",
+        "nameRequired": "Entrez le nom de l’organisme.",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "saved": "Organisme enregistré.",
+        "invalid": {
+          "name": "Entrez un nom d’au plus 200 caractères.",
+          "email": "Entrez une adresse comme nom@exemple.ca.",
+          "phone": "Entrez un numéro comme 613-555-0100.",
+          "website": "Entrez une adresse qui commence par https:// ou http://.",
+          "notes": "Les notes peuvent compter jusqu’à 2 000 caractères."
+        }
+      }
+    },
+    "payments": {
+      "stripeAccount": "Compte Stripe",
+      "listTitle": "Paiements reçus et demandés",
+      "loadError": "Les paiements n’ont pas pu être chargés",
+      "loadErrorBody": "Rechargez la page pour réessayer.",
+      "inStripe": "Les remboursements et l’arrêt des paiements mensuels se font dans votre tableau de bord Stripe. Writ les enregistre quand Stripe les signale.",
+      "toPayments": "← Paiements",
+      "notReady": {
+        "not_connected": "Connectez le compte Stripe de l’espace de travail avant de demander des paiements.",
+        "onboarding": "Le compte Stripe ne peut pas encore recevoir de paiements. Stripe a peut-être besoin d’autres renseignements.",
+        "active": "Le compte Stripe est prêt.",
+        "toSettings": "Aller au compte Stripe",
+        "see": "Voir le compte Stripe"
+      },
+      "request": {
+        "title": "Demander un paiement",
+        "hint": "Créez un lien vers votre page Stripe et envoyez-le comme vous voulez. Il fonctionne pendant 24 heures.",
+        "amount": "Montant ($ CA)",
+        "amountHint": "Entre 1 $ et 100 000 $.",
+        "kind": "Fréquence",
+        "kinds": {
+          "one_off": "Une fois",
+          "monthly": "Chaque mois"
+        },
+        "description": "Objet",
+        "descriptionHint": "Affiché à la personne sur la page de Stripe et sur son reçu.",
+        "language": "Langue de la page",
+        "languageHint": "La langue de la page de Stripe.",
+        "make": "Créer le lien",
+        "made": "Lien de paiement créé",
+        "notReady": "Le compte Stripe ne peut pas recevoir de paiements.",
+        "problems": {
+          "amount": "Entrez un montant en dollars, par exemple 25 ou 25,50.",
+          "amountRange": "Entrez un montant entre 1 $ et 100 000 $.",
+          "description": "Indiquez l’objet en une ligne, en 200 caractères au plus."
+        }
+      },
+      "link": {
+        "label": "Lien de paiement",
+        "copy": "Copier le lien",
+        "copied": "Copié",
+        "hint": "Toute personne qui a ce lien peut payer. Il cesse de fonctionner une fois payé ou après 24 heures."
+      },
+      "table": {
+        "label": "Paiements",
+        "empty": "Aucun paiement pour l’instant.",
+        "date": "Date",
+        "description": "Objet",
+        "amount": "Montant",
+        "payer": "Payé par",
+        "status": "État",
+        "link": "Lien",
+        "kind": {
+          "one_off": "Une fois",
+          "monthly": "Mensuel"
+        },
+        "cancelled": "paiements mensuels arrêtés",
+        "refunded": "{amount} remboursé",
+        "person": "Contact",
+        "anyone": "Pas encore payé"
+      },
+      "status": {
+        "open": "En attente",
+        "processing": "En traitement",
+        "paid": "Payé",
+        "failed": "Échoué",
+        "expired": "Expiré",
+        "refunded": "Remboursé"
+      },
+      "account": {
+        "title": "Compte Stripe",
+        "description": "Les paiements sont versés directement au compte Stripe de l’espace de travail. Writ ne voit jamais les données de carte.",
+        "hint": "Stripe détient l’argent et envoie les reçus.",
+        "status": {
+          "not_connected": "Non connecté",
+          "onboarding": "En configuration",
+          "active": "Prêt à recevoir des paiements"
+        },
+        "explain": {
+          "not_connected": "Connectez un compte Stripe pour demander des paiements. Stripe demande les renseignements de l’organisme et son compte bancaire.",
+          "onboarding": "Stripe a besoin d’autres renseignements avant que le compte puisse recevoir des paiements. Continuez sur les pages de Stripe.",
+          "active": "Le compte peut recevoir des paiements. Stripe verse l’argent au compte bancaire de l’organisme."
+        },
+        "expired": "Ce lien de configuration a expiré. Continuez pour en obtenir un nouveau.",
+        "connectedAt": "Connecté le {when}",
+        "connect": "Connecter Stripe",
+        "continue": "Continuer sur Stripe",
+        "refresh": "Vérifier de nouveau",
+        "refreshed": "Vérifié auprès de Stripe",
+        "disconnect": "Déconnecter",
+        "disconnectTitle": "Déconnecter le compte Stripe?",
+        "disconnectBody": "Aucun nouveau lien de paiement ne pourra être créé. Les paiements déjà faits restent au dossier, et le compte Stripe lui-même n’est pas fermé.",
+        "disconnected": "Compte Stripe déconnecté",
+        "askOwner": "Seul un propriétaire de l’espace de travail peut connecter ou déconnecter le compte Stripe.",
+        "stripe": "Les remboursements, les versements et les reçus se gèrent dans votre tableau de bord Stripe."
+      }
     }
   },
   "About": {
@@ -2988,5 +3260,15 @@
     "body": "Writ a rencontré une erreur inattendue. Rien de ce que vous avez saisi n’a été transmis ailleurs. Veuillez réessayer.",
     "retry": "Réessayer",
     "reference": "Référence : {id}"
+  },
+  "PaymentDone": {
+    "metaTitle": "Paiement reçu",
+    "title": "Merci",
+    "body": "Votre paiement a été accepté. Stripe vous enverra un reçu par courriel."
+  },
+  "PaymentCancelled": {
+    "metaTitle": "Paiement non effectué",
+    "title": "Aucun paiement n’a été fait",
+    "body": "Rien n’a été débité. Vous pouvez revenir au lien reçu pour payer plus tard."
   }
 }
