@@ -637,7 +637,7 @@ func TestTestMailing(t *testing.T) {
 // worker, with the given provider.
 func sendDirectly(t *testing.T, box *outbox, args messaging.SendArgs) error {
 	t.Helper()
-	w := &messaging.SendWorker{DB: db.App, Mailer: box.mailer()}
+	w := &messaging.SendWorker{DB: db.App, Mailer: box.mailer(), Files: testFiles}
 	return w.Work(t.Context(), &river.Job[messaging.SendArgs]{Args: args})
 }
 

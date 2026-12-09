@@ -159,7 +159,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Audit:    auditlog.NewHandler(db.App),
 		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
-		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
+		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true).WithFiles(store)),
 		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true).WithFiles(store)),
 		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptionsWith(t, store))),
 	}, httpserver.Options{})

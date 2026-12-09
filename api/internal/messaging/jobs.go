@@ -18,6 +18,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -96,6 +97,9 @@ type SendWorker struct {
 	river.WorkerDefaults[SendArgs]
 	DB     DB
 	Mailer Mailer
+	// Files holds mailings' pictures (decision 0052). A mailing with a
+	// picture is not sent by a worker without it.
+	Files files.Store
 }
 
 // Timeout allows for a large mailing; a mailing not finished in time
@@ -109,10 +113,16 @@ func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
 	if w.Mailer.Sender == nil {
 		return errNoMailer
 	}
+	pictures := pictureCache{files: w.Files}
 	for {
 		b, done, err := w.claim(ctx, job.Args)
 		if err != nil || done {
 			return err
+		}
+		if b.inline, err = pictures.inline(ctx, b.picture); err != nil {
+			// The recipients taken go back in the queue, as when the
+			// provider is down.
+			return errors.Join(err, w.requeue(ctx, job.Args, b.recipients))
 		}
 		if err := w.deliver(ctx, job.Args, b); err != nil {
 			return err
@@ -120,10 +130,56 @@ func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
 	}
 }
 
+// requeue puts recipients taken but not sent back in the queue.
+func (w *SendWorker) requeue(ctx context.Context, a SendArgs, rs []messagingdb.MailingRecipient) error {
+	bg := context.WithoutCancel(ctx)
+	return database.WithTenant(bg, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		for _, r := range rs {
+			if err := q.Requeue(bg, r.ID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// pictureCache reads a mailing's picture once per job, not once per batch.
+type pictureCache struct {
+	files files.Store
+	key   string
+	data  []byte
+}
+
+// inline returns the picture to put inside each message, or nil for none.
+func (c *pictureCache) inline(ctx context.Context, p *Picture) ([]Inline, error) {
+	if p == nil {
+		return nil, nil
+	}
+	if c.key != p.Key {
+		if c.files == nil {
+			return nil, errNoPictureFiles
+		}
+		data, err := c.files.Get(ctx, p.Key)
+		if err != nil {
+			return nil, fmt.Errorf("messaging: reading a mailing's picture: %w", err)
+		}
+		c.key, c.data = p.Key, data
+	}
+	return []Inline{{ContentID: pictureCID, ContentType: "image/jpeg", Data: c.data}}, nil
+}
+
+// errNoPictureFiles is returned by the jobs for a mailing with a picture
+// on a worker that keeps no files. They are tried again.
+var errNoPictureFiles = errors.New("messaging: this worker keeps no files, and the mailing has a picture")
+
 // batch is a set of recipients taken for sending, with what they need.
 type batch struct {
 	settings   Settings
 	versions   map[string]Content
+	picture    *Picture
+	shown      *shownPicture
+	inline     []Inline
 	recipients []messagingdb.MailingRecipient
 	tokens     map[uuid.UUID]string
 }
@@ -190,7 +246,9 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 			return err
 		}
 		b.settings = toSettings(settings)
-		b.versions = versionsOf(toMailing(row, nil))
+		mailing := toMailing(row, nil)
+		b.versions = versionsOf(mailing)
+		b.picture, b.shown = mailing.Picture, pictureOf(mailing)
 		return nil
 	})
 	return b, done, err
@@ -218,10 +276,10 @@ func stop(ctx context.Context, tx pgx.Tx, a SendArgs, why string) error {
 func (w *SendWorker) deliver(ctx context.Context, a SendArgs, b batch) error {
 	for i, r := range b.recipients {
 		l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, r.Language, b.tokens[r.ID])
-		msg := render(b.versions, r.Language, b.settings, l.Page, false, w.Mailer.TrackClicks)
+		msg := render(b.versions, r.Language, b.settings, l.Page, false, w.Mailer.TrackClicks, b.shown)
 		providerID, err := w.Mailer.Sender.Send(ctx, Email{
 			From: w.Mailer.From, FromName: b.settings.FromName, ReplyTo: b.settings.ReplyTo, To: r.Email,
-			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Unsubscribe: l.OneClick,
+			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Unsubscribe: l.OneClick, Inline: b.inline,
 			Tags: map[string]string{"tenant": a.TenantID.String(), "mailing": a.MailingID.String(), "recipient": r.ID.String()},
 		})
 		if err != nil && !errors.Is(err, ErrRejected) {
@@ -273,6 +331,8 @@ type TestWorker struct {
 	river.WorkerDefaults[TestArgs]
 	DB     DB
 	Mailer Mailer
+	// Files holds mailings' pictures, as SendWorker's.
+	Files files.Store
 }
 
 // Work sends one message per language the mailing is written in, to the
@@ -285,6 +345,7 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 	var to string
 	var settings Settings
 	var versions map[string]Content
+	var mailing Mailing
 	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
 		q := messagingdb.New(tx)
 		row, err := q.GetMailing(ctx, a.MailingID)
@@ -302,12 +363,18 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 		if p, ok := people[a.UserID]; ok && p.Email != nil {
 			to = *p.Email
 		}
-		settings, versions = toSettings(s), versionsOf(toMailing(row, nil))
+		mailing = toMailing(row, nil)
+		settings, versions = toSettings(s), versionsOf(mailing)
 		return nil
 	})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && to == "") {
 		return nil
 	}
+	if err != nil {
+		return err
+	}
+	pictures := pictureCache{files: w.Files}
+	inline, err := pictures.inline(ctx, mailing.Picture)
 	if err != nil {
 		return err
 	}
@@ -318,10 +385,10 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 		// A test's unsubscribe link leads to a page that says it is not
 		// a real one.
 		l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, lang, "test")
-		msg := render(versions, lang, settings, l.Page, true, false)
+		msg := render(versions, lang, settings, l.Page, true, false, pictureOf(mailing))
 		_, err := w.Mailer.Sender.Send(ctx, Email{
 			From: w.Mailer.From, FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: to,
-			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML,
+			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Inline: inline,
 			Tags: map[string]string{"tenant": a.TenantID.String(), "mailing": a.MailingID.String()},
 		})
 		if err != nil && !errors.Is(err, ErrRejected) {

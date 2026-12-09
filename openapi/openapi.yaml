@@ -3295,6 +3295,126 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    get:
+      operationId: getMailingPicture
+      summary: A mailing's picture
+      description: >-
+        The picture as a JPEG without metadata, for the team to see. A
+        deployed server answers `303` with a link to the file in storage
+        that works for five minutes; a development server with files in a
+        folder sends the file itself (`200`). `404` for a mailing with no
+        picture. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "303":
+          description: A link to the picture, for five minutes.
+          headers:
+            Location:
+              description: The link. It carries its own signature.
+              required: true
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              required: true
+              schema:
+                type: string
+        "200":
+          description: The picture.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: setMailingPicture
+      summary: Give a draft its picture
+      description: >-
+        The body is the picture itself: a JPEG or PNG of at most 8 MB and
+        25 megapixels, read by its bytes. Writ keeps a fresh JPEG of it,
+        upright, without EXIF, GPS or other metadata, and made to fit
+        within 1200 by 1600 pixels, in place of any picture the mailing had
+        (decision 0052). It is shown above the text and sent inside each
+        email, never loaded from a server. Describe it in each language
+        with `picture_alt`. `422` (field `file`) for anything else, `409`
+        unless it is a draft, `503 provider_not_configured` when this
+        server keeps no files. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: The mailing, with its picture.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: removeMailingPicture
+      summary: Take a draft's picture away
+      description: >-
+        `409` unless it is a draft. The descriptions stay, for the next
+        picture. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The mailing, without a picture.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/mailings/{mailing_id}/test:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -5378,6 +5498,40 @@ components:
         `draft`, `sending` (going out in the background), `sent`, or
         `cancelled` (stopped while sending).
       enum: [draft, sending, sent, cancelled]
+    MailingPictureAlt:
+      type: object
+      additionalProperties: false
+      description: >-
+        What the picture shows, in each language, for people who cannot
+        see it. Empty marks it as decoration. A language left out stays as
+        it is.
+      properties:
+        en:
+          type: string
+          maxLength: 300
+        fr:
+          type: string
+          maxLength: 300
+    MailingPicture:
+      type: object
+      required: [id, width, height, alt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Changes when the picture does.
+        width:
+          type: integer
+        height:
+          type: integer
+        alt:
+          type: object
+          required: [en, fr]
+          properties:
+            en:
+              type: string
+            fr:
+              type: string
     MailingContent:
       type: object
       description: One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
@@ -5461,7 +5615,7 @@ components:
           description: How many would get both, their language not being known.
     Mailing:
       type: object
-      required: [id, name, status, en, fr, list_id, require_opt_in, recipient_count, stats, created_by,
+      required: [id, name, status, en, fr, list_id, require_opt_in, picture, recipient_count, stats, created_by,
         sent_by, started_at, finished_at, created_at, updated_at]
       properties:
         id:
@@ -5484,6 +5638,11 @@ components:
           type: [string, "null"]
           format: uuid
           description: The list it goes to, or null for everyone.
+        picture:
+          description: Its picture, shown above the text (decision 0052), or null.
+          oneOf:
+            - $ref: "#/components/schemas/MailingPicture"
+            - type: "null"
         require_opt_in:
           type: boolean
           description: >-
@@ -5623,6 +5782,8 @@ components:
           format: uuid
         require_opt_in:
           type: boolean
+        picture_alt:
+          $ref: "#/components/schemas/MailingPictureAlt"
         clear:
           type: array
           description: Fields to empty; `list_id` means everyone. A field may not be both set and cleared.

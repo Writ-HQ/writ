@@ -41,6 +41,12 @@ type Mailing struct {
 	DeletedAt      *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	PictureID      uuid.NullUUID
+	PictureKey     *string
+	PictureWidth   pgtype.Int4
+	PictureHeight  pgtype.Int4
+	PictureAltEn   string
+	PictureAltFr   string
 }
 
 type MailingRecipient struct {

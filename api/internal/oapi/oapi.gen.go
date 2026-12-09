@@ -2402,6 +2402,9 @@ type Mailing struct {
 	// Name The team's own name for it; recipients never see it.
 	Name string `json:"name"`
 
+	// Picture Its picture, shown above the text (decision 0052), or null.
+	Picture *MailingPicture `json:"picture"`
+
 	// RecipientCount How many people it was sent to, once sent.
 	RecipientCount *int32 `json:"recipient_count"`
 
@@ -2446,6 +2449,25 @@ type MailingPage struct {
 
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
+}
+
+// MailingPicture defines model for MailingPicture.
+type MailingPicture struct {
+	Alt struct {
+		En string `json:"en"`
+		Fr string `json:"fr"`
+	} `json:"alt"`
+	Height int `json:"height"`
+
+	// Id Changes when the picture does.
+	Id    openapi_types.UUID `json:"id"`
+	Width int                `json:"width"`
+}
+
+// MailingPictureAlt What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is.
+type MailingPictureAlt struct {
+	En *string `json:"en,omitempty"`
+	Fr *string `json:"fr,omitempty"`
 }
 
 // MailingStats What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
@@ -3331,10 +3353,13 @@ type UpdateMailingRequest struct {
 	En *MailingContent `json:"en,omitempty"`
 
 	// Fr One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
-	Fr           *MailingContent     `json:"fr,omitempty"`
-	ListId       *openapi_types.UUID `json:"list_id,omitempty"`
-	Name         *string             `json:"name,omitempty"`
-	RequireOptIn *bool               `json:"require_opt_in,omitempty"`
+	Fr     *MailingContent     `json:"fr,omitempty"`
+	ListId *openapi_types.UUID `json:"list_id,omitempty"`
+	Name   *string             `json:"name,omitempty"`
+
+	// PictureAlt What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is.
+	PictureAlt   *MailingPictureAlt `json:"picture_alt,omitempty"`
+	RequireOptIn *bool              `json:"require_opt_in,omitempty"`
 }
 
 // UpdateMemberRequest defines model for UpdateMemberRequest.
@@ -4258,6 +4283,15 @@ type ServerInterface interface {
 	// CancelMailing Stop sending a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 	CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// RemoveMailingPicture Take a draft's picture away
+	// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	RemoveMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// GetMailingPicture A mailing's picture
+	// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	GetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// SetMailingPicture Give a draft its picture
+	// (PUT /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	SetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
 	// SendMailing Send a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/send)
 	SendMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
@@ -4894,6 +4928,24 @@ func (_ Unimplemented) GetMailingAudience(w http.ResponseWriter, r *http.Request
 // CancelMailing Stop sending a mailing
 // (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 func (_ Unimplemented) CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveMailingPicture Take a draft's picture away
+// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+func (_ Unimplemented) RemoveMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMailingPicture A mailing's picture
+// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+func (_ Unimplemented) GetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetMailingPicture Give a draft its picture
+// (PUT /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+func (_ Unimplemented) SetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8137,6 +8189,111 @@ func (siw *ServerInterfaceWrapper) CancelMailing(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveMailingPicture operation middleware
+func (siw *ServerInterfaceWrapper) RemoveMailingPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveMailingPicture(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMailingPicture operation middleware
+func (siw *ServerInterfaceWrapper) GetMailingPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailingPicture(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMailingPicture operation middleware
+func (siw *ServerInterfaceWrapper) SetMailingPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMailingPicture(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SendMailing operation middleware
 func (siw *ServerInterfaceWrapper) SendMailing(w http.ResponseWriter, r *http.Request) {
 
@@ -10930,6 +11087,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel", wrapper.CancelMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture", wrapper.RemoveMailingPicture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture", wrapper.GetMailingPicture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture", wrapper.SetMailingPicture)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/test", wrapper.TestMailing)
@@ -19510,6 +19676,372 @@ func (response CancelMailing503JSONResponse) VisitCancelMailingResponse(w http.R
 	return err
 }
 
+type RemoveMailingPictureRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type RemoveMailingPictureResponseObject interface {
+	VisitRemoveMailingPictureResponse(w http.ResponseWriter) error
+}
+
+type RemoveMailingPicture200JSONResponse Mailing
+
+func (response RemoveMailingPicture200JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RemoveMailingPicture401JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemoveMailingPicture403JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RemoveMailingPicture404JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RemoveMailingPicture409JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RemoveMailingPicture500JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RemoveMailingPicture503JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPictureRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type GetMailingPictureResponseObject interface {
+	VisitGetMailingPictureResponse(w http.ResponseWriter) error
+}
+
+type GetMailingPicture200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetMailingPicture200ImagejpegResponse struct {
+	Body          io.Reader
+	Headers       GetMailingPicture200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetMailingPicture200ImagejpegResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetMailingPicture303ResponseHeaders struct {
+	CacheControl string
+	Location     string
+}
+
+type GetMailingPicture303Response struct {
+	Headers GetMailingPicture303ResponseHeaders
+}
+
+func (response GetMailingPicture303Response) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(303)
+	return nil
+}
+
+type GetMailingPicture401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMailingPicture401JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPicture403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMailingPicture403JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMailingPicture404JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMailingPicture500JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMailingPicture503JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPictureRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+	Body      io.Reader
+}
+
+type SetMailingPictureResponseObject interface {
+	VisitSetMailingPictureResponse(w http.ResponseWriter) error
+}
+
+type SetMailingPicture200JSONResponse Mailing
+
+func (response SetMailingPicture200JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetMailingPicture400JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SetMailingPicture401JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetMailingPicture403JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SetMailingPicture404JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SetMailingPicture409JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SetMailingPicture422JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SetMailingPicture500JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SetMailingPicture503JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SendMailingRequestObject struct {
 	TenantId  TenantId  `json:"tenant_id"`
 	MailingId MailingId `json:"mailing_id"`
@@ -26336,6 +26868,15 @@ type StrictServerInterface interface {
 	// CancelMailing Stop sending a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 	CancelMailing(ctx context.Context, request CancelMailingRequestObject) (CancelMailingResponseObject, error)
+	// RemoveMailingPicture Take a draft's picture away
+	// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	RemoveMailingPicture(ctx context.Context, request RemoveMailingPictureRequestObject) (RemoveMailingPictureResponseObject, error)
+	// GetMailingPicture A mailing's picture
+	// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	GetMailingPicture(ctx context.Context, request GetMailingPictureRequestObject) (GetMailingPictureResponseObject, error)
+	// SetMailingPicture Give a draft its picture
+	// (PUT /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	SetMailingPicture(ctx context.Context, request SetMailingPictureRequestObject) (SetMailingPictureResponseObject, error)
 	// SendMailing Send a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/send)
 	SendMailing(ctx context.Context, request SendMailingRequestObject) (SendMailingResponseObject, error)
@@ -28740,6 +29281,89 @@ func (sh *strictHandler) CancelMailing(w http.ResponseWriter, r *http.Request, t
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CancelMailingResponseObject); ok {
 		if err := validResponse.VisitCancelMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveMailingPicture operation middleware
+func (sh *strictHandler) RemoveMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request RemoveMailingPictureRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveMailingPicture(ctx, request.(RemoveMailingPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveMailingPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveMailingPictureResponseObject); ok {
+		if err := validResponse.VisitRemoveMailingPictureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMailingPicture operation middleware
+func (sh *strictHandler) GetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request GetMailingPictureRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMailingPicture(ctx, request.(GetMailingPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailingPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailingPictureResponseObject); ok {
+		if err := validResponse.VisitGetMailingPictureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetMailingPicture operation middleware
+func (sh *strictHandler) SetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request SetMailingPictureRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetMailingPicture(ctx, request.(SetMailingPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetMailingPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetMailingPictureResponseObject); ok {
+		if err := validResponse.VisitSetMailingPictureResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
