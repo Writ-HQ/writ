@@ -89,6 +89,24 @@ func TestTenantCannotReadOrWriteAnotherTenantsMailings(t *testing.T) {
 	requireSQLState(t, inA(t, "UPDATE mailings SET deleted_at = now() WHERE id = $1", f.a.mailing.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE mailings SET subject_en = 'Line' || chr(10) || 'break' WHERE id = $1", f.a.mailing.ID), "23514")
 	requireSQLState(t, inA(t, "UPDATE mail_settings SET reply_to = 'a b@example.test'"), "23514")
+	// A picture is whole, kept under its own tenant and id, and
+	// described in one line.
+	pic := uuid.New()
+	requireSQLState(t, inA(t, "UPDATE mailings SET picture_id = $1 WHERE id = $2", pic, f.a.mailing.ID), "23514")
+	for _, key := range []string{
+		"tenants/" + f.b.tenant.ID.String() + "/mailings/" + pic.String() + ".jpg",
+		"tenants/" + f.a.tenant.ID.String() + "/mailings/" + uuid.NewString() + ".jpg",
+		"tenants/" + f.a.tenant.ID.String() + "/forms/" + pic.String() + ".jpg",
+	} {
+		requireSQLState(t, inA(t, "UPDATE mailings SET picture_id = $1, picture_key = $2, picture_width = 10, picture_height = 10 WHERE id = $3",
+			pic, key, f.a.mailing.ID), "23514")
+	}
+	requireSQLState(t, inA(t, "UPDATE mailings SET picture_alt_en = 'A' || chr(10) || 'B' WHERE id = $1", f.a.mailing.ID), "23514")
+	requireSQLState(t, inA(t, "UPDATE mailings SET picture_alt_fr = repeat('a', 301) WHERE id = $1", f.a.mailing.ID), "23514")
+	if err := inA(t, "UPDATE mailings SET picture_id = $1, picture_key = $2, picture_width = 10, picture_height = 10 WHERE id = $3",
+		pic, "tenants/"+f.a.tenant.ID.String()+"/mailings/"+pic.String()+".jpg", f.a.mailing.ID); err != nil {
+		t.Errorf("a picture kept where it belongs: %v", err)
+	}
 	// A scheduled mailing has its time and who scheduled it; a draft has
 	// neither, and only a draft says why a schedule failed (decision 0058).
 	var draft uuid.UUID

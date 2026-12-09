@@ -71,6 +71,8 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The mailing is not scheduled.")
 	case errors.Is(err, ErrNotSending):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The mailing is not being sent.")
+	case errors.Is(err, ErrNoFiles):
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "File storage is not set up on this server.")
 	case errors.Is(err, ErrNoAddress):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "Your account has no verified email address to send a test to.")
 	case errors.Is(err, ErrCountTooSlow):
@@ -245,6 +247,9 @@ func (h *Handler) UpdateMailing(ctx context.Context, req oapi.UpdateMailingReque
 	}
 	b := req.Body
 	p := Patch{Name: b.Name, EN: fromAPIContent(b.En), FR: fromAPIContent(b.Fr), RequireOptIn: b.RequireOptIn}
+	if b.PictureAlt != nil {
+		p.PictureAltEN, p.PictureAltFR = b.PictureAlt.En, b.PictureAlt.Fr
+	}
 	if b.ListId != nil {
 		id := uuid.UUID(*b.ListId)
 		p.ListID = &id
@@ -515,6 +520,10 @@ func toAPIMailing(ml Mailing) oapi.Mailing {
 	if ml.SentBy != uuid.Nil {
 		id := openapi_types.UUID(ml.SentBy)
 		out.SentBy = &id
+	}
+	if pic := ml.Picture; pic != nil {
+		out.Picture = &oapi.MailingPicture{Id: pic.ID, Width: pic.Width, Height: pic.Height}
+		out.Picture.Alt.En, out.Picture.Alt.Fr = ml.PictureAlt["en"], ml.PictureAlt["fr"]
 	}
 	out.ScheduledAt = utc(ml.ScheduledAt)
 	if ml.ScheduledBy != uuid.Nil {

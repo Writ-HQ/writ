@@ -2050,7 +2050,15 @@
         "cancelTitle": "Stop sending this mailing?",
         "cancelBody": "No one who hasn’t been sent it yet will get it. What has gone out stays sent. This can’t be undone.",
         "cancelConfirm": "Stop sending",
-        "stopped": "Sending stopped."
+        "stopped": "Sending stopped.",
+        "plain": {
+          "delivered": "{count, number} of {of, plural, one {# email} other {# emails}} reached the inbox.",
+          "bounced": "{count, plural, one {# address} other {# addresses}} bounced. Writ won’t email {count, plural, one {it} other {them}} again.",
+          "complained": "{count, plural, one {# person} other {# people}} marked it as spam. Writ won’t email them again.",
+          "unsubscribed": "{count, plural, one {# person} other {# people}} unsubscribed.",
+          "clicked": "{count, plural, one {# person} other {# people}} clicked a link.",
+          "nothingYet": "The mail provider hasn’t reported anything yet."
+        }
       },
       "errors": {
         "notConfigured": "Email isn’t set up on this Writ server yet, so nothing was sent. Ask whoever runs Writ for your organization.",
@@ -2065,6 +2073,31 @@
         "notScheduled": "This mailing isn’t scheduled any more. Reload the page.",
         "tooManyTemplates": "This workspace has 100 templates, the most it can keep. Delete one you no longer use first.",
         "templateGone": "That template was deleted. Reload the page."
+      },
+      "picture": {
+        "title": "Picture",
+        "hint": "Shown above the words in every email, in both languages. It goes inside the email itself, so opening it tells no one anything. Writ keeps a fresh copy without the location or camera details.",
+        "none": "No picture yet.",
+        "size": "{width} × {height} pixels",
+        "add": "Add a picture",
+        "replace": "Replace",
+        "remove": "Remove",
+        "working": "Saving…",
+        "rules": "JPEG or PNG, up to 8 MB. Writ makes a large picture smaller, since every person gets a copy.",
+        "alt": {
+          "en": "Description in English",
+          "fr": "Description in French"
+        },
+        "altHint": "For people who can’t see the picture. One line, up to 300 characters.",
+        "altTooLong": "Keep it to one line of 300 characters or fewer.",
+        "saveAlt": "Save descriptions",
+        "altSaved": "Saved.",
+        "errors": {
+          "empty": "That file is empty.",
+          "too_large": "That picture is over 8 MB. Make it smaller and try again.",
+          "not_picture": "That isn’t a JPEG or PNG picture Writ can read, or it’s over 25 megapixels.",
+          "failed": "The picture couldn’t be saved. Try again in a moment."
+        }
       },
       "scheduledFor": "Scheduled for {date}",
       "schedule": {

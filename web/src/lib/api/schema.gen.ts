@@ -1999,6 +1999,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A mailing's picture
+         * @description The picture as a JPEG without metadata, for the team to see. A deployed server answers `303` with a link to the file in storage that works for five minutes; a development server with files in a folder sends the file itself (`200`). `404` for a mailing with no picture. Owners, admins and staff.
+         */
+        get: operations["getMailingPicture"];
+        /**
+         * Give a draft its picture
+         * @description The body is the picture itself: a JPEG or PNG of at most 8 MB and 25 megapixels, read by its bytes. Writ keeps a fresh JPEG of it, upright, without EXIF, GPS or other metadata, and made to fit within 1200 by 1600 pixels, in place of any picture the mailing had (decision 0052). It is shown above the text and sent inside each email, never loaded from a server. Describe it in each language with `picture_alt`. `422` (field `file`) for anything else, `409` unless it is a draft, `503 provider_not_configured` when this server keeps no files. Owners, admins and staff.
+         */
+        put: operations["setMailingPicture"];
+        post?: never;
+        /**
+         * Take a draft's picture away
+         * @description `409` unless it is a draft. The descriptions stay, for the next picture. Owners, admins and staff.
+         */
+        delete: operations["removeMailingPicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule": {
         parameters: {
             query?: never;
@@ -2895,6 +2928,24 @@ export interface components {
          * @enum {string}
          */
         MailingStatus: "draft" | "scheduled" | "sending" | "sent" | "cancelled";
+        /** @description What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is. */
+        MailingPictureAlt: {
+            en?: string;
+            fr?: string;
+        };
+        MailingPicture: {
+            /**
+             * Format: uuid
+             * @description Changes when the picture does.
+             */
+            id: string;
+            width: number;
+            height: number;
+            alt: {
+                en: string;
+                fr: string;
+            };
+        };
         /**
          * @description Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it).
          * @enum {string}
@@ -3017,6 +3068,8 @@ export interface components {
              * @description The list it goes to, or null for everyone.
              */
             list_id: string | null;
+            /** @description Its picture, shown above the text (decision 0052), or null. */
+            picture: components["schemas"]["MailingPicture"] | null;
             /** @description Only people who opted in to email get it. When false, everyone who has not opted out does: use that only for messages the anti-spam law does not cover. */
             require_opt_in: boolean;
             /**
@@ -3156,6 +3209,7 @@ export interface components {
             /** Format: uuid */
             list_id?: string;
             require_opt_in?: boolean;
+            picture_alt?: components["schemas"]["MailingPictureAlt"];
             /** @description Fields to empty; `list_id` means everyone. A field may not be both set and cleared. */
             clear?: components["schemas"]["MailingClearableField"][];
         };
@@ -9412,6 +9466,117 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The mailing, cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    /** @description Always `no-store`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description A link to the picture, for five minutes. */
+            303: {
+                headers: {
+                    /** @description The link. It carries its own signature. */
+                    Location: string;
+                    /** @description Always `no-store`. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The mailing, with its picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removeMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mailing, without a picture. */
             200: {
                 headers: {
                     [name: string]: unknown;

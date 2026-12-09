@@ -79,6 +79,34 @@ export function progressOf(m: Pick<Mailing, "recipient_count" | "stats">): Progr
 
 /** The counts the provider reports, in the order the page shows them. */
 // Opens are not among them: Writ never counts opens (decision 0044).
+/** The longest description of a mailing's picture, in characters (decision 0052). */
+export const PICTURE_ALT_MAX = 300;
+
+/** Where the browser loads a mailing's picture from: through the app, which holds the token. */
+export function mailingPictureSrc(locale: string, mailingId: string, pictureId: string): string {
+  return `/${locale}/app/email/${mailingId}/picture?v=${encodeURIComponent(pictureId)}`;
+}
+
+/**
+ * What the mail provider has reported, in sentences: how many of those
+ * sent were delivered, then only what happened (bounces, spam reports,
+ * unsubscribes, clicks). Nothing reported yet is said once.
+ */
+export type ResultLine =
+  | { key: "delivered"; count: number; of: number }
+  | { key: "bounced" | "complained" | "unsubscribed" | "clicked"; count: number }
+  | { key: "nothingYet" };
+
+export function resultLines(s: Pick<MailingStats, "sent" | "delivered" | "bounced" | "complained" | "unsubscribed" | "clicked">): ResultLine[] {
+  if (s.sent === 0) return [];
+  const lines: ResultLine[] = [];
+  if (s.delivered > 0) lines.push({ key: "delivered", count: s.delivered, of: s.sent });
+  for (const key of ["bounced", "complained", "unsubscribed", "clicked"] as const) {
+    if (s[key] > 0) lines.push({ key, count: s[key] });
+  }
+  return lines.length > 0 ? lines : [{ key: "nothingYet" }];
+}
+
 export const reportedCounts = ["delivered", "clicked", "unsubscribed", "bounced", "complained"] as const satisfies readonly (keyof MailingStats)[];
 
 // ---- The draft form ----

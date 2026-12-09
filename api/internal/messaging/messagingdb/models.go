@@ -94,6 +94,12 @@ type Mailing struct {
 	ScheduledAt     *time.Time
 	ScheduledBy     uuid.NullUUID
 	ScheduleFailure *string
+	PictureID       uuid.NullUUID
+	PictureKey      *string
+	PictureWidth    pgtype.Int4
+	PictureHeight   pgtype.Int4
+	PictureAltEn    string
+	PictureAltFr    string
 }
 
 type MailingRecipient struct {

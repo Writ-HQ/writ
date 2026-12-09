@@ -58,13 +58,34 @@ func languagesOf(language string) []string {
 	return []string{language}
 }
 
+// shownPicture is a mailing's picture as a message shows it: by cid:,
+// described in each language the message is written in.
+type shownPicture struct {
+	Width, Height int
+	Alt           map[string]string
+}
+
+// shownWidth is the most an email shows a picture across, in CSS pixels.
+const shownWidth = 600
+
+// pictureOf returns what render needs to show a mailing's picture, or nil.
+func pictureOf(m Mailing) *shownPicture {
+	if m.Picture == nil {
+		return nil
+	}
+	return &shownPicture{Width: m.Picture.Width, Height: m.Picture.Height, Alt: m.PictureAlt}
+}
+
 // render builds a recipient's message from the mailing's versions in
 // their language ("en", "fr" or "both") and the tenant's settings. test
 // marks the subject as a test. trackClicks leaves the links in the team's
 // text for the provider to count (decision 0044); without it, and always
 // for the unsubscribe link, each link is marked ses:no-track, so SES never
 // rewrites it whatever the configuration set says.
-func render(versions map[string]Content, language string, s Settings, unsubscribe string, test, trackClicks bool) message {
+//
+// pic, when not nil, is shown above the text: the message carries it, as
+// cid:pictureCID, and the sender adds it.
+func render(versions map[string]Content, language string, s Settings, unsubscribe string, test, trackClicks bool, pic *shownPicture) message {
 	langs := languagesOf(language)
 	var subjects, texts, footerTexts []string
 	var sections []htmlSection
@@ -87,13 +108,24 @@ func render(versions map[string]Content, language string, s Settings, unsubscrib
 	}
 	text := strings.Join(texts, "\n\n* * *\n\n") + "\n\n-- \n" + strings.Join(footerTexts, "\n\n") + "\n"
 
+	data := htmlPage{
+		Lang: langs[0], Subject: strings.Join(subjects, " / "), Sections: sections, Footers: htmlFooters,
+		Unsubscribe: unsubscribe,
+	}
+	if pic != nil && pic.Width > 0 && pic.Height > 0 {
+		w := min(pic.Width, shownWidth)
+		var alts []string
+		for _, lang := range langs {
+			if a := strings.TrimSpace(pic.Alt[lang]); a != "" {
+				alts = append(alts, a)
+			}
+		}
+		data.Picture = &htmlPicture{Src: "cid:" + pictureCID, Alt: strings.Join(alts, " / "), Width: w, Height: pic.Height * w / pic.Width}
+	}
 	var buf bytes.Buffer
 	// The template and its data are Writ's own; executing cannot fail
 	// except on a programming error, which the tests catch.
-	_ = page.Execute(&buf, htmlPage{
-		Lang: langs[0], Subject: strings.Join(subjects, " / "), Sections: sections, Footers: htmlFooters,
-		Unsubscribe: unsubscribe,
-	})
+	_ = page.Execute(&buf, data)
 	return message{Subject: strings.Join(subjects, " / "), Text: text, HTML: buf.String()}
 }
 
@@ -127,9 +159,16 @@ func lines(s string) []string {
 
 type htmlPage struct {
 	Lang, Subject string
+	Picture       *htmlPicture
 	Sections      []htmlSection
 	Footers       []htmlFooter
 	Unsubscribe   string
+}
+
+type htmlPicture struct {
+	Src           template.URL
+	Alt           string
+	Width, Height int
 }
 
 type htmlSection struct {
@@ -146,6 +185,9 @@ var page = template.Must(template.New("mail").Parse(`<!doctype html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Subject}}</title></head>
 <body style="margin:0;padding:24px;background:#ffffff;color:#111111;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
 <div style="max-width:600px;margin:0 auto">
+{{- with .Picture}}
+<img src="{{.Src}}" alt="{{.Alt}}" width="{{.Width}}" height="{{.Height}}" style="display:block;width:100%;max-width:{{.Width}}px;height:auto;border:0;margin:0 0 24px">
+{{- end}}
 {{- range $i, $s := .Sections}}{{if $i}}
 <hr style="border:none;border-top:1px solid #dddddd;margin:24px 0">{{end}}
 <div lang="{{$s.Lang}}">{{range $s.Paragraphs}}

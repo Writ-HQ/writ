@@ -414,7 +414,13 @@ and English and/or French text; POST .../mailings with template_id
 copies the text into a new draft, and POST .../mail-templates with
 mailing_id saves a mailing's text; nothing links them afterwards.
 mailing.write (owners, admins, staff) does everything; at most 100 per
-tenant. Web: /app/email/templates. See /docs/decisions/0050. Import and export files are in S3 (package
+tenant. Web: /app/email/templates. See /docs/decisions/0050. A draft
+takes one picture (PUT, GET, DELETE .../mailings/{id}/picture), cleaned
+like post pictures, fitted to 1200x1600, kept under
+tenants/<tenant>/mailings/<id>.jpg, described in each language
+(picture_alt), and sent inside each email (cid:), never linked. The
+results panel words what the provider reported. See
+/docs/decisions/0052. Import and export files are in S3 (package
 files; FILES_BUCKET, or FILES_DIR in development, which `make` defaults
 to ./.files): keys tenants/<tenant>/imports|exports/<id>.csv, checked
 by the database (file_key); the API writes uploads, the worker writes

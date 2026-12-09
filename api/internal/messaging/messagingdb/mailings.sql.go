@@ -15,7 +15,7 @@ import (
 
 const cancelSending = `-- name: CancelSending :one
 UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status = 'sending'
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
 `
 
 func (q *Queries) CancelSending(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -43,6 +43,12 @@ func (q *Queries) CancelSending(ctx context.Context, id uuid.UUID) (Mailing, err
 		&i.ScheduledAt,
 		&i.ScheduledBy,
 		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
@@ -51,7 +57,7 @@ const createMailing = `-- name: CreateMailing :one
 INSERT INTO mailings (tenant_id, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, created_by)
 VALUES (current_tenant_id(), $1, $2, $3, $4,
 	$5, $6, $7, $8)
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
 `
 
 type CreateMailingParams struct {
@@ -99,15 +105,24 @@ func (q *Queries) CreateMailing(ctx context.Context, arg CreateMailingParams) (M
 		&i.ScheduledAt,
 		&i.ScheduledBy,
 		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
 
 const deleteDraft = `-- name: DeleteDraft :execrows
-UPDATE mailings SET deleted_at = now(), status = 'draft', scheduled_at = NULL, scheduled_by = NULL
+UPDATE mailings SET deleted_at = now(), status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
+	picture_id = NULL, picture_key = NULL, picture_width = NULL, picture_height = NULL
 WHERE id = $1 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
 `
 
+// DeleteDraft deletes a draft, and forgets its picture, whose file the
+// caller then removes.
 func (q *Queries) DeleteDraft(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteDraft, id)
 	if err != nil {
@@ -129,7 +144,7 @@ func (q *Queries) FinishSending(ctx context.Context, id uuid.UUID) (int64, error
 }
 
 const getMailing = `-- name: GetMailing :one
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure FROM mailings WHERE id = $1 AND deleted_at IS NULL
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM mailings WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetMailing(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -157,12 +172,18 @@ func (q *Queries) GetMailing(ctx context.Context, id uuid.UUID) (Mailing, error)
 		&i.ScheduledAt,
 		&i.ScheduledBy,
 		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
 
 const getMailingForUpdate = `-- name: GetMailingForUpdate :one
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure FROM mailings WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM mailings WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -190,6 +211,12 @@ func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailin
 		&i.ScheduledAt,
 		&i.ScheduledBy,
 		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
@@ -208,7 +235,7 @@ func (q *Queries) HasSentMailing(ctx context.Context) (bool, error) {
 }
 
 const listMailings = `-- name: ListMailings :many
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure FROM mailings
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM mailings
 WHERE deleted_at IS NULL
 	AND ($1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id < $1::uuid)
 ORDER BY id DESC
@@ -252,6 +279,12 @@ func (q *Queries) ListMailings(ctx context.Context, arg ListMailingsParams) ([]M
 			&i.ScheduledAt,
 			&i.ScheduledBy,
 			&i.ScheduleFailure,
+			&i.PictureID,
+			&i.PictureKey,
+			&i.PictureWidth,
+			&i.PictureHeight,
+			&i.PictureAltEn,
+			&i.PictureAltFr,
 		); err != nil {
 			return nil, err
 		}
@@ -332,7 +365,7 @@ const scheduleMailing = `-- name: ScheduleMailing :one
 UPDATE mailings SET status = 'scheduled', scheduled_at = $1, scheduled_by = $2,
 	schedule_failure = NULL
 WHERE id = $3 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
 `
 
 type ScheduleMailingParams struct {
@@ -367,6 +400,70 @@ func (q *Queries) ScheduleMailing(ctx context.Context, arg ScheduleMailingParams
 		&i.ScheduledAt,
 		&i.ScheduledBy,
 		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
+	)
+	return i, err
+}
+
+const setMailingPicture = `-- name: SetMailingPicture :one
+UPDATE mailings SET picture_id = $1, picture_key = $2,
+	picture_width = $3, picture_height = $4
+WHERE id = $5 AND status = 'draft' AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+`
+
+type SetMailingPictureParams struct {
+	PictureID     uuid.NullUUID
+	PictureKey    *string
+	PictureWidth  pgtype.Int4
+	PictureHeight pgtype.Int4
+	ID            uuid.UUID
+}
+
+// SetMailingPicture gives a draft its picture, or with NULLs takes it
+// away (decision 0052). The descriptions stay for the next picture.
+func (q *Queries) SetMailingPicture(ctx context.Context, arg SetMailingPictureParams) (Mailing, error) {
+	row := q.db.QueryRow(ctx, setMailingPicture,
+		arg.PictureID,
+		arg.PictureKey,
+		arg.PictureWidth,
+		arg.PictureHeight,
+		arg.ID,
+	)
+	var i Mailing
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.Name,
+		&i.SubjectEn,
+		&i.BodyEn,
+		&i.SubjectFr,
+		&i.BodyFr,
+		&i.ListID,
+		&i.RequireOptIn,
+		&i.RecipientCount,
+		&i.CreatedBy,
+		&i.SentBy,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
@@ -375,7 +472,7 @@ const startSending = `-- name: StartSending :one
 UPDATE mailings SET status = 'sending', sent_by = $1, started_at = now(),
 	recipient_count = $2, schedule_failure = NULL
 WHERE id = $3 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
 `
 
 type StartSendingParams struct {
@@ -409,6 +506,12 @@ func (q *Queries) StartSending(ctx context.Context, arg StartSendingParams) (Mai
 		&i.ScheduledAt,
 		&i.ScheduledBy,
 		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
@@ -417,7 +520,7 @@ const unscheduleMailing = `-- name: UnscheduleMailing :one
 UPDATE mailings SET status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
 	schedule_failure = $1
 WHERE id = $2 AND status = 'scheduled' AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
 `
 
 type UnscheduleMailingParams struct {
@@ -452,6 +555,12 @@ func (q *Queries) UnscheduleMailing(ctx context.Context, arg UnscheduleMailingPa
 		&i.ScheduledAt,
 		&i.ScheduledBy,
 		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
@@ -459,10 +568,10 @@ func (q *Queries) UnscheduleMailing(ctx context.Context, arg UnscheduleMailingPa
 const updateDraft = `-- name: UpdateDraft :one
 UPDATE mailings SET name = $1, subject_en = $2, body_en = $3,
 	subject_fr = $4, body_fr = $5, list_id = $6,
-	require_opt_in = $7, status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
-	schedule_failure = NULL
-WHERE id = $8 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
+	require_opt_in = $7, picture_alt_en = $8, picture_alt_fr = $9,
+	status = 'draft', scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL
+WHERE id = $10 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
 `
 
 type UpdateDraftParams struct {
@@ -473,6 +582,8 @@ type UpdateDraftParams struct {
 	BodyFr       *string
 	ListID       uuid.NullUUID
 	RequireOptIn bool
+	PictureAltEn string
+	PictureAltFr string
 	ID           uuid.UUID
 }
 
@@ -485,6 +596,8 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) (Maili
 		arg.BodyFr,
 		arg.ListID,
 		arg.RequireOptIn,
+		arg.PictureAltEn,
+		arg.PictureAltFr,
 		arg.ID,
 	)
 	var i Mailing
@@ -510,6 +623,12 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) (Maili
 		&i.ScheduledAt,
 		&i.ScheduledBy,
 		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }

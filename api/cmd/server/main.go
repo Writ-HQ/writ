@@ -160,7 +160,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	caseService.WithInbound(inbound.Domain)
-	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "")
+	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)
 	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)
 	socialService := social.NewService(pool, inserter, socialOpts)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{

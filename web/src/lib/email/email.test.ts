@@ -5,6 +5,8 @@ import {
   scheduleBlocker,
   scheduleProblem,
   audienceKey,
+  mailingPictureSrc,
+  resultLines,
   audienceOf,
   audienceParts,
   createBody,
@@ -56,6 +58,7 @@ const mailing: Mailing = {
   list_id: L1,
   require_opt_in: true,
   recipient_count: null,
+  picture: null,
   stats: null,
   created_by: "u1",
   sent_by: null,
@@ -478,5 +481,31 @@ describe("scheduling", () => {
     ).toBe("listGone");
     expect(mailProblem("schedule", "conflict")).toBe("notDraft");
     expect(mailProblem("unschedule", "conflict")).toBe("notScheduled");
+  });
+});
+
+describe("the picture", () => {
+  it("is loaded through the app, a new link for each picture", () => {
+    expect(mailingPictureSrc("fr", "m1", "p 1")).toBe("/fr/app/email/m1/picture?v=p%201");
+  });
+});
+
+describe("results in plain words", () => {
+  it("says nothing before anything is sent", () => {
+    expect(resultLines(zero)).toEqual([]);
+  });
+  it("says once that nothing has been reported", () => {
+    expect(resultLines({ ...zero, sent: 4 })).toEqual([{ key: "nothingYet" }]);
+  });
+  it("gives delivered against sent, then only what happened", () => {
+    expect(resultLines({ ...zero, sent: 10, delivered: 8, bounced: 2, clicked: 3 })).toEqual([
+      { key: "delivered", count: 8, of: 10 },
+      { key: "bounced", count: 2 },
+      { key: "clicked", count: 3 },
+    ]);
+    expect(resultLines({ ...zero, sent: 3, complained: 1, unsubscribed: 1 })).toEqual([
+      { key: "complained", count: 1 },
+      { key: "unsubscribed", count: 1 },
+    ]);
   });
 });

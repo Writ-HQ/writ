@@ -2050,7 +2050,15 @@
         "cancelTitle": "Arrêter l’envoi?",
         "cancelBody": "Les personnes qui ne l’ont pas encore reçu ne le recevront pas. Ce qui est parti reste envoyé. C’est irréversible.",
         "cancelConfirm": "Arrêter l’envoi",
-        "stopped": "Envoi arrêté."
+        "stopped": "Envoi arrêté.",
+        "plain": {
+          "delivered": "Arrivés dans la boîte de réception : {count, number} sur {of, plural, one {# courriel} other {# courriels}}.",
+          "bounced": "{count, plural, one {# adresse a été rejetée} other {# adresses ont été rejetées}}. Writ ne {count, plural, one {lui} other {leur}} écrira plus.",
+          "complained": "{count, plural, one {# personne l’a signalé} other {# personnes l’ont signalé}} comme pourriel. Writ ne {count, plural, one {lui} other {leur}} écrira plus.",
+          "unsubscribed": "{count, plural, one {# personne s’est désabonnée} other {# personnes se sont désabonnées}}.",
+          "clicked": "{count, plural, one {# personne a cliqué} other {# personnes ont cliqué}} sur un lien.",
+          "nothingYet": "Le fournisseur de courriel n’a encore rien signalé."
+        }
       },
       "errors": {
         "notConfigured": "Le courriel n’est pas encore configuré sur ce serveur Writ : rien n’a été envoyé. Adressez-vous à la personne qui gère Writ pour votre organisation.",
@@ -2065,6 +2073,31 @@
         "notScheduled": "Cet envoi n’est plus programmé. Rechargez la page.",
         "tooManyTemplates": "Cet espace de travail a 100 modèles, le maximum. Supprimez d’abord un modèle que vous n’utilisez plus.",
         "templateGone": "Ce modèle a été supprimé. Rechargez la page."
+      },
+      "picture": {
+        "title": "Image",
+        "hint": "Affichée au-dessus du texte dans chaque courriel, dans les deux langues. Elle est incluse dans le courriel lui-même : l’ouvrir n’informe personne. Writ en garde une nouvelle copie sans le lieu ni les détails de l’appareil.",
+        "none": "Pas encore d’image.",
+        "size": "{width} × {height} pixels",
+        "add": "Ajouter une image",
+        "replace": "Remplacer",
+        "remove": "Retirer",
+        "working": "Enregistrement…",
+        "rules": "JPEG ou PNG, jusqu’à 8 Mo. Writ réduit une grande image, puisque chaque personne en reçoit une copie.",
+        "alt": {
+          "en": "Description en anglais",
+          "fr": "Description en français"
+        },
+        "altHint": "Pour les personnes qui ne voient pas l’image. Une ligne, jusqu’à 300 caractères.",
+        "altTooLong": "Limitez-vous à une ligne de 300 caractères ou moins.",
+        "saveAlt": "Enregistrer les descriptions",
+        "altSaved": "Enregistré.",
+        "errors": {
+          "empty": "Ce fichier est vide.",
+          "too_large": "Cette image dépasse 8 Mo. Réduisez-la et réessayez.",
+          "not_picture": "Ce n’est pas une image JPEG ou PNG que Writ peut lire, ou elle dépasse 25 mégapixels.",
+          "failed": "L’image n’a pas pu être enregistrée. Réessayez dans un moment."
+        }
       },
       "scheduledFor": "Programmé pour le {date}",
       "schedule": {

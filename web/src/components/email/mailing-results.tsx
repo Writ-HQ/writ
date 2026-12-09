@@ -5,7 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ConfirmButton } from "@/components/app/dialog";
 import type { ActionResult } from "@/lib/actions/result";
 import { cn } from "@/lib/cn";
-import { languagesOf, progressOf, reportedCounts, type Mailing } from "@/lib/email/email";
+import { languagesOf, mailingPictureSrc, progressOf, reportedCounts, resultLines, type Mailing } from "@/lib/email/email";
 
 import { useMailAction } from "./use-mail-action";
 
@@ -23,6 +23,7 @@ export function MailingResults({ mailing, canCancel, cancel }: { mailing: Mailin
   const s = mailing.stats;
   if (!progress || !s) return <p className="text-[13.5px] text-muted">{t("none")}</p>;
   const n = (v: number) => format.number(v);
+  const lines = resultLines(s);
 
   return (
     <div className="flex flex-col gap-5">
@@ -59,7 +60,14 @@ export function MailingResults({ mailing, canCancel, cancel }: { mailing: Mailin
 
       <div>
         <h3 className="text-[13px] font-semibold">{t("reportedTitle")}</h3>
-        <p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted">{t("reportedHint")}</p>
+        {lines.length > 0 && (
+          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-[13.5px] leading-[1.5]">
+            {lines.map((l) => (
+              <li key={l.key}>{l.key === "nothingYet" ? t("plain.nothingYet") : l.key === "delivered" ? t("plain.delivered", { count: l.count, of: l.of }) : t(`plain.${l.key}`, { count: l.count })}</li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 text-[12.5px] leading-[1.5] text-muted">{t("reportedHint")}</p>
         <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {reportedCounts.map((k) => (
             <Stat key={k} label={t(k)} value={n(s[k])} />
@@ -99,10 +107,22 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "ba
 /** A sent mailing's words, each language as it went out. */
 export function MailingContentView({ mailing }: { mailing: Mailing }) {
   const t = useTranslations("App.email.form");
+  const locale = useLocale();
   const written = languagesOf(mailing);
   if (written.length === 0) return <p className="text-[13.5px] text-muted">{t("noVersions")}</p>;
+  const pic = mailing.picture;
   return (
     <div className="flex flex-col gap-5">
+      {pic && (
+        // eslint-disable-next-line @next/next/no-img-element -- comes through the app's own route, which holds the token
+        <img
+          src={mailingPictureSrc(locale, mailing.id, pic.id)}
+          alt={pic.alt[locale === "fr" ? "fr" : "en"] || pic.alt.en || pic.alt.fr}
+          width={pic.width}
+          height={pic.height}
+          className="h-auto w-full rounded-lg ring-1 ring-line"
+        />
+      )}
       {written.map((l) => {
         const c = mailing[l]!;
         return (

@@ -28,6 +28,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -125,8 +126,12 @@ type Mailing struct {
 	// EN and FR are nil for a language not written.
 	EN, FR *Content
 	// ListID is uuid.Nil for everyone.
-	ListID         uuid.UUID
-	RequireOptIn   bool
+	ListID       uuid.UUID
+	RequireOptIn bool
+	// Picture is nil for none; PictureAlt describes it in each language
+	// ("en", "fr"), and stays when it is taken away.
+	Picture        *Picture
+	PictureAlt     map[string]string
 	RecipientCount *int
 	// Stats is nil for a draft.
 	Stats      *Stats
@@ -161,9 +166,11 @@ type Patch struct {
 	EN, FR       *Content
 	ListID       *uuid.UUID
 	RequireOptIn *bool
-	ClearEN      bool
-	ClearFR      bool
-	ClearList    bool
+	// PictureAltEN and PictureAltFR describe the picture.
+	PictureAltEN, PictureAltFR *string
+	ClearEN                    bool
+	ClearFR                    bool
+	ClearList                  bool
 }
 
 // DB is what the service needs from the database.
@@ -176,6 +183,7 @@ type Service struct {
 	db       DB
 	inserter jobs.Inserter
 	mailOn   bool
+	files    files.Store
 }
 
 // NewService returns a Service. db is the application pool; inserter
@@ -401,6 +409,21 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 		if p.RequireOptIn != nil {
 			optIn = *p.RequireOptIn
 		}
+		altEN, altFR := cur.PictureAlt["en"], cur.PictureAlt["fr"]
+		for _, a := range []struct {
+			field string
+			in    *string
+			out   *string
+		}{{"picture_alt.en", p.PictureAltEN, &altEN}, {"picture_alt.fr", p.PictureAltFR, &altFR}} {
+			if a.in == nil {
+				continue
+			}
+			v := strings.TrimSpace(*a.in)
+			if utf8.RuneCountInString(v) > MaxAltLength || hasControl(v) {
+				return invalid(a.field, a.field+" must be one line of at most 300 characters.")
+			}
+			*a.out = v
+		}
 		if err := validDraft(name, en, fr); err != nil {
 			return err
 		}
@@ -408,7 +431,7 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 		frS, frB := contentArgs(fr)
 		row, err = q.UpdateDraft(ctx, messagingdb.UpdateDraftParams{
 			ID: id, Name: name, SubjectEn: enS, BodyEn: enB, SubjectFr: frS, BodyFr: frB,
-			ListID: nullUUID(list), RequireOptIn: optIn,
+			ListID: nullUUID(list), RequireOptIn: optIn, PictureAltEn: altEN, PictureAltFr: altFR,
 		})
 		if err != nil {
 			return err
@@ -431,6 +454,7 @@ func (s *Service) Delete(ctx context.Context, user auth.User, m tenants.Membersh
 	if err := allowed(m, tenants.MailingWrite); err != nil {
 		return err
 	}
+	var picture string
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := messagingdb.New(tx)
 		row, err := q.GetMailingForUpdate(ctx, id)
@@ -441,6 +465,9 @@ func (s *Service) Delete(ctx context.Context, user auth.User, m tenants.Membersh
 		if status != StatusDraft && status != StatusScheduled {
 			return ErrNotDraft
 		}
+		if row.PictureKey != nil {
+			picture = *row.PictureKey
+		}
 		if _, err = q.DeleteDraft(ctx, id); err != nil {
 			return err
 		}
@@ -449,6 +476,10 @@ func (s *Service) Delete(ctx context.Context, user auth.User, m tenants.Membersh
 		}
 		return nil
 	})
+	if err == nil {
+		// The database has forgotten it; now the file goes.
+		s.forget(ctx, picture)
+	}
 	return wrap("deleting a mailing", err)
 }
 
@@ -867,6 +898,7 @@ func toSettings(row messagingdb.MailSetting) Settings {
 func toMailing(row messagingdb.Mailing, stats *Stats) Mailing {
 	out := Mailing{
 		ID: row.ID, Name: row.Name, Status: Status(row.Status), ListID: row.ListID.UUID,
+		PictureAlt:   map[string]string{"en": row.PictureAltEn, "fr": row.PictureAltFr},
 		RequireOptIn: row.RequireOptIn, Stats: stats, CreatedBy: row.CreatedBy, SentBy: row.SentBy.UUID,
 		StartedAt: row.StartedAt, FinishedAt: row.FinishedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		ScheduledAt: row.ScheduledAt, ScheduledBy: row.ScheduledBy.UUID,
@@ -882,6 +914,11 @@ func toMailing(row messagingdb.Mailing, stats *Stats) Mailing {
 	}
 	if row.RecipientCount.Valid {
 		out.RecipientCount = ptr(int(row.RecipientCount.Int32))
+	}
+	if row.PictureID.Valid && row.PictureKey != nil {
+		out.Picture = &Picture{
+			ID: row.PictureID.UUID, Width: int(row.PictureWidth.Int32), Height: int(row.PictureHeight.Int32), Key: *row.PictureKey,
+		}
 	}
 	return out
 }
@@ -913,7 +950,7 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrMailOff), errors.Is(err, ErrNoSettings), errors.Is(err, ErrNotDraft),
 		errors.Is(err, ErrNotSending), errors.Is(err, ErrNoRecipients), errors.Is(err, ErrNoAddress),
-		errors.Is(err, ErrCountTooSlow), errors.Is(err, ErrNotScheduled), errors.Is(err, ErrTooManyTemplates), errors.As(err, &invalidErr):
+		errors.Is(err, ErrCountTooSlow), errors.Is(err, ErrNoFiles), errors.Is(err, ErrNotScheduled), errors.Is(err, ErrTooManyTemplates), errors.As(err, &invalidErr):
 		return err
 	}
 	return fmt.Errorf("messaging: %s: %w", what, err)

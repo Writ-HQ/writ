@@ -7,6 +7,7 @@ import { RefreshWhile } from "@/components/app/refresh-while";
 import { NoAccess } from "@/components/app/states";
 import { Card } from "@/components/dashboard/kit";
 import { MailingEditor } from "@/components/email/mailing-editor";
+import { MailingPicture } from "@/components/email/mailing-picture";
 import { MailingContentView, MailingResults } from "@/components/email/mailing-results";
 import { MailingStatusBadge } from "@/components/email/status";
 import { SaveAsTemplateButton } from "@/components/email/template-actions";
@@ -26,9 +27,11 @@ import {
   countAudience,
   createMailing,
   deleteMailing,
+  removeMailingPicture,
   saveAsTemplate,
   scheduleMailing,
   sendMailing,
+  setMailingPicture,
   testMailing,
   unscheduleMailing,
   updateMailing,
@@ -101,6 +104,11 @@ export default async function MailingPage({ params }: Props) {
             }}
             actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing, saveAsTemplate }}
           />
+        ) : null}
+        {mailing.status === "draft" ? (
+          <div className="mt-5">
+            <MailingPicture mailingId={mailing.id} picture={mailing.picture} set={setMailingPicture} remove={removeMailingPicture} update={updateMailing} />
+          </div>
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Card title={t("results.title")}>
