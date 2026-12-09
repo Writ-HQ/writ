@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { change, knownTasks, taskHref, taskKinds } from "./today";
+import { change, knownTasks, taskHref, taskKinds, upcomingPosts } from "./today";
 
 describe("knownTasks", () => {
   it("keeps the kinds it knows, in order, and skips the rest", () => {
@@ -40,5 +40,24 @@ describe("change", () => {
 
   it("is null with nothing before", () => {
     expect(change({ this_period: 3, last_period: 0 })).toBeNull();
+  });
+});
+
+describe("upcomingPosts", () => {
+  const post = (id: string, status = "scheduled") => ({ id, text: `Post ${id}`, scheduled_for: "2026-12-10T14:00:00Z", account_id: "a1", platform: "facebook" as const, status });
+
+  it("names each post's account", () => {
+    expect(upcomingPosts([post("p1")], [{ id: "a1", name: "Riverside office" }])).toEqual([
+      { id: "p1", text: "Post p1", at: "2026-12-10T14:00:00Z", account: "Riverside office", platform: "facebook" },
+    ]);
+  });
+
+  it("keeps only scheduled posts, and at most three, in the API's order", () => {
+    const got = upcomingPosts([post("p1"), post("p2", "draft"), post("p3"), post("p4"), post("p5")], []);
+    expect(got.map((p) => p.id)).toEqual(["p1", "p3", "p4"]);
+  });
+
+  it("leaves the account empty when it is unknown", () => {
+    expect(upcomingPosts([post("p1")], [])[0]?.account).toBe("");
   });
 });

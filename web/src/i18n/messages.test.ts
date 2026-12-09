@@ -69,11 +69,11 @@ describe("messages", () => {
     "App.inbox.kind.messages",
     "App.posts.platform.facebook",
     "App.posts.platform.instagram",
+    "App.overview.platforms.facebook",
+    "App.overview.platforms.instagram",
+    "App.settings.fields.kinds.date",
     "App.post.page",
     "Dashboard.shell.sections",
-    "Dashboard.issues.immigration",
-    "Dashboard.issues.pensions",
-    "Dashboard.overview.eyebrow",
     "Waitlist.organisation",
     "Manifesto.entry.word",
     "Manifesto.entry.sound",
@@ -89,9 +89,6 @@ describe("messages", () => {
     "Waitlist.provinces.ON",
     "Waitlist.provinces.SK",
     "Waitlist.provinces.YT",
-    "Dashboard.queue.tabs.messages",
-    "Dashboard.platforms.facebook",
-    "Dashboard.platforms.instagram",
   ]);
 
   it("fr is translated: no value is identical to en unless listed", () => {

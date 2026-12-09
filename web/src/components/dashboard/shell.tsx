@@ -58,23 +58,23 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
   }, [open]);
 
   return (
-    <div ref={ref} className="relative mt-1 border-t border-ink/[0.07] pt-2">
+    <div ref={ref} className="relative mt-1 border-t border-white/10 pt-2">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
         title={slim ? label : undefined}
-        className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-ink/[0.04] ${slim ? "lg:justify-center lg:px-0" : ""}`}
+        className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.07] ${slim ? "lg:justify-center lg:px-0" : ""}`}
       >
         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-bright text-[11.5px] font-medium text-ink">
           {account.initials}
         </span>
         <span className={`min-w-0 flex-1 ${slim ? "lg:hidden" : ""}`}>
           <span className="block truncate text-[13.5px] font-medium">{label}</span>
-          {account.name && account.email && <span className="block truncate text-[12px] text-muted">{account.email}</span>}
+          {account.name && account.email && <span className="block truncate text-[12px] text-white/50">{account.email}</span>}
         </span>
-        <Glyph className={`size-3.5 shrink-0 text-faint ${slim ? "lg:hidden" : ""}`} d="M5 10l3 3 3-3M5 6l3-3 3 3" />
+        <Glyph className={`size-3.5 shrink-0 text-white/40 ${slim ? "lg:hidden" : ""}`} d="M5 10l3 3 3-3M5 6l3-3 3 3" />
       </button>
 
       {open && (
@@ -82,7 +82,7 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
           role="menu"
           className="absolute bottom-full left-0 z-50 mb-1 w-full min-w-[200px] overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.25)]"
         >
-          <Link href="/app/settings" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
+          <Link href="/app/profile" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
             {t("profile")}
           </Link>
           {signOut && (
@@ -171,7 +171,7 @@ export function DashboardShell({
       />
       <aside
         id="dashboard-drawer"
-        className={`fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] bg-chrome transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:transition-[width] ${
+        className={`fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] bg-[#0a0a0a] text-white transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:transition-[width] ${
           drawer ? "translate-x-0" : "-translate-x-full"
         } ${slim ? "lg:w-[68px]" : "lg:w-[220px]"}`}
       >
@@ -184,7 +184,7 @@ export function DashboardShell({
               type="button"
               onClick={() => setDrawer(false)}
               aria-label={t("shell.closeMenu")}
-              className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink/[0.04] hover:text-ink lg:hidden"
+              className="flex size-8 items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/[0.07] hover:text-white lg:hidden"
             >
               <Glyph d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
             </button>
@@ -194,7 +194,7 @@ export function DashboardShell({
               aria-label={slim ? t("shell.expand") : t("shell.collapse")}
               aria-expanded={!slim}
               title={slim ? t("shell.expand") : t("shell.collapse")}
-              className="hidden size-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-ink/[0.04] hover:text-ink lg:flex"
+              className="hidden size-8 items-center justify-center rounded-lg text-white/45 transition-colors hover:bg-white/[0.07] hover:text-white lg:flex"
             >
               <svg className="size-[18px]" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
@@ -217,11 +217,11 @@ export function DashboardShell({
                   {starts &&
                     (slim ? (
                       <>
-                        <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-faint lg:hidden">{t(`shell.groups.${group}`)}</p>
-                        <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-ink/[0.08] lg:block" />
+                        <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
+                        <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-white/10 lg:block" />
                       </>
                     ) : (
-                      <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-faint">{t(`shell.groups.${group}`)}</p>
+                      <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
                     ))}
                   <Link
                     href={s.href}
@@ -230,16 +230,16 @@ export function DashboardShell({
                     className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] whitespace-nowrap transition-colors ${
                       slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
                     } ${last ? "mt-auto" : ""} ${
-                      on ? "bg-accent-soft font-medium text-accent-deep ring-1 ring-accent-bright/60" : "text-ink/65 hover:bg-ink/[0.04] hover:text-ink"
+                      on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
                     }`}
                   >
-                    <span className={on ? "text-accent-deep" : "text-faint"}>
+                    <span className={on ? "text-white" : "text-white/45"}>
                       <Glyph d={s.d} vb={"vb" in s ? s.vb : 16} />
                     </span>
                     <span className={slim ? "lg:sr-only" : ""}>{label}</span>
                     {badges[s.key] !== undefined && (
                       <span
-                        className={`ml-auto rounded-full bg-ink/[0.06] px-1.5 text-[11px] font-medium text-ink/65 ${
+                        className={`ml-auto rounded-full bg-white/[0.12] px-1.5 text-[11px] font-medium text-white/80 ${
                           slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[9.5px] lg:leading-[14px] lg:text-ink" : ""
                         }`}
                       >
@@ -256,8 +256,8 @@ export function DashboardShell({
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 bg-chrome">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-chrome px-4 py-3 sm:px-8 lg:px-10">
+      <div className="min-w-0 flex-1 bg-[#0a0a0a]">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[#0a0a0a] px-4 text-white py-3 sm:px-8 lg:px-10">
           <div className="flex items-center gap-2 lg:hidden">
             <button
               type="button"
@@ -265,7 +265,7 @@ export function DashboardShell({
               aria-label={t("shell.openMenu")}
               aria-expanded={drawer}
               aria-controls="dashboard-drawer"
-              className="flex size-9 items-center justify-center rounded-lg text-ink/65 transition-colors hover:bg-ink/[0.04] hover:text-ink"
+              className="flex size-9 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white"
             >
               <Glyph d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
             </button>
@@ -280,11 +280,11 @@ export function DashboardShell({
               <PreviewOffices />
             )}
           </div>
-          {/* The concave corner where the content meets the chrome. */}
+          {/* The concave corner where the content meets the black frame. */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute top-full left-0 hidden size-5 lg:block"
-            style={{ background: "radial-gradient(circle at 100% 100%, transparent 0 20px, var(--color-chrome) 20.5px)" }}
+            style={{ background: "radial-gradient(circle at 100% 100%, transparent 0 20px, #0a0a0a 20.5px)" }}
           />
         </header>
 
@@ -303,57 +303,119 @@ export type ShellWorkspace = {
   /** Null for someone who belongs to no workspace yet. */
   current: string | null;
   role: Role | null;
+  /** Whether the user may create workspaces (a platform admin). */
+  canCreate?: boolean;
 };
 
-const switcherClass =
-  "h-9 max-w-[60vw] cursor-pointer appearance-none truncate rounded-md border border-ink/10 bg-gradient-to-b from-white to-ink/[0.04] pr-9 pl-3.5 text-[13.5px] font-medium shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 sm:max-w-xs";
-
-/** The workspace picker in the top bar. Switching opens the new workspace's home. */
-function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace; switchTo?: (locale: string, id: string) => Promise<ActionResult> }) {
+/**
+ * The workspace menu in the top bar: the current workspace's name, opening
+ * a list of the user's workspaces (choosing one switches to it and opens
+ * its home) and, for those who may, a way to create another. It is a
+ * button even with one workspace, so creating one is always in reach.
+ */
+function WorkspaceMenu({
+  list,
+  current,
+  onSwitch,
+  canCreate,
+  pending = false,
+}: {
+  list: { id: string; name: string }[];
+  current: string;
+  onSwitch: (id: string) => void;
+  canCreate: boolean;
+  pending?: boolean;
+}) {
   const t = useTranslations("Dashboard.shell");
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const name = list.find((w) => w.id === current)?.name ?? "";
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        disabled={pending}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label={t("workspaceMenu", { name })}
+        className="flex h-9 max-w-[60vw] items-center gap-2 rounded-md border border-white/15 bg-white/[0.08] pr-2.5 pl-3.5 text-[13.5px] font-medium text-white transition-colors hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60 sm:max-w-xs"
+      >
+        <span className="truncate">{name}</span>
+        <Glyph className="size-3.5 shrink-0 text-white/60" d="M4 6l4 4 4-4" />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute top-full right-0 z-50 mt-1.5 w-72 max-w-[85vw] overflow-hidden rounded-xl border border-line bg-white py-1 text-ink shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]"
+        >
+          <p className="px-3 pt-1.5 pb-1 text-[11.5px] font-medium text-faint">{t("workspaces")}</p>
+          {list.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={w.id === current}
+              onClick={() => {
+                setOpen(false);
+                if (w.id !== current) onSwitch(w.id);
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+            >
+              <span className="min-w-0 flex-1 truncate">{w.name}</span>
+              {w.id === current && <Glyph className="size-3.5 shrink-0 text-ink" d="M3.5 8.5l3 3 6-7" />}
+            </button>
+          ))}
+          {canCreate && (
+            <div className="mt-1 border-t border-line/70 pt-1">
+              <Link
+                href="/app/new-workspace"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+              >
+                <Glyph className="size-3.5 shrink-0" d="M8 3.5v9M3.5 8h9" />
+                {t("createWorkspace")}
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The app's workspace menu: switching is a server action, and opens the new workspace's home. */
+function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace; switchTo?: (locale: string, id: string) => Promise<ActionResult> }) {
   const te = useTranslations("App.errors");
   const locale = useLocale();
   const [pending, startTransition] = useTransition();
-  const current = workspace.current ?? "";
-  if (workspace.list.length === 1 || !switchTo) {
-    return <span className="max-w-[60vw] truncate px-1 text-[13.5px] font-medium sm:max-w-xs">{workspace.list.find((w) => w.id === current)?.name}</span>;
-  }
   const change = (id: string) =>
+    switchTo &&
     startTransition(async () => {
       const result = await switchTo(locale, id);
       // On success the action redirects, so only a refusal comes back.
       if (!result.ok) toast.error(errorText(te, result.error));
     });
-  return (
-    <label className="relative">
-      <span className="sr-only">{t("office")}</span>
-      <select value={current} disabled={pending} onChange={(e) => change(e.target.value)} className={switcherClass}>
-        {workspace.list.map((w) => (
-          <option key={w.id} value={w.id}>
-            {w.name}
-          </option>
-        ))}
-      </select>
-      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted" d="M4 6l4 4 4-4" />
-    </label>
-  );
+  return <WorkspaceMenu list={workspace.list} current={workspace.current ?? ""} onSwitch={change} canCreate={workspace.canCreate ?? false} pending={pending} />;
 }
 
 /** The preview's fictional offices: switching changes nothing but the name. */
 function PreviewOffices() {
-  const t = useTranslations("Dashboard.shell");
   const [office, setOffice] = useState<string>(offices[0].id);
-  return (
-    <label className="relative">
-      <span className="sr-only">{t("office")}</span>
-      <select value={office} onChange={(e) => setOffice(e.target.value)} className={switcherClass}>
-        {offices.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.name}
-          </option>
-        ))}
-      </select>
-      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted" d="M4 6l4 4 4-4" />
-    </label>
-  );
+  return <WorkspaceMenu list={[...offices]} current={office} onSwitch={setOffice} canCreate />;
 }

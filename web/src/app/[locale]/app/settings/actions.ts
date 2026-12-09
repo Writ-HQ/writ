@@ -7,7 +7,8 @@ import { z } from "zod";
 import { callApi } from "@/lib/api/call";
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
-import { can, roles } from "@/lib/workspace/roles";
+import { checkField, checkLabel, checkOptions, cleanName, isFieldKind, MAX_TAG } from "@/lib/people/fields";
+import { can, roles, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 import { assignableRoles, invitableRoles } from "@/lib/workspace/team";
 import { isTimeZone } from "@/lib/workspace/time-zone";
@@ -103,4 +104,111 @@ export async function setTimeZone(locale: string, zone: string): Promise<ActionR
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();
   return result;
+}
+
+// The workspace's custom fields and tags: owners and admins (field.manage,
+// tag.manage). A name or label in use comes back as conflict, which the
+// page words for itself.
+
+async function manager(locale: string, permission: Permission) {
+  const ctx = await actionWorkspace(locale);
+  if (!ctx) return null;
+  if (!can(ctx.current.role, permission)) return "denied" as const;
+  return ctx;
+}
+
+const denied = { ok: false, error: "permission_denied" } as const;
+
+export async function createField(locale: string, values: { label: string; kind: string; options: string[] }): Promise<ActionResult> {
+  const kind = values?.kind;
+  if (!isFieldKind(kind) || !Array.isArray(values.options)) return badInput;
+  const label = String(values.label ?? "").trim();
+  const options = kind === "choice" ? values.options.map((o) => String(o).trim()).filter(Boolean) : [];
+  const problems = checkField({ label, kind, options });
+  if (Object.keys(problems).length) return { ok: false, error: "validation_failed", fields: fieldProblems(problems) };
+  const ctx = await manager(locale, "field.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/custom-fields", {
+      params: { path: { tenant_id: ctx.current.id } },
+      body: { label, kind, ...(kind === "choice" ? { options } : {}) },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Renames a field, and for a choice field replaces its options. */
+export async function updateField(locale: string, fieldId: string, values: { label: string; options?: string[] }): Promise<ActionResult> {
+  if (!id.safeParse(fieldId).success) return badInput;
+  const label = String(values?.label ?? "").trim();
+  const labelProblem = checkLabel(label);
+  const options = values.options?.map((o) => String(o).trim()).filter(Boolean);
+  const optionsProblem = options ? checkOptions(options) : undefined;
+  if (labelProblem || optionsProblem) return { ok: false, error: "validation_failed", fields: fieldProblems({ label: labelProblem, options: optionsProblem }) };
+  const ctx = await manager(locale, "field.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.PATCH("/v1/tenants/{tenant_id}/custom-fields/{field_id}", {
+      params: { path: { tenant_id: ctx.current.id, field_id: fieldId } },
+      body: { label, ...(options ? { options } : {}) },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function deleteField(locale: string, fieldId: string): Promise<ActionResult> {
+  if (!id.safeParse(fieldId).success) return badInput;
+  const ctx = await manager(locale, "field.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.DELETE("/v1/tenants/{tenant_id}/custom-fields/{field_id}", { params: { path: { tenant_id: ctx.current.id, field_id: fieldId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Renames a tag on everyone who has it. */
+export async function renameTag(locale: string, tagId: string, name: string): Promise<ActionResult> {
+  const n = cleanName(String(name ?? ""), MAX_TAG);
+  if (!id.safeParse(tagId).success) return badInput;
+  if (!n) return { ok: false, error: "validation_failed", fields: { name: "invalid" } };
+  const ctx = await manager(locale, "tag.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.PATCH("/v1/tenants/{tenant_id}/tags/{tag_id}", { params: { path: { tenant_id: ctx.current.id, tag_id: tagId } }, body: { name: n } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Deletes a tag, taking it off everyone who has it. */
+export async function deleteTag(locale: string, tagId: string): Promise<ActionResult> {
+  if (!id.safeParse(tagId).success) return badInput;
+  const ctx = await manager(locale, "tag.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.DELETE("/v1/tenants/{tenant_id}/tags/{tag_id}", { params: { path: { tenant_id: ctx.current.id, tag_id: tagId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** The API's field problem codes for a form's problems: anything wrong is "invalid", a missing value "required". */
+function fieldProblems(p: { label?: string; options?: string }): Record<string, "required" | "invalid"> {
+  const out: Record<string, "required" | "invalid"> = {};
+  if (p.label) out.label = p.label === "required" ? "required" : "invalid";
+  if (p.options) out.options = p.options === "required" ? "required" : "invalid";
+  return out;
 }

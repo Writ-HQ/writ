@@ -556,13 +556,15 @@
       "closeMenu": "Close menu",
       "collapse": "Collapse sidebar",
       "expand": "Expand sidebar",
-      "office": "Office",
       "profile": "Profile and account",
       "signOut": "Sign out",
       "groups": {
         "social": "Social",
         "outreach": "Outreach"
-      }
+      },
+      "workspaces": "Your workspaces",
+      "workspaceMenu": "Workspace: {name}. Switch or create a workspace",
+      "createWorkspace": "Create a workspace"
     },
     "about": {
       "casework": "Track every request from constituents, from first contact to resolution.",
@@ -572,128 +574,19 @@
       "email": "Newsletters and updates, with unsubscribe and consent handled for you.",
       "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
       "volunteers": "The people who help out, and what they are signed up for.",
-      "settings": "The office, your team, connected social accounts and your profile."
+      "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics."
     },
-    "overview": {
-      "eyebrow": "{date} · {office}",
-      "title": "Good to see you, {name}",
-      "titleNoName": "Good to see you",
-      "summary": "{cases, plural, one {# case has} other {# cases have}} waited over two months, {messages, plural, one {# message needs} other {# messages need}} a reply, and {posts, plural, =0 {no posts go} one {# post goes} other {# posts go}} out today.",
-      "showing": "Last {range}, compared with the period before",
-      "range": "Range",
-      "actions": {
-        "newCase": "New case",
-        "schedulePost": "Schedule a post"
-      }
-    },
-    "queue": {
-      "title": "Your queue",
-      "tabs": {
-        "messages": "Messages",
-        "cases": "Oldest cases"
-      },
-      "states": {
-        "new": "Needs a reply",
-        "auto": "Auto-replied",
-        "replied": "Replied"
-      },
-      "openInbox": "Open inbox",
-      "allCases": "All cases",
-      "dayUnit": "days",
-      "daysOpen": "Open for {days} days"
-    },
-    "upNext": {
-      "title": "Up next",
-      "hint": "Scheduled posts",
-      "all": "Calendar",
-      "today": "Today",
-      "tomorrow": "Tomorrow",
-      "status": {
-        "approved": "Approved",
-        "approval": "Awaiting approval",
-        "draft": "Draft"
-      }
-    },
-    "channels": {
-      "title": "Social channels",
-      "manage": "Manage",
-      "followers": "{count, plural, one {# follower} other {# followers}}",
-      "unread": "{count} unread"
-    },
-    "status": {
-      "title": "Open cases",
-      "all": "Casework",
-      "total": "open",
-      "new": "New",
-      "progress": "In progress",
-      "agency": "Waiting on an agency",
-      "constituent": "Waiting on the constituent"
-    },
-    "topIssues": {
-      "title": "Top issues",
-      "hint": "Cases opened in this range"
-    },
-    "platforms": {
-      "facebook": "Facebook",
-      "instagram": "Instagram"
-    },
-    "flow": {
-      "title": "Casework flow",
-      "hint": {
-        "day": "Cases opened and resolved, by day.",
-        "week": "Cases opened and resolved, by week.",
-        "month": "Cases opened and resolved, by month."
-      },
-      "opened": "Opened",
-      "resolved": "Resolved",
-      "net": "Net change",
-      "label": "Cases opened and resolved, last {period}"
-    },
-    "metrics": {
-      "opened": "Cases opened",
-      "resolved": "Cases resolved",
-      "days": "Days to resolve",
-      "contacts": "New contacts"
-    },
-    "range": {
-      "presets": {
-        "7d": "7 days",
-        "28d": "28 days",
-        "3m": "3 months",
-        "6m": "6 months",
-        "12m": "12 months"
-      }
-    },
-    "issues": {
-      "immigration": "Immigration",
-      "pensions": "Pensions",
-      "taxes": "Taxes",
-      "passports": "Passports",
-      "housing": "Housing",
-      "ei": "Employment insurance",
-      "health": "Health care",
-      "veterans": "Veterans' services"
-    },
-    "mock": {
-      "cases": {
-        "c3": "Passport application lost in the mail",
-        "c5": "Spousal sponsorship file stalled",
-        "c6": "Survivor's pension not started",
-        "c7": "Repairs refused in social housing",
-        "c8": "Tax reassessment letter not explained"
-      },
-      "dms": {
-        "m1": "Hi, my mother's pension stopped after she moved in with us. Who do I call?",
-        "m2": "Is the office open on Saturday? I need a letter for my passport application.",
-        "m3": "Thank you for the town hall last week. Will the slides be posted?",
-        "m4": "My work permit renewal has been stuck for four months. Can you help?",
-        "m5": "Got the call from your caseworker today, thanks so much."
-      },
+    "preview": {
       "posts": {
-        "p1": "Office hours over the holidays: we're open Dec. 22 and 23, closed until Jan. 2.",
-        "p2": "Need help with winter heating costs? Here's what's available and how to apply.",
-        "p3": "Thanks to everyone who came out to the community clean-up on Saturday.",
-        "p4": "Town hall on local transit: join us Thursday at the Riverside library."
+        "p1": "Office hours over the holidays: we’re open Dec. 22 and 23, closed until Jan. 2.",
+        "p2": "Need help with winter heating costs? Here’s what’s available and how to apply.",
+        "p3": "Town hall on local transit: join us Thursday at the Riverside library."
+      },
+      "lists": {
+        "seniors": "Seniors in the riding",
+        "newsletter": "Newsletter subscribers",
+        "volunteers": "Event volunteers",
+        "housing": "Housing cases follow-up"
       }
     }
   },
@@ -1033,14 +926,20 @@
       },
       "zoneHint": "What “today” and “late” mean for cases, and the zone times are shown in, in the app and in emails. Owners and admins can change it later in Settings.",
       "zoneInvalid": "Choose one of the time zones listed.",
-      "create": "Create workspace"
+      "create": "Create workspace",
+      "back": "Back",
+      "notAllowedTitle": "You can’t create workspaces",
+      "notAllowedBody": "Workspaces are set up by Writ for now. To join one, ask an owner or admin to invite you."
     },
     "noWorkspace": {
       "title": "Welcome to Writ",
       "description": "You’re signed in, but you’re not part of a workspace yet.",
       "emptyTitle": "Join a workspace with an invitation",
       "body": "Ask an owner or admin of your office, campaign or group to invite you, then open the link they send.",
-      "bodyWithEmail": "Ask an owner or admin of your office, campaign or group to invite {email}, then open the link they send."
+      "bodyWithEmail": "Ask an owner or admin of your office, campaign or group to invite {email}, then open the link they send.",
+      "createTitle": "Start a workspace",
+      "createBody": "Set one up for your office, campaign or group. You’ll be its owner and can invite your team.",
+      "create": "Create a workspace"
     },
     "roles": {
       "owner": "Owner",
@@ -1576,14 +1475,6 @@
       "tableLabel": "Cases",
       "noneFiltered": "No cases match these filters.",
       "empty": "No open cases. Open one from a person’s page or here.",
-      "topicsTitle": "Case topics",
-      "topicsBody": "Topics group cases, such as housing or immigration. Deleting a topic keeps it on the cases that have it.",
-      "noTopics": "No topics yet.",
-      "deleteTopic": "Delete",
-      "deleteTopicTitle": "Delete the topic {name}?",
-      "deleteTopicBody": "Cases that have it keep it; it can’t be given to new ones.",
-      "newTopic": "New topic",
-      "addTopic": "Add",
       "email": "Forwarded email"
     },
     "case": {
@@ -1753,7 +1644,25 @@
       "listsTitle": "Saved lists",
       "listsHint": "The lists you’ve been given to work on.",
       "allLists": "All lists",
-      "noLists": "No lists have been shared with you yet."
+      "noLists": "No lists have been shared with you yet.",
+      "inboxTitle": "Inbox",
+      "inboxHint": "Facebook and Instagram messages and comments nobody has read.",
+      "openInbox": "Open inbox",
+      "inboxError": "The inbox couldn’t be loaded. Reload the page in a moment.",
+      "inboxClear": "You’re all caught up.",
+      "unread": "{count, plural, one {unread conversation} other {unread conversations}}",
+      "unreadSplit": "{messages, plural, one {# message} other {# messages}}, {comments, plural, one {# comment thread} other {# comment threads}}",
+      "postsTitle": "Up next",
+      "postsHint": "Approved posts, in the order they go out.",
+      "allPosts": "All posts",
+      "postsError": "Scheduled posts couldn’t be loaded. Reload the page in a moment.",
+      "noPosts": "Nothing is scheduled.",
+      "goingOut": "Going out now",
+      "postAccount": "{account} on {platform, select, facebook {Facebook} instagram {Instagram} other {social media}}",
+      "platforms": {
+        "facebook": "Facebook",
+        "instagram": "Instagram"
+      }
     },
     "forms": {
       "new": "New form",
@@ -2682,6 +2591,109 @@
       "deleteTitle": "Delete this email?",
       "deleteBody": "It is removed from Writ. Documents already added to a case from it stay on the case.",
       "deleted": "The email was deleted."
+    },
+    "settings": {
+      "index": {
+        "label": "On this page",
+        "timeZone": "Time zone",
+        "team": "Team",
+        "fields": "Custom fields",
+        "tags": "Tags",
+        "topics": "Case topics"
+      },
+      "rename": "Rename",
+      "renameLabel": "New name for “{name}”",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "fields": {
+        "title": "Custom fields",
+        "body": "Details you keep on people besides names and contact details, such as a ward or the best time to call. They show on every person’s page, and in imports and list filters.",
+        "add": "Add a field",
+        "addTitle": "Add a custom field",
+        "editTitle": "Edit “{label}”",
+        "empty": "No custom fields yet.",
+        "count": "{count, plural, =0 {No fields} one {# field} other {# fields}} of {max}",
+        "full": "This workspace has {max} fields, the most it can have. Delete one to add another.",
+        "label": "Label",
+        "kind": "Kind of answer",
+        "kindFixed": "A field’s kind can’t change once it’s made.",
+        "options": "Choices",
+        "optionsHint": "One per line, in the order they’re shown. A choice someone has can’t be removed.",
+        "kinds": {
+          "text": "Text",
+          "number": "Number",
+          "date": "Date",
+          "yes_no": "Yes or no",
+          "choice": "One of a list of choices"
+        },
+        "create": "Add field",
+        "added": "Field added.",
+        "saved": "Field saved.",
+        "deleted": "Field deleted.",
+        "deleteTitle": "Delete the field “{label}”?",
+        "deleteBody": "The field and everyone’s answers in it stop being shown. Nothing is erased, and the deletion is recorded in the audit log.",
+        "conflictAdd": "That label is already in use, or the workspace already has 50 fields.",
+        "conflictEdit": "That label is already in use, or someone has a choice you removed.",
+        "problems": {
+          "label": {
+            "required": "Give the field a label.",
+            "too_long": "Labels are {max} characters at most."
+          },
+          "options": {
+            "required": "Add at least one choice.",
+            "too_many": "A field can have 50 choices at most.",
+            "too_long": "Each choice is 60 characters at most.",
+            "repeated": "Each choice must be different."
+          }
+        }
+      },
+      "tags": {
+        "title": "Tags",
+        "body": "Labels that group people, such as volunteers or a neighbourhood. Renaming or deleting a tag changes it on everyone who has it. New tags are made in Contacts.",
+        "empty": "No tags yet. Add one to a person in Contacts.",
+        "renamed": "Tag renamed.",
+        "deleted": "Tag deleted.",
+        "deleteTitle": "Delete the tag “{name}”?",
+        "deleteBody": "It comes off everyone who has it. The deletion is recorded in the audit log.",
+        "conflict": "A tag with that name already exists."
+      },
+      "topics": {
+        "title": "Case topics",
+        "body": "What cases are about, such as housing or immigration, for filing and filtering them. Renaming a topic changes it on every case filed under it.",
+        "empty": "No topics yet.",
+        "add": "Add",
+        "addLabel": "New topic",
+        "added": "Topic added.",
+        "renamed": "Topic renamed.",
+        "deleted": "Topic deleted.",
+        "deleteTitle": "Delete the topic “{name}”?",
+        "deleteBody": "Cases filed under it keep it, but it can’t be chosen for new ones.",
+        "conflict": "A topic with that name already exists."
+      }
+    },
+    "profile": {
+      "title": "Profile",
+      "description": "Your account, the language Writ is shown in, and the workspaces you belong to.",
+      "accountTitle": "Your account",
+      "accountBody": "You sign in to Writ with this account. Your name and email come from it, so change them there.",
+      "name": "Name",
+      "noName": "No name given",
+      "email": "Email",
+      "noEmail": "No verified email",
+      "manage": "Manage your account ↗",
+      "securityTitle": "Password and two-step verification",
+      "securityBody": "Every Writ account needs two-step verification. Change your password, or add or remove a way to verify, in your sign-in account.",
+      "manageSecurity": "Change password or verification ↗",
+      "languageTitle": "Language",
+      "languageBody": "The language Writ is shown in on this device.",
+      "workspacesTitle": "Your workspaces",
+      "workspacesBody": "The offices, campaigns and groups you belong to, and your role in each. Switch between them at the top of the page.",
+      "current": "Current",
+      "signOutTitle": "Sign out",
+      "signOutBody": "Signs you out of Writ on this device.",
+      "signOut": "Sign out"
     }
   },
   "About": {

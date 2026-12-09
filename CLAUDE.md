@@ -303,7 +303,11 @@ status, topic, assignee and needing attention in the URL; case page
 with details, notes and history; opening a case from a person or by
 search; topics for owners and admins), and the overview (/app: Today's
 tasks worded and linked to the cases they count, the week's cases
-opened and closed against the week before, and saved lists). The upload goes through a
+opened and closed against the week before, unread in the inbox, the
+next scheduled posts, and saved lists; the public /[locale]/preview is
+the same overview with fictional data), and Settings (time zone, team,
+and for owners and admins custom fields, tags and case topics; decision
+0038). The upload goes through a
 server action, so next.config.ts raises serverActions.bodySizeLimit to 9 MB (pictures for posts too). Screens are server components; changes are
 server actions that return error codes, worded from App.errors; shared
 building blocks are in /web/src/components/app. See

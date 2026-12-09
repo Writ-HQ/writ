@@ -1,157 +1,55 @@
-// Fictional data for the dashboard while it is not connected to the API.
-// Every number, case and name here is made up. It is generated from a
-// fixed seed, so the server and the browser draw the same thing.
+import type { CaseFigures, InboxFigures, Task } from "@/lib/today/today";
+import type { Workspace } from "@/lib/workspace/workspace";
 
-export type Day = {
-  date: string; // YYYY-MM-DD
-  contacts: number; // new contacts
-  opened: number; // cases opened
-  resolved: number; // cases resolved
-  days: number; // average days to resolve the cases resolved that day
-};
+// Fictional data for the public preview (/[locale]/preview), which the
+// landing page's hero frames. It has exactly the shape the API gives the
+// real overview, so the preview shows only what Writ does. Every name,
+// number and post here is made up; texts are messages
+// (Dashboard.preview.*), so the preview is in the reader's language.
 
-export type Metric = "contacts" | "opened" | "resolved" | "days";
-
-/** The last day with data; ranges are measured back from it. */
-export const LAST_DATE = "2026-11-23";
-
-const DAY_MS = 86_400_000;
-export const toMs = (iso: string) => Date.parse(iso + "T00:00:00Z");
-export const toIso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-export const addDays = (iso: string, n: number) => toIso(toMs(iso) + n * DAY_MS);
-
-// A small seeded random number generator (mulberry32).
-function seeded(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Two years and a bit, so a 12-month range has a period before it. */
-export const daily: Day[] = (() => {
-  const rand = seeded(42);
-  const n = 760;
-  const out: Day[] = [];
-  for (let i = 0; i < n; i++) {
-    const date = addDays(LAST_DATE, i - n + 1);
-    const dow = new Date(toMs(date)).getUTCDay();
-    const weekend = dow === 0 || dow === 6;
-    // Slow growth over the two years, a quiet summer and a busy autumn.
-    const trend = 0.75 + (0.35 * i) / n;
-    const month = +date.slice(5, 7);
-    const season = month === 7 || month === 8 ? 0.8 : month >= 9 && month <= 11 ? 1.15 : 1;
-    const k = trend * season * (weekend ? 0.3 : 1);
-    const opened = Math.round(k * (7 + rand() * 6));
-    const resolved = Math.max(0, Math.round(k * (6 + rand() * 6)));
-    out.push({
-      date,
-      contacts: Math.round(k * (24 + rand() * 18)),
-      opened,
-      resolved,
-      days: Math.round((11 + rand() * 9 - trend * 2) * 10) / 10,
-    });
-  }
-  return out;
-})();
-
-export type Totals = Record<Metric, number>;
-
-export function summarize(days: Day[]): Totals {
-  const sum = (m: "contacts" | "opened" | "resolved") => days.reduce((n, d) => n + d[m], 0);
-  const resolved = sum("resolved");
-  return {
-    contacts: sum("contacts"),
-    opened: sum("opened"),
-    resolved,
-    days: resolved
-      ? Math.round((days.reduce((n, d) => n + d.days * d.resolved, 0) / resolved) * 10) / 10
-      : 0,
-  };
-}
-
-/** Newsletters sent, marked on the chart. Every other Tuesday. */
-export const newsletters: string[] = daily
-  .filter((d, i) => new Date(toMs(d.date)).getUTCDay() === 2 && Math.floor(i / 7) % 2 === 0)
-  .map((d) => d.date);
-
-/** Breakdown rows: a share of the total and how fast each is growing. */
-export type BreakdownDef = { key: string; share: number; growth: number };
-
-export const issues = [
-  { key: "immigration", share: 0.27, growth: 1.12 },
-  { key: "pensions", share: 0.16, growth: 0.94 },
-  { key: "taxes", share: 0.14, growth: 1.05 },
-  { key: "passports", share: 0.12, growth: 0.71 },
-  { key: "housing", share: 0.11, growth: 1.31 },
-  { key: "ei", share: 0.08, growth: 0.88 },
-  { key: "health", share: 0.07, growth: 1.02 },
-  { key: "veterans", share: 0.05, growth: 1.18 },
-] as const satisfies readonly BreakdownDef[];
-export type IssueKey = (typeof issues)[number]["key"];
-
-/** Open cases by where they stand. They add up to the count in the sidebar. */
-export const statuses = [
-  { key: "new", count: 6 },
-  { key: "progress", count: 9 },
-  { key: "agency", count: 5 },
-  { key: "constituent", count: 3 },
-] as const;
-export type StatusKey = (typeof statuses)[number]["key"];
-
-/** "Now" for the fictional data: noon in Toronto on the last day. */
-export const NOW = "2026-11-23T17:00:00Z";
-
-
-/** The oldest open cases, with fictional case numbers and staff. */
-export const oldestCases = [
-  { key: "c5", number: "2026-0412", issue: "immigration", days: 96, owner: "Priya S." },
-  { key: "c6", number: "2026-0438", issue: "pensions", days: 81, owner: "Marc T." },
-  { key: "c3", number: "2026-0471", issue: "passports", days: 64, owner: "Dana K." },
-  { key: "c7", number: "2026-0502", issue: "housing", days: 47, owner: "Priya S." },
-  { key: "c8", number: "2026-0519", issue: "taxes", days: 39, owner: "Sam O." },
-] as const;
-
-
-/** Offices the signed-in person belongs to. Fictional. */
+/** Offices the fictional person belongs to. */
 export const offices = [
   { id: "riverside", name: "Riverside Centre office" },
   { id: "hillcrest", name: "Hillcrest community office" },
 ] as const;
 
-/** The preview's fictional sidebar badges: open cases and unread messages. */
-export const previewCounts = { casework: 23, inbox: 12 } as const;
-
-/** The fictional account shown in the public preview (/[locale]/preview). */
+/** The fictional account shown in the preview. */
 export const account = { name: "Jordan Lee", email: "jordan@example.ca", initials: "JL" };
 
-/** Social accounts connected to the office. Handles and numbers are made up. */
-export const channels = [
-  { key: "facebook", handle: "Riverside Centre office", followers: 6840, unread: 8 },
-  { key: "instagram", handle: "@riverside.office", followers: 3215, unread: 4 },
-] as const;
-export type Platform = (typeof channels)[number]["key"];
+/** The workspace the preview is in: an office, seen as its owner, on Eastern time. */
+export const workspace: Workspace = { id: offices[0].id, name: offices[0].name, kind: "office", role: "owner", timeZone: "America/Toronto" };
+
+/** Today's tasks, as GET .../today gives them. */
+export const tasks: Task[] = [
+  { kind: "my_cases_overdue", count: 2 },
+  { kind: "my_cases_quiet", count: 3 },
+  { kind: "unassigned_cases", count: 4 },
+];
+
+/** Cases opened and closed in the last seven days, against the seven before. */
+export const cases: CaseFigures = { period_days: 7, opened: { this_period: 31, last_period: 27 }, closed: { this_period: 29, last_period: 33 } };
+
+/** Unread in the inbox: the sidebar's badge is the same number. */
+export const inbox: InboxFigures = { unread: 12, messages: 9, comments: 3 };
+
+/** The preview's sidebar badge, as the app shows it: unread in the inbox. */
+export const previewCounts = { inbox: inbox.unread } as const;
+
+/** Saved lists, by message key (Dashboard.preview.lists.*). */
+export const listKeys = ["seniors", "newsletter", "volunteers", "housing"] as const;
+
+/** Connected accounts the posts go to. Names are made up. */
+const pages = { facebook: "Riverside Centre office", instagram: "@riverside.office" } as const;
 
 /**
- * Direct messages, newest first. Texts are messages (mock.dms.*); names
- * are fictional. "auto" means an auto-reply went out and staff still owe
- * an answer; "new" has had nothing yet.
+ * The next scheduled posts, by message key (Dashboard.preview.posts.*):
+ * hours from now, so they are always still to come.
  */
-export const dms = [
-  { key: "m1", platform: "facebook", name: "Alex Moreau", at: "2026-11-23T16:42:00Z", state: "new" },
-  { key: "m2", platform: "instagram", name: "Sam Okafor", at: "2026-11-23T15:58:00Z", state: "auto" },
-  { key: "m3", platform: "facebook", name: "Lee Tremblay", at: "2026-11-23T14:11:00Z", state: "new" },
-  { key: "m4", platform: "instagram", name: "Chris Nadeau", at: "2026-11-23T11:30:00Z", state: "auto" },
-  { key: "m5", platform: "facebook", name: "Jamie Gill", at: "2026-11-22T19:05:00Z", state: "replied" },
-] as const;
+export const upcoming = [
+  { key: "p1", inHours: 20, platform: "facebook" },
+  { key: "p2", inHours: 44, platform: "instagram" },
+  { key: "p3", inHours: 70, platform: "facebook" },
+] as const satisfies readonly { key: string; inHours: number; platform: keyof typeof pages }[];
 
-/** Posts planned for the coming days. Texts are messages (mock.posts.*). */
-export const scheduledPosts = [
-  { key: "p1", at: "2026-11-23T18:30:00Z", platforms: ["facebook", "instagram"], status: "approved" },
-  { key: "p2", at: "2026-11-24T14:00:00Z", platforms: ["facebook"], status: "approval" },
-  { key: "p3", at: "2026-11-25T16:00:00Z", platforms: ["instagram"], status: "approved" },
-  { key: "p4", at: "2026-11-27T15:00:00Z", platforms: ["facebook", "instagram"], status: "draft" },
-] as const;
+/** A post's account name. */
+export const pageName = (platform: keyof typeof pages) => pages[platform];

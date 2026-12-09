@@ -20,7 +20,8 @@ export function CreateWorkspace({
   headingId,
   create,
 }: {
-  headingId: string;
+  /** With a heading of its own; left out on its own page, whose title says it. */
+  headingId?: string;
   create: (locale: string, values: NewWorkspaceValues) => Promise<ActionResult>;
 }) {
   const t = useTranslations("App.newWorkspace");
@@ -37,10 +38,14 @@ export function CreateWorkspace({
 
   return (
     <div className="rounded-[20px] bg-white p-5 ring-1 ring-line">
-      <h2 id={headingId} className="text-[15px] font-semibold tracking-[-0.01em]">
-        {t("title")}
-      </h2>
-      <p className="mt-0.5 max-w-2xl text-[13.5px] text-muted">{t("body")}</p>
+      {headingId && (
+        <>
+          <h2 id={headingId} className="text-[15px] font-semibold tracking-[-0.01em]">
+            {t("title")}
+          </h2>
+          <p className="mt-0.5 max-w-2xl text-[13.5px] text-muted">{t("body")}</p>
+        </>
+      )}
       <form
         className="mt-4 grid max-w-xl gap-4"
         noValidate
