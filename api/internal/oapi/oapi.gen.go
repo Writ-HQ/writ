@@ -2348,12 +2348,17 @@ type MailingPage struct {
 
 // MailingStats What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
 type MailingStats struct {
-	Bounced      int32 `json:"bounced"`
-	Cancelled    int32 `json:"cancelled"`
-	Clicked      int32 `json:"clicked"`
-	Complained   int32 `json:"complained"`
-	Delivered    int32 `json:"delivered"`
-	Failed       int32 `json:"failed"`
+	Bounced   int32 `json:"bounced"`
+	Cancelled int32 `json:"cancelled"`
+
+	// Clicked People who followed a link in the mailing, counted only where click tracking is turned on (decision 0044).
+	Clicked    int32 `json:"clicked"`
+	Complained int32 `json:"complained"`
+	Delivered  int32 `json:"delivered"`
+	Failed     int32 `json:"failed"`
+
+	// Opened Always zero. Writ does not count opens (decision 0044).
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	Opened       int32 `json:"opened"`
 	Sent         int32 `json:"sent"`
 	Unsubscribed int32 `json:"unsubscribed"`

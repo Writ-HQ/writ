@@ -2273,9 +2273,16 @@ export interface components {
             bounced: number;
             /** Format: int32 */
             complained: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @deprecated
+             * @description Always zero. Writ does not count opens (decision 0044).
+             */
             opened: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description People who followed a link in the mailing, counted only where click tracking is turned on (decision 0044).
+             */
             clicked: number;
             /** Format: int32 */
             unsubscribed: number;

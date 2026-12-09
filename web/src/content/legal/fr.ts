@@ -101,6 +101,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
         title: "Lorsqu’une campagne utilise Writ",
         body: [
           "Lorsque le produit Writ sera lancé, des campagnes, des associations de circonscription, des bureaux et des groupes de défense d’intérêts l’utiliseront pour gérer leurs propres sympathisants et contacts. Ce sont eux qui décident des renseignements qu’ils recueillent et des raisons pour lesquelles ils le font; Writ les traite pour leur compte, conformément à l’Addenda sur le traitement des données. Si vous figurez sur l’une de leurs listes, veuillez d’abord communiquer avec eux; nous les aiderons à vous répondre.",
+          "Les courriels envoyés par Writ ne contiennent jamais d’image cachée servant à savoir si vous les avez ouverts. Lorsque le suivi des clics est activé, un lien dans le courriel passe d’abord par notre fournisseur de courriel, Amazon SES, qui indique à Writ que le lien a été cliqué et à quel moment, afin que l’expéditeur sache combien de personnes l’ont suivi. Le lien de désabonnement n’est jamais suivi. Le suivi des clics est désactivé pour l’instant; nous mettrons à jour la présente politique avant de l’activer.",
         ],
       },
       {

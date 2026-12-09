@@ -266,7 +266,8 @@ func TestParseEvent(t *testing.T) {
 		{"complaint from the suppression list", sesRecord("Complaint", `,"complaint":{"timestamp":"2026-12-03T15:01:02.345Z","complaintSubType":"OnAccountSuppressionList"}`), nil},
 		{"delivery", sesRecord("Delivery", `,"delivery":{"timestamp":"2026-12-03T15:01:02.345Z","recipients":["alex@example.test"]}`),
 			&messaging.Event{Kind: messaging.EventDelivered, At: at}},
-		{"open", sesRecord("Open", `,"open":{"timestamp":"2026-12-03T15:01:02.345Z"}`), &messaging.Event{Kind: messaging.EventOpened, At: at}},
+		// Opens are never counted, even if a configuration set reports them.
+		{"open", sesRecord("Open", `,"open":{"timestamp":"2026-12-03T15:01:02.345Z"}`), nil},
 		{"click", sesRecord("Click", `,"click":{"timestamp":"2026-12-03T15:01:02.345Z","link":"https://example.test"}`), &messaging.Event{Kind: messaging.EventClicked, At: at}},
 		{"send", sesRecord("Send", `,"send":{}`), nil},
 		{"delay", sesRecord("DeliveryDelay", `,"deliveryDelay":{"timestamp":"2026-12-03T15:01:02.345Z"}`), nil},

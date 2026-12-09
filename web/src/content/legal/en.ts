@@ -103,6 +103,7 @@ export const en: Record<LegalSlug, LegalDoc> = {
         title: "When a campaign uses Writ",
         body: [
           "When the Writ product launches, campaigns, riding associations, offices and advocacy groups will use it to manage their own supporters and contacts. They decide what information they collect and why; Writ handles it on their behalf under the Data processing addendum. If you are in one of their lists, please contact them first; we will help them answer you.",
+          "Email sent through Writ never contains a hidden image to see whether you opened it. Where click tracking is turned on, a link in the email first passes through our email provider, Amazon SES, which tells Writ that the link was clicked and when, so the sender can see how many people followed it. The unsubscribe link is never tracked. Click tracking is off today; we will update this policy before it is turned on.",
         ],
       },
       {

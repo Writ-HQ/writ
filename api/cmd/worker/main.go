@@ -117,6 +117,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 			strings.TrimSpace(getenv("PUBLIC_API_URL")), strings.TrimSpace(getenv("WEB_URL"))); err != nil {
 			return err
 		}
+		// Clicks on a mailing's links are counted only when this is
+		// true and the configuration set reports them (decision 0044).
+		if v := strings.TrimSpace(getenv("MAIL_TRACK_CLICKS")); v != "" {
+			if mailer.TrackClicks, err = strconv.ParseBool(v); err != nil {
+				return fmt.Errorf("MAIL_TRACK_CLICKS: %q is not true or false", v)
+			}
+		}
 	}
 
 	// Committing an import matches its rows against the people erased on

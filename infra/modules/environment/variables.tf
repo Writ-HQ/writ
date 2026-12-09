@@ -299,6 +299,9 @@ variable "mail" {
     configuration_set, events_topic_arn, events_queue_url, events_queue_arn:
     the configuration set every message uses, the SNS topic it publishes
     bounces and complaints to, and the SQS queue subscribed to that topic.
+    track_clicks: count clicks on the links in mailings (decision 0044).
+    Off by default; turn it on only with the configuration set reporting
+    Click events and the privacy policy saying so. Opens are never counted.
   EOT
   type = object({
     from              = string
@@ -307,6 +310,7 @@ variable "mail" {
     events_topic_arn  = string
     events_queue_url  = string
     events_queue_arn  = string
+    track_clicks      = optional(bool, false)
   })
   default = null
 

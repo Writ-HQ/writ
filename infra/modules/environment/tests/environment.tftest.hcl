@@ -324,6 +324,33 @@ run "mail_on" {
     local.worker_environment.WEB_URL == "https://app.staging.example.ca")
     error_message = "The worker sends from ca-central-1 with links to the API and the web app."
   }
+  assert {
+    condition     = local.worker_mail_environment.MAIL_TRACK_CLICKS == "false"
+    error_message = "Click tracking is off unless it is asked for."
+  }
+}
+
+run "mail_click_tracking_on" {
+  command = plan
+
+  variables {
+    worker_enabled = true
+    web_url        = "https://app.staging.example.ca"
+    mail = {
+      from              = "mail@mail.staging.example.ca"
+      identity          = "mail.staging.example.ca"
+      configuration_set = "writ-staging"
+      events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events"
+      events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
+      events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
+      track_clicks      = true
+    }
+  }
+
+  assert {
+    condition     = local.worker_mail_environment.MAIL_TRACK_CLICKS == "true"
+    error_message = "track_clicks reaches the worker."
+  }
 }
 
 run "mail_off_by_default" {
