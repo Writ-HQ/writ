@@ -2846,6 +2846,59 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/audit-events:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listAuditEvents
+      summary: The workspace's audit log
+      description: >-
+        Who did what in the workspace and when, newest first: the
+        sensitive actions such as exports, deletions, role changes, sends
+        and imports. Each event names what it happened to by type and id,
+        never by a person's details. Owners only (decision 0043). Filter by
+        who did it, or by what it happened to.
+      tags: [tenants]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: actor_id
+          in: query
+          description: Only events by this member.
+          schema:
+            type: string
+            format: uuid
+        - name: entity_type
+          in: query
+          description: Only events about this kind of thing, such as `person` or `case`.
+          schema:
+            type: string
+            pattern: "^[a-z_]{1,40}$"
+        - name: entity_id
+          in: query
+          description: Only events about this one thing.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of events.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEventPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/today:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -7513,6 +7566,44 @@ components:
         The person's permission for the office to act for them: `none`,
         `verbal` or `written`.
       enum: [none, verbal, written]
+    AuditEvent:
+      type: object
+      description: One sensitive action in the workspace.
+      required: [id, action, entity_type, entity_id, actor, metadata, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          description: What happened, as `entity.verb`, such as `export.requested`. New actions are added over time.
+        entity_type:
+          type: string
+        entity_id:
+          type: [string, "null"]
+          format: uuid
+        actor:
+          description: Who did it; null when Writ did it on its own (a job, a webhook).
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Extra detail, never personal data, such as which fields changed.
+        created_at:
+          type: string
+          format: date-time
+    AuditEventPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     Teammate:
       type: object
       description: A member of the team, as a case shows them.

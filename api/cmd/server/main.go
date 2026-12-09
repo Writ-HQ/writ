@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/config"
@@ -158,6 +159,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
+		Audit:    auditlog.NewHandler(pool),
 		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
 		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
 		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),

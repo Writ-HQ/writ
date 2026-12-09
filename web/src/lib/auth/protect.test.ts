@@ -67,7 +67,10 @@ describe("protectApp", () => {
   });
 
   it("refreshes a token about to expire, for this request and the browser", async () => {
-    const req = await request("/en/app/inbox", session(120));
+    // The session's own sign-in time, read once: reading the clock again
+    // later fails whenever a second ticks over in between.
+    const before = session(120);
+    const req = await request("/en/app/inbox", before);
     const result = await protectApp(req, deps);
     expect(result.kind).toBe("continue");
     expect(zitadel.state.tokenRequests).toBe(1);
@@ -77,7 +80,7 @@ describe("protectApp", () => {
     expect(forwarded?.accessToken).toMatch(/^at-/);
     expect(forwarded?.accessToken).not.toBe("at-old");
     expect(forwarded?.refreshToken).not.toBe("rt-live");
-    expect(forwarded?.signedInAt).toBe(now() - 600);
+    expect(forwarded?.signedInAt).toBe(before.signedInAt);
   });
 
   it("ends the session when the refresh token is refused and the token has expired", async () => {

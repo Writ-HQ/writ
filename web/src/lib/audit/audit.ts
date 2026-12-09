@@ -1,0 +1,110 @@
+// Wording the audit log (decision 0043). The API names each event's action
+// as "entity.verb"; the web app words the ones it knows and shows the rest
+// as they are. A test keeps this list in step with the actions the API
+// records.
+
+export const knownActions = [
+  "case.deleted",
+  "case.restored",
+  "case_document.deleted",
+  "case_document.downloaded",
+  "case_document.infected",
+  "case_document.uploaded",
+  "case_email.deleted",
+  "case_email.filed",
+  "case_email.received",
+  "case_email.refused",
+  "case_mailbox.rotated",
+  "export.downloaded",
+  "export.requested",
+  "field.created",
+  "field.deleted",
+  "field.updated",
+  "import.committed",
+  "import.undone",
+  "invitation.email_rejected",
+  "invitation.emailed",
+  "invitation.revoked",
+  "list.assignees_changed",
+  "list.deleted",
+  "mail_settings.updated",
+  "mailing.cancelled",
+  "mailing.sent",
+  "member.invited",
+  "member.joined",
+  "member.removed",
+  "member.role_changed",
+  "membership.created",
+  "person.access_report",
+  "person.deleted",
+  "person.erased",
+  "person.merged",
+  "person.restored",
+  "retention.purged",
+  "signup.confirmed",
+  "signup_form.created",
+  "signup_form.deleted",
+  "signup_form.updated",
+  "social_account.auto_replies_changed",
+  "social_account.connected",
+  "social_account.disconnected",
+  "social_account.history_imported",
+  "social_account.needs_reconnect",
+  "social_comment.deleted",
+  "social_comment.hidden",
+  "social_comment.replied",
+  "social_comment.unhidden",
+  "social_media.uploaded",
+  "social_post.approved",
+  "social_post.created",
+  "social_post.deleted",
+  "social_post.failed",
+  "social_post.published",
+  "social_post.rejected",
+  "social_post.submitted",
+  "social_post.updated",
+  "social_thread.auto_replied",
+  "social_thread.deleted",
+  "social_thread.linked",
+  "social_thread.replied",
+  "social_thread.unlinked",
+  "tag.deleted",
+  "tag.renamed",
+  "tenant.created",
+  "tenant.updated",
+  "topic.deleted",
+  "topic.renamed",
+] as const;
+
+export type KnownAction = (typeof knownActions)[number];
+
+/** The kinds of thing the log can be filtered by, most asked for first. */
+export const areas = ["person", "case", "export", "import", "mailing", "membership", "social_post", "social_thread", "social_account", "tenant"] as const;
+export type Area = (typeof areas)[number];
+
+export function isArea(value: string | undefined): value is Area {
+  return (areas as readonly string[]).includes(value ?? "");
+}
+
+/**
+ * The message key for an action, or null for one this app does not know
+ * (the page then shows the action itself). Keys cannot hold dots.
+ */
+export function actionKey(action: string): string | null {
+  return (knownActions as readonly string[]).includes(action) ? action.replace(".", "__") : null;
+}
+
+/** Where in the app the thing an event happened to can be opened, if anywhere. */
+export function entityHref(entityType: string, id: string | null): string | null {
+  if (!id) return null;
+  switch (entityType) {
+    case "person":
+      return `/app/contacts/${id}`;
+    case "case":
+      return `/app/casework/${id}`;
+    case "social_thread":
+      return `/app/inbox/${id}`;
+    default:
+      return null;
+  }
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
@@ -32,6 +33,7 @@ type Handlers struct {
 	Contacts *contacts.Handler
 	Cases    *cases.Handler
 	Today    *today.Handler
+	Audit    *auditlog.Handler
 	Imports  *imports.Handler
 	Exports  *exports.Handler
 	Mail     *messaging.Handler
@@ -48,6 +50,7 @@ type api struct {
 	*contactsHandler
 	*casesHandler
 	*todayHandler
+	*auditHandler
 	*importsHandler
 	*exportsHandler
 	*messagingHandler
@@ -63,6 +66,7 @@ type (
 	contactsHandler  = contacts.Handler
 	casesHandler     = cases.Handler
 	todayHandler     = today.Handler
+	auditHandler     = auditlog.Handler
 	importsHandler   = imports.Handler
 	exportsHandler   = exports.Handler
 	messagingHandler = messaging.Handler
@@ -134,7 +138,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 
 	strict := oapi.NewStrictHandlerWithOptions(api{
 		Handler: h.Health, accountHandler: h.Account, tenantsHandler: h.Tenants, contactsHandler: h.Contacts,
-		casesHandler: h.Cases, todayHandler: h.Today, importsHandler: h.Imports,
+		casesHandler: h.Cases, todayHandler: h.Today, auditHandler: h.Audit, importsHandler: h.Imports,
 		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,

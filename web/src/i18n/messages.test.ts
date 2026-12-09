@@ -49,6 +49,8 @@ describe("messages", () => {
     "App.case.documents.title",
     "App.case.documents.kinds.pdf",
     "App.caseEmail.documents",
+    "App.activity.writ",
+    "App.activity.areas.social_thread",
     "App.accessReport.notes",
     "App.accessReport.documents",
     "App.accessReport.consentToActLevel.verbal",

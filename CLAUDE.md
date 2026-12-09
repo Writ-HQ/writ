@@ -140,7 +140,11 @@ needs users.platform_admin (set only by an operator, recorded as a
 security event, grants no access to any tenant) unless TENANT_SELF_SERVE is
 true. Slugs are generated with a random suffix. Modules record audit
 events with audit.Record in their own transaction, and build error bodies
-with apierror.New. See /docs/decisions/0005. Every tenant has a kind
+with apierror.New. See /docs/decisions/0005. Owners read the audit log
+(GET /v1/tenants/{tenant_id}/audit-events, package auditlog, permission
+audit.read, owners only; web Settings -> Activity log, every action
+worded in /web/src/lib/audit/audit.ts, which a test checks against the Go
+code). See /docs/decisions/0043. Every tenant has a kind
 (office, campaign or advocacy): required at creation, returned on every
 tenant, and never changed (a trigger refuses it from every role). See
 /docs/decisions/0008. Team management is in: list members, change a

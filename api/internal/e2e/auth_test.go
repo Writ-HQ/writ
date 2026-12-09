@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
 	"github.com/Writ-HQ/writ/api/internal/auth/authtest"
@@ -155,6 +156,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
 		Today:    today.NewHandler(caseService),
+		Audit:    auditlog.NewHandler(db.App),
 		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
 		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
