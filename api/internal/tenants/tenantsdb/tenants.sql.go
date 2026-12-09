@@ -70,6 +70,18 @@ func (q *Queries) CurrentTenantKind(ctx context.Context) (string, error) {
 	return kind, err
 }
 
+const currentTenantTimeZone = `-- name: CurrentTenantTimeZone :one
+SELECT time_zone FROM tenants WHERE id = current_tenant_id()
+`
+
+// CurrentTenantTimeZone is the clock of the tenant of the transaction.
+func (q *Queries) CurrentTenantTimeZone(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, currentTenantTimeZone)
+	var time_zone string
+	err := row.Scan(&time_zone)
+	return time_zone, err
+}
+
 const getTenant = `-- name: GetTenant :one
 SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone FROM tenants
 WHERE id = $1 AND deleted_at IS NULL

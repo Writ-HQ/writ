@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -62,4 +63,15 @@ func KindOf(ctx context.Context, tx pgx.Tx) (Kind, error) {
 		return "", fmt.Errorf("tenants: reading the tenant's kind: %w", err)
 	}
 	return Kind(kind), nil
+}
+
+// LocationOf returns the clock of the tenant of tx, which must come from
+// database.WithTenant or WithSystem: for background work and webhooks,
+// which have no Membership.
+func LocationOf(ctx context.Context, tx pgx.Tx) (*time.Location, error) {
+	zone, err := tenantsdb.New(tx).CurrentTenantTimeZone(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("tenants: reading the tenant's time zone: %w", err)
+	}
+	return Tenant{TimeZone: zone}.Location(), nil
 }

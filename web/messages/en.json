@@ -526,6 +526,7 @@
       "casework": "Casework",
       "contacts": "Contacts",
       "inbox": "Inbox",
+      "replies": "Auto-replies",
       "posts": "Scheduled posts",
       "email": "Email",
       "forms": "Signup forms",
@@ -553,6 +554,7 @@
       "casework": "Track every request from constituents, from first contact to resolution.",
       "contacts": "Everyone the office has heard from, with their lists, consent and history.",
       "inbox": "Every direct message and comment from your social accounts, kept on record and matched to contacts.",
+      "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
       "posts": "Plan posts for Facebook and Instagram, send them for approval and publish on schedule.",
       "email": "Newsletters and updates, with unsubscribe and consent handled for you.",
       "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
@@ -2231,7 +2233,11 @@
         },
         "latest": "Back to the latest messages",
         "earlier": "Show earlier messages",
-        "loadError": "The messages couldn’t be loaded. Reload the page in a moment."
+        "loadError": "The messages couldn’t be loaded. Reload the page in a moment.",
+        "autoReply": {
+          "instant": "Instant reply",
+          "away": "Away message"
+        }
       },
       "thread": {
         "metaTitle": "Message",
@@ -2684,6 +2690,36 @@
       "signOutTitle": "Sign out",
       "signOutBody": "Signs you out of Writ on this device.",
       "signOut": "Sign out"
+    },
+    "replies": {
+      "title": "Auto-replies",
+      "description": "Answer people who write to your Facebook Page or Instagram account, even when nobody is at the office. Someone on the team still answers them.",
+      "none": "No Facebook Page or Instagram account is connected yet.",
+      "toAccounts": "Connect an account",
+      "loadError": "The auto-replies could not be loaded.",
+      "loadErrorBody": "Try again in a moment.",
+      "instant": "Instant reply",
+      "instantHint": "Sent once, when someone writes to you for the first time.",
+      "away": "Away message",
+      "awayHint": "Sent when someone writes outside your office hours.",
+      "english": "In English",
+      "french": "In French",
+      "preview": "What they receive",
+      "hours": "Office hours",
+      "opens": "Opens",
+      "closes": "Closes",
+      "hoursHint": "On your workspace’s time zone. With no day chosen, the away message answers every time.",
+      "save": "Save auto-replies",
+      "saved": "Auto-replies saved.",
+      "rules": "A conversation gets at most one auto-reply a day, and only when Meta allows a reply (within 24 hours of the person’s message). If you write both languages, both are sent together, English first. The conversation stays unread, so the team still sees it.",
+      "askManager": "Owners and admins change auto-replies.",
+      "problems": {
+        "instantText": "Write the instant reply in English, French or both, or turn it off.",
+        "awayText": "Write the away message in English, French or both, or turn it off.",
+        "tooLong": "Each message can be at most 900 characters.",
+        "time": "Enter the hours as times, such as 09:00.",
+        "hoursOrder": "The office must open before it closes, on the same day."
+      }
     }
   },
   "About": {

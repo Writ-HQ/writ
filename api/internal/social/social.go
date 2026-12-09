@@ -252,8 +252,11 @@ type Message struct {
 	Status      MessageStatus
 	Failure     *Failure
 	SentBy      *Teammate
-	OccurredAt  time.Time
-	CreatedAt   time.Time
+	// AutoReply is set on an auto-reply (decision 0041), which no one on
+	// the team wrote.
+	AutoReply  *AutoReplyKind
+	OccurredAt time.Time
+	CreatedAt  time.Time
 }
 
 // Comment is one comment in a comment thread: the person's, or the

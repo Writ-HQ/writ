@@ -1717,6 +1717,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A connected account's `id`. `404` unless it is one of this tenant's. */
+                account_id: components["parameters"]["SocialAccountId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A Page's or Instagram account's auto-replies
+         * @description The instant reply and the away message, and the office's hours on the workspace's clock. Before anyone saves them, both are off, on weekdays from 9:00 to 17:00. Owners, admins and staff.
+         */
+        get: operations["getAutoReplies"];
+        /**
+         * Change a Page's or Instagram account's auto-replies
+         * @description Replaces the auto-replies. The instant reply is sent once, when someone writes for the first time; the away message when someone writes outside the hours. A conversation gets at most one auto-reply a day, and only within Meta's 24 hours, through the same job as a team member's reply. Each is written in English, French or both, at most 900 characters each; both are sent together, English first. Recorded in the audit log without the texts. Owners and admins only.
+         */
+        put: operations["setAutoReplies"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/inbox-summary": {
         parameters: {
             query?: never;
@@ -2614,10 +2643,50 @@ export interface components {
             failure: components["schemas"]["SocialMessageFailure"] | null;
             /** @description Who on the team wrote a reply sent through Writ. */
             sent_by: components["schemas"]["Teammate"] | null;
+            /** @description Set on an auto-reply, which no one on the team wrote. */
+            auto_reply: components["schemas"]["AutoReplyKind"] | null;
             /** Format: date-time */
             occurred_at: string;
             /** Format: date-time */
             created_at: string;
+        };
+        /**
+         * @description `instant` (sent when someone first writes) or `away` (sent outside the office's hours).
+         * @enum {string}
+         */
+        AutoReplyKind: "instant" | "away";
+        /** @description An auto-reply in English, French or both; an empty string is not written. */
+        AutoReplyTexts: {
+            en: string;
+            fr: string;
+        };
+        /** @description When the office answers, on the workspace's clock: ISO weekdays (1 is Monday, 7 Sunday) and times as HH:MM, opens before closes. */
+        OfficeHours: {
+            days: number[];
+            /** @example 09:00 */
+            opens: string;
+            /** @example 17:00 */
+            closes: string;
+        };
+        SetAutoRepliesRequest: {
+            instant_on: boolean;
+            instant: components["schemas"]["AutoReplyTexts"];
+            away_on: boolean;
+            away: components["schemas"]["AutoReplyTexts"];
+            hours: components["schemas"]["OfficeHours"];
+        };
+        AutoReplies: {
+            /** Format: uuid */
+            account_id: string;
+            instant_on: boolean;
+            instant: components["schemas"]["AutoReplyTexts"];
+            away_on: boolean;
+            away: components["schemas"]["AutoReplyTexts"];
+            hours: components["schemas"]["OfficeHours"];
+            /** @description Who last saved them; null before anyone has. */
+            updated_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         SocialMessagePage: {
             data: components["schemas"]["SocialMessage"][];
@@ -7688,6 +7757,72 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAutoReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A connected account's `id`. `404` unless it is one of this tenant's. */
+                account_id: components["parameters"]["SocialAccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The auto-replies. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoReplies"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setAutoReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A connected account's `id`. `404` unless it is one of this tenant's. */
+                account_id: components["parameters"]["SocialAccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAutoRepliesRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoReplies"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

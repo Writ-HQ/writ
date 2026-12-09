@@ -266,7 +266,15 @@ their time by a River job named by its approval, at most once, through
 social.Meta's Publish. Any change returns a post to draft. A post
 sent back carries who and when (sent_back_by, sent_back_at), and
 order=scheduled lists the next to go out first. See
-/docs/decisions/0025. Pictures for posts are in (POST
+/docs/decisions/0025. Auto-replies are in (GET and PUT
+/v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies,
+table social_auto_replies, web /app/replies): per account, an instant
+reply when someone first writes and an away message outside office
+hours (weekdays and times on the tenant's clock, tenants.LocationOf),
+each in English, French or both and sent together; at most one a day
+per conversation, through the reply job, leaving it unread; messages
+carry auto_reply. inbox.read sees them, social.manage changes them. See
+/docs/decisions/0041. Pictures for posts are in (POST
 /v1/tenants/{tenant_id}/social-media, table social_media): JPEG or PNG
 by their bytes, at most 8 MB and 25 megapixels, kept as a fresh JPEG
 without EXIF or GPS under tenants/<tenant>/media/<id>.jpg; a post has up
@@ -320,8 +328,7 @@ server action, so next.config.ts raises serverActions.bodySizeLimit to 9 MB (pic
 server actions that return error codes, worded from App.errors; shared
 building blocks are in /web/src/components/app. See
 /docs/decisions/0026. Every section in the sidebar now has a real page
-(Email, Signup forms, Volunteers, Inbox and Posts too; Auto-replies is
-hidden until it has an API); a test fails if a section has no page. Meta
+(Email, Signup forms, Volunteers, Inbox, Auto-replies and Posts too); a test fails if a section has no page. Meta
 login is configured in the web app (META_APP_ID, or META_STAND_IN for
 testing). See /docs/decisions/0027, which also lists the API gaps found.
 Lists are made and changed under Contacts (/app/contacts/lists). Setting a

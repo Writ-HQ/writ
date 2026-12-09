@@ -8,15 +8,16 @@ const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(ro
 
 describe("visibleSections", () => {
   it("shows the preview everything", () => {
-    expect(keys(undefined)).toHaveLength(9);
+    expect(keys(undefined)).toHaveLength(10);
   });
 
   it("shows owners everything", () => {
-    expect(keys("owner")).toHaveLength(9);
+    expect(keys("owner")).toHaveLength(10);
   });
 
-  it("has no Auto-replies section until there is an API for it", () => {
-    expect(keys("owner")).not.toContain("replies");
+  it("shows Auto-replies to everyone who reads the inbox", () => {
+    expect(keys("staff")).toContain("replies");
+    expect(keys("volunteer")).not.toContain("replies");
   });
 
   it("shows volunteers only their lists", () => {

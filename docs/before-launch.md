@@ -296,6 +296,12 @@ and verified, with the date.
       (Writ takes code 100, subcode 33 as deleted); and whether
       Instagram comment moderation needs `ads_management` or `ads_read`
       when the person's Page role comes through a business portfolio.
+- [ ] **Auto-replies run against real Meta,** on a Page and an Instagram
+      account in Development mode: the instant reply and the away message
+      arrive, once a day at most, and Meta's echo of each matches the
+      message Writ queued. Check Meta's Messenger and Instagram messaging
+      policies on automated replies (and whether either asks a page to
+      say a reply is automatic) before the pilot. See decisions/0041.
 - [ ] **Replying after 24 hours is decided.** Meta's `human_agent` tag
       allows 7 days but needs Meta's approval; without it, replies are
       refused after a day (`reply_window_closed`). See decisions/0024.
