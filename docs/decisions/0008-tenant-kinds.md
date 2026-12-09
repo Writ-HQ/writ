@@ -57,3 +57,5 @@ Date: 2026-11-30
 - **Features for one kind only,** such as the campaign suite (canvassing,
   phone banking), check the kind when they are built.
 - **The web app** shows each tenant's kind when it lists them.
+- **More kinds** for registered charities and businesses are proposed in
+  docs/proposals/writ-for-everyone.md (decision 0039). Not built.
