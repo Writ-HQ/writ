@@ -195,6 +195,33 @@ func (e CaseStatus) Valid() bool {
 	}
 }
 
+// Defines values for ChecklistItemKind.
+const (
+	AddPeople      ChecklistItemKind = "add_people"
+	ConnectSocial  ChecklistItemKind = "connect_social"
+	InviteTeam     ChecklistItemKind = "invite_team"
+	OpenSignupForm ChecklistItemKind = "open_signup_form"
+	SendMailing    ChecklistItemKind = "send_mailing"
+)
+
+// Valid indicates whether the value is a known member of the ChecklistItemKind enum.
+func (e ChecklistItemKind) Valid() bool {
+	switch e {
+	case AddPeople:
+		return true
+	case ConnectSocial:
+		return true
+	case InviteTeam:
+		return true
+	case OpenSignupForm:
+		return true
+	case SendMailing:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConsentChannel.
 const (
 	ConsentChannelEmail ConsentChannel = "email"
@@ -1911,6 +1938,17 @@ type CheckImportRequest struct {
 	// Options What applies to every person the import creates.
 	Options *ImportOptions `json:"options,omitempty"`
 }
+
+// ChecklistItem defines model for ChecklistItem.
+type ChecklistItem struct {
+	Done bool `json:"done"`
+
+	// Item `add_people`: done once the workspace holds a person. `invite_team`: done once anyone else is a member or has a pending invitation. `connect_social`: done once a Facebook Page or Instagram account is connected. `open_signup_form`: done once a signup form is open. `send_mailing`: done once a mailing has been sent. More items may come; clients must skip items they do not know.
+	Item ChecklistItemKind `json:"item"`
+}
+
+// ChecklistItemKind `add_people`: done once the workspace holds a person. `invite_team`: done once anyone else is a member or has a pending invitation. `connect_social`: done once a Facebook Page or Instagram account is connected. `open_signup_form`: done once a signup form is open. `send_mailing`: done once a mailing has been sent. More items may come; clients must skip items they do not know.
+type ChecklistItemKind string
 
 // ConnectSocialAccountsRequest defines model for ConnectSocialAccountsRequest.
 type ConnectSocialAccountsRequest struct {
@@ -3660,7 +3698,9 @@ type Teammate struct {
 
 // Tenant A tenant, as seen by one of its members.
 type Tenant struct {
-	CreatedAt time.Time `json:"created_at"`
+	// ChecklistHidden Whether an owner or admin hid the getting-started checklist on Today, for everyone in the tenant.
+	ChecklistHidden bool      `json:"checklist_hidden"`
+	CreatedAt       time.Time `json:"created_at"`
 
 	// DefaultLocale A language the interface supports.
 	DefaultLocale Locale             `json:"default_locale"`
@@ -3702,7 +3742,10 @@ type TimeZone string
 type Today struct {
 	// Cases `null` when the caller's role may not read cases.
 	Cases *CaseFigures `json:"cases"`
-	Tasks []TodayTask  `json:"tasks"`
+
+	// Checklist The getting-started checklist, in order: only the items the caller's role can do. `null` once every item is done, when an owner or admin hid it (`checklist_hidden` on the tenant), or when the caller can do none of them.
+	Checklist *[]ChecklistItem `json:"checklist"`
+	Tasks     []TodayTask      `json:"tasks"`
 }
 
 // TodayTask defines model for TodayTask.
@@ -3871,6 +3914,9 @@ type UpdateSocialThreadRequestClear string
 
 // UpdateTenantRequest At least one field is required.
 type UpdateTenantRequest struct {
+	// ChecklistHidden Hide (true) or show again (false) the getting-started checklist on Today.
+	ChecklistHidden *bool `json:"checklist_hidden,omitempty"`
+
 	// DefaultLocale A language the interface supports.
 	DefaultLocale *Locale `json:"default_locale,omitempty"`
 

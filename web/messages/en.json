@@ -2669,6 +2669,25 @@
         "St_Johns": "Newfoundland time"
       }
     },
+    "checklist": {
+      "title": "Get set up",
+      "hint": "{done} of {total} done. Each step ticks itself off.",
+      "items": {
+        "add_people": "Import your contacts",
+        "invite_team": "Invite your team",
+        "connect_social": "Connect your Facebook Page or Instagram account",
+        "open_signup_form": "Open a signup form",
+        "send_mailing": "Send your first newsletter"
+      },
+      "done": "Done",
+      "hide": "Hide",
+      "show": "Show it again",
+      "hiddenToast": "Checklist hidden. You can show it again in Settings.",
+      "shown": "The checklist is back on the overview.",
+      "settingsTitle": "Getting-started checklist",
+      "settingsShown": "Shown on the overview to owners and admins until every step is done.",
+      "settingsHidden": "Hidden for everyone in this workspace."
+    },
     "caseEmail": {
       "title": "Forwarded email",
       "metaTitle": "Forwarded email",
@@ -2724,6 +2743,7 @@
       "index": {
         "label": "On this page",
         "timeZone": "Time zone",
+        "checklist": "Getting-started checklist",
         "team": "Team",
         "fields": "Custom fields",
         "tags": "Tags",

@@ -7,6 +7,7 @@ import { LoadError } from "@/components/app/states";
 import { Team, type TeamInvitation, type TeamMember } from "@/components/app/team";
 import { WorkspaceClock } from "@/components/app/workspace-clock";
 import { Card, PageTitle } from "@/components/dashboard/kit";
+import { ChecklistSetting } from "@/components/settings/checklist-setting";
 import { CustomFieldSettings } from "@/components/settings/custom-fields";
 import { TagSettings, TopicSettings } from "@/components/settings/tags-and-topics";
 import { buttonStyles } from "@/components/app/button";
@@ -19,6 +20,7 @@ import { redirectForProblem } from "@/lib/auth/server";
 import { loadTopics } from "@/lib/cases/server";
 import { takesPayments } from "@/lib/payments/server";
 import { loadFields, loadTags } from "@/lib/people/server";
+import { setChecklistHidden } from "@/lib/today/actions";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
@@ -66,6 +68,7 @@ export default async function SettingsPage({ params }: Props) {
   // The page's sections, for the index at its top.
   const index = [
     { id: "time-zone", label: ts("index.timeZone") },
+    ...(can(current.role, "tenant.update") ? [{ id: "checklist", label: ts("index.checklist") }] : []),
     { id: "team", label: ts("index.team") },
     ...(managesFields ? [{ id: "custom-fields", label: ts("index.fields") }] : []),
     ...(managesTags ? [{ id: "tags", label: ts("index.tags") }] : []),
@@ -99,6 +102,11 @@ export default async function SettingsPage({ params }: Props) {
       <section id="time-zone" aria-labelledby="clock-heading" className="mt-8 scroll-mt-20">
         <WorkspaceClock headingId="clock-heading" zone={current.timeZone} canChange={can(current.role, "tenant.update")} save={setTimeZone} />
       </section>
+      {can(current.role, "tenant.update") && (
+        <section id="checklist" aria-labelledby="checklist-heading" className="mt-8 scroll-mt-20">
+          <ChecklistSetting headingId="checklist-heading" hidden={current.checklistHidden} save={setChecklistHidden} />
+        </section>
+      )}
       <section id="team" aria-labelledby="team-heading" className="mt-8 scroll-mt-20">
         {members && !members.ok ? (
           <>

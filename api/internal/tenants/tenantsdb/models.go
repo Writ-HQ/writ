@@ -41,13 +41,14 @@ type Membership struct {
 }
 
 type Tenant struct {
-	ID            uuid.UUID
-	Name          string
-	Slug          string
-	DefaultLocale string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	DeletedAt     *time.Time
-	Kind          string
-	TimeZone      string
+	ID                uuid.UUID
+	Name              string
+	Slug              string
+	DefaultLocale     string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	DeletedAt         *time.Time
+	Kind              string
+	TimeZone          string
+	ChecklistHiddenAt *time.Time
 }

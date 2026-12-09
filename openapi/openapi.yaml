@@ -3364,7 +3364,9 @@ paths:
         may ask; what they see depends on what their role may read, so a
         volunteer gets no tasks and no case figures. Each task has a kind,
         which the client turns into a sentence in the user's language, and
-        a count; kinds with nothing to do are left out.
+        a count; kinds with nothing to do are left out. While the
+        workspace is being set up, owners and admins also get a
+        getting-started checklist.
       tags: [today]
       responses:
         "200":
@@ -3379,6 +3381,11 @@ paths:
                     count: 2
                   - kind: unassigned_cases
                     count: 1
+                checklist:
+                  - item: add_people
+                    done: true
+                  - item: invite_team
+                    done: false
                 cases:
                   period_days: 7
                   opened: {this_period: 5, last_period: 3}
@@ -7793,7 +7800,7 @@ components:
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, kind, packs, default_locale, time_zone, role, created_at, updated_at]
+      required: [id, name, slug, kind, packs, default_locale, time_zone, checklist_hidden, role, created_at, updated_at]
       properties:
         id:
           type: string
@@ -7816,6 +7823,11 @@ components:
           $ref: "#/components/schemas/Locale"
         time_zone:
           $ref: "#/components/schemas/TimeZone"
+        checklist_hidden:
+          type: boolean
+          description: >-
+            Whether an owner or admin hid the getting-started checklist on
+            Today, for everyone in the tenant.
         role:
           $ref: "#/components/schemas/Role"
         created_at:
@@ -7832,6 +7844,7 @@ components:
         packs: [political]
         default_locale: fr
         time_zone: America/Halifax
+        checklist_hidden: false
         role: owner
         created_at: "2026-11-13T15:04:05Z"
         updated_at: "2026-11-13T15:04:05Z"
@@ -7869,6 +7882,9 @@ components:
           $ref: "#/components/schemas/Locale"
         time_zone:
           $ref: "#/components/schemas/TimeZone"
+        checklist_hidden:
+          type: boolean
+          description: Hide (true) or show again (false) the getting-started checklist on Today.
     Member:
       type: object
       description: One person on a tenant's team.
@@ -9319,15 +9335,45 @@ components:
           $ref: "#/components/schemas/PeriodCount"
         closed:
           $ref: "#/components/schemas/PeriodCount"
+    ChecklistItemKind:
+      type: string
+      description: >-
+        `add_people`: done once the workspace holds a person.
+        `invite_team`: done once anyone else is a member or has a pending
+        invitation. `connect_social`: done once a Facebook Page or
+        Instagram account is connected. `open_signup_form`: done once a
+        signup form is open. `send_mailing`: done once a mailing has been
+        sent. More items may come; clients must skip items they do not
+        know.
+      enum: [add_people, invite_team, connect_social, open_signup_form, send_mailing]
+    ChecklistItem:
+      type: object
+      required: [item, done]
+      properties:
+        item:
+          $ref: "#/components/schemas/ChecklistItemKind"
+        done:
+          type: boolean
     Today:
       type: object
-      required: [tasks, cases]
+      required: [tasks, checklist, cases]
       properties:
         tasks:
           type: array
           maxItems: 5
           items:
             $ref: "#/components/schemas/TodayTask"
+        checklist:
+          description: >-
+            The getting-started checklist, in order: only the items the
+            caller's role can do. `null` once every item is done, when an
+            owner or admin hid it (`checklist_hidden` on the tenant), or
+            when the caller can do none of them.
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ChecklistItem"
+            - type: "null"
         cases:
           description: "`null` when the caller's role may not read cases."
           oneOf:

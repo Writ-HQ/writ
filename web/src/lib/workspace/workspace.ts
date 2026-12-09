@@ -12,7 +12,16 @@ export type Tenant = components["schemas"]["Tenant"];
 export type TenantKind = components["schemas"]["TenantKind"];
 export type Pack = components["schemas"]["Pack"];
 
-export type Workspace = { id: string; name: string; kind: TenantKind; packs: readonly Pack[]; role: Role; timeZone: TimeZone };
+export type Workspace = {
+  id: string;
+  name: string;
+  kind: TenantKind;
+  packs: readonly Pack[];
+  role: Role;
+  timeZone: TimeZone;
+  /** Whether an owner or admin hid the getting-started checklist on the overview, for everyone. */
+  checklistHidden: boolean;
+};
 
 /** Not secret: a tenant id, which the API checks on every request anyway. */
 export const WORKSPACE_COOKIE = "writ-workspace";
@@ -38,6 +47,7 @@ export function toWorkspace(t: Tenant): Workspace {
     packs: Array.isArray(packs) ? t.packs : [],
     role: t.role,
     timeZone: isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE,
+    checklistHidden: t.checklist_hidden === true,
   };
 }
 
@@ -45,7 +55,10 @@ export function toWorkspace(t: Tenant): Workspace {
  * The workspace to work in: the one remembered, if the user still belongs
  * to it, or else the first. Null for someone in none yet.
  */
-export function pickWorkspace(workspaces: readonly Workspace[], remembered: string | undefined): Workspace | null {
+export function pickWorkspace(
+  workspaces: readonly Workspace[],
+  remembered: string | undefined,
+): Workspace | null {
   return workspaces.find((w) => w.id === remembered) ?? workspaces[0] ?? null;
 }
 

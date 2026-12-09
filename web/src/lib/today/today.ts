@@ -32,6 +32,40 @@ export function change(p: PeriodCount): number | null {
   return p.last_period > 0 ? (p.this_period - p.last_period) / p.last_period : null;
 }
 
+// ---- The getting-started checklist (decision 0053) ----
+
+export const checklistItems = ["add_people", "invite_team", "connect_social", "open_signup_form", "send_mailing"] as const;
+export type ChecklistItem = (typeof checklistItems)[number];
+export type ChecklistStep = { item: ChecklistItem; done: boolean };
+
+const isItem = (i: string): i is ChecklistItem => (checklistItems as readonly string[]).includes(i);
+
+/**
+ * The checklist's items this app knows how to word, in the API's order;
+ * others are skipped, as the API asks. Null when there is no checklist, or
+ * nothing left on it that this app knows.
+ */
+export function knownChecklist(steps: readonly { item: string; done: boolean }[] | null | undefined): ChecklistStep[] | null {
+  const known = (steps ?? []).filter((s): s is ChecklistStep => isItem(s.item));
+  return known.some((s) => !s.done) ? known : null;
+}
+
+/** Where an item is done. */
+export function checklistHref(item: ChecklistItem): string {
+  switch (item) {
+    case "add_people":
+      return "/app/contacts/import";
+    case "invite_team":
+      return "/app/settings#team";
+    case "connect_social":
+      return "/app/inbox/accounts";
+    case "open_signup_form":
+      return "/app/forms/new";
+    case "send_mailing":
+      return "/app/email/new";
+  }
+}
+
 // ---- Social, beside Today on the overview ----
 
 /** Unread open conversations and comment threads (GET .../inbox-summary). */
