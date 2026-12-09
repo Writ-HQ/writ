@@ -2,7 +2,7 @@
 
 Date: 2026-11-24
 
-Amended 2026-12-09 by decision 0039: Writ is for any organisation, not
+Amended 2026-12-09 by decision 0046: Writ is for any organisation, not
 only political ones. Offices are still the first customer.
 
 ## Decision

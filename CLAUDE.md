@@ -3,7 +3,7 @@
 ## What this is
 A multi-tenant, automated CRM for any organisation in Canada: constituency
 offices, political campaigns, advocacy groups, nonprofits and charities,
-and businesses (decision 0039). It started from Campaign Nucleus (US), with
+and businesses (decision 0046). It started from Campaign Nucleus (US), with
 native social media integration and Canada-specific compliance, bilingual
 support, and privacy. How Writ grows beyond political customers (tenant
 kinds, feature packs per kind) is a proposal, not yet approved:
@@ -25,7 +25,7 @@ campaigns and advocacy groups; see /docs/decisions/0007. Keep the schema
 jurisdiction-neutral. Office and campaign data must never mix (product
 plan, Guardrails), and Writ does not connect to WhatsApp for any customer
 (its policy bars political use and companies offering political
-campaigning services, which Writ is; decision 0039).
+campaigning services, which Writ is; decision 0046).
 
 ## Roadmap (15 weeks)
 - Weeks 1–3: Foundation — repo, CI, staging, auth with MFA, tenants, roles,

@@ -3,7 +3,7 @@
 Status: proposal, 2026-11-24. Not approved; nothing here is built yet
 unless it says so. Two decisions are made: constituency offices are the
 first customer (docs/decisions/0007), and Writ is for any organisation,
-not only political ones (docs/decisions/0039, 2026-12-09). This plan
+not only political ones (docs/decisions/0046, 2026-12-09). This plan
 covers political and advocacy customers; nonprofits, charities and
 businesses are in docs/proposals/writ-for-everyone.md, which also
 reconsiders the items marked "Skip" below.
@@ -176,7 +176,7 @@ Nothing yet. If approved:
 1. ~~**Who exactly.**~~ Decided 2026-11-24: constituency offices first,
    then campaigns and advocacy groups (docs/decisions/0007). Office and
    campaign data are kept apart (Guardrails, 1). Widened 2026-12-09:
-   Writ is for any organisation (docs/decisions/0039); offices stay
+   Writ is for any organisation (docs/decisions/0046); offices stay
    first.
 2. **What goes into the pilot:** with offices first, Cases become the
    centre of phase 1. Do appointments, consent forms to sign, or an

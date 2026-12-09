@@ -1,6 +1,6 @@
 # Proposal: Writ for every kind of organisation
 
-Status: proposal, 2026-12-09. Not approved. Decision 0039 makes Writ a
+Status: proposal, 2026-12-09. Not approved. Decision 0046 makes Writ a
 CRM for any organisation; this proposal says how it gets there. Nothing
 here is built unless it says so.
 
@@ -64,7 +64,7 @@ opening.
 
 ### Still not planned
 
-- **WhatsApp:** see decision 0039.
+- **WhatsApp:** see decision 0046.
 - **Robocalls and ringless voicemail:** CRTC rules, and they annoy
   people.
 - **Wealth screening and scores that guess people's giving capacity or
