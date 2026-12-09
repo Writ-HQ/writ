@@ -30,3 +30,10 @@ infra/modules/**/.terraform.lock.hcl
 # Claude Code: copies of the repo made for subagents, and personal settings.
 .claude/worktrees/
 .claude/settings.local.json
+
+# Binaries that `go build` writes in api/ when run without -o.
+/api/server
+/api/worker
+/api/migrate
+/api/purge
+/api/devtoken
