@@ -1912,7 +1912,8 @@
         "draft": "Draft",
         "sending": "Sending",
         "sent": "Sent",
-        "cancelled": "Stopped"
+        "cancelled": "Stopped",
+        "scheduled": "Scheduled"
       },
       "notReady": {
         "title": "Nothing can be sent yet",
@@ -1974,6 +1975,14 @@
           "oneLine": "Keep the subject on one line.",
           "invalid": "This isn’t valid.",
           "nameRequired": "Give it a name."
+        },
+        "unschedulesOnSave": "Saving these changes unschedules it, so it won’t go out until someone schedules it again.",
+        "failed": {
+          "title": "Your scheduled mailing wasn’t sent",
+          "not_allowed": "The person who scheduled it is no longer an owner or admin. It’s a draft again: an owner or admin can schedule or send it.",
+          "no_settings": "The sender details were removed. It’s a draft again: set them on the Email page, then schedule it again.",
+          "list_gone": "The list it was going to was deleted. It’s a draft again: choose another list, then schedule it again.",
+          "no_recipients": "No one in its audience could be emailed when the time came. It’s a draft again."
         }
       },
       "send": {
@@ -2052,8 +2061,38 @@
         "noVerifiedAddress": "Your account has no verified email address to send the test to.",
         "notDraft": "This mailing has already been sent, so it can’t change. Reload the page.",
         "notSending": "This mailing isn’t being sent any more. Reload the page.",
+        "badTime": "Choose a time at least a minute from now and less than a year away.",
+        "notScheduled": "This mailing isn’t scheduled any more. Reload the page.",
         "tooManyTemplates": "This workspace has 100 templates, the most it can keep. Delete one you no longer use first.",
         "templateGone": "That template was deleted. Reload the page."
+      },
+      "scheduledFor": "Scheduled for {date}",
+      "schedule": {
+        "cardTitle": "Send later",
+        "hint": "Choose a day and time. Who gets it is worked out then, not now.",
+        "open": "Schedule…",
+        "move": "Change time…",
+        "title": "Schedule this mailing",
+        "moveTitle": "Change when it goes out",
+        "body": "Times are on your workspace’s clock ({zone}).",
+        "date": "Day",
+        "time": "Time",
+        "checkedThen": "When the time comes, Writ checks again that it can go out. If it can’t, it goes back to being a draft and this page says why.",
+        "cancel": "Cancel",
+        "confirm": "Schedule",
+        "scheduled": "Scheduled.",
+        "moved": "Time changed.",
+        "scheduledFor": "Goes out {date}.",
+        "unschedule": "Unschedule",
+        "unscheduled": "Unscheduled. It’s a draft again.",
+        "askToSchedule": "Only an owner or admin can schedule it. Let them know it’s ready.",
+        "askToChange": "Only an owner or admin can change when it goes out. Changing the mailing unschedules it.",
+        "problems": {
+          "required": "Choose a day and a time.",
+          "invalid": "That time doesn’t exist on this day: the clocks change. Choose another.",
+          "past": "Choose a time at least a minute from now.",
+          "tooFar": "Choose a time less than a year away."
+        }
       },
       "templates": {
         "title": "Templates",
@@ -2993,6 +3032,9 @@
         "tenant__updated": "changed the workspace’s settings",
         "topic__deleted": "deleted a case topic",
         "topic__renamed": "renamed a case topic",
+        "mailing__scheduled": "scheduled a mailing",
+        "mailing__unscheduled": "unscheduled a mailing",
+        "mailing__schedule_failed": "couldn’t send a scheduled mailing",
         "payment__received": "recorded a payment",
         "payment__refunded": "recorded a refund",
         "payment__requested": "made a payment link",

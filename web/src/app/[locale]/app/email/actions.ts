@@ -248,3 +248,35 @@ export async function startFromTemplate(locale: string, templateId: string, name
   );
   return settle(got, ctx.session, ctx.locale, (m) => ({ id: m.id }));
 }
+
+// ---- Scheduling (decision 0058) ----
+
+export async function scheduleMailing(locale: string, mailingId: string, sendAt: unknown): Promise<ActionResult> {
+  const at = z.iso.datetime({ offset: true }).safeParse(sendAt);
+  if (!id.safeParse(mailingId).success || !at.success) return badInput;
+  const ctx = await withRole(locale, "mailing.send");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule", {
+      params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } },
+      body: { send_at: at.data },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function unscheduleMailing(locale: string, mailingId: string): Promise<ActionResult> {
+  if (!id.safeParse(mailingId).success) return badInput;
+  const ctx = await withRole(locale, "mailing.send");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule", { params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}

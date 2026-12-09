@@ -1912,14 +1912,14 @@ export interface paths {
         post?: never;
         /**
          * Delete a draft
-         * @description Only a draft (`409` once it is sent: a sent mailing stays, as a record). Owners, admins and staff.
+         * @description Only a draft or a scheduled mailing, which is then not sent (`409` once it is sent: a sent mailing stays, as a record). Owners, admins and staff.
          */
         delete: operations["deleteMailing"];
         options?: never;
         head?: never;
         /**
          * Change a draft
-         * @description Only a draft can change (`409` once it is sent). Fields left out stay as they are. Owners, admins and staff.
+         * @description Only a draft or a scheduled mailing can change (`409` once it is sent); changing a scheduled one returns it to draft, so it is not sent until scheduled again. Fields left out stay as they are. Owners, admins and staff.
          */
         patch: operations["updateMailing"];
         trace?: never;
@@ -1965,7 +1965,7 @@ export interface paths {
         put?: never;
         /**
          * Send a mailing
-         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft. `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
+         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft or scheduled (a scheduled one is sent now instead). `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
          */
         post: operations["sendMailing"];
         delete?: never;
@@ -1993,6 +1993,56 @@ export interface paths {
          * @description Owners and admins only. No one not yet sent it will be; what was sent stays sent. `409` unless it is being sent. Recorded in the audit log.
          */
         post: operations["cancelMailing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule a mailing
+         * @description Owners and admins only. Sends the draft at `send_at`, at least a minute and at most 365 days from now, as the person who scheduled it; scheduling a scheduled mailing again moves it. Checked now as sending is (`409 mail_settings_required`, `422` for a mailing with no text or whose list was deleted, `409 conflict` if it is not a draft or scheduled, `503 provider_not_configured`), and again when the time comes: if the person is no longer an owner or admin, the mail settings are gone, the list was deleted or no one would get it, the mailing returns to draft with `schedule_failure` saying why. The audience is fixed when it goes out. Changing the mailing returns it to draft. Recorded in the audit log.
+         */
+        post: operations["scheduleMailing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unschedule a mailing
+         * @description Owners and admins only. Returns a scheduled mailing to draft. `409` unless it is scheduled. Recorded in the audit log.
+         */
+        post: operations["unscheduleMailing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2841,10 +2891,22 @@ export interface components {
             postal_address: string;
         };
         /**
-         * @description `draft`, `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+         * @description `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
          * @enum {string}
          */
-        MailingStatus: "draft" | "sending" | "sent" | "cancelled";
+        MailingStatus: "draft" | "scheduled" | "sending" | "sent" | "cancelled";
+        /**
+         * @description Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it).
+         * @enum {string}
+         */
+        MailingScheduleFailure: "not_allowed" | "no_settings" | "list_gone" | "no_recipients";
+        ScheduleMailingRequest: {
+            /**
+             * Format: date-time
+             * @description When to send it, at least a minute and at most 365 days from now.
+             */
+            send_at: string;
+        };
         /**
          * @description A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
          * @enum {string}
@@ -2971,6 +3033,18 @@ export interface components {
             started_at: string | null;
             /** Format: date-time */
             finished_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it is to be sent, while scheduled; kept once sent.
+             */
+            scheduled_at: string | null;
+            /**
+             * Format: uuid
+             * @description Who scheduled it, while scheduled; kept once sent.
+             */
+            scheduled_by: string | null;
+            /** @description Set when a scheduled mailing could not be sent and returned to draft; cleared when it is changed, scheduled again or sent. */
+            schedule_failure: components["schemas"]["MailingScheduleFailure"] | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -9338,6 +9412,74 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The mailing, cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    scheduleMailing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleMailingRequest"];
+            };
+        };
+        responses: {
+            /** @description The mailing, scheduled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unscheduleMailing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mailing, a draft again. */
             200: {
                 headers: {
                     [name: string]: unknown;

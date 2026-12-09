@@ -7,6 +7,7 @@ package messagingdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -14,7 +15,7 @@ import (
 
 const cancelSending = `-- name: CancelSending :one
 UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status = 'sending'
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
 `
 
 func (q *Queries) CancelSending(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -39,6 +40,9 @@ func (q *Queries) CancelSending(ctx context.Context, id uuid.UUID) (Mailing, err
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
 	)
 	return i, err
 }
@@ -47,7 +51,7 @@ const createMailing = `-- name: CreateMailing :one
 INSERT INTO mailings (tenant_id, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, created_by)
 VALUES (current_tenant_id(), $1, $2, $3, $4,
 	$5, $6, $7, $8)
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
 `
 
 type CreateMailingParams struct {
@@ -92,12 +96,16 @@ func (q *Queries) CreateMailing(ctx context.Context, arg CreateMailingParams) (M
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
 	)
 	return i, err
 }
 
 const deleteDraft = `-- name: DeleteDraft :execrows
-UPDATE mailings SET deleted_at = now() WHERE id = $1 AND status = 'draft' AND deleted_at IS NULL
+UPDATE mailings SET deleted_at = now(), status = 'draft', scheduled_at = NULL, scheduled_by = NULL
+WHERE id = $1 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
 `
 
 func (q *Queries) DeleteDraft(ctx context.Context, id uuid.UUID) (int64, error) {
@@ -121,7 +129,7 @@ func (q *Queries) FinishSending(ctx context.Context, id uuid.UUID) (int64, error
 }
 
 const getMailing = `-- name: GetMailing :one
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at FROM mailings WHERE id = $1 AND deleted_at IS NULL
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure FROM mailings WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetMailing(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -146,12 +154,15 @@ func (q *Queries) GetMailing(ctx context.Context, id uuid.UUID) (Mailing, error)
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
 	)
 	return i, err
 }
 
 const getMailingForUpdate = `-- name: GetMailingForUpdate :one
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at FROM mailings WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure FROM mailings WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -176,6 +187,9 @@ func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailin
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
 	)
 	return i, err
 }
@@ -194,7 +208,7 @@ func (q *Queries) HasSentMailing(ctx context.Context) (bool, error) {
 }
 
 const listMailings = `-- name: ListMailings :many
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at FROM mailings
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure FROM mailings
 WHERE deleted_at IS NULL
 	AND ($1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id < $1::uuid)
 ORDER BY id DESC
@@ -235,6 +249,9 @@ func (q *Queries) ListMailings(ctx context.Context, arg ListMailingsParams) ([]M
 			&i.DeletedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ScheduledAt,
+			&i.ScheduledBy,
+			&i.ScheduleFailure,
 		); err != nil {
 			return nil, err
 		}
@@ -310,11 +327,55 @@ func (q *Queries) MailingStats(ctx context.Context, mailingIds []uuid.UUID) ([]M
 	return items, nil
 }
 
+const scheduleMailing = `-- name: ScheduleMailing :one
+
+UPDATE mailings SET status = 'scheduled', scheduled_at = $1, scheduled_by = $2,
+	schedule_failure = NULL
+WHERE id = $3 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
+`
+
+type ScheduleMailingParams struct {
+	ScheduledAt *time.Time
+	ScheduledBy uuid.NullUUID
+	ID          uuid.UUID
+}
+
+// Scheduling (decision 0058).
+func (q *Queries) ScheduleMailing(ctx context.Context, arg ScheduleMailingParams) (Mailing, error) {
+	row := q.db.QueryRow(ctx, scheduleMailing, arg.ScheduledAt, arg.ScheduledBy, arg.ID)
+	var i Mailing
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.Name,
+		&i.SubjectEn,
+		&i.BodyEn,
+		&i.SubjectFr,
+		&i.BodyFr,
+		&i.ListID,
+		&i.RequireOptIn,
+		&i.RecipientCount,
+		&i.CreatedBy,
+		&i.SentBy,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
+	)
+	return i, err
+}
+
 const startSending = `-- name: StartSending :one
 UPDATE mailings SET status = 'sending', sent_by = $1, started_at = now(),
-	recipient_count = $2
-WHERE id = $3 AND status = 'draft' AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at
+	recipient_count = $2, schedule_failure = NULL
+WHERE id = $3 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
 `
 
 type StartSendingParams struct {
@@ -345,6 +406,52 @@ func (q *Queries) StartSending(ctx context.Context, arg StartSendingParams) (Mai
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
+	)
+	return i, err
+}
+
+const unscheduleMailing = `-- name: UnscheduleMailing :one
+UPDATE mailings SET status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
+	schedule_failure = $1
+WHERE id = $2 AND status = 'scheduled' AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
+`
+
+type UnscheduleMailingParams struct {
+	Failure *string
+	ID      uuid.UUID
+}
+
+// UnscheduleMailing returns a scheduled mailing to draft; failure says
+// why when the job could not send it, and is NULL when someone chose to.
+func (q *Queries) UnscheduleMailing(ctx context.Context, arg UnscheduleMailingParams) (Mailing, error) {
+	row := q.db.QueryRow(ctx, unscheduleMailing, arg.Failure, arg.ID)
+	var i Mailing
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.Name,
+		&i.SubjectEn,
+		&i.BodyEn,
+		&i.SubjectFr,
+		&i.BodyFr,
+		&i.ListID,
+		&i.RequireOptIn,
+		&i.RecipientCount,
+		&i.CreatedBy,
+		&i.SentBy,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
 	)
 	return i, err
 }
@@ -352,9 +459,10 @@ func (q *Queries) StartSending(ctx context.Context, arg StartSendingParams) (Mai
 const updateDraft = `-- name: UpdateDraft :one
 UPDATE mailings SET name = $1, subject_en = $2, body_en = $3,
 	subject_fr = $4, body_fr = $5, list_id = $6,
-	require_opt_in = $7
-WHERE id = $8 AND status = 'draft' AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at
+	require_opt_in = $7, status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
+	schedule_failure = NULL
+WHERE id = $8 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure
 `
 
 type UpdateDraftParams struct {
@@ -399,6 +507,9 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) (Maili
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
 	)
 	return i, err
 }

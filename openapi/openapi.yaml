@@ -4036,8 +4036,10 @@ paths:
       operationId: updateMailing
       summary: Change a draft
       description: >-
-        Only a draft can change (`409` once it is sent). Fields left out
-        stay as they are. Owners, admins and staff.
+        Only a draft or a scheduled mailing can change (`409` once it is
+        sent); changing a scheduled one returns it to draft, so it is not
+        sent until scheduled again. Fields left out stay as they are.
+        Owners, admins and staff.
       tags: [mailings]
       requestBody:
         required: true
@@ -4072,8 +4074,9 @@ paths:
       operationId: deleteMailing
       summary: Delete a draft
       description: >-
-        Only a draft (`409` once it is sent: a sent mailing stays, as a
-        record). Owners, admins and staff.
+        Only a draft or a scheduled mailing, which is then not sent
+        (`409` once it is sent: a sent mailing stays, as a record).
+        Owners, admins and staff.
       tags: [mailings]
       responses:
         "204":
@@ -4147,7 +4150,7 @@ paths:
         or both languages when theirs is not known. `409` with code
         `mail_settings_required` until the tenant's mail settings are set,
         `no_recipients` when no one can be emailed, or `conflict` if it
-        is not a draft. `503 provider_not_configured` when this server cannot send email. Recorded
+        is not a draft or scheduled (a scheduled one is sent now instead). `503 provider_not_configured` when this server cannot send email. Recorded
         in the audit log.
       tags: [mailings]
       responses:
@@ -4186,6 +4189,85 @@ paths:
       responses:
         "200":
           description: The mailing, cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: scheduleMailing
+      summary: Schedule a mailing
+      description: >-
+        Owners and admins only. Sends the draft at `send_at`, at least a
+        minute and at most 365 days from now, as the person who scheduled
+        it; scheduling a scheduled mailing again moves it. Checked now as
+        sending is (`409 mail_settings_required`, `422` for a mailing with
+        no text or whose list was deleted, `409 conflict` if it is not a
+        draft or scheduled, `503 provider_not_configured`), and again when
+        the time comes: if the person is no longer an owner or admin, the
+        mail settings are gone, the list was deleted or no one would get
+        it, the mailing returns to draft with `schedule_failure` saying
+        why. The audience is fixed when it goes out. Changing the mailing
+        returns it to draft. Recorded in the audit log.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleMailingRequest"
+      responses:
+        "200":
+          description: The mailing, scheduled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: unscheduleMailing
+      summary: Unschedule a mailing
+      description: >-
+        Owners and admins only. Returns a scheduled mailing to draft.
+        `409` unless it is scheduled. Recorded in the audit log.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The mailing, a draft again.
           content:
             application/json:
               schema:
@@ -6352,9 +6434,28 @@ components:
     MailingStatus:
       type: string
       description: >-
-        `draft`, `sending` (going out in the background), `sent`, or
-        `cancelled` (stopped while sending).
-      enum: [draft, sending, sent, cancelled]
+        `draft`, `scheduled` (waiting to be sent at `scheduled_at`),
+        `sending` (going out in the background), `sent`, or `cancelled`
+        (stopped while sending).
+      enum: [draft, scheduled, sending, sent, cancelled]
+    MailingScheduleFailure:
+      type: string
+      description: >-
+        Why a scheduled mailing was not sent and returned to draft:
+        `not_allowed` (the person who scheduled it is no longer an owner
+        or admin), `no_settings` (the mail settings are not set),
+        `list_gone` (its list was deleted), `no_recipients` (no one would
+        get it).
+      enum: [not_allowed, no_settings, list_gone, no_recipients]
+    ScheduleMailingRequest:
+      type: object
+      additionalProperties: false
+      required: [send_at]
+      properties:
+        send_at:
+          type: string
+          format: date-time
+          description: When to send it, at least a minute and at most 365 days from now.
     AutomaticKind:
       type: string
       description: >-
@@ -6510,7 +6611,7 @@ components:
     Mailing:
       type: object
       required: [id, name, status, en, fr, list_id, require_opt_in, recipient_count, stats, created_by,
-        sent_by, started_at, finished_at, created_at, updated_at]
+        sent_by, started_at, finished_at, scheduled_at, scheduled_by, schedule_failure, created_at, updated_at]
       properties:
         id:
           type: string
@@ -6558,6 +6659,21 @@ components:
         finished_at:
           type: [string, "null"]
           format: date-time
+        scheduled_at:
+          type: [string, "null"]
+          format: date-time
+          description: When it is to be sent, while scheduled; kept once sent.
+        scheduled_by:
+          type: [string, "null"]
+          format: uuid
+          description: Who scheduled it, while scheduled; kept once sent.
+        schedule_failure:
+          description: >-
+            Set when a scheduled mailing could not be sent and returned to
+            draft; cleared when it is changed, scheduled again or sent.
+          oneOf:
+            - $ref: "#/components/schemas/MailingScheduleFailure"
+            - type: "null"
         created_at:
           type: string
           format: date-time
