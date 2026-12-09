@@ -530,7 +530,8 @@
       "forms": "Signup forms",
       "volunteers": "Volunteers",
       "settings": "Settings",
-      "replies": "Auto-replies"
+      "replies": "Auto-replies",
+      "payments": "Payments"
     },
     "shell": {
       "home": "Writ home",
@@ -558,7 +559,8 @@
       "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
       "volunteers": "The people who help out, and what they are signed up for.",
       "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
-      "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French."
+      "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
+      "payments": "Ask for a payment, once or monthly, through your own Stripe account, and see what was paid."
     },
     "preview": {
       "posts": {
@@ -882,7 +884,8 @@
       "internal_error": "Something went wrong on our side. Please try again.",
       "service_unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment.",
       "provider_not_configured": "This isn’t set up on this Writ server yet. Ask whoever runs Writ for your organization.",
-      "comment_unavailable": "This comment was removed, or is hidden on Instagram, which doesn’t allow replies to hidden comments."
+      "comment_unavailable": "This comment was removed, or is hidden on Instagram, which doesn’t allow replies to hidden comments.",
+      "payment_account_required": "Connect a Stripe account that can take payments first."
     },
     "pager": {
       "label": "Pages",
@@ -1168,7 +1171,9 @@
           "friend": "Friend",
           "colleague": "Colleague"
         }
-      }
+      },
+      "payments": "Payments",
+      "requestPayment": "Ask this person for a payment"
     },
     "cases": {
       "status": {
@@ -2722,7 +2727,8 @@
         "team": "Team",
         "fields": "Custom fields",
         "tags": "Tags",
-        "topics": "Case topics"
+        "topics": "Case topics",
+        "payments": "Payments"
       },
       "rename": "Rename",
       "renameLabel": "New name for “{name}”",
@@ -2795,7 +2801,12 @@
         "deleteBody": "Cases filed under it keep it, but it can’t be chosen for new ones.",
         "conflict": "A topic with that name already exists."
       },
-      "activityLog": "Activity log"
+      "activityLog": "Activity log",
+      "payments": {
+        "title": "Payments",
+        "body": "Connect the workspace’s own Stripe account to take payments. The money goes straight to it.",
+        "open": "Stripe account"
+      }
     },
     "profile": {
       "title": "Profile",
@@ -2920,7 +2931,13 @@
         "tenant__created": "created the workspace",
         "tenant__updated": "changed the workspace’s settings",
         "topic__deleted": "deleted a case topic",
-        "topic__renamed": "renamed a case topic"
+        "topic__renamed": "renamed a case topic",
+        "payment__received": "recorded a payment",
+        "payment__refunded": "recorded a refund",
+        "payment__requested": "made a payment link",
+        "payment_account__connected": "connected a Stripe account",
+        "payment_account__disconnected": "disconnected the Stripe account",
+        "payment_subscription__cancelled": "recorded a cancelled monthly payment"
       }
     },
     "replies": {
@@ -3062,6 +3079,103 @@
           "notes": "Notes can be up to 2,000 characters."
         }
       }
+    },
+    "payments": {
+      "stripeAccount": "Stripe account",
+      "listTitle": "Payments",
+      "loadError": "Payments couldn’t be loaded",
+      "loadErrorBody": "Reload the page to try again.",
+      "inStripe": "Refunds and cancelling monthly payments are done in your Stripe Dashboard. Writ records them when Stripe reports them.",
+      "toPayments": "← Payments",
+      "notReady": {
+        "not_connected": "Connect the workspace’s Stripe account before asking for payments.",
+        "onboarding": "The Stripe account isn’t ready to take payments yet. Stripe may need more details.",
+        "active": "The Stripe account is ready.",
+        "toSettings": "Go to the Stripe account",
+        "see": "See the Stripe account"
+      },
+      "request": {
+        "title": "Ask for a payment",
+        "hint": "Make a link to your Stripe page and send it however you like. It works for 24 hours.",
+        "amount": "Amount (CAD)",
+        "amountHint": "Between $1 and $100,000.",
+        "kind": "How often",
+        "kinds": {
+          "one_off": "Once",
+          "monthly": "Every month"
+        },
+        "description": "What it’s for",
+        "descriptionHint": "Shown to the person on Stripe’s page and on their receipt.",
+        "language": "Page language",
+        "languageHint": "The language of Stripe’s page.",
+        "make": "Make the link",
+        "made": "Payment link made",
+        "notReady": "The Stripe account isn’t ready to take payments.",
+        "problems": {
+          "amount": "Enter an amount in dollars, such as 25 or 25.50.",
+          "amountRange": "Enter an amount between $1 and $100,000.",
+          "description": "Say in one line what it’s for, in up to 200 characters."
+        }
+      },
+      "link": {
+        "label": "Payment link",
+        "copy": "Copy link",
+        "copied": "Copied",
+        "hint": "Anyone with this link can pay. It stops working once paid or after 24 hours."
+      },
+      "table": {
+        "label": "Payments",
+        "empty": "No payments yet.",
+        "date": "Date",
+        "description": "For",
+        "amount": "Amount",
+        "payer": "Paid by",
+        "status": "Status",
+        "link": "Link",
+        "kind": {
+          "one_off": "Once",
+          "monthly": "Monthly"
+        },
+        "cancelled": "monthly payments stopped",
+        "refunded": "{amount} refunded",
+        "person": "Contact",
+        "anyone": "Not paid yet"
+      },
+      "status": {
+        "open": "Waiting",
+        "processing": "Processing",
+        "paid": "Paid",
+        "failed": "Failed",
+        "expired": "Expired",
+        "refunded": "Refunded"
+      },
+      "account": {
+        "title": "Stripe account",
+        "description": "Payments go straight to the workspace’s own Stripe account. Writ never sees card details.",
+        "hint": "Stripe holds the money and sends the receipts.",
+        "status": {
+          "not_connected": "Not connected",
+          "onboarding": "Being set up",
+          "active": "Ready to take payments"
+        },
+        "explain": {
+          "not_connected": "Connect a Stripe account to ask for payments. Stripe asks for the organisation’s details and bank account.",
+          "onboarding": "Stripe needs more details before the account can take payments. Continue on Stripe’s pages.",
+          "active": "The account can take payments. Stripe pays out to the organisation’s bank account."
+        },
+        "expired": "That set-up link expired. Continue to get a new one.",
+        "connectedAt": "Connected on {when}",
+        "connect": "Connect Stripe",
+        "continue": "Continue on Stripe",
+        "refresh": "Check again",
+        "refreshed": "Checked with Stripe",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect the Stripe account?",
+        "disconnectBody": "No new payment links can be made. Payments already made stay on record, and the Stripe account itself is not closed.",
+        "disconnected": "Stripe account disconnected",
+        "askOwner": "Only an owner of the workspace can connect or disconnect the Stripe account.",
+        "stripe": "Refunds, payouts and receipts are handled in your Stripe Dashboard."
+      }
     }
   },
   "About": {
@@ -3104,5 +3218,15 @@
     "body": "Writ hit an unexpected error. Nothing you entered was sent anywhere. Please try again.",
     "retry": "Try again",
     "reference": "Reference: {id}"
+  },
+  "PaymentDone": {
+    "metaTitle": "Payment received",
+    "title": "Thank you",
+    "body": "Your payment went through. Stripe will email you a receipt."
+  },
+  "PaymentCancelled": {
+    "metaTitle": "Payment not made",
+    "title": "No payment was made",
+    "body": "Nothing was charged. You can go back to the link you were sent to pay later."
   }
 }

@@ -408,6 +408,17 @@ the inbox and posts pages say which accounts need connecting again. The web app'
 (a test pins it). See /docs/decisions/0029. Neither has run against real
 AWS or Meta: the account setup, verification and App Review are in
 /docs/before-launch.md.
+Payments are in (module payments; /v1/tenants/{tenant_id}/payment-account
+and /payments; public POST /v1/webhooks/stripe; web /app/payments and
+/app/settings/payments): each workspace connects its own Stripe account
+(Connect, money straight to it; owners only, payment.manage), and
+owners, admins and staff make 24-hour Checkout links, once or monthly,
+optionally for a person (payment.request). Stripe's signed events are
+stored once and applied by a River job; refunds and cancelling happen in
+Stripe's Dashboard. The `payments` pack: advocacy, charity and business
+only. STRIPE_SECRET_KEY or PAYMENTS_DIR (stand-in), with
+STRIPE_WEBHOOK_SECRET and WEB_URL; off in deployed environments until
+#123 (before-launch.md). See /docs/decisions/0057.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

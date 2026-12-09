@@ -3419,6 +3419,232 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/payment-account:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getPaymentAccount
+      summary: The workspace's Stripe account
+      description: >-
+        Whether the workspace has connected a Stripe account, and whether it
+        can take payments yet. Money goes straight to that account: Writ
+        never holds it (decision 0057). Owners, admins and staff.
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "200":
+          description: The account, or `not_connected`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      operationId: disconnectPaymentAccount
+      summary: Stop taking payments through the Stripe account
+      description: >-
+        Writ stops making payment links for the account. The Stripe account
+        itself is the workspace's and stays as it is, with its payments.
+        Owners only. Recorded in the audit log.
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "204":
+          description: Disconnected.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/payment-account/onboarding:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: startPaymentOnboarding
+      summary: Connect a Stripe account, or finish setting it up
+      description: >-
+        Makes the workspace's Stripe account the first time, then returns
+        a single-use link to Stripe's own pages, where the owner gives
+        Stripe what it needs. Stripe sends them back to the web app's
+        payment settings. Owners only. Without payments on this server,
+        503 `provider_not_configured`.
+      tags: [payments]
+      x-writ-pack: payments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentOnboardingRequest"
+      responses:
+        "200":
+          description: Where to send the owner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOnboarding"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/payment-account/refresh:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: refreshPaymentAccount
+      summary: Ask Stripe whether the account can take payments now
+      description: >-
+        Reads the account from Stripe, as the web app does when Stripe
+        sends the owner back. Stripe's webhook keeps it current otherwise.
+        Owners only.
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/payments:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listPayments
+      summary: Payments, newest first
+      description: >-
+        Every payment the workspace asked for, paid or not, newest first;
+        with `person_id`, only that person's. Owners, admins and staff.
+      tags: [payments]
+      x-writ-pack: payments
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: person_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of payments.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createPayment
+      summary: Ask for a payment
+      description: >-
+        Makes a Stripe Checkout link for an amount in Canadian dollars,
+        once or every month, to send to someone or to open while they are
+        on the phone. Card details go to Stripe, never to Writ. The link
+        lasts 24 hours. When it is paid, the payment is the named person's,
+        or the earliest person with the address the payer gave, or a person
+        added with it (without consent to email). Needs a connected account
+        that can take payments (409 `payment_account_required`). Owners,
+        admins and staff. Recorded in the audit log.
+      tags: [payments]
+      x-writ-pack: payments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentRequest"
+      responses:
+        "201":
+          description: The payment, with its link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/payments/{payment_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: payment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getPayment
+      summary: One payment
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "200":
+          description: The payment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v1/tenants/{tenant_id}/automatic-messages:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -5327,6 +5553,44 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/webhooks/stripe:
+    post:
+      operationId: receiveStripeWebhook
+      summary: Events from Stripe
+      description: >-
+        Public. Stripe sends events on the workspaces' connected accounts:
+        accounts set up, payments made, refunded and failed, monthly
+        payments renewed and cancelled. The body must be signed with the
+        endpoint's secret (`Stripe-Signature`, at most five minutes old),
+        or `403`. Events for accounts no workspace has, and kinds Writ does
+        not use, are ignored. `200` once the event is kept to be worked
+        through; Stripe sends it again otherwise. Not rate limited.
+      tags: [webhooks]
+      security: []
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 1000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StripeWebhook"
+      responses:
+        "200":
+          description: Kept.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/admin/accounts/lock:
     post:
       operationId: lockAccount
@@ -7225,6 +7489,159 @@ components:
           minLength: 1
           maxLength: 1000
           description: Why, for the author.
+    StripeWebhook:
+      type: object
+      description: >-
+        An event, as Stripe sends it: see Stripe's documentation for
+        events on connected accounts.
+      additionalProperties: true
+    PaymentAccountStatus:
+      type: string
+      description: >-
+        `not_connected`: no account, or disconnected; `onboarding`: Stripe
+        still needs something from the owner; `active`: it can take
+        payments.
+      enum: [not_connected, onboarding, active]
+    PaymentAccount:
+      type: object
+      required: [status, details_submitted, charges_enabled, connected_at, connected_by]
+      properties:
+        status:
+          $ref: "#/components/schemas/PaymentAccountStatus"
+        details_submitted:
+          type: boolean
+          description: The owner has given Stripe what it asked for.
+        charges_enabled:
+          type: boolean
+          description: Stripe lets the account take payments.
+        connected_at:
+          type: [string, "null"]
+          format: date-time
+        connected_by:
+          type: [string, "null"]
+          format: uuid
+    PaymentOnboardingRequest:
+      type: object
+      required: [locale]
+      additionalProperties: false
+      properties:
+        locale:
+          $ref: "#/components/schemas/Locale"
+    PaymentOnboarding:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Stripe's page. Single-use, and only for a few minutes.
+    PaymentKind:
+      type: string
+      description: "`one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe."
+      enum: [one_off, monthly]
+    PaymentStatus:
+      type: string
+      description: >-
+        `open`: the link is waiting to be paid; `processing`: paid by a
+        method that takes days to clear; `paid`; `failed`; `expired`: the
+        link was not used in time; `refunded`: wholly refunded (a partial
+        refund stays `paid`, with `refunded_cents`).
+      enum: [open, processing, paid, failed, expired, refunded]
+    SubscriptionStatus:
+      type: string
+      enum: [active, cancelled]
+    Payment:
+      type: object
+      required: [id, kind, amount_cents, currency, description, status, refunded_cents, person_id, payer_name, payer_email,
+        checkout_url, expires_at, paid_at, subscription_status, requested_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/PaymentKind"
+        amount_cents:
+          type: integer
+          format: int64
+          description: In cents.
+        currency:
+          type: string
+          enum: [cad]
+        description:
+          type: string
+          description: What the payer sees on Stripe's page and receipt.
+        status:
+          $ref: "#/components/schemas/PaymentStatus"
+        refunded_cents:
+          type: integer
+          format: int64
+        person_id:
+          type: [string, "null"]
+          format: uuid
+        payer_name:
+          type: [string, "null"]
+          description: The name the payer gave Stripe.
+        payer_email:
+          type: [string, "null"]
+          description: The address the payer gave Stripe.
+        checkout_url:
+          type: [string, "null"]
+          format: uri
+          description: The link to pay, while the payment is `open`.
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        paid_at:
+          type: [string, "null"]
+          format: date-time
+        subscription_status:
+          description: For monthly payments once paid, whether they go on.
+          oneOf:
+            - $ref: "#/components/schemas/SubscriptionStatus"
+            - type: "null"
+        requested_by:
+          type: [string, "null"]
+          format: uuid
+          description: Who asked for it; none for a monthly renewal.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PaymentPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payment"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreatePaymentRequest:
+      type: object
+      required: [amount_cents, kind, description]
+      additionalProperties: false
+      properties:
+        amount_cents:
+          type: integer
+          format: int64
+          minimum: 100
+          maximum: 10000000
+          description: From $1 to $100,000, in cents.
+        kind:
+          $ref: "#/components/schemas/PaymentKind"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 200
+        person_id:
+          type: string
+          format: uuid
+          description: Whose payment it is, if known; their first address is filled in on Stripe's page.
+        language:
+          $ref: "#/components/schemas/Locale"
     MetaWebhook:
       type: object
       description: >-
@@ -7302,6 +7719,7 @@ components:
         - internal_error
         - service_unavailable
         - provider_not_configured
+        - payment_account_required
     ErrorDetailCode:
       type: string
       description: >-
@@ -7339,11 +7757,13 @@ components:
         A set of features for some kinds of tenant, beyond the shared core
         every tenant has. `political` is for campaigns; `nonprofit` for
         advocacy groups and charities; `charity_receipts` (official
-        donation receipts) for charities only; `business` for businesses.
-        An office has none. A tenant's packs follow from its kind, so they
+        donation receipts) for charities only; `business` for businesses;
+        `payments` (taking payments through Stripe) for advocacy groups,
+        charities and businesses. An office has none, and a campaign takes
+        no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they
         never change either. Operations in a pack are marked
         `x-writ-pack`, and are `404` for a tenant without it.
-      enum: [political, nonprofit, charity_receipts, business]
+      enum: [political, nonprofit, charity_receipts, business, payments]
     TimeZone:
       type: string
       description: >-
