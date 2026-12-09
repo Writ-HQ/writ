@@ -46,6 +46,7 @@ describe("messages", () => {
   const sameInBothLanguages = new Set([
     "LocaleSwitcher.en",
     "App.forms.picture.size",
+    "App.email.picture.size",
     "App.case.documents.title",
     "App.case.documents.kinds.pdf",
     "App.caseEmail.documents",

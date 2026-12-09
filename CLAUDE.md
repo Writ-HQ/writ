@@ -376,7 +376,13 @@ SES -> SNS -> SQS (SES_EVENTS_TOPIC_ARN, SES_EVENTS_QUEUE_URL), each SNS
 signature and topic checked. See /docs/decisions/0028. Opens are never
 counted; clicks only with MAIL_TRACK_CLICKS (Terraform mail.track_clicks,
 off by default), otherwise every link is marked ses:no-track, and the
-unsubscribe link always is. See /docs/decisions/0044. Import and export files are in S3 (package
+unsubscribe link always is. See /docs/decisions/0044. A draft
+takes one picture (PUT, GET, DELETE .../mailings/{id}/picture), cleaned
+like post pictures, fitted to 1200x1600, kept under
+tenants/<tenant>/mailings/<id>.jpg, described in each language
+(picture_alt), and sent inside each email (cid:), never linked. The
+results panel words what the provider reported. See
+/docs/decisions/0052. Import and export files are in S3 (package
 files; FILES_BUCKET, or FILES_DIR in development, which `make` defaults
 to ./.files): keys tenants/<tenant>/imports|exports/<id>.csv, checked
 by the database (file_key); the API writes uploads, the worker writes

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { audienceKey, audienceOf, audienceParts, createBody, cursorFrom, emptyMailing, isSending, languagesOf, listQuery, mailProblem, mailingToForm, progressOf, sendBlocker, settingsBody, settingsToForm, testBlocker, type Mailing, type MailingStats, type Reach, updateBody, versionProblems, writtenIn } from "./email";
+import { audienceKey, mailingPictureSrc, resultLines, audienceOf, audienceParts, createBody, cursorFrom, emptyMailing, isSending, languagesOf, listQuery, mailProblem, mailingToForm, progressOf, sendBlocker, settingsBody, settingsToForm, testBlocker, type Mailing, type MailingStats, type Reach, updateBody, versionProblems, writtenIn } from "./email";
 
 const L1 = "11111111-1111-4111-8111-111111111111";
 const L2 = "22222222-2222-4222-8222-222222222222";
@@ -16,6 +16,7 @@ const mailing: Mailing = {
   list_id: L1,
   require_opt_in: true,
   recipient_count: null,
+  picture: null,
   stats: null,
   created_by: "u1",
   sent_by: null,
@@ -241,5 +242,31 @@ describe("send blockers", () => {
     expect(sendBlocker({ ...ready, configured: false, reach: known(0) })).toBe("settings");
     expect(sendBlocker({ ...ready, dirty: true, reach: { state: "counting" } })).toBe("unsaved");
     expect(sendBlocker({ ...ready, listMissing: true, reach: { state: "failed" } })).toBe("listGone");
+  });
+});
+
+describe("the picture", () => {
+  it("is loaded through the app, a new link for each picture", () => {
+    expect(mailingPictureSrc("fr", "m1", "p 1")).toBe("/fr/app/email/m1/picture?v=p%201");
+  });
+});
+
+describe("results in plain words", () => {
+  it("says nothing before anything is sent", () => {
+    expect(resultLines(zero)).toEqual([]);
+  });
+  it("says once that nothing has been reported", () => {
+    expect(resultLines({ ...zero, sent: 4 })).toEqual([{ key: "nothingYet" }]);
+  });
+  it("gives delivered against sent, then only what happened", () => {
+    expect(resultLines({ ...zero, sent: 10, delivered: 8, bounced: 2, clicked: 3 })).toEqual([
+      { key: "delivered", count: 8, of: 10 },
+      { key: "bounced", count: 2 },
+      { key: "clicked", count: 3 },
+    ]);
+    expect(resultLines({ ...zero, sent: 3, complained: 1, unsubscribed: 1 })).toEqual([
+      { key: "complained", count: 1 },
+      { key: "unsubscribed", count: 1 },
+    ]);
   });
 });
