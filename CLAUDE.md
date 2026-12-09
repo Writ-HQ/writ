@@ -186,7 +186,11 @@ contacts.Names and roles through tenants.ActiveRoles. See
 /docs/decisions/0015. Today is in (GET /v1/tenants/{tenant_id}/today,
 package today, no tables): up to five tasks as kinds and counts, which
 the web app words, and cases opened and closed this week against last.
-See /docs/decisions/0016. Lists are in (/v1/tenants/{tenant_id}/lists):
+See /docs/decisions/0016. Today also carries a getting-started checklist
+for owners and admins (add people, invite the team, connect social, open a
+form, send a mailing), each item worked out from what exists, until all
+are done or one of them hides it for everyone (tenants.checklist_hidden_at,
+PATCH checklist_hidden); see /docs/decisions/0048. Lists are in (/v1/tenants/{tenant_id}/lists):
 a name and a saved filter (tags, language, consent, city, postal prefix,
 field values, has email or phone) evaluated by the same ListPeople query
 as /people; volunteers read only the lists assigned to them (list.read

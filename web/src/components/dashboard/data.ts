@@ -17,7 +17,7 @@ export const offices = [
 export const account = { name: "Jordan Lee", email: "jordan@example.ca", initials: "JL" };
 
 /** The workspace the preview is in: an office, seen as its owner, on Eastern time. */
-export const workspace: Workspace = { id: offices[0].id, name: offices[0].name, kind: "office", role: "owner", timeZone: "America/Toronto" };
+export const workspace: Workspace = { id: offices[0].id, name: offices[0].name, kind: "office", role: "owner", timeZone: "America/Toronto", checklistHidden: false };
 
 /** Today's tasks, as GET .../today gives them. */
 export const tasks: Task[] = [

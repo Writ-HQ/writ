@@ -2560,6 +2560,25 @@
         "St_Johns": "Heure de Terre-Neuve"
       }
     },
+    "checklist": {
+      "title": "Bien démarrer",
+      "hint": "{done} sur {total} terminées. Chaque étape se coche d’elle-même.",
+      "items": {
+        "add_people": "Importez vos contacts",
+        "invite_team": "Invitez votre équipe",
+        "connect_social": "Connectez votre page Facebook ou votre compte Instagram",
+        "open_signup_form": "Ouvrez un formulaire d’inscription",
+        "send_mailing": "Envoyez votre premier bulletin"
+      },
+      "done": "Terminé",
+      "hide": "Masquer",
+      "show": "L’afficher de nouveau",
+      "hiddenToast": "Liste masquée. Vous pouvez l’afficher de nouveau dans les paramètres.",
+      "shown": "La liste est de retour sur la vue d’ensemble.",
+      "settingsTitle": "Liste pour bien démarrer",
+      "settingsShown": "Affichée sur la vue d’ensemble aux propriétaires et aux administrateurs jusqu’à ce que toutes les étapes soient terminées.",
+      "settingsHidden": "Masquée pour tout le monde dans cet espace de travail."
+    },
     "caseEmail": {
       "title": "Courriels transférés",
       "metaTitle": "Courriel transféré",
@@ -2615,6 +2634,7 @@
       "index": {
         "label": "Sur cette page",
         "timeZone": "Fuseau horaire",
+        "checklist": "Liste pour bien démarrer",
         "team": "Équipe",
         "fields": "Champs personnalisés",
         "tags": "Étiquettes",

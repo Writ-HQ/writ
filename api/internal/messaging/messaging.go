@@ -317,6 +317,21 @@ func (s *Service) List(ctx context.Context, user auth.User, m tenants.Membership
 	return out, next, nil
 }
 
+// HasSentMailing says whether the tenant has sent, or is sending, a
+// mailing, for Today's checklist (decision 0048).
+func (s *Service) HasSentMailing(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
+	if err := allowed(m, tenants.MailingWrite); err != nil {
+		return false, err
+	}
+	var sent bool
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		var err error
+		sent, err = messagingdb.New(tx).HasSentMailing(ctx)
+		return err
+	})
+	return sent, wrap("checking for a sent mailing", err)
+}
+
 // Update changes a draft.
 func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, p Patch) (Mailing, error) {
 	if err := allowed(m, tenants.MailingWrite); err != nil {

@@ -152,19 +152,24 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	caseService.WithInbound(inbound.Domain)
+	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "")
+	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)
+	socialService := social.NewService(pool, inserter, socialOpts)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
-		Today:    today.NewHandler(caseService),
-		Audit:    auditlog.NewHandler(pool),
-		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
-		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
-		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),
-		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)),
-		Social:   social.NewHandler(social.NewService(pool, inserter, socialOpts)),
+		Today: today.NewHandler(caseService).WithSetup(today.Setup{
+			People: contactService, Team: tenantService, Social: socialService, Forms: formService, Mailings: mailService,
+		}),
+		Audit:   auditlog.NewHandler(pool),
+		Imports: imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
+		Exports: exports.NewHandler(exports.NewService(pool, inserter, store)),
+		Mail:    messaging.NewHandler(mailService),
+		Forms:   forms.NewHandler(formService),
+		Social:  social.NewHandler(socialService),
 	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

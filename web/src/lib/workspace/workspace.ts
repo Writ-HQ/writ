@@ -10,7 +10,15 @@ import { DEFAULT_TIME_ZONE, isTimeZone, type TimeZone } from "./time-zone";
 export type Tenant = components["schemas"]["Tenant"];
 export type TenantKind = components["schemas"]["TenantKind"];
 
-export type Workspace = { id: string; name: string; kind: TenantKind; role: Role; timeZone: TimeZone };
+export type Workspace = {
+  id: string;
+  name: string;
+  kind: TenantKind;
+  role: Role;
+  timeZone: TimeZone;
+  /** Whether an owner or admin hid the getting-started checklist on the overview, for everyone. */
+  checklistHidden: boolean;
+};
 
 /** Not secret: a tenant id, which the API checks on every request anyway. */
 export const WORKSPACE_COOKIE = "writ-workspace";
@@ -26,7 +34,14 @@ export const WORKSPACE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
  */
 export function toWorkspace(t: Tenant): Workspace {
   const zone: unknown = t.time_zone;
-  return { id: t.id, name: t.name, kind: t.kind, role: t.role, timeZone: isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE };
+  return {
+    id: t.id,
+    name: t.name,
+    kind: t.kind,
+    role: t.role,
+    timeZone: isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE,
+    checklistHidden: t.checklist_hidden === true,
+  };
 }
 
 /**

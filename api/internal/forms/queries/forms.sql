@@ -25,6 +25,11 @@ WHERE deleted_at IS NULL
 ORDER BY id DESC
 LIMIT sqlc.arg(page_size);
 
+-- HasOpenForm says whether the tenant has a signup form open (Today's
+-- checklist, decision 0048).
+-- name: HasOpenForm :one
+SELECT EXISTS (SELECT 1 FROM signup_forms WHERE deleted_at IS NULL AND status = 'open');
+
 -- name: UpdateForm :one
 UPDATE signup_forms SET name = sqlc.arg(name), status = sqlc.arg(status), title_en = sqlc.arg(title_en),
 	intro_en = sqlc.arg(intro_en), title_fr = sqlc.arg(title_fr), intro_fr = sqlc.arg(intro_fr),

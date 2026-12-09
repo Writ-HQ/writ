@@ -259,6 +259,19 @@ func (q *Queries) GetFormForUpdate(ctx context.Context, id uuid.UUID) (SignupFor
 	return i, err
 }
 
+const hasOpenForm = `-- name: HasOpenForm :one
+SELECT EXISTS (SELECT 1 FROM signup_forms WHERE deleted_at IS NULL AND status = 'open')
+`
+
+// HasOpenForm says whether the tenant has a signup form open (Today's
+// checklist, decision 0048).
+func (q *Queries) HasOpenForm(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasOpenForm)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listForms = `-- name: ListForms :many
 SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at, thanks_en, thanks_fr, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM signup_forms
 WHERE deleted_at IS NULL

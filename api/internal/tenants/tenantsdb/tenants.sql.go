@@ -9,13 +9,14 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createTenant = `-- name: CreateTenant :one
 
 INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone
+RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at
 `
 
 type CreateTenantParams struct {
@@ -54,6 +55,7 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.DeletedAt,
 		&i.Kind,
 		&i.TimeZone,
+		&i.ChecklistHiddenAt,
 	)
 	return i, err
 }
@@ -83,7 +85,7 @@ func (q *Queries) CurrentTenantTimeZone(ctx context.Context) (string, error) {
 }
 
 const getTenant = `-- name: GetTenant :one
-SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone FROM tenants
+SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at FROM tenants
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -100,12 +102,13 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 		&i.DeletedAt,
 		&i.Kind,
 		&i.TimeZone,
+		&i.ChecklistHiddenAt,
 	)
 	return i, err
 }
 
 const listTenantsForCurrentUser = `-- name: ListTenantsForCurrentUser :many
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, m.id AS member_id, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE m.user_id = current_user_id()
@@ -150,6 +153,7 @@ func (q *Queries) ListTenantsForCurrentUser(ctx context.Context, arg ListTenants
 			&i.Tenant.DeletedAt,
 			&i.Tenant.Kind,
 			&i.Tenant.TimeZone,
+			&i.Tenant.ChecklistHiddenAt,
 			&i.MemberID,
 			&i.Role,
 		); err != nil {
@@ -190,7 +194,7 @@ func (q *Queries) LockCurrentTenant(ctx context.Context) (uuid.UUID, error) {
 }
 
 const resolveTenantForCurrentUser = `-- name: ResolveTenantForCurrentUser :one
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, m.id AS member_id, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE t.id = $1
@@ -231,6 +235,7 @@ func (q *Queries) ResolveTenantForCurrentUser(ctx context.Context, id uuid.UUID)
 		&i.Tenant.DeletedAt,
 		&i.Tenant.Kind,
 		&i.Tenant.TimeZone,
+		&i.Tenant.ChecklistHiddenAt,
 		&i.MemberID,
 		&i.Role,
 	)
@@ -260,21 +265,33 @@ const updateTenant = `-- name: UpdateTenant :one
 UPDATE tenants
 SET name           = COALESCE($1, name),
     default_locale = COALESCE($2, default_locale),
-    time_zone      = COALESCE($3, time_zone)
+    time_zone      = COALESCE($3, time_zone),
+    -- Hiding keeps the first time it was hidden; showing again clears it.
+    checklist_hidden_at = CASE
+        WHEN $4::boolean IS NULL THEN checklist_hidden_at
+        WHEN $4::boolean THEN COALESCE(checklist_hidden_at, now())
+        ELSE NULL
+    END
 WHERE id = current_tenant_id() AND deleted_at IS NULL
-RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone
+RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at
 `
 
 type UpdateTenantParams struct {
-	Name          *string
-	DefaultLocale *string
-	TimeZone      *string
+	Name            *string
+	DefaultLocale   *string
+	TimeZone        *string
+	ChecklistHidden pgtype.Bool
 }
 
 // UpdateTenant runs inside database.WithTenant. A NULL argument leaves
 // that column as it is.
 func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Tenant, error) {
-	row := q.db.QueryRow(ctx, updateTenant, arg.Name, arg.DefaultLocale, arg.TimeZone)
+	row := q.db.QueryRow(ctx, updateTenant,
+		arg.Name,
+		arg.DefaultLocale,
+		arg.TimeZone,
+		arg.ChecklistHidden,
+	)
 	var i Tenant
 	err := row.Scan(
 		&i.ID,
@@ -286,6 +303,7 @@ func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Ten
 		&i.DeletedAt,
 		&i.Kind,
 		&i.TimeZone,
+		&i.ChecklistHiddenAt,
 	)
 	return i, err
 }

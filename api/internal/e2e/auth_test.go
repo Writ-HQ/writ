@@ -149,19 +149,24 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	for _, hook := range removed {
 		tenantService.OnMemberRemoved(hook)
 	}
+	mailService := messaging.NewService(db.App, inserter(t), true)
+	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store)
+	socialService := social.NewService(db.App, inserter(t), socialOptionsWith(t, store))
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(auth.NewAccounts(db.App)),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
-		Today:    today.NewHandler(caseService),
-		Audit:    auditlog.NewHandler(db.App),
-		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
-		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
-		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
-		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true).WithFiles(store)),
-		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptionsWith(t, store))),
+		Today: today.NewHandler(caseService).WithSetup(today.Setup{
+			People: contactService, Team: tenantService, Social: socialService, Forms: formService, Mailings: mailService,
+		}),
+		Audit:   auditlog.NewHandler(db.App),
+		Imports: imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
+		Exports: exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
+		Mail:    messaging.NewHandler(mailService),
+		Forms:   forms.NewHandler(formService),
+		Social:  social.NewHandler(socialService),
 	}, httpserver.Options{})
 	return api
 }

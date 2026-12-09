@@ -26,6 +26,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -66,9 +67,12 @@ type Tenant struct {
 	Kind          Kind
 	DefaultLocale string
 	// TimeZone is the tenant's clock, one of TimeZones.
-	TimeZone  string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	TimeZone string
+	// ChecklistHidden is whether an owner or admin hid the getting-started
+	// checklist on Today, for everyone (decision 0048).
+	ChecklistHidden bool
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
 // DefaultTimeZone is a tenant's clock until an owner or admin changes it.
@@ -368,12 +372,12 @@ func (s *Service) List(ctx context.Context, user auth.User, cursor string, limit
 // argument leaves that field alone. m is the caller's resolved membership
 // and must hold TenantUpdate. The change and its audit event are written
 // in one transaction.
-func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name, defaultLocale, timeZone *string) (Membership, error) {
+func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name, defaultLocale, timeZone *string, checklistHidden *bool) (Membership, error) {
 	if !m.Role.Can(TenantUpdate) {
 		return Membership{}, ErrForbidden
 	}
-	if name == nil && defaultLocale == nil && timeZone == nil {
-		return Membership{}, &InvalidError{Field: "name", Required: true, Message: "Send name, default_locale or time_zone."}
+	if name == nil && defaultLocale == nil && timeZone == nil && checklistHidden == nil {
+		return Membership{}, &InvalidError{Field: "name", Required: true, Message: "Send name, default_locale, time_zone or checklist_hidden."}
 	}
 	var changed []string
 	if name != nil {
@@ -396,12 +400,15 @@ func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name
 		}
 		changed = append(changed, "time_zone")
 	}
+	if checklistHidden != nil {
+		changed = append(changed, "checklist_hidden")
+	}
 
 	var updated tenantsdb.Tenant
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		var err error
 		updated, err = tenantsdb.New(tx).UpdateTenant(ctx, tenantsdb.UpdateTenantParams{
-			Name: name, DefaultLocale: defaultLocale, TimeZone: timeZone,
+			Name: name, DefaultLocale: defaultLocale, TimeZone: timeZone, ChecklistHidden: optionalBool(checklistHidden),
 		})
 		if err != nil {
 			return err
@@ -421,6 +428,14 @@ func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name
 		return Membership{}, fmt.Errorf("tenants: updating the tenant: %w", err)
 	}
 	return Membership{Tenant: fromRow(updated), MemberID: m.MemberID, Role: m.Role}, nil
+}
+
+// optionalBool is b for a nullable query argument: NULL leaves the column as it is.
+func optionalBool(b *bool) pgtype.Bool {
+	if b == nil {
+		return pgtype.Bool{}
+	}
+	return pgtype.Bool{Bool: *b, Valid: true}
 }
 
 func validTimeZone(zone string) error {
@@ -451,6 +466,7 @@ func validLocale(locale string) error {
 func fromRow(t tenantsdb.Tenant) Tenant {
 	return Tenant{
 		ID: t.ID, Name: t.Name, Slug: t.Slug, Kind: Kind(t.Kind), DefaultLocale: t.DefaultLocale,
-		TimeZone: t.TimeZone, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
+		TimeZone: t.TimeZone, ChecklistHidden: t.ChecklistHiddenAt != nil,
+		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
 	}
 }

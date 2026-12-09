@@ -129,8 +129,10 @@ func (h *Handler) UpdateTenant(ctx context.Context, req oapi.UpdateTenantRequest
 	}
 
 	var name, locale, zone *string
+	var hidden *bool
 	if req.Body != nil {
 		name = req.Body.Name
+		hidden = req.Body.ChecklistHidden
 		if req.Body.DefaultLocale != nil {
 			v := string(*req.Body.DefaultLocale)
 			locale = &v
@@ -141,7 +143,7 @@ func (h *Handler) UpdateTenant(ctx context.Context, req oapi.UpdateTenantRequest
 		}
 	}
 
-	updated, err := h.service.Update(ctx, user, m, name, locale, zone)
+	updated, err := h.service.Update(ctx, user, m, name, locale, zone, hidden)
 	var invalid *InvalidError
 	switch {
 	case errors.As(err, &invalid):
@@ -158,13 +160,14 @@ func (h *Handler) UpdateTenant(ctx context.Context, req oapi.UpdateTenantRequest
 
 func toAPI(m Membership) oapi.Tenant {
 	return oapi.Tenant{
-		Id:            openapi_types.UUID(m.Tenant.ID),
-		Name:          m.Tenant.Name,
-		Slug:          m.Tenant.Slug,
-		Kind:          oapi.TenantKind(m.Tenant.Kind),
-		DefaultLocale: oapi.Locale(m.Tenant.DefaultLocale),
-		TimeZone:      oapi.TimeZone(m.Tenant.TimeZone),
-		Role:          oapi.Role(m.Role),
+		Id:              openapi_types.UUID(m.Tenant.ID),
+		Name:            m.Tenant.Name,
+		Slug:            m.Tenant.Slug,
+		Kind:            oapi.TenantKind(m.Tenant.Kind),
+		DefaultLocale:   oapi.Locale(m.Tenant.DefaultLocale),
+		TimeZone:        oapi.TimeZone(m.Tenant.TimeZone),
+		ChecklistHidden: m.Tenant.ChecklistHidden,
+		Role:            oapi.Role(m.Role),
 		// The contract says timestamps are in UTC; the database driver
 		// returns them in the server's zone.
 		CreatedAt: m.Tenant.CreatedAt.UTC(),

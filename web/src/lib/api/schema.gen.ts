@@ -1354,7 +1354,7 @@ export interface paths {
         };
         /**
          * The caller's Today screen
-         * @description At most five plain tasks for the caller, most pressing first, and how the office is doing compared with the week before. Any member may ask; what they see depends on what their role may read, so a volunteer gets no tasks and no case figures. Each task has a kind, which the client turns into a sentence in the user's language, and a count; kinds with nothing to do are left out.
+         * @description At most five plain tasks for the caller, most pressing first, and how the office is doing compared with the week before. Any member may ask; what they see depends on what their role may read, so a volunteer gets no tasks and no case figures. Each task has a kind, which the client turns into a sentence in the user's language, and a count; kinds with nothing to do are left out. While the workspace is being set up, owners and admins also get a getting-started checklist.
          */
         get: operations["getToday"];
         put?: never;
@@ -3131,6 +3131,7 @@ export interface components {
          *       "kind": "campaign",
          *       "default_locale": "fr",
          *       "time_zone": "America/Halifax",
+         *       "checklist_hidden": false,
          *       "role": "owner",
          *       "created_at": "2026-11-13T15:04:05Z",
          *       "updated_at": "2026-11-13T15:04:05Z"
@@ -3145,6 +3146,8 @@ export interface components {
             slug: string;
             default_locale: components["schemas"]["Locale"];
             time_zone: components["schemas"]["TimeZone"];
+            /** @description Whether an owner or admin hid the getting-started checklist on Today, for everyone in the tenant. */
+            checklist_hidden: boolean;
             role: components["schemas"]["Role"];
             /** Format: date-time */
             created_at: string;
@@ -3168,6 +3171,8 @@ export interface components {
             name?: string;
             default_locale?: components["schemas"]["Locale"];
             time_zone?: components["schemas"]["TimeZone"];
+            /** @description Hide (true) or show again (false) the getting-started checklist on Today. */
+            checklist_hidden?: boolean;
         };
         /**
          * @description One person on a tenant's team.
@@ -3947,8 +3952,19 @@ export interface components {
             opened: components["schemas"]["PeriodCount"];
             closed: components["schemas"]["PeriodCount"];
         };
+        /**
+         * @description `add_people`: done once the workspace holds a person. `invite_team`: done once anyone else is a member or has a pending invitation. `connect_social`: done once a Facebook Page or Instagram account is connected. `open_signup_form`: done once a signup form is open. `send_mailing`: done once a mailing has been sent. More items may come; clients must skip items they do not know.
+         * @enum {string}
+         */
+        ChecklistItemKind: "add_people" | "invite_team" | "connect_social" | "open_signup_form" | "send_mailing";
+        ChecklistItem: {
+            item: components["schemas"]["ChecklistItemKind"];
+            done: boolean;
+        };
         Today: {
             tasks: components["schemas"]["TodayTask"][];
+            /** @description The getting-started checklist, in order: only the items the caller's role can do. `null` once every item is done, when an owner or admin hid it (`checklist_hidden` on the tenant), or when the caller can do none of them. */
+            checklist: components["schemas"]["ChecklistItem"][] | null;
             /** @description `null` when the caller's role may not read cases. */
             cases: components["schemas"]["CaseFigures"] | null;
         };
@@ -7234,6 +7250,16 @@ export interface operations {
                      *         {
                      *           "kind": "unassigned_cases",
                      *           "count": 1
+                     *         }
+                     *       ],
+                     *       "checklist": [
+                     *         {
+                     *           "item": "add_people",
+                     *           "done": true
+                     *         },
+                     *         {
+                     *           "item": "invite_team",
+                     *           "done": false
                      *         }
                      *       ],
                      *       "cases": {
