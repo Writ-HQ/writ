@@ -34,6 +34,7 @@ export const workspace: Workspace = {
 /** Today's tasks, as GET .../today gives them. */
 export const tasks: Task[] = [
   { kind: "my_cases_overdue", count: 2 },
+  { kind: "my_tasks_due_today", count: 3 },
   { kind: "my_cases_quiet", count: 3 },
   { kind: "unassigned_cases", count: 4 },
 ];

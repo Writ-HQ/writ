@@ -523,6 +523,7 @@
     "nav": {
       "overview": "Vue d'ensemble",
       "casework": "Dossiers",
+      "tasks": "Tâches",
       "contacts": "Contacts",
       "inbox": "Messagerie",
       "posts": "Publications",
@@ -552,6 +553,7 @@
     },
     "about": {
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
+      "tasks": "Les tâches de l’équipe : quoi faire, par qui et pour quand, au sujet d’une personne ou non.",
       "contacts": "Toutes les personnes qui ont joint le bureau, avec leurs listes, leur consentement et leur historique.",
       "inbox": "Tous les messages privés et commentaires de vos comptes sociaux, conservés et associés aux contacts.",
       "posts": "Planifiez vos publications Facebook et Instagram, faites-les approuver et publiez-les à l'heure prévue.",
@@ -1241,6 +1243,10 @@
           "instagram": "Instagram"
         }
       },
+      "tasks": "Tâches",
+      "allTasks": "Toutes les tâches",
+      "noTasks": "Aucune tâche ouverte au sujet de cette personne.",
+      "tasksError": "Impossible de charger les tâches. Rechargez la page dans un instant.",
       "payments": "Paiements",
       "requestPayment": "Demander un paiement à cette personne"
     },
@@ -1744,12 +1750,14 @@
       "addPerson": "Ajouter une personne",
       "openCase": "Ouvrir un dossier",
       "todayTitle": "À faire aujourd’hui",
-      "todayHint": "Vos dossiers d’abord, puis ce que l’équipe peut prendre en charge.",
+      "todayHint": "Vos dossiers et vos tâches d’abord, puis ce que l’équipe peut prendre en charge.",
       "allCases": "Tous les dossiers",
       "loadError": "Impossible de charger la journée. Rechargez la page dans un instant.",
       "nothingToDo": "Rien ne vous attend pour le moment.",
       "tasks": {
         "my_cases_overdue": "{count, plural, one {# de vos dossiers a dépassé} other {# de vos dossiers ont dépassé}} l’échéance",
+        "my_tasks_overdue": "{count, plural, one {# de vos tâches a dépassé} other {# de vos tâches ont dépassé}} l’échéance",
+        "my_tasks_due_today": "{count, plural, one {# de vos tâches est prévue} other {# de vos tâches sont prévues}} aujourd’hui",
         "my_cases_quiet": "{count, plural, one {# de vos dossiers est} other {# de vos dossiers sont}} sans suivi depuis deux semaines",
         "unassigned_cases": "{count, plural, one {# dossier attend} other {# dossiers attendent}} un responsable"
       },
@@ -3130,6 +3138,7 @@
         "social_thread__unlinked": "a délié une conversation d’une personne",
         "tag__deleted": "a supprimé une étiquette",
         "tag__renamed": "a renommé une étiquette",
+        "task__deleted": "a supprimé une tâche",
         "tenant__created": "a créé l’espace de travail",
         "tenant__updated": "a modifié les paramètres de l’espace de travail",
         "topic__deleted": "a supprimé un sujet de dossier",
@@ -3145,6 +3154,61 @@
         "payment_account__disconnected": "a déconnecté le compte Stripe",
         "payment_subscription__cancelled": "a enregistré l’arrêt d’un paiement mensuel"
       }
+    },
+    "tasks": {
+      "viewLabel": "Quelles tâches",
+      "views": {
+        "mine": "Les miennes",
+        "all": "Celles de tous",
+        "unassigned": "Sans responsable",
+        "done": "Terminées"
+      },
+      "dueLabel": "Échéance",
+      "dues": {
+        "any": "Toute date",
+        "overdue": "En retard",
+        "today": "Pour aujourd’hui"
+      },
+      "none": "Rien sur votre liste. Ajoutez une tâche ou voyez celles de tous.",
+      "noneFiltered": "Aucune tâche ici.",
+      "loadError": "Impossible de charger les tâches",
+      "loadErrorBody": "Rechargez la page dans un instant.",
+      "add": "Ajouter une tâche",
+      "addTitle": "Ajouter une tâche",
+      "editTitle": "Modifier la tâche",
+      "title": "À faire",
+      "titleProblem": "Écrivez ce qu’il faut faire, sur une ligne.",
+      "notes": "Notes",
+      "notesHint": "Facultatif. Toute personne qui travaille avec les contacts peut les lire.",
+      "assignee": "Pour",
+      "assigneeProblem": "Choisissez un membre de l’équipe qui travaille avec les contacts.",
+      "me": "Moi",
+      "noOne": "Personne",
+      "dueOn": "Échéance",
+      "dueProblem": "Choisissez une date entre 2000 et 2999.",
+      "addSave": "Ajouter la tâche",
+      "save": "Enregistrer",
+      "added": "Tâche ajoutée.",
+      "changed": "Tâche modifiée.",
+      "doneToast": "Tâche terminée.",
+      "reopenedToast": "Tâche rouverte.",
+      "doneLabel": "Marquer « {title} » comme terminée",
+      "reopenLabel": "Rouvrir « {title} »",
+      "edit": "Modifier",
+      "editLabel": "Modifier « {title} »",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer cette tâche?",
+      "deleteBody": "Elle disparaît de toutes les listes. Le journal d’activité garde qu’elle a été supprimée, pas ce qu’elle disait.",
+      "deleted": "Tâche supprimée.",
+      "due": "Pour le {date}",
+      "dueToday": "Pour aujourd’hui",
+      "overdue": "Prévue le {date}",
+      "for": "Pour {name}",
+      "forNoOne": "Sans responsable",
+      "formerMember": "un ancien membre",
+      "doneBy": "Terminée par {name}",
+      "deletedPerson": "Fiche supprimée",
+      "unnamed": "Sans nom"
     },
     "replies": {
       "title": "Réponses automatiques",

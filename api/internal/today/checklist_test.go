@@ -55,7 +55,7 @@ func (f *fakeSetup) HasSentMailing(context.Context, auth.User, tenants.Membershi
 }
 
 func withSetup(f *fakeSetup) *Handler {
-	return NewHandler(&fakeCases{}).WithSetup(Setup{People: f, Team: f, Social: f, Forms: f, Mailings: f})
+	return NewHandler(&fakeCases{}, &fakeTasks{}).WithSetup(Setup{People: f, Team: f, Social: f, Forms: f, Mailings: f})
 }
 
 func TestChecklist(t *testing.T) {
@@ -113,7 +113,7 @@ func TestChecklist(t *testing.T) {
 	})
 
 	t.Run("off without setup", func(t *testing.T) {
-		steps, err := NewHandler(&fakeCases{}).checklist(ctx, user, owner)
+		steps, err := NewHandler(&fakeCases{}, &fakeTasks{}).checklist(ctx, user, owner)
 		if err != nil || steps != nil {
 			t.Errorf("steps = %+v, err %v", steps, err)
 		}

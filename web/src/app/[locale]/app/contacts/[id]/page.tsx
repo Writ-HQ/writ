@@ -13,6 +13,7 @@ import { HouseholdPanel } from "@/components/contacts/household-panel";
 import { OrganisationsPanel } from "@/components/contacts/organisations-panel";
 import { RelationshipsPanel } from "@/components/contacts/relationships-panel";
 import { TimelinePanel } from "@/components/contacts/timeline-panel";
+import { TaskList } from "@/components/tasks/task-list";
 import { Card } from "@/components/dashboard/kit";
 import { PaymentsTable } from "@/components/payments/payments-table";
 import { RequestPayment } from "@/components/payments/request-payment";
@@ -21,14 +22,19 @@ import { routing } from "@/i18n/routing";
 import { visibleSources } from "@/lib/activities/activities";
 import { callApi } from "@/lib/api/call";
 import { displayPhone, fieldToText, fullName, initialsOf } from "@/lib/people/people";
+import { getMe } from "@/lib/api/server";
+import { redirectForProblem } from "@/lib/auth/server";
 import { loadPaymentAccount, loadPayments } from "@/lib/payments/server";
 import { loadFields, orProblem } from "@/lib/people/server";
+import { loadTaskTeam } from "@/lib/tasks/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
+import { todayIn } from "@/lib/workspace/time-zone";
 import { isId } from "@/lib/workspace/workspace";
 
 import { deletePerson, mergePeople, moveHousehold, movePerson, recordConsent, restorePerson, searchPeople } from "../actions";
 import { changeActivity, deleteActivity, loadTimeline, logActivity } from "../activities/actions";
+import { addTask, changeTask, deleteTask } from "../../tasks/actions";
 import { requestPayment } from "../../payments/actions";
 import { addRelationship, linkOrganisation, removeRelationship, searchOrganisations, unlinkOrganisation } from "../organisations/actions";
 
@@ -60,7 +66,9 @@ export default async function PersonPage({ params }: Props) {
   const person = orProblem(got, ctx);
   if (!person) throw new Error("person: could not be loaded");
 
-  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline] = await Promise.all([
+  const me = await getMe(ws.session);
+  if (!me.ok) redirectForProblem(me.problem, ws.session, locale);
+  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
@@ -75,6 +83,8 @@ export default async function PersonPage({ params }: Props) {
     loadPayments(ctx, { personId: id, limit: 10 }),
     loadPaymentAccount(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/timeline", { params: { path, query: { limit: 25 } } })),
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/tasks", { params: { path: { tenant_id: ws.current.id }, query: { person_id: id, limit: 50 } } })),
+    loadTaskTeam(ctx),
   ]);
   const format = await getFormatter();
   const write = can(role, "person.write");
@@ -241,6 +251,25 @@ export default async function PersonPage({ params }: Props) {
           </Section>
         )}
       </div>
+
+      <section className="mt-5">
+        <Card title={t("tasks")} action={<Link href="/app/tasks" className="text-[13px] text-muted hover:text-ink">{t("allTasks")}</Link>}>
+          {tasks.ok ? (
+            <TaskList
+              tasks={tasks.data.data}
+              team={team}
+              me={me.data.id}
+              today={todayIn(ws.current.timeZone)}
+              canWrite={write}
+              personId={id}
+              empty={t("noTasks")}
+              actions={{ add: addTask, change: changeTask, remove: deleteTask }}
+            />
+          ) : (
+            <p className="text-[13.5px] text-muted">{t("tasksError")}</p>
+          )}
+        </Card>
+      </section>
 
       <section className="mt-5">
         <Card title={t("timeline.title")}>

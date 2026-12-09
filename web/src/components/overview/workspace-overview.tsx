@@ -163,7 +163,7 @@ async function Tasks({ tasks }: { tasks: Task[] }) {
       {tasks.map((task) => (
         <li key={task.kind}>
           <Link href={taskHref(task.kind)} className="flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
-            <span className={`size-2 shrink-0 rounded-full ${task.kind === "my_cases_overdue" ? "bg-bad" : "bg-accent"}`} aria-hidden />
+            <span className={`size-2 shrink-0 rounded-full ${task.kind === "my_cases_overdue" || task.kind === "my_tasks_overdue" ? "bg-bad" : "bg-accent"}`} aria-hidden />
             <span className="min-w-0 flex-1 text-[13.5px]">{t(`tasks.${task.kind}`, { count: task.count })}</span>
             <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
           </Link>

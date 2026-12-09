@@ -83,6 +83,7 @@ export const knownActions = [
   "social_thread.unlinked",
   "tag.deleted",
   "tag.renamed",
+  "task.deleted",
   "tenant.created",
   "tenant.updated",
   "topic.deleted",

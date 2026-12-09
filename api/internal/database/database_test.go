@@ -464,7 +464,7 @@ var allTables = []string{
 	"person_phones", "person_relationships",
 	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
-	"social_posts", "social_threads", "tags", "tenants", "users",
+	"social_posts", "social_threads", "tags", "tasks", "tenants", "users",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -737,10 +737,10 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// conversation and the comment thread (seedSocial); and two
 		// emails, one filed and one not (seedCaseEmail).
 		// Organisations, relationships, automatic messages, payments,
-		// mail templates and activities are not in the shared fixture:
-		// their own isolation tests seed and check them.
+		// mail templates, activities and tasks are not in the shared
+		// fixture: their own isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
-			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0,
+			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0,
 			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
