@@ -3419,6 +3419,85 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/automatic-messages:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listAutomaticMessages
+      summary: What Writ sends by itself
+      description: >-
+        Every switch, in the order the settings page shows them, each with
+        whether it is on, its text, and how many messages it sent in the
+        last 30 days. A switch never saved is off. Owners and admins
+        (decision 0051).
+      tags: [mailings]
+      responses:
+        "200":
+          description: The switches.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomaticMessageList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/automatic-messages/{kind}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: kind
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/AutomaticKind"
+    put:
+      operationId: putAutomaticMessage
+      summary: Turn a switch on or off, and set what it sends
+      description: >-
+        Replaces the switch's settings whole. Turning on the welcome or
+        birthday switch needs the tenant's mail settings (409
+        `mail_settings_required`), the message in English, French or both,
+        and for birthdays a date field (`birthday_field_id`). The case
+        reminder's words are Writ's: send neither `en` nor `fr`. Without
+        email on this server, a switch cannot be turned on (503
+        `provider_not_configured`). Owners and admins. Recorded in the
+        audit log; so is every message a switch sends.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutomaticMessageInput"
+      responses:
+        "200":
+          description: The switch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomaticMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/mail-settings:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -5847,6 +5926,77 @@ components:
         `draft`, `sending` (going out in the background), `sent`, or
         `cancelled` (stopped while sending).
       enum: [draft, sending, sent, cancelled]
+    AutomaticKind:
+      type: string
+      description: >-
+        A switch. `welcome`: an email when someone confirms a signup form.
+        `birthday`: an email on a person's birthday, from a date field.
+        `case_quiet`: a reminder to whoever is assigned a case that has had
+        nothing happen for 14 days.
+      enum: [welcome, birthday, case_quiet]
+    AutomaticMessage:
+      type: object
+      required: [kind, enabled, en, fr, birthday_field_id, sent_last_30_days, updated_at]
+      properties:
+        kind:
+          $ref: "#/components/schemas/AutomaticKind"
+        enabled:
+          type: boolean
+        en:
+          description: The English message; null when not written. Always null for `case_quiet`. `{first_name}` in it becomes the person's first name.
+          oneOf:
+            - $ref: "#/components/schemas/AutomaticContent"
+            - type: "null"
+        fr:
+          description: The French message; null when not written. Always null for `case_quiet`.
+          oneOf:
+            - $ref: "#/components/schemas/AutomaticContent"
+            - type: "null"
+        birthday_field_id:
+          type: [string, "null"]
+          format: uuid
+          description: The date field that holds birthdays, for `birthday`.
+        sent_last_30_days:
+          type: integer
+          minimum: 0
+        updated_at:
+          type: [string, "null"]
+          format: date-time
+          description: Null for a switch never saved.
+    AutomaticContent:
+      type: object
+      description: One language's message. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+      required: [subject, body]
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 20000
+    AutomaticMessageInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        en:
+          $ref: "#/components/schemas/AutomaticContent"
+        fr:
+          $ref: "#/components/schemas/AutomaticContent"
+        birthday_field_id:
+          type: string
+          format: uuid
+    AutomaticMessageList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AutomaticMessage"
     MailingContent:
       type: object
       description: One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.

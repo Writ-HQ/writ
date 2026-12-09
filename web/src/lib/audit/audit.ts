@@ -4,6 +4,8 @@
 // records.
 
 export const knownActions = [
+  "automatic_message.sent",
+  "automatic_message.updated",
   "case.deleted",
   "case.restored",
   "case_document.deleted",

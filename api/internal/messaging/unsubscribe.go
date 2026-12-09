@@ -40,17 +40,30 @@ func (s *Service) unsubscribe(ctx context.Context, token string, apply bool) (Un
 	if hash == nil {
 		return Unsubscription{}, ErrNotFound
 	}
-	var tenantID, recipientID uuid.UUID
+	var tenantID, recipientID, sendID uuid.UUID
 	err := database.WithSystem(ctx, s.db, uuid.Nil, func(tx pgx.Tx) error {
-		row, err := messagingdb.New(tx).FindUnsubscribe(ctx, hash)
+		q := messagingdb.New(tx)
+		row, err := q.FindUnsubscribe(ctx, hash)
+		if err == nil {
+			tenantID, recipientID = row.TenantID, row.RecipientID
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		// Not a mailing's: perhaps an automatic message's (decision 0051).
+		auto, err := q.FindAutomaticUnsubscribe(ctx, hash)
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		tenantID, recipientID = row.TenantID, row.RecipientID
+		tenantID, sendID = auto.TenantID, auto.SendID
 		return nil
 	})
 	if err != nil {
 		return Unsubscription{}, wrap("finding an unsubscribe link", err)
+	}
+	if sendID != uuid.Nil {
+		return s.unsubscribeAutomatic(ctx, tenantID, sendID, apply)
 	}
 	var out Unsubscription
 	err = database.WithSystem(ctx, s.db, tenantID, func(tx pgx.Tx) error {
@@ -72,6 +85,39 @@ func (s *Service) unsubscribe(ctx context.Context, token string, apply bool) (Un
 			return err
 		}
 		if _, err := contacts.OptOutOfEmail(ctx, tx, r.PersonID, contacts.SourceUnsubscribeLink, now); err != nil {
+			return err
+		}
+		out.Unsubscribed = true
+		return nil
+	})
+	return out, wrap("unsubscribing", err)
+}
+
+// unsubscribeAutomatic is unsubscribe for a link in an automatic message.
+func (s *Service) unsubscribeAutomatic(ctx context.Context, tenantID, sendID uuid.UUID, apply bool) (Unsubscription, error) {
+	var out Unsubscription
+	err := database.WithSystem(ctx, s.db, tenantID, func(tx pgx.Tx) error {
+		q := messagingdb.New(tx)
+		r, err := q.GetAutomaticSendForUpdate(ctx, sendID)
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		if !r.PersonID.Valid {
+			return ErrNotFound
+		}
+		settings, err := q.GetMailSettings(ctx)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		out = Unsubscription{FromName: settings.FromName, Language: r.Language, Unsubscribed: r.UnsubscribedAt != nil}
+		if !apply || out.Unsubscribed {
+			return nil
+		}
+		now := time.Now()
+		if err := q.RecordAutomaticEvent(ctx, messagingdb.RecordAutomaticEventParams{ID: r.ID, Kind: "unsubscribed", At: now}); err != nil {
+			return err
+		}
+		if _, err := contacts.OptOutOfEmail(ctx, tx, r.PersonID.UUID, contacts.SourceUnsubscribeLink, now); err != nil {
 			return err
 		}
 		out.Unsubscribed = true
