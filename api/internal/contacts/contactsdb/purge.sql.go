@@ -217,6 +217,48 @@ func (q *Queries) PurgeFieldValuesOfPeople(ctx context.Context, personIds []uuid
 	return result.RowsAffected(), nil
 }
 
+const purgeLinksToOrganisationsDeletedBefore = `-- name: PurgeLinksToOrganisationsDeletedBefore :execrows
+DELETE FROM person_organisations l
+USING organisations o
+WHERE l.tenant_id = current_tenant_id() AND o.id = l.organisation_id AND o.deleted_at < $1
+`
+
+// PurgeLinksToOrganisationsDeletedBefore deletes every link to the
+// organisations deleted before the time.
+func (q *Queries) PurgeLinksToOrganisationsDeletedBefore(ctx context.Context, before *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeLinksToOrganisationsDeletedBefore, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purgeOrganisationLinksOfPeople = `-- name: PurgeOrganisationLinksOfPeople :execrows
+DELETE FROM person_organisations
+WHERE tenant_id = current_tenant_id() AND person_id = ANY($1::uuid[])
+`
+
+func (q *Queries) PurgeOrganisationLinksOfPeople(ctx context.Context, personIds []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeOrganisationLinksOfPeople, personIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purgeOrganisationsDeletedBefore = `-- name: PurgeOrganisationsDeletedBefore :execrows
+DELETE FROM organisations
+WHERE tenant_id = current_tenant_id() AND deleted_at < $1
+`
+
+func (q *Queries) PurgeOrganisationsDeletedBefore(ctx context.Context, before *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeOrganisationsDeletedBefore, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgePeople = `-- name: PurgePeople :many
 DELETE FROM people
 WHERE tenant_id = current_tenant_id() AND id = ANY($1::uuid[])
@@ -251,6 +293,22 @@ WHERE tenant_id = current_tenant_id() AND person_id = ANY($1::uuid[])
 
 func (q *Queries) PurgePhonesOfPeople(ctx context.Context, personIds []uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, purgePhonesOfPeople, personIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purgeRelationshipsOfPeople = `-- name: PurgeRelationshipsOfPeople :execrows
+DELETE FROM person_relationships
+WHERE tenant_id = current_tenant_id()
+  AND (person_id = ANY($1::uuid[]) OR other_id = ANY($1::uuid[]))
+`
+
+// PurgeRelationshipsOfPeople deletes every relationship the people are
+// in, whichever side they are on.
+func (q *Queries) PurgeRelationshipsOfPeople(ctx context.Context, personIds []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeRelationshipsOfPeople, personIds)
 	if err != nil {
 		return 0, err
 	}

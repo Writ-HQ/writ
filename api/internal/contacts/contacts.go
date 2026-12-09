@@ -47,6 +47,12 @@ var (
 	// ErrListNameTaken means the tenant already has a list with that name,
 	// ignoring case.
 	ErrListNameTaken = errors.New("contacts: a list with that name exists")
+	// ErrAlreadyLinked means the person is already linked to the
+	// organisation.
+	ErrAlreadyLinked = errors.New("contacts: the person is already linked to the organisation")
+	// ErrAlreadyRelated means the same relationship between the two people
+	// is already recorded, either way round.
+	ErrAlreadyRelated = errors.New("contacts: the relationship is already recorded")
 )
 
 // InvalidError reports input that failed validation. Field is the name of
@@ -145,9 +151,12 @@ type Person struct {
 	Consent Consent
 	// Fields are their values in the tenant's custom fields, by field;
 	// fields with no value are left out.
-	Fields    map[uuid.UUID]any
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Fields map[uuid.UUID]any
+	// Organisations are the organisations they are linked to, in name
+	// order. Only EachPerson fills them in, for exports.
+	Organisations []PersonOrganisation
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 // Limits on what one person may carry.

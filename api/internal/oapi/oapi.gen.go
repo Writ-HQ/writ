@@ -855,6 +855,45 @@ func (e ReceivedMailingStatus) Valid() bool {
 	}
 }
 
+// Defines values for RelationshipRole.
+const (
+	CaredFor  RelationshipRole = "cared_for"
+	Caregiver RelationshipRole = "caregiver"
+	Child     RelationshipRole = "child"
+	Colleague RelationshipRole = "colleague"
+	Friend    RelationshipRole = "friend"
+	Parent    RelationshipRole = "parent"
+	Partner   RelationshipRole = "partner"
+	Relative  RelationshipRole = "relative"
+	Sibling   RelationshipRole = "sibling"
+)
+
+// Valid indicates whether the value is a known member of the RelationshipRole enum.
+func (e RelationshipRole) Valid() bool {
+	switch e {
+	case CaredFor:
+		return true
+	case Caregiver:
+		return true
+	case Child:
+		return true
+	case Colleague:
+		return true
+	case Friend:
+		return true
+	case Parent:
+		return true
+	case Partner:
+		return true
+	case Relative:
+		return true
+	case Sibling:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Role.
 const (
 	Admin     Role = "admin"
@@ -1390,6 +1429,15 @@ type AccountLockResult struct {
 type AddCaseNoteRequest struct {
 	// Body 1 to 10,000 characters; line breaks allowed.
 	Body string `json:"body"`
+}
+
+// AddRelationshipRequest defines model for AddRelationshipRequest.
+type AddRelationshipRequest struct {
+	// PersonId The other person, one of the tenant's people and not this one.
+	PersonId openapi_types.UUID `json:"person_id"`
+
+	// Role What the other person is to this one. `parent` and `child`, and `caregiver` and `cared_for`, are the two sides of one relationship; the others read the same both ways.
+	Role RelationshipRole `json:"role"`
 }
 
 // Address A postal address.
@@ -2330,6 +2378,14 @@ type InvitationToken struct {
 	Token string `json:"token"`
 }
 
+// LinkOrganisationRequest defines model for LinkOrganisationRequest.
+type LinkOrganisationRequest struct {
+	OrganisationId openapi_types.UUID `json:"organisation_id"`
+
+	// Role The person's role there, at most 100 characters; empty or left out for none.
+	Role *string `json:"role,omitempty"`
+}
+
 // LinkedPerson The tenant's person a conversation is linked to. When their record has been deleted, `deleted` is true and the names are empty.
 type LinkedPerson struct {
 	Deleted   bool               `json:"deleted"`
@@ -2574,6 +2630,65 @@ type OfficeHours struct {
 	Opens  string `json:"opens"`
 }
 
+// Organisation An organisation people can be linked to: an employer, a business, a community group. Its details are personal data when it is one person's business.
+type Organisation struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Email     *string            `json:"email"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+	Notes     string             `json:"notes"`
+
+	// Phone E.164.
+	Phone     *string   `json:"phone"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Website   *string   `json:"website"`
+}
+
+// OrganisationList defines model for OrganisationList.
+type OrganisationList struct {
+	Data []Organisation `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// OrganisationPerson A person linked to an organisation, and their role there.
+type OrganisationPerson struct {
+	LinkId openapi_types.UUID `json:"link_id"`
+
+	// Person One of the tenant's people, by name.
+	Person PersonName `json:"person"`
+
+	// Role Empty when not given.
+	Role string `json:"role"`
+}
+
+// OrganisationPersonList defines model for OrganisationPersonList.
+type OrganisationPersonList struct {
+	Data []OrganisationPerson `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// OrganisationRequest defines model for OrganisationRequest.
+type OrganisationRequest struct {
+	// Email An email address, or empty for none.
+	Email *string `json:"email,omitempty"`
+
+	// Name 1 to 200 characters after trimming spaces.
+	Name string `json:"name"`
+
+	// Notes At most 2,000 characters.
+	Notes *string `json:"notes,omitempty"`
+
+	// Phone A phone number, written as people write them (Canadian when it has 10 digits), or empty for none.
+	Phone *string `json:"phone,omitempty"`
+
+	// Website An http or https address of at most 300 characters, or empty for none.
+	Website *string `json:"website,omitempty"`
+}
+
 // Pack A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses. An office has none. A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
 type Pack string
 
@@ -2631,6 +2746,28 @@ type PersonList struct {
 
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
+}
+
+// PersonName One of the tenant's people, by name.
+type PersonName struct {
+	FirstName string             `json:"first_name"`
+	Id        openapi_types.UUID `json:"id"`
+	LastName  string             `json:"last_name"`
+}
+
+// PersonOrganisation A person's link to an organisation.
+type PersonOrganisation struct {
+	Id               openapi_types.UUID `json:"id"`
+	OrganisationId   openapi_types.UUID `json:"organisation_id"`
+	OrganisationName string             `json:"organisation_name"`
+
+	// Role Empty when not given.
+	Role string `json:"role"`
+}
+
+// PersonOrganisationList defines model for PersonOrganisationList.
+type PersonOrganisationList struct {
+	Data []PersonOrganisation `json:"data"`
 }
 
 // Phone defines model for Phone.
@@ -2740,6 +2877,25 @@ type RejectSocialPostRequest struct {
 	Note string `json:"note"`
 }
 
+// Relationship A relationship, as one of the two people sees it.
+type Relationship struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Person One of the tenant's people, by name.
+	Person PersonName `json:"person"`
+
+	// Role What the other person is to this one. `parent` and `child`, and `caregiver` and `cared_for`, are the two sides of one relationship; the others read the same both ways.
+	Role RelationshipRole `json:"role"`
+}
+
+// RelationshipList defines model for RelationshipList.
+type RelationshipList struct {
+	Data []Relationship `json:"data"`
+}
+
+// RelationshipRole What the other person is to this one. `parent` and `child`, and `caregiver` and `cared_for`, are the two sides of one relationship; the others read the same both ways.
+type RelationshipRole string
+
 // ReplySocialCommentRequest defines model for ReplySocialCommentRequest.
 type ReplySocialCommentRequest struct {
 	// ReplyTo The person's comment, in this thread, to reply to.
@@ -2757,6 +2913,18 @@ type ReplySocialThreadRequest struct {
 
 // Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 type Role string
+
+// SearchOrganisationsRequest defines model for SearchOrganisationsRequest.
+type SearchOrganisationsRequest struct {
+	// Cursor `page.next_cursor` from the previous page; see the `Cursor` parameter.
+	Cursor *string `json:"cursor,omitempty"`
+
+	// Limit Maximum number of organisations to return. 25 when left out.
+	Limit *int32 `json:"limit,omitempty"`
+
+	// Query 1 to 200 characters after trimming spaces.
+	Query string `json:"query"`
+}
 
 // SearchPeopleRequest defines model for SearchPeopleRequest.
 type SearchPeopleRequest struct {
@@ -3358,6 +3526,12 @@ type UpdateHouseholdRequest struct {
 	Address AddressInput `json:"address"`
 }
 
+// UpdateLinkRequest defines model for UpdateLinkRequest.
+type UpdateLinkRequest struct {
+	// Role At most 100 characters; empty for none.
+	Role string `json:"role"`
+}
+
 // UpdateListRequest At least one field is required.
 type UpdateListRequest struct {
 	// Filter Who a list matches. Every part is optional and the parts combine; an empty filter matches everyone.
@@ -3502,6 +3676,9 @@ type InvitationId = openapi_types.UUID
 // Limit defines model for Limit.
 type Limit = int32
 
+// LinkId defines model for LinkId.
+type LinkId = openapi_types.UUID
+
 // ListId defines model for ListId.
 type ListId = openapi_types.UUID
 
@@ -3511,8 +3688,14 @@ type MailingId = openapi_types.UUID
 // MemberId defines model for MemberId.
 type MemberId = openapi_types.UUID
 
+// OrganisationId defines model for OrganisationId.
+type OrganisationId = openapi_types.UUID
+
 // PersonId defines model for PersonId.
 type PersonId = openapi_types.UUID
+
+// RelationshipId defines model for RelationshipId.
+type RelationshipId = openapi_types.UUID
 
 // SignupFormId defines model for SignupFormId.
 type SignupFormId = openapi_types.UUID
@@ -3792,6 +3975,24 @@ type ListMembersParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListOrganisationsParams defines parameters for ListOrganisations.
+type ListOrganisationsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListOrganisationPeopleParams defines parameters for ListOrganisationPeople.
+type ListOrganisationPeopleParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListPeopleParams defines parameters for ListPeople.
 type ListPeopleParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -4014,6 +4215,15 @@ type UpdateMailingJSONRequestBody = UpdateMailingRequest
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMemberRequest
 
+// CreateOrganisationJSONRequestBody defines body for CreateOrganisation for application/json ContentType.
+type CreateOrganisationJSONRequestBody = OrganisationRequest
+
+// SearchOrganisationsJSONRequestBody defines body for SearchOrganisations for application/json ContentType.
+type SearchOrganisationsJSONRequestBody = SearchOrganisationsRequest
+
+// UpdateOrganisationJSONRequestBody defines body for UpdateOrganisation for application/json ContentType.
+type UpdateOrganisationJSONRequestBody = OrganisationRequest
+
 // CreatePersonJSONRequestBody defines body for CreatePerson for application/json ContentType.
 type CreatePersonJSONRequestBody = CreatePersonRequest
 
@@ -4031,6 +4241,15 @@ type MovePersonJSONRequestBody = MovePersonRequest
 
 // MergePersonJSONRequestBody defines body for MergePerson for application/json ContentType.
 type MergePersonJSONRequestBody = MergePersonRequest
+
+// LinkPersonOrganisationJSONRequestBody defines body for LinkPersonOrganisation for application/json ContentType.
+type LinkPersonOrganisationJSONRequestBody = LinkOrganisationRequest
+
+// UpdatePersonOrganisationJSONRequestBody defines body for UpdatePersonOrganisation for application/json ContentType.
+type UpdatePersonOrganisationJSONRequestBody = UpdateLinkRequest
+
+// AddRelationshipJSONRequestBody defines body for AddRelationship for application/json ContentType.
+type AddRelationshipJSONRequestBody = AddRelationshipRequest
 
 // CreateSignupFormJSONRequestBody defines body for CreateSignupForm for application/json ContentType.
 type CreateSignupFormJSONRequestBody = CreateSignupFormRequest
@@ -4319,6 +4538,27 @@ type ServerInterface interface {
 	// UpdateMember Change a member's role
 	// (PATCH /v1/tenants/{tenant_id}/members/{member_id})
 	UpdateMember(w http.ResponseWriter, r *http.Request, tenantId TenantId, memberId MemberId)
+	// ListOrganisations The tenant's organisations
+	// (GET /v1/tenants/{tenant_id}/organisations)
+	ListOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListOrganisationsParams)
+	// CreateOrganisation Add an organisation
+	// (POST /v1/tenants/{tenant_id}/organisations)
+	CreateOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// SearchOrganisations Search the tenant's organisations
+	// (POST /v1/tenants/{tenant_id}/organisations/search)
+	SearchOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteOrganisation Delete an organisation
+	// (DELETE /v1/tenants/{tenant_id}/organisations/{organisation_id})
+	DeleteOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId)
+	// GetOrganisation An organisation
+	// (GET /v1/tenants/{tenant_id}/organisations/{organisation_id})
+	GetOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId)
+	// UpdateOrganisation Change an organisation
+	// (PUT /v1/tenants/{tenant_id}/organisations/{organisation_id})
+	UpdateOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId)
+	// ListOrganisationPeople The people linked to an organisation
+	// (GET /v1/tenants/{tenant_id}/organisations/{organisation_id}/people)
+	ListOrganisationPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId, params ListOrganisationPeopleParams)
 	// ListPeople The tenant's people
 	// (GET /v1/tenants/{tenant_id}/people)
 	ListPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPeopleParams)
@@ -4358,6 +4598,27 @@ type ServerInterface interface {
 	// MergePerson Merge a duplicate into this person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/merge)
 	MergePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListPersonOrganisations The organisations a person is linked to
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/organisations)
+	ListPersonOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// LinkPersonOrganisation Link a person to an organisation
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/organisations)
+	LinkPersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// UnlinkPersonOrganisation Unlink a person from an organisation
+	// (DELETE /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
+	UnlinkPersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, linkId LinkId)
+	// UpdatePersonOrganisation Change a person's role at an organisation
+	// (PATCH /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
+	UpdatePersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, linkId LinkId)
+	// ListRelationships A person's relationships
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/relationships)
+	ListRelationships(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// AddRelationship Relate two people
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/relationships)
+	AddRelationship(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// DeleteRelationship Remove a relationship
+	// (DELETE /v1/tenants/{tenant_id}/people/{person_id}/relationships/{relationship_id})
+	DeleteRelationship(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, relationshipId RelationshipId)
 	// RestorePerson Undo deleting a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 	RestorePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
@@ -4973,6 +5234,48 @@ func (_ Unimplemented) UpdateMember(w http.ResponseWriter, r *http.Request, tena
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListOrganisations The tenant's organisations
+// (GET /v1/tenants/{tenant_id}/organisations)
+func (_ Unimplemented) ListOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListOrganisationsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateOrganisation Add an organisation
+// (POST /v1/tenants/{tenant_id}/organisations)
+func (_ Unimplemented) CreateOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SearchOrganisations Search the tenant's organisations
+// (POST /v1/tenants/{tenant_id}/organisations/search)
+func (_ Unimplemented) SearchOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteOrganisation Delete an organisation
+// (DELETE /v1/tenants/{tenant_id}/organisations/{organisation_id})
+func (_ Unimplemented) DeleteOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetOrganisation An organisation
+// (GET /v1/tenants/{tenant_id}/organisations/{organisation_id})
+func (_ Unimplemented) GetOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateOrganisation Change an organisation
+// (PUT /v1/tenants/{tenant_id}/organisations/{organisation_id})
+func (_ Unimplemented) UpdateOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListOrganisationPeople The people linked to an organisation
+// (GET /v1/tenants/{tenant_id}/organisations/{organisation_id}/people)
+func (_ Unimplemented) ListOrganisationPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId, params ListOrganisationPeopleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListPeople The tenant's people
 // (GET /v1/tenants/{tenant_id}/people)
 func (_ Unimplemented) ListPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPeopleParams) {
@@ -5048,6 +5351,48 @@ func (_ Unimplemented) ListPersonMailings(w http.ResponseWriter, r *http.Request
 // MergePerson Merge a duplicate into this person
 // (POST /v1/tenants/{tenant_id}/people/{person_id}/merge)
 func (_ Unimplemented) MergePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPersonOrganisations The organisations a person is linked to
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/organisations)
+func (_ Unimplemented) ListPersonOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// LinkPersonOrganisation Link a person to an organisation
+// (POST /v1/tenants/{tenant_id}/people/{person_id}/organisations)
+func (_ Unimplemented) LinkPersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnlinkPersonOrganisation Unlink a person from an organisation
+// (DELETE /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
+func (_ Unimplemented) UnlinkPersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, linkId LinkId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdatePersonOrganisation Change a person's role at an organisation
+// (PATCH /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
+func (_ Unimplemented) UpdatePersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, linkId LinkId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListRelationships A person's relationships
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/relationships)
+func (_ Unimplemented) ListRelationships(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddRelationship Relate two people
+// (POST /v1/tenants/{tenant_id}/people/{person_id}/relationships)
+func (_ Unimplemented) AddRelationship(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteRelationship Remove a relationship
+// (DELETE /v1/tenants/{tenant_id}/people/{person_id}/relationships/{relationship_id})
+func (_ Unimplemented) DeleteRelationship(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, relationshipId RelationshipId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8378,6 +8723,282 @@ func (siw *ServerInterfaceWrapper) UpdateMember(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListOrganisations operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganisations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOrganisationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganisations(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateOrganisation operation middleware
+func (siw *ServerInterfaceWrapper) CreateOrganisation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateOrganisation(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchOrganisations operation middleware
+func (siw *ServerInterfaceWrapper) SearchOrganisations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchOrganisations(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteOrganisation operation middleware
+func (siw *ServerInterfaceWrapper) DeleteOrganisation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "organisation_id" -------------
+	var organisationId OrganisationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organisation_id", chi.URLParam(r, "organisation_id"), &organisationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organisation_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteOrganisation(w, r, tenantId, organisationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOrganisation operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganisation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "organisation_id" -------------
+	var organisationId OrganisationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organisation_id", chi.URLParam(r, "organisation_id"), &organisationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organisation_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganisation(w, r, tenantId, organisationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateOrganisation operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOrganisation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "organisation_id" -------------
+	var organisationId OrganisationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organisation_id", chi.URLParam(r, "organisation_id"), &organisationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organisation_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateOrganisation(w, r, tenantId, organisationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOrganisationPeople operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganisationPeople(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "organisation_id" -------------
+	var organisationId OrganisationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organisation_id", chi.URLParam(r, "organisation_id"), &organisationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organisation_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOrganisationPeopleParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganisationPeople(w, r, tenantId, organisationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPeople operation middleware
 func (siw *ServerInterfaceWrapper) ListPeople(w http.ResponseWriter, r *http.Request) {
 
@@ -8910,6 +9531,278 @@ func (siw *ServerInterfaceWrapper) MergePerson(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MergePerson(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPersonOrganisations operation middleware
+func (siw *ServerInterfaceWrapper) ListPersonOrganisations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPersonOrganisations(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LinkPersonOrganisation operation middleware
+func (siw *ServerInterfaceWrapper) LinkPersonOrganisation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LinkPersonOrganisation(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlinkPersonOrganisation operation middleware
+func (siw *ServerInterfaceWrapper) UnlinkPersonOrganisation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "link_id" -------------
+	var linkId LinkId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "link_id", chi.URLParam(r, "link_id"), &linkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "link_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlinkPersonOrganisation(w, r, tenantId, personId, linkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePersonOrganisation operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePersonOrganisation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "link_id" -------------
+	var linkId LinkId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "link_id", chi.URLParam(r, "link_id"), &linkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "link_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePersonOrganisation(w, r, tenantId, personId, linkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListRelationships operation middleware
+func (siw *ServerInterfaceWrapper) ListRelationships(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRelationships(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddRelationship operation middleware
+func (siw *ServerInterfaceWrapper) AddRelationship(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddRelationship(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRelationship operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRelationship(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "relationship_id" -------------
+	var relationshipId RelationshipId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "relationship_id", chi.URLParam(r, "relationship_id"), &relationshipId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "relationship_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRelationship(w, r, tenantId, personId, relationshipId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10777,6 +11670,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/mailings", wrapper.ListPersonMailings)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/organisations", wrapper.ListPersonOrganisations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/organisations", wrapper.LinkPersonOrganisation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id}", wrapper.UnlinkPersonOrganisation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id}", wrapper.UpdatePersonOrganisation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/relationships", wrapper.ListRelationships)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/relationships", wrapper.AddRelationship)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/relationships/{relationship_id}", wrapper.DeleteRelationship)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/restore", wrapper.RestorePerson)
 	})
 	r.Group(func(r chi.Router) {
@@ -10868,6 +11782,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/tags/{tag_id}", wrapper.UpdateTag)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/organisations", wrapper.ListOrganisations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/organisations", wrapper.CreateOrganisation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/organisations/search", wrapper.SearchOrganisations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/organisations/{organisation_id}", wrapper.DeleteOrganisation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/organisations/{organisation_id}", wrapper.GetOrganisation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/organisations/{organisation_id}", wrapper.UpdateOrganisation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/organisations/{organisation_id}/people", wrapper.ListOrganisationPeople)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/cases", wrapper.ListCases)
@@ -20150,6 +21085,793 @@ func (response UpdateMember503JSONResponse) VisitUpdateMemberResponse(w http.Res
 	return err
 }
 
+type ListOrganisationsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListOrganisationsParams
+}
+
+type ListOrganisationsResponseObject interface {
+	VisitListOrganisationsResponse(w http.ResponseWriter) error
+}
+
+type ListOrganisations200JSONResponse OrganisationList
+
+func (response ListOrganisations200JSONResponse) VisitListOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisations400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListOrganisations400JSONResponse) VisitListOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisations401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListOrganisations401JSONResponse) VisitListOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisations403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListOrganisations403JSONResponse) VisitListOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisations404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListOrganisations404JSONResponse) VisitListOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisations500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListOrganisations500JSONResponse) VisitListOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisations503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListOrganisations503JSONResponse) VisitListOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganisationRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateOrganisationJSONRequestBody
+}
+
+type CreateOrganisationResponseObject interface {
+	VisitCreateOrganisationResponse(w http.ResponseWriter) error
+}
+
+type CreateOrganisation201JSONResponse Organisation
+
+func (response CreateOrganisation201JSONResponse) VisitCreateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganisation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateOrganisation400JSONResponse) VisitCreateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganisation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateOrganisation401JSONResponse) VisitCreateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganisation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateOrganisation403JSONResponse) VisitCreateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganisation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateOrganisation404JSONResponse) VisitCreateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganisation422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateOrganisation422JSONResponse) VisitCreateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganisation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateOrganisation500JSONResponse) VisitCreateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganisation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateOrganisation503JSONResponse) VisitCreateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchOrganisationsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *SearchOrganisationsJSONRequestBody
+}
+
+type SearchOrganisationsResponseObject interface {
+	VisitSearchOrganisationsResponse(w http.ResponseWriter) error
+}
+
+type SearchOrganisations200JSONResponse OrganisationList
+
+func (response SearchOrganisations200JSONResponse) VisitSearchOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchOrganisations400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SearchOrganisations400JSONResponse) VisitSearchOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchOrganisations401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SearchOrganisations401JSONResponse) VisitSearchOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchOrganisations403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SearchOrganisations403JSONResponse) VisitSearchOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchOrganisations404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SearchOrganisations404JSONResponse) VisitSearchOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchOrganisations422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SearchOrganisations422JSONResponse) VisitSearchOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchOrganisations500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SearchOrganisations500JSONResponse) VisitSearchOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchOrganisations503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SearchOrganisations503JSONResponse) VisitSearchOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganisationRequestObject struct {
+	TenantId       TenantId       `json:"tenant_id"`
+	OrganisationId OrganisationId `json:"organisation_id"`
+}
+
+type DeleteOrganisationResponseObject interface {
+	VisitDeleteOrganisationResponse(w http.ResponseWriter) error
+}
+
+type DeleteOrganisation204Response struct {
+}
+
+func (response DeleteOrganisation204Response) VisitDeleteOrganisationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteOrganisation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeleteOrganisation400JSONResponse) VisitDeleteOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganisation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteOrganisation401JSONResponse) VisitDeleteOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganisation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteOrganisation403JSONResponse) VisitDeleteOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganisation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteOrganisation404JSONResponse) VisitDeleteOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganisation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteOrganisation500JSONResponse) VisitDeleteOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOrganisation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteOrganisation503JSONResponse) VisitDeleteOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganisationRequestObject struct {
+	TenantId       TenantId       `json:"tenant_id"`
+	OrganisationId OrganisationId `json:"organisation_id"`
+}
+
+type GetOrganisationResponseObject interface {
+	VisitGetOrganisationResponse(w http.ResponseWriter) error
+}
+
+type GetOrganisation200JSONResponse Organisation
+
+func (response GetOrganisation200JSONResponse) VisitGetOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganisation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetOrganisation400JSONResponse) VisitGetOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganisation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetOrganisation401JSONResponse) VisitGetOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganisation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetOrganisation403JSONResponse) VisitGetOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganisation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetOrganisation404JSONResponse) VisitGetOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganisation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetOrganisation500JSONResponse) VisitGetOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganisation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetOrganisation503JSONResponse) VisitGetOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganisationRequestObject struct {
+	TenantId       TenantId       `json:"tenant_id"`
+	OrganisationId OrganisationId `json:"organisation_id"`
+	Body           *UpdateOrganisationJSONRequestBody
+}
+
+type UpdateOrganisationResponseObject interface {
+	VisitUpdateOrganisationResponse(w http.ResponseWriter) error
+}
+
+type UpdateOrganisation200JSONResponse Organisation
+
+func (response UpdateOrganisation200JSONResponse) VisitUpdateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganisation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateOrganisation400JSONResponse) VisitUpdateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganisation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateOrganisation401JSONResponse) VisitUpdateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganisation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateOrganisation403JSONResponse) VisitUpdateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganisation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateOrganisation404JSONResponse) VisitUpdateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganisation422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateOrganisation422JSONResponse) VisitUpdateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganisation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateOrganisation500JSONResponse) VisitUpdateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganisation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateOrganisation503JSONResponse) VisitUpdateOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisationPeopleRequestObject struct {
+	TenantId       TenantId       `json:"tenant_id"`
+	OrganisationId OrganisationId `json:"organisation_id"`
+	Params         ListOrganisationPeopleParams
+}
+
+type ListOrganisationPeopleResponseObject interface {
+	VisitListOrganisationPeopleResponse(w http.ResponseWriter) error
+}
+
+type ListOrganisationPeople200JSONResponse OrganisationPersonList
+
+func (response ListOrganisationPeople200JSONResponse) VisitListOrganisationPeopleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisationPeople400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListOrganisationPeople400JSONResponse) VisitListOrganisationPeopleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisationPeople401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListOrganisationPeople401JSONResponse) VisitListOrganisationPeopleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisationPeople403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListOrganisationPeople403JSONResponse) VisitListOrganisationPeopleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisationPeople404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListOrganisationPeople404JSONResponse) VisitListOrganisationPeopleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisationPeople500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListOrganisationPeople500JSONResponse) VisitListOrganisationPeopleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganisationPeople503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListOrganisationPeople503JSONResponse) VisitListOrganisationPeopleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPeopleRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListPeopleParams
@@ -21594,6 +23316,819 @@ func (response MergePerson500JSONResponse) VisitMergePersonResponse(w http.Respo
 type MergePerson503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response MergePerson503JSONResponse) VisitMergePersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonOrganisationsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+}
+
+type ListPersonOrganisationsResponseObject interface {
+	VisitListPersonOrganisationsResponse(w http.ResponseWriter) error
+}
+
+type ListPersonOrganisations200JSONResponse PersonOrganisationList
+
+func (response ListPersonOrganisations200JSONResponse) VisitListPersonOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonOrganisations400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPersonOrganisations400JSONResponse) VisitListPersonOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonOrganisations401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPersonOrganisations401JSONResponse) VisitListPersonOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonOrganisations403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListPersonOrganisations403JSONResponse) VisitListPersonOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonOrganisations404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPersonOrganisations404JSONResponse) VisitListPersonOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonOrganisations500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListPersonOrganisations500JSONResponse) VisitListPersonOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonOrganisations503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListPersonOrganisations503JSONResponse) VisitListPersonOrganisationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisationRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Body     *LinkPersonOrganisationJSONRequestBody
+}
+
+type LinkPersonOrganisationResponseObject interface {
+	VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error
+}
+
+type LinkPersonOrganisation201JSONResponse PersonOrganisation
+
+func (response LinkPersonOrganisation201JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response LinkPersonOrganisation400JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response LinkPersonOrganisation401JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response LinkPersonOrganisation403JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response LinkPersonOrganisation404JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisation409JSONResponse struct{ ConflictJSONResponse }
+
+func (response LinkPersonOrganisation409JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisation422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response LinkPersonOrganisation422JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response LinkPersonOrganisation500JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkPersonOrganisation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response LinkPersonOrganisation503JSONResponse) VisitLinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlinkPersonOrganisationRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	LinkId   LinkId   `json:"link_id"`
+}
+
+type UnlinkPersonOrganisationResponseObject interface {
+	VisitUnlinkPersonOrganisationResponse(w http.ResponseWriter) error
+}
+
+type UnlinkPersonOrganisation204Response struct {
+}
+
+func (response UnlinkPersonOrganisation204Response) VisitUnlinkPersonOrganisationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UnlinkPersonOrganisation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UnlinkPersonOrganisation400JSONResponse) VisitUnlinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlinkPersonOrganisation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UnlinkPersonOrganisation401JSONResponse) VisitUnlinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlinkPersonOrganisation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UnlinkPersonOrganisation403JSONResponse) VisitUnlinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlinkPersonOrganisation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UnlinkPersonOrganisation404JSONResponse) VisitUnlinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlinkPersonOrganisation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UnlinkPersonOrganisation500JSONResponse) VisitUnlinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlinkPersonOrganisation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UnlinkPersonOrganisation503JSONResponse) VisitUnlinkPersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePersonOrganisationRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	LinkId   LinkId   `json:"link_id"`
+	Body     *UpdatePersonOrganisationJSONRequestBody
+}
+
+type UpdatePersonOrganisationResponseObject interface {
+	VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error
+}
+
+type UpdatePersonOrganisation200JSONResponse PersonOrganisation
+
+func (response UpdatePersonOrganisation200JSONResponse) VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePersonOrganisation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdatePersonOrganisation400JSONResponse) VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePersonOrganisation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdatePersonOrganisation401JSONResponse) VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePersonOrganisation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdatePersonOrganisation403JSONResponse) VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePersonOrganisation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdatePersonOrganisation404JSONResponse) VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePersonOrganisation422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdatePersonOrganisation422JSONResponse) VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePersonOrganisation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdatePersonOrganisation500JSONResponse) VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePersonOrganisation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdatePersonOrganisation503JSONResponse) VisitUpdatePersonOrganisationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRelationshipsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+}
+
+type ListRelationshipsResponseObject interface {
+	VisitListRelationshipsResponse(w http.ResponseWriter) error
+}
+
+type ListRelationships200JSONResponse RelationshipList
+
+func (response ListRelationships200JSONResponse) VisitListRelationshipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRelationships400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListRelationships400JSONResponse) VisitListRelationshipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRelationships401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListRelationships401JSONResponse) VisitListRelationshipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRelationships403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListRelationships403JSONResponse) VisitListRelationshipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRelationships404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListRelationships404JSONResponse) VisitListRelationshipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRelationships500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListRelationships500JSONResponse) VisitListRelationshipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRelationships503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListRelationships503JSONResponse) VisitListRelationshipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationshipRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Body     *AddRelationshipJSONRequestBody
+}
+
+type AddRelationshipResponseObject interface {
+	VisitAddRelationshipResponse(w http.ResponseWriter) error
+}
+
+type AddRelationship201JSONResponse Relationship
+
+func (response AddRelationship201JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationship400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response AddRelationship400JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationship401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AddRelationship401JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationship403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AddRelationship403JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationship404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AddRelationship404JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationship409JSONResponse struct{ ConflictJSONResponse }
+
+func (response AddRelationship409JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationship422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response AddRelationship422JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationship500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response AddRelationship500JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRelationship503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response AddRelationship503JSONResponse) VisitAddRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRelationshipRequestObject struct {
+	TenantId       TenantId       `json:"tenant_id"`
+	PersonId       PersonId       `json:"person_id"`
+	RelationshipId RelationshipId `json:"relationship_id"`
+}
+
+type DeleteRelationshipResponseObject interface {
+	VisitDeleteRelationshipResponse(w http.ResponseWriter) error
+}
+
+type DeleteRelationship204Response struct {
+}
+
+func (response DeleteRelationship204Response) VisitDeleteRelationshipResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteRelationship400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeleteRelationship400JSONResponse) VisitDeleteRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRelationship401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteRelationship401JSONResponse) VisitDeleteRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRelationship403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteRelationship403JSONResponse) VisitDeleteRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRelationship404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteRelationship404JSONResponse) VisitDeleteRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRelationship500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteRelationship500JSONResponse) VisitDeleteRelationshipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRelationship503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteRelationship503JSONResponse) VisitDeleteRelationshipResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -26397,6 +28932,27 @@ type StrictServerInterface interface {
 	// UpdateMember Change a member's role
 	// (PATCH /v1/tenants/{tenant_id}/members/{member_id})
 	UpdateMember(ctx context.Context, request UpdateMemberRequestObject) (UpdateMemberResponseObject, error)
+	// ListOrganisations The tenant's organisations
+	// (GET /v1/tenants/{tenant_id}/organisations)
+	ListOrganisations(ctx context.Context, request ListOrganisationsRequestObject) (ListOrganisationsResponseObject, error)
+	// CreateOrganisation Add an organisation
+	// (POST /v1/tenants/{tenant_id}/organisations)
+	CreateOrganisation(ctx context.Context, request CreateOrganisationRequestObject) (CreateOrganisationResponseObject, error)
+	// SearchOrganisations Search the tenant's organisations
+	// (POST /v1/tenants/{tenant_id}/organisations/search)
+	SearchOrganisations(ctx context.Context, request SearchOrganisationsRequestObject) (SearchOrganisationsResponseObject, error)
+	// DeleteOrganisation Delete an organisation
+	// (DELETE /v1/tenants/{tenant_id}/organisations/{organisation_id})
+	DeleteOrganisation(ctx context.Context, request DeleteOrganisationRequestObject) (DeleteOrganisationResponseObject, error)
+	// GetOrganisation An organisation
+	// (GET /v1/tenants/{tenant_id}/organisations/{organisation_id})
+	GetOrganisation(ctx context.Context, request GetOrganisationRequestObject) (GetOrganisationResponseObject, error)
+	// UpdateOrganisation Change an organisation
+	// (PUT /v1/tenants/{tenant_id}/organisations/{organisation_id})
+	UpdateOrganisation(ctx context.Context, request UpdateOrganisationRequestObject) (UpdateOrganisationResponseObject, error)
+	// ListOrganisationPeople The people linked to an organisation
+	// (GET /v1/tenants/{tenant_id}/organisations/{organisation_id}/people)
+	ListOrganisationPeople(ctx context.Context, request ListOrganisationPeopleRequestObject) (ListOrganisationPeopleResponseObject, error)
 	// ListPeople The tenant's people
 	// (GET /v1/tenants/{tenant_id}/people)
 	ListPeople(ctx context.Context, request ListPeopleRequestObject) (ListPeopleResponseObject, error)
@@ -26436,6 +28992,27 @@ type StrictServerInterface interface {
 	// MergePerson Merge a duplicate into this person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/merge)
 	MergePerson(ctx context.Context, request MergePersonRequestObject) (MergePersonResponseObject, error)
+	// ListPersonOrganisations The organisations a person is linked to
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/organisations)
+	ListPersonOrganisations(ctx context.Context, request ListPersonOrganisationsRequestObject) (ListPersonOrganisationsResponseObject, error)
+	// LinkPersonOrganisation Link a person to an organisation
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/organisations)
+	LinkPersonOrganisation(ctx context.Context, request LinkPersonOrganisationRequestObject) (LinkPersonOrganisationResponseObject, error)
+	// UnlinkPersonOrganisation Unlink a person from an organisation
+	// (DELETE /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
+	UnlinkPersonOrganisation(ctx context.Context, request UnlinkPersonOrganisationRequestObject) (UnlinkPersonOrganisationResponseObject, error)
+	// UpdatePersonOrganisation Change a person's role at an organisation
+	// (PATCH /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
+	UpdatePersonOrganisation(ctx context.Context, request UpdatePersonOrganisationRequestObject) (UpdatePersonOrganisationResponseObject, error)
+	// ListRelationships A person's relationships
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/relationships)
+	ListRelationships(ctx context.Context, request ListRelationshipsRequestObject) (ListRelationshipsResponseObject, error)
+	// AddRelationship Relate two people
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/relationships)
+	AddRelationship(ctx context.Context, request AddRelationshipRequestObject) (AddRelationshipResponseObject, error)
+	// DeleteRelationship Remove a relationship
+	// (DELETE /v1/tenants/{tenant_id}/people/{person_id}/relationships/{relationship_id})
+	DeleteRelationship(ctx context.Context, request DeleteRelationshipRequestObject) (DeleteRelationshipResponseObject, error)
 	// RestorePerson Undo deleting a person
 	// (POST /v1/tenants/{tenant_id}/people/{person_id}/restore)
 	RestorePerson(ctx context.Context, request RestorePersonRequestObject) (RestorePersonResponseObject, error)
@@ -28935,6 +31512,215 @@ func (sh *strictHandler) UpdateMember(w http.ResponseWriter, r *http.Request, te
 	}
 }
 
+// ListOrganisations operation middleware
+func (sh *strictHandler) ListOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListOrganisationsParams) {
+	var request ListOrganisationsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganisations(ctx, request.(ListOrganisationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganisations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganisationsResponseObject); ok {
+		if err := validResponse.VisitListOrganisationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateOrganisation operation middleware
+func (sh *strictHandler) CreateOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateOrganisationRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateOrganisationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateOrganisation(ctx, request.(CreateOrganisationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateOrganisation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateOrganisationResponseObject); ok {
+		if err := validResponse.VisitCreateOrganisationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchOrganisations operation middleware
+func (sh *strictHandler) SearchOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request SearchOrganisationsRequestObject
+
+	request.TenantId = tenantId
+
+	var body SearchOrganisationsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SearchOrganisations(ctx, request.(SearchOrganisationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchOrganisations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchOrganisationsResponseObject); ok {
+		if err := validResponse.VisitSearchOrganisationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteOrganisation operation middleware
+func (sh *strictHandler) DeleteOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId) {
+	var request DeleteOrganisationRequestObject
+
+	request.TenantId = tenantId
+	request.OrganisationId = organisationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteOrganisation(ctx, request.(DeleteOrganisationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteOrganisation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteOrganisationResponseObject); ok {
+		if err := validResponse.VisitDeleteOrganisationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOrganisation operation middleware
+func (sh *strictHandler) GetOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId) {
+	var request GetOrganisationRequestObject
+
+	request.TenantId = tenantId
+	request.OrganisationId = organisationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrganisation(ctx, request.(GetOrganisationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrganisation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOrganisationResponseObject); ok {
+		if err := validResponse.VisitGetOrganisationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOrganisation operation middleware
+func (sh *strictHandler) UpdateOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId) {
+	var request UpdateOrganisationRequestObject
+
+	request.TenantId = tenantId
+	request.OrganisationId = organisationId
+
+	var body UpdateOrganisationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateOrganisation(ctx, request.(UpdateOrganisationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOrganisation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateOrganisationResponseObject); ok {
+		if err := validResponse.VisitUpdateOrganisationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOrganisationPeople operation middleware
+func (sh *strictHandler) ListOrganisationPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId, params ListOrganisationPeopleParams) {
+	var request ListOrganisationPeopleRequestObject
+
+	request.TenantId = tenantId
+	request.OrganisationId = organisationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganisationPeople(ctx, request.(ListOrganisationPeopleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganisationPeople")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganisationPeopleResponseObject); ok {
+		if err := validResponse.VisitListOrganisationPeopleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListPeople operation middleware
 func (sh *strictHandler) ListPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPeopleParams) {
 	var request ListPeopleRequestObject
@@ -29321,6 +32107,219 @@ func (sh *strictHandler) MergePerson(w http.ResponseWriter, r *http.Request, ten
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MergePersonResponseObject); ok {
 		if err := validResponse.VisitMergePersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPersonOrganisations operation middleware
+func (sh *strictHandler) ListPersonOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request ListPersonOrganisationsRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPersonOrganisations(ctx, request.(ListPersonOrganisationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPersonOrganisations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPersonOrganisationsResponseObject); ok {
+		if err := validResponse.VisitListPersonOrganisationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LinkPersonOrganisation operation middleware
+func (sh *strictHandler) LinkPersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request LinkPersonOrganisationRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	var body LinkPersonOrganisationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LinkPersonOrganisation(ctx, request.(LinkPersonOrganisationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LinkPersonOrganisation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LinkPersonOrganisationResponseObject); ok {
+		if err := validResponse.VisitLinkPersonOrganisationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlinkPersonOrganisation operation middleware
+func (sh *strictHandler) UnlinkPersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, linkId LinkId) {
+	var request UnlinkPersonOrganisationRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.LinkId = linkId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UnlinkPersonOrganisation(ctx, request.(UnlinkPersonOrganisationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlinkPersonOrganisation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlinkPersonOrganisationResponseObject); ok {
+		if err := validResponse.VisitUnlinkPersonOrganisationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePersonOrganisation operation middleware
+func (sh *strictHandler) UpdatePersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, linkId LinkId) {
+	var request UpdatePersonOrganisationRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.LinkId = linkId
+
+	var body UpdatePersonOrganisationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdatePersonOrganisation(ctx, request.(UpdatePersonOrganisationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePersonOrganisation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePersonOrganisationResponseObject); ok {
+		if err := validResponse.VisitUpdatePersonOrganisationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListRelationships operation middleware
+func (sh *strictHandler) ListRelationships(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request ListRelationshipsRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListRelationships(ctx, request.(ListRelationshipsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRelationships")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListRelationshipsResponseObject); ok {
+		if err := validResponse.VisitListRelationshipsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddRelationship operation middleware
+func (sh *strictHandler) AddRelationship(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request AddRelationshipRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	var body AddRelationshipJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AddRelationship(ctx, request.(AddRelationshipRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddRelationship")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddRelationshipResponseObject); ok {
+		if err := validResponse.VisitAddRelationshipResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteRelationship operation middleware
+func (sh *strictHandler) DeleteRelationship(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, relationshipId RelationshipId) {
+	var request DeleteRelationshipRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.RelationshipId = relationshipId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteRelationship(ctx, request.(DeleteRelationshipRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteRelationship")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteRelationshipResponseObject); ok {
+		if err := validResponse.VisitDeleteRelationshipResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

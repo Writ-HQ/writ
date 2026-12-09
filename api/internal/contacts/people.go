@@ -678,7 +678,8 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrTagNameTaken), errors.Is(err, ErrConflict), errors.As(err, &invalidErr),
 		errors.Is(err, ErrFieldLabelTaken), errors.Is(err, ErrTooManyFields), errors.Is(err, ErrOptionInUse),
-		errors.Is(err, ErrListNameTaken), errors.Is(err, ErrMerged), errors.Is(err, ErrErased):
+		errors.Is(err, ErrListNameTaken), errors.Is(err, ErrMerged), errors.Is(err, ErrErased),
+		errors.Is(err, ErrAlreadyLinked), errors.Is(err, ErrAlreadyRelated):
 		return err
 	default:
 		return fmt.Errorf("contacts: %s: %w", what, err)

@@ -40,6 +40,21 @@ func EachPerson(ctx context.Context, tx pgx.Tx, listID uuid.UUID, batch int, fn 
 		if err != nil {
 			return fmt.Errorf("contacts: loading people: %w", err)
 		}
+		ids := make([]uuid.UUID, len(people))
+		for i, p := range people {
+			ids[i] = p.ID
+		}
+		links, err := q.ListOrganisationsOf(ctx, ids)
+		if err != nil {
+			return fmt.Errorf("contacts: loading organisations: %w", err)
+		}
+		byPerson := map[uuid.UUID][]PersonOrganisation{}
+		for _, l := range links {
+			byPerson[l.PersonID] = append(byPerson[l.PersonID], PersonOrganisation{ID: l.ID, OrganisationID: l.OrganisationID, OrganisationName: l.Name, Role: l.Role})
+		}
+		for i := range people {
+			people[i].Organisations = byPerson[people[i].ID]
+		}
 		return fn(people)
 	})
 }
