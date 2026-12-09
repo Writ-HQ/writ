@@ -33,6 +33,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/mailin"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/messaging/ses"
+	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
 )
 
@@ -198,6 +199,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.AutomaticScanWorker{DB: pool})
 	river.AddWorker(workers, &messaging.AutomaticDailyWorker{DB: pool, Mailer: mailer, QuietCases: quietCases})
+	// Events from Stripe (decision 0057): the worker records them, and
+	// never calls Stripe.
+	river.AddWorker(workers, &payments.EventWorker{DB: pool})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter, messaging.AutomaticScanJob())
 	if err != nil {

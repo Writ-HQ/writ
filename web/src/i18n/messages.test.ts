@@ -47,6 +47,8 @@ describe("messages", () => {
     "LocaleSwitcher.en",
     "App.forms.picture.size",
     "App.email.automatic.body",
+    "App.payments.table.date",
+    "App.payments.table.person",
     "App.case.documents.title",
     "App.case.documents.kinds.pdf",
     "App.caseEmail.documents",
