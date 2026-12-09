@@ -153,3 +153,104 @@ variable "schedule" {
   })
   default = null
 }
+
+variable "essential" {
+  description = "Whether the task stops when the main container stops. False only for a one-off task whose sidecar decides how it ends."
+  type        = bool
+  default     = true
+}
+
+variable "user" {
+  description = "User the main container runs as (uid or name), or null for the image's own."
+  type        = string
+  default     = null
+}
+
+variable "health_check" {
+  description = "Health check of the main container: a command run inside it, or null. ECS replaces a service's task whose essential container stays unhealthy."
+  type = object({
+    command      = list(string)
+    interval     = optional(number, 15)
+    timeout      = optional(number, 5)
+    retries      = optional(number, 3)
+    start_period = optional(number, 60)
+  })
+  default = null
+}
+
+variable "volumes" {
+  description = "Names of task-local volumes, on the task's ephemeral storage, that containers mount (mount_points). Gone when the task stops."
+  type        = list(string)
+  default     = []
+}
+
+variable "mount_points" {
+  description = "Volumes (from var.volumes) the main container mounts."
+  type = list(object({
+    source_volume  = string
+    container_path = string
+    read_only      = optional(bool, false)
+  }))
+  default = []
+}
+
+variable "sidecars" {
+  description = <<-EOT
+    Further containers in the same task, sharing its network (localhost)
+    and volumes. Their logs go to the same log group under their own
+    stream prefix. depends_on starts one only once another container has
+    reached a condition (START, COMPLETE, SUCCESS or HEALTHY).
+  EOT
+  type = list(object({
+    name                     = string
+    image                    = string
+    essential                = optional(bool, true)
+    entry_point              = optional(list(string))
+    command                  = optional(list(string))
+    environment              = optional(map(string), {})
+    secrets                  = optional(map(string), {})
+    port                     = optional(number)
+    user                     = optional(string)
+    readonly_root_filesystem = optional(bool, true)
+    health_check = optional(object({
+      command      = list(string)
+      interval     = optional(number, 15)
+      timeout      = optional(number, 5)
+      retries      = optional(number, 3)
+      start_period = optional(number, 60)
+    }))
+    mount_points = optional(list(object({
+      source_volume  = string
+      container_path = string
+      read_only      = optional(bool, false)
+    })), [])
+    depends_on = optional(list(object({
+      container_name = string
+      condition      = string
+    })), [])
+  }))
+  default = []
+
+  validation {
+    condition = alltrue(flatten([for s in var.sidecars : [
+      for d in s.depends_on : contains(["START", "COMPLETE", "SUCCESS", "HEALTHY"], d.condition)
+    ]]))
+    error_message = "A sidecar's depends_on condition must be START, COMPLETE, SUCCESS or HEALTHY."
+  }
+}
+
+variable "additional_target_groups" {
+  description = "Further target groups the service registers with, each naming its container and port (a sidecar's, for example)."
+  type = list(object({
+    target_group_arn = string
+    container_name   = string
+    container_port   = number
+  }))
+  default = []
+}
+
+variable "health_check_grace_period_seconds" {
+  description = "Seconds after a task starts during which the service ignores failed load balancer health checks."
+  type        = number
+  default     = 30
+}

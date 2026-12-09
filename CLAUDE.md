@@ -120,7 +120,15 @@ fck-nat instance instead of the NAT gateway, Graviton (ARM64) tasks (the
 deploy builds the image for the task definition's architecture), the
 worker on Fargate Spot, and office_hours (weekdays 08:00-20:00 Toronto:
 services scaled to zero and the database stopped outside them, the purge
-at 08:30, alarms muted overnight). Tenants are in: the
+at 08:30, alarms muted overnight). Self-hosted Zitadel is written but
+not applied (decision 0033, issue #86): zitadel*.tf in
+/infra/modules/environment (own RDS, Zitadel and Login V2 in one task at
+auth.<env>.<base_domain>, which becomes the API's OIDC issuer; off unless
+zitadel_enabled), images pinned in /infra/zitadel/release.json and
+built by .github/workflows/zitadel.yml (run by hand), operator steps in
+/docs/runbooks/zitadel.md. A local Zitadel runs from docker-compose
+(profile zitadel, `make zitadel-up`, `make zitadel-seed`; issuer
+http://localhost:8180; /docs/runbooks/zitadel-local.md). Tenants are in: the
 tenant comes from the path (/v1/tenants/{tenant_id}/...), and
 httpserver.TenantContext checks membership for every operation with a
 {tenant_id} parameter and puts the tenant and role in the request context
@@ -469,6 +477,9 @@ Run from the repo root:
   written to .eml files in MAIL_DIR
 - make redis-up — start local Redis for rate limiting (host port 63790;
   set REDIS_URL=redis://localhost:63790/0)
+- make zitadel-up / zitadel-seed / zitadel-down — start the local Zitadel
+  (http://localhost:8180, login UI on 8181), create its Writ project and
+  applications and print the .env lines, or stop it
 - cd api && DATABASE_URL=<writ_owner URL> go run ./cmd/purge erase|retention
   — the operator's purge tool (decision 0021)
 - make generate — regenerate code from OpenAPI (Go into

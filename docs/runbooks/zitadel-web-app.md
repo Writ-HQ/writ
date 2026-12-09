@@ -11,6 +11,14 @@ known. Use a non-production instance and a test user with a second
 factor. A token is a credential: do not paste one into a ticket, chat or
 commit.
 
+Which instance: staging's and production's own Zitadel (decision 0033,
+`docs/runbooks/zitadel.md`), each with its own applications; locally,
+the local Zitadel (`docs/runbooks/zitadel-local.md`), whose seed creates
+the development application for you, with issuer `http://localhost:8180`
+(plain `http` is allowed only for a loopback issuer). The Zitadel Cloud
+development instance is used only until staging's instance runs, and
+then deleted.
+
 ## 1. Two applications in the Writ project
 
 Zitadel accepts patterns (`*`) in redirect URIs only in **Development

@@ -78,3 +78,23 @@ run "least_privilege" {
     error_message = "The role must not read secrets, touch RDS or hold wildcard actions."
   }
 }
+
+# Zitadel's upgrade workflow (decision 0033) runs the setup task too.
+run "other_task_families" {
+  command = plan
+
+  variables {
+    other_task_families = ["writ-test-zitadel-setup"]
+  }
+
+  assert {
+    condition = toset(flatten([
+      for s in jsondecode(data.aws_iam_policy_document.deploy.json).Statement :
+      s.Resource if s.Sid == "RunMigration"
+      ])) == toset([
+      "arn:aws:ecs:ca-central-1:123456789012:task-definition/writ-test-migrate:*",
+      "arn:aws:ecs:ca-central-1:123456789012:task-definition/writ-test-zitadel-setup:*",
+    ])
+    error_message = "The role may run the migration and the families named, and nothing else."
+  }
+}

@@ -25,7 +25,11 @@ and verified, with the date.
       URL, so every token and the `OIDC_ISSUER` setting change with it;
       users are matched by subject identifier, so plan how existing
       accounts carry over. See decisions/0004.
-      Plan accepted 2026-12-04 (issue #86): decisions/0033.
+      Plan accepted 2026-12-04 (issue #86): decisions/0033. Terraform,
+      the setup workflow and a local Zitadel are written but not applied;
+      bring staging's up with runbooks/zitadel.md, then production's,
+      run both smoke tests against them, and delete the Zitadel Cloud
+      instance.
 - [ ] **Revisit the landing page's sky-blue palette.** Kept for now by
       decision on 2026-11-22. Pale blue is close to one party's colours,
       and the project rule is to stay non-partisan in colours.

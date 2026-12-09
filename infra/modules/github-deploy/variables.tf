@@ -39,6 +39,12 @@ variable "migration_task_family" {
   type        = string
 }
 
+variable "other_task_families" {
+  description = "Further one-off task definition families the role may run, such as Zitadel's setup task. Never the bootstrap tasks."
+  type        = list(string)
+  default     = []
+}
+
 variable "passable_role_arns" {
   description = "Exactly the execution and task roles that deployed task definitions use."
   type        = list(string)

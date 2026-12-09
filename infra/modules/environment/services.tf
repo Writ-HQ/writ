@@ -16,7 +16,7 @@ locals {
     # staging or production. Outside production the API serves its
     # interactive documentation at /docs.
     ENVIRONMENT   = var.environment
-    OIDC_ISSUER   = var.oidc_issuer
+    OIDC_ISSUER   = local.oidc_issuer
     OIDC_AUDIENCE = var.oidc_audience
     # The load balancer is the one proxy in front of the API: the client's
     # address is the last one it adds to X-Forwarded-For (rate limiting).

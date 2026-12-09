@@ -138,9 +138,11 @@ data "aws_iam_policy_document" "deploy" {
   statement {
     sid     = "RunMigration"
     actions = ["ecs:RunTask"]
-    # Any revision of the migration family, and no other family.
+    # Any revision of the migration family, and of the other families
+    # named (Zitadel's setup, decision 0033), and no other family.
     resources = [
-      "arn:aws:ecs:${local.region}:${local.account_id}:task-definition/${var.migration_task_family}:*",
+      for f in concat([var.migration_task_family], var.other_task_families) :
+      "arn:aws:ecs:${local.region}:${local.account_id}:task-definition/${f}:*"
     ]
 
     condition {

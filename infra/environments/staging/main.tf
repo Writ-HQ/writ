@@ -17,8 +17,17 @@ module "staging" {
 
   db_roles_script = file("${path.module}/../../../api/db/initdb/01-roles.sh")
 
-  oidc_issuer   = var.oidc_issuer
-  oidc_audience = var.oidc_audience
+  # The identity provider is staging's own Zitadel at
+  # auth.staging.<base_domain> (decision 0033); the API's issuer comes
+  # from it. The audience is the project made in it after its first start
+  # (docs/runbooks/zitadel.md).
+  zitadel_enabled       = true
+  zitadel_base_domain   = var.base_domain
+  zitadel_desired_count = var.zitadel_desired_count
+  # Staging's firewall counts, so the body rules look at sign-ins too: what
+  # they would block is reviewed before production blocks (decision 0033).
+  zitadel_waf_body_rules = "inspect"
+  oidc_audience          = var.oidc_audience
 
   github_repository = "Writ-HQ/writ"
 

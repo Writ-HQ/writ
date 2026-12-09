@@ -20,9 +20,15 @@ variable "api_desired_count" {
   default     = 1
 }
 
-variable "oidc_issuer" {
-  description = "Issuer URL of the staging Zitadel instance."
+variable "base_domain" {
+  description = "Writ's domain, such as example.ca. Staging's Zitadel is at auth.staging.<base_domain>; the name is fixed when its setup first runs."
   type        = string
+}
+
+variable "zitadel_desired_count" {
+  description = "Zitadel tasks. Set to 0 for the first apply, until the masterkey is in place, the images are built and setup has run (docs/runbooks/zitadel.md)."
+  type        = number
+  default     = 1
 }
 
 variable "mail" {
@@ -53,6 +59,6 @@ variable "web_url" {
 }
 
 variable "oidc_audience" {
-  description = "Audience required in access tokens: the Zitadel project ID or the application's client ID."
+  description = "Audience required in access tokens: the ID of the project in staging's Zitadel, known after its first start."
   type        = string
 }

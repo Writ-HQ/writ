@@ -43,46 +43,91 @@ resource "aws_cloudwatch_log_group" "this" {
 }
 
 locals {
-  container = merge(
-    {
-      name      = var.container_name
-      image     = var.image
-      essential = true
+  # The main container and any sidecars (var.sidecars) are described alike
+  # and turned into container definitions by the one expression below. The
+  # main container comes first: the deploy workflow replaces the image of
+  # containerDefinitions[0].
+  main_spec = {
+    name                     = var.container_name
+    image                    = var.image
+    essential                = var.essential
+    entry_point              = var.entry_point
+    command                  = var.command
+    environment              = var.environment
+    secrets                  = var.secrets
+    port                     = var.container_port
+    user                     = var.user
+    readonly_root_filesystem = var.readonly_root_filesystem
+    health_check             = var.health_check
+    mount_points             = var.mount_points
+    depends_on               = []
+    stop_timeout             = var.stop_timeout
+  }
 
-      readonlyRootFilesystem = var.readonly_root_filesystem
+  containers = [
+    for c in concat([local.main_spec], [for s in var.sidecars : merge(s, { stop_timeout = null })]) : merge(
+      {
+        name      = c.name
+        image     = c.image
+        essential = c.essential
 
-      environment = [
-        for k in sort(keys(var.environment)) : { name = k, value = var.environment[k] }
-      ]
-      # valueFrom is a Secrets Manager ARN. ECS injects the value at start;
-      # it is never stored in the task definition.
-      secrets = [
-        for k in sort(keys(var.secrets)) : { name = k, valueFrom = var.secrets[k] }
-      ]
-      portMappings = var.container_port == null ? [] : [
-        { containerPort = var.container_port, hostPort = var.container_port, protocol = "tcp" }
-      ]
+        readonlyRootFilesystem = c.readonly_root_filesystem
 
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.this.name
-          awslogs-region        = data.aws_region.current.region
-          awslogs-stream-prefix = var.container_name
+        environment = [
+          for k in sort(keys(c.environment)) : { name = k, value = c.environment[k] }
+        ]
+        # valueFrom is a Secrets Manager ARN. ECS injects the value at start;
+        # it is never stored in the task definition.
+        secrets = [
+          for k in sort(keys(c.secrets)) : { name = k, valueFrom = c.secrets[k] }
+        ]
+        portMappings = c.port == null ? [] : [
+          { containerPort = c.port, hostPort = c.port, protocol = "tcp" }
+        ]
+
+        logConfiguration = {
+          logDriver = "awslogs"
+          options = {
+            awslogs-group         = aws_cloudwatch_log_group.this.name
+            awslogs-region        = data.aws_region.current.region
+            awslogs-stream-prefix = c.name
+          }
         }
-      }
 
-      # Set explicitly so the definition matches what ECS reports back.
-      cpu            = 0
-      mountPoints    = []
-      volumesFrom    = []
-      systemControls = []
-    },
-    var.entry_point == null ? {} : { entryPoint = var.entry_point },
-    var.command == null ? {} : { command = var.command },
-    # Seconds between SIGTERM and SIGKILL when a task stops (ECS's default
-    # is 30).
-    var.stop_timeout == null ? {} : { stopTimeout = var.stop_timeout },
+        # Set explicitly so the definition matches what ECS reports back.
+        cpu = 0
+        mountPoints = [
+          for m in c.mount_points : { sourceVolume = m.source_volume, containerPath = m.container_path, readOnly = m.read_only }
+        ]
+        volumesFrom    = []
+        systemControls = []
+      },
+      c.entry_point == null ? {} : { entryPoint = c.entry_point },
+      c.command == null ? {} : { command = c.command },
+      c.user == null ? {} : { user = c.user },
+      # Seconds between SIGTERM and SIGKILL when a task stops (ECS's default
+      # is 30).
+      c.stop_timeout == null ? {} : { stopTimeout = c.stop_timeout },
+      c.health_check == null ? {} : {
+        healthCheck = {
+          command     = c.health_check.command
+          interval    = c.health_check.interval
+          timeout     = c.health_check.timeout
+          retries     = c.health_check.retries
+          startPeriod = c.health_check.start_period
+        }
+      },
+      length(c.depends_on) == 0 ? {} : {
+        dependsOn = [for d in c.depends_on : { containerName = d.container_name, condition = d.condition }]
+      },
+    )
+  ]
+
+  load_balancers = concat(
+    var.target_group_arn == null ? [] : [
+      { target_group_arn = var.target_group_arn, container_name = var.container_name, container_port = var.container_port },
+    ],
+    var.additional_target_groups,
   )
 }
 
@@ -100,7 +145,16 @@ resource "aws_ecs_task_definition" "this" {
     cpu_architecture        = var.cpu_architecture
   }
 
-  container_definitions = jsonencode([local.container])
+  container_definitions = jsonencode(local.containers)
+
+  # Task-local volumes on the task's ephemeral storage, shared by the
+  # containers that mount them and gone when the task stops.
+  dynamic "volume" {
+    for_each = var.volumes
+    content {
+      name = volume.value
+    }
+  }
 }
 
 resource "aws_ecs_service" "this" {
@@ -135,15 +189,15 @@ resource "aws_ecs_service" "this" {
   }
 
   dynamic "load_balancer" {
-    for_each = var.target_group_arn == null ? [] : [var.target_group_arn]
+    for_each = local.load_balancers
     content {
-      target_group_arn = load_balancer.value
-      container_name   = var.container_name
-      container_port   = var.container_port
+      target_group_arn = load_balancer.value.target_group_arn
+      container_name   = load_balancer.value.container_name
+      container_port   = load_balancer.value.container_port
     }
   }
 
-  health_check_grace_period_seconds = var.target_group_arn == null ? null : 30
+  health_check_grace_period_seconds = length(local.load_balancers) == 0 ? null : var.health_check_grace_period_seconds
 
   # Keep the old tasks until the new ones are healthy. If they never
   # become healthy, ECS returns to the previous revision by itself.

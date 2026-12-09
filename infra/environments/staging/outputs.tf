@@ -61,3 +61,11 @@ output "nat" {
 output "tasks" {
   value = module.staging.tasks
 }
+
+output "oidc_issuer" {
+  value = module.staging.oidc_issuer
+}
+
+output "zitadel" {
+  value = module.staging.zitadel
+}

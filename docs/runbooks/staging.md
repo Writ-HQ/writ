@@ -52,12 +52,20 @@ it is lost, recover with
 ```sh
 cd infra/environments/staging
 cp backend.hcl.example backend.hcl            # set the bucket from step 1
-cp terraform.tfvars.example terraform.tfvars  # domain, alert email, Zitadel issuer and audience
+cp terraform.tfvars.example terraform.tfvars  # domains, alert email, Zitadel audience
 terraform init -backend-config=backend.hcl
 ```
 
 Neither file is committed. Set `route53_zone_id` if the domain's DNS is in
 Route 53; leave it out to add DNS records by hand.
+
+The Zitadel issuer is no longer a setting: staging runs its own Zitadel at
+`auth.staging.<base_domain>` (decision 0033), and the API's
+`OIDC_ISSUER` comes from it. Choose `base_domain` before the first apply,
+and follow `docs/runbooks/zitadel.md` (sections 1 and 2) for the first
+apply: `zitadel_desired_count = 0` until the masterkey, images and setup
+are in place. `oidc_audience` is the project ID from that instance: a
+placeholder until its project exists (that runbook, sections 1 and 4).
 
 ### 3. Pin the PostgreSQL version
 

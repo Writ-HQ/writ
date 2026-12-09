@@ -47,3 +47,12 @@ output "schedule" {
     stop_tasks  = one(one(aws_appautoscaling_scheduled_action.stop).scalable_target_action).max_capacity
   } : null
 }
+
+output "containers" {
+  description = "The container definitions, main container first, as registered in the first revision."
+  value       = local.containers
+}
+
+output "desired_count" {
+  value = var.desired_count
+}
