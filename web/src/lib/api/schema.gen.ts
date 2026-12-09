@@ -311,6 +311,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/people/{person_id}/access-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record an access report on a person
+         * @description Someone may ask an office for the personal information it holds about them. The web app gathers it from the other endpoints into one report; this records, in the audit log, that the report was made, and the web app shows nothing if it is refused. Owners and admins only, like any export (decision 0042).
+         */
+        post: operations["recordAccessReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/mailings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The mailings a person was sent
+         * @description The mailings a person was sent or queued for, newest first, with the address used and what the provider reported. A mailing deleted since is still listed. Owners, admins and staff (decision 0042).
+         */
+        get: operations["listPersonMailings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/people/{person_id}/restore": {
         parameters: {
             query?: never;
@@ -2391,6 +2441,41 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description One mailing a person was sent or queued for. */
+        ReceivedMailing: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            mailing_id: string;
+            /** @description The team's own name for the mailing. */
+            name: string;
+            subject_en: string | null;
+            subject_fr: string | null;
+            /** @description The address it went to. */
+            email: string;
+            /** @enum {string} */
+            language: "en" | "fr" | "both";
+            /** @enum {string} */
+            status: "queued" | "sending" | "sent" | "failed" | "cancelled";
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+            /** Format: date-time */
+            bounced_at: string | null;
+            /** Format: date-time */
+            complained_at: string | null;
+            /** Format: date-time */
+            opened_at: string | null;
+            /** Format: date-time */
+            clicked_at: string | null;
+            /** Format: date-time */
+            unsubscribed_at: string | null;
+        };
+        ReceivedMailingPage: {
+            data: components["schemas"]["ReceivedMailing"][];
+            page: components["schemas"]["PageInfo"];
         };
         MailingPage: {
             data: components["schemas"]["Mailing"][];
@@ -5022,6 +5107,70 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    recordAccessReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPersonMailings: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of mailings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedMailingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

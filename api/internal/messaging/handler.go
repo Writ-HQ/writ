@@ -493,3 +493,55 @@ func utc(t *time.Time) *time.Time {
 	v := t.UTC()
 	return &v
 }
+
+// ListPersonMailings lists the mailings a person was sent (decision 0042).
+func (h *Handler) ListPersonMailings(ctx context.Context, req oapi.ListPersonMailingsRequestObject) (oapi.ListPersonMailingsResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cursor := ""
+	if req.Params.Cursor != nil {
+		cursor = *req.Params.Cursor
+	}
+	limit := 0
+	if req.Params.Limit != nil {
+		limit = int(*req.Params.Limit)
+		if limit < 1 || limit > MaxPageSize {
+			return oapi.ListPersonMailings400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "limit"))}, nil
+		}
+	}
+	page, next, err := h.service.SentTo(ctx, user, m, uuid.UUID(req.PersonId), cursor, limit)
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusBadRequest:
+			return oapi.ListPersonMailings400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(body)}, nil
+		case http.StatusForbidden:
+			return oapi.ListPersonMailings403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		default:
+			return nil, err
+		}
+	}
+	out := oapi.ReceivedMailingPage{Data: make([]oapi.ReceivedMailing, len(page))}
+	for i, r := range page {
+		out.Data[i] = oapi.ReceivedMailing{
+			Id: r.ID, MailingId: r.MailingID, Name: r.Name, SubjectEn: r.SubjectEN, SubjectFr: r.SubjectFR,
+			Email: r.Email, Language: oapi.ReceivedMailingLanguage(r.Language), Status: oapi.ReceivedMailingStatus(r.Status),
+			SentAt: utcPtr(r.SentAt), DeliveredAt: utcPtr(r.DeliveredAt), BouncedAt: utcPtr(r.BouncedAt),
+			ComplainedAt: utcPtr(r.ComplainedAt), OpenedAt: utcPtr(r.OpenedAt), ClickedAt: utcPtr(r.ClickedAt),
+			UnsubscribedAt: utcPtr(r.UnsubscribedAt),
+		}
+	}
+	if next != "" {
+		out.Page.NextCursor = &next
+	}
+	return oapi.ListPersonMailings200JSONResponse(out), nil
+}
+
+func utcPtr(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	u := t.UTC()
+	return &u
+}

@@ -97,6 +97,11 @@ export default async function PersonPage({ params }: Props) {
               {t("edit")}
             </Link>
           )}
+          {can(role, "export.manage") && (
+            <Link href={`/app/contacts/${id}/access-report`} className={buttonStyles({})}>
+              {t("accessReport")}
+            </Link>
+          )}
           {can(role, "person.delete") && <DeletePerson personId={id} name={name} remove={deletePerson} restore={restorePerson} />}
         </div>
       </div>

@@ -208,6 +208,80 @@ func (q *Queries) GetRecipientForUpdate(ctx context.Context, id uuid.UUID) (Mail
 	return i, err
 }
 
+const listSentTo = `-- name: ListSentTo :many
+SELECT r.id, r.mailing_id, m.name, m.subject_en, m.subject_fr, r.email, r.language, r.status, r.sent_at,
+	r.delivered_at, r.bounced_at, r.complained_at, r.opened_at, r.clicked_at, r.unsubscribed_at
+FROM mailing_recipients r
+JOIN mailings m ON m.tenant_id = r.tenant_id AND m.id = r.mailing_id
+WHERE r.person_id = $1
+	AND ($2::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR r.id < $2::uuid)
+ORDER BY r.id DESC
+LIMIT $3
+`
+
+type ListSentToParams struct {
+	PersonID uuid.UUID
+	After    uuid.UUID
+	PageSize int32
+}
+
+type ListSentToRow struct {
+	ID             uuid.UUID
+	MailingID      uuid.UUID
+	Name           string
+	SubjectEn      *string
+	SubjectFr      *string
+	Email          string
+	Language       string
+	Status         string
+	SentAt         *time.Time
+	DeliveredAt    *time.Time
+	BouncedAt      *time.Time
+	ComplainedAt   *time.Time
+	OpenedAt       *time.Time
+	ClickedAt      *time.Time
+	UnsubscribedAt *time.Time
+}
+
+// ListSentTo is one page of the mailings a person was sent or queued for,
+// newest first, for answering their request for access (decision 0042).
+// A mailing deleted since is still listed: they got it.
+func (q *Queries) ListSentTo(ctx context.Context, arg ListSentToParams) ([]ListSentToRow, error) {
+	rows, err := q.db.Query(ctx, listSentTo, arg.PersonID, arg.After, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSentToRow{}
+	for rows.Next() {
+		var i ListSentToRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.MailingID,
+			&i.Name,
+			&i.SubjectEn,
+			&i.SubjectFr,
+			&i.Email,
+			&i.Language,
+			&i.Status,
+			&i.SentAt,
+			&i.DeliveredAt,
+			&i.BouncedAt,
+			&i.ComplainedAt,
+			&i.OpenedAt,
+			&i.ClickedAt,
+			&i.UnsubscribedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markFailed = `-- name: MarkFailed :exec
 UPDATE mailing_recipients SET status = 'failed' WHERE id = $1 AND status = 'sending'
 `

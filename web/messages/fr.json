@@ -525,12 +525,12 @@
       "casework": "Dossiers",
       "contacts": "Contacts",
       "inbox": "Messagerie",
-      "replies": "Réponses automatiques",
       "posts": "Publications",
       "email": "Courriel",
       "forms": "Formulaires d’inscription",
       "volunteers": "Bénévoles",
-      "settings": "Paramètres"
+      "settings": "Paramètres",
+      "replies": "Réponses automatiques"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -553,12 +553,12 @@
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
       "contacts": "Toutes les personnes qui ont joint le bureau, avec leurs listes, leur consentement et leur historique.",
       "inbox": "Tous les messages privés et commentaires de vos comptes sociaux, conservés et associés aux contacts.",
-      "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais.",
       "posts": "Planifiez vos publications Facebook et Instagram, faites-les approuver et publiez-les à l'heure prévue.",
       "email": "Infolettres et mises à jour, avec le désabonnement et le consentement gérés pour vous.",
       "forms": "Des pages publiques où les gens demandent à recevoir vos courriels. Chaque personne confirme par courriel avant d’être ajoutée.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
-      "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers."
+      "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
+      "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais."
     },
     "preview": {
       "posts": {
@@ -1107,7 +1107,8 @@
       "cases": "Dossiers",
       "noCases": "Aucun dossier.",
       "casesError": "Impossible de charger les dossiers.",
-      "openCase": "Ouvrir un dossier"
+      "openCase": "Ouvrir un dossier",
+      "accessReport": "Rapport d’accès"
     },
     "cases": {
       "status": {
@@ -1678,24 +1679,6 @@
         "embed": "L’ajouter à votre site Web",
         "embedHint": "Collez ce code dans une page de votre propre site pour y afficher le formulaire. Il montre l’image, le texte et le formulaire, et fonctionne comme la page."
       },
-      "picture": {
-        "title": "Image",
-        "hint": "Affichée en haut de la page du formulaire. Writ en garde une nouvelle copie, sans le lieu ni les détails de l’appareil. Décrivez-la dans chaque langue avec le texte du formulaire.",
-        "none": "Aucune image pour l’instant.",
-        "closedPreview": "Affichée quand le formulaire est ouvert",
-        "size": "{width} × {height} pixels",
-        "add": "Ajouter une image",
-        "replace": "Remplacer",
-        "remove": "Retirer",
-        "working": "Enregistrement…",
-        "rules": "JPEG ou PNG, 8 Mo au plus. Une image large convient le mieux.",
-        "errors": {
-          "empty": "Ce fichier est vide.",
-          "too_large": "Cette image dépasse 8 Mo. Réduisez-la et réessayez.",
-          "not_picture": "Ce n’est pas une image JPEG ou PNG que Writ peut lire, ou elle dépasse 25 mégapixels.",
-          "failed": "L’image n’a pas pu être enregistrée. Réessayez dans un moment."
-        }
-      },
       "editor": {
         "newTitle": "Nouveau formulaire d’inscription",
         "newDescription": "Les gens le remplissent, puis confirment au moyen d’un lien envoyé à leur adresse courriel. Ce n’est qu’alors qu’ils sont ajoutés, avec leur consentement consigné.",
@@ -1714,10 +1697,6 @@
         "title": "Titre",
         "intro": "Texte d’introduction",
         "introHint": "Facultatif. Laissez une ligne vide entre les paragraphes.",
-        "thanks": "Message de remerciement",
-        "thanksHint": "Facultatif. Affiché quand une personne confirme par courriel, après le message de Writ. Laissez une ligne vide entre les paragraphes.",
-        "pictureAlt": "Décrire l’image",
-        "pictureAltHint": "Pour les personnes qui ne la voient pas. Laissez vide si l’image est purement décorative.",
         "asks": "Ce qu’il demande",
         "asksHint": "Chaque formulaire demande un prénom et une adresse courriel; le nom de famille est facultatif.",
         "askPhone": "Demander un numéro de téléphone",
@@ -1737,7 +1716,11 @@
           "tooLong": "Ce texte est trop long.",
           "tooManyTags": "Choisissez au plus 20 étiquettes.",
           "invalid": "Vérifiez ce champ."
-        }
+        },
+        "thanks": "Message de remerciement",
+        "thanksHint": "Facultatif. Affiché quand une personne confirme par courriel, après le message de Writ. Laissez une ligne vide entre les paragraphes.",
+        "pictureAlt": "Décrire l’image",
+        "pictureAltHint": "Pour les personnes qui ne la voient pas. Laissez vide si l’image est purement décorative."
       },
       "form": {
         "metaTitle": "Formulaire d’inscription",
@@ -1770,6 +1753,24 @@
         "noPhone": "Ne demande pas de numéro de téléphone.",
         "tags": "Étiquettes attribuées à la confirmation : {tags}",
         "noTags": "N’attribue aucune étiquette."
+      },
+      "picture": {
+        "title": "Image",
+        "hint": "Affichée en haut de la page du formulaire. Writ en garde une nouvelle copie, sans le lieu ni les détails de l’appareil. Décrivez-la dans chaque langue avec le texte du formulaire.",
+        "none": "Aucune image pour l’instant.",
+        "closedPreview": "Affichée quand le formulaire est ouvert",
+        "size": "{width} × {height} pixels",
+        "add": "Ajouter une image",
+        "replace": "Remplacer",
+        "remove": "Retirer",
+        "working": "Enregistrement…",
+        "rules": "JPEG ou PNG, 8 Mo au plus. Une image large convient le mieux.",
+        "errors": {
+          "empty": "Ce fichier est vide.",
+          "too_large": "Cette image dépasse 8 Mo. Réduisez-la et réessayez.",
+          "not_picture": "Ce n’est pas une image JPEG ou PNG que Writ peut lire, ou elle dépasse 25 mégapixels.",
+          "failed": "L’image n’a pas pu être enregistrée. Réessayez dans un moment."
+        }
       }
     },
     "volunteers": {
@@ -2712,6 +2713,61 @@
       "signOutTitle": "Déconnexion",
       "signOutBody": "Vous déconnecte de Writ sur cet appareil.",
       "signOut": "Se déconnecter"
+    },
+    "accessReport": {
+      "metaTitle": "Rapport d’accès",
+      "back": "Retour à la personne",
+      "print": "Imprimer ou enregistrer en PDF",
+      "intro": "Tout ce que Writ détient sur cette personne, pour répondre à sa demande d’accès à ses renseignements personnels. La création de ce rapport est consignée dans le journal d’audit. Relisez-le avant de l’envoyer : ne retirez rien à quoi elle a droit et vérifiez que rien ne concerne quelqu’un d’autre.",
+      "title": "Renseignements personnels détenus sur {name}",
+      "unnamed": "une personne sans nom",
+      "madeBy": "Préparé par {workspace} le {date}.",
+      "details": "Coordonnées",
+      "name": "Nom",
+      "language": "Langue",
+      "languages": {
+        "en": "Anglais",
+        "fr": "Français",
+        "unknown": "Inconnue"
+      },
+      "emails": "Courriel",
+      "phones": "Numéros de téléphone",
+      "address": "Adresse",
+      "tags": "Étiquettes",
+      "added": "Ajoutée le",
+      "changed": "Dernière modification",
+      "none": "Aucun",
+      "consent": "Consentement",
+      "noneRecorded": "Rien d’enregistré.",
+      "cases": "Dossiers",
+      "status": "Statut",
+      "topic": "Sujet",
+      "agency": "Organisme",
+      "consentToAct": "Consentement à agir",
+      "opened": "Ouvert le",
+      "closed": "Fermé le",
+      "notes": "Notes",
+      "documents": "Documents",
+      "conversations": "Conversations Facebook et Instagram",
+      "conversationOn": "{platform, select, facebook {Facebook} instagram {Instagram} other {Réseau social}} : {account}",
+      "direction": {
+        "in": "La personne a écrit",
+        "out": "Le bureau a répondu"
+      },
+      "attachmentOnly": "(une image ou un fichier, sans texte)",
+      "mailings": "Courriels envoyés",
+      "notSent": "Non envoyé",
+      "unsubscribed": "désabonnement le {date}",
+      "partFailed": "Cette partie n’a pas pu être chargée. Réessayez avant d’envoyer le rapport.",
+      "incomplete": "Cette partie est plus longue que ce que le rapport peut afficher. Communiquez avec le soutien avant d’envoyer le rapport.",
+      "footer": "Les connexions et le journal d’audit concernent l’équipe, pas cette personne, et ne font pas partie de ce rapport.",
+      "loadError": "Le rapport n’a pas pu être créé",
+      "loadErrorBody": "Rien n’a été rassemblé. Réessayez dans un instant.",
+      "consentToActLevel": {
+        "none": "Aucun",
+        "verbal": "Verbal",
+        "written": "Écrit"
+      }
     },
     "replies": {
       "title": "Réponses automatiques",

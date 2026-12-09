@@ -836,6 +836,67 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/access-report:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: recordAccessReport
+      summary: Record an access report on a person
+      description: >-
+        Someone may ask an office for the personal information it holds
+        about them. The web app gathers it from the other endpoints into
+        one report; this records, in the audit log, that the report was
+        made, and the web app shows nothing if it is refused. Owners and
+        admins only, like any export (decision 0042).
+      tags: [people]
+      responses:
+        "204":
+          description: Recorded.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/mailings:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listPersonMailings
+      summary: The mailings a person was sent
+      description: >-
+        The mailings a person was sent or queued for, newest first, with
+        the address used and what the provider reported. A mailing deleted
+        since is still listed. Owners, admins and staff (decision 0042).
+      tags: [mailings]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of mailings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceivedMailingPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/people/{person_id}/restore:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -5394,6 +5455,65 @@ components:
         updated_at:
           type: string
           format: date-time
+    ReceivedMailing:
+      type: object
+      description: One mailing a person was sent or queued for.
+      required: [id, mailing_id, name, subject_en, subject_fr, email, language, status, sent_at, delivered_at,
+        bounced_at, complained_at, opened_at, clicked_at, unsubscribed_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        mailing_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: The team's own name for the mailing.
+        subject_en:
+          type: [string, "null"]
+        subject_fr:
+          type: [string, "null"]
+        email:
+          type: string
+          description: The address it went to.
+        language:
+          type: string
+          enum: [en, fr, both]
+        status:
+          type: string
+          enum: [queued, sending, sent, failed, cancelled]
+        sent_at:
+          type: [string, "null"]
+          format: date-time
+        delivered_at:
+          type: [string, "null"]
+          format: date-time
+        bounced_at:
+          type: [string, "null"]
+          format: date-time
+        complained_at:
+          type: [string, "null"]
+          format: date-time
+        opened_at:
+          type: [string, "null"]
+          format: date-time
+        clicked_at:
+          type: [string, "null"]
+          format: date-time
+        unsubscribed_at:
+          type: [string, "null"]
+          format: date-time
+    ReceivedMailingPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceivedMailing"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     MailingPage:
       type: object
       required: [data, page]

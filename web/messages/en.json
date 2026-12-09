@@ -525,12 +525,12 @@
       "casework": "Casework",
       "contacts": "Contacts",
       "inbox": "Inbox",
-      "replies": "Auto-replies",
       "posts": "Scheduled posts",
       "email": "Email",
       "forms": "Signup forms",
       "volunteers": "Volunteers",
-      "settings": "Settings"
+      "settings": "Settings",
+      "replies": "Auto-replies"
     },
     "shell": {
       "home": "Writ home",
@@ -553,12 +553,12 @@
       "casework": "Track every request from constituents, from first contact to resolution.",
       "contacts": "Everyone the office has heard from, with their lists, consent and history.",
       "inbox": "Every direct message and comment from your social accounts, kept on record and matched to contacts.",
-      "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
       "posts": "Plan posts for Facebook and Instagram, send them for approval and publish on schedule.",
       "email": "Newsletters and updates, with unsubscribe and consent handled for you.",
       "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
       "volunteers": "The people who help out, and what they are signed up for.",
-      "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics."
+      "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
+      "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French."
     },
     "preview": {
       "posts": {
@@ -1107,7 +1107,8 @@
       "cases": "Cases",
       "noCases": "No cases.",
       "casesError": "Cases couldn’t be loaded.",
-      "openCase": "Open a case"
+      "openCase": "Open a case",
+      "accessReport": "Access report"
     },
     "cases": {
       "status": {
@@ -1678,24 +1679,6 @@
         "embed": "Put it on your website",
         "embedHint": "Paste this into a page of your own website to show the form there. It shows the picture, the text and the form, and works the same as the page."
       },
-      "picture": {
-        "title": "Picture",
-        "hint": "Shown at the top of the form’s page. Writ keeps a fresh copy without the location or camera details. Describe it in each language with the form’s text.",
-        "none": "No picture yet.",
-        "closedPreview": "Shown once the form is open",
-        "size": "{width} × {height} pixels",
-        "add": "Add a picture",
-        "replace": "Replace",
-        "remove": "Remove",
-        "working": "Saving…",
-        "rules": "JPEG or PNG, up to 8 MB. A wide picture works best.",
-        "errors": {
-          "empty": "That file is empty.",
-          "too_large": "That picture is over 8 MB. Make it smaller and try again.",
-          "not_picture": "That isn’t a JPEG or PNG picture Writ can read, or it’s over 25 megapixels.",
-          "failed": "The picture couldn’t be saved. Try again in a moment."
-        }
-      },
       "editor": {
         "newTitle": "New signup form",
         "newDescription": "People fill it in, then confirm by a link sent to their email. Only then are they added, with their consent recorded.",
@@ -1714,10 +1697,6 @@
         "title": "Title",
         "intro": "Introduction",
         "introHint": "Optional. Leave a blank line between paragraphs.",
-        "thanks": "Thank-you message",
-        "thanksHint": "Optional. Shown when someone confirms by email, after Writ’s own words. Leave a blank line between paragraphs.",
-        "pictureAlt": "Describe the picture",
-        "pictureAltHint": "For people who can’t see it. Leave empty if the picture is only decoration.",
         "asks": "What it asks",
         "asksHint": "Every form asks for a first name and an email address; a last name is optional.",
         "askPhone": "Ask for a phone number",
@@ -1737,7 +1716,11 @@
           "tooLong": "This is too long.",
           "tooManyTags": "Choose at most 20 tags.",
           "invalid": "Check this."
-        }
+        },
+        "thanks": "Thank-you message",
+        "thanksHint": "Optional. Shown when someone confirms by email, after Writ’s own words. Leave a blank line between paragraphs.",
+        "pictureAlt": "Describe the picture",
+        "pictureAltHint": "For people who can’t see it. Leave empty if the picture is only decoration."
       },
       "form": {
         "metaTitle": "Signup form",
@@ -1770,6 +1753,24 @@
         "noPhone": "Doesn’t ask for a phone number.",
         "tags": "Tags given on confirming: {tags}",
         "noTags": "Gives no tags."
+      },
+      "picture": {
+        "title": "Picture",
+        "hint": "Shown at the top of the form’s page. Writ keeps a fresh copy without the location or camera details. Describe it in each language with the form’s text.",
+        "none": "No picture yet.",
+        "closedPreview": "Shown once the form is open",
+        "size": "{width} × {height} pixels",
+        "add": "Add a picture",
+        "replace": "Replace",
+        "remove": "Remove",
+        "working": "Saving…",
+        "rules": "JPEG or PNG, up to 8 MB. A wide picture works best.",
+        "errors": {
+          "empty": "That file is empty.",
+          "too_large": "That picture is over 8 MB. Make it smaller and try again.",
+          "not_picture": "That isn’t a JPEG or PNG picture Writ can read, or it’s over 25 megapixels.",
+          "failed": "The picture couldn’t be saved. Try again in a moment."
+        }
       }
     },
     "volunteers": {
@@ -2712,6 +2713,61 @@
       "signOutTitle": "Sign out",
       "signOutBody": "Signs you out of Writ on this device.",
       "signOut": "Sign out"
+    },
+    "accessReport": {
+      "metaTitle": "Access report",
+      "back": "Back to the person",
+      "print": "Print or save as PDF",
+      "intro": "Everything Writ holds about this person, to answer their request for access to their personal information. Making this report is recorded in the audit log. Read it before you send it: remove nothing they are entitled to, and check nothing here is about someone else.",
+      "title": "Personal information held about {name}",
+      "unnamed": "an unnamed person",
+      "madeBy": "Prepared by {workspace} on {date}.",
+      "details": "Details",
+      "name": "Name",
+      "language": "Language",
+      "languages": {
+        "en": "English",
+        "fr": "French",
+        "unknown": "Not known"
+      },
+      "emails": "Email",
+      "phones": "Phone numbers",
+      "address": "Address",
+      "tags": "Tags",
+      "added": "Added",
+      "changed": "Last changed",
+      "none": "None",
+      "consent": "Consent",
+      "noneRecorded": "None recorded.",
+      "cases": "Cases",
+      "status": "Status",
+      "topic": "Topic",
+      "agency": "Agency",
+      "consentToAct": "Consent to act",
+      "opened": "Opened",
+      "closed": "Closed",
+      "notes": "Notes",
+      "documents": "Documents",
+      "conversations": "Facebook and Instagram conversations",
+      "conversationOn": "{platform, select, facebook {Facebook} instagram {Instagram} other {Social}}: {account}",
+      "direction": {
+        "in": "They wrote",
+        "out": "Office replied"
+      },
+      "attachmentOnly": "(a picture or file, without text)",
+      "mailings": "Emails sent",
+      "notSent": "Not sent",
+      "unsubscribed": "unsubscribed {date}",
+      "partFailed": "This part could not be loaded. Try again before sending the report.",
+      "incomplete": "This part is longer than the report can show. Contact support before sending the report.",
+      "footer": "Sign-in records and the audit log are kept about the team, not about this person, and are not part of this report.",
+      "loadError": "The report could not be made",
+      "loadErrorBody": "Nothing was gathered. Try again in a moment.",
+      "consentToActLevel": {
+        "none": "None",
+        "verbal": "Verbal",
+        "written": "Written"
+      }
     },
     "replies": {
       "title": "Auto-replies",

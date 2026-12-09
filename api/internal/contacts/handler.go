@@ -660,3 +660,22 @@ func toAPIPersonList(page []Person, next string) oapi.PersonList {
 func toAPITag(t Tag) oapi.Tag {
 	return oapi.Tag{Id: openapi_types.UUID(t.ID), Name: t.Name, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
 }
+
+// RecordAccessReport records that an access report on a person was made
+// (decision 0042).
+func (h *Handler) RecordAccessReport(ctx context.Context, req oapi.RecordAccessReportRequestObject) (oapi.RecordAccessReportResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	err = h.service.RecordAccessReport(ctx, user, m, uuid.UUID(req.PersonId))
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.RecordAccessReport403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.RecordAccessReport404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.RecordAccessReport204Response{}, nil
+}
