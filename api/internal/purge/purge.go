@@ -29,6 +29,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -140,6 +141,9 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 			return err
 		}
 		if out.Conversations, err = social.PurgeThreadsOf(ctx, tx, ids); err != nil {
+			return err
+		}
+		if _, err = payments.ForgetPayersOf(ctx, tx, ids); err != nil {
 			return err
 		}
 		if out.Activities, err = activities.PurgeActivitiesOf(ctx, tx, ids); err != nil {
@@ -337,6 +341,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		out.Activities += deletedActivities
+		if _, err = payments.ForgetPayersOf(ctx, tx, people); err != nil {
+			return err
+		}
 		if out.Tasks, err = tasks.PurgeTasksOf(ctx, tx, people); err != nil {
 			return err
 		}
@@ -352,6 +359,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		if out.Signups, err = forms.PurgeUnconfirmed(ctx, tx, now); err != nil {
+			return err
+		}
+		if _, err = payments.PurgeWorkedEvents(ctx, tx, now.Add(-payments.EventsKept)); err != nil {
 			return err
 		}
 		deletedThreads, err := social.PurgeDeletedThreads(ctx, tx, now)

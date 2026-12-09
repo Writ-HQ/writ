@@ -531,7 +531,8 @@
       "forms": "Signup forms",
       "volunteers": "Volunteers",
       "settings": "Settings",
-      "replies": "Auto-replies"
+      "replies": "Auto-replies",
+      "payments": "Payments"
     },
     "shell": {
       "home": "Writ home",
@@ -560,7 +561,8 @@
       "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
       "volunteers": "The people who help out, and what they are signed up for.",
       "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
-      "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French."
+      "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
+      "payments": "Ask for a payment, once or monthly, through your own Stripe account, and see what was paid."
     },
     "preview": {
       "posts": {
@@ -884,7 +886,8 @@
       "internal_error": "Something went wrong on our side. Please try again.",
       "service_unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment.",
       "provider_not_configured": "This isn’t set up on this Writ server yet. Ask whoever runs Writ for your organization.",
-      "comment_unavailable": "This comment was removed, or is hidden on Instagram, which doesn’t allow replies to hidden comments."
+      "comment_unavailable": "This comment was removed, or is hidden on Instagram, which doesn’t allow replies to hidden comments.",
+      "payment_account_required": "Connect a Stripe account that can take payments first."
     },
     "pager": {
       "label": "Pages",
@@ -1243,7 +1246,9 @@
       "tasks": "Tasks",
       "allTasks": "All tasks",
       "noTasks": "No open tasks about this person.",
-      "tasksError": "Tasks couldn’t be loaded. Reload the page in a moment."
+      "tasksError": "Tasks couldn’t be loaded. Reload the page in a moment.",
+      "payments": "Payments",
+      "requestPayment": "Ask this person for a payment"
     },
     "cases": {
       "status": {
@@ -1984,7 +1989,8 @@
         "draft": "Draft",
         "sending": "Sending",
         "sent": "Sent",
-        "cancelled": "Stopped"
+        "cancelled": "Stopped",
+        "scheduled": "Scheduled"
       },
       "notReady": {
         "title": "Nothing can be sent yet",
@@ -2044,7 +2050,16 @@
           "required": "Fill this in, or leave both fields for this language empty.",
           "tooLong": "That’s too long.",
           "oneLine": "Keep the subject on one line.",
-          "invalid": "This isn’t valid."
+          "invalid": "This isn’t valid.",
+          "nameRequired": "Give it a name."
+        },
+        "unschedulesOnSave": "Saving these changes unschedules it, so it won’t go out until someone schedules it again.",
+        "failed": {
+          "title": "Your scheduled mailing wasn’t sent",
+          "not_allowed": "The person who scheduled it is no longer an owner or admin. It’s a draft again: an owner or admin can schedule or send it.",
+          "no_settings": "The sender details were removed. It’s a draft again: set them on the Email page, then schedule it again.",
+          "list_gone": "The list it was going to was deleted. It’s a draft again: choose another list, then schedule it again.",
+          "no_recipients": "No one in its audience could be emailed when the time came. It’s a draft again."
         }
       },
       "send": {
@@ -2112,7 +2127,15 @@
         "cancelTitle": "Stop sending this mailing?",
         "cancelBody": "No one who hasn’t been sent it yet will get it. What has gone out stays sent. This can’t be undone.",
         "cancelConfirm": "Stop sending",
-        "stopped": "Sending stopped."
+        "stopped": "Sending stopped.",
+        "plain": {
+          "delivered": "{count, number} of {of, plural, one {# email} other {# emails}} reached the inbox.",
+          "bounced": "{count, plural, one {# address} other {# addresses}} bounced. Writ won’t email {count, plural, one {it} other {them}} again.",
+          "complained": "{count, plural, one {# person} other {# people}} marked it as spam. Writ won’t email them again.",
+          "unsubscribed": "{count, plural, one {# person} other {# people}} unsubscribed.",
+          "clicked": "{count, plural, one {# person} other {# people}} clicked a link.",
+          "nothingYet": "The mail provider hasn’t reported anything yet."
+        }
       },
       "errors": {
         "notConfigured": "Email isn’t set up on this Writ server yet, so nothing was sent. Ask whoever runs Writ for your organization.",
@@ -2122,7 +2145,146 @@
         "listGone": "The list this was going to has been deleted. Choose another and save.",
         "noVerifiedAddress": "Your account has no verified email address to send the test to.",
         "notDraft": "This mailing has already been sent, so it can’t change. Reload the page.",
-        "notSending": "This mailing isn’t being sent any more. Reload the page."
+        "notSending": "This mailing isn’t being sent any more. Reload the page.",
+        "badTime": "Choose a time at least a minute from now and less than a year away.",
+        "notScheduled": "This mailing isn’t scheduled any more. Reload the page.",
+        "tooManyTemplates": "This workspace has 100 templates, the most it can keep. Delete one you no longer use first.",
+        "templateGone": "That template was deleted. Reload the page."
+      },
+      "picture": {
+        "title": "Picture",
+        "hint": "Shown above the words in every email, in both languages. It goes inside the email itself, so opening it tells no one anything. Writ keeps a fresh copy without the location or camera details.",
+        "none": "No picture yet.",
+        "size": "{width} × {height} pixels",
+        "add": "Add a picture",
+        "replace": "Replace",
+        "remove": "Remove",
+        "working": "Saving…",
+        "rules": "JPEG or PNG, up to 8 MB. Writ makes a large picture smaller, since every person gets a copy.",
+        "alt": {
+          "en": "Description in English",
+          "fr": "Description in French"
+        },
+        "altHint": "For people who can’t see the picture. One line, up to 300 characters.",
+        "altTooLong": "Keep it to one line of 300 characters or fewer.",
+        "saveAlt": "Save descriptions",
+        "altSaved": "Saved.",
+        "errors": {
+          "empty": "That file is empty.",
+          "too_large": "That picture is over 8 MB. Make it smaller and try again.",
+          "not_picture": "That isn’t a JPEG or PNG picture Writ can read, or it’s over 25 megapixels.",
+          "failed": "The picture couldn’t be saved. Try again in a moment."
+        }
+      },
+      "scheduledFor": "Scheduled for {date}",
+      "schedule": {
+        "cardTitle": "Send later",
+        "hint": "Choose a day and time. Who gets it is worked out then, not now.",
+        "open": "Schedule…",
+        "move": "Change time…",
+        "title": "Schedule this mailing",
+        "moveTitle": "Change when it goes out",
+        "body": "Times are on your workspace’s clock ({zone}).",
+        "date": "Day",
+        "time": "Time",
+        "checkedThen": "When the time comes, Writ checks again that it can go out. If it can’t, it goes back to being a draft and this page says why.",
+        "cancel": "Cancel",
+        "confirm": "Schedule",
+        "scheduled": "Scheduled.",
+        "moved": "Time changed.",
+        "scheduledFor": "Goes out {date}.",
+        "unschedule": "Unschedule",
+        "unscheduled": "Unscheduled. It’s a draft again.",
+        "askToSchedule": "Only an owner or admin can schedule it. Let them know it’s ready.",
+        "askToChange": "Only an owner or admin can change when it goes out. Changing the mailing unschedules it.",
+        "problems": {
+          "required": "Choose a day and a time.",
+          "invalid": "That time doesn’t exist on this day: the clocks change. Choose another.",
+          "past": "Choose a time at least a minute from now.",
+          "tooFar": "Choose a time less than a year away."
+        }
+      },
+      "templates": {
+        "title": "Templates",
+        "description": "Text your team sends again and again, in English, French or both. Start a mailing from one and change what you need: the template stays as it is.",
+        "new": "New template",
+        "newTitle": "New template",
+        "newDescription": "Write it in English, French or both. Mailings started from it get a copy of this text.",
+        "metaTitle": "Template",
+        "back": "All templates",
+        "startFrom": "Or start from a template",
+        "tableLabel": "Templates",
+        "empty": "No templates yet. Write one here, or save a mailing as a template from its page.",
+        "loadError": "The templates couldn’t be loaded.",
+        "nameHint": "Only your team sees this.",
+        "versionHint": "Leave both fields empty to skip this language.",
+        "noVersion": "Write the English version, the French version or both.",
+        "create": "Save template",
+        "created": "Template saved.",
+        "editTitle": "Template",
+        "useCardTitle": "Start a mailing",
+        "useCardHint": "The new draft gets a copy of this text. Changing the template later doesn’t change it.",
+        "saveFirst": "Save your changes first.",
+        "use": "Use template",
+        "useTitle": "Start a mailing from this template",
+        "useBody": "You can change its text, who gets it and everything else before you send it.",
+        "useConfirm": "Start mailing",
+        "mailingName": "Mailing name",
+        "started": "Draft started from the template.",
+        "saveAs": "Save as template",
+        "saveAsTitle": "Save as template",
+        "saveAsBody": "Saves this mailing’s text, as last saved, so your team can start other mailings from it.",
+        "saveAsConfirm": "Save template",
+        "templateName": "Template name",
+        "savedAs": "Saved as a template.",
+        "delete": "Delete template",
+        "deleteTitle": "Delete “{name}”?",
+        "deleteBody": "Mailings already started from it keep their text.",
+        "deleted": "Template deleted."
+      },
+      "automatic": {
+        "title": "Automatic messages",
+        "intro": "Emails Writ sends for you when something happens. Each starts off; turn on the ones you want.",
+        "open": "Set up automatic messages",
+        "back": "Back to Email",
+        "loadError": "Couldn’t load the automatic messages",
+        "loadErrorBody": "Writ can’t be reached right now. Reload the page in a moment.",
+        "on": "On",
+        "off": "Off",
+        "save": "Save",
+        "saved": "Saved",
+        "subject": "Subject",
+        "body": "Message",
+        "bodyHint": "'{first_name}' becomes the person’s first name. Writ adds your sender details and an unsubscribe link.",
+        "language": {
+          "en": "English",
+          "fr": "French"
+        },
+        "sent": "{count, plural, =0 {None sent in the last 30 days} one {# sent in the last 30 days} other {# sent in the last 30 days}}",
+        "updated": "changed {when}",
+        "problems": {
+          "subjectMissing": "Add a subject, or clear this language.",
+          "bodyMissing": "Add a message, or clear this language.",
+          "noLanguage": "Write the message in English, French or both before turning it on.",
+          "noField": "Choose the date field that holds birthdays."
+        },
+        "welcome": {
+          "title": "Welcome email",
+          "what": "Sent once when someone confirms a signup form, in their language."
+        },
+        "birthday": {
+          "title": "Birthday email",
+          "what": "Sent on a person’s birthday, between 9 a.m. and 8 p.m., to people who opted in to email.",
+          "field": "Birthday field",
+          "fieldHint": "A date field on people. Only the day and month are used.",
+          "noFields": "Add a date field under Settings → Custom fields first.",
+          "choose": "Choose a field"
+        },
+        "case_quiet": {
+          "title": "Quiet case reminder",
+          "what": "Reminds whoever is assigned a case when it has had no activity for 14 days.",
+          "wording": "Writ writes this reminder in English and French. It gives only the case number and a link, never the person or the subject."
+        }
       }
     },
     "posts": {
@@ -2697,6 +2859,25 @@
         "St_Johns": "Newfoundland time"
       }
     },
+    "checklist": {
+      "title": "Get set up",
+      "hint": "{done} of {total} done. Each step ticks itself off.",
+      "items": {
+        "add_people": "Import your contacts",
+        "invite_team": "Invite your team",
+        "connect_social": "Connect your Facebook Page or Instagram account",
+        "open_signup_form": "Open a signup form",
+        "send_mailing": "Send your first newsletter"
+      },
+      "done": "Done",
+      "hide": "Hide",
+      "show": "Show it again",
+      "hiddenToast": "Checklist hidden. You can show it again in Settings.",
+      "shown": "The checklist is back on the overview.",
+      "settingsTitle": "Getting-started checklist",
+      "settingsShown": "Shown on the overview to owners and admins until every step is done.",
+      "settingsHidden": "Hidden for everyone in this workspace."
+    },
     "caseEmail": {
       "title": "Forwarded email",
       "metaTitle": "Forwarded email",
@@ -2752,10 +2933,12 @@
       "index": {
         "label": "On this page",
         "timeZone": "Time zone",
+        "checklist": "Getting-started checklist",
         "team": "Team",
         "fields": "Custom fields",
         "tags": "Tags",
-        "topics": "Case topics"
+        "topics": "Case topics",
+        "payments": "Payments"
       },
       "rename": "Rename",
       "renameLabel": "New name for “{name}”",
@@ -2828,7 +3011,12 @@
         "deleteBody": "Cases filed under it keep it, but it can’t be chosen for new ones.",
         "conflict": "A topic with that name already exists."
       },
-      "activityLog": "Activity log"
+      "activityLog": "Activity log",
+      "payments": {
+        "title": "Payments",
+        "body": "Connect the workspace’s own Stripe account to take payments. The money goes straight to it.",
+        "open": "Stripe account"
+      }
     },
     "profile": {
       "title": "Profile",
@@ -2881,6 +3069,8 @@
         "tenant": "Workspace"
       },
       "actions": {
+        "automatic_message__sent": "sent an automatic message",
+        "automatic_message__updated": "changed an automatic message",
         "case__deleted": "deleted a case",
         "case__restored": "restored a deleted case",
         "case_document__deleted": "deleted a document from a case",
@@ -2953,7 +3143,16 @@
         "tenant__updated": "changed the workspace’s settings",
         "topic__deleted": "deleted a case topic",
         "topic__renamed": "renamed a case topic",
-        "activity__deleted": "deleted an activity from someone’s record"
+        "activity__deleted": "deleted an activity from someone’s record",
+        "mailing__scheduled": "scheduled a mailing",
+        "mailing__unscheduled": "unscheduled a mailing",
+        "mailing__schedule_failed": "couldn’t send a scheduled mailing",
+        "payment__received": "recorded a payment",
+        "payment__refunded": "recorded a refund",
+        "payment__requested": "made a payment link",
+        "payment_account__connected": "connected a Stripe account",
+        "payment_account__disconnected": "disconnected the Stripe account",
+        "payment_subscription__cancelled": "recorded a cancelled monthly payment"
       }
     },
     "tasks": {
@@ -3150,6 +3349,103 @@
           "notes": "Notes can be up to 2,000 characters."
         }
       }
+    },
+    "payments": {
+      "stripeAccount": "Stripe account",
+      "listTitle": "Payments",
+      "loadError": "Payments couldn’t be loaded",
+      "loadErrorBody": "Reload the page to try again.",
+      "inStripe": "Refunds and cancelling monthly payments are done in your Stripe Dashboard. Writ records them when Stripe reports them.",
+      "toPayments": "← Payments",
+      "notReady": {
+        "not_connected": "Connect the workspace’s Stripe account before asking for payments.",
+        "onboarding": "The Stripe account isn’t ready to take payments yet. Stripe may need more details.",
+        "active": "The Stripe account is ready.",
+        "toSettings": "Go to the Stripe account",
+        "see": "See the Stripe account"
+      },
+      "request": {
+        "title": "Ask for a payment",
+        "hint": "Make a link to your Stripe page and send it however you like. It works for 24 hours.",
+        "amount": "Amount (CAD)",
+        "amountHint": "Between $1 and $100,000.",
+        "kind": "How often",
+        "kinds": {
+          "one_off": "Once",
+          "monthly": "Every month"
+        },
+        "description": "What it’s for",
+        "descriptionHint": "Shown to the person on Stripe’s page and on their receipt.",
+        "language": "Page language",
+        "languageHint": "The language of Stripe’s page.",
+        "make": "Make the link",
+        "made": "Payment link made",
+        "notReady": "The Stripe account isn’t ready to take payments.",
+        "problems": {
+          "amount": "Enter an amount in dollars, such as 25 or 25.50.",
+          "amountRange": "Enter an amount between $1 and $100,000.",
+          "description": "Say in one line what it’s for, in up to 200 characters."
+        }
+      },
+      "link": {
+        "label": "Payment link",
+        "copy": "Copy link",
+        "copied": "Copied",
+        "hint": "Anyone with this link can pay. It stops working once paid or after 24 hours."
+      },
+      "table": {
+        "label": "Payments",
+        "empty": "No payments yet.",
+        "date": "Date",
+        "description": "For",
+        "amount": "Amount",
+        "payer": "Paid by",
+        "status": "Status",
+        "link": "Link",
+        "kind": {
+          "one_off": "Once",
+          "monthly": "Monthly"
+        },
+        "cancelled": "monthly payments stopped",
+        "refunded": "{amount} refunded",
+        "person": "Contact",
+        "anyone": "Not paid yet"
+      },
+      "status": {
+        "open": "Waiting",
+        "processing": "Processing",
+        "paid": "Paid",
+        "failed": "Failed",
+        "expired": "Expired",
+        "refunded": "Refunded"
+      },
+      "account": {
+        "title": "Stripe account",
+        "description": "Payments go straight to the workspace’s own Stripe account. Writ never sees card details.",
+        "hint": "Stripe holds the money and sends the receipts.",
+        "status": {
+          "not_connected": "Not connected",
+          "onboarding": "Being set up",
+          "active": "Ready to take payments"
+        },
+        "explain": {
+          "not_connected": "Connect a Stripe account to ask for payments. Stripe asks for the organisation’s details and bank account.",
+          "onboarding": "Stripe needs more details before the account can take payments. Continue on Stripe’s pages.",
+          "active": "The account can take payments. Stripe pays out to the organisation’s bank account."
+        },
+        "expired": "That set-up link expired. Continue to get a new one.",
+        "connectedAt": "Connected on {when}",
+        "connect": "Connect Stripe",
+        "continue": "Continue on Stripe",
+        "refresh": "Check again",
+        "refreshed": "Checked with Stripe",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect the Stripe account?",
+        "disconnectBody": "No new payment links can be made. Payments already made stay on record, and the Stripe account itself is not closed.",
+        "disconnected": "Stripe account disconnected",
+        "askOwner": "Only an owner of the workspace can connect or disconnect the Stripe account.",
+        "stripe": "Refunds, payouts and receipts are handled in your Stripe Dashboard."
+      }
     }
   },
   "About": {
@@ -3192,5 +3488,15 @@
     "body": "Writ hit an unexpected error. Nothing you entered was sent anywhere. Please try again.",
     "retry": "Try again",
     "reference": "Reference: {id}"
+  },
+  "PaymentDone": {
+    "metaTitle": "Payment received",
+    "title": "Thank you",
+    "body": "Your payment went through. Stripe will email you a receipt."
+  },
+  "PaymentCancelled": {
+    "metaTitle": "Payment not made",
+    "title": "No payment was made",
+    "body": "Nothing was charged. You can go back to the link you were sent to pay later."
   }
 }

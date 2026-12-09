@@ -166,6 +166,18 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		VALUES ($1, 'Call back about the garden', $2), ($1, 'Order stamps', NULL)`, f.a.tenant.ID, f.a.person.ID); err != nil {
 		t.Fatal(err)
 	}
+	// An automatic welcome they were sent, and a reminder to a member,
+	// which stays (decision 0051).
+	if _, err := db.Superuser.Exec(ctx, `INSERT INTO automatic_sends (tenant_id, kind, occasion, person_id, email, language, unsubscribe_token_hash)
+		VALUES ($1, 'welcome', 'signup:1', $2, 'alex@example.test', 'en', $3)`, f.a.tenant.ID, f.a.person.ID, make([]byte, 32)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Superuser.Exec(ctx, `INSERT INTO automatic_sends (tenant_id, kind, occasion, user_id, email, language)
+		VALUES ($1, 'case_quiet', 'case:1', $2, 'member@example.test', 'both')`, f.a.tenant.ID, f.a.user.ID); err != nil {
+		t.Fatal(err)
+	}
+	// A monthly payment they made, which stays without them (decision 0057).
+	paid := seedPayments(t, f.a.tenant.ID, f.a.person.ID, f.a.user.ID, "erase")
 	before := visibleRows(t, db.Superuser)
 	// Each tenant's import file, and a file of tenant a's no row points
 	// at, as a failed upload could leave.
@@ -198,11 +210,24 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0, "social_media": 0,
 		"erased_fingerprints":  -2,
 		"person_organisations": 1, "person_relationships": 1, "organisations": 0,
-		"activities": 2, "tasks": 1,
+		"activities":      2,
+		"automatic_sends": 1,
+		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_events": 0,
+		"tasks": 1,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
 		}
+	}
+	var payer, payerName, payerEmail, subscriber *string
+	var amount int64
+	if err := db.Superuser.QueryRow(ctx, `SELECT p.person_id::text, p.payer_name, p.payer_email, p.amount_cents, s.person_id::text
+		FROM payments p JOIN payment_subscriptions s ON s.id = p.subscription_id WHERE p.id = $1`, paid.payment).
+		Scan(&payer, &payerName, &payerEmail, &amount, &subscriber); err != nil {
+		t.Fatal(err)
+	}
+	if payer != nil || payerName != nil || payerEmail != nil || subscriber != nil || amount != 1000 {
+		t.Errorf("after erasing, the payment is %v %v %v %v, amount %d", payer, payerName, payerEmail, subscriber, amount)
 	}
 	var events int
 	if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM case_events WHERE case_id = $1", f.a.caseRow.ID).Scan(&events); err != nil || events != 0 {

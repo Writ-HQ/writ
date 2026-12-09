@@ -1,7 +1,8 @@
 // Package today builds the Today screen: a few plain tasks for the caller
 // and how the office is doing (PRD 6.6, decision 0016). It owns no tables;
 // it asks the modules that hold the work: cases, and the team's tasks
-// (decision 0055).
+// (decision 0055). While a workspace is being set up, owners and admins
+// also get a getting-started checklist (checklist.go, decision 0053).
 package today
 
 import (
@@ -56,6 +57,7 @@ type Tasks interface {
 type Handler struct {
 	cases Cases
 	tasks Tasks
+	setup *Setup
 }
 
 // NewHandler returns a Handler.
@@ -82,7 +84,18 @@ func (h *Handler) GetToday(ctx context.Context, _ oapi.GetTodayRequestObject) (o
 	if err != nil {
 		return nil, err
 	}
+	steps, err := h.checklist(ctx, user, m)
+	if err != nil {
+		return nil, err
+	}
 	out := oapi.Today{Tasks: make([]oapi.TodayTask, len(tasks))}
+	if steps != nil {
+		list := make([]oapi.ChecklistItem, len(steps))
+		for i, s := range steps {
+			list[i] = oapi.ChecklistItem{Item: oapi.ChecklistItemKind(s.Item), Done: s.Done}
+		}
+		out.Checklist = &list
+	}
 	for i, t := range tasks {
 		out.Tasks[i] = oapi.TodayTask{Kind: oapi.TodayTaskKind(t.Kind), Count: t.Count}
 	}

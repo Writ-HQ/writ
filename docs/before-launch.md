@@ -18,6 +18,16 @@ and verified, with the date.
 
 ## Before launch
 
+- [ ] **Payments stay off until #123 answers data residency.** Stripe
+      stores payment data outside Canada. Set `STRIPE_SECRET_KEY` in no
+      deployed environment until #123 says it is acceptable, and for
+      which workspace kinds. Then follow runbooks/stripe.md (platform
+      account, Connect, restricted key, Connect webhook), and run its
+      step 5 against Stripe's test mode: nothing has run against real
+      Stripe yet, only the stand-in and a fake API. See decisions/0057.
+- [ ] **Stripe Connect platform terms.** Read Stripe's Connect platform
+      agreement and the controller-properties responsibilities (Stripe
+      takes losses, accounts pay fees) with whoever answers #123.
 - [ ] **Pictures of deleted signup forms.** `purge retention` does not
       yet delete the picture file of a deleted form (decision 0045). Add
       it with the other file clean-ups.
@@ -378,6 +388,17 @@ and verified, with the date.
       Exports from office tenants carry a marker, and imports into
       campaign tenants refuse a file that has it. Done 2026-12-02, tested
       end to end. See decisions/0008, 0019 and 0020.
+- [ ] **An election lawyer has said whether campaigns may have the
+      14-day free trial** (decision 0047). A service given free can count
+      as a political contribution (product plan, Guardrails, 6). Until
+      then, campaign workspaces get no trial.
+- [ ] **Self-service sign-up has its safeguards before it opens**
+      (decision 0047, docs/proposals/onboarding.md): verified email,
+      limits on creating workspaces, the trial's sending limit, an abuse
+      report address, and Zitadel's Register allowed turned on.
+- [ ] **Billing exists before the first trial ends** (decision 0047).
+- [ ] **How long an expired trial's data is kept** before it is erased
+      is confirmed by a lawyer.
 - [ ] **An election lawyer has said which tenant kinds may share data.**
       Decision 0008 blocks office to campaign only; ask whether office to
       advocacy, or advocacy to campaign, need limits too.

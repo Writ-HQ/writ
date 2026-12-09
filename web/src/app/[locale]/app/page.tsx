@@ -12,7 +12,8 @@ import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
 import { loadLists, orProblem } from "@/lib/people/server";
 import { loadAccounts } from "@/lib/posts/server";
-import { knownTasks, upcomingPosts, UPCOMING_POSTS } from "@/lib/today/today";
+import { setChecklistHidden } from "@/lib/today/actions";
+import { knownChecklist, knownTasks, upcomingPosts, UPCOMING_POSTS } from "@/lib/today/today";
 import { can } from "@/lib/workspace/roles";
 import { workspaceContext, type InWorkspace } from "@/lib/workspace/server";
 
@@ -68,6 +69,8 @@ export default async function OverviewPage({ params }: Props) {
       lists={lists}
       inbox={readsInbox ? unread && { unread: unread.unread, messages: unread.messages, comments: unread.comments } : undefined}
       posts={readsPosts ? posts && upcomingPosts(posts.data, accounts ?? []) : undefined}
+      checklist={today && knownChecklist(today.checklist)}
+      hideChecklist={setChecklistHidden}
     />
   );
 }

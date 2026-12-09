@@ -206,3 +206,17 @@ JOIN person_emails e ON e.person_id = p.id AND e.deleted_at IS NULL
 WHERE p.deleted_at IS NULL AND lower(e.email) = lower(sqlc.arg(email)::text)
 ORDER BY p.id
 LIMIT 1;
+
+-- LivePeopleByID returns those of the people who are live, for messages
+-- Writ sends to one person at a time (decision 0051).
+-- name: LivePeopleByID :many
+SELECT * FROM people WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND deleted_at IS NULL ORDER BY id;
+
+-- PeopleWithDateOn returns the live people whose value in a date field
+-- falls on one of the days, written MM-DD, whatever the year.
+-- name: PeopleWithDateOn :many
+SELECT v.person_id FROM person_field_values v
+JOIN people p ON p.id = v.person_id AND p.deleted_at IS NULL
+WHERE v.field_id = sqlc.arg(field_id) AND jsonb_typeof(v.value) = 'string'
+  AND substring(v.value #>> '{}' FROM 6 FOR 5) = ANY(sqlc.arg(days)::text[])
+ORDER BY v.person_id;

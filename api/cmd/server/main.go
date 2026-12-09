@@ -32,6 +32,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/mailin"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
@@ -115,6 +116,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	contactService.OnMerge(social.MovePersonThreads)
 	contactService.OnMerge(activities.MovePersonActivities)
 	contactService.OnMerge(tasks.MovePersonTasks)
+	contactService.OnMerge(payments.MovePersonPayments)
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
@@ -140,6 +142,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}); err != nil {
 		return err
 	}
+	// Payments (decision 0057): Stripe with STRIPE_SECRET_KEY, the
+	// stand-in with PAYMENTS_DIR; with neither, no payment links are made.
+	paymentProvider, err := payments.Setup(payments.Settings{SecretKey: cfg.StripeSecretKey, Dir: cfg.PaymentsDir})
+	if err != nil {
+		return err
+	}
 	// Import and export files (decision 0032) and pictures for posts
 	// (decision 0034): S3 with FILES_BUCKET, a folder with FILES_DIR.
 	// Without either the API does not start.
@@ -159,19 +167,27 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	caseService.WithInbound(inbound.Domain)
+	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)
+	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)
+	socialService := social.NewService(pool, inserter, socialOpts)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
-		Today:    today.NewHandler(caseService, taskService),
-		Audit:    auditlog.NewHandler(pool),
-		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
-		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
-		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),
-		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)),
-		Social:   social.NewHandler(social.NewService(pool, inserter, socialOpts)),
+		Today: today.NewHandler(caseService, taskService).WithSetup(today.Setup{
+			People: contactService, Team: tenantService, Social: socialService, Forms: formService, Mailings: mailService,
+		}),
+		Audit:   auditlog.NewHandler(pool),
+		Imports: imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
+		Exports: exports.NewHandler(exports.NewService(pool, inserter, store)),
+		Mail:    messaging.NewHandler(mailService),
+		Forms:   forms.NewHandler(formService),
+		Social:  social.NewHandler(socialService),
+		Payments: payments.NewHandler(payments.NewService(pool, inserter, payments.Options{
+			Provider: paymentProvider, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
+		})),
 		Activity: activities.NewHandler(activities.NewService(pool)),
 		Timeline: timeline.NewHandler(timeline.NewService(pool)),
 		Tasks:    tasks.NewHandler(taskService),
@@ -191,6 +207,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "docs", cfg.DocsEnabled(),
 		"tenant_self_serve", cfg.TenantSelfServe, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
 		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
+		"payments", payments.Mode(paymentProvider), "stripe_webhook", cfg.StripeWebhookSecret != "",
 		"error_reporting", reportCfg.DSN != "")
 
 	select {

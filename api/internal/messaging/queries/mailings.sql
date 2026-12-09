@@ -18,20 +18,30 @@ WHERE deleted_at IS NULL
 ORDER BY id DESC
 LIMIT sqlc.arg(page_size);
 
+-- HasSentMailing says whether the tenant has sent, or is sending, a
+-- mailing (Today's checklist, decision 0053).
+-- name: HasSentMailing :one
+SELECT EXISTS (SELECT 1 FROM mailings WHERE deleted_at IS NULL AND status IN ('sending', 'sent'));
+
 -- name: UpdateDraft :one
 UPDATE mailings SET name = sqlc.arg(name), subject_en = sqlc.narg(subject_en), body_en = sqlc.narg(body_en),
 	subject_fr = sqlc.narg(subject_fr), body_fr = sqlc.narg(body_fr), list_id = sqlc.narg(list_id),
-	require_opt_in = sqlc.arg(require_opt_in)
-WHERE id = sqlc.arg(id) AND status = 'draft' AND deleted_at IS NULL
+	require_opt_in = sqlc.arg(require_opt_in), picture_alt_en = sqlc.arg(picture_alt_en), picture_alt_fr = sqlc.arg(picture_alt_fr),
+	status = 'draft', scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL
+WHERE id = sqlc.arg(id) AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
 RETURNING *;
 
+-- DeleteDraft deletes a draft, and forgets its picture, whose file the
+-- caller then removes.
 -- name: DeleteDraft :execrows
-UPDATE mailings SET deleted_at = now() WHERE id = $1 AND status = 'draft' AND deleted_at IS NULL;
+UPDATE mailings SET deleted_at = now(), status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
+	picture_id = NULL, picture_key = NULL, picture_width = NULL, picture_height = NULL
+WHERE id = $1 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL;
 
 -- name: StartSending :one
 UPDATE mailings SET status = 'sending', sent_by = sqlc.arg(sent_by), started_at = now(),
-	recipient_count = sqlc.arg(recipient_count)
-WHERE id = sqlc.arg(id) AND status = 'draft' AND deleted_at IS NULL
+	recipient_count = sqlc.arg(recipient_count), schedule_failure = NULL
+WHERE id = sqlc.arg(id) AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
 RETURNING *;
 
 -- name: FinishSending :execrows
@@ -57,3 +67,27 @@ SELECT mailing_id,
 FROM mailing_recipients
 WHERE mailing_id = ANY(sqlc.arg(mailing_ids)::uuid[])
 GROUP BY mailing_id;
+
+-- SetMailingPicture gives a draft its picture, or with NULLs takes it
+-- away (decision 0052). The descriptions stay for the next picture.
+-- name: SetMailingPicture :one
+UPDATE mailings SET picture_id = sqlc.narg(picture_id), picture_key = sqlc.narg(picture_key),
+	picture_width = sqlc.narg(picture_width), picture_height = sqlc.narg(picture_height)
+WHERE id = sqlc.arg(id) AND status = 'draft' AND deleted_at IS NULL
+RETURNING *;
+
+-- Scheduling (decision 0058).
+
+-- name: ScheduleMailing :one
+UPDATE mailings SET status = 'scheduled', scheduled_at = sqlc.arg(scheduled_at), scheduled_by = sqlc.arg(scheduled_by),
+	schedule_failure = NULL
+WHERE id = sqlc.arg(id) AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING *;
+
+-- UnscheduleMailing returns a scheduled mailing to draft; failure says
+-- why when the job could not send it, and is NULL when someone chose to.
+-- name: UnscheduleMailing :one
+UPDATE mailings SET status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
+	schedule_failure = sqlc.narg(failure)
+WHERE id = sqlc.arg(id) AND status = 'scheduled' AND deleted_at IS NULL
+RETURNING *;
