@@ -98,6 +98,15 @@ const (
 	// AuditRead: read the workspace's audit log, who did what and when
 	// (decision 0043). Owners only: it shows what admins did too.
 	AuditRead Permission = "audit.read"
+	// PaymentRead: see whether the workspace's Stripe account is
+	// connected, and its payments (decision 0057).
+	PaymentRead Permission = "payment.read"
+	// PaymentRequest: make a payment link, for an amount once or every
+	// month.
+	PaymentRequest Permission = "payment.request"
+	// PaymentManage: connect and disconnect the Stripe account the
+	// workspace's money goes to. Owners only, as billing is.
+	PaymentManage Permission = "payment.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -109,16 +118,18 @@ var rolePermissions = map[Role][]Permission{
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
-		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead},
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
+		PaymentRead, PaymentRequest, PaymentManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
-		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove},
+		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
+		PaymentRead, PaymentRequest},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
-		InboxRead, InboxReply, PostWrite},
+		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},

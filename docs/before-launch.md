@@ -18,6 +18,16 @@ and verified, with the date.
 
 ## Before launch
 
+- [ ] **Payments stay off until #123 answers data residency.** Stripe
+      stores payment data outside Canada. Set `STRIPE_SECRET_KEY` in no
+      deployed environment until #123 says it is acceptable, and for
+      which workspace kinds. Then follow runbooks/stripe.md (platform
+      account, Connect, restricted key, Connect webhook), and run its
+      step 5 against Stripe's test mode: nothing has run against real
+      Stripe yet, only the stand-in and a fake API. See decisions/0057.
+- [ ] **Stripe Connect platform terms.** Read Stripe's Connect platform
+      agreement and the controller-properties responsibilities (Stripe
+      takes losses, accounts pay fees) with whoever answers #123.
 - [ ] **Pictures of deleted signup forms.** `purge retention` does not
       yet delete the picture file of a deleted form (decision 0045). Add
       it with the other file clean-ups.

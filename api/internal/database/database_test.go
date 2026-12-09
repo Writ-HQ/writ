@@ -1,6 +1,7 @@
 package database_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -456,10 +457,10 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
+	"audit_log", "automatic_messages", "automatic_sends", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
-	"mail_settings", "mailing_recipients", "mailings", "memberships", "people", "person_emails",
-	"person_field_values", "person_phones",
+	"mail_settings", "mailing_recipients", "mailings", "memberships", "organisations", "payment_accounts", "payment_events", "payment_subscriptions", "payments", "people", "person_emails",
+	"person_field_values", "person_organisations", "person_phones", "person_relationships",
 	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
 	"social_posts", "social_threads", "tags", "tenants", "users",
@@ -734,7 +735,12 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// One row of everything per tenant, but two threads: the
 		// conversation and the comment thread (seedSocial); and two
 		// emails, one filed and one not (seedCaseEmail).
-		want := map[string]int{"social_threads": 2, "case_emails": 2}
+		// Organisations, relationships, automatic messages and payments
+		// are not in the shared fixture: their own isolation tests seed
+		// and check them.
+		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
+			"automatic_messages": 0, "automatic_sends": 0,
+			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1099,7 +1105,8 @@ func TestCreateTenantWithFirstOwnerInOneTransaction(t *testing.T) {
 	})
 }
 
-// The kind tells office data from campaign data (migration 00011). Every
+// The kind tells office data from campaign data (migration 00011; charity
+// and business since migration 00046). Every
 // tenant must name it, and nobody can change it afterwards, not even a
 // superuser.
 func TestTenantKindIsRequiredAndNeverChanges(t *testing.T) {
@@ -1146,12 +1153,26 @@ func TestTenantKindIsRequiredAndNeverChanges(t *testing.T) {
 		}
 	})
 
-	t.Run("it is required and must be one of the three", func(t *testing.T) {
+	t.Run("a charity or a business cannot become anything else", func(t *testing.T) {
+		for _, kind := range []string{"charity", "business"} {
+			var id uuid.UUID
+			err := db.Superuser.QueryRow(ctx,
+				"INSERT INTO tenants (name, slug, kind) VALUES ('Example Organisation', $1, $2) RETURNING id",
+				"example-"+randomSuffix(), kind).Scan(&id)
+			if err != nil {
+				t.Fatalf("creating a %s: %v", kind, err)
+			}
+			_, err = db.Superuser.Exec(ctx, "UPDATE tenants SET kind = 'campaign' WHERE id = $1", id)
+			requireSQLState(t, err, insufficientPrivilege)
+		}
+	})
+
+	t.Run("it is required and must be one of the five", func(t *testing.T) {
 		_, err := db.Superuser.Exec(ctx,
 			"INSERT INTO tenants (name, slug) VALUES ('Example Campaign', $1)", "example-"+randomSuffix())
 		requireSQLState(t, err, notNullViolation)
 
-		for _, kind := range []string{"", "party", "Office"} {
+		for _, kind := range []string{"", "party", "Office", "nonprofit"} {
 			_, err := db.Superuser.Exec(ctx,
 				"INSERT INTO tenants (name, slug, kind) VALUES ('Example Campaign', $1, $2)", "example-"+randomSuffix(), kind)
 			requireSQLState(t, err, checkViolation)
@@ -1479,7 +1500,11 @@ func TestProvisionUser(t *testing.T) {
 		// TestFindUnsubscribeIsLockedDown, TestSignupLookupsAreLockedDown,
 		// TestSocialAccountLookupIsLockedDown,
 		// TestSocialPageInUseIsLockedDown and
-		// TestSocialAccountHeldElsewhereIsLockedDown).
+		// TestSocialAccountHeldElsewhereIsLockedDown), and the automatic
+		// messages' automatic_messages_on and find_automatic_unsubscribe
+		// (TestTenantCannotReadOrWriteAnotherTenantsAutomaticMessages), and
+		// payments' find_payment_account
+		// (TestTenantCannotReadOrWriteAnotherTenantsPayments).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1488,7 +1513,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"find_case_mailbox", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
+		want := []string{"automatic_messages_on", "find_automatic_unsubscribe", "find_case_mailbox", "find_payment_account", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
 			"set_account_disabled", "social_account_held_elsewhere", "social_page_in_use"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
@@ -2060,6 +2085,181 @@ func TestTenantCannotReadOrWriteAnotherTenantsPeople(t *testing.T) {
 				requireSQLState(t, err, insufficientPrivilege)
 			})
 		}
+	})
+}
+
+// organisationTables are the tables of organisations and relationships
+// (migration 00047, decision 0049).
+var organisationTables = []string{"organisations", "person_organisations", "person_relationships"}
+
+func TestTenantCannotReadOrWriteAnotherTenantsOrganisations(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	const foreignKeyViolation = "23503"
+
+	// Each tenant gets an organisation, a second person, a link and a
+	// relationship, written as the superuser.
+	type seeded struct{ org, other, link, rel uuid.UUID }
+	seed := func(tenantID, personID uuid.UUID) seeded {
+		t.Helper()
+		var s seeded
+		if err := db.Superuser.QueryRow(ctx, "INSERT INTO organisations (tenant_id, name) VALUES ($1, 'Example Food Bank') RETURNING id", tenantID).Scan(&s.org); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Superuser.QueryRow(ctx, "INSERT INTO people (tenant_id, first_name) VALUES ($1, 'Robin') RETURNING id", tenantID).Scan(&s.other); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Superuser.QueryRow(ctx, "INSERT INTO person_organisations (tenant_id, person_id, organisation_id) VALUES ($1, $2, $3) RETURNING id",
+			tenantID, personID, s.org).Scan(&s.link); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Superuser.QueryRow(ctx, "INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $3, 'parent') RETURNING id",
+			tenantID, personID, s.other).Scan(&s.rel); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	a, b := seed(f.a.tenant.ID, f.a.person.ID), seed(f.b.tenant.ID, f.b.person.ID)
+
+	inA := func(t *testing.T, sql string, args ...any) error {
+		t.Helper()
+		return inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		})
+	}
+
+	t.Run("reads", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			q := contactsdb.New(tx)
+			orgs, err := q.ListOrganisations(ctx, contactsdb.ListOrganisationsParams{PageSize: 100})
+			if err != nil {
+				return err
+			}
+			if len(orgs) != 1 || orgs[0].ID != a.org {
+				t.Errorf("tenant A lists %d organisations, want only its own", len(orgs))
+			}
+			if _, err := q.GetOrganisation(ctx, b.org); !errors.Is(err, pgx.ErrNoRows) {
+				t.Errorf("tenant A reading tenant B's organisation: err = %v, want pgx.ErrNoRows", err)
+			}
+			links, err := q.ListOrganisationsOf(ctx, []uuid.UUID{f.b.person.ID})
+			if err != nil {
+				return err
+			}
+			rels, err := q.ListRelationshipsOf(ctx, f.b.person.ID)
+			if err != nil {
+				return err
+			}
+			if len(links)+len(rels) != 0 {
+				t.Errorf("tenant A sees %d links and %d relationships of tenant B's person", len(links), len(rels))
+			}
+			for _, table := range organisationTables {
+				var n int
+				if err := tx.QueryRow(ctx, "SELECT count(*) FROM "+pgx.Identifier{table}.Sanitize()+" WHERE tenant_id = $1", f.b.tenant.ID).Scan(&n); err != nil {
+					return err
+				}
+				if n != 0 {
+					t.Errorf("tenant A sees %d of tenant B's rows in %s", n, table)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("updates", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			q := contactsdb.New(tx)
+			if n, err := q.DeleteOrganisation(ctx, b.org); err != nil || n != 0 {
+				t.Errorf("tenant A deleting tenant B's organisation: %d rows, err = %v", n, err)
+			}
+			if n, err := q.UnlinkPerson(ctx, contactsdb.UnlinkPersonParams{ID: b.link, PersonID: f.b.person.ID}); err != nil || n != 0 {
+				t.Errorf("tenant A unlinking tenant B's person: %d rows, err = %v", n, err)
+			}
+			if n, err := q.EndRelationship(ctx, contactsdb.EndRelationshipParams{ID: b.rel, Person: f.b.person.ID}); err != nil || n != 0 {
+				t.Errorf("tenant A ending tenant B's relationship: %d rows, err = %v", n, err)
+			}
+			for _, table := range organisationTables {
+				tag, err := tx.Exec(ctx, "UPDATE "+pgx.Identifier{table}.Sanitize()+" SET updated_at = now() WHERE tenant_id = $1", f.b.tenant.ID)
+				if err != nil {
+					return err
+				}
+				if tag.RowsAffected() != 0 {
+					t.Errorf("tenant A changed %d of tenant B's rows in %s", tag.RowsAffected(), table)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("inserts into tenant B", func(t *testing.T) {
+		for table, insert := range map[string]struct {
+			sql  string
+			args []any
+		}{
+			"organisations": {"INSERT INTO organisations (tenant_id, name) VALUES ($1, 'Other')", []any{f.b.tenant.ID}},
+			"person_organisations": {"INSERT INTO person_organisations (tenant_id, person_id, organisation_id) VALUES ($1, $2, $3)",
+				[]any{f.b.tenant.ID, b.other, b.org}},
+			"person_relationships": {"INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $3, 'caregiver')",
+				[]any{f.b.tenant.ID, f.b.person.ID, b.other}},
+		} {
+			t.Run(table, func(t *testing.T) {
+				requireSQLState(t, inA(t, insert.sql, insert.args...), insufficientPrivilege)
+			})
+		}
+	})
+
+	t.Run("moving tenant A's rows into tenant B", func(t *testing.T) {
+		for _, table := range organisationTables {
+			t.Run(table, func(t *testing.T) {
+				requireSQLState(t, inA(t, "UPDATE "+pgx.Identifier{table}.Sanitize()+" SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
+			})
+		}
+	})
+
+	t.Run("links to tenant B's rows", func(t *testing.T) {
+		for name, link := range map[string]struct {
+			sql  string
+			args []any
+		}{
+			"tenant A's person at tenant B's organisation": {"INSERT INTO person_organisations (tenant_id, person_id, organisation_id) VALUES ($1, $2, $3)",
+				[]any{f.a.tenant.ID, f.a.person.ID, b.org}},
+			"tenant B's person at tenant A's organisation": {"INSERT INTO person_organisations (tenant_id, person_id, organisation_id) VALUES ($1, $2, $3)",
+				[]any{f.a.tenant.ID, f.b.person.ID, a.org}},
+			"tenant A's person related to tenant B's": {"INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $3, 'parent')",
+				[]any{f.a.tenant.ID, f.a.person.ID, f.b.person.ID}},
+			"tenant B's person related to tenant A's": {"INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $3, 'parent')",
+				[]any{f.a.tenant.ID, f.b.person.ID, f.a.person.ID}},
+		} {
+			t.Run(name, func(t *testing.T) {
+				requireSQLState(t, inA(t, link.sql, link.args...), foreignKeyViolation)
+			})
+		}
+	})
+
+	t.Run("no hard deletes", func(t *testing.T) {
+		for _, table := range organisationTables {
+			t.Run(table, func(t *testing.T) {
+				requireSQLState(t, inA(t, "DELETE FROM "+pgx.Identifier{table}.Sanitize()+" WHERE tenant_id = $1", f.a.tenant.ID), insufficientPrivilege)
+			})
+		}
+	})
+
+	t.Run("a relationship is between two people, and one that reads both ways is stored once", func(t *testing.T) {
+		const checkViolation = "23514"
+		requireSQLState(t, inA(t, "INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $2, 'parent')",
+			f.a.tenant.ID, f.a.person.ID), checkViolation)
+		low, high := f.a.person.ID, a.other
+		if bytes.Compare(low[:], high[:]) > 0 {
+			low, high = high, low
+		}
+		requireSQLState(t, inA(t, "INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $3, 'sibling')",
+			f.a.tenant.ID, high, low), checkViolation)
 	})
 }
 

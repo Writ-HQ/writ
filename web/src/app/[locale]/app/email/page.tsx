@@ -95,6 +95,16 @@ export default async function EmailPage({ params, searchParams }: Props) {
         )}
       </div>
 
+      {manage && (
+        <div className="mt-8 max-w-3xl">
+          <Card title={t("automatic.title")} hint={t("automatic.intro")}>
+            <Link href="/app/email/automatic" className={buttonStyles({ variant: "secondary" })}>
+              {t("automatic.open")}
+            </Link>
+          </Card>
+        </div>
+      )}
+
       <div id="sender" className="mt-8 max-w-3xl scroll-mt-6">
         <Card title={t("settings.title")} hint={t("settings.hint")}>
           <MailSettingsPanel settings={settings} canManage={manage} save={saveMailSettings} />

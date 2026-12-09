@@ -409,7 +409,7 @@ func TestFacebookHistoryStaysWithItsWorkspace(t *testing.T) {
 	// A campaign connects the Page the office let go: the Page's history
 	// was the office's, and is not imported.
 	outsider := newPlatformAdmin(t, api)
-	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.TenantKindCampaign).Id
 	theirs := connectSocial(t, api, outsider, campaign, code).Connected[0]
 	skipped := waitForHistory(t, api, outsider, campaign, theirs.Id)
 	if *skipped.HistoryImport != oapi.SocialHistoryImportSkipped || skipped.HistoryConversations != 0 {

@@ -112,3 +112,40 @@ func AddFromSignup(ctx context.Context, tx pgx.Tx, s Signup) (uuid.UUID, bool, e
 	}
 	return personID, created, nil
 }
+
+// AddPayer finds the person who paid through Stripe (decision 0057): the
+// earliest added live person with the address, or a person added with the
+// name and address the payer gave Stripe. Paying records no consent: the
+// payer agreed to pay, not to be emailed. An address Writ would refuse
+// links no one, and returns uuid.Nil.
+func AddPayer(ctx context.Context, tx pgx.Tx, name, email string) (uuid.UUID, bool, error) {
+	first, last, _ := strings.Cut(strings.TrimSpace(name), " ")
+	p, err := CheckPerson(PersonInput{FirstName: first, LastName: strings.TrimSpace(last), Emails: []string{email}})
+	var invalidErr *InvalidError
+	if errors.As(err, &invalidErr) {
+		// A name Writ would not keep is left out; the address alone will do.
+		p, err = CheckPerson(PersonInput{Emails: []string{email}})
+		if errors.As(err, &invalidErr) {
+			return uuid.Nil, false, nil
+		}
+	}
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	q := contactsdb.New(tx)
+	personID, err := q.FindPersonByEmail(ctx, p.emails[0])
+	if err == nil {
+		return personID, false, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, false, fmt.Errorf("contacts: finding a payer: %w", err)
+	}
+	row, err := q.CreatePerson(ctx, contactsdb.CreatePersonParams{FirstName: p.firstName, LastName: p.lastName, Language: languageParam(p.language)})
+	if err != nil {
+		return uuid.Nil, false, fmt.Errorf("contacts: adding a payer: %w", err)
+	}
+	if err := addEmails(ctx, q, row.ID, p.emails); err != nil {
+		return uuid.Nil, false, err
+	}
+	return row.ID, true, nil
+}

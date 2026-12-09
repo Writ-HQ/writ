@@ -145,9 +145,14 @@ with apierror.New. See /docs/decisions/0005. Owners read the audit log
 audit.read, owners only; web Settings -> Activity log, every action
 worded in /web/src/lib/audit/audit.ts, which a test checks against the Go
 code). See /docs/decisions/0043. Every tenant has a kind
-(office, campaign or advocacy): required at creation, returned on every
-tenant, and never changed (a trigger refuses it from every role). See
-/docs/decisions/0008. Team management is in: list members, change a
+(office, campaign, advocacy, charity or business): required at
+creation, returned on every tenant, and never changed (a trigger refuses
+it from every role). See /docs/decisions/0008. The kind decides the tenant's packs (political, nonprofit,
+charity_receipts, business; table in /api/internal/tenants/packs.go,
+pinned by a test; `packs` on every tenant). An operation marked
+`x-writ-pack` in the spec (and in httpserver's packOperations) is 404
+for a tenant without the pack; sidebar sections can name a pack. See
+/docs/decisions/0048. Team management is in: list members, change a
 role, remove a member or leave (/v1/tenants/{tenant_id}/members).
 Admins cannot act on owners or make anyone an owner, the last owner
 stays (error code last_owner), and every team change locks the tenant
@@ -197,7 +202,22 @@ suggests matches (email, phone, name; household), and POST
 consent history over, and deletes it (people.merged_into; never
 restored). Other modules move their data in the same transaction
 through contacts.Service.OnMerge hooks (cases.MovePersonCases). See
-/docs/decisions/0018. Access reports are in: an owner or admin
+/docs/decisions/0018. Organisations are in
+(/v1/tenants/{tenant_id}/organisations, web /app/contacts/organisations):
+name, email, phone, website and notes; people linked with a role
+(/people/{id}/organisations) and relationships between people
+(/people/{id}/relationships; stored once, symmetric kinds with the
+smaller id first, read from either side). Merging moves both; exports
+have an Organisations column; the retention purge removes organisations
+deleted 90 days ago. See /docs/decisions/0049. Automatic messages are in
+(/v1/tenants/{tenant_id}/automatic-messages, web /app/email/automatic):
+three switches, all off until an owner or admin turns them on: a welcome
+on confirming a signup form, a birthday email from a chosen date field,
+and a reminder to the assignee of a case quiet for 14 days. Opted-in
+people only, with an unsubscribe link; at most once per occasion
+(automatic_sends); sent 9 a.m. to 8 p.m. on the tenant's clock by an
+hourly River scan; each send audited as automatic_message.sent. See
+/docs/decisions/0051. Access reports are in: an owner or admin
 opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document
@@ -388,6 +408,17 @@ the inbox and posts pages say which accounts need connecting again. The web app'
 (a test pins it). See /docs/decisions/0029. Neither has run against real
 AWS or Meta: the account setup, verification and App Review are in
 /docs/before-launch.md.
+Payments are in (module payments; /v1/tenants/{tenant_id}/payment-account
+and /payments; public POST /v1/webhooks/stripe; web /app/payments and
+/app/settings/payments): each workspace connects its own Stripe account
+(Connect, money straight to it; owners only, payment.manage), and
+owners, admins and staff make 24-hour Checkout links, once or monthly,
+optionally for a person (payment.request). Stripe's signed events are
+stored once and applied by a River job; refunds and cancelling happen in
+Stripe's Dashboard. The `payments` pack: advocacy, charity and business
+only. STRIPE_SECRET_KEY or PAYMENTS_DIR (stand-in), with
+STRIPE_WEBHOOK_SECRET and WEB_URL; off in deployed environments until
+#123 (before-launch.md). See /docs/decisions/0057.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

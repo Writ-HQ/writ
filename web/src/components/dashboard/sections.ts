@@ -1,8 +1,11 @@
 import { can, type Permission, type Role } from "../../lib/workspace/roles";
+import type { Pack } from "../../lib/workspace/workspace";
 
-// The app's sections: their keys, paths and 16-unit icon paths, and the
-// permission a role needs to see each (the API checks it again). Shared by
-// the sidebar (a client component) and the section pages (server).
+// The app's sections: their keys, paths and 16-unit icon paths, the
+// permission a role needs to see each, and the pack a workspace needs for
+// those that belong to one (decision 0048; the API checks both again).
+// Shared by the sidebar (a client component) and the section pages
+// (server).
 
 /**
  * The sections, in sidebar order. The key is also the path segment. Those
@@ -17,6 +20,7 @@ export const sections = [
   { key: "posts", needs: "post.write", group: "social", href: "/app/posts", d: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M5.5 9.5h2M5.5 11.5h4" },
   { key: "email", needs: "mailing.write", group: "outreach", href: "/app/email", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
   { key: "forms", needs: "form.read", group: "outreach", href: "/app/forms", d: "M3.5 3h9v10.5h-9zM6 1.75h4v2.5H6zM6 7.5h4M6 10h2.5" },
+  { key: "payments", needs: "payment.read", pack: "payments", group: "outreach", href: "/app/payments", d: "M2 4h12v8.5H2zM2 7h12M4.5 10.5h3" },
   { key: "volunteers", needs: "member.read", group: "outreach", href: "/app/volunteers", d: "M8 13.5S2.5 10.4 2.5 6.6A2.9 2.9 0 0 1 8 5.2a2.9 2.9 0 0 1 5.5 1.4C13.5 10.4 8 13.5 8 13.5z" },
   {
     key: "settings",
@@ -26,8 +30,9 @@ export const sections = [
   },
 ] as const;
 
-// Every section's permission is one the role table knows.
-const checked: readonly { key: string; needs?: Permission }[] = sections;
+// Every section's permission is one the role table knows, and its pack one
+// the contract knows.
+const checked: readonly { key: string; needs?: Permission; pack?: Pack }[] = sections;
 void checked;
 
 export type SectionKey = (typeof sections)[number]["key"];
@@ -35,11 +40,17 @@ export type SectionKey = (typeof sections)[number]["key"];
 export type Section = (typeof sections)[number];
 
 /**
- * The sections a role sees: those it has the permission for. With no role
- * (the public preview) all; with no workspace yet, only those that need
- * none.
+ * The sections a role sees: those it has the permission for, in a pack the
+ * workspace has (or in none). With no role (the public preview) all; with
+ * no workspace yet, only those that need nothing.
  */
-export function visibleSections(role: Role | null | undefined): Section[] {
+export function visibleSections(role: Role | null | undefined, packs: readonly Pack[] = []): Section[] {
   if (role === undefined) return [...sections];
-  return sections.filter((s) => !("needs" in s) || (role !== null && can(role, s.needs)));
+  return sections.filter((s) => allowed(s, role, packs));
+}
+
+/** Whether a section is shown: its permission, then its pack. */
+export function allowed(section: { key: string; needs?: Permission; pack?: Pack }, role: Role | null, packs: readonly Pack[]): boolean {
+  if (section.needs !== undefined && (role === null || !can(role, section.needs))) return false;
+  return section.pack === undefined || packs.includes(section.pack);
 }

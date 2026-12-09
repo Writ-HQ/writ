@@ -536,6 +536,44 @@ func (q *Queries) ListPhonesOf(ctx context.Context, personIds []uuid.UUID) ([]Li
 	return items, nil
 }
 
+const livePeopleByID = `-- name: LivePeopleByID :many
+SELECT id, tenant_id, household_id, first_name, last_name, language, deleted_at, created_at, updated_at, merged_into, import_id FROM people WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL ORDER BY id
+`
+
+// LivePeopleByID returns those of the people who are live, for messages
+// Writ sends to one person at a time (decision 0051).
+func (q *Queries) LivePeopleByID(ctx context.Context, ids []uuid.UUID) ([]Person, error) {
+	rows, err := q.db.Query(ctx, livePeopleByID, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Person{}
+	for rows.Next() {
+		var i Person
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.HouseholdID,
+			&i.FirstName,
+			&i.LastName,
+			&i.Language,
+			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.MergedInto,
+			&i.ImportID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const matchEmails = `-- name: MatchEmails :many
 SELECT lower(e.email)::text AS email, e.person_id
 FROM person_emails e
@@ -596,6 +634,41 @@ func (q *Queries) MatchPhones(ctx context.Context, numbers []string) ([]MatchPho
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const peopleWithDateOn = `-- name: PeopleWithDateOn :many
+SELECT v.person_id FROM person_field_values v
+JOIN people p ON p.id = v.person_id AND p.deleted_at IS NULL
+WHERE v.field_id = $1 AND jsonb_typeof(v.value) = 'string'
+  AND substring(v.value #>> '{}' FROM 6 FOR 5) = ANY($2::text[])
+ORDER BY v.person_id
+`
+
+type PeopleWithDateOnParams struct {
+	FieldID uuid.UUID
+	Days    []string
+}
+
+// PeopleWithDateOn returns the live people whose value in a date field
+// falls on one of the days, written MM-DD, whatever the year.
+func (q *Queries) PeopleWithDateOn(ctx context.Context, arg PeopleWithDateOnParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, peopleWithDateOn, arg.FieldID, arg.Days)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var person_id uuid.UUID
+		if err := rows.Scan(&person_id); err != nil {
+			return nil, err
+		}
+		items = append(items, person_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

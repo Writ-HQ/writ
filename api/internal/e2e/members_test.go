@@ -40,9 +40,15 @@ type team struct {
 
 func newTeam(t *testing.T, api *testAPI) team {
 	t.Helper()
+	return newTeamOfKind(t, api, "Example Office", oapi.TenantKindOffice)
+}
+
+// newTeamOfKind is newTeam for a tenant of another kind.
+func newTeamOfKind(t *testing.T, api *testAPI, name string, kind oapi.TenantKind) team {
+	t.Helper()
 	owner := newPlatformAdmin(t, api)
 	tm := team{
-		tenant: createTenantOfKind(t, api, owner, "Example Office", oapi.Office),
+		tenant: createTenantOfKind(t, api, owner, name, kind),
 		people: map[string]person{"owner": owner},
 		ids:    map[string]uuid.UUID{},
 	}
