@@ -18,6 +18,24 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AutoReplyKind.
+const (
+	Away    AutoReplyKind = "away"
+	Instant AutoReplyKind = "instant"
+)
+
+// Valid indicates whether the value is a known member of the AutoReplyKind enum.
+func (e AutoReplyKind) Valid() bool {
+	switch e {
+	case Away:
+		return true
+	case Instant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -1306,6 +1324,35 @@ type AddressInput struct {
 	Region *string `json:"region,omitempty"`
 }
 
+// AutoReplies defines model for AutoReplies.
+type AutoReplies struct {
+	AccountId openapi_types.UUID `json:"account_id"`
+
+	// Away An auto-reply in English, French or both; an empty string is not written.
+	Away   AutoReplyTexts `json:"away"`
+	AwayOn bool           `json:"away_on"`
+
+	// Hours When the office answers, on the workspace's clock: ISO weekdays (1 is Monday, 7 Sunday) and times as HH:MM, opens before closes.
+	Hours OfficeHours `json:"hours"`
+
+	// Instant An auto-reply in English, French or both; an empty string is not written.
+	Instant   AutoReplyTexts `json:"instant"`
+	InstantOn bool           `json:"instant_on"`
+	UpdatedAt *time.Time     `json:"updated_at"`
+
+	// UpdatedBy Who last saved them; null before anyone has.
+	UpdatedBy *Teammate `json:"updated_by"`
+}
+
+// AutoReplyKind `instant` (sent when someone first writes) or `away` (sent outside the office's hours).
+type AutoReplyKind string
+
+// AutoReplyTexts An auto-reply in English, French or both; an empty string is not written.
+type AutoReplyTexts struct {
+	En string `json:"en"`
+	Fr string `json:"fr"`
+}
+
 // Case A case. Everything here is personal data.
 type Case struct {
 	// Agency The government agency involved.
@@ -2375,6 +2422,13 @@ type NewInvitation struct {
 	Token *string `json:"token"`
 }
 
+// OfficeHours When the office answers, on the workspace's clock: ISO weekdays (1 is Monday, 7 Sunday) and times as HH:MM, opens before closes.
+type OfficeHours struct {
+	Closes string `json:"closes"`
+	Days   []int  `json:"days"`
+	Opens  string `json:"opens"`
+}
+
 // PageInfo Pagination state returned as `page` by every list endpoint.
 type PageInfo struct {
 	// NextCursor Cursor for the next page, or `null` when this is the last page.
@@ -2532,6 +2586,20 @@ type SearchPeopleRequest struct {
 
 	// TagId Only people with this tag.
 	TagId *openapi_types.UUID `json:"tag_id,omitempty"`
+}
+
+// SetAutoRepliesRequest defines model for SetAutoRepliesRequest.
+type SetAutoRepliesRequest struct {
+	// Away An auto-reply in English, French or both; an empty string is not written.
+	Away   AutoReplyTexts `json:"away"`
+	AwayOn bool           `json:"away_on"`
+
+	// Hours When the office answers, on the workspace's clock: ISO weekdays (1 is Monday, 7 Sunday) and times as HH:MM, opens before closes.
+	Hours OfficeHours `json:"hours"`
+
+	// Instant An auto-reply in English, French or both; an empty string is not written.
+	Instant   AutoReplyTexts `json:"instant"`
+	InstantOn bool           `json:"instant_on"`
 }
 
 // SetListAssigneesRequest defines model for SetListAssigneesRequest.
@@ -2757,8 +2825,11 @@ type SocialMediaContentType string
 // SocialMessage defines model for SocialMessage.
 type SocialMessage struct {
 	// Attachments The kinds of what was attached, such as `image`. Writ does not keep the files.
-	Attachments []string  `json:"attachments"`
-	CreatedAt   time.Time `json:"created_at"`
+	Attachments []string `json:"attachments"`
+
+	// AutoReply Set on an auto-reply, which no one on the team wrote.
+	AutoReply *AutoReplyKind `json:"auto_reply"`
+	CreatedAt time.Time      `json:"created_at"`
 
 	// Direction `in` from the person; `out` from the Page or account.
 	Direction  SocialMessageDirection `json:"direction"`
@@ -3714,6 +3785,9 @@ type UpdateSignupFormJSONRequestBody = UpdateSignupFormRequest
 // ConnectSocialAccountsJSONRequestBody defines body for ConnectSocialAccounts for application/json ContentType.
 type ConnectSocialAccountsJSONRequestBody = ConnectSocialAccountsRequest
 
+// SetAutoRepliesJSONRequestBody defines body for SetAutoReplies for application/json ContentType.
+type SetAutoRepliesJSONRequestBody = SetAutoRepliesRequest
+
 // CreateSocialPostJSONRequestBody defines body for CreateSocialPost for application/json ContentType.
 type CreateSocialPostJSONRequestBody = CreateSocialPostRequest
 
@@ -4043,6 +4117,12 @@ type ServerInterface interface {
 	// DisconnectSocialAccount Disconnect a Page or Instagram account
 	// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
 	DisconnectSocialAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId)
+	// GetAutoReplies A Page's or Instagram account's auto-replies
+	// (GET /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+	GetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId)
+	// SetAutoReplies Change a Page's or Instagram account's auto-replies
+	// (PUT /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+	SetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId)
 	// UploadSocialMedia Upload a picture for a post
 	// (POST /v1/tenants/{tenant_id}/social-media)
 	UploadSocialMedia(w http.ResponseWriter, r *http.Request, tenantId TenantId)
@@ -4724,6 +4804,18 @@ func (_ Unimplemented) ConnectSocialAccounts(w http.ResponseWriter, r *http.Requ
 // DisconnectSocialAccount Disconnect a Page or Instagram account
 // (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
 func (_ Unimplemented) DisconnectSocialAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAutoReplies A Page's or Instagram account's auto-replies
+// (GET /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+func (_ Unimplemented) GetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetAutoReplies Change a Page's or Instagram account's auto-replies
+// (PUT /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+func (_ Unimplemented) SetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8615,6 +8707,76 @@ func (siw *ServerInterfaceWrapper) DisconnectSocialAccount(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// GetAutoReplies operation middleware
+func (siw *ServerInterfaceWrapper) GetAutoReplies(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId SocialAccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAutoReplies(w, r, tenantId, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAutoReplies operation middleware
+func (siw *ServerInterfaceWrapper) SetAutoReplies(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId SocialAccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAutoReplies(w, r, tenantId, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UploadSocialMedia operation middleware
 func (siw *ServerInterfaceWrapper) UploadSocialMedia(w http.ResponseWriter, r *http.Request) {
 
@@ -10231,6 +10393,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/{account_id}", wrapper.DisconnectSocialAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies", wrapper.GetAutoReplies)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies", wrapper.SetAutoReplies)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/inbox-summary", wrapper.GetInboxSummary)
@@ -21367,6 +21535,221 @@ func (response DisconnectSocialAccount503JSONResponse) VisitDisconnectSocialAcco
 	return err
 }
 
+type GetAutoRepliesRequestObject struct {
+	TenantId  TenantId        `json:"tenant_id"`
+	AccountId SocialAccountId `json:"account_id"`
+}
+
+type GetAutoRepliesResponseObject interface {
+	VisitGetAutoRepliesResponse(w http.ResponseWriter) error
+}
+
+type GetAutoReplies200JSONResponse AutoReplies
+
+func (response GetAutoReplies200JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAutoReplies401JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAutoReplies403JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetAutoReplies404JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAutoReplies500JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetAutoReplies503JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoRepliesRequestObject struct {
+	TenantId  TenantId        `json:"tenant_id"`
+	AccountId SocialAccountId `json:"account_id"`
+	Body      *SetAutoRepliesJSONRequestBody
+}
+
+type SetAutoRepliesResponseObject interface {
+	VisitSetAutoRepliesResponse(w http.ResponseWriter) error
+}
+
+type SetAutoReplies200JSONResponse AutoReplies
+
+func (response SetAutoReplies200JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetAutoReplies400JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SetAutoReplies401JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetAutoReplies403JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SetAutoReplies404JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SetAutoReplies422JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SetAutoReplies500JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SetAutoReplies503JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type UploadSocialMediaRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Body     io.Reader
@@ -24789,6 +25172,12 @@ type StrictServerInterface interface {
 	// DisconnectSocialAccount Disconnect a Page or Instagram account
 	// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
 	DisconnectSocialAccount(ctx context.Context, request DisconnectSocialAccountRequestObject) (DisconnectSocialAccountResponseObject, error)
+	// GetAutoReplies A Page's or Instagram account's auto-replies
+	// (GET /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+	GetAutoReplies(ctx context.Context, request GetAutoRepliesRequestObject) (GetAutoRepliesResponseObject, error)
+	// SetAutoReplies Change a Page's or Instagram account's auto-replies
+	// (PUT /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+	SetAutoReplies(ctx context.Context, request SetAutoRepliesRequestObject) (SetAutoRepliesResponseObject, error)
 	// UploadSocialMedia Upload a picture for a post
 	// (POST /v1/tenants/{tenant_id}/social-media)
 	UploadSocialMedia(ctx context.Context, request UploadSocialMediaRequestObject) (UploadSocialMediaResponseObject, error)
@@ -27789,6 +28178,67 @@ func (sh *strictHandler) DisconnectSocialAccount(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DisconnectSocialAccountResponseObject); ok {
 		if err := validResponse.VisitDisconnectSocialAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAutoReplies operation middleware
+func (sh *strictHandler) GetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	var request GetAutoRepliesRequestObject
+
+	request.TenantId = tenantId
+	request.AccountId = accountId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAutoReplies(ctx, request.(GetAutoRepliesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAutoReplies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAutoRepliesResponseObject); ok {
+		if err := validResponse.VisitGetAutoRepliesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAutoReplies operation middleware
+func (sh *strictHandler) SetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	var request SetAutoRepliesRequestObject
+
+	request.TenantId = tenantId
+	request.AccountId = accountId
+
+	var body SetAutoRepliesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetAutoReplies(ctx, request.(SetAutoRepliesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAutoReplies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAutoRepliesResponseObject); ok {
+		if err := validResponse.VisitSetAutoRepliesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -248,6 +248,9 @@ func (s *Service) record(ctx context.Context, tx pgx.Tx, account socialdb.FindAc
 		if err := q.NoteInbound(ctx, socialdb.NoteInboundParams{ID: threadID, At: at}); err != nil {
 			return err
 		}
+		if err := s.autoReply(ctx, tx, account, threadID, started, at); err != nil {
+			return err
+		}
 	}
 	if !started {
 		return nil

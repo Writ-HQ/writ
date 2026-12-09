@@ -193,6 +193,7 @@ describe("messages", () => {
     status,
     failure: null,
     sent_by: null,
+    auto_reply: null,
     occurred_at: hours(0),
     created_at: hours(0),
   });
