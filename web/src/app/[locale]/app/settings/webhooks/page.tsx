@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // The workspace's webhook endpoints, for its owners and admins (decision
-// 0057). Each opens to its details and recent deliveries.
+// 0059). Each opens to its details and recent deliveries.
 export default async function WebhooksPage({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();

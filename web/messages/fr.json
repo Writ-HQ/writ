@@ -523,6 +523,7 @@
     "nav": {
       "overview": "Vue d'ensemble",
       "casework": "Dossiers",
+      "tasks": "Tâches",
       "contacts": "Contacts",
       "inbox": "Messagerie",
       "posts": "Publications",
@@ -530,7 +531,8 @@
       "forms": "Formulaires d’inscription",
       "volunteers": "Bénévoles",
       "settings": "Paramètres",
-      "replies": "Réponses automatiques"
+      "replies": "Réponses automatiques",
+      "payments": "Paiements"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -551,6 +553,7 @@
     },
     "about": {
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
+      "tasks": "Les tâches de l’équipe : quoi faire, par qui et pour quand, au sujet d’une personne ou non.",
       "contacts": "Toutes les personnes qui ont joint le bureau, avec leurs listes, leur consentement et leur historique.",
       "inbox": "Tous les messages privés et commentaires de vos comptes sociaux, conservés et associés aux contacts.",
       "posts": "Planifiez vos publications Facebook et Instagram, faites-les approuver et publiez-les à l'heure prévue.",
@@ -558,7 +561,8 @@
       "forms": "Des pages publiques où les gens demandent à recevoir vos courriels. Chaque personne confirme par courriel avant d’être ajoutée.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
       "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
-      "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais."
+      "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais.",
+      "payments": "Demandez un paiement, unique ou mensuel, par votre propre compte Stripe, et voyez ce qui a été payé."
     },
     "preview": {
       "posts": {
@@ -884,7 +888,8 @@
       "provider_not_configured": "Cette fonction n’est pas encore configurée sur ce serveur Writ. Adressez-vous à la personne qui gère Writ pour votre organisation.",
       "comment_unavailable": "Ce commentaire a été retiré, ou il est masqué sur Instagram, qui ne permet pas de répondre aux commentaires masqués.",
       "too_many_api_keys": "Cet espace de travail a 25 clés d’API en service. Révoquez-en d’abord une.",
-      "too_many_webhooks": "Cet espace de travail a 10 points de terminaison de webhook. Retirez-en d’abord un."
+      "too_many_webhooks": "Cet espace de travail a 10 points de terminaison de webhook. Retirez-en d’abord un.",
+      "payment_account_required": "Connectez d’abord un compte Stripe qui peut recevoir des paiements."
     },
     "pager": {
       "label": "Pagination",
@@ -1170,7 +1175,82 @@
           "friend": "Ami ou amie",
           "colleague": "Collègue"
         }
-      }
+      },
+      "timeline": {
+        "title": "Historique",
+        "filterLabel": "Afficher",
+        "all": "Tout",
+        "sources": {
+          "activities": "Appels et notes",
+          "cases": "Dossiers",
+          "mailings": "Courriel",
+          "consent": "Consentement",
+          "conversations": "Conversations"
+        },
+        "loadError": "L’historique n’a pas pu être chargé. Rechargez la page pour réessayer.",
+        "none": "Rien pour l’instant. Notez un appel, une rencontre ou une note pour commencer son historique.",
+        "noneShown": "Rien de ce genre pour l’instant.",
+        "more": "Afficher plus",
+        "log": "Noter un appel ou une note",
+        "logTitle": "Noter un appel, une rencontre ou une note",
+        "editTitle": "Modifier cette activité",
+        "kind": "Ce qui s’est passé",
+        "kinds": {
+          "call": "Appel",
+          "meeting": "Rencontre",
+          "visit": "Visite",
+          "email": "Courriel",
+          "letter": "Lettre",
+          "note": "Note",
+          "other": "Autre"
+        },
+        "summary": "Résumé",
+        "summaryHint": "Une ligne, le sujet.",
+        "summaryProblem": "Écrivez une ligne de 200 caractères ou moins.",
+        "details": "Détails",
+        "detailsHint": "Facultatif. Toute personne qui voit cette personne peut les lire.",
+        "date": "Jour",
+        "time": "Heure",
+        "whenProblem": "Choisissez un jour et une heure déjà passés.",
+        "logSave": "Noter",
+        "save": "Enregistrer",
+        "logged": "Noté.",
+        "changed": "Enregistré.",
+        "edit": "Modifier",
+        "editLabel": "Modifier « {summary} »",
+        "delete": "Supprimer",
+        "deleteTitle": "Supprimer cette activité?",
+        "deleteBody": "Elle disparaît de l’historique de cette personne pour tout le monde. Cette action est irréversible.",
+        "deleted": "Supprimée.",
+        "by": "Par {name}",
+        "formerMember": "une personne qui ne fait plus partie de l’équipe",
+        "items": {
+          "case_opened": "Dossier no {number} ouvert",
+          "case_closed": "Dossier no {number} fermé",
+          "case_reopened": "Dossier no {number} rouvert",
+          "mailing_sent": "Courriel envoyé",
+          "consent_changed": "Consentement modifié",
+          "conversation": "Conversation sur {platform}"
+        },
+        "outcomes": {
+          "sent": "envoyé",
+          "delivered": "livré",
+          "clicked": "a cliqué sur un lien",
+          "unsubscribed": "désabonné",
+          "bounced": "rejeté",
+          "complained": "signalé comme pourriel"
+        },
+        "platforms": {
+          "facebook": "Facebook",
+          "instagram": "Instagram"
+        }
+      },
+      "tasks": "Tâches",
+      "allTasks": "Toutes les tâches",
+      "noTasks": "Aucune tâche ouverte au sujet de cette personne.",
+      "tasksError": "Impossible de charger les tâches. Rechargez la page dans un instant.",
+      "payments": "Paiements",
+      "requestPayment": "Demander un paiement à cette personne"
     },
     "cases": {
       "status": {
@@ -1672,12 +1752,14 @@
       "addPerson": "Ajouter une personne",
       "openCase": "Ouvrir un dossier",
       "todayTitle": "À faire aujourd’hui",
-      "todayHint": "Vos dossiers d’abord, puis ce que l’équipe peut prendre en charge.",
+      "todayHint": "Vos dossiers et vos tâches d’abord, puis ce que l’équipe peut prendre en charge.",
       "allCases": "Tous les dossiers",
       "loadError": "Impossible de charger la journée. Rechargez la page dans un instant.",
       "nothingToDo": "Rien ne vous attend pour le moment.",
       "tasks": {
         "my_cases_overdue": "{count, plural, one {# de vos dossiers a dépassé} other {# de vos dossiers ont dépassé}} l’échéance",
+        "my_tasks_overdue": "{count, plural, one {# de vos tâches a dépassé} other {# de vos tâches ont dépassé}} l’échéance",
+        "my_tasks_due_today": "{count, plural, one {# de vos tâches est prévue} other {# de vos tâches sont prévues}} aujourd’hui",
         "my_cases_quiet": "{count, plural, one {# de vos dossiers est} other {# de vos dossiers sont}} sans suivi depuis deux semaines",
         "unassigned_cases": "{count, plural, one {# dossier attend} other {# dossiers attendent}} un responsable"
       },
@@ -1909,7 +1991,8 @@
         "draft": "Brouillon",
         "sending": "En cours d’envoi",
         "sent": "Envoyé",
-        "cancelled": "Arrêté"
+        "cancelled": "Arrêté",
+        "scheduled": "Programmé"
       },
       "notReady": {
         "title": "Rien ne peut encore être envoyé",
@@ -1969,7 +2052,16 @@
           "required": "Remplissez ce champ, ou laissez vides les deux champs de cette langue.",
           "tooLong": "C’est trop long.",
           "oneLine": "L’objet doit tenir sur une ligne.",
-          "invalid": "Ce n’est pas valide."
+          "invalid": "Ce n’est pas valide.",
+          "nameRequired": "Donnez-lui un nom."
+        },
+        "unschedulesOnSave": "Enregistrer ces modifications déprogramme l’envoi : il ne partira pas avant d’être programmé de nouveau.",
+        "failed": {
+          "title": "Votre envoi programmé n’est pas parti",
+          "not_allowed": "La personne qui l’a programmé n’est plus propriétaire ni administratrice. C’est de nouveau un brouillon : un propriétaire ou un administrateur peut le programmer ou l’envoyer.",
+          "no_settings": "Les renseignements sur l’expéditeur ont été retirés. C’est de nouveau un brouillon : remplissez-les sur la page Courriel, puis programmez-le de nouveau.",
+          "list_gone": "La liste à laquelle il devait partir a été supprimée. C’est de nouveau un brouillon : choisissez une autre liste, puis programmez-le de nouveau.",
+          "no_recipients": "Au moment prévu, personne dans ces destinataires ne pouvait recevoir de courriel. C’est de nouveau un brouillon."
         }
       },
       "send": {
@@ -2037,7 +2129,15 @@
         "cancelTitle": "Arrêter l’envoi?",
         "cancelBody": "Les personnes qui ne l’ont pas encore reçu ne le recevront pas. Ce qui est parti reste envoyé. C’est irréversible.",
         "cancelConfirm": "Arrêter l’envoi",
-        "stopped": "Envoi arrêté."
+        "stopped": "Envoi arrêté.",
+        "plain": {
+          "delivered": "Arrivés dans la boîte de réception : {count, number} sur {of, plural, one {# courriel} other {# courriels}}.",
+          "bounced": "{count, plural, one {# adresse a été rejetée} other {# adresses ont été rejetées}}. Writ ne {count, plural, one {lui} other {leur}} écrira plus.",
+          "complained": "{count, plural, one {# personne l’a signalé} other {# personnes l’ont signalé}} comme pourriel. Writ ne {count, plural, one {lui} other {leur}} écrira plus.",
+          "unsubscribed": "{count, plural, one {# personne s’est désabonnée} other {# personnes se sont désabonnées}}.",
+          "clicked": "{count, plural, one {# personne a cliqué} other {# personnes ont cliqué}} sur un lien.",
+          "nothingYet": "Le fournisseur de courriel n’a encore rien signalé."
+        }
       },
       "errors": {
         "notConfigured": "Le courriel n’est pas encore configuré sur ce serveur Writ : rien n’a été envoyé. Adressez-vous à la personne qui gère Writ pour votre organisation.",
@@ -2047,7 +2147,102 @@
         "listGone": "La liste visée a été supprimée. Choisissez-en une autre et enregistrez.",
         "noVerifiedAddress": "Votre compte n’a pas d’adresse courriel vérifiée où envoyer l’essai.",
         "notDraft": "Cet envoi est déjà parti et ne peut plus changer. Rechargez la page.",
-        "notSending": "Cet envoi n’est plus en cours. Rechargez la page."
+        "notSending": "Cet envoi n’est plus en cours. Rechargez la page.",
+        "badTime": "Choisissez une heure dans au moins une minute et dans moins d’un an.",
+        "notScheduled": "Cet envoi n’est plus programmé. Rechargez la page.",
+        "tooManyTemplates": "Cet espace de travail a 100 modèles, le maximum. Supprimez d’abord un modèle que vous n’utilisez plus.",
+        "templateGone": "Ce modèle a été supprimé. Rechargez la page."
+      },
+      "picture": {
+        "title": "Image",
+        "hint": "Affichée au-dessus du texte dans chaque courriel, dans les deux langues. Elle est incluse dans le courriel lui-même : l’ouvrir n’informe personne. Writ en garde une nouvelle copie sans le lieu ni les détails de l’appareil.",
+        "none": "Pas encore d’image.",
+        "size": "{width} × {height} pixels",
+        "add": "Ajouter une image",
+        "replace": "Remplacer",
+        "remove": "Retirer",
+        "working": "Enregistrement…",
+        "rules": "JPEG ou PNG, jusqu’à 8 Mo. Writ réduit une grande image, puisque chaque personne en reçoit une copie.",
+        "alt": {
+          "en": "Description en anglais",
+          "fr": "Description en français"
+        },
+        "altHint": "Pour les personnes qui ne voient pas l’image. Une ligne, jusqu’à 300 caractères.",
+        "altTooLong": "Limitez-vous à une ligne de 300 caractères ou moins.",
+        "saveAlt": "Enregistrer les descriptions",
+        "altSaved": "Enregistré.",
+        "errors": {
+          "empty": "Ce fichier est vide.",
+          "too_large": "Cette image dépasse 8 Mo. Réduisez-la et réessayez.",
+          "not_picture": "Ce n’est pas une image JPEG ou PNG que Writ peut lire, ou elle dépasse 25 mégapixels.",
+          "failed": "L’image n’a pas pu être enregistrée. Réessayez dans un moment."
+        }
+      },
+      "scheduledFor": "Programmé pour le {date}",
+      "schedule": {
+        "cardTitle": "Envoyer plus tard",
+        "hint": "Choisissez un jour et une heure. Les destinataires sont établis à ce moment-là, pas maintenant.",
+        "open": "Programmer…",
+        "move": "Changer l’heure…",
+        "title": "Programmer cet envoi",
+        "moveTitle": "Changer le moment de l’envoi",
+        "body": "Les heures suivent l’horloge de votre espace de travail ({zone}).",
+        "date": "Jour",
+        "time": "Heure",
+        "checkedThen": "Au moment prévu, Writ vérifie de nouveau que l’envoi peut partir. Sinon, il redevient un brouillon et cette page en indique la raison.",
+        "cancel": "Annuler",
+        "confirm": "Programmer",
+        "scheduled": "Envoi programmé.",
+        "moved": "Heure changée.",
+        "scheduledFor": "Part le {date}.",
+        "unschedule": "Déprogrammer",
+        "unscheduled": "Déprogrammé. C’est de nouveau un brouillon.",
+        "askToSchedule": "Seul un propriétaire ou un administrateur peut le programmer. Faites-lui savoir qu’il est prêt.",
+        "askToChange": "Seul un propriétaire ou un administrateur peut changer le moment de l’envoi. Modifier l’envoi le déprogramme.",
+        "problems": {
+          "required": "Choisissez un jour et une heure.",
+          "invalid": "Cette heure n’existe pas ce jour-là : on change d’heure. Choisissez-en une autre.",
+          "past": "Choisissez une heure dans au moins une minute.",
+          "tooFar": "Choisissez une heure dans moins d’un an."
+        }
+      },
+      "templates": {
+        "title": "Modèles",
+        "description": "Les textes que votre équipe envoie souvent, en anglais, en français ou dans les deux langues. Commencez un envoi à partir d’un modèle et changez ce qu’il faut : le modèle, lui, ne change pas.",
+        "new": "Nouveau modèle",
+        "newTitle": "Nouveau modèle",
+        "newDescription": "Rédigez-le en anglais, en français ou dans les deux langues. Les envois commencés à partir de ce modèle en reçoivent une copie.",
+        "metaTitle": "Modèle",
+        "back": "Tous les modèles",
+        "startFrom": "Ou commencez à partir d’un modèle",
+        "tableLabel": "Modèles",
+        "empty": "Aucun modèle pour l’instant. Rédigez-en un ici, ou enregistrez un envoi comme modèle depuis sa page.",
+        "loadError": "Les modèles n’ont pas pu être chargés.",
+        "nameHint": "Seule votre équipe le voit.",
+        "versionHint": "Laissez les deux champs vides pour ne pas écrire dans cette langue.",
+        "noVersion": "Rédigez la version anglaise, la version française ou les deux.",
+        "create": "Enregistrer le modèle",
+        "created": "Modèle enregistré.",
+        "editTitle": "Modèle",
+        "useCardTitle": "Commencer un envoi",
+        "useCardHint": "Le nouveau brouillon reçoit une copie de ce texte. Modifier le modèle plus tard ne le change pas.",
+        "saveFirst": "Enregistrez d’abord vos modifications.",
+        "use": "Utiliser le modèle",
+        "useTitle": "Commencer un envoi à partir de ce modèle",
+        "useBody": "Vous pourrez changer le texte, les destinataires et le reste avant l’envoi.",
+        "useConfirm": "Commencer l’envoi",
+        "mailingName": "Nom de l’envoi",
+        "started": "Brouillon commencé à partir du modèle.",
+        "saveAs": "Enregistrer comme modèle",
+        "saveAsTitle": "Enregistrer comme modèle",
+        "saveAsBody": "Enregistre le texte de cet envoi, tel qu’il a été enregistré, pour que votre équipe puisse commencer d’autres envois à partir de celui-ci.",
+        "saveAsConfirm": "Enregistrer le modèle",
+        "templateName": "Nom du modèle",
+        "savedAs": "Enregistré comme modèle.",
+        "delete": "Supprimer le modèle",
+        "deleteTitle": "Supprimer « {name} »?",
+        "deleteBody": "Les envois déjà commencés à partir de ce modèle gardent leur texte.",
+        "deleted": "Modèle supprimé."
       },
       "automatic": {
         "title": "Messages automatiques",
@@ -2666,6 +2861,25 @@
         "St_Johns": "Heure de Terre-Neuve"
       }
     },
+    "checklist": {
+      "title": "Bien démarrer",
+      "hint": "{done} sur {total} terminées. Chaque étape se coche d’elle-même.",
+      "items": {
+        "add_people": "Importez vos contacts",
+        "invite_team": "Invitez votre équipe",
+        "connect_social": "Connectez votre page Facebook ou votre compte Instagram",
+        "open_signup_form": "Ouvrez un formulaire d’inscription",
+        "send_mailing": "Envoyez votre premier bulletin"
+      },
+      "done": "Terminé",
+      "hide": "Masquer",
+      "show": "L’afficher de nouveau",
+      "hiddenToast": "Liste masquée. Vous pouvez l’afficher de nouveau dans les paramètres.",
+      "shown": "La liste est de retour sur la vue d’ensemble.",
+      "settingsTitle": "Liste pour bien démarrer",
+      "settingsShown": "Affichée sur la vue d’ensemble aux propriétaires et aux administrateurs jusqu’à ce que toutes les étapes soient terminées.",
+      "settingsHidden": "Masquée pour tout le monde dans cet espace de travail."
+    },
     "caseEmail": {
       "title": "Courriels transférés",
       "metaTitle": "Courriel transféré",
@@ -2721,10 +2935,12 @@
       "index": {
         "label": "Sur cette page",
         "timeZone": "Fuseau horaire",
+        "checklist": "Liste pour bien démarrer",
         "team": "Équipe",
         "fields": "Champs personnalisés",
         "tags": "Étiquettes",
-        "topics": "Sujets de dossiers"
+        "topics": "Sujets de dossiers",
+        "payments": "Paiements"
       },
       "rename": "Renommer",
       "renameLabel": "Nouveau nom pour « {name} »",
@@ -2799,7 +3015,12 @@
       },
       "activityLog": "Journal d’activité",
       "apiKeys": "Clés d’API",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "payments": {
+        "title": "Paiements",
+        "body": "Connectez le compte Stripe de l’espace de travail pour recevoir des paiements. L’argent y est versé directement.",
+        "open": "Compte Stripe"
+      }
     },
     "profile": {
       "title": "Profil",
@@ -2921,6 +3142,7 @@
         "social_thread__unlinked": "a délié une conversation d’une personne",
         "tag__deleted": "a supprimé une étiquette",
         "tag__renamed": "a renommé une étiquette",
+        "task__deleted": "a supprimé une tâche",
         "tenant__created": "a créé l’espace de travail",
         "tenant__updated": "a modifié les paramètres de l’espace de travail",
         "topic__deleted": "a supprimé un sujet de dossier",
@@ -2930,8 +3152,73 @@
         "webhook__created": "a ajouté un point de terminaison de webhook",
         "webhook__updated": "a modifié un point de terminaison de webhook",
         "webhook__deleted": "a retiré un point de terminaison de webhook",
-        "webhook__secret_rotated": "a remplacé le secret d’un point de terminaison de webhook"
+        "webhook__secret_rotated": "a remplacé le secret d’un point de terminaison de webhook",
+        "activity__deleted": "a supprimé une activité du dossier d’une personne",
+        "mailing__scheduled": "a programmé un envoi",
+        "mailing__unscheduled": "a déprogrammé un envoi",
+        "mailing__schedule_failed": "n’a pas pu faire partir un envoi programmé",
+        "payment__received": "a enregistré un paiement",
+        "payment__refunded": "a enregistré un remboursement",
+        "payment__requested": "a créé un lien de paiement",
+        "payment_account__connected": "a connecté un compte Stripe",
+        "payment_account__disconnected": "a déconnecté le compte Stripe",
+        "payment_subscription__cancelled": "a enregistré l’arrêt d’un paiement mensuel"
       }
+    },
+    "tasks": {
+      "viewLabel": "Quelles tâches",
+      "views": {
+        "mine": "Les miennes",
+        "all": "Celles de tous",
+        "unassigned": "Sans responsable",
+        "done": "Terminées"
+      },
+      "dueLabel": "Échéance",
+      "dues": {
+        "any": "Toute date",
+        "overdue": "En retard",
+        "today": "Pour aujourd’hui"
+      },
+      "none": "Rien sur votre liste. Ajoutez une tâche ou voyez celles de tous.",
+      "noneFiltered": "Aucune tâche ici.",
+      "loadError": "Impossible de charger les tâches",
+      "loadErrorBody": "Rechargez la page dans un instant.",
+      "add": "Ajouter une tâche",
+      "addTitle": "Ajouter une tâche",
+      "editTitle": "Modifier la tâche",
+      "title": "À faire",
+      "titleProblem": "Écrivez ce qu’il faut faire, sur une ligne.",
+      "notes": "Notes",
+      "notesHint": "Facultatif. Toute personne qui travaille avec les contacts peut les lire.",
+      "assignee": "Pour",
+      "assigneeProblem": "Choisissez un membre de l’équipe qui travaille avec les contacts.",
+      "me": "Moi",
+      "noOne": "Personne",
+      "dueOn": "Échéance",
+      "dueProblem": "Choisissez une date entre 2000 et 2999.",
+      "addSave": "Ajouter la tâche",
+      "save": "Enregistrer",
+      "added": "Tâche ajoutée.",
+      "changed": "Tâche modifiée.",
+      "doneToast": "Tâche terminée.",
+      "reopenedToast": "Tâche rouverte.",
+      "doneLabel": "Marquer « {title} » comme terminée",
+      "reopenLabel": "Rouvrir « {title} »",
+      "edit": "Modifier",
+      "editLabel": "Modifier « {title} »",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer cette tâche?",
+      "deleteBody": "Elle disparaît de toutes les listes. Le journal d’activité garde qu’elle a été supprimée, pas ce qu’elle disait.",
+      "deleted": "Tâche supprimée.",
+      "due": "Pour le {date}",
+      "dueToday": "Pour aujourd’hui",
+      "overdue": "Prévue le {date}",
+      "for": "Pour {name}",
+      "forNoOne": "Sans responsable",
+      "formerMember": "un ancien membre",
+      "doneBy": "Terminée par {name}",
+      "deletedPerson": "Fiche supprimée",
+      "unnamed": "Sans nom"
     },
     "replies": {
       "title": "Réponses automatiques",
@@ -3202,6 +3489,103 @@
       "noneBody": "Ajoutez-en un pour envoyer ce qui se passe dans Writ à un autre outil.",
       "loadError": "Les webhooks n’ont pas pu être chargés",
       "loadErrorBody": "Réessayez dans un instant."
+    },
+    "payments": {
+      "stripeAccount": "Compte Stripe",
+      "listTitle": "Paiements reçus et demandés",
+      "loadError": "Les paiements n’ont pas pu être chargés",
+      "loadErrorBody": "Rechargez la page pour réessayer.",
+      "inStripe": "Les remboursements et l’arrêt des paiements mensuels se font dans votre tableau de bord Stripe. Writ les enregistre quand Stripe les signale.",
+      "toPayments": "← Paiements",
+      "notReady": {
+        "not_connected": "Connectez le compte Stripe de l’espace de travail avant de demander des paiements.",
+        "onboarding": "Le compte Stripe ne peut pas encore recevoir de paiements. Stripe a peut-être besoin d’autres renseignements.",
+        "active": "Le compte Stripe est prêt.",
+        "toSettings": "Aller au compte Stripe",
+        "see": "Voir le compte Stripe"
+      },
+      "request": {
+        "title": "Demander un paiement",
+        "hint": "Créez un lien vers votre page Stripe et envoyez-le comme vous voulez. Il fonctionne pendant 24 heures.",
+        "amount": "Montant ($ CA)",
+        "amountHint": "Entre 1 $ et 100 000 $.",
+        "kind": "Fréquence",
+        "kinds": {
+          "one_off": "Une fois",
+          "monthly": "Chaque mois"
+        },
+        "description": "Objet",
+        "descriptionHint": "Affiché à la personne sur la page de Stripe et sur son reçu.",
+        "language": "Langue de la page",
+        "languageHint": "La langue de la page de Stripe.",
+        "make": "Créer le lien",
+        "made": "Lien de paiement créé",
+        "notReady": "Le compte Stripe ne peut pas recevoir de paiements.",
+        "problems": {
+          "amount": "Entrez un montant en dollars, par exemple 25 ou 25,50.",
+          "amountRange": "Entrez un montant entre 1 $ et 100 000 $.",
+          "description": "Indiquez l’objet en une ligne, en 200 caractères au plus."
+        }
+      },
+      "link": {
+        "label": "Lien de paiement",
+        "copy": "Copier le lien",
+        "copied": "Copié",
+        "hint": "Toute personne qui a ce lien peut payer. Il cesse de fonctionner une fois payé ou après 24 heures."
+      },
+      "table": {
+        "label": "Paiements",
+        "empty": "Aucun paiement pour l’instant.",
+        "date": "Date",
+        "description": "Objet",
+        "amount": "Montant",
+        "payer": "Payé par",
+        "status": "État",
+        "link": "Lien",
+        "kind": {
+          "one_off": "Une fois",
+          "monthly": "Mensuel"
+        },
+        "cancelled": "paiements mensuels arrêtés",
+        "refunded": "{amount} remboursé",
+        "person": "Contact",
+        "anyone": "Pas encore payé"
+      },
+      "status": {
+        "open": "En attente",
+        "processing": "En traitement",
+        "paid": "Payé",
+        "failed": "Échoué",
+        "expired": "Expiré",
+        "refunded": "Remboursé"
+      },
+      "account": {
+        "title": "Compte Stripe",
+        "description": "Les paiements sont versés directement au compte Stripe de l’espace de travail. Writ ne voit jamais les données de carte.",
+        "hint": "Stripe détient l’argent et envoie les reçus.",
+        "status": {
+          "not_connected": "Non connecté",
+          "onboarding": "En configuration",
+          "active": "Prêt à recevoir des paiements"
+        },
+        "explain": {
+          "not_connected": "Connectez un compte Stripe pour demander des paiements. Stripe demande les renseignements de l’organisme et son compte bancaire.",
+          "onboarding": "Stripe a besoin d’autres renseignements avant que le compte puisse recevoir des paiements. Continuez sur les pages de Stripe.",
+          "active": "Le compte peut recevoir des paiements. Stripe verse l’argent au compte bancaire de l’organisme."
+        },
+        "expired": "Ce lien de configuration a expiré. Continuez pour en obtenir un nouveau.",
+        "connectedAt": "Connecté le {when}",
+        "connect": "Connecter Stripe",
+        "continue": "Continuer sur Stripe",
+        "refresh": "Vérifier de nouveau",
+        "refreshed": "Vérifié auprès de Stripe",
+        "disconnect": "Déconnecter",
+        "disconnectTitle": "Déconnecter le compte Stripe?",
+        "disconnectBody": "Aucun nouveau lien de paiement ne pourra être créé. Les paiements déjà faits restent au dossier, et le compte Stripe lui-même n’est pas fermé.",
+        "disconnected": "Compte Stripe déconnecté",
+        "askOwner": "Seul un propriétaire de l’espace de travail peut connecter ou déconnecter le compte Stripe.",
+        "stripe": "Les remboursements, les versements et les reçus se gèrent dans votre tableau de bord Stripe."
+      }
     }
   },
   "About": {
@@ -3244,5 +3628,15 @@
     "body": "Writ a rencontré une erreur inattendue. Rien de ce que vous avez saisi n’a été transmis ailleurs. Veuillez réessayer.",
     "retry": "Réessayer",
     "reference": "Référence : {id}"
+  },
+  "PaymentDone": {
+    "metaTitle": "Paiement reçu",
+    "title": "Merci",
+    "body": "Votre paiement a été accepté. Stripe vous enverra un reçu par courriel."
+  },
+  "PaymentCancelled": {
+    "metaTitle": "Paiement non effectué",
+    "title": "Aucun paiement n’a été fait",
+    "body": "Rien n’a été débité. Vous pouvez revenir au lien reçu pour payer plus tard."
   }
 }

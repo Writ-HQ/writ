@@ -33,12 +33,23 @@ func (f *fakeCases) CaseActivity(context.Context, auth.User, tenants.Membership,
 	return f.activity, f.err
 }
 
+type fakeTasks struct {
+	overdue, today int64
+	err            error
+	asked          int
+}
+
+func (f *fakeTasks) Due(context.Context, auth.User, tenants.Membership) (int64, int64, error) {
+	f.asked++
+	return f.overdue, f.today, f.err
+}
+
 func TestTasks(t *testing.T) {
 	user := auth.User{ID: uuid.New()}
 	staff := tenants.Membership{Role: tenants.RoleStaff}
 
 	f := &fakeCases{mine: [3]int64{2, 0, 0}, team: [3]int64{5, 4, 1}, activity: cases.Activity{OpenedThis: 3}}
-	tasks, activity, err := (&Handler{cases: f}).build(context.Background(), user, staff)
+	tasks, activity, err := (&Handler{cases: f, tasks: &fakeTasks{}}).build(context.Background(), user, staff)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,23 +67,48 @@ func TestTasks(t *testing.T) {
 	}
 
 	// A volunteer gets nothing, and nothing is asked.
-	v := &fakeCases{}
-	tasks, activity, err = (&Handler{cases: v}).build(context.Background(), user, tenants.Membership{Role: tenants.RoleVolunteer})
-	if err != nil || len(tasks) != 0 || tasks == nil || activity != nil || len(v.asked) != 0 {
-		t.Errorf("volunteer = %+v, %+v, %v, asked %v", tasks, activity, err, v.asked)
+	v, vt := &fakeCases{}, &fakeTasks{overdue: 1}
+	tasks, activity, err = (&Handler{cases: v, tasks: vt}).build(context.Background(), user, tenants.Membership{Role: tenants.RoleVolunteer})
+	if err != nil || len(tasks) != 0 || tasks == nil || activity != nil || len(v.asked) != 0 || vt.asked != 0 {
+		t.Errorf("volunteer = %+v, %+v, %v, asked %v and %d", tasks, activity, err, v.asked, vt.asked)
 	}
 
-	// Errors pass through.
+	// Errors pass through, from either module.
 	broken := &fakeCases{err: errors.New("down")}
-	if _, _, err := (&Handler{cases: broken}).build(context.Background(), user, staff); err == nil {
-		t.Error("an error was swallowed")
+	if _, _, err := (&Handler{cases: broken, tasks: &fakeTasks{}}).build(context.Background(), user, staff); err == nil {
+		t.Error("an error from cases was swallowed")
+	}
+	if _, _, err := (&Handler{cases: &fakeCases{}, tasks: &fakeTasks{err: errors.New("down")}}).build(context.Background(), user, staff); err == nil {
+		t.Error("an error from tasks was swallowed")
+	}
+}
+
+func TestTaskLines(t *testing.T) {
+	user := auth.User{ID: uuid.New()}
+	staff := tenants.Membership{Role: tenants.RoleStaff}
+
+	// Tasks sit between overdue cases and quiet ones, and only five lines
+	// show.
+	f := &fakeCases{mine: [3]int64{1, 2, 0}, team: [3]int64{0, 0, 3}}
+	tasks, _, err := (&Handler{cases: f, tasks: &fakeTasks{overdue: 4, today: 5}}).build(context.Background(), user, staff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Task{{MyCasesOverdue, 1}, {MyTasksOverdue, 4}, {MyTasksDueToday, 5}, {MyCasesQuiet, 2}, {UnassignedCases, 3}}
+	if len(tasks) != len(want) {
+		t.Fatalf("tasks = %+v, want %+v", tasks, want)
+	}
+	for i := range want {
+		if tasks[i] != want[i] {
+			t.Errorf("tasks[%d] = %+v, want %+v", i, tasks[i], want[i])
+		}
 	}
 }
 
 func TestKindsMatchTheContract(t *testing.T) {
-	for _, k := range []Kind{MyCasesOverdue, MyCasesQuiet, UnassignedCases} {
+	for _, k := range []Kind{MyCasesOverdue, MyTasksOverdue, MyTasksDueToday, MyCasesQuiet, UnassignedCases} {
 		switch oapi.TodayTaskKind(k) {
-		case oapi.MyCasesOverdue, oapi.MyCasesQuiet, oapi.UnassignedCases:
+		case oapi.MyCasesOverdue, oapi.MyTasksOverdue, oapi.MyTasksDueToday, oapi.MyCasesQuiet, oapi.UnassignedCases:
 		default:
 			t.Errorf("kind %s is not in the contract", k)
 		}

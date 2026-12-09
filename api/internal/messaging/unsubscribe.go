@@ -136,7 +136,7 @@ func (s *Service) unsubscribeAutomatic(ctx context.Context, tenantID, sendID uui
 }
 
 // WithEvents publishes the opt-outs of people who follow an unsubscribe
-// link, as consent.changed (decision 0057).
+// link, as consent.changed (decision 0059).
 func (s *Service) WithEvents(p events.Publisher) *Service {
 	s.events = p
 	return s

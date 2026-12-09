@@ -198,11 +198,11 @@ type Service struct {
 	// inboundDomain is where forwarded email is received (decision
 	// 0037); "" when this server receives none.
 	inboundDomain string
-	// events publishes cases opened, changed and closed (decision 0057).
+	// events publishes cases opened, changed and closed (decision 0059).
 	events events.Publisher
 }
 
-// WithEvents publishes cases opened, changed and closed (decision 0057).
+// WithEvents publishes cases opened, changed and closed (decision 0059).
 func (s *Service) WithEvents(p events.Publisher) *Service {
 	s.events = p
 	return s

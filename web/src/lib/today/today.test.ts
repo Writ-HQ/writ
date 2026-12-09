@@ -1,6 +1,36 @@
 import { describe, expect, it } from "vitest";
 
-import { change, knownTasks, taskHref, taskKinds, upcomingPosts } from "./today";
+import { change, checklistHref, checklistItems, knownChecklist, knownTasks, taskHref, taskKinds, upcomingPosts } from "./today";
+
+describe("knownChecklist", () => {
+  it("keeps the items it knows, in order, and skips the rest", () => {
+    expect(
+      knownChecklist([
+        { item: "add_people", done: true },
+        { item: "take_a_donation", done: false },
+        { item: "send_mailing", done: false },
+      ]),
+    ).toEqual([
+      { item: "add_people", done: true },
+      { item: "send_mailing", done: false },
+    ]);
+  });
+
+  it("is null when there is none, or nothing it knows is left to do", () => {
+    expect(knownChecklist(null)).toBeNull();
+    expect(knownChecklist(undefined)).toBeNull();
+    expect(knownChecklist([])).toBeNull();
+    expect(knownChecklist([{ item: "add_people", done: true }, { item: "take_a_donation", done: false }])).toBeNull();
+  });
+});
+
+describe("checklistHref", () => {
+  it("leads every item into the app, each somewhere of its own", () => {
+    const hrefs = checklistItems.map(checklistHref);
+    for (const h of hrefs) expect(h).toMatch(/^\/app\//);
+    expect(new Set(hrefs).size).toBe(checklistItems.length);
+  });
+});
 
 describe("knownTasks", () => {
   it("keeps the kinds it knows, in order, and skips the rest", () => {
@@ -22,8 +52,13 @@ describe("knownTasks", () => {
 });
 
 describe("taskHref", () => {
-  it("leads every kind to the cases list", () => {
-    for (const k of taskKinds) expect(taskHref(k)).toMatch(/^\/app\/casework\?/);
+  it("leads every kind to the cases or tasks list", () => {
+    for (const k of taskKinds) expect(taskHref(k)).toMatch(/^\/app\/(casework|tasks)\?/);
+  });
+
+  it("leads the caller's tasks to their open tasks, by when they are due", () => {
+    expect(taskHref("my_tasks_overdue")).toBe("/app/tasks?due=overdue");
+    expect(taskHref("my_tasks_due_today")).toBe("/app/tasks?due=today");
   });
 
   it("filters to the caller's cases or to unassigned ones", () => {

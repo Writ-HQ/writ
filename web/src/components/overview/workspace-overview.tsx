@@ -3,9 +3,22 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Card, CardLink, Delta, Glyph } from "@/components/dashboard/kit";
 import { Link } from "@/i18n/navigation";
 import type { SavedList } from "@/lib/people/people";
-import { change, taskHref, type CaseFigures, type InboxFigures, type PeriodCount, type Task, type UpcomingPost } from "@/lib/today/today";
+import type { ActionResult } from "@/lib/actions/result";
+import {
+  change,
+  checklistHref,
+  taskHref,
+  type CaseFigures,
+  type ChecklistStep,
+  type InboxFigures,
+  type PeriodCount,
+  type Task,
+  type UpcomingPost,
+} from "@/lib/today/today";
 import { can, type Role } from "@/lib/workspace/roles";
 import type { Workspace } from "@/lib/workspace/workspace";
+
+import { ChecklistSwitch } from "./checklist-switch";
 
 /** Saved lists shown on the overview; the rest are on the contacts page. */
 const MAX_LISTS = 6;
@@ -26,6 +39,8 @@ export async function WorkspaceOverview({
   lists,
   inbox,
   posts,
+  checklist,
+  hideChecklist,
 }: {
   /** The user's first name; empty when the provider gave none. */
   name: string;
@@ -38,6 +53,10 @@ export async function WorkspaceOverview({
   inbox?: InboxFigures | null;
   /** The next scheduled posts; null when they could not be loaded, left out when the role may not see them. */
   posts?: UpcomingPost[] | null;
+  /** The getting-started checklist (decision 0053); left out or null when there is none. */
+  checklist?: ChecklistStep[] | null;
+  /** Hides the checklist; left out where it cannot be hidden (the public preview). */
+  hideChecklist?: (locale: string, hidden: boolean) => Promise<ActionResult>;
 }) {
   const t = await getTranslations("App.overview");
   const readsCases = can(role, "case.read");
@@ -66,6 +85,8 @@ export async function WorkspaceOverview({
           </div>
         </div>
       </section>
+
+      {checklist && checklist.length > 0 && <Checklist steps={checklist} hide={can(role, "tenant.update") ? hideChecklist : undefined} />}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {readsCases && (
@@ -99,6 +120,41 @@ export async function WorkspaceOverview({
   );
 }
 
+/**
+ * The getting-started checklist: each step links to where it is done and
+ * ticks itself off once it is. Owners and admins may hide it for
+ * everyone.
+ */
+async function Checklist({ steps, hide }: { steps: ChecklistStep[]; hide?: (locale: string, hidden: boolean) => Promise<ActionResult> }) {
+  const t = await getTranslations("App.checklist");
+  const done = steps.filter((s) => s.done).length;
+  return (
+    <Card title={t("title")} hint={t("hint", { done, total: steps.length })} action={hide ? <ChecklistSwitch hidden={false} save={hide} variant="quiet" /> : undefined}>
+      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {steps.map((s) => (
+          <li key={s.item}>
+            {s.done ? (
+              <div className="flex items-center gap-3 rounded-xl px-3 py-3 text-muted ring-1 ring-line">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-good text-white" aria-hidden>
+                  <Glyph className="size-3" d="M3.5 8.5l3 3 6-7" />
+                </span>
+                <span className="min-w-0 flex-1 text-[13.5px] line-through decoration-ink/25">{t(`items.${s.item}`)}</span>
+                <span className="sr-only">{t("done")}</span>
+              </div>
+            ) : (
+              <Link href={checklistHref(s.item)} className="flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
+                <span className="size-5 shrink-0 rounded-full ring-2 ring-ink/20 ring-inset" aria-hidden />
+                <span className="min-w-0 flex-1 text-[13.5px]">{t(`items.${s.item}`)}</span>
+                <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
 async function Tasks({ tasks }: { tasks: Task[] }) {
   const t = await getTranslations("App.overview");
   if (tasks.length === 0) return <Quiet>{t("nothingToDo")}</Quiet>;
@@ -107,7 +163,7 @@ async function Tasks({ tasks }: { tasks: Task[] }) {
       {tasks.map((task) => (
         <li key={task.kind}>
           <Link href={taskHref(task.kind)} className="flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
-            <span className={`size-2 shrink-0 rounded-full ${task.kind === "my_cases_overdue" ? "bg-bad" : "bg-accent"}`} aria-hidden />
+            <span className={`size-2 shrink-0 rounded-full ${task.kind === "my_cases_overdue" || task.kind === "my_tasks_overdue" ? "bg-bad" : "bg-accent"}`} aria-hidden />
             <span className="min-w-0 flex-1 text-[13.5px]">{t(`tasks.${task.kind}`, { count: task.count })}</span>
             <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
           </Link>

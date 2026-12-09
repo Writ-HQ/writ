@@ -1,6 +1,6 @@
 -- +goose Up
 
--- Owned by the webhooks module (decision 0057): the addresses a workspace
+-- Owned by the webhooks module (decision 0059): the addresses a workspace
 -- has Writ tell about what happens, and each delivery to them.
 --
 -- Both tables are tenant-scoped and under forced row-level security.

@@ -1,5 +1,5 @@
 // Package webhooks tells other tools what happens in a workspace
-// (decision 0057). Owners and admins add endpoints and choose their
+// (decision 0059). Owners and admins add endpoints and choose their
 // events; modules publish events through package events inside the
 // transaction of the change; each event becomes a delivery per endpoint
 // that wants it, sent by a River job, signed as the Standard Webhooks

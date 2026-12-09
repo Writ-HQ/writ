@@ -5,6 +5,7 @@ import type { MailingStatus } from "@/lib/email/email";
 
 const tone: Record<MailingStatus, string> = {
   draft: "bg-ink/[0.05] text-ink/60",
+  scheduled: "bg-accent-soft text-accent-deep",
   sending: "bg-accent-soft text-accent-deep",
   sent: "bg-good/10 text-good",
   cancelled: "bg-warning/10 text-warning",

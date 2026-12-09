@@ -1,6 +1,6 @@
 import type { components } from "../api/schema.gen";
 
-// Webhooks (decision 0057): what the Settings pages offer. The API checks
+// Webhooks (decision 0059): what the Settings pages offer. The API checks
 // every rule again.
 
 export type WebhookEventType = components["schemas"]["WebhookEventType"];

@@ -1,8 +1,8 @@
 // The workspace's Today (GET /v1/tenants/{tenant_id}/today, decision
 // 0016): tasks come as kinds and counts, which the overview words and
-// links to the cases they mean.
+// links to the cases or team tasks (decision 0055) they mean.
 
-export const taskKinds = ["my_cases_overdue", "my_cases_quiet", "unassigned_cases"] as const;
+export const taskKinds = ["my_cases_overdue", "my_tasks_overdue", "my_tasks_due_today", "my_cases_quiet", "unassigned_cases"] as const;
 export type TaskKind = (typeof taskKinds)[number];
 export type Task = { kind: TaskKind; count: number };
 
@@ -16,9 +16,13 @@ export function knownTasks(tasks: readonly { kind: string; count: number }[]): T
   return tasks.filter((t): t is Task => isKind(t.kind) && t.count > 0);
 }
 
-/** Where a task leads: the cases list, filtered to the cases it counts. */
+/** Where a task leads: the cases or tasks list, filtered to what it counts. */
 export function taskHref(kind: TaskKind): string {
   switch (kind) {
+    case "my_tasks_overdue":
+      return "/app/tasks?due=overdue";
+    case "my_tasks_due_today":
+      return "/app/tasks?due=today";
     case "my_cases_overdue":
     case "my_cases_quiet":
       return "/app/casework?assignee=me&attention=1";
@@ -30,6 +34,40 @@ export function taskHref(kind: TaskKind): string {
 /** The change from the period before as a fraction, or null when there was nothing before to compare with. */
 export function change(p: PeriodCount): number | null {
   return p.last_period > 0 ? (p.this_period - p.last_period) / p.last_period : null;
+}
+
+// ---- The getting-started checklist (decision 0053) ----
+
+export const checklistItems = ["add_people", "invite_team", "connect_social", "open_signup_form", "send_mailing"] as const;
+export type ChecklistItem = (typeof checklistItems)[number];
+export type ChecklistStep = { item: ChecklistItem; done: boolean };
+
+const isItem = (i: string): i is ChecklistItem => (checklistItems as readonly string[]).includes(i);
+
+/**
+ * The checklist's items this app knows how to word, in the API's order;
+ * others are skipped, as the API asks. Null when there is no checklist, or
+ * nothing left on it that this app knows.
+ */
+export function knownChecklist(steps: readonly { item: string; done: boolean }[] | null | undefined): ChecklistStep[] | null {
+  const known = (steps ?? []).filter((s): s is ChecklistStep => isItem(s.item));
+  return known.some((s) => !s.done) ? known : null;
+}
+
+/** Where an item is done. */
+export function checklistHref(item: ChecklistItem): string {
+  switch (item) {
+    case "add_people":
+      return "/app/contacts/import";
+    case "invite_team":
+      return "/app/settings#team";
+    case "connect_social":
+      return "/app/inbox/accounts";
+    case "open_signup_form":
+      return "/app/forms/new";
+    case "send_mailing":
+      return "/app/email/new";
+  }
 }
 
 // ---- Social, beside Today on the overview ----

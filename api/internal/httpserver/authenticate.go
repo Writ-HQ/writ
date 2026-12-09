@@ -42,6 +42,7 @@ var publicOperations = []string{
 	"POST /v1/unsubscribe",
 	"GET /v1/webhooks/meta",
 	"POST /v1/webhooks/meta",
+	"POST /v1/webhooks/stripe",
 }
 
 // Authenticate requires a valid bearer access token on every request that

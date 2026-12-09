@@ -11,7 +11,7 @@ import { can } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 import { isEventType, MAX_DESCRIPTION, MAX_URL, type WebhookEventType } from "@/lib/workspace/webhooks";
 
-// Webhook endpoints' changes (decision 0057). A secret comes back only
+// Webhook endpoints' changes (decision 0059). A secret comes back only
 // from adding an endpoint or replacing its secret, and goes straight to
 // the page that shows it once.
 

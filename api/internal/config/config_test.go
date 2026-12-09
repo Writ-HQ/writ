@@ -336,3 +336,49 @@ func TestLoadWebhookSecretKey(t *testing.T) {
 		t.Errorf("a short key: error = %v", err)
 	}
 }
+
+func TestLoadStripe(t *testing.T) {
+	cfg, err := Load(required(nil))
+	if err != nil || cfg.StripeSecretKey != "" || cfg.PaymentsDir != "" || cfg.StripeWebhookSecret != "" {
+		t.Fatalf("payments are on by default: %+v, %v", cfg, err)
+	}
+	stripe := map[string]string{ //nolint:gosec // fictional values
+		"STRIPE_SECRET_KEY":     "sk_test_notARealKey000",
+		"STRIPE_WEBHOOK_SECRET": "whsec_notARealSecret",
+		"WEB_URL":               "https://app.example.ca",
+	}
+	if cfg, err = Load(required(stripe)); err != nil || cfg.StripeSecretKey != "sk_test_notARealKey000" {
+		t.Errorf("Stripe: %v", err)
+	}
+	standIn := map[string]string{ //nolint:gosec // fictional values
+		"PAYMENTS_DIR": "/tmp/payments", "STRIPE_WEBHOOK_SECRET": "whsec_notARealSecret", "WEB_URL": "https://app.example.ca",
+	}
+	if cfg, err = Load(required(standIn)); err != nil || cfg.PaymentsDir != "/tmp/payments" {
+		t.Errorf("stand-in: %v", err)
+	}
+
+	// Half set up is refused at start-up, naming what is wrong, never the
+	// secret.
+	for name, changes := range map[string]map[string]string{
+		"STRIPE_SECRET_KEY and PAYMENTS_DIR": {"PAYMENTS_DIR": "/tmp/payments"},
+		"STRIPE_SECRET_KEY: is not":          {"STRIPE_SECRET_KEY": "pk_test_notARealKey000"},
+		"STRIPE_WEBHOOK_SECRET: is required": {"STRIPE_WEBHOOK_SECRET": ""},
+		"STRIPE_WEBHOOK_SECRET: is not":      {"STRIPE_WEBHOOK_SECRET": "notARealSecret"},
+		"WEB_URL: is required":               {"WEB_URL": ""},
+	} {
+		env := map[string]string{}
+		for k, v := range stripe {
+			env[k] = v
+		}
+		for k, v := range changes {
+			env[k] = v
+		}
+		_, err := Load(required(env))
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("Load(%v) error = %v, want one about %s", changes, err, name)
+		}
+		if err != nil && (strings.Contains(err.Error(), "notARealKey") || strings.Contains(err.Error(), "notARealSecret")) {
+			t.Errorf("the error echoes a secret: %v", err)
+		}
+	}
+}

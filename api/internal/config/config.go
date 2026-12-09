@@ -93,6 +93,15 @@ type Config struct {
 	// MetaGraphVersion is the Graph API version called, such as v27.0
 	// (META_GRAPH_VERSION; empty is the social module's default).
 	MetaGraphVersion string
+	// StripeSecretKey turns on payments through Stripe (STRIPE_SECRET_KEY,
+	// decision 0057), and PaymentsDir the stand-in for Stripe
+	// (PAYMENTS_DIR), for development: set one, not both. Either needs
+	// StripeWebhookSecret (STRIPE_WEBHOOK_SECRET, the endpoint's signing
+	// secret) and WEB_URL, where Stripe sends people back. Secrets: never
+	// log them.
+	StripeSecretKey     string
+	StripeWebhookSecret string
+	PaymentsDir         string
 	// SocialDir is where the stand-in for Meta writes replies (SOCIAL_DIR,
 	// decision 0024), for development: it connects made-up accounts and
 	// takes replies. Empty, and without MetaAppID, both are off. It needs
@@ -109,7 +118,7 @@ type Config struct {
 	// never stored in the database. Secret: never log it.
 	ErasureKey []byte
 	// WebhookSecretKey seals webhook endpoints' signing secrets
-	// (WEBHOOK_SECRET_KEY: 32 random bytes in base64; decision 0057).
+	// (WEBHOOK_SECRET_KEY: 32 random bytes in base64; decision 0059).
 	// Without it, endpoints cannot be added. The worker needs the same
 	// key. Secret: never log it.
 	WebhookSecretKey []byte
@@ -308,6 +317,27 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with META_APP_ID"))
 		}
 	}
+	cfg.StripeSecretKey = strings.TrimSpace(getenv("STRIPE_SECRET_KEY"))
+	cfg.StripeWebhookSecret = strings.TrimSpace(getenv("STRIPE_WEBHOOK_SECRET"))
+	cfg.PaymentsDir = strings.TrimSpace(getenv("PAYMENTS_DIR"))
+	switch {
+	case cfg.StripeSecretKey != "" && cfg.PaymentsDir != "":
+		errs = append(errs, errors.New("STRIPE_SECRET_KEY and PAYMENTS_DIR: set one, not both (Stripe or the stand-in)"))
+	case cfg.StripeSecretKey != "" && !stripeKeyShape.MatchString(cfg.StripeSecretKey):
+		errs = append(errs, errors.New("STRIPE_SECRET_KEY: is not a Stripe secret or restricted key (sk_ or rk_)"))
+	}
+	if cfg.StripeWebhookSecret != "" && !strings.HasPrefix(cfg.StripeWebhookSecret, "whsec_") {
+		errs = append(errs, errors.New("STRIPE_WEBHOOK_SECRET: is not a webhook signing secret (whsec_)"))
+	}
+	if cfg.StripeSecretKey != "" || cfg.PaymentsDir != "" {
+		if cfg.StripeWebhookSecret == "" {
+			errs = append(errs, errors.New("STRIPE_WEBHOOK_SECRET: is required with STRIPE_SECRET_KEY or PAYMENTS_DIR"))
+		}
+		if cfg.WebOrigin == "" {
+			errs = append(errs, errors.New("WEB_URL: is required with STRIPE_SECRET_KEY or PAYMENTS_DIR (Stripe sends people back to it)"))
+		}
+	}
+
 	cfg.MetaGraphVersion = strings.TrimSpace(getenv("META_GRAPH_VERSION"))
 	if cfg.MetaGraphVersion != "" && !graphVersionShape.MatchString(cfg.MetaGraphVersion) {
 		errs = append(errs, fmt.Errorf("META_GRAPH_VERSION: %q is not a Graph API version such as v27.0", cfg.MetaGraphVersion))
@@ -326,6 +356,8 @@ const minErasureKeyBytes = 32
 var (
 	metaAppIDShape    = regexp.MustCompile(`^[0-9]{5,20}$`)
 	graphVersionShape = regexp.MustCompile(`^v[1-9][0-9]?\.[0-9]$`)
+	// stripeKeyShape is a Stripe secret or restricted key.
+	stripeKeyShape = regexp.MustCompile(`^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$`)
 )
 
 // webOrigin returns the origin of the web app's address: a scheme and a
