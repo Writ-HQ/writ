@@ -75,3 +75,14 @@ func LocationOf(ctx context.Context, tx pgx.Tx) (*time.Location, error) {
 	}
 	return Tenant{TimeZone: zone}.Location(), nil
 }
+
+// CurrentTenantName returns the name of the tenant of tx, which must come
+// from database.WithTenant or WithSystem: for messages Writ sends on the
+// tenant's behalf.
+func CurrentTenantName(ctx context.Context, tx pgx.Tx) (string, error) {
+	name, err := tenantsdb.New(tx).CurrentTenantName(ctx)
+	if err != nil {
+		return "", fmt.Errorf("tenants: reading the tenant's name: %w", err)
+	}
+	return name, nil
+}

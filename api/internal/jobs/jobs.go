@@ -62,13 +62,15 @@ func NewInserter(pool *pgxpool.Pool, logger *slog.Logger) (*river.Client[pgx.Tx]
 }
 
 // NewWorker returns a River client that works the default queue with up to
-// concurrency jobs at once, using workers. pool is the application pool.
-// reporter receives the jobs' panics and final failures.
-func NewWorker(pool *pgxpool.Pool, workers *river.Workers, concurrency int, logger *slog.Logger, reporter errreport.Reporter) (*river.Client[pgx.Tx], error) {
+// concurrency jobs at once, using workers, and inserts the periodic jobs on
+// their schedules. pool is the application pool. reporter receives the
+// jobs' panics and final failures.
+func NewWorker(pool *pgxpool.Pool, workers *river.Workers, concurrency int, logger *slog.Logger, reporter errreport.Reporter, periodic ...*river.PeriodicJob) (*river.Client[pgx.Tx], error) {
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Schema:       Schema,
 		Logger:       logger,
 		Workers:      workers,
+		PeriodicJobs: periodic,
 		ErrorHandler: errorReporter{reporter: reporter},
 		Queues:       map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: concurrency}},
 	})

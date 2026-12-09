@@ -35,6 +35,9 @@ export type Permission =
   | "social.manage"
   | "post.write"
   | "post.approve"
+  | "payment.read"
+  | "payment.request"
+  | "payment.manage"
   | "audit.read";
 
 const manager: readonly Permission[] = [
@@ -66,10 +69,12 @@ const manager: readonly Permission[] = [
   "social.manage",
   "post.write",
   "post.approve",
+  "payment.read",
+  "payment.request",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {
-  owner: [...manager, "audit.read"],
+  owner: [...manager, "payment.manage", "audit.read"],
   admin: manager,
   staff: [
     "tenant.read",
@@ -86,6 +91,8 @@ export const rolePermissions: Record<Role, readonly Permission[]> = {
     "inbox.read",
     "inbox.reply",
     "post.write",
+    "payment.read",
+    "payment.request",
   ],
   volunteer: ["tenant.read", "list.read"],
 };
