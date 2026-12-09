@@ -256,8 +256,8 @@ export function DashboardShell({
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 bg-chrome">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-chrome px-4 py-3 sm:px-8 lg:px-10">
+      <div className="min-w-0 flex-1 bg-[#0a0a0a]">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[#0a0a0a] px-4 text-white py-3 sm:px-8 lg:px-10">
           <div className="flex items-center gap-2 lg:hidden">
             <button
               type="button"
@@ -265,7 +265,7 @@ export function DashboardShell({
               aria-label={t("shell.openMenu")}
               aria-expanded={drawer}
               aria-controls="dashboard-drawer"
-              className="flex size-9 items-center justify-center rounded-lg text-ink/65 transition-colors hover:bg-ink/[0.04] hover:text-ink"
+              className="flex size-9 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white"
             >
               <Glyph d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
             </button>
@@ -280,11 +280,11 @@ export function DashboardShell({
               <PreviewOffices />
             )}
           </div>
-          {/* The concave corner where the content meets the chrome. */}
+          {/* The concave corner where the content meets the black frame. */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute top-full left-0 hidden size-5 lg:block"
-            style={{ background: "radial-gradient(circle at 100% 100%, transparent 0 20px, var(--color-chrome) 20.5px)" }}
+            style={{ background: "radial-gradient(circle at 100% 100%, transparent 0 20px, #0a0a0a 20.5px)" }}
           />
         </header>
 
@@ -306,7 +306,7 @@ export type ShellWorkspace = {
 };
 
 const switcherClass =
-  "h-9 max-w-[60vw] cursor-pointer appearance-none truncate rounded-md border border-ink/10 bg-gradient-to-b from-white to-ink/[0.04] pr-9 pl-3.5 text-[13.5px] font-medium shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 sm:max-w-xs";
+  "h-9 max-w-[60vw] cursor-pointer appearance-none truncate rounded-md border border-white/15 bg-white/[0.08] pr-9 pl-3.5 text-[13.5px] font-medium text-white hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 sm:max-w-xs";
 
 /** The workspace picker in the top bar. Switching opens the new workspace's home. */
 function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace; switchTo?: (locale: string, id: string) => Promise<ActionResult> }) {
@@ -329,12 +329,12 @@ function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace;
       <span className="sr-only">{t("office")}</span>
       <select value={current} disabled={pending} onChange={(e) => change(e.target.value)} className={switcherClass}>
         {workspace.list.map((w) => (
-          <option key={w.id} value={w.id}>
+          <option key={w.id} value={w.id} className="text-ink">
             {w.name}
           </option>
         ))}
       </select>
-      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted" d="M4 6l4 4 4-4" />
+      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-white/60" d="M4 6l4 4 4-4" />
     </label>
   );
 }
@@ -348,12 +348,12 @@ function PreviewOffices() {
       <span className="sr-only">{t("office")}</span>
       <select value={office} onChange={(e) => setOffice(e.target.value)} className={switcherClass}>
         {offices.map((o) => (
-          <option key={o.id} value={o.id}>
+          <option key={o.id} value={o.id} className="text-ink">
             {o.name}
           </option>
         ))}
       </select>
-      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted" d="M4 6l4 4 4-4" />
+      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-white/60" d="M4 6l4 4 4-4" />
     </label>
   );
 }
