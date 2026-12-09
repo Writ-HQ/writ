@@ -185,7 +185,7 @@ SELECT EXISTS (SELECT 1 FROM mailings WHERE deleted_at IS NULL AND status IN ('s
 `
 
 // HasSentMailing says whether the tenant has sent, or is sending, a
-// mailing (Today's checklist, decision 0049).
+// mailing (Today's checklist, decision 0053).
 func (q *Queries) HasSentMailing(ctx context.Context) (bool, error) {
 	row := q.db.QueryRow(ctx, hasSentMailing)
 	var exists bool

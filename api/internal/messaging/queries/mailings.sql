@@ -19,7 +19,7 @@ ORDER BY id DESC
 LIMIT sqlc.arg(page_size);
 
 -- HasSentMailing says whether the tenant has sent, or is sending, a
--- mailing (Today's checklist, decision 0049).
+-- mailing (Today's checklist, decision 0053).
 -- name: HasSentMailing :one
 SELECT EXISTS (SELECT 1 FROM mailings WHERE deleted_at IS NULL AND status IN ('sending', 'sent'));
 

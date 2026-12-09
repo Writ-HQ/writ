@@ -24,7 +24,7 @@ func checklistOf(today oapi.Today) map[oapi.ChecklistItemKind]bool {
 	return out
 }
 
-// The getting-started checklist (decision 0049): owners and admins see
+// The getting-started checklist (decision 0053): owners and admins see
 // the items they can do, each ticked off by what the workspace holds,
 // until every item is done or one of them hides it for everyone.
 func TestTodayChecklist(t *testing.T) {

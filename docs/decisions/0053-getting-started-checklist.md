@@ -1,4 +1,4 @@
-# 0049: The getting-started checklist on Today
+# 0053: The getting-started checklist on Today
 
 Date: 2026-12-09
 
@@ -36,7 +36,7 @@ items show from the answers to its questions.
 - **Owners and admins hide it for everyone** with `PATCH
   /v1/tenants/{tenant_id}` and `checklist_hidden` (`tenant.update`),
   and show it again in Settings. It is stored as
-  `tenants.checklist_hidden_at` (migration 00047), returned as
+  `tenants.checklist_hidden_at` (migration 00051), returned as
   `checklist_hidden` on every tenant, and audited as `tenant.updated`
   with the field named. Nothing is asked of the modules while it is
   hidden.

@@ -11,7 +11,7 @@ import { actionWorkspace } from "@/lib/workspace/server";
 /**
  * Hides the getting-started checklist on the overview for everyone in the
  * workspace, or shows it again: owners and admins (tenant.update,
- * decision 0049).
+ * decision 0053).
  */
 export async function setChecklistHidden(locale: string, hidden: boolean): Promise<ActionResult> {
   const ctx = await actionWorkspace(locale);

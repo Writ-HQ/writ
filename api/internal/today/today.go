@@ -3,7 +3,7 @@
 // it asks the modules that hold the work, today only cases. Messages and
 // mailings will add their own tasks. While a workspace is being set up,
 // owners and admins also get a getting-started checklist (checklist.go,
-// decision 0049).
+// decision 0053).
 package today
 
 import (

@@ -32,7 +32,7 @@ export function change(p: PeriodCount): number | null {
   return p.last_period > 0 ? (p.this_period - p.last_period) / p.last_period : null;
 }
 
-// ---- The getting-started checklist (decision 0049) ----
+// ---- The getting-started checklist (decision 0053) ----
 
 export const checklistItems = ["add_people", "invite_team", "connect_social", "open_signup_form", "send_mailing"] as const;
 export type ChecklistItem = (typeof checklistItems)[number];

@@ -318,7 +318,7 @@ func (s *Service) List(ctx context.Context, user auth.User, m tenants.Membership
 }
 
 // HasSentMailing says whether the tenant has sent, or is sending, a
-// mailing, for Today's checklist (decision 0049).
+// mailing, for Today's checklist (decision 0053).
 func (s *Service) HasSentMailing(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
 	if err := allowed(m, tenants.MailingWrite); err != nil {
 		return false, err

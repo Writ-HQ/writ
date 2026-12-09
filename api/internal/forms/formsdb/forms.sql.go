@@ -264,7 +264,7 @@ SELECT EXISTS (SELECT 1 FROM signup_forms WHERE deleted_at IS NULL AND status = 
 `
 
 // HasOpenForm says whether the tenant has a signup form open (Today's
-// checklist, decision 0049).
+// checklist, decision 0053).
 func (q *Queries) HasOpenForm(ctx context.Context) (bool, error) {
 	row := q.db.QueryRow(ctx, hasOpenForm)
 	var exists bool

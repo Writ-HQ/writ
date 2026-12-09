@@ -53,7 +53,7 @@ export async function WorkspaceOverview({
   inbox?: InboxFigures | null;
   /** The next scheduled posts; null when they could not be loaded, left out when the role may not see them. */
   posts?: UpcomingPost[] | null;
-  /** The getting-started checklist (decision 0049); left out or null when there is none. */
+  /** The getting-started checklist (decision 0053); left out or null when there is none. */
   checklist?: ChecklistStep[] | null;
   /** Hides the checklist; left out where it cannot be hidden (the public preview). */
   hideChecklist?: (locale: string, hidden: boolean) => Promise<ActionResult>;

@@ -28,7 +28,7 @@ user was away; review it.
 - **Volunteers** get no tasks and no figures, since they may not read
   cases.
 
-The getting-started checklist was added to Today later: decision 0049.
+The getting-started checklist was added to Today later: decision 0053.
 
 ## Not yet
 
