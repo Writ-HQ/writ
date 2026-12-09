@@ -11,6 +11,7 @@ export type MailingStats = S["MailingStats"];
 export type MailingContent = S["MailingContent"];
 export type MailSettings = S["MailSettings"];
 export type MailingAudience = S["MailingAudience"];
+export type ScheduleFailure = S["MailingScheduleFailure"];
 export type Lang = "en" | "fr";
 
 export const langs: readonly Lang[] = ["en", "fr"];
@@ -34,6 +35,11 @@ export function listQuery(cursor: string | null) {
 /** The languages a mailing is written in, English first. */
 export function languagesOf(m: Pick<Mailing, "en" | "fr">): Lang[] {
   return langs.filter((l) => m[l] !== null);
+}
+
+/** Whether a mailing can still change: a draft, or scheduled (changing it returns it to draft). */
+export function isUnsent(status: MailingStatus): boolean {
+  return status === "draft" || status === "scheduled";
 }
 
 /** Whether the page should keep reloading: messages are still going out. */
@@ -188,10 +194,20 @@ export function settingsBody(v: MailSettingsFormValues): MailSettingsFormValues 
 // ---- Errors ----
 
 /** What the screen was doing when an action failed: the same code means different things. */
-export type MailStep = "save" | "test" | "send" | "cancel" | "delete" | "settings";
+export type MailStep = "save" | "test" | "send" | "cancel" | "delete" | "settings" | "schedule" | "unschedule";
 
 /** Messages the Email screen words itself, under App.email.errors. */
-export type MailProblem = "notConfigured" | "settingsRequired" | "noRecipients" | "noVersion" | "listGone" | "noVerifiedAddress" | "notDraft" | "notSending";
+export type MailProblem =
+  | "notConfigured"
+  | "settingsRequired"
+  | "noRecipients"
+  | "noVersion"
+  | "listGone"
+  | "noVerifiedAddress"
+  | "notDraft"
+  | "notSending"
+  | "badTime"
+  | "notScheduled";
 
 /**
  * The Email screen's own wording for an action's failure, or null to use
@@ -202,14 +218,16 @@ export function mailProblem(step: MailStep, error: ActionError, fields?: Record<
   if (error === "provider_not_configured") return "notConfigured";
   if (error === "mail_settings_required") return "settingsRequired";
   if (error === "no_recipients") return "noRecipients";
-  if (error === "validation_failed" && (step === "send" || step === "test")) {
+  if (error === "validation_failed" && step === "schedule" && fields && "send_at" in fields) return "badTime";
+  if (error === "validation_failed" && (step === "send" || step === "test" || step === "schedule")) {
     if (fields && "list_id" in fields) return "listGone";
     if (fields && ("en" in fields || "fr" in fields)) return "noVersion";
   }
   if (error === "conflict") {
     if (step === "test") return "noVerifiedAddress";
     if (step === "cancel") return "notSending";
-    if (step === "send" || step === "save" || step === "delete") return "notDraft";
+    if (step === "unschedule") return "notScheduled";
+    if (step === "send" || step === "save" || step === "delete" || step === "schedule") return "notDraft";
   }
   return null;
 }
@@ -267,5 +285,30 @@ export function sendBlocker(d: Draft & { listMissing: boolean; requireOptIn: boo
   if (d.reach.state === "counting") return "counting";
   if (d.reach.state === "failed") return "countFailed";
   if (d.reach.audience.count === 0) return d.requireOptIn ? "nobodyOptedIn" : "nobodyNotOptedOut";
+  return null;
+}
+
+// ---- Scheduling (decision 0051) ----
+
+/**
+ * Why the draft can't be scheduled yet: as for a test, or its list was
+ * deleted. Who it reaches is checked when it goes out, not now.
+ */
+export function scheduleBlocker(d: Draft & { listMissing: boolean }): TestBlocker | "listGone" | null {
+  return testBlocker(d) ?? (d.listMissing ? "listGone" : null);
+}
+
+/** A mailing is scheduled at least a minute and at most 365 days ahead, as the API requires. */
+export const SCHEDULE_MAX_DAYS = 365;
+
+export type ScheduleProblem = "required" | "invalid" | "past" | "tooFar";
+
+/** What is wrong with the time chosen (an instant from fromWallClock, or null when it doesn't exist), or null. */
+export function scheduleProblem(iso: string | null, filled: boolean, now: Date): ScheduleProblem | null {
+  if (!filled) return "required";
+  if (!iso) return "invalid";
+  const ms = Date.parse(iso);
+  if (ms <= now.getTime() + 60_000) return "past";
+  if (ms > now.getTime() + SCHEDULE_MAX_DAYS * 86_400_000) return "tooFar";
   return null;
 }

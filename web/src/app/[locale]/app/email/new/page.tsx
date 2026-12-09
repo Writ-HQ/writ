@@ -13,7 +13,7 @@ import { loadLists } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { countAudience, createMailing, deleteMailing, sendMailing, testMailing, updateMailing } from "../actions";
+import { countAudience, createMailing, deleteMailing, scheduleMailing, sendMailing, testMailing, unscheduleMailing, updateMailing } from "../actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -50,7 +50,8 @@ export default async function NewMailingPage({ params }: Props) {
           lists={lists}
           canSend={false}
           configured={false}
-          actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience }}
+          scheduling={{ timeZone: ws.current.timeZone, zoneLabel: "", at: null, failure: null }}
+          actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing }}
         />
       </div>
     </div>

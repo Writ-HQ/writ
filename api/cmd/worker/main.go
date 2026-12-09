@@ -184,6 +184,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &exports.PrepareWorker{DB: pool, Files: store})
 	river.AddWorker(workers, &exports.ExpireWorker{DB: pool, Files: store})
 	river.AddWorker(workers, &messaging.SendWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &messaging.ScheduledSendWorker{DB: pool})
 	river.AddWorker(workers, &messaging.TestWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &forms.LinkWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: pool, Mailer: mailer})

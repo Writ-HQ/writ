@@ -1851,7 +1851,8 @@
         "draft": "Brouillon",
         "sending": "En cours d’envoi",
         "sent": "Envoyé",
-        "cancelled": "Arrêté"
+        "cancelled": "Arrêté",
+        "scheduled": "Programmé"
       },
       "notReady": {
         "title": "Rien ne peut encore être envoyé",
@@ -1912,6 +1913,14 @@
           "tooLong": "C’est trop long.",
           "oneLine": "L’objet doit tenir sur une ligne.",
           "invalid": "Ce n’est pas valide."
+        },
+        "unschedulesOnSave": "Enregistrer ces modifications déprogramme l’envoi : il ne partira pas avant d’être programmé de nouveau.",
+        "failed": {
+          "title": "Votre envoi programmé n’est pas parti",
+          "not_allowed": "La personne qui l’a programmé n’est plus propriétaire ni administratrice. C’est de nouveau un brouillon : un propriétaire ou un administrateur peut le programmer ou l’envoyer.",
+          "no_settings": "Les renseignements sur l’expéditeur ont été retirés. C’est de nouveau un brouillon : remplissez-les sur la page Courriel, puis programmez-le de nouveau.",
+          "list_gone": "La liste à laquelle il devait partir a été supprimée. C’est de nouveau un brouillon : choisissez une autre liste, puis programmez-le de nouveau.",
+          "no_recipients": "Au moment prévu, personne dans ces destinataires ne pouvait recevoir de courriel. C’est de nouveau un brouillon."
         }
       },
       "send": {
@@ -1989,7 +1998,37 @@
         "listGone": "La liste visée a été supprimée. Choisissez-en une autre et enregistrez.",
         "noVerifiedAddress": "Votre compte n’a pas d’adresse courriel vérifiée où envoyer l’essai.",
         "notDraft": "Cet envoi est déjà parti et ne peut plus changer. Rechargez la page.",
-        "notSending": "Cet envoi n’est plus en cours. Rechargez la page."
+        "notSending": "Cet envoi n’est plus en cours. Rechargez la page.",
+        "badTime": "Choisissez une heure dans au moins une minute et dans moins d’un an.",
+        "notScheduled": "Cet envoi n’est plus programmé. Rechargez la page."
+      },
+      "scheduledFor": "Programmé pour le {date}",
+      "schedule": {
+        "cardTitle": "Envoyer plus tard",
+        "hint": "Choisissez un jour et une heure. Les destinataires sont établis à ce moment-là, pas maintenant.",
+        "open": "Programmer…",
+        "move": "Changer l’heure…",
+        "title": "Programmer cet envoi",
+        "moveTitle": "Changer le moment de l’envoi",
+        "body": "Les heures suivent l’horloge de votre espace de travail ({zone}).",
+        "date": "Jour",
+        "time": "Heure",
+        "checkedThen": "Au moment prévu, Writ vérifie de nouveau que l’envoi peut partir. Sinon, il redevient un brouillon et cette page en indique la raison.",
+        "cancel": "Annuler",
+        "confirm": "Programmer",
+        "scheduled": "Envoi programmé.",
+        "moved": "Heure changée.",
+        "scheduledFor": "Part le {date}.",
+        "unschedule": "Déprogrammer",
+        "unscheduled": "Déprogrammé. C’est de nouveau un brouillon.",
+        "askToSchedule": "Seul un propriétaire ou un administrateur peut le programmer. Faites-lui savoir qu’il est prêt.",
+        "askToChange": "Seul un propriétaire ou un administrateur peut changer le moment de l’envoi. Modifier l’envoi le déprogramme.",
+        "problems": {
+          "required": "Choisissez un jour et une heure.",
+          "invalid": "Cette heure n’existe pas ce jour-là : on change d’heure. Choisissez-en une autre.",
+          "past": "Choisissez une heure dans au moins une minute.",
+          "tooFar": "Choisissez une heure dans moins d’un an."
+        }
       }
     },
     "posts": {
@@ -2817,7 +2856,10 @@
         "tenant__created": "a créé l’espace de travail",
         "tenant__updated": "a modifié les paramètres de l’espace de travail",
         "topic__deleted": "a supprimé un sujet de dossier",
-        "topic__renamed": "a renommé un sujet de dossier"
+        "topic__renamed": "a renommé un sujet de dossier",
+        "mailing__scheduled": "a programmé un envoi",
+        "mailing__unscheduled": "a déprogrammé un envoi",
+        "mailing__schedule_failed": "n’a pas pu faire partir un envoi programmé"
       }
     },
     "replies": {

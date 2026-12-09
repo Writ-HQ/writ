@@ -21,6 +21,7 @@ import {
   createBody,
   langs,
   NAME_MAX,
+  scheduleBlocker,
   sendBlocker,
   SUBJECT_MAX,
   testBlocker,
@@ -30,8 +31,11 @@ import {
   type MailingAudience,
   type MailingFormValues,
   type Reach,
+  type ScheduleFailure,
 } from "@/lib/email/email";
+import { postTimeFormat } from "@/lib/posts/time";
 
+import { ScheduleButton } from "./schedule-button";
 import { useMailAction } from "./use-mail-action";
 
 const schema = z
@@ -59,6 +63,19 @@ type Actions = {
   remove: (locale: string, id: string) => Promise<ActionResult>;
   /** Who the saved draft would go to now (decision 0031). */
   count: (locale: string, id: string) => Promise<ActionResult<MailingAudience>>;
+  /** Sends the saved draft later (decision 0051), or moves it. */
+  schedule: (locale: string, id: string, sendAt: unknown) => Promise<ActionResult>;
+  unschedule: (locale: string, id: string) => Promise<ActionResult>;
+};
+
+/** When a mailing is to go out, and why its last schedule failed. */
+export type Scheduling = {
+  /** The workspace's time zone, and its name as the page words it. */
+  timeZone: string;
+  zoneLabel: string;
+  /** Its time while scheduled, else null. */
+  at: string | null;
+  failure: ScheduleFailure | null;
 };
 
 /**
@@ -73,6 +90,7 @@ export function MailingEditor({
   lists,
   canSend,
   configured,
+  scheduling,
   actions,
 }: {
   mailingId: string | null;
@@ -81,6 +99,7 @@ export function MailingEditor({
   canSend: boolean;
   /** Whether the mail settings are set: nothing can be tested or sent until they are. */
   configured: boolean;
+  scheduling: Scheduling;
   actions: Actions;
 }) {
   const t = useTranslations("App.email.form");
@@ -165,6 +184,11 @@ export function MailingEditor({
         </div>
       </fieldset>
 
+      {scheduling.at && dirty && (
+        <p role="note" className="rounded-xl bg-warning/10 px-3.5 py-3 text-[13px] leading-[1.55] text-ink/85">
+          {t("unschedulesOnSave")}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         {!editing && <Button onClick={() => router.push("/app/email")}>{t("cancel")}</Button>}
         <Button type="submit" variant={editing && !dirty && canSend ? "secondary" : "primary"} pending={save.pending} disabled={editing && !dirty}>
@@ -177,9 +201,26 @@ export function MailingEditor({
   if (!editing) return <Card>{editor}</Card>;
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <Card title={t("draftTitle")}>{editor}</Card>
-      <SendPanel mailingId={mailingId} saved={initial} lists={lists} dirty={dirty} canSend={canSend} configured={configured} actions={actions} />
+    <div className="flex flex-col gap-5">
+      {scheduling.failure && (
+        <div role="note" className="rounded-[20px] bg-warning/10 px-5 py-4 text-[13.5px] leading-[1.55]">
+          <p className="font-semibold">{t("failed.title")}</p>
+          <p className="mt-0.5 text-ink/80">{t(`failed.${scheduling.failure}`)}</p>
+        </div>
+      )}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card title={t("draftTitle")}>{editor}</Card>
+        <SendPanel
+          mailingId={mailingId}
+          saved={initial}
+          lists={lists}
+          dirty={dirty}
+          canSend={canSend}
+          configured={configured}
+          scheduling={scheduling}
+          actions={actions}
+        />
+      </div>
     </div>
   );
 }
@@ -191,6 +232,7 @@ function SendPanel({
   dirty,
   canSend,
   configured,
+  scheduling,
   actions,
 }: {
   mailingId: string;
@@ -199,6 +241,7 @@ function SendPanel({
   dirty: boolean;
   canSend: boolean;
   configured: boolean;
+  scheduling: Scheduling;
   actions: Actions;
 }) {
   const t = useTranslations("App.email.send");
@@ -208,11 +251,14 @@ function SendPanel({
   const test = useMailAction(actions.test, "test");
   const send = useMailAction(actions.send, "send");
   const remove = useMailAction(actions.remove, "delete");
+  const unschedule = useMailAction(actions.unschedule, "unschedule");
+  const ts = useTranslations("App.email.schedule");
 
   const listMissing = audienceOf(saved.list_id || null, lists).kind === "deletedList";
   const reach = useReach(actions.count, locale, mailingId, audienceKey(saved), !listMissing);
   const draft = { configured, dirty, written: writtenIn(saved).length };
   const blocker = testBlocker(draft);
+  const scheduleBlocked = scheduleBlocker({ ...draft, listMissing });
   const sendBlocked = sendBlocker({ ...draft, listMissing, requireOptIn: saved.require_opt_in, reach: reach.reach });
   const notice = sendBlocked === "counting" || sendBlocked === "countFailed" ? null : sendBlocked;
   const known = reach.reach.state === "known" ? reach.reach.audience : null;
@@ -272,6 +318,37 @@ function SendPanel({
           ) : (
             <p className="text-[12.5px] text-muted">{t("askToSend")}</p>
           )}
+        </div>
+      </Card>
+      <Card title={ts("cardTitle")} hint={scheduling.at ? undefined : ts("hint")}>
+        <div className="flex flex-col gap-3">
+          {scheduling.at && (
+            <p className="text-[13.5px]">
+              <span className="font-medium">{ts("scheduledFor", { date: format.dateTime(new Date(scheduling.at), postTimeFormat(scheduling.timeZone)) })}</span>
+            </p>
+          )}
+          {canSend ? (
+            <div className="flex flex-wrap gap-2">
+              <ScheduleButton
+                mailingId={mailingId}
+                timeZone={scheduling.timeZone}
+                zoneLabel={scheduling.zoneLabel}
+                current={scheduling.at}
+                disabled={scheduleBlocked !== null}
+                schedule={actions.schedule}
+              >
+                {scheduling.at ? ts("move") : ts("open")}
+              </ScheduleButton>
+              {scheduling.at && (
+                <Button pending={unschedule.pending} onClick={() => void unschedule.run([locale, mailingId], ts("unscheduled"))}>
+                  {ts("unschedule")}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <p className="text-[12.5px] text-muted">{scheduling.at ? ts("askToChange") : ts("askToSchedule")}</p>
+          )}
+          {canSend && scheduleBlocked && !scheduling.at && <p className="text-[12.5px] text-muted">{t(`blocked.${scheduleBlocked}`)}</p>}
         </div>
       </Card>
       <div className="flex justify-end">
