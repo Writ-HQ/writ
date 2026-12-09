@@ -288,6 +288,7 @@
       "privacy": "Confidentialité",
       "terms": "Conditions d'utilisation",
       "help": "Centre d'aide",
+      "developers": "Développeurs",
       "security": "Sécurité",
       "accessibility": "Accessibilité",
       "notesTitle": "Remarques",
@@ -3402,7 +3403,9 @@
       "none": "Aucune clé d’API pour l’instant",
       "noneBody": "Créez-en une pour relier un autre outil à Writ.",
       "loadError": "Les clés d’API n’ont pas pu être chargées",
-      "loadErrorBody": "Réessayez dans un instant."
+      "loadErrorBody": "Réessayez dans un instant.",
+      "workspaceId": "Identifiant de l’espace de travail :",
+      "guide": "Guide des développeurs"
     },
     "webhooks": {
       "title": "Webhooks",
@@ -3488,7 +3491,8 @@
       "none": "Aucun point de terminaison de webhook pour l’instant",
       "noneBody": "Ajoutez-en un pour envoyer ce qui se passe dans Writ à un autre outil.",
       "loadError": "Les webhooks n’ont pas pu être chargés",
-      "loadErrorBody": "Réessayez dans un instant."
+      "loadErrorBody": "Réessayez dans un instant.",
+      "guide": "Comment recevoir et vérifier les webhooks"
     },
     "payments": {
       "stripeAccount": "Compte Stripe",

@@ -40,6 +40,7 @@ var publicOperations = []string{
 	"POST /v1/signup/confirm",
 	"GET /v1/unsubscribe",
 	"POST /v1/unsubscribe",
+	"GET /v1/openapi.json",
 	"GET /v1/webhooks/meta",
 	"POST /v1/webhooks/meta",
 	"POST /v1/webhooks/stripe",

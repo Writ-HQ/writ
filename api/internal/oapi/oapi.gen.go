@@ -5689,6 +5689,9 @@ type ServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// GetPublicOpenAPI The public API reference
+	// (GET /v1/openapi.json)
+	GetPublicOpenAPI(w http.ResponseWriter, r *http.Request)
 	// SignUp Ask to get a tenant's email
 	// (POST /v1/signup)
 	SignUp(w http.ResponseWriter, r *http.Request, params SignUpParams)
@@ -6280,6 +6283,12 @@ func (_ Unimplemented) PreviewInvitation(w http.ResponseWriter, r *http.Request)
 // GetMe The signed-in user
 // (GET /v1/me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPublicOpenAPI The public API reference
+// (GET /v1/openapi.json)
+func (_ Unimplemented) GetPublicOpenAPI(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7473,6 +7482,20 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicOpenAPI operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicOpenAPI(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicOpenAPI(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15251,6 +15274,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/today", wrapper.GetToday)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/openapi.json", wrapper.GetPublicOpenAPI)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
 	})
 	r.Group(func(r chi.Router) {
@@ -16119,6 +16145,58 @@ func (response GetMe503JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicOpenAPIRequestObject struct {
+}
+
+type GetPublicOpenAPIResponseObject interface {
+	VisitGetPublicOpenAPIResponse(w http.ResponseWriter) error
+}
+
+type GetPublicOpenAPI200JSONResponse map[string]interface{}
+
+func (response GetPublicOpenAPI200JSONResponse) VisitGetPublicOpenAPIResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicOpenAPI429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPublicOpenAPI429JSONResponse) VisitGetPublicOpenAPIResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicOpenAPI500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPublicOpenAPI500JSONResponse) VisitGetPublicOpenAPIResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -36513,6 +36591,9 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// GetPublicOpenAPI The public API reference
+	// (GET /v1/openapi.json)
+	GetPublicOpenAPI(ctx context.Context, request GetPublicOpenAPIRequestObject) (GetPublicOpenAPIResponseObject, error)
 	// SignUp Ask to get a tenant's email
 	// (POST /v1/signup)
 	SignUp(ctx context.Context, request SignUpRequestObject) (SignUpResponseObject, error)
@@ -37289,6 +37370,30 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMeResponseObject); ok {
 		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicOpenAPI operation middleware
+func (sh *strictHandler) GetPublicOpenAPI(w http.ResponseWriter, r *http.Request) {
+	var request GetPublicOpenAPIRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicOpenAPI(ctx, request.(GetPublicOpenAPIRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicOpenAPI")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicOpenAPIResponseObject); ok {
+		if err := validResponse.VisitGetPublicOpenAPIResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

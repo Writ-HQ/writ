@@ -246,7 +246,13 @@ events.Publisher in the change's transaction, and a River job delivers
 each, signed as Standard Webhooks (secret sealed with
 WEBHOOK_SECRET_KEY), eight attempts over about a day; payloads carry ids
 unless the endpoint opts in to personal data; private addresses are
-refused when connecting. See /docs/decisions/0059. Access reports are in: an owner or admin
+refused when connecting. See /docs/decisions/0059. The public API
+reference is GET /v1/openapi.json (public, every environment): package
+apispec filters the embedded spec to the operations marked
+`x-writ-api-key: true`, what they refer to and the webhook payload. The
+developer guide is /[locale]/developers (text in
+/web/src/content/developers); the API keys page shows the workspace ID.
+See /docs/decisions/0060. Access reports are in: an owner or admin
 opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document

@@ -160,6 +160,8 @@ tags:
     description: Keys other tools use to call the API for a workspace
   - name: webhooks
     description: Telling other tools when something happens in a workspace
+  - name: reference
+    description: The public API reference, for tools that use API keys
 security:
   - bearerAuth: []
 paths:
@@ -4183,6 +4185,31 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/openapi.json:
+    get:
+      operationId: getPublicOpenAPI
+      summary: The public API reference
+      description: >-
+        Public. The part of this document another tool may use: the
+        operations an API key may call, the schemas they use, the webhook
+        payload, and the sections of the introduction about keys, webhooks,
+        errors, limits and pagination (decision 0060). It is OpenAPI 3.1 as
+        JSON, made from this document when the server was built, so it
+        changes only with a new release.
+      tags: [reference]
+      security: []
+      responses:
+        "200":
+          description: The public API reference.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v1/me:
     get:
       operationId: getMe

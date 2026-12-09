@@ -50,6 +50,13 @@ export default async function ApiKeysPage({ params, searchParams }: Props) {
       <div className="mt-3">
         <PageTitle title={t("title")} description={t("description")} action={<CreateApiKeyButton roles={keyRoles(ws.current.role)} create={createApiKey} />} />
       </div>
+      <p className="mt-3 text-[13px] text-muted">
+        {t("workspaceId")} <code className="font-mono text-ink select-all">{ws.current.id}</code>
+        {" · "}
+        <Link href="/developers" className="underline underline-offset-2 hover:text-ink">
+          {t("guide")}
+        </Link>
+      </p>
       <div className="mt-6">
         {!keys.ok ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />

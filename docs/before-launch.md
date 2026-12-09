@@ -498,3 +498,8 @@ and verified, with the date.
     automatically, and its owner emailed.
 
   See decision 0059.
+
+- **Public API changes.** The reference at /v1/openapi.json follows every
+  release. Before integrations depend on it, decide how changes to the
+  operations marked `x-writ-api-key: true` are announced, and that none is
+  removed or changed incompatibly within /v1. See decision 0060.
