@@ -2664,6 +2664,28 @@
         "deleteBody": "Cases filed under it keep it, but it can’t be chosen for new ones.",
         "conflict": "A topic with that name already exists."
       }
+    },
+    "profile": {
+      "title": "Profile",
+      "description": "Your account, the language Writ is shown in, and the workspaces you belong to.",
+      "accountTitle": "Your account",
+      "accountBody": "You sign in to Writ with this account. Your name and email come from it, so change them there.",
+      "name": "Name",
+      "noName": "No name given",
+      "email": "Email",
+      "noEmail": "No verified email",
+      "manage": "Manage your account ↗",
+      "securityTitle": "Password and two-step verification",
+      "securityBody": "Every Writ account needs two-step verification. Change your password, or add or remove a way to verify, in your sign-in account.",
+      "manageSecurity": "Change password or verification ↗",
+      "languageTitle": "Language",
+      "languageBody": "The language Writ is shown in on this device.",
+      "workspacesTitle": "Your workspaces",
+      "workspacesBody": "The offices, campaigns and groups you belong to, and your role in each. Switch between them at the top of the page.",
+      "current": "Current",
+      "signOutTitle": "Sign out",
+      "signOutBody": "Signs you out of Writ on this device.",
+      "signOut": "Sign out"
     }
   },
   "About": {

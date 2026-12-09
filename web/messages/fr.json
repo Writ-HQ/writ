@@ -2664,6 +2664,28 @@
         "deleteBody": "Les dossiers classés sous ce sujet le gardent, mais il ne peut plus être choisi pour les nouveaux.",
         "conflict": "Un sujet porte déjà ce nom."
       }
+    },
+    "profile": {
+      "title": "Profil",
+      "description": "Votre compte, la langue d’affichage de Writ et les espaces de travail dont vous faites partie.",
+      "accountTitle": "Votre compte",
+      "accountBody": "Vous vous connectez à Writ avec ce compte. Votre nom et votre courriel en proviennent; modifiez-les là.",
+      "name": "Nom",
+      "noName": "Aucun nom fourni",
+      "email": "Courriel",
+      "noEmail": "Aucun courriel vérifié",
+      "manage": "Gérer votre compte ↗",
+      "securityTitle": "Mot de passe et vérification en deux étapes",
+      "securityBody": "Tout compte Writ exige la vérification en deux étapes. Changez votre mot de passe, ou ajoutez ou retirez un moyen de vérification, dans votre compte de connexion.",
+      "manageSecurity": "Changer le mot de passe ou la vérification ↗",
+      "languageTitle": "Langue",
+      "languageBody": "La langue d’affichage de Writ sur cet appareil.",
+      "workspacesTitle": "Vos espaces de travail",
+      "workspacesBody": "Les bureaux, campagnes et groupes dont vous faites partie, et votre rôle dans chacun. Passez de l’un à l’autre en haut de la page.",
+      "current": "Actuel",
+      "signOutTitle": "Déconnexion",
+      "signOutBody": "Vous déconnecte de Writ sur cet appareil.",
+      "signOut": "Se déconnecter"
     }
   },
   "About": {

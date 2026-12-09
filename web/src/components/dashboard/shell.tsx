@@ -82,7 +82,7 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
           role="menu"
           className="absolute bottom-full left-0 z-50 mb-1 w-full min-w-[200px] overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.25)]"
         >
-          <Link href="/app/settings" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
+          <Link href="/app/profile" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
             {t("profile")}
           </Link>
           {signOut && (
