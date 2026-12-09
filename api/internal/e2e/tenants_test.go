@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -97,7 +98,7 @@ func requireError(t *testing.T, rec *httptest.ResponseRecorder, status int, code
 // another kind.
 func createTenant(t *testing.T, api http.Handler, p person, name string) oapi.Tenant {
 	t.Helper()
-	return createTenantOfKind(t, api, p, name, oapi.Campaign)
+	return createTenantOfKind(t, api, p, name, oapi.TenantKindCampaign)
 }
 
 func createTenantOfKind(t *testing.T, api http.Handler, p person, name string, kind oapi.TenantKind) oapi.Tenant {
@@ -199,7 +200,7 @@ func TestTenantCreationIsRestrictedToPlatformAdmins(t *testing.T) {
 		raw := rec.Body.String()
 		tenant := decode[oapi.Tenant](t, rec)
 
-		if tenant.Name != "Comité de Montréal" || tenant.Kind != oapi.Office || tenant.DefaultLocale != "fr" || tenant.Role != "owner" {
+		if tenant.Name != "Comité de Montréal" || tenant.Kind != oapi.TenantKindOffice || tenant.DefaultLocale != "fr" || tenant.Role != "owner" {
 			t.Errorf("tenant = %+v, want the trimmed name, office, fr, and role owner", tenant)
 		}
 		if !generatedSlug.MatchString(tenant.Slug) || !strings.HasPrefix(tenant.Slug, "comite-de-montreal-") {
@@ -215,7 +216,7 @@ func TestTenantCreationIsRestrictedToPlatformAdmins(t *testing.T) {
 
 		// The tenant, its owner and the audit event were written together.
 		got := decode[oapi.Tenant](t, call(t, api, admin, http.MethodGet, "/v1/tenants/"+tenant.Id.String(), nil))
-		if got != tenant {
+		if !reflect.DeepEqual(got, tenant) {
 			t.Errorf("GET returned %+v, want %+v", got, tenant)
 		}
 		if actions := auditActions(t, tenant.Id, admin); !slices.Equal(actions, []string{"tenant.created by " + admin.id.String() + ` {"kind": "office", "time_zone": "America/Toronto"}`}) {
@@ -367,7 +368,7 @@ func TestListTenants(t *testing.T) {
 
 	t.Run("only active memberships of live tenants, oldest first, with the caller's role", func(t *testing.T) {
 		got := list(t, "")
-		if !slices.Equal(got.Data, mine) {
+		if !reflect.DeepEqual(got.Data, mine) {
 			t.Errorf("list = %+v\nwant  %+v", got.Data, mine)
 		}
 		if got.Page.NextCursor != nil {
@@ -393,7 +394,7 @@ func TestListTenants(t *testing.T) {
 			}
 			query = "?limit=2&cursor=" + *page.Page.NextCursor
 		}
-		if pages != 3 || !slices.Equal(seen, mine) {
+		if pages != 3 || !reflect.DeepEqual(seen, mine) {
 			t.Errorf("%d pages gave %d tenants, want 3 pages and all 5 in order", pages, len(seen))
 		}
 	})
@@ -407,7 +408,7 @@ func TestListTenants(t *testing.T) {
 	t.Run("a cursor cannot reach tenants that are not the caller's", func(t *testing.T) {
 		// A cursor from before every tenant in the database.
 		page := list(t, "?cursor=AAAAAAAAAAAAAAAAAAAAAQ&limit=100")
-		if !slices.Equal(page.Data, mine) {
+		if !reflect.DeepEqual(page.Data, mine) {
 			t.Errorf("a forged cursor returned %d tenants, want the caller's own 5", len(page.Data))
 		}
 	})
@@ -503,7 +504,7 @@ func TestTenantIs404UnlessTheCallerIsAnActiveMember(t *testing.T) {
 
 	t.Run("none of that changed the tenant", func(t *testing.T) {
 		got := decode[oapi.Tenant](t, call(t, api, owner, http.MethodGet, path, nil))
-		if got != tenant {
+		if !reflect.DeepEqual(got, tenant) {
 			t.Errorf("tenant = %+v, want it untouched: %+v", got, tenant)
 		}
 		if actions := auditActions(t, tenant.Id, owner); len(actions) != 1 {
@@ -603,7 +604,7 @@ func TestUpdateTenantByRole(t *testing.T) {
 				t.Errorf("%s: no details in %s", name, rec.Body.String())
 			}
 		}
-		if after := decode[oapi.Tenant](t, call(t, api, owner, http.MethodGet, path, nil)); after != before {
+		if after := decode[oapi.Tenant](t, call(t, api, owner, http.MethodGet, path, nil)); !reflect.DeepEqual(after, before) {
 			t.Errorf("an invalid update changed the tenant: %+v", after)
 		}
 		if n := len(auditActions(t, tenant.Id, owner)); n != 4 {
@@ -636,7 +637,7 @@ func TestTenantsAreIsolatedFromEachOther(t *testing.T) {
 		t.Errorf("owner A lists %d tenants, want only A", len(list.Data))
 	}
 
-	if got := decode[oapi.Tenant](t, call(t, api, ownerB, http.MethodGet, "/v1/tenants/"+b.Id.String(), nil)); got != b {
+	if got := decode[oapi.Tenant](t, call(t, api, ownerB, http.MethodGet, "/v1/tenants/"+b.Id.String(), nil)); !reflect.DeepEqual(got, b) {
 		t.Errorf("tenant B = %+v, want it untouched", got)
 	}
 	if actions := auditActions(t, b.Id, ownerB); len(actions) != 1 {
@@ -654,18 +655,30 @@ func TestTenantsAreIsolatedFromEachOther(t *testing.T) {
 	}
 }
 
-// A tenant's kind tells office data from campaign data. It is chosen when
-// the tenant is created, comes back on every read, and cannot be changed
+// A tenant's kind tells office data from campaign data, and decides its
+// packs. It is chosen when the tenant is created, comes back on every read
+// with its packs, and cannot be changed
 // through the API (or at all: see the database tests).
 func TestTenantKind(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	admin := newPlatformAdmin(t, api)
 
 	created := map[oapi.TenantKind]oapi.Tenant{}
-	for _, kind := range []oapi.TenantKind{oapi.Office, oapi.Campaign, oapi.Advocacy} {
+	packs := map[oapi.TenantKind][]oapi.Pack{
+		oapi.TenantKindOffice:   {},
+		oapi.TenantKindCampaign: {oapi.PackPolitical},
+		oapi.TenantKindAdvocacy: {oapi.PackNonprofit},
+		oapi.TenantKindCharity:  {oapi.PackNonprofit, oapi.PackCharityReceipts},
+		oapi.TenantKindBusiness: {oapi.PackBusiness},
+	}
+	for _, kind := range []oapi.TenantKind{oapi.TenantKindOffice, oapi.TenantKindCampaign, oapi.TenantKindAdvocacy, oapi.TenantKindCharity, oapi.TenantKindBusiness} {
 		tenant := createTenantOfKind(t, api, admin, "Example "+string(kind), kind)
 		if tenant.Kind != kind {
 			t.Errorf("created a %s tenant, got kind %q", kind, tenant.Kind)
+		}
+		// Packs follow from the kind; an office's are an empty list, not null.
+		if !slices.Equal(tenant.Packs, packs[kind]) || tenant.Packs == nil {
+			t.Errorf("a %s tenant has packs %v, want %v", kind, tenant.Packs, packs[kind])
 		}
 		if got := decode[oapi.Tenant](t, call(t, api, admin, http.MethodGet, "/v1/tenants/"+tenant.Id.String(), nil)); got.Kind != kind {
 			t.Errorf("GET says the %s tenant is %q", kind, got.Kind)
@@ -684,10 +697,10 @@ func TestTenantKind(t *testing.T) {
 	}
 
 	t.Run("an update that sends a kind changes everything else but not the kind", func(t *testing.T) {
-		office := created[oapi.Office]
+		office := created[oapi.TenantKindOffice]
 		rec := call(t, api, admin, http.MethodPatch, "/v1/tenants/"+office.Id.String(), map[string]any{"name": "Renamed Office", "kind": "campaign"})
 		requireStatus(t, rec, http.StatusOK)
-		if got := decode[oapi.Tenant](t, rec); got.Kind != oapi.Office || got.Name != "Renamed Office" {
+		if got := decode[oapi.Tenant](t, rec); got.Kind != oapi.TenantKindOffice || got.Name != "Renamed Office" {
 			t.Errorf("after the update: %+v, want it renamed and still an office", got)
 		}
 	})

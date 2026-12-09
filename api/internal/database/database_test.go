@@ -1099,7 +1099,8 @@ func TestCreateTenantWithFirstOwnerInOneTransaction(t *testing.T) {
 	})
 }
 
-// The kind tells office data from campaign data (migration 00011). Every
+// The kind tells office data from campaign data (migration 00011; charity
+// and business since migration 00046). Every
 // tenant must name it, and nobody can change it afterwards, not even a
 // superuser.
 func TestTenantKindIsRequiredAndNeverChanges(t *testing.T) {
@@ -1146,12 +1147,26 @@ func TestTenantKindIsRequiredAndNeverChanges(t *testing.T) {
 		}
 	})
 
-	t.Run("it is required and must be one of the three", func(t *testing.T) {
+	t.Run("a charity or a business cannot become anything else", func(t *testing.T) {
+		for _, kind := range []string{"charity", "business"} {
+			var id uuid.UUID
+			err := db.Superuser.QueryRow(ctx,
+				"INSERT INTO tenants (name, slug, kind) VALUES ('Example Organisation', $1, $2) RETURNING id",
+				"example-"+randomSuffix(), kind).Scan(&id)
+			if err != nil {
+				t.Fatalf("creating a %s: %v", kind, err)
+			}
+			_, err = db.Superuser.Exec(ctx, "UPDATE tenants SET kind = 'campaign' WHERE id = $1", id)
+			requireSQLState(t, err, insufficientPrivilege)
+		}
+	})
+
+	t.Run("it is required and must be one of the five", func(t *testing.T) {
 		_, err := db.Superuser.Exec(ctx,
 			"INSERT INTO tenants (name, slug) VALUES ('Example Campaign', $1)", "example-"+randomSuffix())
 		requireSQLState(t, err, notNullViolation)
 
-		for _, kind := range []string{"", "party", "Office"} {
+		for _, kind := range []string{"", "party", "Office", "nonprofit"} {
 			_, err := db.Superuser.Exec(ctx,
 				"INSERT INTO tenants (name, slug, kind) VALUES ('Example Campaign', $1, $2)", "example-"+randomSuffix(), kind)
 			requireSQLState(t, err, checkViolation)

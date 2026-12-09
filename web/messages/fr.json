@@ -906,7 +906,9 @@
       "kinds": {
         "office": "Bureau d’un élu",
         "campaign": "Campagne ou association de circonscription",
-        "advocacy": "Groupe de défense des droits ou organisme sans but lucratif"
+        "advocacy": "Groupe de défense des droits ou organisme sans but lucratif",
+        "charity": "Organisme de bienfaisance enregistré",
+        "business": "Entreprise"
       },
       "zoneHint": "Ce que « aujourd’hui » et « en retard » veulent dire pour les dossiers, et le fuseau des heures affichées, dans l’application et dans les courriels. Les propriétaires et les administrateurs pourront le modifier dans les Paramètres.",
       "zoneInvalid": "Choisissez l’un des fuseaux horaires proposés.",
@@ -934,7 +936,9 @@
     "kinds": {
       "office": "bureau",
       "campaign": "campagne",
-      "advocacy": "groupe de défense"
+      "advocacy": "groupe de défense",
+      "charity": "organisme de bienfaisance enregistré",
+      "business": "entreprise"
     },
     "team": {
       "title": "Équipe",

@@ -906,7 +906,9 @@
       "kinds": {
         "office": "Elected member’s office",
         "campaign": "Campaign or riding association",
-        "advocacy": "Advocacy group or nonprofit"
+        "advocacy": "Advocacy group or nonprofit",
+        "charity": "Registered charity",
+        "business": "Business"
       },
       "zoneHint": "What “today” and “late” mean for cases, and the zone times are shown in, in the app and in emails. Owners and admins can change it later in Settings.",
       "zoneInvalid": "Choose one of the time zones listed.",
@@ -934,7 +936,9 @@
     "kinds": {
       "office": "office",
       "campaign": "campaign",
-      "advocacy": "advocacy group"
+      "advocacy": "advocacy group",
+      "charity": "registered charity",
+      "business": "business"
     },
     "team": {
       "title": "Team",

@@ -3113,10 +3113,15 @@ export interface components {
          */
         Locale: "en" | "fr";
         /**
-         * @description What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+         * @description What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
          * @enum {string}
          */
-        TenantKind: "office" | "campaign" | "advocacy";
+        TenantKind: "office" | "campaign" | "advocacy" | "charity" | "business";
+        /**
+         * @description A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses. An office has none. A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
+         * @enum {string}
+         */
+        Pack: "political" | "nonprofit" | "charity_receipts" | "business";
         /**
          * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
          * @enum {string}
@@ -3129,6 +3134,9 @@ export interface components {
          *       "name": "Example Riding Association",
          *       "slug": "example-riding-association-k3x9w2ab",
          *       "kind": "campaign",
+         *       "packs": [
+         *         "political"
+         *       ],
          *       "default_locale": "fr",
          *       "time_zone": "America/Halifax",
          *       "role": "owner",
@@ -3141,6 +3149,8 @@ export interface components {
             id: string;
             name: string;
             kind: components["schemas"]["TenantKind"];
+            /** @description The tenant's packs, which follow from its kind. Empty for an office. */
+            packs: components["schemas"]["Pack"][];
             /** @description A short, unique, URL-safe identifier generated from the name when the tenant was created. It does not change when the name does. */
             slug: string;
             default_locale: components["schemas"]["Locale"];
