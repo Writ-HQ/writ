@@ -37,7 +37,8 @@ approved: docs/proposals/writ-for-everyone.md.
 - The tenant kinds (`office`, `campaign`, `advocacy`) cover political
   and advocacy organisations only. A business or a registered charity
   has no kind to choose yet. The proposal suggests new kinds; until it
-  is approved, nothing in the schema changes.
+  is approved, nothing in the schema changes. (Since built: the
+  charity and business kinds and feature packs, decision 0048.)
 
 ## Still open
 

@@ -5,9 +5,10 @@ A multi-tenant, automated CRM for any organisation in Canada: constituency
 offices, political campaigns, advocacy groups, nonprofits and charities,
 and businesses (decision 0046). It started from Campaign Nucleus (US), with
 native social media integration and Canada-specific compliance, bilingual
-support, and privacy. How Writ grows beyond political customers (tenant
-kinds, feature packs per kind) is a proposal, not yet approved:
-/docs/proposals/writ-for-everyone.md.
+support, and privacy. How Writ grows beyond political customers is in
+/docs/proposals/writ-for-everyone.md; charity and business kinds, feature
+packs, organisations and payments from it are built (decisions 0048, 0049
+and 0057).
 
 Each customer (an office, a campaign, a group, a charity or a business) is
 a tenant. Tenants are often political opponents or competitors, so data
@@ -38,8 +39,8 @@ campaigning services, which Writ is; decision 0046).
   contacts, scheduled publishing with approvals. Penetration test week 15.
 - Later: automation journeys (Temporal), donations and tax receipts, events,
   riding maps (PostGIS), SMS, more social platforms, AI features, mobile
-  canvassing app. Proposed beyond that (not approved): organisations,
-  payments, CRA charity receipts, pipelines and invoices; see
+  canvassing app. Proposed beyond that (not approved): CRA charity
+  receipts, pipelines and invoices; see
   /docs/proposals/writ-for-everyone.md.
 
 Current status: Week 1. API skeleton exists in /api (config, slog JSON
