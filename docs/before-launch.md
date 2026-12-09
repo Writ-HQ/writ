@@ -219,7 +219,13 @@ and verified, with the date.
       permissions (decision 0029; a test pins them). `META_STAND_IN` must stay off in production (it is ignored
       there). See decisions/0027.
 - [ ] **Writ's Meta app is real.** The Graph API client is written
-      (decision 0029) but has never run against Meta. Remaining: create
+      (decision 0029) but has never run against Meta. **First:** run
+      docs/runbooks/meta-facebook-test.md, with the product owner's own
+      Page and an app in Development mode on a local Writ. It checks
+      connecting, the history import (decision 0039, above all that the
+      Graph message id equals the webhook's `mid`), live messages,
+      replies, comments and posts, and whether the login dialog accepts
+      `scope` or needs a Login for Business `config_id`. Remaining: create
       the app in Writ's business portfolio; Business Verification; the
       redirect URIs, webhook (callback, verify token, Page fields
       `messages`, `message_echoes`, `standby`, `feed`, Instagram fields
@@ -238,6 +244,10 @@ and verified, with the date.
       the error codes in decision 0029, that subscribing the Page brings
       Instagram messages, and Messenger names. See decisions/0024 and
       0029.
+- [ ] **Instagram conversations are imported on connect too.** Facebook
+      Pages' earlier Messenger conversations are (decision 0039). Meta lets
+      only apps of a verified business read Instagram conversations
+      (`platform=instagram`), so this waits for Business Verification.
 - [x] **An account whose token stopped working is shown as needing to be
       connected again.** The workers mark it (`needs_reconnect_since`),
       the inbox and posts pages name it, and connecting again clears it.
