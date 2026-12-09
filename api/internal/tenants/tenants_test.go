@@ -16,6 +16,22 @@ import (
 
 // The whole permission table, written out. Changing who may do what means
 // changing this test, on purpose.
+func TestAtMost(t *testing.T) {
+	for _, c := range []struct{ r, limit, want Role }{
+		{RoleOwner, RoleAdmin, RoleAdmin},
+		{RoleAdmin, RoleOwner, RoleAdmin},
+		{RoleStaff, RoleAdmin, RoleStaff},
+		{RoleVolunteer, RoleStaff, RoleVolunteer},
+		{RoleAdmin, RoleAdmin, RoleAdmin},
+		{RoleAdmin, "boss", ""},
+		{"", RoleStaff, ""},
+	} {
+		if got := c.r.AtMost(c.limit); got != c.want {
+			t.Errorf("%q.AtMost(%q) = %q, want %q", c.r, c.limit, got, c.want)
+		}
+	}
+}
+
 func TestPermissionTable(t *testing.T) {
 	want := map[Role]map[Permission]bool{
 		RoleOwner: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
@@ -24,28 +40,28 @@ func TestPermissionTable(t *testing.T) {
 			ImportManage: true, ExportManage: true, MailingWrite: true, MailingSend: true, MailSettingsManage: true,
 			FormRead: true, FormManage: true, InboxRead: true, InboxReply: true, SocialManage: true,
 			PostWrite: true, PostApprove: true, AuditRead: true,
-			PaymentRead: true, PaymentRequest: true, PaymentManage: true},
+			PaymentRead: true, PaymentRequest: true, PaymentManage: true, APIKeyManage: true},
 		RoleAdmin: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
 			PersonRead: true, PersonWrite: true, PersonDelete: true, ActivityManage: true, TagManage: true, FieldManage: true,
 			CaseRead: true, CaseWrite: true, CaseDelete: true, TopicManage: true, ListRead: true, ListManage: true,
 			ImportManage: true, ExportManage: true, MailingWrite: true, MailingSend: true, MailSettingsManage: true,
 			FormRead: true, FormManage: true, InboxRead: true, InboxReply: true, SocialManage: true,
 			PostWrite: true, PostApprove: true, AuditRead: false,
-			PaymentRead: true, PaymentRequest: true, PaymentManage: false},
+			PaymentRead: true, PaymentRequest: true, PaymentManage: false, APIKeyManage: true},
 		RoleStaff: {TenantRead: true, TenantUpdate: false, MemberRead: true, MemberManage: false,
 			PersonRead: true, PersonWrite: true, PersonDelete: true, ActivityManage: false, TagManage: false, FieldManage: false,
 			CaseRead: true, CaseWrite: true, CaseDelete: false, TopicManage: false, ListRead: true, ListManage: true,
 			ImportManage: false, ExportManage: false, MailingWrite: true, MailingSend: false, MailSettingsManage: false,
 			FormRead: true, FormManage: false, InboxRead: true, InboxReply: true, SocialManage: false,
 			PostWrite: true, PostApprove: false, AuditRead: false,
-			PaymentRead: true, PaymentRequest: true, PaymentManage: false},
+			PaymentRead: true, PaymentRequest: true, PaymentManage: false, APIKeyManage: false},
 		RoleVolunteer: {TenantRead: true, TenantUpdate: false, MemberRead: false, MemberManage: false,
 			PersonRead: false, PersonWrite: false, PersonDelete: false, ActivityManage: false, TagManage: false, FieldManage: false,
 			CaseRead: false, CaseWrite: false, CaseDelete: false, TopicManage: false, ListRead: true, ListManage: false,
 			ImportManage: false, ExportManage: false, MailingWrite: false, MailingSend: false, MailSettingsManage: false,
 			FormRead: false, FormManage: false, InboxRead: false, InboxReply: false, SocialManage: false,
 			PostWrite: false, PostApprove: false, AuditRead: false,
-			PaymentRead: false, PaymentRequest: false, PaymentManage: false},
+			PaymentRead: false, PaymentRequest: false, PaymentManage: false, APIKeyManage: false},
 	}
 	if len(rolePermissions) != len(want) {
 		t.Errorf("the table has %d roles, want %d", len(rolePermissions), len(want))

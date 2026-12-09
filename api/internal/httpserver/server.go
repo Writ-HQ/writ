@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/activities"
+	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -47,6 +48,7 @@ type Handlers struct {
 	Timeline *timeline.Handler
 	Tasks    *tasks.Handler
 	Payments *payments.Handler
+	APIKeys  *apikeys.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -68,6 +70,7 @@ type api struct {
 	*timelineHandler
 	*tasksHandler
 	*paymentsHandler
+	*apiKeysHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
@@ -88,6 +91,7 @@ type (
 	activitiesHandler = activities.Handler
 	timelineHandler   = timeline.Handler
 	tasksHandler      = tasks.Handler
+	apiKeysHandler    = apikeys.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -103,6 +107,9 @@ type Options struct {
 	// TrustedProxyHops is how many proxies in front of the API append to
 	// X-Forwarded-For.
 	TrustedProxyHops int
+	// APIKeys checks workspace API keys (decision 0056); nil refuses
+	// every key as an invalid token.
+	APIKeys KeyAuthenticator
 	// WebOrigin is the web app's origin, whose pages may call the public
 	// signup and unsubscribe operations from the browser (CORS).
 	WebOrigin string
@@ -141,7 +148,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	if opts.Docs {
 		alsoPublic = docsEndpoints
 	}
-	r.Use(Authenticate(logger, authenticator, reporter, alsoPublic...))
+	r.Use(Authenticate(logger, authenticator, opts.APIKeys, reporter, alsoPublic...))
 	r.Use(RateLimitByUser(logger, opts.Limiter))
 	r.Use(CaptureWebhookBody)
 
@@ -157,6 +164,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		casesHandler: h.Cases, todayHandler: h.Today, auditHandler: h.Audit, importsHandler: h.Imports,
 		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social, paymentsHandler: h.Payments,
 		activitiesHandler: h.Activity, timelineHandler: h.Timeline, tasksHandler: h.Tasks,
+		apiKeysHandler: h.APIKeys,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger, reporter),

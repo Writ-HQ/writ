@@ -22,6 +22,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
@@ -140,6 +141,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		JWKSURL:  api.idp.JWKSURL(),
 		Now:      api.Now,
 	}), db.App, opts)
+	// Workspace API keys act as the member who made them (decision 0056).
+	apiKeyService := apikeys.NewService(db.App, authenticator)
 	if tenantOpts.EmailInvitations && tenantOpts.Inserter == nil {
 		tenantOpts.Inserter = inserter(t)
 	}
@@ -186,7 +189,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Activity: activities.NewHandler(activities.NewService(db.App)),
 		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
 		Tasks:    tasks.NewHandler(taskService),
-	}, httpserver.Options{})
+		APIKeys:  apikeys.NewHandler(apiKeyService),
+	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }
 

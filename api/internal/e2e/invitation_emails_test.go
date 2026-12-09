@@ -210,7 +210,7 @@ func TestInvitationEmailAfterChanges(t *testing.T) {
 	}
 	rec := preview(t, api, newNamedPerson(t, api, "Example Twice", again), linkToken(t, mail.Text, "/en/invite#"))
 	requireStatus(t, rec, http.StatusOK)
-	if p := decode[oapi.InvitationPreview](t, rec); p.Role != oapi.Admin {
+	if p := decode[oapi.InvitationPreview](t, rec); p.Role != oapi.RoleAdmin {
 		t.Errorf("the invitation sent = %+v", p)
 	}
 

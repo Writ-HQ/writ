@@ -326,7 +326,7 @@ func TestChangeMemberRole(t *testing.T) {
 	t.Run("the role a member already has changes nothing", func(t *testing.T) {
 		rec := call(t, api, owner, http.MethodPatch, staffPath, map[string]any{"role": "staff"})
 		requireStatus(t, rec, http.StatusOK)
-		if got := decode[oapi.Member](t, rec); got.Role != oapi.Staff {
+		if got := decode[oapi.Member](t, rec); got.Role != oapi.RoleStaff {
 			t.Errorf("role = %q, want staff", got.Role)
 		}
 		if events := memberEvents(t, tm.tenant.Id, owner); len(events) != 0 {

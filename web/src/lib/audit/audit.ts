@@ -5,6 +5,8 @@
 
 export const knownActions = [
   "activity.deleted",
+  "api_key.created",
+  "api_key.revoked",
   "automatic_message.sent",
   "automatic_message.updated",
   "case.deleted",

@@ -102,6 +102,10 @@ const (
 	// AuditRead: read the workspace's audit log, who did what and when
 	// (decision 0043). Owners only: it shows what admins did too.
 	AuditRead Permission = "audit.read"
+	// APIKeyManage: make and revoke the workspace's API keys, which other
+	// tools use to call the API as the member who made them (decision
+	// 0056).
+	APIKeyManage Permission = "api_key.manage"
 	// PaymentRead: see whether the workspace's Stripe account is
 	// connected, and its payments (decision 0057).
 	PaymentRead Permission = "payment.read"
@@ -123,13 +127,13 @@ var rolePermissions = map[Role][]Permission{
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
-		PaymentRead, PaymentRequest, PaymentManage},
+		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
-		PaymentRead, PaymentRequest},
+		PaymentRead, PaymentRequest, APIKeyManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
@@ -137,6 +141,23 @@ var rolePermissions = map[Role][]Permission{
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},
+}
+
+// rank orders the roles, most access first.
+var rank = map[Role]int{RoleOwner: 0, RoleAdmin: 1, RoleStaff: 2, RoleVolunteer: 3}
+
+// AtMost returns the lower of the two roles: r, or limit when limit gives
+// less access. An unknown role on either side gives no role at all.
+func (r Role) AtMost(limit Role) Role {
+	a, okA := rank[r]
+	b, okB := rank[limit]
+	if !okA || !okB {
+		return ""
+	}
+	if b > a {
+		return limit
+	}
+	return r
 }
 
 // Can reports whether the role holds the permission. An unknown role

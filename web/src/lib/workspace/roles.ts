@@ -38,6 +38,7 @@ export type Permission =
   | "payment.read"
   | "payment.request"
   | "payment.manage"
+  | "api_key.manage"
   | "audit.read";
 
 const manager: readonly Permission[] = [
@@ -71,6 +72,7 @@ const manager: readonly Permission[] = [
   "post.approve",
   "payment.read",
   "payment.request",
+  "api_key.manage",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {

@@ -43,6 +43,25 @@ info:
     does not help; the client should tell the user their account is
     disabled.
 
+    ## API keys
+
+    Another tool can call the API with a workspace's API key instead of a
+    sign-in, sent the same way: `Authorization: Bearer writ_...`. Owners
+    and admins make keys (decision 0056). A key:
+
+    - acts as the member who made it, with the key's role or that
+      member's current role, whichever is lower; it stops working when
+      they leave the workspace or their account is disabled;
+    - works for its own workspace only: any other `tenant_id` is `404`;
+    - may call only the operations marked `x-writ-api-key: true`; any
+      other is `403` with code `permission_denied`;
+    - is refused with `401` and code `unauthenticated` once it is revoked
+      or expired, or if it is not a key at all.
+
+    Every change made with a key is in the audit log with the key's id
+    (`api_key_id` in its metadata), and each key counts its requests by
+    day. Keys are limited by key, like accounts.
+
     ## Errors
 
     Every error response, on every endpoint, has a body that follows the
@@ -114,6 +133,8 @@ tags:
       any tenant's data.
   - name: tenants
     description: Tenants and the caller's membership of them
+  - name: api-keys
+    description: Keys other tools use to call the API for a workspace
 security:
   - bearerAuth: []
 paths:
@@ -191,6 +212,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: getTenant
+      x-writ-api-key: true
       summary: A tenant
       description: The tenant and the caller's role in it.
       tags: [tenants]
@@ -539,6 +561,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listPeople
+      x-writ-api-key: true
       summary: The tenant's people
       description: >-
         Lists the tenant's people by last name, then first name, with people
@@ -584,6 +607,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: createPerson
+      x-writ-api-key: true
       summary: Add a person
       description: >-
         Owners, admins and staff. A person needs at least one of a first
@@ -637,6 +661,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     post:
       operationId: searchPeople
+      x-writ-api-key: true
       summary: Search the tenant's people
       description: >-
         Finds people whose name or email address contains the search text,
@@ -681,6 +706,7 @@ paths:
       - $ref: "#/components/parameters/PersonId"
     get:
       operationId: getPerson
+      x-writ-api-key: true
       summary: One person
       description: Owners, admins and staff only.
       tags: [people]
@@ -705,6 +731,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     patch:
       operationId: updatePerson
+      x-writ-api-key: true
       summary: Change a person's details
       description: >-
         Owners, admins and staff. Only the fields given change. `emails`,
@@ -745,6 +772,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     delete:
       operationId: deletePerson
+      x-writ-api-key: true
       summary: Delete a person
       description: >-
         Owners, admins and staff. The person disappears from lists,
@@ -774,6 +802,7 @@ paths:
       - $ref: "#/components/parameters/PersonId"
     get:
       operationId: listConsentHistory
+      x-writ-api-key: true
       summary: A person's consent history
       description: >-
         Every change of the person's consent, on every channel, newest
@@ -804,6 +833,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: recordConsent
+      x-writ-api-key: true
       summary: Record a change of consent
       description: >-
         Owners, admins and staff. Records that the person opted in, opted
@@ -877,6 +907,7 @@ paths:
       - $ref: "#/components/parameters/PersonId"
     get:
       operationId: listPersonMailings
+      x-writ-api-key: true
       summary: The mailings a person was sent
       description: >-
         The mailings a person was sent or queued for, newest first, with
@@ -911,6 +942,7 @@ paths:
       - $ref: "#/components/parameters/PersonId"
     get:
       operationId: listPersonOrganisations
+      x-writ-api-key: true
       summary: The organisations a person is linked to
       description: By organisation name, with the person's role at each. Owners, admins and staff only.
       tags: [people]
@@ -935,6 +967,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: linkPersonOrganisation
+      x-writ-api-key: true
       summary: Link a person to an organisation
       description: >-
         Owners, admins and staff. A person is linked to an organisation at
@@ -979,6 +1012,7 @@ paths:
       - $ref: "#/components/parameters/LinkId"
     patch:
       operationId: updatePersonOrganisation
+      x-writ-api-key: true
       summary: Change a person's role at an organisation
       description: Owners, admins and staff.
       tags: [people]
@@ -1011,6 +1045,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     delete:
       operationId: unlinkPersonOrganisation
+      x-writ-api-key: true
       summary: Unlink a person from an organisation
       description: Owners, admins and staff. The organisation stays.
       tags: [people]
@@ -1035,6 +1070,7 @@ paths:
       - $ref: "#/components/parameters/PersonId"
     get:
       operationId: listRelationships
+      x-writ-api-key: true
       summary: A person's relationships
       description: >-
         The people this person is related to, each with what they are to
@@ -1061,6 +1097,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: addRelationship
+      x-writ-api-key: true
       summary: Relate two people
       description: >-
         Says what another of the tenant's people is to this one: `role:
@@ -1107,6 +1144,7 @@ paths:
       - $ref: "#/components/parameters/RelationshipId"
     delete:
       operationId: deleteRelationship
+      x-writ-api-key: true
       summary: Remove a relationship
       description: Owners, admins and staff. It is gone for both people.
       tags: [people]
@@ -1131,6 +1169,7 @@ paths:
       - $ref: "#/components/parameters/PersonId"
     post:
       operationId: restorePerson
+      x-writ-api-key: true
       summary: Undo deleting a person
       description: >-
         Owners, admins and staff. Brings back a deleted person with their
@@ -1244,6 +1283,7 @@ paths:
       - $ref: "#/components/parameters/PersonId"
     put:
       operationId: movePerson
+      x-writ-api-key: true
       summary: Change where one person lives
       description: >-
         Owners, admins and staff. Moves this person only; the others in
@@ -1294,6 +1334,7 @@ paths:
       - $ref: "#/components/parameters/HouseholdId"
     get:
       operationId: getHousehold
+      x-writ-api-key: true
       summary: A household and who lives there
       description: Owners, admins and staff only.
       tags: [people]
@@ -1361,6 +1402,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listCustomFields
+      x-writ-api-key: true
       summary: The tenant's custom fields
       description: >-
         The fields the tenant has added to its people, in the order they
@@ -1876,6 +1918,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listLists
+      x-writ-api-key: true
       summary: The tenant's lists
       description: >-
         Lists that update themselves, in name order. Owners, admins and
@@ -1953,6 +1996,7 @@ paths:
       - $ref: "#/components/parameters/ListId"
     get:
       operationId: getList
+      x-writ-api-key: true
       summary: One list
       description: A volunteer gets `404` for a list not assigned to them.
       tags: [people]
@@ -2037,6 +2081,7 @@ paths:
       - $ref: "#/components/parameters/ListId"
     get:
       operationId: listPeopleInList
+      x-writ-api-key: true
       summary: The people a list matches now
       description: >-
         In the same order as the tenant's people. A volunteer may read
@@ -2117,6 +2162,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listTags
+      x-writ-api-key: true
       summary: The tenant's tags
       description: Lists the tenant's tags by name. Owners, admins and staff only.
       tags: [people]
@@ -2144,6 +2190,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: createTag
+      x-writ-api-key: true
       summary: Make a tag
       description: >-
         Owners, admins and staff. Tag names are unique in a tenant, ignoring
@@ -2593,6 +2640,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listOrganisations
+      x-writ-api-key: true
       summary: The tenant's organisations
       description: >-
         Organisations (employers, businesses, community groups) by name.
@@ -2622,6 +2670,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: createOrganisation
+      x-writ-api-key: true
       summary: Add an organisation
       description: >-
         Owners, admins and staff. Two organisations may share a name.
@@ -2661,6 +2710,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     post:
       operationId: searchOrganisations
+      x-writ-api-key: true
       summary: Search the tenant's organisations
       description: >-
         Organisations whose name contains the search text, ignoring case,
@@ -2702,6 +2752,7 @@ paths:
       - $ref: "#/components/parameters/OrganisationId"
     get:
       operationId: getOrganisation
+      x-writ-api-key: true
       summary: An organisation
       description: Owners, admins and staff only.
       tags: [people]
@@ -2726,6 +2777,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     put:
       operationId: updateOrganisation
+      x-writ-api-key: true
       summary: Change an organisation
       description: >-
         Replaces the organisation's details with those sent: a detail left
@@ -2786,6 +2838,7 @@ paths:
       - $ref: "#/components/parameters/OrganisationId"
     get:
       operationId: listOrganisationPeople
+      x-writ-api-key: true
       summary: The people linked to an organisation
       description: >-
         In the order of the people list, with each person's role there.
@@ -2818,6 +2871,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listCases
+      x-writ-api-key: true
       summary: The tenant's cases
       description: >-
         Cases, newest first. Owners, admins and staff only. Filters
@@ -2893,6 +2947,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: createCase
+      x-writ-api-key: true
       summary: Open a case
       description: >-
         Owners, admins and staff. The case is numbered after the tenant's
@@ -2938,6 +2993,7 @@ paths:
       - $ref: "#/components/parameters/CaseId"
     get:
       operationId: getCase
+      x-writ-api-key: true
       summary: One case
       description: Owners, admins and staff only.
       tags: [cases]
@@ -2962,6 +3018,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     patch:
       operationId: updateCase
+      x-writ-api-key: true
       summary: Change a case
       description: >-
         Owners, admins and staff. Only the fields given change; `clear`
@@ -3055,6 +3112,7 @@ paths:
       - $ref: "#/components/parameters/CaseId"
     get:
       operationId: listCaseNotes
+      x-writ-api-key: true
       summary: A case's notes
       description: Oldest first. Owners, admins and staff only.
       tags: [cases]
@@ -3082,6 +3140,7 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: addCaseNote
+      x-writ-api-key: true
       summary: Add a note to a case
       description: >-
         Owners, admins and staff. Notes are not changed once written. A
@@ -3293,6 +3352,7 @@ paths:
       - $ref: "#/components/parameters/CaseId"
     get:
       operationId: listCaseHistory
+      x-writ-api-key: true
       summary: A case's history
       description: >-
         Every change to the case, newest first: who did what, and for
@@ -3519,6 +3579,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listCaseTopics
+      x-writ-api-key: true
       summary: The tenant's case topics
       description: In name order. Owners, admins and staff only.
       tags: [cases]
@@ -3685,6 +3746,106 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditEventPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/api-keys:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listAPIKeys
+      summary: The workspace's API keys
+      description: >-
+        Every key made for the workspace, newest first, including those
+        revoked or expired. A key's secret is never returned again after
+        it is made. Owners and admins (`api_key.manage`, decision 0056).
+      tags: [api-keys]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of keys.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createAPIKey
+      summary: Make an API key
+      description: >-
+        Makes a key that acts as the caller, with the role given, which may
+        not be above the caller's own. The response is the only time the
+        key's secret (`token`) is shown: only its hash is kept. A workspace
+        may have at most 25 keys that are neither revoked nor expired
+        (`409`, `too_many_api_keys`). Recorded in the audit log
+        (`api_key.created`).
+      tags: [api-keys]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateApiKeyRequest"
+      responses:
+        "201":
+          description: The key, with its secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedApiKey"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/api-keys/{api_key_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ApiKeyId"
+    delete:
+      operationId: revokeAPIKey
+      summary: Revoke an API key
+      description: >-
+        The key stops working at once, and for good. Revoking one already
+        revoked changes nothing. Recorded in the audit log
+        (`api_key.revoked`).
+      tags: [api-keys]
+      responses:
+        "204":
+          description: The key is revoked.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -4290,6 +4451,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listMailings
+      x-writ-api-key: true
       summary: The tenant's mailings
       description: Newest first, drafts and sent. Owners, admins and staff.
       tags: [mailings]
@@ -4357,6 +4519,7 @@ paths:
       - $ref: "#/components/parameters/MailingId"
     get:
       operationId: getMailing
+      x-writ-api-key: true
       summary: One mailing
       description: With counts of what happened, once it is sent. Owners, admins and staff.
       tags: [mailings]
@@ -4845,6 +5008,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: listSignupForms
+      x-writ-api-key: true
       summary: The tenant's signup forms
       description: Newest first. Owners, admins and staff.
       tags: [signup-forms]
@@ -4915,6 +5079,7 @@ paths:
       - $ref: "#/components/parameters/SignupFormId"
     get:
       operationId: getSignupForm
+      x-writ-api-key: true
       summary: One signup form
       description: Owners, admins and staff.
       tags: [signup-forms]
@@ -6439,8 +6604,10 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
-      description: An access token issued by the identity provider.
+      description: >-
+        An access token issued by the identity provider (a signed JWT), or
+        a workspace's API key (`writ_...`) for the operations marked
+        `x-writ-api-key: true`.
   parameters:
     TenantId:
       name: tenant_id
@@ -6646,6 +6813,14 @@ components:
       in: path
       required: true
       description: The `id` of one of the person's relationships.
+      schema:
+        type: string
+        format: uuid
+    ApiKeyId:
+      name: api_key_id
+      in: path
+      required: true
+      description: An API key's `id`. `404` unless it is a key of this tenant.
       schema:
         type: string
         format: uuid
@@ -8599,6 +8774,7 @@ components:
         - last_owner
         - already_member
         - too_many_invitations
+        - too_many_api_keys
         - validation_failed
         - mail_settings_required
         - no_recipients
@@ -9747,6 +9923,95 @@ components:
         created_at:
           type: string
           format: date-time
+    ApiKeyRole:
+      type: string
+      description: >-
+        The most a key may do: the permissions of this role. A key never
+        does more than the member who made it can do now.
+      enum: [admin, staff, volunteer]
+    ApiKey:
+      type: object
+      required: [id, name, role, prefix, created_by, created_at, expires_at, last_used_at, revoked_at, revoked_by, requests_last_30_days, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: What the key is for, such as the tool that uses it.
+        role:
+          $ref: "#/components/schemas/ApiKeyRole"
+        prefix:
+          type: string
+          description: The start of the key, to tell keys apart. Not a secret.
+          example: writ_k3Fq9a
+        created_by:
+          description: The member the key acts as. Null once their account is gone.
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: ["string", "null"]
+          format: date-time
+        last_used_at:
+          type: ["string", "null"]
+          format: date-time
+          description: About when the key was last used, to the minute.
+        revoked_at:
+          type: ["string", "null"]
+          format: date-time
+        revoked_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        requests_last_30_days:
+          type: integer
+          format: int64
+          description: Requests made with the key in the last 30 days, counted by day in UTC.
+        status:
+          type: string
+          description: >-
+            `active`; `revoked`; `expired`; or `inactive` when the member it
+            acts as is no longer an active member of the workspace.
+          enum: [active, revoked, expired, inactive]
+    CreatedApiKey:
+      allOf:
+        - $ref: "#/components/schemas/ApiKey"
+        - type: object
+          required: [token]
+          properties:
+            token:
+              type: string
+              description: The key's secret. Shown this once; keep it somewhere safe.
+    ApiKeyPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKey"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateApiKeyRequest:
+      type: object
+      required: [name, role]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          description: 1 to 100 characters on one line, after trimming spaces.
+          minLength: 1
+          maxLength: 100
+        role:
+          $ref: "#/components/schemas/ApiKeyRole"
+        expires_at:
+          type: string
+          format: date-time
+          description: When the key stops working, in the future and at most two years ahead. Never, when left out.
     AuditEventPage:
       type: object
       required: [data, page]

@@ -482,3 +482,7 @@ and verified, with the date.
     processing addendum, and the commitments on retention (24 months
     after launch), breach notice (72 hours) and deletion (90 days);
   - name a privacy officer.
+
+- **API key usage rows.** `api_key_uses` gains a row per key a day and
+  nothing removes them yet. Add them to `purge retention` (older than a
+  year, say) before keys see real use. See decision 0056.

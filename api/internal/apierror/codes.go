@@ -45,6 +45,9 @@ const (
 	// TooManyInvitations: the tenant has as many pending invitations as it
 	// may (409).
 	TooManyInvitations Code = oapi.ErrorCodeTooManyInvitations
+	// TooManyAPIKeys: the tenant has as many live API keys as it may
+	// (409).
+	TooManyAPIKeys Code = oapi.ErrorCodeTooManyApiKeys
 	// ValidationFailed: the request body failed validation (422).
 	ValidationFailed Code = oapi.ErrorCodeValidationFailed
 	// MailSettingsRequired: the tenant must say who its email is from
@@ -91,6 +94,7 @@ var Codes = []Code{
 	LastOwner,
 	AlreadyMember,
 	TooManyInvitations,
+	TooManyAPIKeys,
 	ValidationFailed,
 	MailSettingsRequired,
 	NoRecipients,

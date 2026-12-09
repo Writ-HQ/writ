@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Writ-HQ/writ/api/internal/activities"
+	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -92,6 +93,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		MFAMethods: cfg.OIDCMFAMethods,
 		Logger:     logger,
 	})
+	// Workspace API keys act as the member who made them (decision 0056).
+	apiKeyService := apikeys.NewService(pool, authenticator)
 	// The API only enqueues jobs; cmd/worker works them.
 	inserter, err := jobs.NewInserter(pool, logger)
 	if err != nil {
@@ -191,7 +194,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Activity: activities.NewHandler(activities.NewService(pool)),
 		Timeline: timeline.NewHandler(timeline.NewService(pool)),
 		Tasks:    tasks.NewHandler(taskService),
-	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
+		APIKeys:  apikeys.NewHandler(apiKeyService),
+	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 

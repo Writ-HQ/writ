@@ -149,6 +149,16 @@ sql:
         omit_unused_structs: true
   - engine: postgresql
     schema: db/migrations
+    queries: internal/apikeys/queries
+    gen:
+      go:
+        package: apikeysdb
+        out: internal/apikeys/apikeysdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
     queries: internal/activities/queries
     gen:
       go:

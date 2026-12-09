@@ -51,6 +51,7 @@ describe("messages", () => {
     "App.person.timeline.platforms.facebook",
     "App.person.timeline.platforms.instagram",
     "LocaleSwitcher.en",
+    "App.apiKeys.statuses.active",
     "App.forms.picture.size",
     "App.email.automatic.body",
     "App.payments.table.date",
