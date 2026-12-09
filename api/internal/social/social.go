@@ -180,8 +180,16 @@ type Account struct {
 	// replies and posts through it fail until it is connected again. Nil
 	// while the token works, and always for a disconnected account.
 	NeedsReconnectSince *time.Time
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
+	// History is where the import of a Facebook Page's earlier
+	// conversations is (decision 0039); nil when none was asked for.
+	History *HistoryState
+	// HistoryImportedAt is when the import finished, if it is done.
+	HistoryImportedAt *time.Time
+	// HistoryConversations and HistoryMessages are what it brought in.
+	HistoryConversations int
+	HistoryMessages      int
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 // Taken is an account connected to another tenant.

@@ -186,6 +186,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &social.ModerateWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer, Files: store})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: pool, Meta: meta})
+	river.AddWorker(workers, &social.HistoryWorker{DB: pool, Meta: meta, Sealer: sealer})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter)
 	if err != nil {

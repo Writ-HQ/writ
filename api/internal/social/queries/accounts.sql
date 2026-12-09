@@ -78,3 +78,32 @@ FROM find_social_account(sqlc.arg(platform)::text, sqlc.arg(external_id)::text) 
 -- no tenant set.
 -- name: PageInUse :one
 SELECT social_page_in_use(sqlc.arg(page_id)::text)::boolean AS in_use;
+
+-- StartHistoryImport asks for a Facebook Page's earlier conversations to
+-- be imported (decision 0039), unless they were, or are being, or another
+-- workspace had the Page first. It returns the account if the import is
+-- to be queued.
+-- name: StartHistoryImport :one
+UPDATE social_accounts SET history_import = 'pending'
+WHERE id = $1 AND platform = 'facebook' AND status = 'connected'
+	AND (history_import IS NULL OR history_import = 'failed')
+RETURNING *;
+
+-- NoteHistoryProgress adds what one conversation of the import brought.
+-- name: NoteHistoryProgress :exec
+UPDATE social_accounts SET history_conversations = history_conversations + sqlc.arg(conversations)::integer,
+	history_messages = history_messages + sqlc.arg(messages)::integer
+WHERE id = sqlc.arg(id);
+
+-- FinishHistoryImport records how the import ended: done, failed or
+-- skipped. It returns nothing if the import was not pending.
+-- name: FinishHistoryImport :one
+UPDATE social_accounts SET history_import = sqlc.arg(outcome)::text,
+	history_imported_at = CASE WHEN sqlc.arg(outcome)::text = 'done' THEN now() END
+WHERE id = sqlc.arg(id) AND history_import = 'pending'
+RETURNING history_conversations, history_messages;
+
+-- AccountHeldElsewhere is whether another tenant has ever had the account
+-- (migration 00043).
+-- name: AccountHeldElsewhere :one
+SELECT social_account_held_elsewhere(sqlc.arg(platform)::text, sqlc.arg(external_id)::text)::boolean AS elsewhere;

@@ -3584,7 +3584,10 @@ paths:
         inbox. A Page or account already connected to another tenant is not
         connected and is listed in `taken`: one account's messages go to one
         tenant only. Connecting one again after it was disconnected keeps
-        its conversations. `503 provider_not_configured` when this server is not set up for Meta.
+        its conversations. The first time a Facebook Page is connected (or
+        again after its import failed), its earlier Messenger conversations
+        are imported in the background (`history_import`, decision 0039).
+        `503 provider_not_configured` when this server is not set up for Meta.
         Owners and admins only.
       tags: [social]
       requestBody:
@@ -5465,7 +5468,7 @@ components:
       type: object
       description: A Facebook Page or an Instagram professional account.
       required: [id, platform, external_id, name, status, connected_by, connected_at, disconnected_at, needs_reconnect_since,
-        created_at, updated_at]
+        history_import, history_imported_at, history_conversations, history_messages, created_at, updated_at]
       properties:
         id:
           type: string
@@ -5498,12 +5501,39 @@ components:
             connects it again, which clears this; so does a reply or post that goes through.
             An Instagram account uses its Facebook Page's token, so the two are marked and
             cleared together. Null while the token works, and for a disconnected account.
+        history_import:
+          oneOf:
+            - $ref: "#/components/schemas/SocialHistoryImport"
+            - type: "null"
+        history_imported_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the import of the Page's earlier conversations finished; null unless `history_import` is `done`.
+        history_conversations:
+          type: integer
+          minimum: 0
+          description: How many earlier conversations the import brought in (or added to) so far.
+        history_messages:
+          type: integer
+          minimum: 0
+          description: How many earlier messages the import brought in so far.
         created_at:
           type: string
           format: date-time
         updated_at:
           type: string
           format: date-time
+    SocialHistoryImport:
+      type: string
+      description: >-
+        Where the import of a Facebook Page's earlier Messenger conversations is
+        (decision 0039): its 100 most recently active conversations, each with its
+        20 most recent messages, imported in the background when the Page is first
+        connected. `pending` (queued or running), `done`, `failed` (connecting the
+        Page again tries again) or `skipped` (another workspace had the Page before,
+        so its history is not this one's). Null when no import was asked for: an
+        Instagram account, or a Page connected before imports existed.
+      enum: [pending, done, failed, skipped]
     SocialAccountPage:
       type: object
       required: [data, page]

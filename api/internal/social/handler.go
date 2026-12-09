@@ -547,13 +547,19 @@ func (h *Handler) ReceiveMetaWebhook(ctx context.Context, req oapi.ReceiveMetaWe
 }
 
 func toAPIAccount(a Account) oapi.SocialAccount {
-	return oapi.SocialAccount{
+	out := oapi.SocialAccount{
 		Id: openapi_types.UUID(a.ID), Platform: oapi.SocialPlatform(a.Platform), ExternalId: a.ExternalID, Name: a.Name,
 		Status: oapi.SocialAccountStatus(a.Status), ConnectedBy: openapi_types.UUID(a.ConnectedBy),
 		ConnectedAt: a.ConnectedAt.UTC(), DisconnectedAt: utc(a.DisconnectedAt),
-		NeedsReconnectSince: utc(a.NeedsReconnectSince),
-		CreatedAt:           a.CreatedAt.UTC(), UpdatedAt: a.UpdatedAt.UTC(),
+		NeedsReconnectSince: utc(a.NeedsReconnectSince), HistoryImportedAt: utc(a.HistoryImportedAt),
+		HistoryConversations: a.HistoryConversations, HistoryMessages: a.HistoryMessages,
+		CreatedAt: a.CreatedAt.UTC(), UpdatedAt: a.UpdatedAt.UTC(),
 	}
+	if a.History != nil {
+		h := oapi.SocialHistoryImport(*a.History)
+		out.HistoryImport = &h
+	}
+	return out
 }
 
 func toAPIThread(t Thread) oapi.SocialThread {

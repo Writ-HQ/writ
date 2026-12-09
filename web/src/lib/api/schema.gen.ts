@@ -1683,7 +1683,7 @@ export interface paths {
         put?: never;
         /**
          * Connect Facebook Pages and Instagram accounts
-         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. `503 provider_not_configured` when this server is not set up for Meta. Owners and admins only.
+         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. The first time a Facebook Page is connected (or again after its import failed), its earlier Messenger conversations are imported in the background (`history_import`, decision 0039). `503 provider_not_configured` when this server is not set up for Meta. Owners and admins only.
          */
         post: operations["connectSocialAccounts"];
         delete?: never;
@@ -2475,11 +2475,26 @@ export interface components {
              * @description When Meta first refused the account's access token (revoked, expired, or the password changed). Replies and posts through it fail until an owner or admin connects it again, which clears this; so does a reply or post that goes through. An Instagram account uses its Facebook Page's token, so the two are marked and cleared together. Null while the token works, and for a disconnected account.
              */
             needs_reconnect_since: string | null;
+            history_import: components["schemas"]["SocialHistoryImport"] | null;
+            /**
+             * Format: date-time
+             * @description When the import of the Page's earlier conversations finished; null unless `history_import` is `done`.
+             */
+            history_imported_at: string | null;
+            /** @description How many earlier conversations the import brought in (or added to) so far. */
+            history_conversations: number;
+            /** @description How many earlier messages the import brought in so far. */
+            history_messages: number;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
         };
+        /**
+         * @description Where the import of a Facebook Page's earlier Messenger conversations is (decision 0039): its 100 most recently active conversations, each with its 20 most recent messages, imported in the background when the Page is first connected. `pending` (queued or running), `done`, `failed` (connecting the Page again tries again) or `skipped` (another workspace had the Page before, so its history is not this one's). Null when no import was asked for: an Instagram account, or a Page connected before imports existed.
+         * @enum {string}
+         */
+        SocialHistoryImport: "pending" | "done" | "failed" | "skipped";
         SocialAccountPage: {
             data: components["schemas"]["SocialAccount"][];
             page: components["schemas"]["PageInfo"];

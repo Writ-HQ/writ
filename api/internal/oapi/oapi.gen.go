@@ -876,6 +876,30 @@ func (e SocialCommentModeration) Valid() bool {
 	}
 }
 
+// Defines values for SocialHistoryImport.
+const (
+	SocialHistoryImportDone    SocialHistoryImport = "done"
+	SocialHistoryImportFailed  SocialHistoryImport = "failed"
+	SocialHistoryImportPending SocialHistoryImport = "pending"
+	SocialHistoryImportSkipped SocialHistoryImport = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the SocialHistoryImport enum.
+func (e SocialHistoryImport) Valid() bool {
+	switch e {
+	case SocialHistoryImportDone:
+		return true
+	case SocialHistoryImportFailed:
+		return true
+	case SocialHistoryImportPending:
+		return true
+	case SocialHistoryImportSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SocialMediaContentType.
 const (
 	SocialMediaContentTypeImagejpeg SocialMediaContentType = "image/jpeg"
@@ -2625,9 +2649,19 @@ type SocialAccount struct {
 	DisconnectedAt *time.Time         `json:"disconnected_at"`
 
 	// ExternalId Meta's ID for the Page or account.
-	ExternalId string             `json:"external_id"`
-	Id         openapi_types.UUID `json:"id"`
-	Name       string             `json:"name"`
+	ExternalId string `json:"external_id"`
+
+	// HistoryConversations How many earlier conversations the import brought in (or added to) so far.
+	HistoryConversations int                  `json:"history_conversations"`
+	HistoryImport        *SocialHistoryImport `json:"history_import"`
+
+	// HistoryImportedAt When the import of the Page's earlier conversations finished; null unless `history_import` is `done`.
+	HistoryImportedAt *time.Time `json:"history_imported_at"`
+
+	// HistoryMessages How many earlier messages the import brought in so far.
+	HistoryMessages int                `json:"history_messages"`
+	Id              openapi_types.UUID `json:"id"`
+	Name            string             `json:"name"`
 
 	// NeedsReconnectSince When Meta first refused the account's access token (revoked, expired, or the password changed). Replies and posts through it fail until an owner or admin connects it again, which clears this; so does a reply or post that goes through. An Instagram account uses its Facebook Page's token, so the two are marked and cleared together. Null while the token works, and for a disconnected account.
 	NeedsReconnectSince *time.Time     `json:"needs_reconnect_since"`
@@ -2701,6 +2735,9 @@ type SocialCommentPage struct {
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
 }
+
+// SocialHistoryImport Where the import of a Facebook Page's earlier Messenger conversations is (decision 0039): its 100 most recently active conversations, each with its 20 most recent messages, imported in the background when the Page is first connected. `pending` (queued or running), `done`, `failed` (connecting the Page again tries again) or `skipped` (another workspace had the Page before, so its history is not this one's). Null when no import was asked for: an Instagram account, or a Page connected before imports existed.
+type SocialHistoryImport string
 
 // SocialMedia A picture uploaded for posts, kept as a JPEG without metadata.
 type SocialMedia struct {

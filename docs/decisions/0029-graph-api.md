@@ -195,3 +195,14 @@ replies to, hides and deletes comments (`ReplyComment`, `HideComment`,
 and `instagram_manage_comments`. Pages connected before this must be
 connected again to be subscribed to `feed` and to grant the new
 permissions.
+
+## Update 2026-12-09: history and the first real test
+
+Decision 0039 adds `Conversations` and `ConversationMessages`, which
+import a Page's earlier Messenger conversations when it is connected.
+docs/runbooks/meta-facebook-test.md is the first test against the real
+Graph API: the product owner's own Page, an app in Development mode, and
+a tunnel to a local API. Step 7 above ("only published apps get
+webhooks") is one of the things it checks. Meta's Messenger
+documentation says Standard Access receives notifications from people
+with a role on the app.

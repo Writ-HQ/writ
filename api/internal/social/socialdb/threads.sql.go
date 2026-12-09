@@ -61,7 +61,7 @@ func (q *Queries) DeleteThread(ctx context.Context, id uuid.UUID) (int64, error)
 }
 
 const findCommentThreadForUpdate = `-- name: FindCommentThreadForUpdate :one
-SELECT id, tenant_id, account_id, participant_id, participant_name, person_id, status, unread, last_message_at, last_inbound_at, deleted_at, created_at, updated_at, kind, post_external_id, post_url FROM social_threads
+SELECT id, tenant_id, account_id, participant_id, participant_name, person_id, status, unread, last_message_at, last_inbound_at, deleted_at, created_at, updated_at, kind, post_external_id, post_url, history_imported_at FROM social_threads
 WHERE account_id = $1 AND post_external_id = $2
 	AND participant_id = $3 AND deleted_at IS NULL AND kind = 'comments'
 FOR UPDATE
@@ -93,12 +93,40 @@ func (q *Queries) FindCommentThreadForUpdate(ctx context.Context, arg FindCommen
 		&i.Kind,
 		&i.PostExternalID,
 		&i.PostUrl,
+		&i.HistoryImportedAt,
 	)
 	return i, err
 }
 
+const findThreadForImport = `-- name: FindThreadForImport :one
+SELECT id, history_imported_at, deleted_at FROM social_threads
+WHERE account_id = $1 AND participant_id = $2 AND kind = 'messages'
+ORDER BY (deleted_at IS NULL) DESC, created_at DESC, id DESC
+LIMIT 1
+`
+
+type FindThreadForImportParams struct {
+	AccountID     uuid.UUID
+	ParticipantID string
+}
+
+type FindThreadForImportRow struct {
+	ID                uuid.UUID
+	HistoryImportedAt *time.Time
+	DeletedAt         *time.Time
+}
+
+// FindThreadForImport returns the conversation with someone, the one not
+// deleted first; a deleted one tells the import to leave them alone.
+func (q *Queries) FindThreadForImport(ctx context.Context, arg FindThreadForImportParams) (FindThreadForImportRow, error) {
+	row := q.db.QueryRow(ctx, findThreadForImport, arg.AccountID, arg.ParticipantID)
+	var i FindThreadForImportRow
+	err := row.Scan(&i.ID, &i.HistoryImportedAt, &i.DeletedAt)
+	return i, err
+}
+
 const findThreadForUpdate = `-- name: FindThreadForUpdate :one
-SELECT id, tenant_id, account_id, participant_id, participant_name, person_id, status, unread, last_message_at, last_inbound_at, deleted_at, created_at, updated_at, kind, post_external_id, post_url FROM social_threads
+SELECT id, tenant_id, account_id, participant_id, participant_name, person_id, status, unread, last_message_at, last_inbound_at, deleted_at, created_at, updated_at, kind, post_external_id, post_url, history_imported_at FROM social_threads
 WHERE account_id = $1 AND participant_id = $2 AND deleted_at IS NULL
 	AND kind = 'messages'
 FOR UPDATE
@@ -129,12 +157,13 @@ func (q *Queries) FindThreadForUpdate(ctx context.Context, arg FindThreadForUpda
 		&i.Kind,
 		&i.PostExternalID,
 		&i.PostUrl,
+		&i.HistoryImportedAt,
 	)
 	return i, err
 }
 
 const getAnyThread = `-- name: GetAnyThread :one
-SELECT id, tenant_id, account_id, participant_id, participant_name, person_id, status, unread, last_message_at, last_inbound_at, deleted_at, created_at, updated_at, kind, post_external_id, post_url FROM social_threads WHERE id = $1
+SELECT id, tenant_id, account_id, participant_id, participant_name, person_id, status, unread, last_message_at, last_inbound_at, deleted_at, created_at, updated_at, kind, post_external_id, post_url, history_imported_at FROM social_threads WHERE id = $1
 `
 
 // GetAnyThread returns a conversation even if it was deleted.
@@ -158,12 +187,13 @@ func (q *Queries) GetAnyThread(ctx context.Context, id uuid.UUID) (SocialThread,
 		&i.Kind,
 		&i.PostExternalID,
 		&i.PostUrl,
+		&i.HistoryImportedAt,
 	)
 	return i, err
 }
 
 const getThread = `-- name: GetThread :one
-SELECT t.id, t.tenant_id, t.account_id, t.participant_id, t.participant_name, t.person_id, t.status, t.unread, t.last_message_at, t.last_inbound_at, t.deleted_at, t.created_at, t.updated_at, t.kind, t.post_external_id, t.post_url, a.platform, a.name AS account_name,
+SELECT t.id, t.tenant_id, t.account_id, t.participant_id, t.participant_name, t.person_id, t.status, t.unread, t.last_message_at, t.last_inbound_at, t.deleted_at, t.created_at, t.updated_at, t.kind, t.post_external_id, t.post_url, t.history_imported_at, a.platform, a.name AS account_name,
 	coalesce(CASE WHEN t.kind = 'messages' THEN
 		(SELECT left(m.text, 200) FROM social_messages m
 		 WHERE m.thread_id = t.id AND m.text IS NOT NULL
@@ -179,25 +209,26 @@ WHERE t.id = $1 AND t.deleted_at IS NULL
 `
 
 type GetThreadRow struct {
-	ID              uuid.UUID
-	TenantID        uuid.UUID
-	AccountID       uuid.UUID
-	ParticipantID   string
-	ParticipantName *string
-	PersonID        uuid.NullUUID
-	Status          string
-	Unread          bool
-	LastMessageAt   time.Time
-	LastInboundAt   *time.Time
-	DeletedAt       *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Kind            string
-	PostExternalID  *string
-	PostUrl         *string
-	Platform        string
-	AccountName     string
-	Preview         string
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	AccountID         uuid.UUID
+	ParticipantID     string
+	ParticipantName   *string
+	PersonID          uuid.NullUUID
+	Status            string
+	Unread            bool
+	LastMessageAt     time.Time
+	LastInboundAt     *time.Time
+	DeletedAt         *time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Kind              string
+	PostExternalID    *string
+	PostUrl           *string
+	HistoryImportedAt *time.Time
+	Platform          string
+	AccountName       string
+	Preview           string
 }
 
 func (q *Queries) GetThread(ctx context.Context, id uuid.UUID) (GetThreadRow, error) {
@@ -220,6 +251,7 @@ func (q *Queries) GetThread(ctx context.Context, id uuid.UUID) (GetThreadRow, er
 		&i.Kind,
 		&i.PostExternalID,
 		&i.PostUrl,
+		&i.HistoryImportedAt,
 		&i.Platform,
 		&i.AccountName,
 		&i.Preview,
@@ -228,7 +260,7 @@ func (q *Queries) GetThread(ctx context.Context, id uuid.UUID) (GetThreadRow, er
 }
 
 const getThreadForUpdate = `-- name: GetThreadForUpdate :one
-SELECT id, tenant_id, account_id, participant_id, participant_name, person_id, status, unread, last_message_at, last_inbound_at, deleted_at, created_at, updated_at, kind, post_external_id, post_url FROM social_threads WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, account_id, participant_id, participant_name, person_id, status, unread, last_message_at, last_inbound_at, deleted_at, created_at, updated_at, kind, post_external_id, post_url, history_imported_at FROM social_threads WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetThreadForUpdate(ctx context.Context, id uuid.UUID) (SocialThread, error) {
@@ -251,12 +283,13 @@ func (q *Queries) GetThreadForUpdate(ctx context.Context, id uuid.UUID) (SocialT
 		&i.Kind,
 		&i.PostExternalID,
 		&i.PostUrl,
+		&i.HistoryImportedAt,
 	)
 	return i, err
 }
 
 const listThreads = `-- name: ListThreads :many
-SELECT t.id, t.tenant_id, t.account_id, t.participant_id, t.participant_name, t.person_id, t.status, t.unread, t.last_message_at, t.last_inbound_at, t.deleted_at, t.created_at, t.updated_at, t.kind, t.post_external_id, t.post_url, a.platform, a.name AS account_name,
+SELECT t.id, t.tenant_id, t.account_id, t.participant_id, t.participant_name, t.person_id, t.status, t.unread, t.last_message_at, t.last_inbound_at, t.deleted_at, t.created_at, t.updated_at, t.kind, t.post_external_id, t.post_url, t.history_imported_at, a.platform, a.name AS account_name,
 	coalesce(CASE WHEN t.kind = 'messages' THEN
 		(SELECT left(m.text, 200) FROM social_messages m
 		 WHERE m.thread_id = t.id AND m.text IS NOT NULL
@@ -291,25 +324,26 @@ type ListThreadsParams struct {
 }
 
 type ListThreadsRow struct {
-	ID              uuid.UUID
-	TenantID        uuid.UUID
-	AccountID       uuid.UUID
-	ParticipantID   string
-	ParticipantName *string
-	PersonID        uuid.NullUUID
-	Status          string
-	Unread          bool
-	LastMessageAt   time.Time
-	LastInboundAt   *time.Time
-	DeletedAt       *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Kind            string
-	PostExternalID  *string
-	PostUrl         *string
-	Platform        string
-	AccountName     string
-	Preview         string
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	AccountID         uuid.UUID
+	ParticipantID     string
+	ParticipantName   *string
+	PersonID          uuid.NullUUID
+	Status            string
+	Unread            bool
+	LastMessageAt     time.Time
+	LastInboundAt     *time.Time
+	DeletedAt         *time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Kind              string
+	PostExternalID    *string
+	PostUrl           *string
+	HistoryImportedAt *time.Time
+	Platform          string
+	AccountName       string
+	Preview           string
 }
 
 // ListThreads returns one page of the inbox, the latest message first,
@@ -354,6 +388,7 @@ func (q *Queries) ListThreads(ctx context.Context, arg ListThreadsParams) ([]Lis
 			&i.Kind,
 			&i.PostExternalID,
 			&i.PostUrl,
+			&i.HistoryImportedAt,
 			&i.Platform,
 			&i.AccountName,
 			&i.Preview,
@@ -408,6 +443,29 @@ func (q *Queries) NoteComment(ctx context.Context, arg NoteCommentParams) error 
 		arg.PostUrl,
 		arg.ID,
 	)
+	return err
+}
+
+const noteImported = `-- name: NoteImported :exec
+UPDATE social_threads SET last_message_at = greatest(last_message_at, $1),
+	last_inbound_at = CASE WHEN $2::timestamptz IS NULL THEN last_inbound_at
+		ELSE greatest(coalesce(last_inbound_at, $2::timestamptz),
+			$2::timestamptz) END,
+	history_imported_at = now()
+WHERE id = $3
+`
+
+type NoteImportedParams struct {
+	LastAt        time.Time
+	LastInboundAt *time.Time
+	ID            uuid.UUID
+}
+
+// NoteImported records that the import brought a conversation's history:
+// its last message, and the person's last message, move on if the
+// history has later ones. Whether it is open or unread is left alone.
+func (q *Queries) NoteImported(ctx context.Context, arg NoteImportedParams) error {
+	_, err := q.db.Exec(ctx, noteImported, arg.LastAt, arg.LastInboundAt, arg.ID)
 	return err
 }
 
@@ -552,6 +610,23 @@ func (q *Queries) ThreadKind(ctx context.Context, id uuid.UUID) (string, error) 
 	var kind string
 	err := row.Scan(&kind)
 	return kind, err
+}
+
+const triageImported = `-- name: TriageImported :exec
+UPDATE social_threads SET status = $1, unread = $2 WHERE id = $3
+`
+
+type TriageImportedParams struct {
+	Status string
+	Unread bool
+	ID     uuid.UUID
+}
+
+// TriageImported sets where a conversation the import started is in the
+// team's work (decision 0039).
+func (q *Queries) TriageImported(ctx context.Context, arg TriageImportedParams) error {
+	_, err := q.db.Exec(ctx, triageImported, arg.Status, arg.Unread, arg.ID)
+	return err
 }
 
 const updateThread = `-- name: UpdateThread :exec
