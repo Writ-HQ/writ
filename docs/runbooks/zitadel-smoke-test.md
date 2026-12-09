@@ -11,6 +11,13 @@ Read the value from your own instance and write it down here once known.
 Use a non-production instance and a test user. A token is a credential:
 do not paste one into a ticket, chat or commit.
 
+Which instance: staging's and production's own Zitadel (decision 0033;
+`docs/runbooks/zitadel.md` brings one up and sets up its project and
+applications in sections 2 to 5), or the local one for development
+(`docs/runbooks/zitadel-local.md`, which does step 1 for you with
+`make zitadel-seed`). The Zitadel Cloud development instance is used only
+until staging's instance runs, and then deleted.
+
 ## 1. Zitadel settings
 
 - [ ] **A project** for Writ. Note its project (resource) ID.

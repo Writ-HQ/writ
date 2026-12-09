@@ -1,0 +1,91 @@
+# A local Zitadel for development
+
+Developers sign in against a Zitadel on their own machine (decision 0033,
+open question 4): the same version and the same Login V2 UI as staging
+and production, with its own Postgres, and only fictional accounts. It
+replaces Zitadel Cloud for development, and works when staging is off.
+
+Defined in `docker-compose.yml` (profile `zitadel`). Needs Docker, `curl`
+and `jq`. Nothing in it is a real secret: the masterkey, passwords and
+cookie secret are development defaults for services bound to
+`127.0.0.1`, overridable from `.env` (`ZITADEL_MASTERKEY`,
+`ZITADEL_ADMIN_PASSWORD`, and so on). Never reuse them anywhere else.
+
+| | |
+|---|---|
+| Zitadel (issuer, console, APIs) | `http://localhost:8180` (console at `/ui/console`) |
+| Login V2 UI | `http://localhost:8181/ui/v2/login` |
+| Its database | the `zitadel-db` container, not published to the host |
+| Administrator | `admin@example.ca`, password `ZITADEL_ADMIN_PASSWORD` in `docker-compose.yml` |
+
+The ports keep clear of Writ's API (8080) and web app (3000).
+
+## Start it
+
+```sh
+make zitadel-up     # first start: init, setup, start; about a minute
+make zitadel-seed   # once: the Writ project and its two applications
+```
+
+`zitadel-seed` (`infra/zitadel/local/seed.sh`) creates, as the `seed`
+machine user the first setup made:
+
+- the project **Writ**; its ID is `OIDC_AUDIENCE`;
+- **Writ web (local)**: a web application with PKCE, development mode,
+  JWT access tokens, redirect `http://localhost:3000/api/auth/callback`,
+  sign-out back to `/en` and `/fr`;
+- **Writ devtoken (local)**: a native application with the device code
+  grant and JWT access tokens.
+
+It prints the lines for `.env` (API and `make devtoken`) and
+`web/.env.local` (web app):
+
+```sh
+OIDC_ISSUER=http://localhost:8180
+OIDC_AUDIENCE=<project id>
+OIDC_DEVTOKEN_CLIENT_ID=<client id>
+# web/.env.local
+OIDC_ISSUER=http://localhost:8180
+OIDC_CLIENT_ID=<client id>
+```
+
+The API and the web app accept a plain `http` issuer only on
+`localhost`. Running it again changes nothing.
+
+## Use it
+
+- Sign in at `http://localhost:3000/en/app` as `admin@example.ca`, or
+  create fictional people in the console (Users → New), with addresses
+  on `example.ca` and **email verified** ticked: Zitadel cannot send mail
+  locally, and the API takes the address only when verified.
+- `TOKEN=$(make -s devtoken)` signs in through the device flow.
+- A second factor is not forced locally, so fictional accounts sign in
+  with a password. To try the MFA flow, turn on Force MFA in the console
+  (Default settings → Login behaviour).
+- Registration is off, as in staging.
+
+## Stop, reset, upgrade
+
+- `make zitadel-down` stops it; the accounts are kept.
+- To start from nothing, remove its containers and volumes (Writ's own
+  database is untouched):
+
+  ```sh
+  docker compose --profile zitadel rm -sf zitadel-login zitadel zitadel-db
+  docker volume rm writ_zitadel-db-data writ_zitadel-bootstrap
+  ```
+
+  New accounts get new subject identifiers: reset Writ's local database
+  too (`make db-down`, `docker volume rm writ_postgres-data`, `make db-up
+  && make migrate`), or old `users` rows stay behind.
+- Upgrades follow `infra/zitadel/release.json`: change the two image
+  tags in `docker-compose.yml` in the same pull request, then
+  `make zitadel-up` (setup runs again on start).
+
+## Not yet run
+
+This setup was written from Zitadel's compose files for v4.21.0 and has
+not been started on a developer machine yet. On the first run, check and
+note here: the login UI reaches Zitadel through `CUSTOM_REQUEST_HEADERS`
+(`Host:localhost`), the seed script's management API calls succeed, and
+the web app signs in end to end.

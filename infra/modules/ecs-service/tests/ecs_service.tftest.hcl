@@ -168,3 +168,99 @@ run "one_off_task" {
     error_message = "The entrypoint override must reach the container definition."
   }
 }
+
+# A task of two containers behind two target groups, as Zitadel runs
+# (decision 0033): the API and its login UI, which waits for the API to be
+# healthy.
+run "sidecar_and_two_target_groups" {
+  command = plan
+
+  variables {
+    target_group_arn = "arn:aws:elasticloadbalancing:ca-central-1:123456789012:targetgroup/writ-test-api/0123456789abcdef"
+    health_check     = { command = ["CMD", "/app/zitadel", "ready"] }
+    sidecars = [{
+      name                     = "login"
+      image                    = "123456789012.dkr.ecr.ca-central-1.amazonaws.com/writ-test-login:v1"
+      port                     = 3000
+      readonly_root_filesystem = false
+      secrets                  = { TOKEN = "arn:aws:secretsmanager:ca-central-1:123456789012:secret:token" }
+      depends_on               = [{ container_name = "api", condition = "HEALTHY" }]
+    }]
+    additional_target_groups = [{
+      target_group_arn = "arn:aws:elasticloadbalancing:ca-central-1:123456789012:targetgroup/writ-test-login/0123456789abcdef"
+      container_name   = "login"
+      container_port   = 3000
+    }]
+    health_check_grace_period_seconds = 120
+  }
+
+  assert {
+    condition     = [for c in jsondecode(aws_ecs_task_definition.this.container_definitions) : c.name] == ["api", "login"]
+    error_message = "The main container comes first, then the sidecar."
+  }
+  assert {
+    condition = (jsondecode(aws_ecs_task_definition.this.container_definitions)[1].dependsOn == [{ containerName = "api", condition = "HEALTHY" }] &&
+    jsondecode(aws_ecs_task_definition.this.container_definitions)[0].healthCheck.command == ["CMD", "/app/zitadel", "ready"])
+    error_message = "The sidecar starts once the main container's health check passes."
+  }
+  assert {
+    condition     = jsondecode(aws_ecs_task_definition.this.container_definitions)[1].secrets == [{ name = "TOKEN", valueFrom = "arn:aws:secretsmanager:ca-central-1:123456789012:secret:token" }]
+    error_message = "A sidecar's secrets are injected by reference too."
+  }
+  assert {
+    condition     = jsondecode(aws_ecs_task_definition.this.container_definitions)[1].logConfiguration.options["awslogs-stream-prefix"] == "login"
+    error_message = "A sidecar logs to the same group under its own prefix."
+  }
+  assert {
+    condition = ([for lb in aws_ecs_service.this[0].load_balancer : "${lb.container_name}:${lb.container_port}"] == ["api:8080", "login:3000"] &&
+    aws_ecs_service.this[0].health_check_grace_period_seconds == 120)
+    error_message = "The service registers each container with its own target group."
+  }
+}
+
+# A one-off task whose second container copies what the first wrote to a
+# shared volume, once the first has succeeded.
+run "one_off_task_with_a_shared_volume" {
+  command = plan
+
+  variables {
+    create_service = false
+    container_port = null
+    essential      = false
+    user           = "0"
+    volumes        = ["bootstrap"]
+    mount_points   = [{ source_volume = "bootstrap", container_path = "/zitadel/bootstrap" }]
+    sidecars = [{
+      name         = "copy"
+      image        = "public.ecr.aws/aws-cli/aws-cli:2"
+      mount_points = [{ source_volume = "bootstrap", container_path = "/zitadel/bootstrap", read_only = true }]
+      depends_on   = [{ container_name = "api", condition = "SUCCESS" }]
+    }]
+  }
+
+  assert {
+    condition     = one(aws_ecs_task_definition.this.volume).name == "bootstrap"
+    error_message = "The task has the shared volume."
+  }
+  assert {
+    condition = (jsondecode(aws_ecs_task_definition.this.container_definitions)[0].essential == false &&
+      jsondecode(aws_ecs_task_definition.this.container_definitions)[0].user == "0" &&
+      jsondecode(aws_ecs_task_definition.this.container_definitions)[1].essential == true &&
+    jsondecode(aws_ecs_task_definition.this.container_definitions)[1].mountPoints == [{ sourceVolume = "bootstrap", containerPath = "/zitadel/bootstrap", readOnly = true }])
+    error_message = "The copier decides how the task ends and only reads the volume."
+  }
+}
+
+run "sidecar_condition_must_be_known" {
+  command = plan
+
+  variables {
+    sidecars = [{
+      name       = "login"
+      image      = "example"
+      depends_on = [{ container_name = "api", condition = "READY" }]
+    }]
+  }
+
+  expect_failures = [var.sidecars]
+}

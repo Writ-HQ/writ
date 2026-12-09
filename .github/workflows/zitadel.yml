@@ -1,0 +1,225 @@
+name: Zitadel setup and upgrade
+
+# Starts or upgrades staging's own Zitadel (decision 0033;
+# docs/runbooks/zitadel.md). Run by hand, from main, after the version in
+# infra/zitadel/release.json and Terraform's zitadel_version agree and
+# Terraform has been applied. In order:
+#
+#   1. checks that the task definitions Terraform registered name the
+#      release in infra/zitadel/release.json;
+#   2. builds Writ's Zitadel image (upstream, pinned by digest, plus the
+#      RDS certificate authorities; infra/zitadel/Dockerfile) for amd64
+#      and arm64, and copies the login UI's image unchanged, both into
+#      ECR, unless that version is there already (tags are immutable);
+#   3. runs the zitadel-setup task and waits for it: it migrates the
+#      database and, the first time, creates the instance and puts the
+#      login UI's token in Secrets Manager;
+#   4. rolls the Zitadel service onto the latest task definition and
+#      waits until it is stable.
+#
+# Before an upgrade, take a manual snapshot of Zitadel's database (the
+# runbook): setup has no down migrations, and going back means restoring
+# it. The first setup needs the masterkey in Secrets Manager, and the
+# bootstrap and init tasks run once before it, by a person.
+#
+# Staging is off outside working hours (weekdays 08:00 to 20:00, Toronto
+# time; Zitadel from 07:45): its databases are stopped, so setup fails
+# then and nothing changes. Run it in working hours.
+#
+# Authentication and the switch are the deploy workflow's: OIDC to the
+# role in AWS_DEPLOY_ROLE_ARN, and nothing runs unless DEPLOY_ENABLED is
+# "true". The role may push to Zitadel's repositories, run the setup task
+# (never the bootstrap or init tasks) and update Zitadel's service.
+
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot_taken:
+        description: "A manual snapshot of Zitadel's database was taken (not needed before the very first setup)"
+        type: boolean
+        required: true
+        default: false
+      first_setup:
+        description: "This is the first setup: the instance does not exist yet"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+  id-token: write # to request the OIDC token
+
+# One at a time, and never cancelled halfway through a setup.
+concurrency:
+  group: zitadel-staging
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ca-central-1
+  CLUSTER: writ-staging
+  SERVICE: writ-staging-zitadel
+  SETUP_FAMILY: writ-staging-zitadel-setup
+  ZITADEL_REPOSITORY: writ-staging-zitadel
+  LOGIN_REPOSITORY: writ-staging-zitadel-login
+
+jobs:
+  setup:
+    name: Build, set up and roll out Zitadel
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check the inputs and the deploy role
+        env:
+          SNAPSHOT_TAKEN: ${{ inputs.snapshot_taken }}
+          FIRST_SETUP: ${{ inputs.first_setup }}
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -z "$ROLE" ]; then
+            echo "::error::DEPLOY_ENABLED is true but AWS_DEPLOY_ROLE_ARN is not set."
+            exit 1
+          fi
+          if [ "$SNAPSHOT_TAKEN" != "true" ] && [ "$FIRST_SETUP" != "true" ]; then
+            echo "::error::Take a manual snapshot of Zitadel's database first (docs/runbooks/zitadel.md, Upgrades): there are no down migrations."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - name: Read the release
+        id: release
+        run: |
+          version=$(jq -r .version infra/zitadel/release.json)
+          zitadel=$(jq -r .zitadel infra/zitadel/release.json)
+          login=$(jq -r .login infra/zitadel/release.json)
+          for v in "$version" "$zitadel" "$login"; do
+            if [ -z "$v" ] || [ "$v" = "null" ]; then
+              echo "::error::infra/zitadel/release.json needs version, zitadel and login."
+              exit 1
+            fi
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "zitadel=ghcr.io/zitadel/zitadel@$zitadel" >> "$GITHUB_OUTPUT"
+          echo "login=ghcr.io/zitadel/zitadel-login@$login" >> "$GITHUB_OUTPUT"
+
+      - name: Assume the deploy role
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: zitadel-staging-${{ github.run_id }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Terraform names the version in the task definitions; this workflow
+      # only makes sure the images exist. A mismatch means Terraform has
+      # not been applied with the new zitadel_version yet.
+      - name: Check Terraform registered this release
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          for family in "$SETUP_FAMILY" "$SERVICE"; do
+            images=$(aws ecs describe-task-definition --task-definition "$family" \
+              --query 'taskDefinition.containerDefinitions[?name==`zitadel` || name==`login`].image' --output text)
+            for image in $images; do
+              case "$image" in
+                *":$VERSION") ;;
+                *)
+                  echo "::error::$family runs $image, not $VERSION. Apply Terraform with zitadel_version = $VERSION first."
+                  exit 1
+                  ;;
+              esac
+            done
+          done
+
+      - name: Decide which images to push
+        id: images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          for name in zitadel login; do
+            if [ "$name" = zitadel ]; then repository=$ZITADEL_REPOSITORY; else repository=$LOGIN_REPOSITORY; fi
+            echo "${name}_ref=$REGISTRY/$repository:$VERSION" >> "$GITHUB_OUTPUT"
+            if aws ecr describe-images --repository-name "$repository" \
+                --image-ids imageTag="$VERSION" >/dev/null 2>&1; then
+              echo "${name}_exists=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "${name}_exists=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.images.outputs.zitadel_exists == 'false' || steps.images.outputs.login_exists == 'false'
+
+      # Both architectures: staging runs Graviton, production x86. The
+      # Dockerfile runs nothing on the target platform.
+      - name: Build and push Writ's Zitadel image
+        if: steps.images.outputs.zitadel_exists == 'false'
+        uses: docker/build-push-action@v7
+        with:
+          context: infra/zitadel
+          platforms: linux/amd64,linux/arm64
+          build-args: ZITADEL_IMAGE=${{ steps.release.outputs.zitadel }}
+          push: true
+          tags: ${{ steps.images.outputs.zitadel_ref }}
+          provenance: false
+
+      # The login UI unchanged: the upstream index, both architectures,
+      # copied by digest.
+      - name: Copy the login UI's image
+        if: steps.images.outputs.login_exists == 'false'
+        env:
+          SOURCE: ${{ steps.release.outputs.login }}
+          TARGET: ${{ steps.images.outputs.login_ref }}
+        run: docker buildx imagetools create --tag "$TARGET" "$SOURCE"
+
+      - name: Run Zitadel's setup
+        run: |
+          network=$(aws ecs describe-services --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --query 'services[0].networkConfiguration' --output json)
+          task=$(aws ecs run-task --cluster "$CLUSTER" \
+            --task-definition "$SETUP_FAMILY" --launch-type FARGATE \
+            --network-configuration "$network" \
+            --propagate-tags TASK_DEFINITION \
+            --started-by "github-$GITHUB_RUN_ID" \
+            --query 'tasks[0].taskArn' --output text)
+          if [ -z "$task" ] || [ "$task" = "None" ]; then
+            echo "::error::The setup task could not be started."
+            exit 1
+          fi
+          echo "Setup task: $task"
+          # Setup can take longer than the waiter's ten minutes on a large
+          # upgrade; wait twice before giving up.
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task" ||
+            aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
+          for container in zitadel copy-login-token; do
+            code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" \
+              --query "tasks[0].containers[?name=='$container'].exitCode | [0]" --output text)
+            if [ "$code" != "0" ]; then
+              aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" \
+                --query 'tasks[0].{stopped:stoppedReason,containers:containers[].{name:name,reason:reason,exit:exitCode}}'
+              echo "::error::$container exited with $code. The service was not changed. See the log group /writ/staging/zitadel/setup. Outside working hours the database is stopped."
+              exit 1
+            fi
+          done
+
+      - name: Roll out the service
+        run: |
+          revision=$(aws ecs describe-task-definition --task-definition "$SERVICE" \
+            --query taskDefinition.taskDefinitionArn --output text)
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" \
+            --task-definition "$revision" --force-new-deployment >/dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          running=$(aws ecs describe-services --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --query 'services[0].deployments[?status==`PRIMARY`] | [0].taskDefinition' \
+            --output text)
+          if [ "$running" != "$revision" ]; then
+            echo "::error::The rollout was rolled back; the service is running $running."
+            exit 1
+          fi
+          echo "Zitadel runs $revision"

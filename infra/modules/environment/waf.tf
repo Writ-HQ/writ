@@ -35,6 +35,11 @@
 #   the rate-based rule does not count those requests.
 # - SES bounces and complaints reach the worker through SNS and SQS: the
 #   worker polls the queue, nothing comes through the load balancer.
+# - Sign-in on Zitadel's host (decision 0033): passwords, codes and the
+#   console's binary bodies, which the body-inspecting groups may misread.
+#   They skip that host unless zitadel_waf_body_rules is "inspect"
+#   (staging, in count mode, to review); a tighter rate rule
+#   (AuthRateLimit) applies to its token endpoint and login UI instead.
 # - Health checks come from the load balancer itself, not through WAF.
 #
 # A rule group's body rules see only the first 8 KB of a body on an
@@ -74,6 +79,19 @@ locals {
   # Rules of the core rule set that only label, so that the rules after it
   # decide (see above).
   waf_core_rules_counted = ["SizeRestrictions_BODY", "NoUserAgent_HEADER"]
+
+  # Zitadel's host (decision 0033). The body-inspecting groups may misread
+  # passwords and the console's binary Connect bodies, and a false
+  # positive locks people out of everything. With
+  # zitadel_waf_body_rules = "skip" they leave the host alone; staging
+  # inspects it in count mode to find out what they would block. The
+  # AuthRateLimit rule limits guessing either way.
+  waf_skip_auth_host = local.waf_on && local.zitadel_on && var.zitadel_waf_body_rules == "skip"
+  waf_auth_rate_on   = local.waf_on && local.zitadel_on
+  waf_auth_post_paths = [
+    "/oauth/v2/token",
+    "${local.zitadel_login_path}/",
+  ]
 }
 
 resource "aws_wafv2_regex_pattern_set" "uninspected_body_paths" {
@@ -172,6 +190,105 @@ resource "aws_wafv2_web_acl" "this" {
     }
   }
 
+  # POSTs to Zitadel's token endpoint and login UI (password, code and
+  # second-factor checks), per client address over five minutes. The NAT
+  # addresses are left out: the web app's server refreshes every signed-in
+  # user's tokens from them.
+  dynamic "rule" {
+    for_each = local.waf_auth_rate_on ? [1] : []
+    content {
+      name     = "AuthRateLimit"
+      priority = 1
+
+      action {
+        dynamic "block" {
+          for_each = local.waf_count ? [] : [1]
+          content {}
+        }
+        dynamic "count" {
+          for_each = local.waf_count ? [1] : []
+          content {}
+        }
+      }
+
+      statement {
+        rate_based_statement {
+          limit                 = var.zitadel_waf_rate_limit
+          evaluation_window_sec = 300
+          aggregate_key_type    = "IP"
+
+          scope_down_statement {
+            and_statement {
+              statement {
+                byte_match_statement {
+                  search_string         = local.zitadel_host
+                  positional_constraint = "EXACTLY"
+                  field_to_match {
+                    single_header {
+                      name = "host"
+                    }
+                  }
+                  text_transformation {
+                    priority = 0
+                    type     = "LOWERCASE"
+                  }
+                }
+              }
+              statement {
+                byte_match_statement {
+                  search_string         = "POST"
+                  positional_constraint = "EXACTLY"
+                  field_to_match {
+                    method {}
+                  }
+                  text_transformation {
+                    priority = 0
+                    type     = "NONE"
+                  }
+                }
+              }
+              statement {
+                or_statement {
+                  dynamic "statement" {
+                    for_each = local.waf_auth_post_paths
+                    content {
+                      byte_match_statement {
+                        search_string         = statement.value
+                        positional_constraint = "STARTS_WITH"
+                        field_to_match {
+                          uri_path {}
+                        }
+                        text_transformation {
+                          priority = 0
+                          type     = "NONE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              statement {
+                not_statement {
+                  statement {
+                    ip_set_reference_statement {
+                      arn = aws_wafv2_ip_set.nat[0].arn
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = "${local.name}-AuthRateLimit"
+        sampled_requests_enabled   = true
+      }
+    }
+  }
+
   dynamic "rule" {
     for_each = local.waf_managed_rule_groups
     content {
@@ -209,14 +326,53 @@ resource "aws_wafv2_web_acl" "this" {
             content {
               not_statement {
                 statement {
-                  regex_pattern_set_reference_statement {
-                    arn = aws_wafv2_regex_pattern_set.uninspected_body_paths[0].arn
-                    field_to_match {
-                      uri_path {}
+                  # The webhook and upload paths.
+                  dynamic "regex_pattern_set_reference_statement" {
+                    for_each = local.waf_skip_auth_host ? [] : [1]
+                    content {
+                      arn = aws_wafv2_regex_pattern_set.uninspected_body_paths[0].arn
+                      field_to_match {
+                        uri_path {}
+                      }
+                      text_transformation {
+                        priority = 0
+                        type     = "NONE"
+                      }
                     }
-                    text_transformation {
-                      priority = 0
-                      type     = "NONE"
+                  }
+
+                  # Those paths, or anything for Zitadel's host
+                  # (zitadel_waf_body_rules = "skip").
+                  dynamic "or_statement" {
+                    for_each = local.waf_skip_auth_host ? [1] : []
+                    content {
+                      statement {
+                        regex_pattern_set_reference_statement {
+                          arn = aws_wafv2_regex_pattern_set.uninspected_body_paths[0].arn
+                          field_to_match {
+                            uri_path {}
+                          }
+                          text_transformation {
+                            priority = 0
+                            type     = "NONE"
+                          }
+                        }
+                      }
+                      statement {
+                        byte_match_statement {
+                          search_string         = local.zitadel_host
+                          positional_constraint = "EXACTLY"
+                          field_to_match {
+                            single_header {
+                              name = "host"
+                            }
+                          }
+                          text_transformation {
+                            priority = 0
+                            type     = "LOWERCASE"
+                          }
+                        }
+                      }
                     }
                   }
                 }

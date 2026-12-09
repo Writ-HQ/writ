@@ -27,11 +27,23 @@ export type Discover = (config: AuthConfig) => Promise<Oidc>;
 
 let discovered: { key: string; oidc: Promise<Oidc> } | undefined;
 
+/**
+ * Options for talking to the provider. openid-client refuses plain http;
+ * readAuthConfig allows it only for a loopback issuer, which is the local
+ * Zitadel of docs/runbooks/zitadel-local.md (decision 0033).
+ */
+export function discoveryOptions(issuer: URL): client.DiscoveryRequestOptions {
+  return {
+    timeout: TIMEOUT_SECONDS,
+    ...(issuer.protocol === "http:" ? { execute: [client.allowInsecureRequests] } : {}),
+  };
+}
+
 /** The provider's metadata, fetched once per server instance. A failure is not kept. */
 export const discover: Discover = (config) => {
   const key = `${config.issuer.href} ${config.clientId}`;
   if (discovered?.key === key) return discovered.oidc;
-  const oidc = client.discovery(config.issuer, config.clientId, undefined, client.None(), { timeout: TIMEOUT_SECONDS });
+  const oidc = client.discovery(config.issuer, config.clientId, undefined, client.None(), discoveryOptions(config.issuer));
   discovered = { key, oidc };
   oidc.catch(() => {
     if (discovered?.oidc === oidc) discovered = undefined;

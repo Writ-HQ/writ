@@ -160,7 +160,11 @@ The API side is unchanged: it verifies the access token on every request
 ## Follow-ups
 
 - **A local Zitadel** (0004's follow-up) would let the whole flow run in
-  a test.
+  a test. The local instance now exists (decision 0033,
+  `docs/runbooks/zitadel-local.md`); the web app allows a plain `http`
+  issuer only on loopback (`discoveryOptions` in
+  `web/src/lib/auth/oidc.ts`). An automated test against it is still to
+  do.
 - **Server actions and an ended session.** When `proxy.ts` sends a
   server action to sign in, the browser's fetch cannot follow the
   redirect to Zitadel. When the first server action under `/app` is

@@ -6,7 +6,7 @@ GENERATED := api/internal/oapi web/src/lib/api \
 	api/internal/forms/formsdb api/internal/social/socialdb
 
 .PHONY: run worker test lint vuln migrate migrate-status devtoken db-up db-down redis-up \
-	generate generate-api generate-web generate-check infra-check
+	zitadel-up zitadel-seed zitadel-down generate generate-api generate-web generate-check infra-check
 
 # Every Terraform directory: the two that are applied and the modules.
 INFRA_DIRS := infra/bootstrap infra/environments/staging \
@@ -31,6 +31,24 @@ redis-up:
 # Stop it. The data volume is kept; `docker compose down -v` removes it.
 db-down:
 	docker compose down
+
+# A local Zitadel with Login V2 and its own Postgres (decision 0033;
+# docs/runbooks/zitadel-local.md): http://localhost:8180, sign-in pages at
+# http://localhost:8181/ui/v2/login. Then `make zitadel-seed` once.
+zitadel-up:
+	docker compose --profile zitadel up -d --wait zitadel-db zitadel zitadel-login
+
+# Creates the Writ project and its two applications in the local Zitadel
+# and prints the settings for .env and web/.env.local.
+zitadel-seed:
+	./infra/zitadel/local/seed.sh
+
+# Stops it. Its data is kept; after `docker compose --profile zitadel rm
+# -f zitadel-login zitadel zitadel-db`, `docker volume rm
+# writ_zitadel-db-data writ_zitadel-bootstrap` removes it, and every local
+# account with it.
+zitadel-down:
+	docker compose --profile zitadel stop zitadel-login zitadel zitadel-db
 
 # Regenerate all code derived from openapi/openapi.yaml and the SQL queries.
 generate: generate-api generate-web

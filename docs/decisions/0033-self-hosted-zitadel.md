@@ -504,6 +504,40 @@ with plan tests for staging and production shapes:
 
 Nothing is applied; `make infra-check` must pass.
 
+## Implementation notes (issue #86, part 2)
+
+What the Terraform found against Zitadel v4.21.0's own source, where it
+differs from or settles something above:
+
+- **`zitadel init zitadel`, not `init schema`.** v4.21.0's command for
+  the schema step is `zitadel init zitadel`; current documentation names
+  it `init schema` and keeps `zitadel` as an alias. The `zitadel-init`
+  task runs `init zitadel`, which works on both.
+- **Login V2's readiness path is `/ui/v2/login/ready`**, confirmed in the
+  login's source (it also has `/ui/v2/login/healthy`). The login target
+  group checks it; Zitadel's checks `/debug/ready`.
+- **Both images are multi-arch** (linux/amd64 and linux/arm64), so
+  staging's Zitadel runs on ARM64 like the rest of staging.
+- **The upstream Zitadel image has no shell** (scratch), so the database
+  role is created by a separate `zitadel-bootstrap-db` task from a
+  Postgres image running `infra/zitadel/initdb/01-zitadel-role.sh`, the
+  same script the local Postgres runs.
+- **Three execution roles: service, setup, bootstrap.** `zitadel-init`
+  runs under the setup role; the bootstrap role alone reads the admin
+  password of Zitadel's database. The deploy role may run the setup task
+  but never the bootstrap or init tasks (`other_task_families` in
+  `modules/github-deploy`).
+- **Firewall.** A rate rule limits POSTs to `/oauth/v2/token` and
+  `/ui/v2/login/` to 300 per address per five minutes.
+  `zitadel_waf_body_rules` decides whether the core and SQL-injection
+  rule groups inspect the auth host: `skip` in production (the module
+  default), `inspect` in staging, so its count mode shows what they
+  would block on sign-ins.
+- **Not yet confirmed on staging:** `/debug/ready` behind the ALB, the
+  console over HTTP/1.1, the setup task's PAT copier writing the login
+  token, and that log lines carry no personal data. These are in
+  `docs/runbooks/zitadel.md`.
+
 ## Sources
 
 Read on 2026-12-04:

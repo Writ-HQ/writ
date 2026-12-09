@@ -56,6 +56,10 @@ output "log_groups" {
     },
     { for m in module.web : "web" => m.log_group_name },
     { for m in module.worker : "worker" => m.log_group_name },
+    { for m in module.zitadel : "zitadel" => m.log_group_name },
+    { for m in module.zitadel_setup : "zitadel-setup" => m.log_group_name },
+    { for m in module.zitadel_init : "zitadel-init" => m.log_group_name },
+    { for m in module.zitadel_bootstrap_db : "zitadel-bootstrap-db" => m.log_group_name },
   )
 }
 
@@ -99,7 +103,9 @@ output "office_hours" {
   value = local.hours_on ? merge(local.hours, {
     timezone = var.office_hours.timezone
     database = module.database.identifier
-    services = compact([module.api.service_name, one(module.web[*].service_name), one(module.worker[*].service_name)])
+    services = compact([module.api.service_name, one(module.web[*].service_name), one(module.worker[*].service_name), one(module.zitadel[*].service_name)])
+    # The databases started and stopped.
+    databases = concat([module.database.identifier], module.zitadel_database[*].identifier)
   }) : null
 }
 
@@ -110,6 +116,10 @@ output "tasks" {
       { api = module.api, migrate = module.migrate, purge = module.purge, bootstrap_roles = module.bootstrap_roles },
       { for w in module.web : "web" => w },
       { for w in module.worker : "worker" => w },
+      { for m in module.zitadel : "zitadel" => m },
+      { for m in module.zitadel_setup : "zitadel_setup" => m },
+      { for m in module.zitadel_init : "zitadel_init" => m },
+      { for m in module.zitadel_bootstrap_db : "zitadel_bootstrap_db" => m },
       ) : k => {
       cpu_architecture = m.cpu_architecture
       spot             = m.spot
@@ -125,4 +135,61 @@ output "nat" {
     instance_id = module.network.nat_instance_id
     public_ips  = module.network.nat_public_ips
   }
+}
+
+output "oidc_issuer" {
+  description = "The issuer the API trusts: the environment's own Zitadel, or oidc_issuer. The web app's OIDC_ISSUER and the developers' devtoken use the same."
+  value       = local.oidc_issuer
+}
+
+output "zitadel" {
+  description = "The environment's Zitadel (decision 0033), or null: its address, what a person must put in place, and the one-off tasks to run, in order (docs/runbooks/zitadel.md)."
+  value = local.zitadel_on ? {
+    url     = local.zitadel_url
+    host    = local.zitadel_host
+    version = var.zitadel_version
+    # Add these by hand when the host's zone is not in Route 53.
+    certificate_validation_records = [
+      for o in aws_acm_certificate.zitadel[0].domain_validation_options : {
+        name  = o.resource_record_name
+        type  = o.resource_record_type
+        value = o.resource_record_value
+      }
+    ]
+    dns_record_created = length(aws_route53_record.zitadel) == 1
+    ecr_repository_urls = {
+      for k, r in aws_ecr_repository.zitadel : k => r.repository_url
+    }
+    # Put exactly 32 characters here before the first setup, and keep a
+    # copy offline. Never changed afterwards.
+    masterkey_secret_name = aws_secretsmanager_secret.zitadel_masterkey[0].name
+    # Read once, to sign in as zitadel-admin the first time.
+    first_admin_password_secret_name = aws_secretsmanager_secret.zitadel["first-admin-password"].name
+    login_client_pat_secret_name     = aws_secretsmanager_secret.zitadel["login-client-pat"].name
+    database_address                 = module.zitadel_database[0].address
+    database_identifier              = module.zitadel_database[0].identifier
+    # Zitadel's SMTP settings, typed into its console with the SES SMTP
+    # user's credentials (never stored by Terraform).
+    smtp = {
+      host      = "email-smtp.${local.region}.amazonaws.com:587"
+      from      = local.zitadel_mail_from
+      from_name = var.zitadel_mail_from_name
+    }
+    # In order: bootstrap_db and init once; then the upgrade workflow, which
+    # builds the images, runs setup and starts the service.
+    run_task_commands = {
+      for k, m in {
+        bootstrap_db = module.zitadel_bootstrap_db[0]
+        init         = module.zitadel_init[0]
+        setup        = module.zitadel_setup[0]
+        } : k => join(" ", [
+          "aws ecs run-task",
+          "--region ${local.region}",
+          "--cluster ${aws_ecs_cluster.this.name}",
+          "--task-definition ${m.family}",
+          "--launch-type FARGATE",
+          "--network-configuration 'awsvpcConfiguration={subnets=[${join(",", module.network.private_subnet_ids)}],securityGroups=[${aws_security_group.zitadel_tasks[0].id}],assignPublicIp=DISABLED}'",
+      ])
+    }
+  } : null
 }
