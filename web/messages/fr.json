@@ -2046,6 +2046,50 @@
         "noVerifiedAddress": "Votre compte n’a pas d’adresse courriel vérifiée où envoyer l’essai.",
         "notDraft": "Cet envoi est déjà parti et ne peut plus changer. Rechargez la page.",
         "notSending": "Cet envoi n’est plus en cours. Rechargez la page."
+      },
+      "automatic": {
+        "title": "Messages automatiques",
+        "intro": "Des courriels que Writ envoie pour vous quand quelque chose se produit. Chacun est désactivé au départ; activez ceux que vous voulez.",
+        "open": "Configurer les messages automatiques",
+        "back": "Retour à Courriel",
+        "loadError": "Impossible de charger les messages automatiques",
+        "loadErrorBody": "Writ est injoignable pour le moment. Rechargez la page dans un instant.",
+        "on": "Activé",
+        "off": "Désactivé",
+        "save": "Enregistrer",
+        "saved": "Enregistré",
+        "subject": "Objet",
+        "body": "Message",
+        "bodyHint": "'{first_name}' devient le prénom de la personne. Writ ajoute vos coordonnées d’expéditeur et un lien de désabonnement.",
+        "language": {
+          "en": "Anglais",
+          "fr": "Français"
+        },
+        "sent": "{count, plural, =0 {Aucun envoi au cours des 30 derniers jours} one {# envoi au cours des 30 derniers jours} other {# envois au cours des 30 derniers jours}}",
+        "updated": "modifié le {when}",
+        "problems": {
+          "subjectMissing": "Ajoutez un objet, ou videz cette langue.",
+          "bodyMissing": "Ajoutez un message, ou videz cette langue.",
+          "noLanguage": "Rédigez le message en anglais, en français ou dans les deux avant de l’activer.",
+          "noField": "Choisissez le champ de date qui contient les anniversaires."
+        },
+        "welcome": {
+          "title": "Courriel de bienvenue",
+          "what": "Envoyé une fois quand une personne confirme un formulaire d’inscription, dans sa langue."
+        },
+        "birthday": {
+          "title": "Courriel d’anniversaire",
+          "what": "Envoyé le jour de l’anniversaire d’une personne, entre 9 h et 20 h, aux personnes qui ont consenti aux courriels.",
+          "field": "Champ d’anniversaire",
+          "fieldHint": "Un champ de date des personnes. Seuls le jour et le mois sont utilisés.",
+          "noFields": "Ajoutez d’abord un champ de date sous Paramètres → Champs personnalisés.",
+          "choose": "Choisissez un champ"
+        },
+        "case_quiet": {
+          "title": "Rappel de dossier inactif",
+          "what": "Rappelle à la personne responsable d’un dossier qu’il est sans activité depuis 14 jours.",
+          "wording": "Writ rédige ce rappel en anglais et en français. Il ne donne que le numéro du dossier et un lien, jamais la personne ni le sujet."
+        }
       }
     },
     "posts": {
@@ -2804,6 +2848,8 @@
         "tenant": "Espace de travail"
       },
       "actions": {
+        "automatic_message__sent": "a envoyé un message automatique",
+        "automatic_message__updated": "a modifié un message automatique",
         "case__deleted": "a supprimé un dossier",
         "case__restored": "a rétabli un dossier supprimé",
         "case_document__deleted": "a supprimé un document d’un dossier",

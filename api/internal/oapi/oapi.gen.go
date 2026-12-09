@@ -36,6 +36,27 @@ func (e AutoReplyKind) Valid() bool {
 	}
 }
 
+// Defines values for AutomaticKind.
+const (
+	Birthday  AutomaticKind = "birthday"
+	CaseQuiet AutomaticKind = "case_quiet"
+	Welcome   AutomaticKind = "welcome"
+)
+
+// Valid indicates whether the value is a known member of the AutomaticKind enum.
+func (e AutomaticKind) Valid() bool {
+	switch e {
+	case Birthday:
+		return true
+	case CaseQuiet:
+		return true
+	case Welcome:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -1501,6 +1522,52 @@ type AutoReplyKind string
 type AutoReplyTexts struct {
 	En string `json:"en"`
 	Fr string `json:"fr"`
+}
+
+// AutomaticContent One language's message. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+type AutomaticContent struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+}
+
+// AutomaticKind A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
+type AutomaticKind string
+
+// AutomaticMessage defines model for AutomaticMessage.
+type AutomaticMessage struct {
+	// BirthdayFieldId The date field that holds birthdays, for `birthday`.
+	BirthdayFieldId *openapi_types.UUID `json:"birthday_field_id"`
+
+	// En The English message; null when not written. Always null for `case_quiet`. `{first_name}` in it becomes the person's first name.
+	En      *AutomaticContent `json:"en"`
+	Enabled bool              `json:"enabled"`
+
+	// Fr The French message; null when not written. Always null for `case_quiet`.
+	Fr *AutomaticContent `json:"fr"`
+
+	// Kind A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
+	Kind           AutomaticKind `json:"kind"`
+	SentLast30Days int           `json:"sent_last_30_days"`
+
+	// UpdatedAt Null for a switch never saved.
+	UpdatedAt *time.Time `json:"updated_at"`
+}
+
+// AutomaticMessageInput defines model for AutomaticMessageInput.
+type AutomaticMessageInput struct {
+	BirthdayFieldId *openapi_types.UUID `json:"birthday_field_id,omitempty"`
+
+	// En One language's message. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	En      *AutomaticContent `json:"en,omitempty"`
+	Enabled bool              `json:"enabled"`
+
+	// Fr One language's message. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	Fr *AutomaticContent `json:"fr,omitempty"`
+}
+
+// AutomaticMessageList defines model for AutomaticMessageList.
+type AutomaticMessageList struct {
+	Data []AutomaticMessage `json:"data"`
 }
 
 // Case A case. Everything here is personal data.
@@ -4112,6 +4179,9 @@ type CreateTenantJSONRequestBody = CreateTenantRequest
 // UpdateTenantJSONRequestBody defines body for UpdateTenant for application/json ContentType.
 type UpdateTenantJSONRequestBody = UpdateTenantRequest
 
+// PutAutomaticMessageJSONRequestBody defines body for PutAutomaticMessage for application/json ContentType.
+type PutAutomaticMessageJSONRequestBody = AutomaticMessageInput
+
 // FileCaseEmailJSONRequestBody defines body for FileCaseEmail for application/json ContentType.
 type FileCaseEmailJSONRequestBody = FileCaseEmailRequest
 
@@ -4300,6 +4370,12 @@ type ServerInterface interface {
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAuditEventsParams)
+	// ListAutomaticMessages What Writ sends by itself
+	// (GET /v1/tenants/{tenant_id}/automatic-messages)
+	ListAutomaticMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// PutAutomaticMessage Turn a switch on or off, and set what it sends
+	// (PUT /v1/tenants/{tenant_id}/automatic-messages/{kind})
+	PutAutomaticMessage(w http.ResponseWriter, r *http.Request, tenantId TenantId, kind AutomaticKind)
 	// ListCaseEmails Email forwarded to the team
 	// (GET /v1/tenants/{tenant_id}/case-emails)
 	ListCaseEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseEmailsParams)
@@ -4801,6 +4877,18 @@ func (_ Unimplemented) UpdateTenant(w http.ResponseWriter, r *http.Request, tena
 // ListAuditEvents The workspace's audit log
 // (GET /v1/tenants/{tenant_id}/audit-events)
 func (_ Unimplemented) ListAuditEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAuditEventsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAutomaticMessages What Writ sends by itself
+// (GET /v1/tenants/{tenant_id}/automatic-messages)
+func (_ Unimplemented) ListAutomaticMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutAutomaticMessage Turn a switch on or off, and set what it sends
+// (PUT /v1/tenants/{tenant_id}/automatic-messages/{kind})
+func (_ Unimplemented) PutAutomaticMessage(w http.ResponseWriter, r *http.Request, tenantId TenantId, kind AutomaticKind) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6078,6 +6166,67 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListAuditEvents(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAutomaticMessages operation middleware
+func (siw *ServerInterfaceWrapper) ListAutomaticMessages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAutomaticMessages(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutAutomaticMessage operation middleware
+func (siw *ServerInterfaceWrapper) PutAutomaticMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind AutomaticKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutAutomaticMessage(w, r, tenantId, kind)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11837,6 +11986,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/automatic-messages", wrapper.ListAutomaticMessages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/automatic-messages/{kind}", wrapper.PutAutomaticMessage)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mail-settings", wrapper.GetMailSettings)
 	})
 	r.Group(func(r chi.Router) {
@@ -13639,6 +13794,234 @@ func (response ListAuditEvents500JSONResponse) VisitListAuditEventsResponse(w ht
 type ListAuditEvents503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response ListAuditEvents503JSONResponse) VisitListAuditEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessagesRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type ListAutomaticMessagesResponseObject interface {
+	VisitListAutomaticMessagesResponse(w http.ResponseWriter) error
+}
+
+type ListAutomaticMessages200JSONResponse AutomaticMessageList
+
+func (response ListAutomaticMessages200JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAutomaticMessages401JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAutomaticMessages403JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListAutomaticMessages404JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAutomaticMessages500JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAutomaticMessages503JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessageRequestObject struct {
+	TenantId TenantId      `json:"tenant_id"`
+	Kind     AutomaticKind `json:"kind"`
+	Body     *PutAutomaticMessageJSONRequestBody
+}
+
+type PutAutomaticMessageResponseObject interface {
+	VisitPutAutomaticMessageResponse(w http.ResponseWriter) error
+}
+
+type PutAutomaticMessage200JSONResponse AutomaticMessage
+
+func (response PutAutomaticMessage200JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutAutomaticMessage400JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutAutomaticMessage401JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PutAutomaticMessage403JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutAutomaticMessage404JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutAutomaticMessage409JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response PutAutomaticMessage422JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PutAutomaticMessage500JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response PutAutomaticMessage503JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -28694,6 +29077,12 @@ type StrictServerInterface interface {
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
+	// ListAutomaticMessages What Writ sends by itself
+	// (GET /v1/tenants/{tenant_id}/automatic-messages)
+	ListAutomaticMessages(ctx context.Context, request ListAutomaticMessagesRequestObject) (ListAutomaticMessagesResponseObject, error)
+	// PutAutomaticMessage Turn a switch on or off, and set what it sends
+	// (PUT /v1/tenants/{tenant_id}/automatic-messages/{kind})
+	PutAutomaticMessage(ctx context.Context, request PutAutomaticMessageRequestObject) (PutAutomaticMessageResponseObject, error)
 	// ListCaseEmails Email forwarded to the team
 	// (GET /v1/tenants/{tenant_id}/case-emails)
 	ListCaseEmails(ctx context.Context, request ListCaseEmailsRequestObject) (ListCaseEmailsResponseObject, error)
@@ -29600,6 +29989,66 @@ func (sh *strictHandler) ListAuditEvents(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListAuditEventsResponseObject); ok {
 		if err := validResponse.VisitListAuditEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAutomaticMessages operation middleware
+func (sh *strictHandler) ListAutomaticMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListAutomaticMessagesRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAutomaticMessages(ctx, request.(ListAutomaticMessagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAutomaticMessages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAutomaticMessagesResponseObject); ok {
+		if err := validResponse.VisitListAutomaticMessagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutAutomaticMessage operation middleware
+func (sh *strictHandler) PutAutomaticMessage(w http.ResponseWriter, r *http.Request, tenantId TenantId, kind AutomaticKind) {
+	var request PutAutomaticMessageRequestObject
+
+	request.TenantId = tenantId
+	request.Kind = kind
+
+	var body PutAutomaticMessageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutAutomaticMessage(ctx, request.(PutAutomaticMessageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutAutomaticMessage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutAutomaticMessageResponseObject); ok {
+		if err := validResponse.VisitPutAutomaticMessageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

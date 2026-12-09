@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -194,8 +195,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer, Files: store})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: pool, Meta: meta})
 	river.AddWorker(workers, &social.HistoryWorker{DB: pool, Meta: meta, Sealer: sealer})
+	river.AddWorker(workers, &messaging.WelcomeWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &messaging.AutomaticScanWorker{DB: pool})
+	river.AddWorker(workers, &messaging.AutomaticDailyWorker{DB: pool, Mailer: mailer, QuietCases: quietCases})
 
-	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter)
+	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter, messaging.AutomaticScanJob())
 	if err != nil {
 		return err
 	}
@@ -327,4 +331,18 @@ func positive(s string, fallback int) (int, error) {
 		return 0, errors.New("must be a whole number above zero")
 	}
 	return n, nil
+}
+
+// quietCases gives the automatic case reminder the cases that went quiet
+// (decision 0051): package messaging cannot import package cases.
+func quietCases(ctx context.Context, tx pgx.Tx) ([]messaging.QuietCase, error) {
+	found, err := cases.QuietAssignedCases(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]messaging.QuietCase, len(found))
+	for i, c := range found {
+		out[i] = messaging.QuietCase{ID: c.ID, Number: c.Number, AssigneeID: c.AssigneeID, QuietSince: c.QuietSince}
+	}
+	return out, nil
 }

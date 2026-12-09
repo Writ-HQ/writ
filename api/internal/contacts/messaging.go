@@ -61,6 +61,8 @@ func OptOutOfEmail(ctx context.Context, tx pgx.Tx, personID uuid.UUID, source Co
 // whether, where and in which language to email them.
 type Emailable struct {
 	ID uuid.UUID
+	// FirstName is for greeting them; it may be "".
+	FirstName string
 	// Email is the person's first address, or "" when they have none.
 	Email    string
 	Language Language
@@ -75,34 +77,85 @@ type Emailable struct {
 // Counting a mailing's audience and sending it both use it.
 func EachEmailable(ctx context.Context, tx pgx.Tx, listID uuid.UUID, batch int, fn func([]Emailable) error) error {
 	return eachPersonRow(ctx, tx, listID, batch, func(q *contactsdb.Queries, rows []contactsdb.Person) error {
-		ids := make([]uuid.UUID, len(rows))
-		for i, row := range rows {
-			ids[i] = row.ID
-		}
-		emails, err := q.FirstEmailsOf(ctx, ids)
+		out, err := emailable(ctx, q, rows)
 		if err != nil {
-			return fmt.Errorf("contacts: reading addresses: %w", err)
-		}
-		first := make(map[uuid.UUID]string, len(emails))
-		for _, e := range emails {
-			first[e.PersonID] = e.Email
-		}
-		consent, err := q.CurrentConsentOn(ctx, contactsdb.CurrentConsentOnParams{PersonIds: ids, Channel: string(ChannelEmail)})
-		if err != nil {
-			return fmt.Errorf("contacts: reading consent: %w", err)
-		}
-		status := make(map[uuid.UUID]ConsentStatus, len(consent))
-		for _, c := range consent {
-			status[c.PersonID] = ConsentStatus(c.Status)
-		}
-		out := make([]Emailable, len(rows))
-		for i, row := range rows {
-			c, ok := status[row.ID]
-			if !ok {
-				c = NotAsked
-			}
-			out[i] = Emailable{ID: row.ID, Email: first[row.ID], Language: languageOf(row.Language), Consent: c}
+			return err
 		}
 		return fn(out)
 	})
+}
+
+// emailable reads what mail needs of the people in rows, in their order.
+func emailable(ctx context.Context, q *contactsdb.Queries, rows []contactsdb.Person) ([]Emailable, error) {
+	ids := make([]uuid.UUID, len(rows))
+	for i, row := range rows {
+		ids[i] = row.ID
+	}
+	emails, err := q.FirstEmailsOf(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading addresses: %w", err)
+	}
+	first := make(map[uuid.UUID]string, len(emails))
+	for _, e := range emails {
+		first[e.PersonID] = e.Email
+	}
+	consent, err := q.CurrentConsentOn(ctx, contactsdb.CurrentConsentOnParams{PersonIds: ids, Channel: string(ChannelEmail)})
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading consent: %w", err)
+	}
+	status := make(map[uuid.UUID]ConsentStatus, len(consent))
+	for _, c := range consent {
+		status[c.PersonID] = ConsentStatus(c.Status)
+	}
+	out := make([]Emailable, len(rows))
+	for i, row := range rows {
+		c, ok := status[row.ID]
+		if !ok {
+			c = NotAsked
+		}
+		out[i] = Emailable{ID: row.ID, FirstName: row.FirstName, Email: first[row.ID], Language: languageOf(row.Language), Consent: c}
+	}
+	return out, nil
+}
+
+// EmailableByID is what mail needs of the people with the given ids who
+// are live, in id order; anyone deleted or unknown is left out.
+func EmailableByID(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) ([]Emailable, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	q := contactsdb.New(tx)
+	rows, err := q.LivePeopleByID(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading people: %w", err)
+	}
+	return emailable(ctx, q, rows)
+}
+
+// BirthdaysOn is what mail needs of the live people whose value in the
+// date field fieldID falls on day, whatever the year. In a year that is
+// not a leap year, 29 February's birthdays are on 28 February. A field
+// that is not a live date field is ErrNotFound.
+func BirthdaysOn(ctx context.Context, tx pgx.Tx, fieldID uuid.UUID, day time.Time) ([]Emailable, error) {
+	defs, err := FieldDefs(ctx, tx, []uuid.UUID{fieldID})
+	if err != nil {
+		return nil, err
+	}
+	if def, ok := defs[fieldID]; !ok || def.Kind != FieldDate {
+		return nil, ErrNotFound
+	}
+	days := []string{day.Format("01-02")}
+	if day.Month() == time.February && day.Day() == 28 && !isLeap(day.Year()) {
+		days = append(days, "02-29")
+	}
+	q := contactsdb.New(tx)
+	ids, err := q.PeopleWithDateOn(ctx, contactsdb.PeopleWithDateOnParams{FieldID: fieldID, Days: days})
+	if err != nil {
+		return nil, fmt.Errorf("contacts: finding birthdays: %w", err)
+	}
+	return EmailableByID(ctx, tx, ids)
+}
+
+func isLeap(year int) bool {
+	return year%4 == 0 && (year%100 != 0 || year%400 == 0)
 }

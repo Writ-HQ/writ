@@ -156,6 +156,16 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	if _, err := db.Superuser.Exec(ctx, "INSERT INTO person_relationships (tenant_id, person_id, other_id, kind) VALUES ($1, $2, $3, 'parent')", f.a.tenant.ID, f.a.person.ID, child); err != nil {
 		t.Fatal(err)
 	}
+	// An automatic welcome they were sent, and a reminder to a member,
+	// which stays (decision 0051).
+	if _, err := db.Superuser.Exec(ctx, `INSERT INTO automatic_sends (tenant_id, kind, occasion, person_id, email, language, unsubscribe_token_hash)
+		VALUES ($1, 'welcome', 'signup:1', $2, 'alex@example.test', 'en', $3)`, f.a.tenant.ID, f.a.person.ID, make([]byte, 32)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Superuser.Exec(ctx, `INSERT INTO automatic_sends (tenant_id, kind, occasion, user_id, email, language)
+		VALUES ($1, 'case_quiet', 'case:1', $2, 'member@example.test', 'both')`, f.a.tenant.ID, f.a.user.ID); err != nil {
+		t.Fatal(err)
+	}
 	before := visibleRows(t, db.Superuser)
 	// Each tenant's import file, and a file of tenant a's no row points
 	// at, as a failed upload could leave.
@@ -188,6 +198,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0, "social_media": 0,
 		"erased_fingerprints":  -2,
 		"person_organisations": 1, "person_relationships": 1, "organisations": 0,
+		"automatic_sends": 1,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)

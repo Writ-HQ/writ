@@ -1609,6 +1609,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/automatic-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What Writ sends by itself
+         * @description Every switch, in the order the settings page shows them, each with whether it is on, its text, and how many messages it sent in the last 30 days. A switch never saved is off. Owners and admins (decision 0051).
+         */
+        get: operations["listAutomaticMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/automatic-messages/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                kind: components["schemas"]["AutomaticKind"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn a switch on or off, and set what it sends
+         * @description Replaces the switch's settings whole. Turning on the welcome or birthday switch needs the tenant's mail settings (409 `mail_settings_required`), the message in English, French or both, and for birthdays a date field (`birthday_field_id`). The case reminder's words are Writ's: send neither `en` nor `fr`. Without email on this server, a switch cannot be turned on (503 `provider_not_configured`). Owners and admins. Recorded in the audit log; so is every message a switch sends.
+         */
+        put: operations["putAutomaticMessage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/mail-settings": {
         parameters: {
             query?: never;
@@ -2597,6 +2644,45 @@ export interface components {
          * @enum {string}
          */
         MailingStatus: "draft" | "sending" | "sent" | "cancelled";
+        /**
+         * @description A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
+         * @enum {string}
+         */
+        AutomaticKind: "welcome" | "birthday" | "case_quiet";
+        AutomaticMessage: {
+            kind: components["schemas"]["AutomaticKind"];
+            enabled: boolean;
+            /** @description The English message; null when not written. Always null for `case_quiet`. `{first_name}` in it becomes the person's first name. */
+            en: components["schemas"]["AutomaticContent"] | null;
+            /** @description The French message; null when not written. Always null for `case_quiet`. */
+            fr: components["schemas"]["AutomaticContent"] | null;
+            /**
+             * Format: uuid
+             * @description The date field that holds birthdays, for `birthday`.
+             */
+            birthday_field_id: string | null;
+            sent_last_30_days: number;
+            /**
+             * Format: date-time
+             * @description Null for a switch never saved.
+             */
+            updated_at: string | null;
+        };
+        /** @description One language's message. The body is plain text; blank lines separate paragraphs, and web addresses become links. */
+        AutomaticContent: {
+            subject: string;
+            body: string;
+        };
+        AutomaticMessageInput: {
+            enabled: boolean;
+            en?: components["schemas"]["AutomaticContent"];
+            fr?: components["schemas"]["AutomaticContent"];
+            /** Format: uuid */
+            birthday_field_id?: string;
+        };
+        AutomaticMessageList: {
+            data: components["schemas"]["AutomaticMessage"][];
+        };
         /** @description One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links. */
         MailingContent: {
             subject: string;
@@ -8126,6 +8212,70 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAutomaticMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The switches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomaticMessageList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    putAutomaticMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                kind: components["schemas"]["AutomaticKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomaticMessageInput"];
+            };
+        };
+        responses: {
+            /** @description The switch. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomaticMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -2046,6 +2046,50 @@
         "noVerifiedAddress": "Your account has no verified email address to send the test to.",
         "notDraft": "This mailing has already been sent, so it can’t change. Reload the page.",
         "notSending": "This mailing isn’t being sent any more. Reload the page."
+      },
+      "automatic": {
+        "title": "Automatic messages",
+        "intro": "Emails Writ sends for you when something happens. Each starts off; turn on the ones you want.",
+        "open": "Set up automatic messages",
+        "back": "Back to Email",
+        "loadError": "Couldn’t load the automatic messages",
+        "loadErrorBody": "Writ can’t be reached right now. Reload the page in a moment.",
+        "on": "On",
+        "off": "Off",
+        "save": "Save",
+        "saved": "Saved",
+        "subject": "Subject",
+        "body": "Message",
+        "bodyHint": "'{first_name}' becomes the person’s first name. Writ adds your sender details and an unsubscribe link.",
+        "language": {
+          "en": "English",
+          "fr": "French"
+        },
+        "sent": "{count, plural, =0 {None sent in the last 30 days} one {# sent in the last 30 days} other {# sent in the last 30 days}}",
+        "updated": "changed {when}",
+        "problems": {
+          "subjectMissing": "Add a subject, or clear this language.",
+          "bodyMissing": "Add a message, or clear this language.",
+          "noLanguage": "Write the message in English, French or both before turning it on.",
+          "noField": "Choose the date field that holds birthdays."
+        },
+        "welcome": {
+          "title": "Welcome email",
+          "what": "Sent once when someone confirms a signup form, in their language."
+        },
+        "birthday": {
+          "title": "Birthday email",
+          "what": "Sent on a person’s birthday, between 9 a.m. and 8 p.m., to people who opted in to email.",
+          "field": "Birthday field",
+          "fieldHint": "A date field on people. Only the day and month are used.",
+          "noFields": "Add a date field under Settings → Custom fields first.",
+          "choose": "Choose a field"
+        },
+        "case_quiet": {
+          "title": "Quiet case reminder",
+          "what": "Reminds whoever is assigned a case when it has had no activity for 14 days.",
+          "wording": "Writ writes this reminder in English and French. It gives only the case number and a link, never the person or the subject."
+        }
       }
     },
     "posts": {
@@ -2804,6 +2848,8 @@
         "tenant": "Workspace"
       },
       "actions": {
+        "automatic_message__sent": "sent an automatic message",
+        "automatic_message__updated": "changed an automatic message",
         "case__deleted": "deleted a case",
         "case__restored": "restored a deleted case",
         "case_document__deleted": "deleted a document from a case",

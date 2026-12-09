@@ -63,6 +63,7 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &messaging.TestWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &forms.LinkWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &messaging.WelcomeWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &social.ReplyWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.ProfileWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.CommentReplyWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})

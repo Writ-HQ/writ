@@ -136,3 +136,16 @@ WHERE deleted_at IS NULL
 UPDATE cases SET person_id = sqlc.arg(to_person)::uuid
 WHERE person_id = sqlc.arg(from_person)::uuid
 RETURNING id;
+
+-- ListQuietAssignedCases returns the cases that are not closed, have
+-- someone assigned, and went quiet in the last week: nothing has happened
+-- on them for quiet_days, but something did within quiet_days + 7. They
+-- are for the reminder Writ sends (decision 0051), which is once for each
+-- time a case goes quiet. The oldest quiet first.
+-- name: ListQuietAssignedCases :many
+SELECT id, number, assignee_id::uuid AS assignee_id, last_activity_at FROM cases
+WHERE deleted_at IS NULL AND status <> 'closed' AND assignee_id IS NOT NULL
+  AND last_activity_at < now() - make_interval(days => sqlc.arg(quiet_days)::int)
+  AND last_activity_at >= now() - make_interval(days => sqlc.arg(quiet_days)::int + 7)
+ORDER BY last_activity_at, id
+LIMIT 1000;

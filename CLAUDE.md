@@ -209,7 +209,15 @@ name, email, phone, website and notes; people linked with a role
 (/people/{id}/relationships; stored once, symmetric kinds with the
 smaller id first, read from either side). Merging moves both; exports
 have an Organisations column; the retention purge removes organisations
-deleted 90 days ago. See /docs/decisions/0049. Access reports are in: an owner or admin
+deleted 90 days ago. See /docs/decisions/0049. Automatic messages are in
+(/v1/tenants/{tenant_id}/automatic-messages, web /app/email/automatic):
+three switches, all off until an owner or admin turns them on: a welcome
+on confirming a signup form, a birthday email from a chosen date field,
+and a reminder to the assignee of a case quiet for 14 days. Opted-in
+people only, with an unsubscribe link; at most once per occasion
+(automatic_sends); sent 9 a.m. to 8 p.m. on the tenant's clock by an
+hourly River scan; each send audited as automatic_message.sent. See
+/docs/decisions/0051. Access reports are in: an owner or admin
 opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document
