@@ -523,6 +523,7 @@
     "nav": {
       "overview": "Overview",
       "casework": "Casework",
+      "tasks": "Tasks",
       "contacts": "Contacts",
       "inbox": "Inbox",
       "posts": "Scheduled posts",
@@ -551,6 +552,7 @@
     },
     "about": {
       "casework": "Track every request from constituents, from first contact to resolution.",
+      "tasks": "The team’s to-dos: what to do, for whom and by when, about someone or not.",
       "contacts": "Everyone the office has heard from, with their lists, consent and history.",
       "inbox": "Every direct message and comment from your social accounts, kept on record and matched to contacts.",
       "posts": "Plan posts for Facebook and Instagram, send them for approval and publish on schedule.",
@@ -1237,7 +1239,11 @@
           "facebook": "Facebook",
           "instagram": "Instagram"
         }
-      }
+      },
+      "tasks": "Tasks",
+      "allTasks": "All tasks",
+      "noTasks": "No open tasks about this person.",
+      "tasksError": "Tasks couldn’t be loaded. Reload the page in a moment."
     },
     "cases": {
       "status": {
@@ -1739,12 +1745,14 @@
       "addPerson": "Add a person",
       "openCase": "Open a case",
       "todayTitle": "Needs you today",
-      "todayHint": "Your cases first, then what the team can pick up.",
+      "todayHint": "Your cases and tasks first, then what the team can pick up.",
       "allCases": "All cases",
       "loadError": "Today couldn’t be loaded. Reload the page in a moment.",
       "nothingToDo": "Nothing needs you right now.",
       "tasks": {
         "my_cases_overdue": "{count, plural, one {# of your cases is} other {# of your cases are}} past the due date",
+        "my_tasks_overdue": "{count, plural, one {# of your tasks is} other {# of your tasks are}} past the due date",
+        "my_tasks_due_today": "{count, plural, one {# of your tasks is} other {# of your tasks are}} due today",
         "my_cases_quiet": "{count, plural, one {# of your cases has} other {# of your cases have}} had nothing done for two weeks",
         "unassigned_cases": "{count, plural, one {# case needs} other {# cases need}} someone to take it on"
       },
@@ -2940,12 +2948,68 @@
         "social_thread__unlinked": "unlinked a conversation from a person",
         "tag__deleted": "deleted a tag",
         "tag__renamed": "renamed a tag",
+        "task__deleted": "deleted a task",
         "tenant__created": "created the workspace",
         "tenant__updated": "changed the workspace’s settings",
         "topic__deleted": "deleted a case topic",
         "topic__renamed": "renamed a case topic",
         "activity__deleted": "deleted an activity from someone’s record"
       }
+    },
+    "tasks": {
+      "viewLabel": "Which tasks",
+      "views": {
+        "mine": "Mine",
+        "all": "Everyone’s",
+        "unassigned": "For no one",
+        "done": "Done"
+      },
+      "dueLabel": "When they are due",
+      "dues": {
+        "any": "Any day",
+        "overdue": "Overdue",
+        "today": "Due today"
+      },
+      "none": "Nothing on your list. Add a task, or see everyone’s.",
+      "noneFiltered": "No tasks here.",
+      "loadError": "Tasks couldn’t be loaded",
+      "loadErrorBody": "Reload the page in a moment.",
+      "add": "Add a task",
+      "addTitle": "Add a task",
+      "editTitle": "Change the task",
+      "title": "What to do",
+      "titleProblem": "Write what to do, on one line.",
+      "notes": "Notes",
+      "notesHint": "Optional. Anyone who works with people can read them.",
+      "assignee": "For",
+      "assigneeProblem": "Choose someone on the team who works with people.",
+      "me": "Me",
+      "noOne": "No one",
+      "dueOn": "Due on",
+      "dueProblem": "Choose a day between 2000 and 2999.",
+      "addSave": "Add the task",
+      "save": "Save",
+      "added": "Task added.",
+      "changed": "Task changed.",
+      "doneToast": "Task done.",
+      "reopenedToast": "Task opened again.",
+      "doneLabel": "Mark “{title}” done",
+      "reopenLabel": "Open “{title}” again",
+      "edit": "Change",
+      "editLabel": "Change “{title}”",
+      "delete": "Delete",
+      "deleteTitle": "Delete this task?",
+      "deleteBody": "It goes from every list. The activity log keeps that it was deleted, not what it said.",
+      "deleted": "Task deleted.",
+      "due": "Due {date}",
+      "dueToday": "Due today",
+      "overdue": "Was due {date}",
+      "for": "For {name}",
+      "forNoOne": "For no one yet",
+      "formerMember": "a former member",
+      "doneBy": "Done by {name}",
+      "deletedPerson": "Deleted record",
+      "unnamed": "Unnamed"
     },
     "replies": {
       "title": "Auto-replies",

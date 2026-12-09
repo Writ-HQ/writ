@@ -1113,6 +1113,66 @@ export interface paths {
         patch: operations["updateActivity"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The team's tasks
+         * @description Open tasks soonest due first, those with no day last; or, with `status=done`, done tasks latest first. Owners, admins and staff (decision 0055).
+         */
+        get: operations["listTasks"];
+        put?: never;
+        /**
+         * Add a task
+         * @description For the caller unless `assignee_id` names another member who works with people. Owners, admins and staff.
+         */
+        post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a task. */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One task
+         * @description Owners, admins and staff.
+         */
+        get: operations["getTask"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a task
+         * @description Owners, admins and staff. Recorded in the audit log.
+         */
+        delete: operations["deleteTask"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a task, or mark it done
+         * @description Fields left out stay as they are; `clear` empties the person, the assignee or the day. `done` marks it done or open again. Owners, admins and staff.
+         */
+        patch: operations["updateTask"];
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/organisations": {
         parameters: {
             query?: never;
@@ -4345,10 +4405,10 @@ export interface components {
             name: string;
         };
         /**
-         * @description `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. More kinds will come with messages and mailings; clients must skip kinds they do not know.
+         * @description `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. `my_tasks_overdue`: the caller's open tasks due before today. `my_tasks_due_today`: the caller's open tasks due today (decision 0055). More kinds will come; clients must skip kinds they do not know.
          * @enum {string}
          */
-        TodayTaskKind: "my_cases_overdue" | "my_cases_quiet" | "unassigned_cases";
+        TodayTaskKind: "my_cases_overdue" | "my_tasks_overdue" | "my_tasks_due_today" | "my_cases_quiet" | "unassigned_cases";
         TodayTask: {
             kind: components["schemas"]["TodayTaskKind"];
             /** Format: int64 */
@@ -4742,6 +4802,71 @@ export interface components {
             data: components["schemas"]["TimelineItem"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** @enum {string} */
+        TaskStatus: "open" | "done";
+        /** @description The person a task is about. When their record has been deleted, `deleted` is true and the names are empty; the task stays. */
+        TaskPerson: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            deleted: boolean;
+        };
+        /** @description One of the team's to-dos (decision 0055). The title and notes may name people. */
+        Task: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            notes: string;
+            person: components["schemas"]["TaskPerson"] | null;
+            /** @description Null when it is for no one. */
+            assignee: components["schemas"]["Teammate"] | null;
+            /**
+             * Format: date
+             * @description A day on the workspace's clock.
+             */
+            due_on: string | null;
+            /** @description Open and due before today, on the workspace's clock. */
+            overdue: boolean;
+            done: boolean;
+            /** Format: date-time */
+            done_at: string | null;
+            done_by: components["schemas"]["Teammate"] | null;
+            created_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateTaskRequest: {
+            title: string;
+            notes?: string;
+            /** Format: uuid */
+            person_id?: string;
+            /**
+             * Format: uuid
+             * @description The caller when left out.
+             */
+            assignee_id?: string;
+            /** Format: date */
+            due_on?: string;
+        };
+        UpdateTaskRequest: {
+            title?: string;
+            notes?: string;
+            /** Format: uuid */
+            person_id?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            /** Format: date */
+            due_on?: string;
+            done?: boolean;
+            clear?: ("person_id" | "assignee_id" | "due_on")[];
+        };
+        TaskPage: {
+            data: components["schemas"]["Task"][];
+            page: components["schemas"]["PageInfo"];
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -4953,6 +5078,8 @@ export interface components {
         OrganisationId: string;
         /** @description The `id` of an activity. */
         ActivityId: string;
+        /** @description The `id` of a task. */
+        TaskId: string;
         /** @description The `id` of one of the person's links to an organisation. */
         LinkId: string;
         /** @description The `id` of one of the person's relationships. */
@@ -7270,6 +7397,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listTasks: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Open tasks when left out. */
+                status?: components["schemas"]["TaskStatus"];
+                /** @description Only the caller's tasks. */
+                mine?: boolean;
+                /** @description Only one member's tasks. */
+                assignee_id?: string;
+                /** @description Only tasks for no one. */
+                unassigned?: boolean;
+                /** @description Only the tasks about one person. */
+                person_id?: string;
+                /** @description Open tasks only: `overdue`, due before today, or `today`, on the workspace's clock. */
+                due?: "overdue" | "today";
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of tasks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Call back about the garden plot",
+                 *       "due_on": "2026-12-14"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description The task. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a task. */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a task. */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a task. */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description The task after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
                 };
             };
             400: components["responses"]["BadRequest"];

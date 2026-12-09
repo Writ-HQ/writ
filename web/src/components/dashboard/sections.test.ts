@@ -8,11 +8,11 @@ const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(ro
 
 describe("visibleSections", () => {
   it("shows the preview everything", () => {
-    expect(keys(undefined)).toHaveLength(10);
+    expect(keys(undefined)).toHaveLength(11);
   });
 
   it("shows owners everything", () => {
-    expect(keys("owner")).toHaveLength(10);
+    expect(keys("owner")).toHaveLength(11);
   });
 
   it("shows Auto-replies to everyone who reads the inbox", () => {
@@ -25,7 +25,7 @@ describe("visibleSections", () => {
   });
 
   it("shows staff the day-to-day sections", () => {
-    expect(keys("staff")).toEqual(expect.arrayContaining(["casework", "contacts", "inbox", "posts", "email", "forms"]));
+    expect(keys("staff")).toEqual(expect.arrayContaining(["casework", "tasks", "contacts", "inbox", "posts", "email", "forms"]));
   });
 
   it("shows someone in no workspace only what needs none", () => {

@@ -47,6 +47,7 @@ describe("messages", () => {
     // The same word, or a name, in both languages.
     "App.person.timeline.sources.conversations",
     "App.person.timeline.kinds.note",
+    "App.tasks.notes",
     "App.person.timeline.platforms.facebook",
     "App.person.timeline.platforms.instagram",
     "LocaleSwitcher.en",

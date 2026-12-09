@@ -22,6 +22,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
@@ -43,6 +44,7 @@ type Handlers struct {
 	Social   *social.Handler
 	Activity *activities.Handler
 	Timeline *timeline.Handler
+	Tasks    *tasks.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -62,6 +64,7 @@ type api struct {
 	*socialHandler
 	*activitiesHandler
 	*timelineHandler
+	*tasksHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
@@ -80,6 +83,7 @@ type (
 	socialHandler     = social.Handler
 	activitiesHandler = activities.Handler
 	timelineHandler   = timeline.Handler
+	tasksHandler      = tasks.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -148,7 +152,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		Handler: h.Health, accountHandler: h.Account, tenantsHandler: h.Tenants, contactsHandler: h.Contacts,
 		casesHandler: h.Cases, todayHandler: h.Today, auditHandler: h.Audit, importsHandler: h.Imports,
 		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social,
-		activitiesHandler: h.Activity, timelineHandler: h.Timeline,
+		activitiesHandler: h.Activity, timelineHandler: h.Timeline, tasksHandler: h.Tasks,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger, reporter),

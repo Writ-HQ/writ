@@ -223,7 +223,14 @@ changes one's own, activity.manage (owners, admins) any. GET
 .../people/{id}/timeline (package timeline, no tables) merges
 activities, case milestones, mailings sent, consent changes and linked
 conversations, each only for a role that may see it; its cursor is a
-source and an id. See /docs/decisions/0054. The background worker is in: River in its own
+source and an id. See /docs/decisions/0054. Tasks are in (module tasks;
+/v1/tenants/{tenant_id}/tasks): a title, notes, optionally a person, an
+assignee (the caller by default; taken off open tasks when they leave)
+and a due day on the tenant's clock; open or done (who and when). One
+shared list: person.read sees, person.write changes; filters mine,
+assignee, unassigned, person, due=overdue|today. Today adds
+my_tasks_overdue and my_tasks_due_today; web /app/tasks and a Tasks card
+on the person page. See /docs/decisions/0055. The background worker is in: River in its own
 schema `river` (writ_app may DELETE there only), River's migrations run
 by cmd/migrate, jobs enqueued with InsertTx in the change's own
 transaction (args: tenant, user and ids only, never personal data), and
@@ -444,7 +451,7 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
 
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
-  imports, messaging, social, activities (more later).
+  imports, messaging, social, activities, tasks (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.

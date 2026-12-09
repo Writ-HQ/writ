@@ -39,6 +39,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
@@ -139,6 +140,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	}
 	tenantService := tenants.NewService(db.App, tenantOpts)
 	caseService := cases.NewServiceWithClock(db.App, api.CaseNow)
+	taskService := tasks.NewServiceWithClock(db.App, api.CaseNow)
 	// As the server: a store with links stands for S3, whose documents
 	// wait for the malware scan; the folder has none.
 	_, folder := store.(*files.Dir)
@@ -148,7 +150,9 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
 	contactService.OnMerge(activities.MovePersonActivities)
+	contactService.OnMerge(tasks.MovePersonTasks)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
+	tenantService.OnMemberRemoved(tasks.UnassignMember)
 	for _, hook := range removed {
 		tenantService.OnMemberRemoved(hook)
 	}
@@ -158,7 +162,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
-		Today:    today.NewHandler(caseService),
+		Today:    today.NewHandler(caseService, taskService),
 		Audit:    auditlog.NewHandler(db.App),
 		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
 		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
@@ -167,6 +171,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptionsWith(t, store))),
 		Activity: activities.NewHandler(activities.NewService(db.App)),
 		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
+		Tasks:    tasks.NewHandler(taskService),
 	}, httpserver.Options{})
 	return api
 }

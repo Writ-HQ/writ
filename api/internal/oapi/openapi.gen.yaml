@@ -2394,6 +2394,200 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/tasks:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listTasks
+      summary: The team's tasks
+      description: >-
+        Open tasks soonest due first, those with no day last; or, with
+        `status=done`, done tasks latest first. Owners, admins and staff
+        (decision 0055).
+      tags: [tasks]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Open tasks when left out.
+          schema:
+            $ref: "#/components/schemas/TaskStatus"
+        - name: mine
+          in: query
+          required: false
+          description: Only the caller's tasks.
+          schema:
+            type: boolean
+        - name: assignee_id
+          in: query
+          required: false
+          description: Only one member's tasks.
+          schema:
+            type: string
+            format: uuid
+        - name: unassigned
+          in: query
+          required: false
+          description: Only tasks for no one.
+          schema:
+            type: boolean
+        - name: person_id
+          in: query
+          required: false
+          description: Only the tasks about one person.
+          schema:
+            type: string
+            format: uuid
+        - name: due
+          in: query
+          required: false
+          description: >-
+            Open tasks only: `overdue`, due before today, or `today`, on the
+            workspace's clock.
+          schema:
+            type: string
+            enum: [overdue, today]
+      responses:
+        "200":
+          description: One page of tasks.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createTask
+      summary: Add a task
+      description: >-
+        For the caller unless `assignee_id` names another member who works
+        with people. Owners, admins and staff.
+      tags: [tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskRequest"
+            example:
+              title: Call back about the garden plot
+              due_on: "2026-12-14"
+      responses:
+        "201":
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/tasks/{task_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/TaskId"
+    get:
+      operationId: getTask
+      summary: One task
+      description: Owners, admins and staff.
+      tags: [tasks]
+      responses:
+        "200":
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateTask
+      summary: Change a task, or mark it done
+      description: >-
+        Fields left out stay as they are; `clear` empties the person, the
+        assignee or the day. `done` marks it done or open again. Owners,
+        admins and staff.
+      tags: [tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskRequest"
+      responses:
+        "200":
+          description: The task after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteTask
+      summary: Delete a task
+      description: Owners, admins and staff. Recorded in the audit log.
+      tags: [tasks]
+      responses:
+        "204":
+          description: The task is deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/organisations:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -5721,6 +5915,14 @@ components:
       schema:
         type: string
         format: uuid
+    TaskId:
+      name: task_id
+      in: path
+      required: true
+      description: The `id` of a task.
+      schema:
+        type: string
+        format: uuid
     LinkId:
       name: link_id
       in: path
@@ -8872,10 +9074,12 @@ components:
       description: >-
         `my_cases_overdue`: the caller's cases past their due date.
         `my_cases_quiet`: the caller's cases with nothing done for 14 days.
-        `unassigned_cases`: cases not closed that nobody has. More kinds
-        will come with messages and mailings; clients must skip kinds they
-        do not know.
-      enum: [my_cases_overdue, my_cases_quiet, unassigned_cases]
+        `unassigned_cases`: cases not closed that nobody has.
+        `my_tasks_overdue`: the caller's open tasks due before today.
+        `my_tasks_due_today`: the caller's open tasks due today (decision
+        0055). More kinds will come; clients must skip kinds they do not
+        know.
+      enum: [my_cases_overdue, my_tasks_overdue, my_tasks_due_today, my_cases_quiet, unassigned_cases]
     TodayTask:
       type: object
       required: [kind, count]
@@ -9527,6 +9731,132 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TimelineItem"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    TaskStatus:
+      type: string
+      enum: [open, done]
+    TaskPerson:
+      type: object
+      description: >-
+        The person a task is about. When their record has been deleted,
+        `deleted` is true and the names are empty; the task stays.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    Task:
+      type: object
+      description: One of the team's to-dos (decision 0055). The title and notes may name people.
+      required: [id, title, notes, person, assignee, due_on, overdue, done, done_at, done_by, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        notes:
+          type: string
+        person:
+          oneOf:
+            - $ref: "#/components/schemas/TaskPerson"
+            - type: "null"
+        assignee:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: Null when it is for no one.
+        due_on:
+          type: ["string", "null"]
+          format: date
+          description: A day on the workspace's clock.
+        overdue:
+          type: boolean
+          description: Open and due before today, on the workspace's clock.
+        done:
+          type: boolean
+        done_at:
+          type: ["string", "null"]
+          format: date-time
+        done_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateTaskRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        notes:
+          type: string
+          maxLength: 5000
+        person_id:
+          type: string
+          format: uuid
+        assignee_id:
+          type: string
+          format: uuid
+          description: The caller when left out.
+        due_on:
+          type: string
+          format: date
+    UpdateTaskRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        notes:
+          type: string
+          maxLength: 5000
+        person_id:
+          type: string
+          format: uuid
+        assignee_id:
+          type: string
+          format: uuid
+        due_on:
+          type: string
+          format: date
+        done:
+          type: boolean
+        clear:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            enum: [person_id, assignee_id, due_on]
+    TaskPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
         page:
           $ref: "#/components/schemas/PageInfo"
     PageInfo:

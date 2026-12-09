@@ -14,6 +14,7 @@ import type { Pack } from "../../lib/workspace/workspace";
 export const sections = [
   { key: "overview", href: "/app", d: "M2 13.5h12M4 11V8M8 11V3.5M12 11V6" },
   { key: "casework", needs: "case.read", href: "/app/casework", d: "M2.5 5.5h11v8h-11zM6 5.5V3.5h4v2M2.5 9h11" },
+  { key: "tasks", needs: "person.read", href: "/app/tasks", d: "M3 3h10v10H3zM5.5 8.2l1.8 1.8L10.8 6.3" },
   { key: "contacts", needs: "list.read", href: "/app/contacts", d: "M6 7a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 6 7zM1.75 13.5c0-2.3 1.9-4 4.25-4s4.25 1.7 4.25 4M11 2.6a2.2 2.2 0 0 1 0 4.3M12.2 9.7c1.2.5 2 1.8 2 3.8" },
   { key: "inbox", needs: "inbox.read", group: "social", href: "/app/inbox", d: "M2.5 3h11v8H7.5l-3 2.5V11h-2zM5.5 6h5M5.5 8h3" },
   { key: "replies", needs: "inbox.read", group: "social", href: "/app/replies", d: "M6.5 4L3 7.5 6.5 11M3 7.5h6.5a3.5 3.5 0 0 1 3.5 3.5v1.5" },

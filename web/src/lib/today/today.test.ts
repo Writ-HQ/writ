@@ -22,8 +22,13 @@ describe("knownTasks", () => {
 });
 
 describe("taskHref", () => {
-  it("leads every kind to the cases list", () => {
-    for (const k of taskKinds) expect(taskHref(k)).toMatch(/^\/app\/casework\?/);
+  it("leads every kind to the cases or tasks list", () => {
+    for (const k of taskKinds) expect(taskHref(k)).toMatch(/^\/app\/(casework|tasks)\?/);
+  });
+
+  it("leads the caller's tasks to their open tasks, by when they are due", () => {
+    expect(taskHref("my_tasks_overdue")).toBe("/app/tasks?due=overdue");
+    expect(taskHref("my_tasks_due_today")).toBe("/app/tasks?due=today");
   });
 
   it("filters to the caller's cases or to unassigned ones", () => {

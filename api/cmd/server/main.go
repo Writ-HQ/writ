@@ -34,6 +34,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
@@ -106,15 +107,18 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	caseService := cases.NewService(pool)
+	taskService := tasks.NewService(pool)
 	contactService := contacts.NewService(pool, erasureKey)
 	// A merge of two people moves the duplicate's cases and
 	// conversations, in the same transaction.
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
 	contactService.OnMerge(activities.MovePersonActivities)
+	contactService.OnMerge(tasks.MovePersonTasks)
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
+	tenantService.OnMemberRemoved(tasks.UnassignMember)
 	// Rate limiting needs Redis; without REDIS_URL it is off. Redis is not
 	// a readiness check: if it fails, requests are let through.
 	var limiter ratelimit.Limiter
@@ -161,7 +165,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
-		Today:    today.NewHandler(caseService),
+		Today:    today.NewHandler(caseService, taskService),
 		Audit:    auditlog.NewHandler(pool),
 		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
 		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
@@ -170,6 +174,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Social:   social.NewHandler(social.NewService(pool, inserter, socialOpts)),
 		Activity: activities.NewHandler(activities.NewService(pool)),
 		Timeline: timeline.NewHandler(timeline.NewService(pool)),
+		Tasks:    tasks.NewHandler(taskService),
 	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

@@ -161,6 +161,11 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		VALUES ($1, $2, 'call', 'Asked about the garden', now(), NULL), ($1, $2, 'note', 'Old note', now(), now())`, f.a.tenant.ID, f.a.person.ID); err != nil {
 		t.Fatal(err)
 	}
+	// A task about them, and one about no one, which stays (decision 0055).
+	if _, err := db.Superuser.Exec(ctx, `INSERT INTO tasks (tenant_id, title, person_id)
+		VALUES ($1, 'Call back about the garden', $2), ($1, 'Order stamps', NULL)`, f.a.tenant.ID, f.a.person.ID); err != nil {
+		t.Fatal(err)
+	}
 	before := visibleRows(t, db.Superuser)
 	// Each tenant's import file, and a file of tenant a's no row points
 	// at, as a failed upload could leave.
@@ -177,7 +182,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 || erased.Conversations != 1 || erased.Fingerprints != 2 || erased.Activities != 2 {
+	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 || erased.Conversations != 1 || erased.Fingerprints != 2 || erased.Activities != 2 || erased.Tasks != 1 {
 		t.Errorf("erased = %+v", erased)
 	}
 	after := visibleRows(t, db.Superuser)
@@ -193,7 +198,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"social_threads": 1, "social_messages": 1, "social_accounts": 0, "social_posts": 0, "social_media": 0,
 		"erased_fingerprints":  -2,
 		"person_organisations": 1, "person_relationships": 1, "organisations": 0,
-		"activities": 2,
+		"activities": 2, "tasks": 1,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
@@ -532,6 +537,30 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		activityAges[id] = a.deleted
 	}
 
+	// Tasks (decision 0055): one about tenant a's person, purged with
+	// them; tenant b's deleted 91 days ago goes, and 89 days ago stays.
+	taskAges := map[uuid.UUID]*time.Duration{}
+	for _, tk := range []struct {
+		tenant  uuid.UUID
+		person  *uuid.UUID
+		deleted *time.Duration
+	}{
+		{f.a.tenant.ID, &f.a.person.ID, nil},
+		{f.b.tenant.ID, nil, new(91 * 24 * time.Hour)},
+		{f.b.tenant.ID, nil, new(89 * 24 * time.Hour)},
+	} {
+		var deletedAt *time.Time
+		if tk.deleted != nil {
+			deletedAt = new(now.Add(-*tk.deleted))
+		}
+		var id uuid.UUID
+		if err := db.Superuser.QueryRow(ctx, `INSERT INTO tasks (tenant_id, title, person_id, deleted_at)
+			VALUES ($1, 'A task', $2, $3) RETURNING id`, tk.tenant, tk.person, deletedAt).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		taskAges[id] = tk.deleted
+	}
+
 	purged, err := purge.Retention(ctx, db.Owner, store, now, purge.DefaultPeriods)
 	if err != nil {
 		t.Fatal(err)
@@ -546,6 +575,18 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		}
 		if want := map[bool]int{true: 1, false: 0}[deleted != nil && *deleted < 90*24*time.Hour]; n != want {
 			t.Errorf("activity deleted %v ago: %d left, want %d", deleted, n, want)
+		}
+	}
+	if purged.Tasks != 2 {
+		t.Errorf("tasks purged = %d, want 2", purged.Tasks)
+	}
+	for id, deleted := range taskAges {
+		var n int
+		if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM tasks WHERE id = $1", id).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if want := map[bool]int{true: 1, false: 0}[deleted != nil && *deleted < 90*24*time.Hour]; n != want {
+			t.Errorf("task deleted %v ago: %d left, want %d", deleted, n, want)
 		}
 	}
 	if purged.Organisations != 1 {

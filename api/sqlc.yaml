@@ -157,3 +157,13 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
         omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/tasks/queries
+    gen:
+      go:
+        package: tasksdb
+        out: internal/tasks/tasksdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
