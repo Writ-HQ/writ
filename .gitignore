@@ -26,3 +26,7 @@ backend.hcl
 # Lock files are kept for the configurations that are applied, not for
 # modules, which are only initialised to run their tests.
 infra/modules/**/.terraform.lock.hcl
+
+# Claude Code: copies of the repo made for subagents, and personal settings.
+.claude/worktrees/
+.claude/settings.local.json
