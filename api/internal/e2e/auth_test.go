@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -37,6 +38,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
@@ -54,6 +56,9 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	if testFiles, err = files.NewDir(dir); err != nil {
+		panic(err)
+	}
+	if testPayments, err = payments.NewStandIn(filepath.Join(dir, "payments")); err != nil {
 		panic(err)
 	}
 	code := dbtest.Run(m, &db)
@@ -145,6 +150,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService := contacts.NewService(db.App, testErasureKey)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
+	contactService.OnMerge(payments.MovePersonPayments)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	for _, hook := range removed {
 		tenantService.OnMemberRemoved(hook)
@@ -167,6 +173,9 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Mail:    messaging.NewHandler(mailService),
 		Forms:   forms.NewHandler(formService),
 		Social:  social.NewHandler(socialService),
+		Payments: payments.NewHandler(payments.NewService(db.App, inserter(t), payments.Options{
+			Provider: testPayments, WebhookSecret: testStripeSecret, WebURL: "https://app.example.test",
+		})),
 	}, httpserver.Options{})
 	return api
 }

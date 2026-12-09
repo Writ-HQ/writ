@@ -72,6 +72,18 @@ func (q *Queries) CurrentTenantKind(ctx context.Context) (string, error) {
 	return kind, err
 }
 
+const currentTenantName = `-- name: CurrentTenantName :one
+SELECT name FROM tenants WHERE id = current_tenant_id()
+`
+
+// CurrentTenantName is the name of the tenant of the transaction.
+func (q *Queries) CurrentTenantName(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, currentTenantName)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const currentTenantTimeZone = `-- name: CurrentTenantTimeZone :one
 SELECT time_zone FROM tenants WHERE id = current_tenant_id()
 `

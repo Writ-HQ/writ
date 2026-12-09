@@ -109,3 +109,7 @@ SELECT kind FROM tenants WHERE id = current_tenant_id();
 -- CurrentTenantTimeZone is the clock of the tenant of the transaction.
 -- name: CurrentTenantTimeZone :one
 SELECT time_zone FROM tenants WHERE id = current_tenant_id();
+
+-- CurrentTenantName is the name of the tenant of the transaction.
+-- name: CurrentTenantName :one
+SELECT name FROM tenants WHERE id = current_tenant_id();

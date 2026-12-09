@@ -36,6 +36,27 @@ func (e AutoReplyKind) Valid() bool {
 	}
 }
 
+// Defines values for AutomaticKind.
+const (
+	Birthday  AutomaticKind = "birthday"
+	CaseQuiet AutomaticKind = "case_quiet"
+	Welcome   AutomaticKind = "welcome"
+)
+
+// Valid indicates whether the value is a known member of the AutomaticKind enum.
+func (e AutomaticKind) Valid() bool {
+	switch e {
+	case Birthday:
+		return true
+	case CaseQuiet:
+		return true
+	case Welcome:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -377,28 +398,29 @@ func (e DuplicateReason) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
-	ErrorCodeAccountDisabled       ErrorCode = "account_disabled"
-	ErrorCodeAlreadyMember         ErrorCode = "already_member"
-	ErrorCodeBadRequest            ErrorCode = "bad_request"
-	ErrorCodeCommentUnavailable    ErrorCode = "comment_unavailable"
-	ErrorCodeConflict              ErrorCode = "conflict"
-	ErrorCodeInternalError         ErrorCode = "internal_error"
-	ErrorCodeInvalidCursor         ErrorCode = "invalid_cursor"
-	ErrorCodeLastOwner             ErrorCode = "last_owner"
-	ErrorCodeMailSettingsRequired  ErrorCode = "mail_settings_required"
-	ErrorCodeMethodNotAllowed      ErrorCode = "method_not_allowed"
-	ErrorCodeMfaRequired           ErrorCode = "mfa_required"
-	ErrorCodeNoRecipients          ErrorCode = "no_recipients"
-	ErrorCodeNotFound              ErrorCode = "not_found"
-	ErrorCodePermissionDenied      ErrorCode = "permission_denied"
-	ErrorCodePersonErased          ErrorCode = "person_erased"
-	ErrorCodeProviderNotConfigured ErrorCode = "provider_not_configured"
-	ErrorCodeRateLimited           ErrorCode = "rate_limited"
-	ErrorCodeReplyWindowClosed     ErrorCode = "reply_window_closed"
-	ErrorCodeServiceUnavailable    ErrorCode = "service_unavailable"
-	ErrorCodeTooManyInvitations    ErrorCode = "too_many_invitations"
-	ErrorCodeUnauthenticated       ErrorCode = "unauthenticated"
-	ErrorCodeValidationFailed      ErrorCode = "validation_failed"
+	ErrorCodeAccountDisabled        ErrorCode = "account_disabled"
+	ErrorCodeAlreadyMember          ErrorCode = "already_member"
+	ErrorCodeBadRequest             ErrorCode = "bad_request"
+	ErrorCodeCommentUnavailable     ErrorCode = "comment_unavailable"
+	ErrorCodeConflict               ErrorCode = "conflict"
+	ErrorCodeInternalError          ErrorCode = "internal_error"
+	ErrorCodeInvalidCursor          ErrorCode = "invalid_cursor"
+	ErrorCodeLastOwner              ErrorCode = "last_owner"
+	ErrorCodeMailSettingsRequired   ErrorCode = "mail_settings_required"
+	ErrorCodeMethodNotAllowed       ErrorCode = "method_not_allowed"
+	ErrorCodeMfaRequired            ErrorCode = "mfa_required"
+	ErrorCodeNoRecipients           ErrorCode = "no_recipients"
+	ErrorCodeNotFound               ErrorCode = "not_found"
+	ErrorCodePaymentAccountRequired ErrorCode = "payment_account_required"
+	ErrorCodePermissionDenied       ErrorCode = "permission_denied"
+	ErrorCodePersonErased           ErrorCode = "person_erased"
+	ErrorCodeProviderNotConfigured  ErrorCode = "provider_not_configured"
+	ErrorCodeRateLimited            ErrorCode = "rate_limited"
+	ErrorCodeReplyWindowClosed      ErrorCode = "reply_window_closed"
+	ErrorCodeServiceUnavailable     ErrorCode = "service_unavailable"
+	ErrorCodeTooManyInvitations     ErrorCode = "too_many_invitations"
+	ErrorCodeUnauthenticated        ErrorCode = "unauthenticated"
+	ErrorCodeValidationFailed       ErrorCode = "validation_failed"
 )
 
 // Valid indicates whether the value is a known member of the ErrorCode enum.
@@ -429,6 +451,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNoRecipients:
 		return true
 	case ErrorCodeNotFound:
+		return true
+	case ErrorCodePaymentAccountRequired:
 		return true
 	case ErrorCodePermissionDenied:
 		return true
@@ -743,6 +767,7 @@ const (
 	PackBusiness        Pack = "business"
 	PackCharityReceipts Pack = "charity_receipts"
 	PackNonprofit       Pack = "nonprofit"
+	PackPayments        Pack = "payments"
 	PackPolitical       Pack = "political"
 )
 
@@ -755,7 +780,93 @@ func (e Pack) Valid() bool {
 		return true
 	case PackNonprofit:
 		return true
+	case PackPayments:
+		return true
 	case PackPolitical:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PaymentCurrency.
+const (
+	Cad PaymentCurrency = "cad"
+)
+
+// Valid indicates whether the value is a known member of the PaymentCurrency enum.
+func (e PaymentCurrency) Valid() bool {
+	switch e {
+	case Cad:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PaymentAccountStatus.
+const (
+	PaymentAccountStatusActive       PaymentAccountStatus = "active"
+	PaymentAccountStatusNotConnected PaymentAccountStatus = "not_connected"
+	PaymentAccountStatusOnboarding   PaymentAccountStatus = "onboarding"
+)
+
+// Valid indicates whether the value is a known member of the PaymentAccountStatus enum.
+func (e PaymentAccountStatus) Valid() bool {
+	switch e {
+	case PaymentAccountStatusActive:
+		return true
+	case PaymentAccountStatusNotConnected:
+		return true
+	case PaymentAccountStatusOnboarding:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PaymentKind.
+const (
+	Monthly PaymentKind = "monthly"
+	OneOff  PaymentKind = "one_off"
+)
+
+// Valid indicates whether the value is a known member of the PaymentKind enum.
+func (e PaymentKind) Valid() bool {
+	switch e {
+	case Monthly:
+		return true
+	case OneOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PaymentStatus.
+const (
+	PaymentStatusExpired    PaymentStatus = "expired"
+	PaymentStatusFailed     PaymentStatus = "failed"
+	PaymentStatusOpen       PaymentStatus = "open"
+	PaymentStatusPaid       PaymentStatus = "paid"
+	PaymentStatusProcessing PaymentStatus = "processing"
+	PaymentStatusRefunded   PaymentStatus = "refunded"
+)
+
+// Valid indicates whether the value is a known member of the PaymentStatus enum.
+func (e PaymentStatus) Valid() bool {
+	switch e {
+	case PaymentStatusExpired:
+		return true
+	case PaymentStatusFailed:
+		return true
+	case PaymentStatusOpen:
+		return true
+	case PaymentStatusPaid:
+		return true
+	case PaymentStatusProcessing:
+		return true
+	case PaymentStatusRefunded:
 		return true
 	default:
 		return false
@@ -1263,6 +1374,24 @@ func (e SocialThreadStatus) Valid() bool {
 	}
 }
 
+// Defines values for SubscriptionStatus.
+const (
+	SubscriptionStatusActive    SubscriptionStatus = "active"
+	SubscriptionStatusCancelled SubscriptionStatus = "cancelled"
+)
+
+// Valid indicates whether the value is a known member of the SubscriptionStatus enum.
+func (e SubscriptionStatus) Valid() bool {
+	switch e {
+	case SubscriptionStatusActive:
+		return true
+	case SubscriptionStatusCancelled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TenantKind.
 const (
 	TenantKindAdvocacy TenantKind = "advocacy"
@@ -1528,6 +1657,52 @@ type AutoReplyKind string
 type AutoReplyTexts struct {
 	En string `json:"en"`
 	Fr string `json:"fr"`
+}
+
+// AutomaticContent One language's message. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+type AutomaticContent struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+}
+
+// AutomaticKind A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
+type AutomaticKind string
+
+// AutomaticMessage defines model for AutomaticMessage.
+type AutomaticMessage struct {
+	// BirthdayFieldId The date field that holds birthdays, for `birthday`.
+	BirthdayFieldId *openapi_types.UUID `json:"birthday_field_id"`
+
+	// En The English message; null when not written. Always null for `case_quiet`. `{first_name}` in it becomes the person's first name.
+	En      *AutomaticContent `json:"en"`
+	Enabled bool              `json:"enabled"`
+
+	// Fr The French message; null when not written. Always null for `case_quiet`.
+	Fr *AutomaticContent `json:"fr"`
+
+	// Kind A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
+	Kind           AutomaticKind `json:"kind"`
+	SentLast30Days int           `json:"sent_last_30_days"`
+
+	// UpdatedAt Null for a switch never saved.
+	UpdatedAt *time.Time `json:"updated_at"`
+}
+
+// AutomaticMessageInput defines model for AutomaticMessageInput.
+type AutomaticMessageInput struct {
+	BirthdayFieldId *openapi_types.UUID `json:"birthday_field_id,omitempty"`
+
+	// En One language's message. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	En      *AutomaticContent `json:"en,omitempty"`
+	Enabled bool              `json:"enabled"`
+
+	// Fr One language's message. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	Fr *AutomaticContent `json:"fr,omitempty"`
+}
+
+// AutomaticMessageList defines model for AutomaticMessageList.
+type AutomaticMessageList struct {
+	Data []AutomaticMessage `json:"data"`
 }
 
 // Case A case. Everything here is personal data.
@@ -1929,6 +2104,22 @@ type CreateMailingRequest struct {
 	ListId       *openapi_types.UUID `json:"list_id,omitempty"`
 	Name         string              `json:"name"`
 	RequireOptIn *bool               `json:"require_opt_in,omitempty"`
+}
+
+// CreatePaymentRequest defines model for CreatePaymentRequest.
+type CreatePaymentRequest struct {
+	// AmountCents From $1 to $100,000, in cents.
+	AmountCents int64  `json:"amount_cents"`
+	Description string `json:"description"`
+
+	// Kind `one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe.
+	Kind PaymentKind `json:"kind"`
+
+	// Language A language the interface supports.
+	Language *Locale `json:"language,omitempty"`
+
+	// PersonId Whose payment it is, if known; their first address is filled in on Stripe's page.
+	PersonId *openapi_types.UUID `json:"person_id,omitempty"`
 }
 
 // CreatePersonRequest defines model for CreatePersonRequest.
@@ -2689,7 +2880,7 @@ type OrganisationRequest struct {
 	Website *string `json:"website,omitempty"`
 }
 
-// Pack A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses. An office has none. A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
+// Pack A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Stripe) for advocacy groups, charities and businesses. An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
 type Pack string
 
 // PageInfo Pagination state returned as `page` by every list endpoint.
@@ -2697,6 +2888,90 @@ type PageInfo struct {
 	// NextCursor Cursor for the next page, or `null` when this is the last page.
 	NextCursor *string `json:"next_cursor"`
 }
+
+// Payment defines model for Payment.
+type Payment struct {
+	// AmountCents In cents.
+	AmountCents int64 `json:"amount_cents"`
+
+	// CheckoutUrl The link to pay, while the payment is `open`.
+	CheckoutUrl *string         `json:"checkout_url"`
+	CreatedAt   time.Time       `json:"created_at"`
+	Currency    PaymentCurrency `json:"currency"`
+
+	// Description What the payer sees on Stripe's page and receipt.
+	Description string             `json:"description"`
+	ExpiresAt   *time.Time         `json:"expires_at"`
+	Id          openapi_types.UUID `json:"id"`
+
+	// Kind `one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe.
+	Kind   PaymentKind `json:"kind"`
+	PaidAt *time.Time  `json:"paid_at"`
+
+	// PayerEmail The address the payer gave Stripe.
+	PayerEmail *string `json:"payer_email"`
+
+	// PayerName The name the payer gave Stripe.
+	PayerName     *string             `json:"payer_name"`
+	PersonId      *openapi_types.UUID `json:"person_id"`
+	RefundedCents int64               `json:"refunded_cents"`
+
+	// RequestedBy Who asked for it; none for a monthly renewal.
+	RequestedBy *openapi_types.UUID `json:"requested_by"`
+
+	// Status `open`: the link is waiting to be paid; `processing`: paid by a method that takes days to clear; `paid`; `failed`; `expired`: the link was not used in time; `refunded`: wholly refunded (a partial refund stays `paid`, with `refunded_cents`).
+	Status PaymentStatus `json:"status"`
+
+	// SubscriptionStatus For monthly payments once paid, whether they go on.
+	SubscriptionStatus *SubscriptionStatus `json:"subscription_status"`
+	UpdatedAt          time.Time           `json:"updated_at"`
+}
+
+// PaymentCurrency defines model for Payment.Currency.
+type PaymentCurrency string
+
+// PaymentAccount defines model for PaymentAccount.
+type PaymentAccount struct {
+	// ChargesEnabled Stripe lets the account take payments.
+	ChargesEnabled bool                `json:"charges_enabled"`
+	ConnectedAt    *time.Time          `json:"connected_at"`
+	ConnectedBy    *openapi_types.UUID `json:"connected_by"`
+
+	// DetailsSubmitted The owner has given Stripe what it asked for.
+	DetailsSubmitted bool `json:"details_submitted"`
+
+	// Status `not_connected`: no account, or disconnected; `onboarding`: Stripe still needs something from the owner; `active`: it can take payments.
+	Status PaymentAccountStatus `json:"status"`
+}
+
+// PaymentAccountStatus `not_connected`: no account, or disconnected; `onboarding`: Stripe still needs something from the owner; `active`: it can take payments.
+type PaymentAccountStatus string
+
+// PaymentKind `one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe.
+type PaymentKind string
+
+// PaymentOnboarding defines model for PaymentOnboarding.
+type PaymentOnboarding struct {
+	// Url Stripe's page. Single-use, and only for a few minutes.
+	Url string `json:"url"`
+}
+
+// PaymentOnboardingRequest defines model for PaymentOnboardingRequest.
+type PaymentOnboardingRequest struct {
+	// Locale A language the interface supports.
+	Locale Locale `json:"locale"`
+}
+
+// PaymentPage defines model for PaymentPage.
+type PaymentPage struct {
+	Data []Payment `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// PaymentStatus `open`: the link is waiting to be paid; `processing`: paid by a method that takes days to clear; `paid`; `failed`; `expired`: the link was not used in time; `refunded`: wholly refunded (a partial refund stays `paid`, with `refunded_cents`).
+type PaymentStatus string
 
 // PeriodCount defines model for PeriodCount.
 type PeriodCount struct {
@@ -3371,6 +3646,12 @@ type SocialThreadPage struct {
 // SocialThreadStatus defines model for SocialThreadStatus.
 type SocialThreadStatus string
 
+// StripeWebhook An event, as Stripe sends it: see Stripe's documentation for events on connected accounts.
+type StripeWebhook map[string]interface{}
+
+// SubscriptionStatus defines model for SubscriptionStatus.
+type SubscriptionStatus string
+
 // Tag defines model for Tag.
 type Tag struct {
 	CreatedAt time.Time          `json:"created_at"`
@@ -3993,6 +4274,16 @@ type ListOrganisationPeopleParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListPaymentsParams defines parameters for ListPayments.
+type ListPaymentsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit    *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+	PersonId *openapi_types.UUID `form:"person_id,omitempty" json:"person_id,omitempty"`
+}
+
 // ListPeopleParams defines parameters for ListPeople.
 type ListPeopleParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -4137,6 +4428,11 @@ type ReceiveMetaWebhookParams struct {
 	XHubSignature256 *string `json:"X-Hub-Signature-256,omitempty"`
 }
 
+// ReceiveStripeWebhookParams defines parameters for ReceiveStripeWebhook.
+type ReceiveStripeWebhookParams struct {
+	StripeSignature *string `json:"Stripe-Signature,omitempty"`
+}
+
 // LockAccountJSONRequestBody defines body for LockAccount for application/json ContentType.
 type LockAccountJSONRequestBody = AccountLockRequest
 
@@ -4157,6 +4453,9 @@ type CreateTenantJSONRequestBody = CreateTenantRequest
 
 // UpdateTenantJSONRequestBody defines body for UpdateTenant for application/json ContentType.
 type UpdateTenantJSONRequestBody = UpdateTenantRequest
+
+// PutAutomaticMessageJSONRequestBody defines body for PutAutomaticMessage for application/json ContentType.
+type PutAutomaticMessageJSONRequestBody = AutomaticMessageInput
 
 // FileCaseEmailJSONRequestBody defines body for FileCaseEmail for application/json ContentType.
 type FileCaseEmailJSONRequestBody = FileCaseEmailRequest
@@ -4223,6 +4522,12 @@ type SearchOrganisationsJSONRequestBody = SearchOrganisationsRequest
 
 // UpdateOrganisationJSONRequestBody defines body for UpdateOrganisation for application/json ContentType.
 type UpdateOrganisationJSONRequestBody = OrganisationRequest
+
+// StartPaymentOnboardingJSONRequestBody defines body for StartPaymentOnboarding for application/json ContentType.
+type StartPaymentOnboardingJSONRequestBody = PaymentOnboardingRequest
+
+// CreatePaymentJSONRequestBody defines body for CreatePayment for application/json ContentType.
+type CreatePaymentJSONRequestBody = CreatePaymentRequest
 
 // CreatePersonJSONRequestBody defines body for CreatePerson for application/json ContentType.
 type CreatePersonJSONRequestBody = CreatePersonRequest
@@ -4293,6 +4598,9 @@ type UpdateTagJSONRequestBody = TagRequest
 // ReceiveMetaWebhookJSONRequestBody defines body for ReceiveMetaWebhook for application/json ContentType.
 type ReceiveMetaWebhookJSONRequestBody = MetaWebhook
 
+// ReceiveStripeWebhookJSONRequestBody defines body for ReceiveStripeWebhook for application/json ContentType.
+type ReceiveStripeWebhookJSONRequestBody = StripeWebhook
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetHealthz Liveness probe
@@ -4346,6 +4654,12 @@ type ServerInterface interface {
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAuditEventsParams)
+	// ListAutomaticMessages What Writ sends by itself
+	// (GET /v1/tenants/{tenant_id}/automatic-messages)
+	ListAutomaticMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// PutAutomaticMessage Turn a switch on or off, and set what it sends
+	// (PUT /v1/tenants/{tenant_id}/automatic-messages/{kind})
+	PutAutomaticMessage(w http.ResponseWriter, r *http.Request, tenantId TenantId, kind AutomaticKind)
 	// ListCaseEmails Email forwarded to the team
 	// (GET /v1/tenants/{tenant_id}/case-emails)
 	ListCaseEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseEmailsParams)
@@ -4559,6 +4873,27 @@ type ServerInterface interface {
 	// ListOrganisationPeople The people linked to an organisation
 	// (GET /v1/tenants/{tenant_id}/organisations/{organisation_id}/people)
 	ListOrganisationPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, organisationId OrganisationId, params ListOrganisationPeopleParams)
+	// DisconnectPaymentAccount Stop taking payments through the Stripe account
+	// (DELETE /v1/tenants/{tenant_id}/payment-account)
+	DisconnectPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetPaymentAccount The workspace's Stripe account
+	// (GET /v1/tenants/{tenant_id}/payment-account)
+	GetPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// StartPaymentOnboarding Connect a Stripe account, or finish setting it up
+	// (POST /v1/tenants/{tenant_id}/payment-account/onboarding)
+	StartPaymentOnboarding(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// RefreshPaymentAccount Ask Stripe whether the account can take payments now
+	// (POST /v1/tenants/{tenant_id}/payment-account/refresh)
+	RefreshPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// ListPayments Payments, newest first
+	// (GET /v1/tenants/{tenant_id}/payments)
+	ListPayments(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPaymentsParams)
+	// CreatePayment Ask for a payment
+	// (POST /v1/tenants/{tenant_id}/payments)
+	CreatePayment(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetPayment One payment
+	// (GET /v1/tenants/{tenant_id}/payments/{payment_id})
+	GetPayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, paymentId openapi_types.UUID)
 	// ListPeople The tenant's people
 	// (GET /v1/tenants/{tenant_id}/people)
 	ListPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPeopleParams)
@@ -4742,6 +5077,9 @@ type ServerInterface interface {
 	// ReceiveMetaWebhook Messages from Meta
 	// (POST /v1/webhooks/meta)
 	ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request, params ReceiveMetaWebhookParams)
+	// ReceiveStripeWebhook Events from Stripe
+	// (POST /v1/webhooks/stripe)
+	ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeWebhookParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -4847,6 +5185,18 @@ func (_ Unimplemented) UpdateTenant(w http.ResponseWriter, r *http.Request, tena
 // ListAuditEvents The workspace's audit log
 // (GET /v1/tenants/{tenant_id}/audit-events)
 func (_ Unimplemented) ListAuditEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAuditEventsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAutomaticMessages What Writ sends by itself
+// (GET /v1/tenants/{tenant_id}/automatic-messages)
+func (_ Unimplemented) ListAutomaticMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutAutomaticMessage Turn a switch on or off, and set what it sends
+// (PUT /v1/tenants/{tenant_id}/automatic-messages/{kind})
+func (_ Unimplemented) PutAutomaticMessage(w http.ResponseWriter, r *http.Request, tenantId TenantId, kind AutomaticKind) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5276,6 +5626,48 @@ func (_ Unimplemented) ListOrganisationPeople(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// DisconnectPaymentAccount Stop taking payments through the Stripe account
+// (DELETE /v1/tenants/{tenant_id}/payment-account)
+func (_ Unimplemented) DisconnectPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPaymentAccount The workspace's Stripe account
+// (GET /v1/tenants/{tenant_id}/payment-account)
+func (_ Unimplemented) GetPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartPaymentOnboarding Connect a Stripe account, or finish setting it up
+// (POST /v1/tenants/{tenant_id}/payment-account/onboarding)
+func (_ Unimplemented) StartPaymentOnboarding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RefreshPaymentAccount Ask Stripe whether the account can take payments now
+// (POST /v1/tenants/{tenant_id}/payment-account/refresh)
+func (_ Unimplemented) RefreshPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPayments Payments, newest first
+// (GET /v1/tenants/{tenant_id}/payments)
+func (_ Unimplemented) ListPayments(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPaymentsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreatePayment Ask for a payment
+// (POST /v1/tenants/{tenant_id}/payments)
+func (_ Unimplemented) CreatePayment(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPayment One payment
+// (GET /v1/tenants/{tenant_id}/payments/{payment_id})
+func (_ Unimplemented) GetPayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, paymentId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListPeople The tenant's people
 // (GET /v1/tenants/{tenant_id}/people)
 func (_ Unimplemented) ListPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPeopleParams) {
@@ -5639,6 +6031,12 @@ func (_ Unimplemented) VerifyMetaWebhook(w http.ResponseWriter, r *http.Request,
 // ReceiveMetaWebhook Messages from Meta
 // (POST /v1/webhooks/meta)
 func (_ Unimplemented) ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request, params ReceiveMetaWebhookParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReceiveStripeWebhook Events from Stripe
+// (POST /v1/webhooks/stripe)
+func (_ Unimplemented) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeWebhookParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6124,6 +6522,67 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListAuditEvents(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAutomaticMessages operation middleware
+func (siw *ServerInterfaceWrapper) ListAutomaticMessages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAutomaticMessages(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutAutomaticMessage operation middleware
+func (siw *ServerInterfaceWrapper) PutAutomaticMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind AutomaticKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutAutomaticMessage(w, r, tenantId, kind)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8999,6 +9458,239 @@ func (siw *ServerInterfaceWrapper) ListOrganisationPeople(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// DisconnectPaymentAccount operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectPaymentAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectPaymentAccount(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPaymentAccount operation middleware
+func (siw *ServerInterfaceWrapper) GetPaymentAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPaymentAccount(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartPaymentOnboarding operation middleware
+func (siw *ServerInterfaceWrapper) StartPaymentOnboarding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartPaymentOnboarding(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshPaymentAccount operation middleware
+func (siw *ServerInterfaceWrapper) RefreshPaymentAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshPaymentAccount(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPayments operation middleware
+func (siw *ServerInterfaceWrapper) ListPayments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPaymentsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "person_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "person_id", r.URL.Query(), &params.PersonId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "person_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPayments(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePayment operation middleware
+func (siw *ServerInterfaceWrapper) CreatePayment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePayment(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPayment operation middleware
+func (siw *ServerInterfaceWrapper) GetPayment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "payment_id" -------------
+	var paymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "payment_id", chi.URLParam(r, "payment_id"), &paymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "payment_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPayment(w, r, tenantId, paymentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPeople operation middleware
 func (siw *ServerInterfaceWrapper) ListPeople(w http.ResponseWriter, r *http.Request) {
 
@@ -11490,6 +12182,47 @@ func (siw *ServerInterfaceWrapper) ReceiveMetaWebhook(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// ReceiveStripeWebhook operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReceiveStripeWebhookParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Stripe-Signature" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Stripe-Signature")]; found {
+		var StripeSignature string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Stripe-Signature", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Stripe-Signature", valueList[0], &StripeSignature, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Stripe-Signature", Err: err})
+			return
+		}
+
+		params.StripeSignature = &StripeSignature
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveStripeWebhook(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -11883,6 +12616,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/payment-account", wrapper.DisconnectPaymentAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/payment-account", wrapper.GetPaymentAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/payment-account/onboarding", wrapper.StartPaymentOnboarding)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/payment-account/refresh", wrapper.RefreshPaymentAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/payments", wrapper.ListPayments)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/payments", wrapper.CreatePayment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/payments/{payment_id}", wrapper.GetPayment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/automatic-messages", wrapper.ListAutomaticMessages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/automatic-messages/{kind}", wrapper.PutAutomaticMessage)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mail-settings", wrapper.GetMailSettings)
 	})
 	r.Group(func(r chi.Router) {
@@ -12037,6 +12797,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/webhooks/meta", wrapper.ReceiveMetaWebhook)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/webhooks/stripe", wrapper.ReceiveStripeWebhook)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/admin/accounts/lock", wrapper.LockAccount)
@@ -13685,6 +14448,234 @@ func (response ListAuditEvents500JSONResponse) VisitListAuditEventsResponse(w ht
 type ListAuditEvents503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response ListAuditEvents503JSONResponse) VisitListAuditEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessagesRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type ListAutomaticMessagesResponseObject interface {
+	VisitListAutomaticMessagesResponse(w http.ResponseWriter) error
+}
+
+type ListAutomaticMessages200JSONResponse AutomaticMessageList
+
+func (response ListAutomaticMessages200JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAutomaticMessages401JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAutomaticMessages403JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListAutomaticMessages404JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAutomaticMessages500JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAutomaticMessages503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAutomaticMessages503JSONResponse) VisitListAutomaticMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessageRequestObject struct {
+	TenantId TenantId      `json:"tenant_id"`
+	Kind     AutomaticKind `json:"kind"`
+	Body     *PutAutomaticMessageJSONRequestBody
+}
+
+type PutAutomaticMessageResponseObject interface {
+	VisitPutAutomaticMessageResponse(w http.ResponseWriter) error
+}
+
+type PutAutomaticMessage200JSONResponse AutomaticMessage
+
+func (response PutAutomaticMessage200JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutAutomaticMessage400JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutAutomaticMessage401JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PutAutomaticMessage403JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutAutomaticMessage404JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutAutomaticMessage409JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response PutAutomaticMessage422JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PutAutomaticMessage500JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAutomaticMessage503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response PutAutomaticMessage503JSONResponse) VisitPutAutomaticMessageResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -21872,6 +22863,676 @@ func (response ListOrganisationPeople503JSONResponse) VisitListOrganisationPeopl
 	return err
 }
 
+type DisconnectPaymentAccountRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type DisconnectPaymentAccountResponseObject interface {
+	VisitDisconnectPaymentAccountResponse(w http.ResponseWriter) error
+}
+
+type DisconnectPaymentAccount204Response struct {
+}
+
+func (response DisconnectPaymentAccount204Response) VisitDisconnectPaymentAccountResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DisconnectPaymentAccount401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DisconnectPaymentAccount401JSONResponse) VisitDisconnectPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectPaymentAccount403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DisconnectPaymentAccount403JSONResponse) VisitDisconnectPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectPaymentAccount404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DisconnectPaymentAccount404JSONResponse) VisitDisconnectPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectPaymentAccount500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DisconnectPaymentAccount500JSONResponse) VisitDisconnectPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentAccountRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetPaymentAccountResponseObject interface {
+	VisitGetPaymentAccountResponse(w http.ResponseWriter) error
+}
+
+type GetPaymentAccount200JSONResponse PaymentAccount
+
+func (response GetPaymentAccount200JSONResponse) VisitGetPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentAccount401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetPaymentAccount401JSONResponse) VisitGetPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentAccount403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetPaymentAccount403JSONResponse) VisitGetPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentAccount404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPaymentAccount404JSONResponse) VisitGetPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentAccount500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPaymentAccount500JSONResponse) VisitGetPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartPaymentOnboardingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *StartPaymentOnboardingJSONRequestBody
+}
+
+type StartPaymentOnboardingResponseObject interface {
+	VisitStartPaymentOnboardingResponse(w http.ResponseWriter) error
+}
+
+type StartPaymentOnboarding200JSONResponse PaymentOnboarding
+
+func (response StartPaymentOnboarding200JSONResponse) VisitStartPaymentOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartPaymentOnboarding400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response StartPaymentOnboarding400JSONResponse) VisitStartPaymentOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartPaymentOnboarding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response StartPaymentOnboarding401JSONResponse) VisitStartPaymentOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartPaymentOnboarding403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response StartPaymentOnboarding403JSONResponse) VisitStartPaymentOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartPaymentOnboarding404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response StartPaymentOnboarding404JSONResponse) VisitStartPaymentOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartPaymentOnboarding500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response StartPaymentOnboarding500JSONResponse) VisitStartPaymentOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartPaymentOnboarding503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response StartPaymentOnboarding503JSONResponse) VisitStartPaymentOnboardingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshPaymentAccountRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type RefreshPaymentAccountResponseObject interface {
+	VisitRefreshPaymentAccountResponse(w http.ResponseWriter) error
+}
+
+type RefreshPaymentAccount200JSONResponse PaymentAccount
+
+func (response RefreshPaymentAccount200JSONResponse) VisitRefreshPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshPaymentAccount401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RefreshPaymentAccount401JSONResponse) VisitRefreshPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshPaymentAccount403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RefreshPaymentAccount403JSONResponse) VisitRefreshPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshPaymentAccount404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RefreshPaymentAccount404JSONResponse) VisitRefreshPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshPaymentAccount409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RefreshPaymentAccount409JSONResponse) VisitRefreshPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshPaymentAccount500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RefreshPaymentAccount500JSONResponse) VisitRefreshPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshPaymentAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RefreshPaymentAccount503JSONResponse) VisitRefreshPaymentAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPaymentsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListPaymentsParams
+}
+
+type ListPaymentsResponseObject interface {
+	VisitListPaymentsResponse(w http.ResponseWriter) error
+}
+
+type ListPayments200JSONResponse PaymentPage
+
+func (response ListPayments200JSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPayments400JSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPayments401JSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListPayments403JSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPayments404JSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListPayments500JSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePaymentRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreatePaymentJSONRequestBody
+}
+
+type CreatePaymentResponseObject interface {
+	VisitCreatePaymentResponse(w http.ResponseWriter) error
+}
+
+type CreatePayment201JSONResponse Payment
+
+func (response CreatePayment201JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePayment400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreatePayment400JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePayment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreatePayment401JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePayment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreatePayment403JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePayment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreatePayment404JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePayment409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreatePayment409JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePayment422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreatePayment422JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePayment500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreatePayment500JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePayment503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreatePayment503JSONResponse) VisitCreatePaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentRequestObject struct {
+	TenantId  TenantId           `json:"tenant_id"`
+	PaymentId openapi_types.UUID `json:"payment_id"`
+}
+
+type GetPaymentResponseObject interface {
+	VisitGetPaymentResponse(w http.ResponseWriter) error
+}
+
+type GetPayment200JSONResponse Payment
+
+func (response GetPayment200JSONResponse) VisitGetPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPayment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetPayment401JSONResponse) VisitGetPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPayment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetPayment403JSONResponse) VisitGetPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPayment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPayment404JSONResponse) VisitGetPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPayment500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPayment500JSONResponse) VisitGetPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPeopleRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListPeopleParams
@@ -28687,6 +30348,79 @@ func (response ReceiveMetaWebhook503JSONResponse) VisitReceiveMetaWebhookRespons
 	return err
 }
 
+type ReceiveStripeWebhookRequestObject struct {
+	Params ReceiveStripeWebhookParams
+	Body   *ReceiveStripeWebhookJSONRequestBody
+}
+
+type ReceiveStripeWebhookResponseObject interface {
+	VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error
+}
+
+type ReceiveStripeWebhook200Response struct {
+}
+
+func (response ReceiveStripeWebhook200Response) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
+	w.WriteHeader(200)
+	return nil
+}
+
+type ReceiveStripeWebhook400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReceiveStripeWebhook400JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveStripeWebhook403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReceiveStripeWebhook403JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveStripeWebhook500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ReceiveStripeWebhook500JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveStripeWebhook503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ReceiveStripeWebhook503JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealthz Liveness probe
@@ -28740,6 +30474,12 @@ type StrictServerInterface interface {
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
+	// ListAutomaticMessages What Writ sends by itself
+	// (GET /v1/tenants/{tenant_id}/automatic-messages)
+	ListAutomaticMessages(ctx context.Context, request ListAutomaticMessagesRequestObject) (ListAutomaticMessagesResponseObject, error)
+	// PutAutomaticMessage Turn a switch on or off, and set what it sends
+	// (PUT /v1/tenants/{tenant_id}/automatic-messages/{kind})
+	PutAutomaticMessage(ctx context.Context, request PutAutomaticMessageRequestObject) (PutAutomaticMessageResponseObject, error)
 	// ListCaseEmails Email forwarded to the team
 	// (GET /v1/tenants/{tenant_id}/case-emails)
 	ListCaseEmails(ctx context.Context, request ListCaseEmailsRequestObject) (ListCaseEmailsResponseObject, error)
@@ -28953,6 +30693,27 @@ type StrictServerInterface interface {
 	// ListOrganisationPeople The people linked to an organisation
 	// (GET /v1/tenants/{tenant_id}/organisations/{organisation_id}/people)
 	ListOrganisationPeople(ctx context.Context, request ListOrganisationPeopleRequestObject) (ListOrganisationPeopleResponseObject, error)
+	// DisconnectPaymentAccount Stop taking payments through the Stripe account
+	// (DELETE /v1/tenants/{tenant_id}/payment-account)
+	DisconnectPaymentAccount(ctx context.Context, request DisconnectPaymentAccountRequestObject) (DisconnectPaymentAccountResponseObject, error)
+	// GetPaymentAccount The workspace's Stripe account
+	// (GET /v1/tenants/{tenant_id}/payment-account)
+	GetPaymentAccount(ctx context.Context, request GetPaymentAccountRequestObject) (GetPaymentAccountResponseObject, error)
+	// StartPaymentOnboarding Connect a Stripe account, or finish setting it up
+	// (POST /v1/tenants/{tenant_id}/payment-account/onboarding)
+	StartPaymentOnboarding(ctx context.Context, request StartPaymentOnboardingRequestObject) (StartPaymentOnboardingResponseObject, error)
+	// RefreshPaymentAccount Ask Stripe whether the account can take payments now
+	// (POST /v1/tenants/{tenant_id}/payment-account/refresh)
+	RefreshPaymentAccount(ctx context.Context, request RefreshPaymentAccountRequestObject) (RefreshPaymentAccountResponseObject, error)
+	// ListPayments Payments, newest first
+	// (GET /v1/tenants/{tenant_id}/payments)
+	ListPayments(ctx context.Context, request ListPaymentsRequestObject) (ListPaymentsResponseObject, error)
+	// CreatePayment Ask for a payment
+	// (POST /v1/tenants/{tenant_id}/payments)
+	CreatePayment(ctx context.Context, request CreatePaymentRequestObject) (CreatePaymentResponseObject, error)
+	// GetPayment One payment
+	// (GET /v1/tenants/{tenant_id}/payments/{payment_id})
+	GetPayment(ctx context.Context, request GetPaymentRequestObject) (GetPaymentResponseObject, error)
 	// ListPeople The tenant's people
 	// (GET /v1/tenants/{tenant_id}/people)
 	ListPeople(ctx context.Context, request ListPeopleRequestObject) (ListPeopleResponseObject, error)
@@ -29136,6 +30897,9 @@ type StrictServerInterface interface {
 	// ReceiveMetaWebhook Messages from Meta
 	// (POST /v1/webhooks/meta)
 	ReceiveMetaWebhook(ctx context.Context, request ReceiveMetaWebhookRequestObject) (ReceiveMetaWebhookResponseObject, error)
+	// ReceiveStripeWebhook Events from Stripe
+	// (POST /v1/webhooks/stripe)
+	ReceiveStripeWebhook(ctx context.Context, request ReceiveStripeWebhookRequestObject) (ReceiveStripeWebhookResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -29646,6 +31410,66 @@ func (sh *strictHandler) ListAuditEvents(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListAuditEventsResponseObject); ok {
 		if err := validResponse.VisitListAuditEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAutomaticMessages operation middleware
+func (sh *strictHandler) ListAutomaticMessages(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListAutomaticMessagesRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAutomaticMessages(ctx, request.(ListAutomaticMessagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAutomaticMessages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAutomaticMessagesResponseObject); ok {
+		if err := validResponse.VisitListAutomaticMessagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutAutomaticMessage operation middleware
+func (sh *strictHandler) PutAutomaticMessage(w http.ResponseWriter, r *http.Request, tenantId TenantId, kind AutomaticKind) {
+	var request PutAutomaticMessageRequestObject
+
+	request.TenantId = tenantId
+	request.Kind = kind
+
+	var body PutAutomaticMessageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutAutomaticMessage(ctx, request.(PutAutomaticMessageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutAutomaticMessage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutAutomaticMessageResponseObject); ok {
+		if err := validResponse.VisitPutAutomaticMessageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -31721,6 +33545,204 @@ func (sh *strictHandler) ListOrganisationPeople(w http.ResponseWriter, r *http.R
 	}
 }
 
+// DisconnectPaymentAccount operation middleware
+func (sh *strictHandler) DisconnectPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request DisconnectPaymentAccountRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DisconnectPaymentAccount(ctx, request.(DisconnectPaymentAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisconnectPaymentAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DisconnectPaymentAccountResponseObject); ok {
+		if err := validResponse.VisitDisconnectPaymentAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPaymentAccount operation middleware
+func (sh *strictHandler) GetPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetPaymentAccountRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPaymentAccount(ctx, request.(GetPaymentAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPaymentAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPaymentAccountResponseObject); ok {
+		if err := validResponse.VisitGetPaymentAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartPaymentOnboarding operation middleware
+func (sh *strictHandler) StartPaymentOnboarding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request StartPaymentOnboardingRequestObject
+
+	request.TenantId = tenantId
+
+	var body StartPaymentOnboardingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartPaymentOnboarding(ctx, request.(StartPaymentOnboardingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartPaymentOnboarding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartPaymentOnboardingResponseObject); ok {
+		if err := validResponse.VisitStartPaymentOnboardingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshPaymentAccount operation middleware
+func (sh *strictHandler) RefreshPaymentAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request RefreshPaymentAccountRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RefreshPaymentAccount(ctx, request.(RefreshPaymentAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshPaymentAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefreshPaymentAccountResponseObject); ok {
+		if err := validResponse.VisitRefreshPaymentAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPayments operation middleware
+func (sh *strictHandler) ListPayments(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPaymentsParams) {
+	var request ListPaymentsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPayments(ctx, request.(ListPaymentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPayments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPaymentsResponseObject); ok {
+		if err := validResponse.VisitListPaymentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePayment operation middleware
+func (sh *strictHandler) CreatePayment(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreatePaymentRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreatePaymentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreatePayment(ctx, request.(CreatePaymentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePayment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePaymentResponseObject); ok {
+		if err := validResponse.VisitCreatePaymentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPayment operation middleware
+func (sh *strictHandler) GetPayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, paymentId openapi_types.UUID) {
+	var request GetPaymentRequestObject
+
+	request.TenantId = tenantId
+	request.PaymentId = paymentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPayment(ctx, request.(GetPaymentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPayment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPaymentResponseObject); ok {
+		if err := validResponse.VisitGetPaymentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListPeople operation middleware
 func (sh *strictHandler) ListPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPeopleParams) {
 	var request ListPeopleRequestObject
@@ -33522,6 +35544,39 @@ func (sh *strictHandler) ReceiveMetaWebhook(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReceiveMetaWebhookResponseObject); ok {
 		if err := validResponse.VisitReceiveMetaWebhookResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReceiveStripeWebhook operation middleware
+func (sh *strictHandler) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeWebhookParams) {
+	var request ReceiveStripeWebhookRequestObject
+
+	request.Params = params
+
+	var body ReceiveStripeWebhookJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReceiveStripeWebhook(ctx, request.(ReceiveStripeWebhookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReceiveStripeWebhook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReceiveStripeWebhookResponseObject); ok {
+		if err := validResponse.VisitReceiveStripeWebhookResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

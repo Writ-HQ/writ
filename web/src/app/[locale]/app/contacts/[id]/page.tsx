@@ -13,16 +13,20 @@ import { HouseholdPanel } from "@/components/contacts/household-panel";
 import { OrganisationsPanel } from "@/components/contacts/organisations-panel";
 import { RelationshipsPanel } from "@/components/contacts/relationships-panel";
 import { Card } from "@/components/dashboard/kit";
+import { PaymentsTable } from "@/components/payments/payments-table";
+import { RequestPayment } from "@/components/payments/request-payment";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
 import { displayPhone, fieldToText, fullName, initialsOf } from "@/lib/people/people";
+import { loadPaymentAccount, loadPayments } from "@/lib/payments/server";
 import { loadFields, orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
 import { deletePerson, mergePeople, moveHousehold, movePerson, recordConsent, restorePerson, searchPeople } from "../actions";
+import { requestPayment } from "../../payments/actions";
 import { addRelationship, linkOrganisation, removeRelationship, searchOrganisations, unlinkOrganisation } from "../organisations/actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -53,7 +57,7 @@ export default async function PersonPage({ params }: Props) {
   const person = orProblem(got, ctx);
   if (!person) throw new Error("person: could not be loaded");
 
-  const [fields, history, duplicates, household, cases, organisations, relationships] = await Promise.all([
+  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
@@ -65,6 +69,8 @@ export default async function PersonPage({ params }: Props) {
       : null,
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/organisations", { params: { path } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/relationships", { params: { path } })),
+    loadPayments(ctx, { personId: id, limit: 10 }),
+    loadPaymentAccount(ctx),
   ]);
   const format = await getFormatter();
   const write = can(role, "person.write");
@@ -168,6 +174,22 @@ export default async function PersonPage({ params }: Props) {
             remove={removeRelationship}
           />
         </Section>
+
+        {payments && (
+          <Section title={t("payments")}>
+            <div className="flex flex-col gap-4">
+              <PaymentsTable payments={payments.data} showPerson={false} />
+              {paymentAccount?.status === "active" && can(role, "payment.request") && (
+                <details className="text-[13.5px]">
+                  <summary className="cursor-pointer font-medium">{t("requestPayment")}</summary>
+                  <div className="mt-3">
+                    <RequestPayment request={requestPayment} personId={id} />
+                  </div>
+                </details>
+              )}
+            </div>
+          </Section>
+        )}
 
         <Section title={t("consent")}>
           <ConsentPanel personId={id} consent={person.consent} history={history.ok ? history.data.data : null} canWrite={write} record={recordConsent} />

@@ -470,6 +470,52 @@ func (q *Queries) ListCases(ctx context.Context, arg ListCasesParams) ([]Case, e
 	return items, nil
 }
 
+const listQuietAssignedCases = `-- name: ListQuietAssignedCases :many
+SELECT id, number, assignee_id::uuid AS assignee_id, last_activity_at FROM cases
+WHERE deleted_at IS NULL AND status <> 'closed' AND assignee_id IS NOT NULL
+  AND last_activity_at < now() - make_interval(days => $1::int)
+  AND last_activity_at >= now() - make_interval(days => $1::int + 7)
+ORDER BY last_activity_at, id
+LIMIT 1000
+`
+
+type ListQuietAssignedCasesRow struct {
+	ID             uuid.UUID
+	Number         int64
+	AssigneeID     uuid.UUID
+	LastActivityAt time.Time
+}
+
+// ListQuietAssignedCases returns the cases that are not closed, have
+// someone assigned, and went quiet in the last week: nothing has happened
+// on them for quiet_days, but something did within quiet_days + 7. They
+// are for the reminder Writ sends (decision 0051), which is once for each
+// time a case goes quiet. The oldest quiet first.
+func (q *Queries) ListQuietAssignedCases(ctx context.Context, quietDays int32) ([]ListQuietAssignedCasesRow, error) {
+	rows, err := q.db.Query(ctx, listQuietAssignedCases, quietDays)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListQuietAssignedCasesRow{}
+	for rows.Next() {
+		var i ListQuietAssignedCasesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.AssigneeID,
+			&i.LastActivityAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const movePersonCases = `-- name: MovePersonCases :many
 UPDATE cases SET person_id = $1::uuid
 WHERE person_id = $2::uuid

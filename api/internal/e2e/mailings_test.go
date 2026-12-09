@@ -669,7 +669,7 @@ func requireEmailableMatchesPeople(t *testing.T, tenantID uuid.UUID, p person) {
 		t.Fatalf("%d people read lightly, %d in full", len(light), len(people))
 	}
 	for i, full := range people {
-		want := contacts.Emailable{ID: full.ID, Language: full.Language, Consent: full.Consent[contacts.ChannelEmail]}
+		want := contacts.Emailable{ID: full.ID, FirstName: full.FirstName, Language: full.Language, Consent: full.Consent[contacts.ChannelEmail]}
 		if len(full.Emails) > 0 {
 			want.Email = full.Emails[0]
 		}

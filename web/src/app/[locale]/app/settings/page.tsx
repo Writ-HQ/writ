@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { LoadError } from "@/components/app/states";
 import { Team, type TeamInvitation, type TeamMember } from "@/components/app/team";
 import { WorkspaceClock } from "@/components/app/workspace-clock";
-import { PageTitle } from "@/components/dashboard/kit";
+import { Card, PageTitle } from "@/components/dashboard/kit";
 import { ChecklistSetting } from "@/components/settings/checklist-setting";
 import { CustomFieldSettings } from "@/components/settings/custom-fields";
 import { TagSettings, TopicSettings } from "@/components/settings/tags-and-topics";
@@ -18,6 +18,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
 import { loadTopics } from "@/lib/cases/server";
+import { takesPayments } from "@/lib/payments/server";
 import { loadFields, loadTags } from "@/lib/people/server";
 import { setChecklistHidden } from "@/lib/today/actions";
 import { can } from "@/lib/workspace/roles";
@@ -55,6 +56,7 @@ export default async function SettingsPage({ params }: Props) {
   const managesFields = can(current.role, "field.manage");
   const managesTags = can(current.role, "tag.manage");
   const managesTopics = can(current.role, "topic.manage");
+  const payments = takesPayments(ws) && can(current.role, "payment.read");
   const [members, invitations, fields, tags, topics] = await Promise.all([
     can(current.role, "member.read") ? listMembers(api, current.id) : null,
     can(current.role, "member.manage") ? listInvitations(api, current.id) : null,
@@ -71,6 +73,7 @@ export default async function SettingsPage({ params }: Props) {
     ...(managesFields ? [{ id: "custom-fields", label: ts("index.fields") }] : []),
     ...(managesTags ? [{ id: "tags", label: ts("index.tags") }] : []),
     ...(managesTopics ? [{ id: "topics", label: ts("index.topics") }] : []),
+    ...(payments ? [{ id: "payments", label: ts("index.payments") }] : []),
   ];
   for (const r of [members, invitations]) if (r && !r.ok && r.problem !== "failed" && r.problem !== "unavailable") redirectForProblem(r.problem, session, locale);
 
@@ -137,6 +140,21 @@ export default async function SettingsPage({ params }: Props) {
       {managesTopics && (
         <section id="topics" aria-labelledby="topics-heading" className="mt-8 scroll-mt-20">
           <TopicSettings headingId="topics-heading" topics={topics} create={createTopic} rename={renameTopic} remove={deleteTopic} />
+        </section>
+      )}
+      {payments && (
+        <section id="payments" aria-labelledby="payments-heading" className="mt-8 scroll-mt-20">
+          <Card>
+            <h2 id="payments-heading" className="text-[14.5px] font-semibold">
+              {ts("payments.title")}
+            </h2>
+            <p className="mt-1 text-[13.5px] text-muted">{ts("payments.body")}</p>
+            <div className="mt-3">
+              <Link href="/app/settings/payments" className={buttonStyles({})}>
+                {ts("payments.open")}
+              </Link>
+            </div>
+          </Card>
         </section>
       )}
     </div>
