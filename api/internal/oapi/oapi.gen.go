@@ -3990,8 +3990,8 @@ type ListTenantsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
-// ListApiKeysParams defines parameters for ListApiKeys.
-type ListApiKeysParams struct {
+// ListAPIKeysParams defines parameters for ListAPIKeys.
+type ListAPIKeysParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 
@@ -4355,8 +4355,8 @@ type CreateTenantJSONRequestBody = CreateTenantRequest
 // UpdateTenantJSONRequestBody defines body for UpdateTenant for application/json ContentType.
 type UpdateTenantJSONRequestBody = UpdateTenantRequest
 
-// CreateApiKeyJSONRequestBody defines body for CreateApiKey for application/json ContentType.
-type CreateApiKeyJSONRequestBody = CreateApiKeyRequest
+// CreateAPIKeyJSONRequestBody defines body for CreateAPIKey for application/json ContentType.
+type CreateAPIKeyJSONRequestBody = CreateApiKeyRequest
 
 // PutAutomaticMessageJSONRequestBody defines body for PutAutomaticMessage for application/json ContentType.
 type PutAutomaticMessageJSONRequestBody = AutomaticMessageInput
@@ -4546,15 +4546,15 @@ type ServerInterface interface {
 	// UpdateTenant Change a tenant's name or default language
 	// (PATCH /v1/tenants/{tenant_id})
 	UpdateTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
-	// ListApiKeys The workspace's API keys
+	// ListAPIKeys The workspace's API keys
 	// (GET /v1/tenants/{tenant_id}/api-keys)
-	ListApiKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListApiKeysParams)
-	// CreateApiKey Make an API key
+	ListAPIKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAPIKeysParams)
+	// CreateAPIKey Make an API key
 	// (POST /v1/tenants/{tenant_id}/api-keys)
-	CreateApiKey(w http.ResponseWriter, r *http.Request, tenantId TenantId)
-	// RevokeApiKey Revoke an API key
+	CreateAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// RevokeAPIKey Revoke an API key
 	// (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
-	RevokeApiKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId)
+	RevokeAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId)
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAuditEventsParams)
@@ -5062,21 +5062,21 @@ func (_ Unimplemented) UpdateTenant(w http.ResponseWriter, r *http.Request, tena
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ListApiKeys The workspace's API keys
+// ListAPIKeys The workspace's API keys
 // (GET /v1/tenants/{tenant_id}/api-keys)
-func (_ Unimplemented) ListApiKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListApiKeysParams) {
+func (_ Unimplemented) ListAPIKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAPIKeysParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// CreateApiKey Make an API key
+// CreateAPIKey Make an API key
 // (POST /v1/tenants/{tenant_id}/api-keys)
-func (_ Unimplemented) CreateApiKey(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+func (_ Unimplemented) CreateAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// RevokeApiKey Revoke an API key
+// RevokeAPIKey Revoke an API key
 // (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
-func (_ Unimplemented) RevokeApiKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId) {
+func (_ Unimplemented) RevokeAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6287,8 +6287,8 @@ func (siw *ServerInterfaceWrapper) UpdateTenant(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
-// ListApiKeys operation middleware
-func (siw *ServerInterfaceWrapper) ListApiKeys(w http.ResponseWriter, r *http.Request) {
+// ListAPIKeys operation middleware
+func (siw *ServerInterfaceWrapper) ListAPIKeys(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
@@ -6303,7 +6303,7 @@ func (siw *ServerInterfaceWrapper) ListApiKeys(w http.ResponseWriter, r *http.Re
 	}
 
 	// Parameter object where we will unmarshal all parameters from the context
-	var params ListApiKeysParams
+	var params ListAPIKeysParams
 
 	// ------------- Optional query parameter "cursor" -------------
 
@@ -6332,7 +6332,7 @@ func (siw *ServerInterfaceWrapper) ListApiKeys(w http.ResponseWriter, r *http.Re
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListApiKeys(w, r, tenantId, params)
+		siw.Handler.ListAPIKeys(w, r, tenantId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6342,8 +6342,8 @@ func (siw *ServerInterfaceWrapper) ListApiKeys(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
-// CreateApiKey operation middleware
-func (siw *ServerInterfaceWrapper) CreateApiKey(w http.ResponseWriter, r *http.Request) {
+// CreateAPIKey operation middleware
+func (siw *ServerInterfaceWrapper) CreateAPIKey(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
@@ -6358,7 +6358,7 @@ func (siw *ServerInterfaceWrapper) CreateApiKey(w http.ResponseWriter, r *http.R
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CreateApiKey(w, r, tenantId)
+		siw.Handler.CreateAPIKey(w, r, tenantId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6368,8 +6368,8 @@ func (siw *ServerInterfaceWrapper) CreateApiKey(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
-// RevokeApiKey operation middleware
-func (siw *ServerInterfaceWrapper) RevokeApiKey(w http.ResponseWriter, r *http.Request) {
+// RevokeAPIKey operation middleware
+func (siw *ServerInterfaceWrapper) RevokeAPIKey(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
@@ -6393,7 +6393,7 @@ func (siw *ServerInterfaceWrapper) RevokeApiKey(w http.ResponseWriter, r *http.R
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RevokeApiKey(w, r, tenantId, apiKeyId)
+		siw.Handler.RevokeAPIKey(w, r, tenantId, apiKeyId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12302,13 +12302,13 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/audit-events", wrapper.ListAuditEvents)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/api-keys", wrapper.ListApiKeys)
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/api-keys", wrapper.ListAPIKeys)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/api-keys", wrapper.CreateApiKey)
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/api-keys", wrapper.CreateAPIKey)
 	})
 	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/api-keys/{api_key_id}", wrapper.RevokeApiKey)
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/api-keys/{api_key_id}", wrapper.RevokeAPIKey)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/today", wrapper.GetToday)
@@ -14029,18 +14029,18 @@ func (response UpdateTenant503JSONResponse) VisitUpdateTenantResponse(w http.Res
 	return err
 }
 
-type ListApiKeysRequestObject struct {
+type ListAPIKeysRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
-	Params   ListApiKeysParams
+	Params   ListAPIKeysParams
 }
 
-type ListApiKeysResponseObject interface {
-	VisitListApiKeysResponse(w http.ResponseWriter) error
+type ListAPIKeysResponseObject interface {
+	VisitListAPIKeysResponse(w http.ResponseWriter) error
 }
 
-type ListApiKeys200JSONResponse ApiKeyPage
+type ListAPIKeys200JSONResponse ApiKeyPage
 
-func (response ListApiKeys200JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+func (response ListAPIKeys200JSONResponse) VisitListAPIKeysResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14052,9 +14052,9 @@ func (response ListApiKeys200JSONResponse) VisitListApiKeysResponse(w http.Respo
 	return err
 }
 
-type ListApiKeys400JSONResponse struct{ BadRequestJSONResponse }
+type ListAPIKeys400JSONResponse struct{ BadRequestJSONResponse }
 
-func (response ListApiKeys400JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+func (response ListAPIKeys400JSONResponse) VisitListAPIKeysResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14066,9 +14066,9 @@ func (response ListApiKeys400JSONResponse) VisitListApiKeysResponse(w http.Respo
 	return err
 }
 
-type ListApiKeys401JSONResponse struct{ UnauthorizedJSONResponse }
+type ListAPIKeys401JSONResponse struct{ UnauthorizedJSONResponse }
 
-func (response ListApiKeys401JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+func (response ListAPIKeys401JSONResponse) VisitListAPIKeysResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14080,9 +14080,9 @@ func (response ListApiKeys401JSONResponse) VisitListApiKeysResponse(w http.Respo
 	return err
 }
 
-type ListApiKeys403JSONResponse struct{ ForbiddenJSONResponse }
+type ListAPIKeys403JSONResponse struct{ ForbiddenJSONResponse }
 
-func (response ListApiKeys403JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+func (response ListAPIKeys403JSONResponse) VisitListAPIKeysResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14094,9 +14094,9 @@ func (response ListApiKeys403JSONResponse) VisitListApiKeysResponse(w http.Respo
 	return err
 }
 
-type ListApiKeys404JSONResponse struct{ NotFoundJSONResponse }
+type ListAPIKeys404JSONResponse struct{ NotFoundJSONResponse }
 
-func (response ListApiKeys404JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+func (response ListAPIKeys404JSONResponse) VisitListAPIKeysResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14108,9 +14108,9 @@ func (response ListApiKeys404JSONResponse) VisitListApiKeysResponse(w http.Respo
 	return err
 }
 
-type ListApiKeys500JSONResponse struct{ InternalErrorJSONResponse }
+type ListAPIKeys500JSONResponse struct{ InternalErrorJSONResponse }
 
-func (response ListApiKeys500JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+func (response ListAPIKeys500JSONResponse) VisitListAPIKeysResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14122,9 +14122,9 @@ func (response ListApiKeys500JSONResponse) VisitListApiKeysResponse(w http.Respo
 	return err
 }
 
-type ListApiKeys503JSONResponse struct{ ServiceUnavailableJSONResponse }
+type ListAPIKeys503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
-func (response ListApiKeys503JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+func (response ListAPIKeys503JSONResponse) VisitListAPIKeysResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14136,18 +14136,18 @@ func (response ListApiKeys503JSONResponse) VisitListApiKeysResponse(w http.Respo
 	return err
 }
 
-type CreateApiKeyRequestObject struct {
+type CreateAPIKeyRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
-	Body     *CreateApiKeyJSONRequestBody
+	Body     *CreateAPIKeyJSONRequestBody
 }
 
-type CreateApiKeyResponseObject interface {
-	VisitCreateApiKeyResponse(w http.ResponseWriter) error
+type CreateAPIKeyResponseObject interface {
+	VisitCreateAPIKeyResponse(w http.ResponseWriter) error
 }
 
-type CreateApiKey201JSONResponse CreatedApiKey
+type CreateAPIKey201JSONResponse CreatedApiKey
 
-func (response CreateApiKey201JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey201JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14159,9 +14159,9 @@ func (response CreateApiKey201JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type CreateApiKey400JSONResponse struct{ BadRequestJSONResponse }
+type CreateAPIKey400JSONResponse struct{ BadRequestJSONResponse }
 
-func (response CreateApiKey400JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey400JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14173,9 +14173,9 @@ func (response CreateApiKey400JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type CreateApiKey401JSONResponse struct{ UnauthorizedJSONResponse }
+type CreateAPIKey401JSONResponse struct{ UnauthorizedJSONResponse }
 
-func (response CreateApiKey401JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey401JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14187,9 +14187,9 @@ func (response CreateApiKey401JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type CreateApiKey403JSONResponse struct{ ForbiddenJSONResponse }
+type CreateAPIKey403JSONResponse struct{ ForbiddenJSONResponse }
 
-func (response CreateApiKey403JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey403JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14201,9 +14201,9 @@ func (response CreateApiKey403JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type CreateApiKey404JSONResponse struct{ NotFoundJSONResponse }
+type CreateAPIKey404JSONResponse struct{ NotFoundJSONResponse }
 
-func (response CreateApiKey404JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey404JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14215,9 +14215,9 @@ func (response CreateApiKey404JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type CreateApiKey409JSONResponse struct{ ConflictJSONResponse }
+type CreateAPIKey409JSONResponse struct{ ConflictJSONResponse }
 
-func (response CreateApiKey409JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey409JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14229,9 +14229,9 @@ func (response CreateApiKey409JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type CreateApiKey422JSONResponse struct{ ValidationFailedJSONResponse }
+type CreateAPIKey422JSONResponse struct{ ValidationFailedJSONResponse }
 
-func (response CreateApiKey422JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey422JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14243,9 +14243,9 @@ func (response CreateApiKey422JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type CreateApiKey500JSONResponse struct{ InternalErrorJSONResponse }
+type CreateAPIKey500JSONResponse struct{ InternalErrorJSONResponse }
 
-func (response CreateApiKey500JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey500JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14257,9 +14257,9 @@ func (response CreateApiKey500JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type CreateApiKey503JSONResponse struct{ ServiceUnavailableJSONResponse }
+type CreateAPIKey503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
-func (response CreateApiKey503JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+func (response CreateAPIKey503JSONResponse) VisitCreateAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14271,26 +14271,26 @@ func (response CreateApiKey503JSONResponse) VisitCreateApiKeyResponse(w http.Res
 	return err
 }
 
-type RevokeApiKeyRequestObject struct {
+type RevokeAPIKeyRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	ApiKeyId ApiKeyId `json:"api_key_id"`
 }
 
-type RevokeApiKeyResponseObject interface {
-	VisitRevokeApiKeyResponse(w http.ResponseWriter) error
+type RevokeAPIKeyResponseObject interface {
+	VisitRevokeAPIKeyResponse(w http.ResponseWriter) error
 }
 
-type RevokeApiKey204Response struct {
+type RevokeAPIKey204Response struct {
 }
 
-func (response RevokeApiKey204Response) VisitRevokeApiKeyResponse(w http.ResponseWriter) error {
+func (response RevokeAPIKey204Response) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
 }
 
-type RevokeApiKey400JSONResponse struct{ BadRequestJSONResponse }
+type RevokeAPIKey400JSONResponse struct{ BadRequestJSONResponse }
 
-func (response RevokeApiKey400JSONResponse) VisitRevokeApiKeyResponse(w http.ResponseWriter) error {
+func (response RevokeAPIKey400JSONResponse) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14302,9 +14302,9 @@ func (response RevokeApiKey400JSONResponse) VisitRevokeApiKeyResponse(w http.Res
 	return err
 }
 
-type RevokeApiKey401JSONResponse struct{ UnauthorizedJSONResponse }
+type RevokeAPIKey401JSONResponse struct{ UnauthorizedJSONResponse }
 
-func (response RevokeApiKey401JSONResponse) VisitRevokeApiKeyResponse(w http.ResponseWriter) error {
+func (response RevokeAPIKey401JSONResponse) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14316,9 +14316,9 @@ func (response RevokeApiKey401JSONResponse) VisitRevokeApiKeyResponse(w http.Res
 	return err
 }
 
-type RevokeApiKey403JSONResponse struct{ ForbiddenJSONResponse }
+type RevokeAPIKey403JSONResponse struct{ ForbiddenJSONResponse }
 
-func (response RevokeApiKey403JSONResponse) VisitRevokeApiKeyResponse(w http.ResponseWriter) error {
+func (response RevokeAPIKey403JSONResponse) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14330,9 +14330,9 @@ func (response RevokeApiKey403JSONResponse) VisitRevokeApiKeyResponse(w http.Res
 	return err
 }
 
-type RevokeApiKey404JSONResponse struct{ NotFoundJSONResponse }
+type RevokeAPIKey404JSONResponse struct{ NotFoundJSONResponse }
 
-func (response RevokeApiKey404JSONResponse) VisitRevokeApiKeyResponse(w http.ResponseWriter) error {
+func (response RevokeAPIKey404JSONResponse) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14344,9 +14344,9 @@ func (response RevokeApiKey404JSONResponse) VisitRevokeApiKeyResponse(w http.Res
 	return err
 }
 
-type RevokeApiKey500JSONResponse struct{ InternalErrorJSONResponse }
+type RevokeAPIKey500JSONResponse struct{ InternalErrorJSONResponse }
 
-func (response RevokeApiKey500JSONResponse) VisitRevokeApiKeyResponse(w http.ResponseWriter) error {
+func (response RevokeAPIKey500JSONResponse) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14358,9 +14358,9 @@ func (response RevokeApiKey500JSONResponse) VisitRevokeApiKeyResponse(w http.Res
 	return err
 }
 
-type RevokeApiKey503JSONResponse struct{ ServiceUnavailableJSONResponse }
+type RevokeAPIKey503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
-func (response RevokeApiKey503JSONResponse) VisitRevokeApiKeyResponse(w http.ResponseWriter) error {
+func (response RevokeAPIKey503JSONResponse) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -29748,15 +29748,15 @@ type StrictServerInterface interface {
 	// UpdateTenant Change a tenant's name or default language
 	// (PATCH /v1/tenants/{tenant_id})
 	UpdateTenant(ctx context.Context, request UpdateTenantRequestObject) (UpdateTenantResponseObject, error)
-	// ListApiKeys The workspace's API keys
+	// ListAPIKeys The workspace's API keys
 	// (GET /v1/tenants/{tenant_id}/api-keys)
-	ListApiKeys(ctx context.Context, request ListApiKeysRequestObject) (ListApiKeysResponseObject, error)
-	// CreateApiKey Make an API key
+	ListAPIKeys(ctx context.Context, request ListAPIKeysRequestObject) (ListAPIKeysResponseObject, error)
+	// CreateAPIKey Make an API key
 	// (POST /v1/tenants/{tenant_id}/api-keys)
-	CreateApiKey(ctx context.Context, request CreateApiKeyRequestObject) (CreateApiKeyResponseObject, error)
-	// RevokeApiKey Revoke an API key
+	CreateAPIKey(ctx context.Context, request CreateAPIKeyRequestObject) (CreateAPIKeyResponseObject, error)
+	// RevokeAPIKey Revoke an API key
 	// (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
-	RevokeApiKey(ctx context.Context, request RevokeApiKeyRequestObject) (RevokeApiKeyResponseObject, error)
+	RevokeAPIKey(ctx context.Context, request RevokeAPIKeyRequestObject) (RevokeAPIKeyResponseObject, error)
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -30652,26 +30652,26 @@ func (sh *strictHandler) UpdateTenant(w http.ResponseWriter, r *http.Request, te
 	}
 }
 
-// ListApiKeys operation middleware
-func (sh *strictHandler) ListApiKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListApiKeysParams) {
-	var request ListApiKeysRequestObject
+// ListAPIKeys operation middleware
+func (sh *strictHandler) ListAPIKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAPIKeysParams) {
+	var request ListAPIKeysRequestObject
 
 	request.TenantId = tenantId
 	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.ListApiKeys(ctx, request.(ListApiKeysRequestObject))
+		return sh.ssi.ListAPIKeys(ctx, request.(ListAPIKeysRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListApiKeys")
+		handler = middleware(handler, "ListAPIKeys")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListApiKeysResponseObject); ok {
-		if err := validResponse.VisitListApiKeysResponse(w); err != nil {
+	} else if validResponse, ok := response.(ListAPIKeysResponseObject); ok {
+		if err := validResponse.VisitListAPIKeysResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -30679,13 +30679,13 @@ func (sh *strictHandler) ListApiKeys(w http.ResponseWriter, r *http.Request, ten
 	}
 }
 
-// CreateApiKey operation middleware
-func (sh *strictHandler) CreateApiKey(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
-	var request CreateApiKeyRequestObject
+// CreateAPIKey operation middleware
+func (sh *strictHandler) CreateAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateAPIKeyRequestObject
 
 	request.TenantId = tenantId
 
-	var body CreateApiKeyJSONRequestBody
+	var body CreateAPIKeyJSONRequestBody
 	if err := runtime.BindJSONBody(r, &body); err != nil {
 		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
 		return
@@ -30693,18 +30693,18 @@ func (sh *strictHandler) CreateApiKey(w http.ResponseWriter, r *http.Request, te
 	request.Body = &body
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.CreateApiKey(ctx, request.(CreateApiKeyRequestObject))
+		return sh.ssi.CreateAPIKey(ctx, request.(CreateAPIKeyRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "CreateApiKey")
+		handler = middleware(handler, "CreateAPIKey")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(CreateApiKeyResponseObject); ok {
-		if err := validResponse.VisitCreateApiKeyResponse(w); err != nil {
+	} else if validResponse, ok := response.(CreateAPIKeyResponseObject); ok {
+		if err := validResponse.VisitCreateAPIKeyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -30712,26 +30712,26 @@ func (sh *strictHandler) CreateApiKey(w http.ResponseWriter, r *http.Request, te
 	}
 }
 
-// RevokeApiKey operation middleware
-func (sh *strictHandler) RevokeApiKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId) {
-	var request RevokeApiKeyRequestObject
+// RevokeAPIKey operation middleware
+func (sh *strictHandler) RevokeAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId) {
+	var request RevokeAPIKeyRequestObject
 
 	request.TenantId = tenantId
 	request.ApiKeyId = apiKeyId
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.RevokeApiKey(ctx, request.(RevokeApiKeyRequestObject))
+		return sh.ssi.RevokeAPIKey(ctx, request.(RevokeAPIKeyRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "RevokeApiKey")
+		handler = middleware(handler, "RevokeAPIKey")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(RevokeApiKeyResponseObject); ok {
-		if err := validResponse.VisitRevokeApiKeyResponse(w); err != nil {
+	} else if validResponse, ok := response.(RevokeAPIKeyResponseObject); ok {
+		if err := validResponse.VisitRevokeAPIKeyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

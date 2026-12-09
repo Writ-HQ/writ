@@ -77,10 +77,19 @@ export default async function SettingsPage({ params }: Props) {
         title={tn("nav.settings")}
         description={tn("about.settings")}
         action={
-          can(current.role, "audit.read") ? (
-            <Link href="/app/settings/activity" className={buttonStyles({})}>
-              {ts("activityLog")}
-            </Link>
+          can(current.role, "audit.read") || can(current.role, "api_key.manage") ? (
+            <div className="flex flex-wrap gap-2">
+              {can(current.role, "api_key.manage") && (
+                <Link href="/app/settings/api-keys" className={buttonStyles({})}>
+                  {ts("apiKeys")}
+                </Link>
+              )}
+              {can(current.role, "audit.read") && (
+                <Link href="/app/settings/activity" className={buttonStyles({})}>
+                  {ts("activityLog")}
+                </Link>
+              )}
+            </div>
           ) : undefined
         }
       />

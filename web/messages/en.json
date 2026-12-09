@@ -882,7 +882,8 @@
       "internal_error": "Something went wrong on our side. Please try again.",
       "service_unavailable": "Writ can’t be reached right now. Nothing was changed; please try again in a moment.",
       "provider_not_configured": "This isn’t set up on this Writ server yet. Ask whoever runs Writ for your organization.",
-      "comment_unavailable": "This comment was removed, or is hidden on Instagram, which doesn’t allow replies to hidden comments."
+      "comment_unavailable": "This comment was removed, or is hidden on Instagram, which doesn’t allow replies to hidden comments.",
+      "too_many_api_keys": "This workspace has 25 API keys in use. Revoke one first."
     },
     "pager": {
       "label": "Pages",
@@ -2795,7 +2796,8 @@
         "deleteBody": "Cases filed under it keep it, but it can’t be chosen for new ones.",
         "conflict": "A topic with that name already exists."
       },
-      "activityLog": "Activity log"
+      "activityLog": "Activity log",
+      "apiKeys": "API keys"
     },
     "profile": {
       "title": "Profile",
@@ -2920,7 +2922,9 @@
         "tenant__created": "created the workspace",
         "tenant__updated": "changed the workspace’s settings",
         "topic__deleted": "deleted a case topic",
-        "topic__renamed": "renamed a case topic"
+        "topic__renamed": "renamed a case topic",
+        "api_key__created": "made an API key",
+        "api_key__revoked": "revoked an API key"
       }
     },
     "replies": {
@@ -3062,6 +3066,50 @@
           "notes": "Notes can be up to 2,000 characters."
         }
       }
+    },
+    "apiKeys": {
+      "title": "API keys",
+      "description": "Keys let your own tools and scripts read and change people, lists and cases in this workspace. A key acts as the person who made it, with no more than the role chosen for it, and stops working when it is revoked, when it expires or when that person leaves the team. Everything done with a key is in the activity log.",
+      "back": "Back to Settings",
+      "create": "New API key",
+      "createTitle": "New API key",
+      "createBody": "Name it after the tool that will use it, so you know what stops if you revoke it.",
+      "createSubmit": "Make key",
+      "name": "Name",
+      "nameHint": "For example, Newsletter sync.",
+      "nameInvalid": "Give the key a name of one line, 100 characters at most.",
+      "role": "Role",
+      "roleHint": "What the key may do. It never does more than you can.",
+      "expires": "Expires",
+      "never": "Never (until revoked)",
+      "days": "In {count} days",
+      "madeTitle": "Copy your key now",
+      "madeBody": "This is the only time Writ shows it. Store it where your tool keeps secrets.",
+      "secretLabel": "API key",
+      "secretOnce": "Anyone with this key can act in this workspace as you. If it is lost or shared, revoke it and make another.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "Done",
+      "made": "Made",
+      "formerMember": "A former member",
+      "lastUsed": "Last used",
+      "requests": "Requests (30 days)",
+      "status": "Status",
+      "statuses": {
+        "active": "Active",
+        "revoked": "Revoked",
+        "expired": "Expired",
+        "inactive": "Inactive (its maker left)"
+      },
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke “{name}”?",
+      "revokeBody": "Tools using this key stop working at once. This cannot be undone.",
+      "revoked": "Key revoked",
+      "tooMany": "This workspace has 25 API keys in use. Revoke one first.",
+      "none": "No API keys yet",
+      "noneBody": "Make one to connect another tool to Writ.",
+      "loadError": "The API keys could not be loaded",
+      "loadErrorBody": "Try again in a moment."
     }
   },
   "About": {

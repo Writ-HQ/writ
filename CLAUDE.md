@@ -217,7 +217,15 @@ and a reminder to the assignee of a case quiet for 14 days. Opted-in
 people only, with an unsubscribe link; at most once per occasion
 (automatic_sends); sent 9 a.m. to 8 p.m. on the tenant's clock by an
 hourly River scan; each send audited as automatic_message.sent. See
-/docs/decisions/0051. Access reports are in: an owner or admin
+/docs/decisions/0051. API keys are in (module apikeys;
+/v1/tenants/{tenant_id}/api-keys, web Settings -> API keys): owners and
+admins make keys (`writ_` + 32 random bytes, shown once, SHA-256 stored,
+found through find_api_key) that act as their maker with the lower of
+the key's role and the maker's, in their own workspace only, and only for
+operations marked `x-writ-api-key: true` in the spec (others 403,
+another workspace 404). A key ends when revoked, expired, or its maker
+leaves; audit events made with a key carry api_key_id. See
+/docs/decisions/0056. Access reports are in: an owner or admin
 opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document

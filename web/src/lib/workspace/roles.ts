@@ -34,6 +34,7 @@ export type Permission =
   | "social.manage"
   | "post.write"
   | "post.approve"
+  | "api_key.manage"
   | "audit.read";
 
 const manager: readonly Permission[] = [
@@ -64,6 +65,7 @@ const manager: readonly Permission[] = [
   "social.manage",
   "post.write",
   "post.approve",
+  "api_key.manage",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {

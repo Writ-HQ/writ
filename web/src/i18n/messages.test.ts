@@ -45,6 +45,7 @@ describe("messages", () => {
   // identical in both files is taken to be English left untranslated.
   const sameInBothLanguages = new Set([
     "LocaleSwitcher.en",
+    "App.apiKeys.statuses.active",
     "App.forms.picture.size",
     "App.email.automatic.body",
     "App.case.documents.title",

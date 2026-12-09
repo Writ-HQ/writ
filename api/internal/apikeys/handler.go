@@ -40,8 +40,8 @@ func userAndMembership(ctx context.Context) (auth.User, tenants.Membership, erro
 	return user, m, nil
 }
 
-// ListApiKeys lists the tenant's keys.
-func (h *Handler) ListApiKeys(ctx context.Context, req oapi.ListApiKeysRequestObject) (oapi.ListApiKeysResponseObject, error) {
+// ListAPIKeys lists the tenant's keys.
+func (h *Handler) ListAPIKeys(ctx context.Context, req oapi.ListAPIKeysRequestObject) (oapi.ListAPIKeysResponseObject, error) {
 	user, m, err := userAndMembership(ctx)
 	if err != nil {
 		return nil, err
@@ -53,17 +53,17 @@ func (h *Handler) ListApiKeys(ctx context.Context, req oapi.ListApiKeysRequestOb
 	if req.Params.Limit != nil {
 		limit = int(*req.Params.Limit)
 		if limit < 1 || limit > MaxPageSize {
-			return oapi.ListApiKeys400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(apierror.New(ctx, apierror.BadRequest,
+			return oapi.ListAPIKeys400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(apierror.New(ctx, apierror.BadRequest,
 				"The request is malformed.", apierror.Detail("limit", apierror.DetailInvalid, "The parameter is missing or invalid.")))}, nil
 		}
 	}
 	keys, next, err := h.service.List(ctx, user, m, cursor, limit)
 	switch {
 	case errors.Is(err, ErrInvalidCursor):
-		return oapi.ListApiKeys400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(apierror.New(ctx, apierror.InvalidCursor,
+		return oapi.ListAPIKeys400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(apierror.New(ctx, apierror.InvalidCursor,
 			"The cursor is not valid for this request."))}, nil
 	case errors.Is(err, ErrForbidden):
-		return oapi.ListApiKeys403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+		return oapi.ListAPIKeys403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
 	case err != nil:
 		return nil, err
 	}
@@ -74,11 +74,11 @@ func (h *Handler) ListApiKeys(ctx context.Context, req oapi.ListApiKeysRequestOb
 	if next != "" {
 		out.Page.NextCursor = &next
 	}
-	return oapi.ListApiKeys200JSONResponse(out), nil
+	return oapi.ListAPIKeys200JSONResponse(out), nil
 }
 
-// CreateApiKey makes a key that acts as the caller.
-func (h *Handler) CreateApiKey(ctx context.Context, req oapi.CreateApiKeyRequestObject) (oapi.CreateApiKeyResponseObject, error) {
+// CreateAPIKey makes a key that acts as the caller.
+func (h *Handler) CreateAPIKey(ctx context.Context, req oapi.CreateAPIKeyRequestObject) (oapi.CreateAPIKeyResponseObject, error) {
 	user, m, err := userAndMembership(ctx)
 	if err != nil {
 		return nil, err
@@ -95,26 +95,26 @@ func (h *Handler) CreateApiKey(ctx context.Context, req oapi.CreateApiKeyRequest
 		if inv.Required {
 			code = apierror.DetailRequired
 		}
-		return oapi.CreateApiKey422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(apierror.New(ctx,
+		return oapi.CreateAPIKey422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(apierror.New(ctx,
 			apierror.ValidationFailed, "The request body is invalid.", apierror.Detail(inv.Field, code, inv.Message)))}, nil
 	case errors.Is(err, ErrForbidden):
-		return oapi.CreateApiKey403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+		return oapi.CreateAPIKey403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
 	case errors.Is(err, ErrTooMany):
-		return oapi.CreateApiKey409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx, apierror.TooManyAPIKeys,
+		return oapi.CreateAPIKey409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx, apierror.TooManyAPIKeys,
 			"The workspace has as many API keys as it may. Revoke one first."))}, nil
 	case err != nil:
 		return nil, err
 	}
 	k := ToAPI(created.Key)
-	return oapi.CreateApiKey201JSONResponse{
+	return oapi.CreateAPIKey201JSONResponse{
 		Id: k.Id, Name: k.Name, Role: k.Role, Prefix: k.Prefix, CreatedBy: k.CreatedBy, CreatedAt: k.CreatedAt,
 		ExpiresAt: k.ExpiresAt, LastUsedAt: k.LastUsedAt, RevokedAt: k.RevokedAt, RevokedBy: k.RevokedBy,
 		RequestsLast30Days: k.RequestsLast30Days, Status: oapi.CreatedApiKeyStatus(k.Status), Token: created.Token,
 	}, nil
 }
 
-// RevokeApiKey revokes a key.
-func (h *Handler) RevokeApiKey(ctx context.Context, req oapi.RevokeApiKeyRequestObject) (oapi.RevokeApiKeyResponseObject, error) {
+// RevokeAPIKey revokes a key.
+func (h *Handler) RevokeAPIKey(ctx context.Context, req oapi.RevokeAPIKeyRequestObject) (oapi.RevokeAPIKeyResponseObject, error) {
 	user, m, err := userAndMembership(ctx)
 	if err != nil {
 		return nil, err
@@ -122,14 +122,14 @@ func (h *Handler) RevokeApiKey(ctx context.Context, req oapi.RevokeApiKeyRequest
 	err = h.service.Revoke(ctx, user, m, uuid.UUID(req.ApiKeyId))
 	switch {
 	case errors.Is(err, ErrForbidden):
-		return oapi.RevokeApiKey403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+		return oapi.RevokeAPIKey403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
 	case errors.Is(err, ErrNotFound):
-		return oapi.RevokeApiKey404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(apierror.New(ctx, apierror.NotFound,
+		return oapi.RevokeAPIKey404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(apierror.New(ctx, apierror.NotFound,
 			"The resource was not found."))}, nil
 	case err != nil:
 		return nil, err
 	}
-	return oapi.RevokeApiKey204Response{}, nil
+	return oapi.RevokeAPIKey204Response{}, nil
 }
 
 // ToAPI is a key as the API returns it.

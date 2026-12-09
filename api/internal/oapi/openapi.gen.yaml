@@ -3417,7 +3417,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/TenantId"
     get:
-      operationId: listApiKeys
+      operationId: listAPIKeys
       summary: The workspace's API keys
       description: >-
         Every key made for the workspace, newest first, including those
@@ -3447,7 +3447,7 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
     post:
-      operationId: createApiKey
+      operationId: createAPIKey
       summary: Make an API key
       description: >-
         Makes a key that acts as the caller, with the role given, which may
@@ -3491,7 +3491,7 @@ paths:
       - $ref: "#/components/parameters/TenantId"
       - $ref: "#/components/parameters/ApiKeyId"
     delete:
-      operationId: revokeApiKey
+      operationId: revokeAPIKey
       summary: Revoke an API key
       description: >-
         The key stops working at once, and for good. Revoking one already

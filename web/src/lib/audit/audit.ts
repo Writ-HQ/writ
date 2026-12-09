@@ -4,6 +4,8 @@
 // records.
 
 export const knownActions = [
+  "api_key.created",
+  "api_key.revoked",
   "automatic_message.sent",
   "automatic_message.updated",
   "case.deleted",

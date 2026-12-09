@@ -882,7 +882,8 @@
       "internal_error": "Un problème est survenu de notre côté. Veuillez réessayer.",
       "service_unavailable": "Writ est injoignable pour le moment. Rien n’a été modifié; réessayez dans un instant.",
       "provider_not_configured": "Cette fonction n’est pas encore configurée sur ce serveur Writ. Adressez-vous à la personne qui gère Writ pour votre organisation.",
-      "comment_unavailable": "Ce commentaire a été retiré, ou il est masqué sur Instagram, qui ne permet pas de répondre aux commentaires masqués."
+      "comment_unavailable": "Ce commentaire a été retiré, ou il est masqué sur Instagram, qui ne permet pas de répondre aux commentaires masqués.",
+      "too_many_api_keys": "Cet espace de travail a 25 clés d’API en service. Révoquez-en d’abord une."
     },
     "pager": {
       "label": "Pagination",
@@ -2795,7 +2796,8 @@
         "deleteBody": "Les dossiers classés sous ce sujet le gardent, mais il ne peut plus être choisi pour les nouveaux.",
         "conflict": "Un sujet porte déjà ce nom."
       },
-      "activityLog": "Journal d’activité"
+      "activityLog": "Journal d’activité",
+      "apiKeys": "Clés d’API"
     },
     "profile": {
       "title": "Profil",
@@ -2920,7 +2922,9 @@
         "tenant__created": "a créé l’espace de travail",
         "tenant__updated": "a modifié les paramètres de l’espace de travail",
         "topic__deleted": "a supprimé un sujet de dossier",
-        "topic__renamed": "a renommé un sujet de dossier"
+        "topic__renamed": "a renommé un sujet de dossier",
+        "api_key__created": "a créé une clé d’API",
+        "api_key__revoked": "a révoqué une clé d’API"
       }
     },
     "replies": {
@@ -3062,6 +3066,50 @@
           "notes": "Les notes peuvent compter jusqu’à 2 000 caractères."
         }
       }
+    },
+    "apiKeys": {
+      "title": "Clés d’API",
+      "description": "Les clés permettent à vos propres outils et scripts de consulter et de modifier les personnes, les listes et les dossiers de cet espace de travail. Une clé agit au nom de la personne qui l’a créée, sans dépasser le rôle choisi pour elle, et cesse de fonctionner quand elle est révoquée, quand elle expire ou quand cette personne quitte l’équipe. Tout ce qui est fait avec une clé figure dans le journal d’activité.",
+      "back": "Retour aux paramètres",
+      "create": "Nouvelle clé d’API",
+      "createTitle": "Nouvelle clé d’API",
+      "createBody": "Nommez-la d’après l’outil qui l’utilisera, pour savoir ce qui s’arrête si vous la révoquez.",
+      "createSubmit": "Créer la clé",
+      "name": "Nom",
+      "nameHint": "Par exemple, Synchronisation de l’infolettre.",
+      "nameInvalid": "Donnez à la clé un nom d’une ligne, de 100 caractères au plus.",
+      "role": "Rôle",
+      "roleHint": "Ce que la clé peut faire. Elle n’en fait jamais plus que vous.",
+      "expires": "Expiration",
+      "never": "Jamais (jusqu’à sa révocation)",
+      "days": "Dans {count} jours",
+      "madeTitle": "Copiez votre clé maintenant",
+      "madeBody": "Writ ne l’affiche qu’une seule fois. Conservez-la là où votre outil garde ses secrets.",
+      "secretLabel": "Clé d’API",
+      "secretOnce": "Quiconque a cette clé peut agir en votre nom dans cet espace de travail. Si elle est perdue ou divulguée, révoquez-la et créez-en une autre.",
+      "copy": "Copier",
+      "copied": "Copiée",
+      "done": "Terminé",
+      "made": "Créée",
+      "formerMember": "Un ancien membre",
+      "lastUsed": "Dernière utilisation",
+      "requests": "Requêtes (30 jours)",
+      "status": "État",
+      "statuses": {
+        "active": "Active",
+        "revoked": "Révoquée",
+        "expired": "Expirée",
+        "inactive": "Inactive (sa créatrice ou son créateur est parti)"
+      },
+      "revoke": "Révoquer",
+      "revokeTitle": "Révoquer « {name} » ?",
+      "revokeBody": "Les outils qui utilisent cette clé cessent de fonctionner immédiatement. C’est irréversible.",
+      "revoked": "Clé révoquée",
+      "tooMany": "Cet espace de travail a 25 clés d’API en service. Révoquez-en d’abord une.",
+      "none": "Aucune clé d’API pour l’instant",
+      "noneBody": "Créez-en une pour relier un autre outil à Writ.",
+      "loadError": "Les clés d’API n’ont pas pu être chargées",
+      "loadErrorBody": "Réessayez dans un instant."
     }
   },
   "About": {

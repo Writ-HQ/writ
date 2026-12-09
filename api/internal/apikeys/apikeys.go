@@ -49,8 +49,10 @@ const (
 	// UsageDays is the period requests are summed over in a list.
 	UsageDays = 30
 
+	// DefaultPageSize is a page of keys when none is asked for.
 	DefaultPageSize = 50
-	MaxPageSize     = 100
+	// MaxPageSize is the largest page of keys.
+	MaxPageSize = 100
 )
 
 var (
@@ -83,6 +85,7 @@ type Teammate struct {
 // Status says whether a key works.
 type Status string
 
+// What a key's status can be.
 const (
 	StatusActive   Status = "active"
 	StatusRevoked  Status = "revoked"

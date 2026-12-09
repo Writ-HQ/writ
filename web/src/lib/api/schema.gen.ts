@@ -1580,13 +1580,13 @@ export interface paths {
          * The workspace's API keys
          * @description Every key made for the workspace, newest first, including those revoked or expired. A key's secret is never returned again after it is made. Owners and admins (`api_key.manage`, decision 0056).
          */
-        get: operations["listApiKeys"];
+        get: operations["listAPIKeys"];
         put?: never;
         /**
          * Make an API key
          * @description Makes a key that acts as the caller, with the role given, which may not be above the caller's own. The response is the only time the key's secret (`token`) is shown: only its hash is kept. A workspace may have at most 25 keys that are neither revoked nor expired (`409`, `too_many_api_keys`). Recorded in the audit log (`api_key.created`).
          */
-        post: operations["createApiKey"];
+        post: operations["createAPIKey"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1612,7 +1612,7 @@ export interface paths {
          * Revoke an API key
          * @description The key stops working at once, and for good. Revoking one already revoked changes nothing. Recorded in the audit log (`api_key.revoked`).
          */
-        delete: operations["revokeApiKey"];
+        delete: operations["revokeAPIKey"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8245,7 +8245,7 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    listApiKeys: {
+    listAPIKeys: {
         parameters: {
             query?: {
                 /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
@@ -8279,7 +8279,7 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    createApiKey: {
+    createAPIKey: {
         parameters: {
             query?: never;
             header?: never;
@@ -8314,7 +8314,7 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    revokeApiKey: {
+    revokeAPIKey: {
         parameters: {
             query?: never;
             header?: never;
