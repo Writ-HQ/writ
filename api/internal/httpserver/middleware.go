@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 )
 
 // RequestIDHeader is the header that carries the request ID in both
@@ -103,8 +104,9 @@ func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// Recover turns a panic in a handler into a logged 500 response.
-func Recover(logger *slog.Logger) func(http.Handler) http.Handler {
+// Recover turns a panic in a handler into a logged and reported 500
+// response.
+func Recover(logger *slog.Logger, reporter errreport.Reporter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
@@ -123,6 +125,9 @@ func Recover(logger *slog.Logger) func(http.Handler) http.Handler {
 					slog.Any("panic", rec),
 					slog.String("stack", string(debug.Stack())),
 				)
+				// Still inside the deferred call, so the reporter sees the
+				// panicking frames.
+				reporter.Panic(r.Context(), rec, "", reportTags(r))
 
 				// Only write an error body if the handler had not started
 				// the response.

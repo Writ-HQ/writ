@@ -7,6 +7,8 @@
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
 ARG TARGETOS
 ARG TARGETARCH
+# The commit, for error reports' release (decision 0040); empty when unset.
+ARG GIT_COMMIT=""
 WORKDIR /src
 
 COPY go.mod go.sum ./
@@ -16,7 +18,8 @@ COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker ./cmd/purge
+    go build -trimpath \
+      -ldflags="-s -w -X github.com/Writ-HQ/writ/api/internal/errreport.release=${GIT_COMMIT}" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker ./cmd/purge
 
 # Amazon RDS certificates are signed by Amazon's own RDS authorities, which
 # are not in the public trust store. The bundle lets the API verify the

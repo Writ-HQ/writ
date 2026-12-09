@@ -125,6 +125,8 @@ jobs:
           platforms: ${{ steps.image.outputs.platform }}
           push: true
           tags: ${{ steps.image.outputs.ref }}
+          # The release error reports carry (decision 0040).
+          build-args: GIT_COMMIT=${{ github.sha }}
           provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max

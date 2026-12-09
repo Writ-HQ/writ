@@ -361,6 +361,15 @@ the inbox and posts pages say which accounts need connecting again. The web app'
 (a test pins it). See /docs/decisions/0029. Neither has run against real
 AWS or Meta: the account setup, verification and App Review are in
 /docs/before-launch.md.
+Error reporting is in (package errreport; Sentry's SDKs behind
+errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
+behind 500s, jobs' final failures and the web app's server and browser
+errors go to a Sentry-compatible tracker with SENTRY_DSN (web browser:
+NEXT_PUBLIC_SENTRY_DSN at build time); without it nothing is sent.
+Exception messages, request data and user details never leave (a
+scrubber runs as beforeSend on every event). Terraform's sentry_enabled
+is off: the host is not chosen (sentry.io has no Canadian region). See
+/docs/decisions/0040.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

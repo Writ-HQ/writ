@@ -1,5 +1,26 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+
+// The release error reports carry (decision 0040): SENTRY_RELEASE, or the
+// commit being built, or none.
+function release(): string {
+  if (process.env.SENTRY_RELEASE) return process.env.SENTRY_RELEASE;
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return "";
+  }
+}
+
+// The GlobalError messages of one language. Next.js runs the build from
+// this folder.
+function globalError(locale: "en" | "fr"): unknown {
+  return JSON.parse(readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8")).GlobalError;
+}
 
 const nextConfig: NextConfig = {
   // Smaller responses and no framework fingerprint.
@@ -18,6 +39,11 @@ const nextConfig: NextConfig = {
   // (src/lib/flags.ts). Changing it takes a new build.
   env: {
     AUTH_PAGES_ENABLED: process.env.AUTH_PAGES_ENABLED === "true" ? "true" : "false",
+    NEXT_PUBLIC_SENTRY_RELEASE: release(),
+    // The root error page has no translations loaded: its words, from
+    // both message files, are written into the build instead of shipping
+    // the whole files to the browser (src/app/global-error.tsx).
+    WRIT_GLOBAL_ERROR: JSON.stringify({ en: globalError("en"), fr: globalError("fr") }),
   },
   async headers() {
     return [
@@ -42,6 +68,10 @@ const nextConfig: NextConfig = {
     ];
   },
 };
+
+// Sentry's build plugin (withSentryConfig) is not used: it would upload
+// source maps to the error tracker's host, which is not chosen yet
+// (decision 0040). The SDK reports errors without it.
 
 // Finds the request configuration at src/i18n/request.ts.
 const withNextIntl = createNextIntlPlugin();

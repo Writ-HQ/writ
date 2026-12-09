@@ -17,6 +17,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -323,7 +324,7 @@ func TestResponseErrorHidesTheCause(t *testing.T) {
 	var logs bytes.Buffer
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/things", nil)
 	rec := httptest.NewRecorder()
-	responseError(slog.New(slog.NewJSONHandler(&logs, nil)))(rec, req, errors.New("pq: connection refused"))
+	responseError(slog.New(slog.NewJSONHandler(&logs, nil)), errreport.Nop{})(rec, req, errors.New("pq: connection refused"))
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("status = %d, want 500", rec.Code)

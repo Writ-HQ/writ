@@ -2720,5 +2720,11 @@
     "team": "The Writ team",
     "manifesto": "Read our manifesto",
     "contact": "Write to us"
+  },
+  "GlobalError": {
+    "title": "Something went wrong",
+    "body": "Writ hit an unexpected error. Nothing you entered was sent anywhere. Please try again.",
+    "retry": "Try again",
+    "reference": "Reference: {id}"
   }
 }

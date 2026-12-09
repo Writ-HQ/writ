@@ -14,6 +14,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 )
 
@@ -86,7 +87,7 @@ func TestJobsGoWithTheirTransaction(t *testing.T) {
 	workers := river.NewWorkers()
 	w := &pingWorker{done: make(chan uuid.UUID, 1)}
 	river.AddWorker(workers, w)
-	client, err := jobs.NewWorker(db.App, workers, 2, logger)
+	client, err := jobs.NewWorker(db.App, workers, 2, logger, errreport.Nop{})
 	if err != nil {
 		t.Fatal(err)
 	}
