@@ -118,6 +118,25 @@ export async function createTopic(locale: string, name: string): Promise<ActionR
   return result;
 }
 
+/** Renames a topic on every case filed under it: owners and admins. */
+export async function renameTopic(locale: string, topicId: string, name: string): Promise<ActionResult> {
+  if (!id.safeParse(topicId).success) return badInput;
+  const n = z.string().trim().min(1).max(60).safeParse(name);
+  if (!n.success) return { ok: false, error: "validation_failed", fields: { name: "invalid" } };
+  const ctx = await withRole(locale, "topic.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.PATCH("/v1/tenants/{tenant_id}/case-topics/{topic_id}", {
+      params: { path: { tenant_id: ctx.current.id, topic_id: topicId } },
+      body: { name: n.data },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
 export async function deleteTopic(locale: string, topicId: string): Promise<ActionResult> {
   if (!id.safeParse(topicId).success) return badInput;
   const ctx = await withRole(locale, "topic.manage");

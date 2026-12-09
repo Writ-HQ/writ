@@ -18,7 +18,6 @@ import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { createTopic, deleteTopic } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -83,8 +82,6 @@ export default async function CaseworkPage({ params, searchParams }: Props) {
           team={team}
           canOpen={can(ws.current.role, "case.write")}
           canManageTopics={can(ws.current.role, "topic.manage")}
-          createTopic={createTopic}
-          deleteTopic={deleteTopic}
         />
       ) : (
         <div className="mt-6">

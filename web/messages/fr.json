@@ -572,128 +572,19 @@
       "email": "Infolettres et mises à jour, avec le désabonnement et le consentement gérés pour vous.",
       "forms": "Des pages publiques où les gens demandent à recevoir vos courriels. Chaque personne confirme par courriel avant d’être ajoutée.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
-      "settings": "Le bureau, votre équipe, les comptes sociaux connectés et votre profil."
+      "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers."
     },
-    "overview": {
-      "eyebrow": "{date} · {office}",
-      "title": "Content de vous revoir, {name}",
-      "titleNoName": "Content de vous revoir",
-      "summary": "{cases, plural, one {# dossier attend} other {# dossiers attendent}} depuis plus de deux mois, {messages, plural, one {# message attend} other {# messages attendent}} une réponse, et {posts, plural, =0 {aucune publication ne sort} one {# publication sort} other {# publications sortent}} aujourd'hui.",
-      "showing": "Les derniers {range}, comparés à la période précédente",
-      "range": "Période",
-      "actions": {
-        "newCase": "Nouveau dossier",
-        "schedulePost": "Planifier une publication"
-      }
-    },
-    "queue": {
-      "title": "À faire",
-      "tabs": {
-        "messages": "Messages",
-        "cases": "Plus vieux dossiers"
-      },
-      "states": {
-        "new": "À répondre",
-        "auto": "Réponse auto envoyée",
-        "replied": "Répondu"
-      },
-      "openInbox": "Ouvrir la messagerie",
-      "allCases": "Tous les dossiers",
-      "dayUnit": "jours",
-      "daysOpen": "Ouvert depuis {days} jours"
-    },
-    "upNext": {
-      "title": "À venir",
-      "hint": "Publications planifiées",
-      "all": "Calendrier",
-      "today": "Aujourd'hui",
-      "tomorrow": "Demain",
-      "status": {
-        "approved": "Approuvée",
-        "approval": "En attente d'approbation",
-        "draft": "Brouillon"
-      }
-    },
-    "channels": {
-      "title": "Réseaux sociaux",
-      "manage": "Gérer",
-      "followers": "{count, plural, one {# abonné} other {# abonnés}}",
-      "unread": "{count} non lus"
-    },
-    "status": {
-      "title": "Dossiers ouverts",
-      "all": "Dossiers",
-      "total": "ouverts",
-      "new": "Nouveaux",
-      "progress": "En cours",
-      "agency": "En attente d'un organisme",
-      "constituent": "En attente de la personne"
-    },
-    "topIssues": {
-      "title": "Principaux enjeux",
-      "hint": "Dossiers ouverts pendant la période"
-    },
-    "platforms": {
-      "facebook": "Facebook",
-      "instagram": "Instagram"
-    },
-    "flow": {
-      "title": "Flux des dossiers",
-      "hint": {
-        "day": "Dossiers ouverts et réglés, par jour.",
-        "week": "Dossiers ouverts et réglés, par semaine.",
-        "month": "Dossiers ouverts et réglés, par mois."
-      },
-      "opened": "Ouverts",
-      "resolved": "Réglés",
-      "net": "Variation nette",
-      "label": "Dossiers ouverts et réglés, derniers {period}"
-    },
-    "metrics": {
-      "opened": "Dossiers ouverts",
-      "resolved": "Dossiers réglés",
-      "days": "Jours pour régler",
-      "contacts": "Nouveaux contacts"
-    },
-    "range": {
-      "presets": {
-        "7d": "7 jours",
-        "28d": "28 jours",
-        "3m": "3 mois",
-        "6m": "6 mois",
-        "12m": "12 mois"
-      }
-    },
-    "issues": {
-      "immigration": "Immigration",
-      "pensions": "Pensions",
-      "taxes": "Impôts",
-      "passports": "Passeports",
-      "housing": "Logement",
-      "ei": "Assurance-emploi",
-      "health": "Soins de santé",
-      "veterans": "Services aux vétérans"
-    },
-    "mock": {
-      "cases": {
-        "c3": "Demande de passeport perdue par la poste",
-        "c5": "Dossier de parrainage du conjoint bloqué",
-        "c6": "Pension de survivant non versée",
-        "c7": "Réparations refusées en logement social",
-        "c8": "Avis de nouvelle cotisation non expliqué"
-      },
-      "dms": {
-        "m1": "Bonjour, la pension de ma mère a cessé depuis qu'elle habite chez nous. Qui dois-je appeler?",
-        "m2": "Le bureau est-il ouvert samedi? J'ai besoin d'une lettre pour ma demande de passeport.",
-        "m3": "Merci pour l'assemblée publique de la semaine dernière. Les diapositives seront-elles publiées?",
-        "m4": "Le renouvellement de mon permis de travail est bloqué depuis quatre mois. Pouvez-vous m'aider?",
-        "m5": "J'ai reçu l'appel de votre agente aujourd'hui, merci beaucoup."
-      },
+    "preview": {
       "posts": {
-        "p1": "Heures d'ouverture pendant les fêtes : ouvert les 22 et 23 décembre, fermé jusqu'au 2 janvier.",
-        "p2": "Besoin d'aide pour les frais de chauffage cet hiver? Voici ce qui existe et comment en faire la demande.",
-        "p3": "Merci à toutes les personnes venues au grand ménage du quartier samedi.",
-        "p4": "Assemblée publique sur le transport local : rejoignez-nous jeudi à la bibliothèque Riverside."
+        "p1": "Heures d’ouverture pendant les fêtes : ouvert les 22 et 23 décembre, fermé jusqu’au 2 janvier.",
+        "p2": "Besoin d’aide pour les frais de chauffage cet hiver? Voici ce qui existe et comment en faire la demande.",
+        "p3": "Assemblée publique sur le transport local : rejoignez-nous jeudi à la bibliothèque Riverside."
+      },
+      "lists": {
+        "seniors": "Aînés de la circonscription",
+        "newsletter": "Abonnés à l’infolettre",
+        "volunteers": "Bénévoles des événements",
+        "housing": "Suivi des dossiers de logement"
       }
     }
   },
@@ -1576,14 +1467,6 @@
       "tableLabel": "Dossiers",
       "noneFiltered": "Aucun dossier ne correspond à ces filtres.",
       "empty": "Aucun dossier ouvert. Ouvrez-en un depuis la fiche d’une personne ou ici.",
-      "topicsTitle": "Sujets des dossiers",
-      "topicsBody": "Les sujets regroupent les dossiers, comme le logement ou l’immigration. Un sujet supprimé reste sur les dossiers qui l’ont.",
-      "noTopics": "Aucun sujet pour l’instant.",
-      "deleteTopic": "Supprimer",
-      "deleteTopicTitle": "Supprimer le sujet {name}?",
-      "deleteTopicBody": "Les dossiers qui l’ont le conservent; il ne peut plus être donné à de nouveaux dossiers.",
-      "newTopic": "Nouveau sujet",
-      "addTopic": "Ajouter",
       "email": "Courriels transférés"
     },
     "case": {
@@ -1753,7 +1636,25 @@
       "listsTitle": "Listes enregistrées",
       "listsHint": "Les listes qui vous ont été confiées.",
       "allLists": "Toutes les listes",
-      "noLists": "Aucune liste ne vous a encore été confiée."
+      "noLists": "Aucune liste ne vous a encore été confiée.",
+      "inboxTitle": "Messagerie",
+      "inboxHint": "Messages et commentaires Facebook et Instagram que personne n’a lus.",
+      "openInbox": "Ouvrir la messagerie",
+      "inboxError": "La messagerie n’a pas pu être chargée. Rechargez la page dans un moment.",
+      "inboxClear": "Vous êtes à jour.",
+      "unread": "{count, plural, one {conversation non lue} other {conversations non lues}}",
+      "unreadSplit": "{messages, plural, one {# message} other {# messages}}, {comments, plural, one {# fil de commentaires} other {# fils de commentaires}}",
+      "postsTitle": "À venir",
+      "postsHint": "Publications approuvées, dans l’ordre où elles paraîtront.",
+      "allPosts": "Toutes les publications",
+      "postsError": "Les publications prévues n’ont pas pu être chargées. Rechargez la page dans un moment.",
+      "noPosts": "Rien n’est prévu.",
+      "goingOut": "En cours de publication",
+      "postAccount": "{account} sur {platform, select, facebook {Facebook} instagram {Instagram} other {les réseaux sociaux}}",
+      "platforms": {
+        "facebook": "Facebook",
+        "instagram": "Instagram"
+      }
     },
     "forms": {
       "new": "Nouveau formulaire",
@@ -2682,6 +2583,87 @@
       "deleteTitle": "Supprimer ce courriel?",
       "deleteBody": "Il est retiré de Writ. Les documents déjà ajoutés à un dossier à partir de celui-ci y restent.",
       "deleted": "Le courriel a été supprimé."
+    },
+    "settings": {
+      "index": {
+        "label": "Sur cette page",
+        "timeZone": "Fuseau horaire",
+        "team": "Équipe",
+        "fields": "Champs personnalisés",
+        "tags": "Étiquettes",
+        "topics": "Sujets de dossiers"
+      },
+      "rename": "Renommer",
+      "renameLabel": "Nouveau nom pour « {name} »",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "fields": {
+        "title": "Champs personnalisés",
+        "body": "Les renseignements que vous gardez sur les personnes en plus des noms et coordonnées, comme un quartier ou le meilleur moment pour appeler. Ils figurent sur la page de chaque personne, dans les importations et dans les filtres des listes.",
+        "add": "Ajouter un champ",
+        "addTitle": "Ajouter un champ personnalisé",
+        "editTitle": "Modifier « {label} »",
+        "empty": "Aucun champ personnalisé pour l’instant.",
+        "count": "{count, plural, =0 {Aucun champ} one {# champ} other {# champs}} sur {max}",
+        "full": "Cet espace de travail a {max} champs, le maximum permis. Supprimez-en un pour en ajouter un autre.",
+        "label": "Libellé",
+        "kind": "Type de réponse",
+        "kindFixed": "Le type d’un champ ne peut plus changer une fois le champ créé.",
+        "options": "Choix",
+        "optionsHint": "Un par ligne, dans l’ordre d’affichage. Un choix déjà attribué à quelqu’un ne peut pas être retiré.",
+        "kinds": {
+          "text": "Texte",
+          "number": "Nombre",
+          "date": "Date",
+          "yes_no": "Oui ou non",
+          "choice": "Un choix dans une liste"
+        },
+        "create": "Ajouter le champ",
+        "added": "Champ ajouté.",
+        "saved": "Champ enregistré.",
+        "deleted": "Champ supprimé.",
+        "deleteTitle": "Supprimer le champ « {label} »?",
+        "deleteBody": "Le champ et les réponses de chacun ne sont plus affichés. Rien n’est effacé, et la suppression est consignée dans le journal d’audit.",
+        "conflictAdd": "Ce libellé est déjà utilisé, ou l’espace de travail a déjà 50 champs.",
+        "conflictEdit": "Ce libellé est déjà utilisé, ou quelqu’un a un choix que vous avez retiré.",
+        "problems": {
+          "label": {
+            "required": "Donnez un libellé au champ.",
+            "too_long": "Un libellé compte au plus {max} caractères."
+          },
+          "options": {
+            "required": "Ajoutez au moins un choix.",
+            "too_many": "Un champ peut avoir au plus 50 choix.",
+            "too_long": "Chaque choix compte au plus 60 caractères.",
+            "repeated": "Chaque choix doit être différent."
+          }
+        }
+      },
+      "tags": {
+        "title": "Étiquettes",
+        "body": "Des mots qui regroupent les personnes, comme bénévoles ou un quartier. Renommer ou supprimer une étiquette la change pour toutes les personnes qui l’ont. Les nouvelles étiquettes se créent dans Contacts.",
+        "empty": "Aucune étiquette pour l’instant. Ajoutez-en une à une personne dans Contacts.",
+        "renamed": "Étiquette renommée.",
+        "deleted": "Étiquette supprimée.",
+        "deleteTitle": "Supprimer l’étiquette « {name} »?",
+        "deleteBody": "Elle est retirée de toutes les personnes qui l’ont. La suppression est consignée dans le journal d’audit.",
+        "conflict": "Une étiquette porte déjà ce nom."
+      },
+      "topics": {
+        "title": "Sujets de dossiers",
+        "body": "Ce dont traitent les dossiers, comme le logement ou l’immigration, pour les classer et les filtrer. Renommer un sujet le change pour tous les dossiers classés sous ce sujet.",
+        "empty": "Aucun sujet pour l’instant.",
+        "add": "Ajouter",
+        "addLabel": "Nouveau sujet",
+        "added": "Sujet ajouté.",
+        "renamed": "Sujet renommé.",
+        "deleted": "Sujet supprimé.",
+        "deleteTitle": "Supprimer le sujet « {name} »?",
+        "deleteBody": "Les dossiers classés sous ce sujet le gardent, mais il ne peut plus être choisi pour les nouveaux.",
+        "conflict": "Un sujet porte déjà ce nom."
+      }
     }
   },
   "About": {

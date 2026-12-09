@@ -31,3 +31,31 @@ export function taskHref(kind: TaskKind): string {
 export function change(p: PeriodCount): number | null {
   return p.last_period > 0 ? (p.this_period - p.last_period) / p.last_period : null;
 }
+
+// ---- Social, beside Today on the overview ----
+
+/** Unread open conversations and comment threads (GET .../inbox-summary). */
+export type InboxFigures = { unread: number; messages: number; comments: number };
+
+/** A post due to go out, as the overview lists it. */
+export type UpcomingPost = { id: string; text: string; at: string | null; account: string; platform: "facebook" | "instagram" };
+
+/** How many scheduled posts the overview shows. */
+export const UPCOMING_POSTS = 3;
+
+/**
+ * The next scheduled posts, soonest first, each with its account's name:
+ * those to go out as soon as approved (no time) come first, as the API
+ * orders them. A post whose account is unknown is named by its platform
+ * alone (empty account).
+ */
+export function upcomingPosts(
+  posts: readonly { id: string; text: string; scheduled_for: string | null; account_id: string; platform: "facebook" | "instagram"; status: string }[],
+  accounts: readonly { id: string; name: string }[],
+): UpcomingPost[] {
+  const names = new Map(accounts.map((a) => [a.id, a.name]));
+  return posts
+    .filter((p) => p.status === "scheduled")
+    .slice(0, UPCOMING_POSTS)
+    .map((p) => ({ id: p.id, text: p.text, at: p.scheduled_for, account: names.get(p.account_id) ?? "", platform: p.platform }));
+}

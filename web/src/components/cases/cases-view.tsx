@@ -1,17 +1,14 @@
 "use client";
 
-import { useFormatter, useLocale, useTimeZone, useTranslations } from "next-intl";
+import { useFormatter, useTimeZone, useTranslations } from "next-intl";
 import { usePathname as useFullPathname, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import { Button, buttonStyles } from "@/components/app/button";
+import { buttonStyles } from "@/components/app/button";
 import { columnsFor, DataTable } from "@/components/app/data-table";
-import { ConfirmButton, Dialog } from "@/components/app/dialog";
-import { Input, Select } from "@/components/app/field";
+import { Select } from "@/components/app/field";
 import { Pager } from "@/components/app/pager";
 import { Link, useRouter } from "@/i18n/navigation";
-import type { ActionResult } from "@/lib/actions/result";
-import { useAction } from "@/lib/actions/use-action";
 import { cn } from "@/lib/cn";
 import { statuses, type Case, type CaseFilters, type Teammate, type Topic } from "@/lib/cases/cases";
 import { fullName } from "@/lib/people/people";
@@ -30,8 +27,6 @@ export function CasesView({
   team,
   canOpen,
   canManageTopics,
-  createTopic,
-  deleteTopic,
 }: {
   cases: Case[];
   nextCursor: string | null;
@@ -40,16 +35,14 @@ export function CasesView({
   team: Teammate[];
   /** Whether the role may open new cases (case.write). */
   canOpen: boolean;
+  /** Whether the role may manage topics (topic.manage), which is done in Settings. */
   canManageTopics: boolean;
-  createTopic: (locale: string, name: string) => Promise<ActionResult>;
-  deleteTopic: (locale: string, id: string) => Promise<ActionResult>;
 }) {
   const t = useTranslations("App.casework");
   const format = useFormatter();
   const router = useRouter();
   const fullPath = useFullPathname();
   const params = useSearchParams();
-  const [topicsOpen, setTopicsOpen] = useState(false);
   // Late is decided on the workspace's clock, as the API decides it.
   const today = todayIn(useTimeZone() ?? DEFAULT_TIME_ZONE);
 
@@ -152,7 +145,11 @@ export function CasesView({
           {t("attentionOnly")}
         </label>
         <div className="ml-auto flex gap-2">
-          {canManageTopics && <Button onClick={() => setTopicsOpen(true)}>{t("topics")}</Button>}
+          {canManageTopics && (
+            <Link href="/app/settings#topics" className={buttonStyles()}>
+              {t("topics")}
+            </Link>
+          )}
           {canOpen && (
             <Link href="/app/casework/new" className={buttonStyles({ variant: "primary" })}>
               {t("open")}
@@ -163,58 +160,6 @@ export function CasesView({
 
       <DataTable className="mt-4" columns={columns} data={cases} label={t("tableLabel")} empty={filtered ? t("noneFiltered") : t("empty")} />
       <Pager className="mt-4" path={fullPath} params={new URLSearchParams(params)} nextCursor={nextCursor} />
-
-      {canManageTopics && (
-        <Dialog open={topicsOpen} onOpenChange={setTopicsOpen} title={t("topicsTitle")} description={t("topicsBody")}>
-          <Topics topics={topics} create={createTopic} remove={deleteTopic} />
-        </Dialog>
-      )}
-    </div>
-  );
-}
-
-function Topics({ topics, create, remove }: { topics: Topic[]; create: (locale: string, name: string) => Promise<ActionResult>; remove: (locale: string, id: string) => Promise<ActionResult> }) {
-  const t = useTranslations("App.casework");
-  const locale = useLocale();
-  const add = useAction(create);
-  const del = useAction(remove);
-  const [name, setName] = useState("");
-  return (
-    <div className="flex flex-col gap-4">
-      {topics.length === 0 ? (
-        <p className="text-[13.5px] text-muted">{t("noTopics")}</p>
-      ) : (
-        <ul className="flex max-h-72 flex-col divide-y divide-line overflow-y-auto text-[13.5px]">
-          {topics.map((tp) => (
-            <li key={tp.id} className="flex items-center justify-between gap-3 py-1.5">
-              <span>{tp.name}</span>
-              <ConfirmButton
-                variant="danger-ghost"
-                title={t("deleteTopicTitle", { name: tp.name })}
-                description={t("deleteTopicBody")}
-                confirmLabel={t("deleteTopic")}
-                danger
-                onConfirm={async () => (await del.run([locale, tp.id])).ok}
-              >
-                {t("deleteTopic")}
-              </ConfirmButton>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!name.trim()) return;
-          void add.run([locale, name]).then((r) => r.ok && setName(""));
-        }}
-      >
-        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={t("newTopic")} aria-label={t("newTopic")} />
-        <Button type="submit" pending={add.pending}>
-          {t("addTopic")}
-        </Button>
-      </form>
     </div>
   );
 }

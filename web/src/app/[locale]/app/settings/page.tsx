@@ -8,16 +8,22 @@ import { LoadError } from "@/components/app/states";
 import { Team, type TeamInvitation, type TeamMember } from "@/components/app/team";
 import { WorkspaceClock } from "@/components/app/workspace-clock";
 import { PageTitle } from "@/components/dashboard/kit";
+import { CustomFieldSettings } from "@/components/settings/custom-fields";
+import { TagSettings, TopicSettings } from "@/components/settings/tags-and-topics";
+import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi, type ApiResult } from "@/lib/api/call";
 import type { ApiClient } from "@/lib/api/client";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
+import { loadTopics } from "@/lib/cases/server";
+import { loadFields, loadTags } from "@/lib/people/server";
 import { createWorkspace } from "@/lib/workspace/actions";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { changeRole, invite, leaveWorkspace, removeMember, revokeInvitation, setTimeZone } from "./actions";
+import { createTopic, deleteTopic, renameTopic } from "../casework/actions";
+import { changeRole, createField, deleteField, deleteTag, invite, leaveWorkspace, removeMember, renameTag, revokeInvitation, setTimeZone, updateField } from "./actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -26,32 +32,62 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("settings")} — Writ` };
 }
 
-// Settings for the current workspace: its time zone, and its team (who is
-// in it and with what role, the invitations still open, and inviting
-// someone). Platform admins can also create another workspace here.
+// Settings for the current workspace: its time zone; its team (who is in
+// it and with what role, the invitations still open, and inviting
+// someone); and, for owners and admins, what its records are organised
+// by: custom fields on people, tags, and case topics. Platform admins can
+// also create another workspace here. Email settings live with Email, and
+// connected social accounts with the Inbox.
 export default async function SettingsPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  const { session, api, current } = await requireWorkspace(locale);
+  const ws = await requireWorkspace(locale);
+  const { session, api, current } = ws;
+  const ctx = { ...ws, locale };
   const t = await getTranslations("App.team");
   const tn = await getTranslations("Dashboard");
+  const ts = await getTranslations("App.settings");
 
   const me = await getMe(session);
   if (!me.ok) redirectForProblem(me.problem, session, locale);
 
-  const [members, invitations] = await Promise.all([
+  const managesFields = can(current.role, "field.manage");
+  const managesTags = can(current.role, "tag.manage");
+  const managesTopics = can(current.role, "topic.manage");
+  const [members, invitations, fields, tags, topics] = await Promise.all([
     can(current.role, "member.read") ? listMembers(api, current.id) : null,
     can(current.role, "member.manage") ? listInvitations(api, current.id) : null,
+    managesFields ? loadFields(ctx) : [],
+    managesTags ? loadTags(ctx) : [],
+    managesTopics ? loadTopics(ctx) : [],
   ]);
+
+  // The page's sections, for the index at its top.
+  const index = [
+    { id: "time-zone", label: ts("index.timeZone") },
+    { id: "team", label: ts("index.team") },
+    ...(managesFields ? [{ id: "custom-fields", label: ts("index.fields") }] : []),
+    ...(managesTags ? [{ id: "tags", label: ts("index.tags") }] : []),
+    ...(managesTopics ? [{ id: "topics", label: ts("index.topics") }] : []),
+  ];
   for (const r of [members, invitations]) if (r && !r.ok && r.problem !== "failed" && r.problem !== "unavailable") redirectForProblem(r.problem, session, locale);
 
   return (
     <div>
       <PageTitle title={tn("nav.settings")} description={tn("about.settings")} />
-      <section aria-labelledby="clock-heading" className="mt-8">
+      {index.length > 2 && (
+        <nav aria-label={ts("index.label")} className="mt-6 flex flex-wrap gap-2">
+          {index.map((s) => (
+            <Link key={s.id} href={`#${s.id}`} className="rounded-full bg-white px-3 py-1.5 text-[13px] text-ink/75 ring-1 ring-line hover:bg-panel hover:text-ink">
+              {s.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      <section id="time-zone" aria-labelledby="clock-heading" className="mt-8 scroll-mt-20">
         <WorkspaceClock headingId="clock-heading" zone={current.timeZone} canChange={can(current.role, "tenant.update")} save={setTimeZone} />
       </section>
-      <section aria-labelledby="team-heading" className="mt-8">
+      <section id="team" aria-labelledby="team-heading" className="mt-8 scroll-mt-20">
         {members && !members.ok ? (
           <>
             <h2 id="team-heading" className="sr-only">
@@ -71,6 +107,21 @@ export default async function SettingsPage({ params }: Props) {
           />
         )}
       </section>
+      {managesFields && (
+        <section id="custom-fields" aria-labelledby="fields-heading" className="mt-8 scroll-mt-20">
+          <CustomFieldSettings headingId="fields-heading" fields={fields} create={createField} update={updateField} remove={deleteField} />
+        </section>
+      )}
+      {managesTags && (
+        <section id="tags" aria-labelledby="tags-heading" className="mt-8 scroll-mt-20">
+          <TagSettings headingId="tags-heading" tags={tags} rename={renameTag} remove={deleteTag} />
+        </section>
+      )}
+      {managesTopics && (
+        <section id="topics" aria-labelledby="topics-heading" className="mt-8 scroll-mt-20">
+          <TopicSettings headingId="topics-heading" topics={topics} create={createTopic} rename={renameTopic} remove={deleteTopic} />
+        </section>
+      )}
       {me.data.platform_admin && (
         <section aria-labelledby="new-workspace-heading" className="mt-8">
           <CreateWorkspace headingId="new-workspace-heading" create={createWorkspace} />

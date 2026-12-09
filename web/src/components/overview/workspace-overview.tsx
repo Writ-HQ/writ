@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Card, CardLink, Delta, Glyph } from "@/components/dashboard/kit";
 import { Link } from "@/i18n/navigation";
 import type { SavedList } from "@/lib/people/people";
-import { change, taskHref, type CaseFigures, type PeriodCount, type Task } from "@/lib/today/today";
+import { change, taskHref, type CaseFigures, type InboxFigures, type PeriodCount, type Task, type UpcomingPost } from "@/lib/today/today";
 import { can, type Role } from "@/lib/workspace/roles";
 import type { Workspace } from "@/lib/workspace/workspace";
 
@@ -11,9 +11,12 @@ import type { Workspace } from "@/lib/workspace/workspace";
 const MAX_LISTS = 6;
 
 /**
- * The signed-in overview: a greeting, what needs the user today, how the
- * week's casework compares with the one before, and their saved lists.
- * Everything comes from the API; a role sees only what it may read.
+ * The overview: a greeting, what needs the user today, how the week's
+ * casework compares with the one before, unread messages in the inbox,
+ * the next scheduled posts, and their saved lists. In the app everything
+ * comes from the API and a role sees only what it may read; the public
+ * preview (/[locale]/preview) passes fictional data to the same component,
+ * so it shows exactly what Writ shows.
  */
 export async function WorkspaceOverview({
   name,
@@ -21,6 +24,8 @@ export async function WorkspaceOverview({
   role,
   today,
   lists,
+  inbox,
+  posts,
 }: {
   /** The user's first name; empty when the provider gave none. */
   name: string;
@@ -29,6 +34,10 @@ export async function WorkspaceOverview({
   /** Null when Today could not be loaded. */
   today: { tasks: Task[]; cases: CaseFigures | null } | null;
   lists: SavedList[];
+  /** Unread in the inbox; null when it could not be loaded, left out when the role may not read it. */
+  inbox?: InboxFigures | null;
+  /** The next scheduled posts; null when they could not be loaded, left out when the role may not see them. */
+  posts?: UpcomingPost[] | null;
 }) {
   const t = await getTranslations("App.overview");
   const readsCases = can(role, "case.read");
@@ -58,13 +67,15 @@ export async function WorkspaceOverview({
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {readsCases && (
           <Card title={t("todayTitle")} hint={t("todayHint")} action={<CardLink href="/app/casework">{t("allCases")}</CardLink>}>
             {today === null ? <Quiet>{t("loadError")}</Quiet> : <Tasks tasks={today.tasks} />}
           </Card>
         )}
         {readsCases && today?.cases && <Figures cases={today.cases} />}
+        {inbox !== undefined && <Inbox inbox={inbox} />}
+        {posts !== undefined && <UpNext posts={posts} timeZone={workspace.timeZone} />}
         {(lists.length > 0 || !readsCases) && (
           <Card title={t("listsTitle")} hint={readsCases ? undefined : t("listsHint")} action={lists.length > MAX_LISTS ? <CardLink href="/app/contacts">{t("allLists")}</CardLink> : undefined}>
             {lists.length === 0 ? (
@@ -127,6 +138,60 @@ async function Figures({ cases }: { cases: CaseFigures }) {
           </div>
         ))}
       </dl>
+    </Card>
+  );
+}
+
+async function Inbox({ inbox }: { inbox: InboxFigures | null }) {
+  const t = await getTranslations("App.overview");
+  const format = await getFormatter();
+  return (
+    <Card title={t("inboxTitle")} hint={t("inboxHint")} action={<CardLink href="/app/inbox">{t("openInbox")}</CardLink>}>
+      {inbox === null ? (
+        <Quiet>{t("inboxError")}</Quiet>
+      ) : inbox.unread === 0 ? (
+        <Quiet>{t("inboxClear")}</Quiet>
+      ) : (
+        <Link href="/app/inbox?unread=1" className="flex items-center gap-4 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
+          <span className="text-[26px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{format.number(inbox.unread)}</span>
+          <span className="min-w-0 flex-1 text-[13.5px]">
+            <span className="block">{t("unread", { count: inbox.unread })}</span>
+            <span className="block text-[12.5px] text-muted">{t("unreadSplit", { messages: inbox.messages, comments: inbox.comments })}</span>
+          </span>
+          <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
+        </Link>
+      )}
+    </Card>
+  );
+}
+
+async function UpNext({ posts, timeZone }: { posts: UpcomingPost[] | null; timeZone: string }) {
+  const t = await getTranslations("App.overview");
+  const format = await getFormatter();
+  return (
+    <Card title={t("postsTitle")} hint={t("postsHint")} action={<CardLink href="/app/posts?status=scheduled">{t("allPosts")}</CardLink>}>
+      {posts === null ? (
+        <Quiet>{t("postsError")}</Quiet>
+      ) : posts.length === 0 ? (
+        <Quiet>{t("noPosts")}</Quiet>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line">
+          {posts.map((p) => (
+            <li key={p.id}>
+              <Link href={`/app/posts/${p.id}`} className="flex flex-col gap-0.5 py-2.5 hover:text-accent">
+                <span className="text-[12.5px] text-muted">
+                  {p.at
+                    ? format.dateTime(new Date(p.at), { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone })
+                    : t("goingOut")}
+                  {" · "}
+                  {p.account ? t("postAccount", { account: p.account, platform: p.platform }) : t(`platforms.${p.platform}`)}
+                </span>
+                <span className="line-clamp-2 text-[13.5px]">{p.text}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }
