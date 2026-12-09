@@ -118,9 +118,11 @@ export function ListForm({
         {(ids) => <Input maxLength={MAX_NAME} autoComplete="off" {...ids} {...form.register("name")} />}
       </Field>
 
+      {/* A legend is not a flex item: it sits above the fieldset's
+          content, so the hint must not be pulled up into it. */}
       <fieldset className="flex flex-col gap-5">
-        <legend className="text-[13px] font-semibold">{t("who")}</legend>
-        <p className="-mt-3 text-[12.5px] text-muted">{t("whoHint")}</p>
+        <legend className="mb-1 text-[13px] font-semibold">{t("who")}</legend>
+        <p className="text-[12.5px] text-muted">{t("whoHint")}</p>
         {dropped && <p className="rounded-lg bg-warning/10 px-3 py-2 text-[13px] text-ink/80">{t("dropped")}</p>}
 
         <Group title={t("place")}>
