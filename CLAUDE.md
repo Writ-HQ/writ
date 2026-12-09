@@ -51,7 +51,7 @@ differ or a value is empty. Next.js 16 calls middleware proxy.ts
 requires it. The landing page is /web/src/app/[locale]/page.tsx, built
 from /web/src/components/landing (Host Grotesk font, black and white with a pale
 sky gradient; product visuals are coded mock-ups with fictional data, not
-screenshots). Its buttons are not wired to anything yet. A second test
+screenshots). Its buttons go to the waitlist, the contact form (demo, help), the public preview and the legal pages, which include an accessibility statement (/accessibility, WCAG 2.1 AA as the aim, not yet audited); only Blog has no page yet. A second test
 fails if a French value is identical to the English one unless the key is
 allowlisted. Web sign-in is in: authorization code with PKCE against
 Zitadel's hosted login through openid-client (routes /api/auth/login,
