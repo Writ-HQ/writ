@@ -154,7 +154,7 @@ func TestExportPeople(t *testing.T) {
 	}
 	rows := records(t, file)
 	header := strings.Join(rows[0], "|")
-	if header != "First name|Last name|Email|Email 2|Phone|Language|Address|Address 2|City|Province|Postal code|Country|Tags|"+
+	if header != "First name|Last name|Email|Email 2|Phone|Language|Address|Address 2|City|Province|Postal code|Country|Tags|Organisations|"+
 		"Email consent|Text message consent|Phone consent|Mail consent|Ward" {
 		t.Errorf("header = %s", header)
 	}
@@ -163,7 +163,7 @@ func TestExportPeople(t *testing.T) {
 	}
 	// People are in list order: Côté, then Okafor.
 	if got := strings.Join(rows[1], "|"); got != "Élise|Côté|elise@example.test|e.cote@example.test|'+16135550101|French|"+
-		"1 Example St||Gatineau|QC|J8X 0A1|CA|Housing|Yes||||Ward 7" {
+		"1 Example St||Gatineau|QC|J8X 0A1|CA|Housing||Yes||||Ward 7" {
 		t.Errorf("Élise = %s", got)
 	}
 	if rows[2][0] != "Sam" || rows[2][5] != "English" {
@@ -198,7 +198,7 @@ func TestExportPeople(t *testing.T) {
 	requireStatus(t, rec, http.StatusCreated)
 	imp := decode[oapi.Import](t, rec)
 	want := []string{"first_name", "last_name", "email", "email", "phone", "language", "line1", "line2", "city", "region",
-		"postal_code", "country", "", "", "", "", "", ""}
+		"postal_code", "country", "", "", "", "", "", "", ""}
 	if imp.RowCount != 2 || len(imp.Columns) != len(want) {
 		t.Fatalf("re-import = %+v", imp)
 	}
@@ -224,8 +224,8 @@ func TestExportPeople(t *testing.T) {
 		t.Fatalf("list export = %+v", e)
 	}
 	rows = records(t, download(t, api, admin, tenant, e.Id).Bytes())
-	if len(rows) != 2 || rows[0][0] != "Prénom" || rows[0][13] != "Consentement courriel" || rows[1][0] != "Élise" ||
-		rows[1][5] != "Français" || rows[1][13] != "Oui" {
+	if len(rows) != 2 || rows[0][0] != "Prénom" || rows[0][13] != "Organisations" || rows[0][14] != "Consentement courriel" || rows[1][0] != "Élise" ||
+		rows[1][5] != "Français" || rows[1][14] != "Oui" {
 		t.Errorf("French list = %q", rows)
 	}
 

@@ -905,6 +905,226 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/organisations:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listPersonOrganisations
+      summary: The organisations a person is linked to
+      description: By organisation name, with the person's role at each. Owners, admins and staff only.
+      tags: [people]
+      responses:
+        "200":
+          description: The person's organisations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonOrganisationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: linkPersonOrganisation
+      summary: Link a person to an organisation
+      description: >-
+        Owners, admins and staff. A person is linked to an organisation at
+        most once: linking again is `409` with code `conflict`.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkOrganisationRequest"
+            example:
+              organisation_id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e01
+              role: Volunteer coordinator
+      responses:
+        "201":
+          description: The link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonOrganisation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+      - $ref: "#/components/parameters/LinkId"
+    patch:
+      operationId: updatePersonOrganisation
+      summary: Change a person's role at an organisation
+      description: Owners, admins and staff.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLinkRequest"
+      responses:
+        "200":
+          description: The link after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonOrganisation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: unlinkPersonOrganisation
+      summary: Unlink a person from an organisation
+      description: Owners, admins and staff. The organisation stays.
+      tags: [people]
+      responses:
+        "204":
+          description: The person is no longer linked.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/relationships:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listRelationships
+      summary: A person's relationships
+      description: >-
+        The people this person is related to, each with what they are to
+        this person. Owners, admins and staff only.
+      tags: [people]
+      responses:
+        "200":
+          description: The person's relationships.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelationshipList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: addRelationship
+      summary: Relate two people
+      description: >-
+        Says what another of the tenant's people is to this one: `role:
+        parent` means the other person is this person's parent. The same
+        relationship already recorded, either way round, is `409` with
+        code `conflict`. Owners, admins and staff.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddRelationshipRequest"
+            example:
+              person_id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e02
+              role: partner
+      responses:
+        "201":
+          description: The relationship, as this person sees it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Relationship"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/relationships/{relationship_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+      - $ref: "#/components/parameters/RelationshipId"
+    delete:
+      operationId: deleteRelationship
+      summary: Remove a relationship
+      description: Owners, admins and staff. It is gone for both people.
+      tags: [people]
+      responses:
+        "204":
+          description: The relationship was removed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/people/{person_id}/restore:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -2011,6 +2231,231 @@ paths:
       responses:
         "204":
           description: The tag was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/organisations:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listOrganisations
+      summary: The tenant's organisations
+      description: >-
+        Organisations (employers, businesses, community groups) by name.
+        Owners, admins and staff only (decision 0049).
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of organisations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganisationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createOrganisation
+      summary: Add an organisation
+      description: >-
+        Owners, admins and staff. Two organisations may share a name.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganisationRequest"
+            example:
+              name: Riverside Food Bank
+              website: https://foodbank.example.ca
+      responses:
+        "201":
+          description: The organisation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organisation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/organisations/search:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: searchOrganisations
+      summary: Search the tenant's organisations
+      description: >-
+        Organisations whose name contains the search text, ignoring case,
+        in the same order as the list. The text is sent in the body, never
+        in the URL. It changes nothing.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchOrganisationsRequest"
+            example:
+              query: food bank
+      responses:
+        "200":
+          description: One page of matching organisations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganisationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/organisations/{organisation_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/OrganisationId"
+    get:
+      operationId: getOrganisation
+      summary: An organisation
+      description: Owners, admins and staff only.
+      tags: [people]
+      responses:
+        "200":
+          description: The organisation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organisation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: updateOrganisation
+      summary: Change an organisation
+      description: >-
+        Replaces the organisation's details with those sent: a detail left
+        out is removed. Owners, admins and staff.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganisationRequest"
+      responses:
+        "200":
+          description: The organisation after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organisation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteOrganisation
+      summary: Delete an organisation
+      description: >-
+        Owners, admins and staff (those who may delete people). Unlinks
+        everyone linked to it. Recorded in the audit log.
+      tags: [people]
+      responses:
+        "204":
+          description: The organisation was deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/organisations/{organisation_id}/people:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/OrganisationId"
+    get:
+      operationId: listOrganisationPeople
+      summary: The people linked to an organisation
+      description: >-
+        In the order of the people list, with each person's role there.
+        Owners, admins and staff only.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of the people linked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganisationPersonList"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -5109,6 +5554,30 @@ components:
       schema:
         type: string
         format: uuid
+    OrganisationId:
+      name: organisation_id
+      in: path
+      required: true
+      description: An organisation's `id`. `404` unless it is a live organisation of this tenant.
+      schema:
+        type: string
+        format: uuid
+    LinkId:
+      name: link_id
+      in: path
+      required: true
+      description: The `id` of one of the person's links to an organisation.
+      schema:
+        type: string
+        format: uuid
+    RelationshipId:
+      name: relationship_id
+      in: path
+      required: true
+      description: The `id` of one of the person's relationships.
+      schema:
+        type: string
+        format: uuid
     TagId:
       name: tag_id
       in: path
@@ -7159,6 +7628,194 @@ components:
           format: uuid
         name:
           type: string
+    Organisation:
+      type: object
+      description: >-
+        An organisation people can be linked to: an employer, a business,
+        a community group. Its details are personal data when it is one
+        person's business.
+      required: [id, name, email, phone, website, notes, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+          description: E.164.
+        website:
+          type: [string, "null"]
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OrganisationRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 1 to 200 characters after trimming spaces.
+        email:
+          type: string
+          description: An email address, or empty for none.
+        phone:
+          type: string
+          description: A phone number, written as people write them (Canadian when it has 10 digits), or empty for none.
+        website:
+          type: string
+          description: An http or https address of at most 300 characters, or empty for none.
+        notes:
+          type: string
+          description: At most 2,000 characters.
+    OrganisationList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Organisation"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    SearchOrganisationsRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          description: 1 to 200 characters after trimming spaces.
+        cursor:
+          type: string
+          description: "`page.next_cursor` from the previous page; see the `Cursor` parameter."
+          minLength: 1
+          maxLength: 1024
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          description: Maximum number of organisations to return. 25 when left out.
+    PersonName:
+      type: object
+      description: One of the tenant's people, by name.
+      required: [id, first_name, last_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+    OrganisationPerson:
+      type: object
+      description: A person linked to an organisation, and their role there.
+      required: [link_id, person, role]
+      properties:
+        link_id:
+          type: string
+          format: uuid
+        person:
+          $ref: "#/components/schemas/PersonName"
+        role:
+          type: string
+          description: Empty when not given.
+    OrganisationPersonList:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganisationPerson"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    PersonOrganisation:
+      type: object
+      description: A person's link to an organisation.
+      required: [id, organisation_id, organisation_name, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organisation_id:
+          type: string
+          format: uuid
+        organisation_name:
+          type: string
+        role:
+          type: string
+          description: Empty when not given.
+    PersonOrganisationList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonOrganisation"
+    LinkOrganisationRequest:
+      type: object
+      required: [organisation_id]
+      properties:
+        organisation_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          description: The person's role there, at most 100 characters; empty or left out for none.
+    UpdateLinkRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          description: At most 100 characters; empty for none.
+    RelationshipRole:
+      type: string
+      description: >-
+        What the other person is to this one. `parent` and `child`, and
+        `caregiver` and `cared_for`, are the two sides of one relationship;
+        the others read the same both ways.
+      enum: [partner, parent, child, sibling, relative, caregiver, cared_for, friend, colleague]
+    Relationship:
+      type: object
+      description: A relationship, as one of the two people sees it.
+      required: [id, role, person]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/RelationshipRole"
+        person:
+          $ref: "#/components/schemas/PersonName"
+    RelationshipList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Relationship"
+    AddRelationshipRequest:
+      type: object
+      required: [person_id, role]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+          description: The other person, one of the tenant's people and not this one.
+        role:
+          $ref: "#/components/schemas/RelationshipRole"
     TagList:
       type: object
       required: [data, page]

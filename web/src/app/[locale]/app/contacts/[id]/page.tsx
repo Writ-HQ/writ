@@ -10,6 +10,8 @@ import { ConsentPanel } from "@/components/contacts/consent-panel";
 import { DeletePerson } from "@/components/contacts/delete-person";
 import { DuplicatesPanel } from "@/components/contacts/duplicates-panel";
 import { HouseholdPanel } from "@/components/contacts/household-panel";
+import { OrganisationsPanel } from "@/components/contacts/organisations-panel";
+import { RelationshipsPanel } from "@/components/contacts/relationships-panel";
 import { Card } from "@/components/dashboard/kit";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -20,7 +22,8 @@ import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
-import { deletePerson, mergePeople, moveHousehold, movePerson, recordConsent, restorePerson } from "../actions";
+import { deletePerson, mergePeople, moveHousehold, movePerson, recordConsent, restorePerson, searchPeople } from "../actions";
+import { addRelationship, linkOrganisation, removeRelationship, searchOrganisations, unlinkOrganisation } from "../organisations/actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -50,7 +53,7 @@ export default async function PersonPage({ params }: Props) {
   const person = orProblem(got, ctx);
   if (!person) throw new Error("person: could not be loaded");
 
-  const [fields, history, duplicates, household, cases] = await Promise.all([
+  const [fields, history, duplicates, household, cases, organisations, relationships] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
@@ -60,6 +63,8 @@ export default async function PersonPage({ params }: Props) {
     can(role, "case.read")
       ? callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases", { params: { path: { tenant_id: ws.current.id }, query: { person_id: id, limit: 20 } } }))
       : null,
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/organisations", { params: { path } })),
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/relationships", { params: { path } })),
   ]);
   const format = await getFormatter();
   const write = can(role, "person.write");
@@ -139,6 +144,28 @@ export default async function PersonPage({ params }: Props) {
             canWrite={write}
             movePerson={movePerson}
             moveHousehold={moveHousehold}
+          />
+        </Section>
+
+        <Section title={t("organisations.title")}>
+          <OrganisationsPanel
+            personId={id}
+            links={organisations.ok ? organisations.data.data : null}
+            canWrite={write}
+            search={searchOrganisations}
+            link={linkOrganisation}
+            unlink={unlinkOrganisation}
+          />
+        </Section>
+
+        <Section title={t("relationships.title")}>
+          <RelationshipsPanel
+            personId={id}
+            relationships={relationships.ok ? relationships.data.data : null}
+            canWrite={write}
+            search={searchPeople}
+            add={addRelationship}
+            remove={removeRelationship}
           />
         </Section>
 
