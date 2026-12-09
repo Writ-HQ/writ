@@ -69,7 +69,7 @@ type Tenant struct {
 	// TimeZone is the tenant's clock, one of TimeZones.
 	TimeZone string
 	// ChecklistHidden is whether an owner or admin hid the getting-started
-	// checklist on Today, for everyone (decision 0048).
+	// checklist on Today, for everyone (decision 0049).
 	ChecklistHidden bool
 	CreatedAt       time.Time
 	UpdatedAt       time.Time

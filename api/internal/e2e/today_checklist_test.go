@@ -24,13 +24,13 @@ func checklistOf(today oapi.Today) map[oapi.ChecklistItemKind]bool {
 	return out
 }
 
-// The getting-started checklist (decision 0048): owners and admins see
+// The getting-started checklist (decision 0049): owners and admins see
 // the items they can do, each ticked off by what the workspace holds,
 // until every item is done or one of them hides it for everyone.
 func TestTodayChecklist(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	owner := newPlatformAdmin(t, api)
-	tenant := createTenantOfKind(t, api, owner, "Example Office", oapi.Office).Id
+	tenant := createTenantOfKind(t, api, owner, "Example Office", oapi.TenantKindOffice).Id
 
 	// A new workspace: everything to do, in order.
 	today := getToday(t, api, owner, tenant)
@@ -126,7 +126,7 @@ func TestTodayChecklistRolesAndHiding(t *testing.T) {
 	}
 
 	// Another workspace is not affected.
-	other := createTenantOfKind(t, api, owner, "Example Campaign", oapi.Campaign).Id
+	other := createTenantOfKind(t, api, owner, "Example Campaign", oapi.TenantKindCampaign).Id
 	if getToday(t, api, owner, other).Checklist == nil {
 		t.Error("hiding in one workspace hid it in another")
 	}

@@ -212,8 +212,8 @@ func TestRolesMatchTheDatabaseAndTheContract(t *testing.T) {
 }
 
 func TestKindsMatchTheDatabaseAndTheContract(t *testing.T) {
-	// tenants.kind CHECK (kind IN ('office', 'campaign', 'advocacy'))
-	want := []string{"advocacy", "campaign", "office"}
+	// tenants.kind CHECK (kind IN ('office', 'campaign', 'advocacy', 'charity', 'business'))
+	want := []string{"advocacy", "business", "campaign", "charity", "office"}
 	got := make([]string, len(Kinds))
 	for i, kind := range Kinds {
 		got[i] = string(kind)

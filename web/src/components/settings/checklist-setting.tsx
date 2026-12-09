@@ -5,7 +5,7 @@ import type { ActionResult } from "@/lib/actions/result";
 
 /**
  * Whether the overview shows the getting-started checklist (decision
- * 0048): owners and admins hide it there, and show it again here.
+ * 0049): owners and admins hide it there, and show it again here.
  */
 export async function ChecklistSetting({
   headingId,

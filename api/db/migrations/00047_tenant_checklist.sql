@@ -1,5 +1,5 @@
 -- +goose Up
--- The getting-started checklist on Today (decision 0048). Its items are
+-- The getting-started checklist on Today (decision 0049). Its items are
 -- worked out from what the workspace holds, so nothing about them is
 -- stored; only that an owner or admin hid it, for everyone, and when.
 

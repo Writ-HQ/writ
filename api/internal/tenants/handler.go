@@ -164,6 +164,7 @@ func toAPI(m Membership) oapi.Tenant {
 		Name:            m.Tenant.Name,
 		Slug:            m.Tenant.Slug,
 		Kind:            oapi.TenantKind(m.Tenant.Kind),
+		Packs:           toAPIPacks(m.Tenant.Kind.Packs()),
 		DefaultLocale:   oapi.Locale(m.Tenant.DefaultLocale),
 		TimeZone:        oapi.TimeZone(m.Tenant.TimeZone),
 		ChecklistHidden: m.Tenant.ChecklistHidden,
@@ -173,6 +174,14 @@ func toAPI(m Membership) oapi.Tenant {
 		CreatedAt: m.Tenant.CreatedAt.UTC(),
 		UpdatedAt: m.Tenant.UpdatedAt.UTC(),
 	}
+}
+
+func toAPIPacks(packs []Pack) []oapi.Pack {
+	out := make([]oapi.Pack, len(packs))
+	for i, p := range packs {
+		out[i] = oapi.Pack(p)
+	}
+	return out
 }
 
 func notFound(ctx context.Context) oapi.Error {

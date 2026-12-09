@@ -98,13 +98,13 @@ func TestInviteAndAccept(t *testing.T) {
 	newcomer := newNamedPerson(t, api, "Example Newcomer", "new.person@example.test")
 	rec = preview(t, api, newcomer, created.Token)
 	requireStatus(t, rec, http.StatusOK)
-	if p := decode[oapi.InvitationPreview](t, rec); p.TenantName != tm.tenant.Name || p.TenantKind != oapi.Office || p.Role != oapi.Staff || !p.ExpiresAt.Equal(inv.ExpiresAt) {
+	if p := decode[oapi.InvitationPreview](t, rec); p.TenantName != tm.tenant.Name || p.TenantKind != oapi.TenantKindOffice || p.Role != oapi.Staff || !p.ExpiresAt.Equal(inv.ExpiresAt) {
 		t.Errorf("preview = %+v, want the office's name and kind and the staff role", p)
 	}
 
 	rec = accept(t, api, newcomer, created.Token)
 	requireStatus(t, rec, http.StatusOK)
-	if joined := decode[oapi.Tenant](t, rec); joined.Id != tm.tenant.Id || joined.Role != oapi.Staff || joined.Kind != oapi.Office {
+	if joined := decode[oapi.Tenant](t, rec); joined.Id != tm.tenant.Id || joined.Role != oapi.Staff || joined.Kind != oapi.TenantKindOffice {
 		t.Errorf("accepted into %+v, want the office as staff", joined)
 	}
 
@@ -499,7 +499,7 @@ func TestInvitationLimit(t *testing.T) {
 func TestOnboardingAnOffice(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	platformAdmin := newPlatformAdmin(t, api)
-	office := createTenantOfKind(t, api, platformAdmin, "Example Constituency Office", oapi.Office)
+	office := createTenantOfKind(t, api, platformAdmin, "Example Constituency Office", oapi.TenantKindOffice)
 
 	created := invite(t, api, platformAdmin, office.Id, "office.manager@example.test", "owner")
 	manager := newNamedPerson(t, api, "Example Office Manager", "office.manager@example.test")

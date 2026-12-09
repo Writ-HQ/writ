@@ -9,7 +9,7 @@ import { DEFAULT_TIME_ZONE, isTimeZone, type TimeZone } from "./time-zone";
 export type WorkspaceKind = components["schemas"]["TenantKind"];
 
 /** The kinds, in the order the form offers them. create.test.ts checks this is the API's list. */
-export const workspaceKinds = ["office", "campaign", "advocacy"] as const satisfies readonly WorkspaceKind[];
+export const workspaceKinds = ["office", "campaign", "advocacy", "charity", "business"] as const satisfies readonly WorkspaceKind[];
 
 /** The API's limit, in characters after trimming. */
 export const MAX_WORKSPACE_NAME = 200;

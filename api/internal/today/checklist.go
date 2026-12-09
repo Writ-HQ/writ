@@ -9,7 +9,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
-// Item is one step of the getting-started checklist (decision 0048).
+// Item is one step of the getting-started checklist (decision 0049).
 type Item string
 
 // The items, in the order Today shows them: people first, since that is

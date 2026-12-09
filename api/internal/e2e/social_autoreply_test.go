@@ -126,6 +126,6 @@ func TestAutoReplies(t *testing.T) {
 
 	// Another workspace sees none of it.
 	outsider := newPlatformAdmin(t, api)
-	other := createTenantOfKind(t, api, outsider, "Example Advocacy", oapi.Advocacy).Id
+	other := createTenantOfKind(t, api, outsider, "Example Advocacy", oapi.TenantKindAdvocacy).Id
 	requireError(t, call(t, api, outsider, http.MethodGet, autoRepliesPath(other, page.Id), nil), http.StatusNotFound, apierror.NotFound)
 }

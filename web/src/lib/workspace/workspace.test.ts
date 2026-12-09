@@ -8,6 +8,7 @@ const tenant: Tenant = {
   name: "Example Office",
   slug: "example-office-a1b2",
   kind: "office",
+  packs: [],
   default_locale: "en",
   time_zone: "America/Regina",
   checklist_hidden: false,
@@ -30,13 +31,37 @@ describe("toWorkspace", () => {
 
   it("says whether the getting-started checklist is hidden", () => {
     expect(toWorkspace(tenant).checklistHidden).toBe(false);
-    expect(toWorkspace({ ...tenant, checklist_hidden: true }).checklistHidden).toBe(true);
+    expect(
+      toWorkspace({ ...tenant, checklist_hidden: true }).checklistHidden,
+    ).toBe(true);
     const older: Partial<Tenant> = { ...tenant };
     delete older.checklist_hidden;
     expect(toWorkspace(older as Tenant).checklistHidden).toBe(false);
   });
 
+  it("takes the tenant's packs", () => {
+    expect(
+      toWorkspace({
+        ...tenant,
+        kind: "charity",
+        packs: ["nonprofit", "charity_receipts"],
+      }).packs,
+    ).toEqual(["nonprofit", "charity_receipts"]);
+    expect(toWorkspace(tenant).packs).toEqual([]);
+  });
+
+  it("has no packs when an older API sends none", () => {
+    const older: Partial<Tenant> = { ...tenant, kind: "campaign" };
+    delete older.packs;
+    expect(toWorkspace(older as Tenant).packs).toEqual([]);
+  });
+
   it("is on Eastern time for a zone this app does not list", () => {
-    expect(toWorkspace({ ...tenant, time_zone: "Europe/Paris" as Tenant["time_zone"] }).timeZone).toBe(DEFAULT_TIME_ZONE);
+    expect(
+      toWorkspace({
+        ...tenant,
+        time_zone: "Europe/Paris" as Tenant["time_zone"],
+      }).timeZone,
+    ).toBe(DEFAULT_TIME_ZONE);
   });
 });

@@ -2,18 +2,21 @@ import type { components } from "../api/schema.gen";
 import type { Role } from "./roles";
 import { DEFAULT_TIME_ZONE, isTimeZone, type TimeZone } from "./time-zone";
 
-// A workspace is a tenant the user belongs to: an office, a campaign or an
-// advocacy group. The API takes the tenant from each request's path; the
+// A workspace is a tenant the user belongs to: an office, a campaign, an
+// advocacy group, a charity or a business. Its kind decides its packs
+// (decision 0048), which the API sends with it. The API takes the tenant from each request's path; the
 // web app remembers which one the user is working in with a cookie, checked
 // against the user's own tenants on every request.
 
 export type Tenant = components["schemas"]["Tenant"];
 export type TenantKind = components["schemas"]["TenantKind"];
+export type Pack = components["schemas"]["Pack"];
 
 export type Workspace = {
   id: string;
   name: string;
   kind: TenantKind;
+  packs: readonly Pack[];
   role: Role;
   timeZone: TimeZone;
   /** Whether an owner or admin hid the getting-started checklist on the overview, for everyone. */
@@ -30,14 +33,18 @@ export const WORKSPACE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
  * A tenant as a workspace. An API older than time zones sends no
  * time_zone (and one could send a zone this app does not list yet): the
  * workspace is then on the default, Eastern, as every tenant was before,
- * rather than on no zone at all, which would format times in UTC.
+ * rather than on no zone at all, which would format times in UTC. One
+ * older than packs sends none: the workspace then has none, so it sees
+ * only the shared core.
  */
 export function toWorkspace(t: Tenant): Workspace {
   const zone: unknown = t.time_zone;
+  const packs: unknown = t.packs;
   return {
     id: t.id,
     name: t.name,
     kind: t.kind,
+    packs: Array.isArray(packs) ? t.packs : [],
     role: t.role,
     timeZone: isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE,
     checklistHidden: t.checklist_hidden === true,
@@ -48,7 +55,10 @@ export function toWorkspace(t: Tenant): Workspace {
  * The workspace to work in: the one remembered, if the user still belongs
  * to it, or else the first. Null for someone in none yet.
  */
-export function pickWorkspace(workspaces: readonly Workspace[], remembered: string | undefined): Workspace | null {
+export function pickWorkspace(
+  workspaces: readonly Workspace[],
+  remembered: string | undefined,
+): Workspace | null {
   return workspaces.find((w) => w.id === remembered) ?? workspaces[0] ?? null;
 }
 

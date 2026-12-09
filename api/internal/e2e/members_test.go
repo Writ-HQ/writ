@@ -42,7 +42,7 @@ func newTeam(t *testing.T, api *testAPI) team {
 	t.Helper()
 	owner := newPlatformAdmin(t, api)
 	tm := team{
-		tenant: createTenantOfKind(t, api, owner, "Example Office", oapi.Office),
+		tenant: createTenantOfKind(t, api, owner, "Example Office", oapi.TenantKindOffice),
 		people: map[string]person{"owner": owner},
 		ids:    map[string]uuid.UUID{},
 	}

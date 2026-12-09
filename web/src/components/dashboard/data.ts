@@ -14,10 +14,22 @@ export const offices = [
 ] as const;
 
 /** The fictional account shown in the preview. */
-export const account = { name: "Jordan Lee", email: "jordan@example.ca", initials: "JL" };
+export const account = {
+  name: "Jordan Lee",
+  email: "jordan@example.ca",
+  initials: "JL",
+};
 
 /** The workspace the preview is in: an office, seen as its owner, on Eastern time. */
-export const workspace: Workspace = { id: offices[0].id, name: offices[0].name, kind: "office", role: "owner", timeZone: "America/Toronto", checklistHidden: false };
+export const workspace: Workspace = {
+  id: offices[0].id,
+  name: offices[0].name,
+  kind: "office",
+  packs: [],
+  role: "owner",
+  timeZone: "America/Toronto",
+  checklistHidden: false,
+};
 
 /** Today's tasks, as GET .../today gives them. */
 export const tasks: Task[] = [
@@ -27,7 +39,11 @@ export const tasks: Task[] = [
 ];
 
 /** Cases opened and closed in the last seven days, against the seven before. */
-export const cases: CaseFigures = { period_days: 7, opened: { this_period: 31, last_period: 27 }, closed: { this_period: 29, last_period: 33 } };
+export const cases: CaseFigures = {
+  period_days: 7,
+  opened: { this_period: 31, last_period: 27 },
+  closed: { this_period: 29, last_period: 33 },
+};
 
 /** Unread in the inbox: the sidebar's badge is the same number. */
 export const inbox: InboxFigures = { unread: 12, messages: 9, comments: 3 };
@@ -36,10 +52,18 @@ export const inbox: InboxFigures = { unread: 12, messages: 9, comments: 3 };
 export const previewCounts = { inbox: inbox.unread } as const;
 
 /** Saved lists, by message key (Dashboard.preview.lists.*). */
-export const listKeys = ["seniors", "newsletter", "volunteers", "housing"] as const;
+export const listKeys = [
+  "seniors",
+  "newsletter",
+  "volunteers",
+  "housing",
+] as const;
 
 /** Connected accounts the posts go to. Names are made up. */
-const pages = { facebook: "Riverside Centre office", instagram: "@riverside.office" } as const;
+const pages = {
+  facebook: "Riverside Centre office",
+  instagram: "@riverside.office",
+} as const;
 
 /**
  * The next scheduled posts, by message key (Dashboard.preview.posts.*):
@@ -49,7 +73,11 @@ export const upcoming = [
   { key: "p1", inHours: 20, platform: "facebook" },
   { key: "p2", inHours: 44, platform: "instagram" },
   { key: "p3", inHours: 70, platform: "facebook" },
-] as const satisfies readonly { key: string; inHours: number; platform: keyof typeof pages }[];
+] as const satisfies readonly {
+  key: string;
+  inHours: number;
+  platform: keyof typeof pages;
+}[];
 
 /** A post's account name. */
 export const pageName = (platform: keyof typeof pages) => pages[platform];

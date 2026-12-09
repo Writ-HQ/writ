@@ -738,6 +738,30 @@ func (e MailingStatus) Valid() bool {
 	}
 }
 
+// Defines values for Pack.
+const (
+	PackBusiness        Pack = "business"
+	PackCharityReceipts Pack = "charity_receipts"
+	PackNonprofit       Pack = "nonprofit"
+	PackPolitical       Pack = "political"
+)
+
+// Valid indicates whether the value is a known member of the Pack enum.
+func (e Pack) Valid() bool {
+	switch e {
+	case PackBusiness:
+		return true
+	case PackCharityReceipts:
+		return true
+	case PackNonprofit:
+		return true
+	case PackPolitical:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PersonLanguage.
 const (
 	PersonLanguageEn      PersonLanguage = "en"
@@ -1202,19 +1226,25 @@ func (e SocialThreadStatus) Valid() bool {
 
 // Defines values for TenantKind.
 const (
-	Advocacy TenantKind = "advocacy"
-	Campaign TenantKind = "campaign"
-	Office   TenantKind = "office"
+	TenantKindAdvocacy TenantKind = "advocacy"
+	TenantKindBusiness TenantKind = "business"
+	TenantKindCampaign TenantKind = "campaign"
+	TenantKindCharity  TenantKind = "charity"
+	TenantKindOffice   TenantKind = "office"
 )
 
 // Valid indicates whether the value is a known member of the TenantKind enum.
 func (e TenantKind) Valid() bool {
 	switch e {
-	case Advocacy:
+	case TenantKindAdvocacy:
 		return true
-	case Campaign:
+	case TenantKindBusiness:
 		return true
-	case Office:
+	case TenantKindCampaign:
+		return true
+	case TenantKindCharity:
+		return true
+	case TenantKindOffice:
 		return true
 	default:
 		return false
@@ -1918,7 +1948,7 @@ type CreateTenantRequest struct {
 	// DefaultLocale A language the interface supports.
 	DefaultLocale *Locale `json:"default_locale,omitempty"`
 
-	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
 	Kind TenantKind `json:"kind"`
 
 	// Name 1 to 200 characters after trimming spaces.
@@ -2289,7 +2319,7 @@ type InvitationPreview struct {
 	// Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 	Role Role `json:"role"`
 
-	// TenantKind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+	// TenantKind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
 	TenantKind TenantKind `json:"tenant_kind"`
 	TenantName string     `json:"tenant_name"`
 }
@@ -2543,6 +2573,9 @@ type OfficeHours struct {
 	Days   []int  `json:"days"`
 	Opens  string `json:"opens"`
 }
+
+// Pack A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses. An office has none. A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
+type Pack string
 
 // PageInfo Pagination state returned as `page` by every list endpoint.
 type PageInfo struct {
@@ -3224,9 +3257,12 @@ type Tenant struct {
 	DefaultLocale Locale             `json:"default_locale"`
 	Id            openapi_types.UUID `json:"id"`
 
-	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
 	Kind TenantKind `json:"kind"`
 	Name string     `json:"name"`
+
+	// Packs The tenant's packs, which follow from its kind. Empty for an office.
+	Packs []Pack `json:"packs"`
 
 	// Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 	Role Role `json:"role"`
@@ -3239,7 +3275,7 @@ type Tenant struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// TenantKind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit. Data never moves from an `office` tenant to a `campaign` tenant.
+// TenantKind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
 type TenantKind string
 
 // TenantList defines model for TenantList.

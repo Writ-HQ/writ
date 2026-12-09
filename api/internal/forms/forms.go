@@ -291,7 +291,7 @@ func (s *Service) List(ctx context.Context, user auth.User, m tenants.Membership
 }
 
 // HasOpenForm says whether the tenant has a signup form open, for Today's
-// checklist (decision 0048).
+// checklist (decision 0049).
 func (s *Service) HasOpenForm(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
 	if err := allowed(m, tenants.FormRead); err != nil {
 		return false, err
