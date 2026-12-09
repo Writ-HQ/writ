@@ -4,7 +4,7 @@ import { Container } from "@/components/landing/container";
 import { samples } from "@/content/developers/samples";
 import type { Block, DevGuide } from "@/content/developers/types";
 
-// The developer guide (decision 0058): the sections listed on the left,
+// The developer guide (decision 0060): the sections listed on the left,
 // sticky on large screens; on the right the guide, with code samples and a
 // link to the reference the API serves.
 

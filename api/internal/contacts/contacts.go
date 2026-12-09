@@ -195,7 +195,7 @@ func NewService(db DB, erasureKey ErasureKey) *Service {
 	return &Service{db: db, erasureKey: erasureKey}
 }
 
-// WithEvents publishes what happens to people (decision 0057): added,
+// WithEvents publishes what happens to people (decision 0059): added,
 // changed, deleted, restored, merged, and changes of consent. Without it
 // nothing is published.
 func (s *Service) WithEvents(p events.Publisher) *Service {

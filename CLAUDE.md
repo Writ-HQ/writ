@@ -1,16 +1,22 @@
 # Writ — Project Memory
 
 ## What this is
-A multi-tenant, automated CRM for political campaigns in Canada. Modelled on
-Campaign Nucleus (US), with two differences: native social media integration
-and Canada-specific compliance, bilingual support, and privacy.
+A multi-tenant, automated CRM for any organisation in Canada: constituency
+offices, political campaigns, advocacy groups, nonprofits and charities,
+and businesses (decision 0046). It started from Campaign Nucleus (US), with
+native social media integration and Canada-specific compliance, bilingual
+support, and privacy. How Writ grows beyond political customers is in
+/docs/proposals/writ-for-everyone.md; charity and business kinds, feature
+packs, organisations and payments from it are built (decisions 0048, 0049
+and 0057).
 
-Each customer (a campaign, candidate, riding association, or advocacy group)
-is a tenant. Tenants are often political opponents, so data isolation between
-them is the most important property of the system.
+Each customer (an office, a campaign, a group, a charity or a business) is
+a tenant. Tenants are often political opponents or competitors, so data
+isolation between them is the most important property of the system.
 
 ## Users
-- Owner / campaign manager: full control, billing, exports
+- Owner (an office or campaign manager, an executive director, a business
+  owner): full control, billing, exports
 - Admin: manages team, settings, and data
 - Staff: day-to-day CRM, messaging, social inbox
 - Volunteer: limited access to assigned lists only
@@ -18,8 +24,9 @@ them is the most important property of the system.
 First customer type: constituency offices (federal or provincial), then
 campaigns and advocacy groups; see /docs/decisions/0007. Keep the schema
 jurisdiction-neutral. Office and campaign data must never mix (product
-plan, Guardrails), and Writ does not connect to WhatsApp (its policy
-prohibits political use).
+plan, Guardrails), and Writ does not connect to WhatsApp for any customer
+(its policy bars political use and companies offering political
+campaigning services, which Writ is; decision 0046).
 
 ## Roadmap (15 weeks)
 - Weeks 1–3: Foundation — repo, CI, staging, auth with MFA, tenants, roles,
@@ -32,7 +39,9 @@ prohibits political use).
   contacts, scheduled publishing with approvals. Penetration test week 15.
 - Later: automation journeys (Temporal), donations and tax receipts, events,
   riding maps (PostGIS), SMS, more social platforms, AI features, mobile
-  canvassing app.
+  canvassing app. Proposed beyond that (not approved): CRA charity
+  receipts, pipelines and invoices; see
+  /docs/proposals/writ-for-everyone.md.
 
 Current status: Week 1. API skeleton exists in /api (config, slog JSON
 logging, request ID and recovery middleware, graceful shutdown, /healthz,
@@ -191,7 +200,11 @@ contacts.Names and roles through tenants.ActiveRoles. See
 /docs/decisions/0015. Today is in (GET /v1/tenants/{tenant_id}/today,
 package today, no tables): up to five tasks as kinds and counts, which
 the web app words, and cases opened and closed this week against last.
-See /docs/decisions/0016. Lists are in (/v1/tenants/{tenant_id}/lists):
+See /docs/decisions/0016. Today also carries a getting-started checklist
+for owners and admins (add people, invite the team, connect social, open a
+form, send a mailing), each item worked out from what exists, until all
+are done or one of them hides it for everyone (tenants.checklist_hidden_at,
+PATCH checklist_hidden); see /docs/decisions/0053. Lists are in (/v1/tenants/{tenant_id}/lists):
 a name and a saved filter (tags, language, consent, city, postal prefix,
 field values, has email or phone) evaluated by the same ListPeople query
 as /people; volunteers read only the lists assigned to them (list.read
@@ -233,19 +246,34 @@ events.Publisher in the change's transaction, and a River job delivers
 each, signed as Standard Webhooks (secret sealed with
 WEBHOOK_SECRET_KEY), eight attempts over about a day; payloads carry ids
 unless the endpoint opts in to personal data; private addresses are
-refused when connecting. See /docs/decisions/0057. The public API
+refused when connecting. See /docs/decisions/0059. The public API
 reference is GET /v1/openapi.json (public, every environment): package
 apispec filters the embedded spec to the operations marked
 `x-writ-api-key: true`, what they refer to and the webhook payload. The
 developer guide is /[locale]/developers (text in
 /web/src/content/developers); the API keys page shows the workspace ID.
-See /docs/decisions/0058. Access reports are in: an owner or admin
+See /docs/decisions/0060. Access reports are in: an owner or admin
 opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document
 names, filed email), conversations and the mailings they were sent (GET
 .../people/{id}/mailings) into one page to print or save as a PDF. See
-/docs/decisions/0042. The background worker is in: River in its own
+/docs/decisions/0042. Activities are in (module activities;
+POST .../people/{id}/activities, PATCH and DELETE .../activities/{id}):
+calls, meetings, visits, emails, letters and notes on a person, with a
+one-line summary and details (personal data); person.write logs and
+changes one's own, activity.manage (owners, admins) any. GET
+.../people/{id}/timeline (package timeline, no tables) merges
+activities, case milestones, mailings sent, consent changes and linked
+conversations, each only for a role that may see it; its cursor is a
+source and an id. See /docs/decisions/0054. Tasks are in (module tasks;
+/v1/tenants/{tenant_id}/tasks): a title, notes, optionally a person, an
+assignee (the caller by default; taken off open tasks when they leave)
+and a due day on the tenant's clock; open or done (who and when). One
+shared list: person.read sees, person.write changes; filters mine,
+assignee, unassigned, person, due=overdue|today. Today adds
+my_tasks_overdue and my_tasks_due_today; web /app/tasks and a Tasks card
+on the person page. See /docs/decisions/0055. The background worker is in: River in its own
 schema `river` (writ_app may DELETE there only), River's migrations run
 by cmd/migrate, jobs enqueued with InsertTx in the change's own
 transaction (args: tenant, user and ids only, never personal data), and
@@ -288,7 +316,11 @@ MAIL_FROM (503 without it). Owners and admins send; staff write drafts. GET
 .../mailings/{id}/audience counts who a draft would go to now, by the
 same walk sending uses (eachRecipient over contacts.EachEmailable), in
 ten seconds at most; the one total count in the API (decision 0031).
-See /docs/decisions/0022. Signup forms are in (module forms;
+See /docs/decisions/0022. Owners and admins schedule a mailing (POST
+.../mailings/{id}/schedule and /unschedule; status scheduled): a River
+job checks it again at the time and sends it as whoever scheduled it, or
+returns it to draft with schedule_failure; changing it returns it to
+draft. See /docs/decisions/0058. Signup forms are in (module forms;
 /v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
 /v1/signup, GET and POST /v1/signup/confirm): double opt-in, where
 confirming adds the person or finds the earliest with that address
@@ -413,7 +445,19 @@ SES -> SNS -> SQS (SES_EVENTS_TOPIC_ARN, SES_EVENTS_QUEUE_URL), each SNS
 signature and topic checked. See /docs/decisions/0028. Opens are never
 counted; clicks only with MAIL_TRACK_CLICKS (Terraform mail.track_clicks,
 off by default), otherwise every link is marked ses:no-track, and the
-unsubscribe link always is. See /docs/decisions/0044. Import and export files are in S3 (package
+unsubscribe link always is. See /docs/decisions/0044. Mail templates are in
+(/v1/tenants/{tenant_id}/mail-templates, table mail_templates): a name
+and English and/or French text; POST .../mailings with template_id
+copies the text into a new draft, and POST .../mail-templates with
+mailing_id saves a mailing's text; nothing links them afterwards.
+mailing.write (owners, admins, staff) does everything; at most 100 per
+tenant. Web: /app/email/templates. See /docs/decisions/0050. A draft
+takes one picture (PUT, GET, DELETE .../mailings/{id}/picture), cleaned
+like post pictures, fitted to 1200x1600, kept under
+tenants/<tenant>/mailings/<id>.jpg, described in each language
+(picture_alt), and sent inside each email (cid:), never linked. The
+results panel words what the provider reported. See
+/docs/decisions/0052. Import and export files are in S3 (package
 files; FILES_BUCKET, or FILES_DIR in development, which `make` defaults
 to ./.files): keys tenants/<tenant>/imports|exports/<id>.csv, checked
 by the database (file_key); the API writes uploads, the worker writes
@@ -430,6 +474,17 @@ the inbox and posts pages say which accounts need connecting again. The web app'
 (a test pins it). See /docs/decisions/0029. Neither has run against real
 AWS or Meta: the account setup, verification and App Review are in
 /docs/before-launch.md.
+Payments are in (module payments; /v1/tenants/{tenant_id}/payment-account
+and /payments; public POST /v1/webhooks/stripe; web /app/payments and
+/app/settings/payments): each workspace connects its own Stripe account
+(Connect, money straight to it; owners only, payment.manage), and
+owners, admins and staff make 24-hour Checkout links, once or monthly,
+optionally for a person (payment.request). Stripe's signed events are
+stored once and applied by a River job; refunds and cancelling happen in
+Stripe's Dashboard. The `payments` pack: advocacy, charity and business
+only. STRIPE_SECRET_KEY or PAYMENTS_DIR (stand-in), with
+STRIPE_WEBHOOK_SECRET and WEB_URL; off in deployed environments until
+#123 (before-launch.md). See /docs/decisions/0057.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser
@@ -466,7 +521,7 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
 
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
-  imports, messaging, social (more later).
+  imports, messaging, social, activities, tasks (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.
@@ -519,7 +574,7 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
   error message, via next-intl. A test fails if a key is missing in fr.
 - All data stays in AWS ca-central-1.
 - Design for: consent records, data retention and deletion, breach
-  notification, and no sale of voter data.
+  notification, and no sale of personal data (voter data included).
 - Stay non-partisan in naming, copy, examples, and colours.
 
 ## Working conventions

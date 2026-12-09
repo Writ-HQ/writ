@@ -1034,6 +1034,145 @@ export interface paths {
         patch: operations["updateTag"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/people/{person_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a call, meeting, visit, letter or note
+         * @description Something that happened with the person, recorded by the caller. `occurred_at` defaults to now and cannot be in the future. Owners, admins and staff (decision 0054).
+         */
+        post: operations["createActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Everything that happened with a person
+         * @description Activities, cases opened, closed and reopened, mailings sent, consent changes and social conversations, newest first. Each kind is there only for a role that may see it elsewhere: cases need case access, mailings email access, conversations inbox access. `show` keeps only some kinds. Owners, admins and staff (decision 0054).
+         */
+        get: operations["getPersonTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an activity. */
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an activity
+         * @description Whoever recorded it, or any owner or admin. Recorded in the audit log. Deleted activities are removed for good by the retention purge.
+         */
+        delete: operations["deleteActivity"];
+        options?: never;
+        head?: never;
+        /**
+         * Change an activity
+         * @description Whoever recorded it (owners, admins and staff), or any owner or admin. Fields left out stay as they are.
+         */
+        patch: operations["updateActivity"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The team's tasks
+         * @description Open tasks soonest due first, those with no day last; or, with `status=done`, done tasks latest first. Owners, admins and staff (decision 0055).
+         */
+        get: operations["listTasks"];
+        put?: never;
+        /**
+         * Add a task
+         * @description For the caller unless `assignee_id` names another member who works with people. Owners, admins and staff.
+         */
+        post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a task. */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One task
+         * @description Owners, admins and staff.
+         */
+        get: operations["getTask"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a task
+         * @description Owners, admins and staff. Recorded in the audit log.
+         */
+        delete: operations["deleteTask"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a task, or mark it done
+         * @description Fields left out stay as they are; `clear` empties the person, the assignee or the day. `done` marks it done or open again. Owners, admins and staff.
+         */
+        patch: operations["updateTask"];
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/organisations": {
         parameters: {
             query?: never;
@@ -1578,7 +1717,7 @@ export interface paths {
         };
         /**
          * The workspace's webhook endpoints
-         * @description Every endpoint, newest first. An endpoint's secret is shown only when it is made or replaced. Owners and admins (`webhook.manage`, decision 0057).
+         * @description Every endpoint, newest first. An endpoint's secret is shown only when it is made or replaced. Owners and admins (`webhook.manage`, decision 0059).
          */
         get: operations["listWebhooks"];
         put?: never;
@@ -1762,7 +1901,7 @@ export interface paths {
         };
         /**
          * The caller's Today screen
-         * @description At most five plain tasks for the caller, most pressing first, and how the office is doing compared with the week before. Any member may ask; what they see depends on what their role may read, so a volunteer gets no tasks and no case figures. Each task has a kind, which the client turns into a sentence in the user's language, and a count; kinds with nothing to do are left out.
+         * @description At most five plain tasks for the caller, most pressing first, and how the office is doing compared with the week before. Any member may ask; what they see depends on what their role may read, so a volunteer gets no tasks and no case figures. Each task has a kind, which the client turns into a sentence in the user's language, and a count; kinds with nothing to do are left out. While the workspace is being set up, owners and admins also get a getting-started checklist.
          */
         get: operations["getToday"];
         put?: never;
@@ -1782,7 +1921,7 @@ export interface paths {
         };
         /**
          * The public API reference
-         * @description Public. The part of this document another tool may use: the operations an API key may call, the schemas they use, the webhook payload, and the sections of the introduction about keys, webhooks, errors, limits and pagination (decision 0058). It is OpenAPI 3.1 as JSON, made from this document when the server was built, so it changes only with a new release.
+         * @description Public. The part of this document another tool may use: the operations an API key may call, the schemas they use, the webhook payload, and the sections of the introduction about keys, webhooks, errors, limits and pagination (decision 0060). It is OpenAPI 3.1 as JSON, made from this document when the server was built, so it changes only with a new release.
          */
         get: operations["getPublicOpenAPI"];
         put?: never;
@@ -1805,6 +1944,127 @@ export interface paths {
          * @description Returns the account of the user the access token belongs to. It needs no tenant, so clients call it first after signing in.
          */
         get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/payment-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's Stripe account
+         * @description Whether the workspace has connected a Stripe account, and whether it can take payments yet. Money goes straight to that account: Writ never holds it (decision 0057). Owners, admins and staff.
+         */
+        get: operations["getPaymentAccount"];
+        put?: never;
+        post?: never;
+        /**
+         * Stop taking payments through the Stripe account
+         * @description Writ stops making payment links for the account. The Stripe account itself is the workspace's and stays as it is, with its payments. Owners only. Recorded in the audit log.
+         */
+        delete: operations["disconnectPaymentAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/payment-account/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect a Stripe account, or finish setting it up
+         * @description Makes the workspace's Stripe account the first time, then returns a single-use link to Stripe's own pages, where the owner gives Stripe what it needs. Stripe sends them back to the web app's payment settings. Owners only. Without payments on this server, 503 `provider_not_configured`.
+         */
+        post: operations["startPaymentOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/payment-account/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Stripe whether the account can take payments now
+         * @description Reads the account from Stripe, as the web app does when Stripe sends the owner back. Stripe's webhook keeps it current otherwise. Owners only.
+         */
+        post: operations["refreshPaymentAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Payments, newest first
+         * @description Every payment the workspace asked for, paid or not, newest first; with `person_id`, only that person's. Owners, admins and staff.
+         */
+        get: operations["listPayments"];
+        put?: never;
+        /**
+         * Ask for a payment
+         * @description Makes a Stripe Checkout link for an amount in Canadian dollars, once or every month, to send to someone or to open while they are on the phone. Card details go to Stripe, never to Writ. The link lasts 24 hours. When it is paid, the payment is the named person's, or the earliest person with the address the payer gave, or a person added with it (without consent to email). Needs a connected account that can take payments (409 `payment_account_required`). Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["createPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        /** One payment */
+        get: operations["getPayment"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1887,6 +2147,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/mail-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's mail templates
+         * @description Newest first. A tenant has at most 100. Owners, admins and staff (decision 0050).
+         */
+        get: operations["listMailTemplates"];
+        put?: never;
+        /**
+         * Save a mail template
+         * @description From text (`en`, `fr` or both), or from a mailing (`mailing_id`, a draft or one sent), whose English and French versions are copied; not both. `409 conflict` when the tenant has 100 templates. Owners, admins and staff.
+         */
+        post: operations["createMailTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mail-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+                template_id: components["parameters"]["MailTemplateId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One mail template
+         * @description Owners, admins and staff.
+         */
+        get: operations["getMailTemplate"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a mail template
+         * @description Mailings started from it do not change. Owners, admins and staff.
+         */
+        delete: operations["deleteMailTemplate"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a mail template
+         * @description Fields left out stay as they are. Mailings already started from it do not change. Owners, admins and staff.
+         */
+        patch: operations["updateMailTemplate"];
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/mailings": {
         parameters: {
             query?: never;
@@ -1905,7 +2225,7 @@ export interface paths {
         put?: never;
         /**
          * Write a mailing
-         * @description A draft, in English, French or both; either may be left out until it is sent. Owners, admins and staff.
+         * @description A draft, in English, French or both; either may be left out until it is sent. With `template_id`, the draft starts as a copy of that template's English and French versions (not with `en` or `fr`). Owners, admins and staff.
          */
         post: operations["createMailing"];
         delete?: never;
@@ -1935,14 +2255,14 @@ export interface paths {
         post?: never;
         /**
          * Delete a draft
-         * @description Only a draft (`409` once it is sent: a sent mailing stays, as a record). Owners, admins and staff.
+         * @description Only a draft or a scheduled mailing, which is then not sent (`409` once it is sent: a sent mailing stays, as a record). Owners, admins and staff.
          */
         delete: operations["deleteMailing"];
         options?: never;
         head?: never;
         /**
          * Change a draft
-         * @description Only a draft can change (`409` once it is sent). Fields left out stay as they are. Owners, admins and staff.
+         * @description Only a draft or a scheduled mailing can change (`409` once it is sent); changing a scheduled one returns it to draft, so it is not sent until scheduled again. Fields left out stay as they are. Owners, admins and staff.
          */
         patch: operations["updateMailing"];
         trace?: never;
@@ -1988,7 +2308,7 @@ export interface paths {
         put?: never;
         /**
          * Send a mailing
-         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft. `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
+         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft or scheduled (a scheduled one is sent now instead). `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
          */
         post: operations["sendMailing"];
         delete?: never;
@@ -2016,6 +2336,89 @@ export interface paths {
          * @description Owners and admins only. No one not yet sent it will be; what was sent stays sent. `409` unless it is being sent. Recorded in the audit log.
          */
         post: operations["cancelMailing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A mailing's picture
+         * @description The picture as a JPEG without metadata, for the team to see. A deployed server answers `303` with a link to the file in storage that works for five minutes; a development server with files in a folder sends the file itself (`200`). `404` for a mailing with no picture. Owners, admins and staff.
+         */
+        get: operations["getMailingPicture"];
+        /**
+         * Give a draft its picture
+         * @description The body is the picture itself: a JPEG or PNG of at most 8 MB and 25 megapixels, read by its bytes. Writ keeps a fresh JPEG of it, upright, without EXIF, GPS or other metadata, and made to fit within 1200 by 1600 pixels, in place of any picture the mailing had (decision 0052). It is shown above the text and sent inside each email, never loaded from a server. Describe it in each language with `picture_alt`. `422` (field `file`) for anything else, `409` unless it is a draft, `503 provider_not_configured` when this server keeps no files. Owners, admins and staff.
+         */
+        put: operations["setMailingPicture"];
+        post?: never;
+        /**
+         * Take a draft's picture away
+         * @description `409` unless it is a draft. The descriptions stay, for the next picture. Owners, admins and staff.
+         */
+        delete: operations["removeMailingPicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule a mailing
+         * @description Owners and admins only. Sends the draft at `send_at`, at least a minute and at most 365 days from now, as the person who scheduled it; scheduling a scheduled mailing again moves it. Checked now as sending is (`409 mail_settings_required`, `422` for a mailing with no text or whose list was deleted, `409 conflict` if it is not a draft or scheduled, `503 provider_not_configured`), and again when the time comes: if the person is no longer an owner or admin, the mail settings are gone, the list was deleted or no one would get it, the mailing returns to draft with `schedule_failure` saying why. The audience is fixed when it goes out. Changing the mailing returns it to draft. Recorded in the audit log.
+         */
+        post: operations["scheduleMailing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unschedule a mailing
+         * @description Owners and admins only. Returns a scheduled mailing to draft. `409` unless it is scheduled. Recorded in the audit log.
+         */
+        post: operations["unscheduleMailing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2713,6 +3116,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/webhooks/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Events from Stripe
+         * @description Public. Stripe sends events on the workspaces' connected accounts: accounts set up, payments made, refunded and failed, monthly payments renewed and cancelled. The body must be signed with the endpoint's secret (`Stripe-Signature`, at most five minutes old), or `403`. Events for accounts no workspace has, and kinds Writ does not use, are ignored. `200` once the event is kept to be worked through; Stripe sends it again otherwise. Not rate limited.
+         */
+        post: operations["receiveStripeWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/accounts/lock": {
         parameters: {
             query?: never;
@@ -2844,10 +3267,40 @@ export interface components {
             postal_address: string;
         };
         /**
-         * @description `draft`, `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+         * @description `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
          * @enum {string}
          */
-        MailingStatus: "draft" | "sending" | "sent" | "cancelled";
+        MailingStatus: "draft" | "scheduled" | "sending" | "sent" | "cancelled";
+        /** @description What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is. */
+        MailingPictureAlt: {
+            en?: string;
+            fr?: string;
+        };
+        MailingPicture: {
+            /**
+             * Format: uuid
+             * @description Changes when the picture does.
+             */
+            id: string;
+            width: number;
+            height: number;
+            alt: {
+                en: string;
+                fr: string;
+            };
+        };
+        /**
+         * @description Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it).
+         * @enum {string}
+         */
+        MailingScheduleFailure: "not_allowed" | "no_settings" | "list_gone" | "no_recipients";
+        ScheduleMailingRequest: {
+            /**
+             * Format: date-time
+             * @description When to send it, at least a minute and at most 365 days from now.
+             */
+            send_at: string;
+        };
         /**
          * @description A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
          * @enum {string}
@@ -2958,6 +3411,8 @@ export interface components {
              * @description The list it goes to, or null for everyone.
              */
             list_id: string | null;
+            /** @description Its picture, shown above the text (decision 0052), or null. */
+            picture: components["schemas"]["MailingPicture"] | null;
             /** @description Only people who opted in to email get it. When false, everyone who has not opted out does: use that only for messages the anti-spam law does not cover. */
             require_opt_in: boolean;
             /**
@@ -2974,6 +3429,18 @@ export interface components {
             started_at: string | null;
             /** Format: date-time */
             finished_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it is to be sent, while scheduled; kept once sent.
+             */
+            scheduled_at: string | null;
+            /**
+             * Format: uuid
+             * @description Who scheduled it, while scheduled; kept once sent.
+             */
+            scheduled_by: string | null;
+            /** @description Set when a scheduled mailing could not be sent and returned to draft; cleared when it is changed, scheduled again or sent. */
+            schedule_failure: components["schemas"]["MailingScheduleFailure"] | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -3014,6 +3481,47 @@ export interface components {
             data: components["schemas"]["ReceivedMailing"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** @description Text a new mailing can start from (decision 0050). */
+        MailTemplate: {
+            /** Format: uuid */
+            id: string;
+            /** @description The team's own name for it. */
+            name: string;
+            en: components["schemas"]["MailingContent"] | null;
+            fr: components["schemas"]["MailingContent"] | null;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            updated_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        MailTemplatePage: {
+            data: components["schemas"]["MailTemplate"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @description At least one language, from `en`, `fr` or `mailing_id`. */
+        CreateMailTemplateRequest: {
+            name: string;
+            en?: components["schemas"]["MailingContent"];
+            fr?: components["schemas"]["MailingContent"];
+            /**
+             * Format: uuid
+             * @description Copy the English and French versions of this mailing, a draft or one sent. Not with `en` or `fr`. `422` with `mailing_id` when it is not a mailing of this tenant.
+             */
+            mailing_id?: string;
+        };
+        UpdateMailTemplateRequest: {
+            name?: string;
+            en?: components["schemas"]["MailingContent"];
+            fr?: components["schemas"]["MailingContent"];
+            /** @description Languages to remove. A template keeps at least one, and a language may not be both set and cleared. */
+            clear?: components["schemas"]["MailTemplateClearableField"][];
+        };
+        /** @enum {string} */
+        MailTemplateClearableField: "en" | "fr";
         MailingPage: {
             data: components["schemas"]["Mailing"][];
             page: components["schemas"]["PageInfo"];
@@ -3022,6 +3530,11 @@ export interface components {
             name: string;
             en?: components["schemas"]["MailingContent"];
             fr?: components["schemas"]["MailingContent"];
+            /**
+             * Format: uuid
+             * @description Start from this template: its English and French versions are copied into the draft. Not with `en` or `fr`. `422` with `template_id` when it is not a live template of this tenant.
+             */
+            template_id?: string;
             /**
              * Format: uuid
              * @description Left out for everyone.
@@ -3039,6 +3552,7 @@ export interface components {
             /** Format: uuid */
             list_id?: string;
             require_opt_in?: boolean;
+            picture_alt?: components["schemas"]["MailingPictureAlt"];
             /** @description Fields to empty; `list_id` means everyone. A field may not be both set and cleared. */
             clear?: components["schemas"]["MailingClearableField"][];
         };
@@ -3585,6 +4099,110 @@ export interface components {
             /** @description Why, for the author. */
             note: string;
         };
+        /** @description An event, as Stripe sends it: see Stripe's documentation for events on connected accounts. */
+        StripeWebhook: {
+            [key: string]: unknown;
+        };
+        /**
+         * @description `not_connected`: no account, or disconnected; `onboarding`: Stripe still needs something from the owner; `active`: it can take payments.
+         * @enum {string}
+         */
+        PaymentAccountStatus: "not_connected" | "onboarding" | "active";
+        PaymentAccount: {
+            status: components["schemas"]["PaymentAccountStatus"];
+            /** @description The owner has given Stripe what it asked for. */
+            details_submitted: boolean;
+            /** @description Stripe lets the account take payments. */
+            charges_enabled: boolean;
+            /** Format: date-time */
+            connected_at: string | null;
+            /** Format: uuid */
+            connected_by: string | null;
+        };
+        PaymentOnboardingRequest: {
+            locale: components["schemas"]["Locale"];
+        };
+        PaymentOnboarding: {
+            /**
+             * Format: uri
+             * @description Stripe's page. Single-use, and only for a few minutes.
+             */
+            url: string;
+        };
+        /**
+         * @description `one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe.
+         * @enum {string}
+         */
+        PaymentKind: "one_off" | "monthly";
+        /**
+         * @description `open`: the link is waiting to be paid; `processing`: paid by a method that takes days to clear; `paid`; `failed`; `expired`: the link was not used in time; `refunded`: wholly refunded (a partial refund stays `paid`, with `refunded_cents`).
+         * @enum {string}
+         */
+        PaymentStatus: "open" | "processing" | "paid" | "failed" | "expired" | "refunded";
+        /** @enum {string} */
+        SubscriptionStatus: "active" | "cancelled";
+        Payment: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["PaymentKind"];
+            /**
+             * Format: int64
+             * @description In cents.
+             */
+            amount_cents: number;
+            /** @enum {string} */
+            currency: "cad";
+            /** @description What the payer sees on Stripe's page and receipt. */
+            description: string;
+            status: components["schemas"]["PaymentStatus"];
+            /** Format: int64 */
+            refunded_cents: number;
+            /** Format: uuid */
+            person_id: string | null;
+            /** @description The name the payer gave Stripe. */
+            payer_name: string | null;
+            /** @description The address the payer gave Stripe. */
+            payer_email: string | null;
+            /**
+             * Format: uri
+             * @description The link to pay, while the payment is `open`.
+             */
+            checkout_url: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** @description For monthly payments once paid, whether they go on. */
+            subscription_status: components["schemas"]["SubscriptionStatus"] | null;
+            /**
+             * Format: uuid
+             * @description Who asked for it; none for a monthly renewal.
+             */
+            requested_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PaymentPage: {
+            data: components["schemas"]["Payment"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreatePaymentRequest: {
+            /**
+             * Format: int64
+             * @description From $1 to $100,000, in cents.
+             */
+            amount_cents: number;
+            kind: components["schemas"]["PaymentKind"];
+            description: string;
+            /**
+             * Format: uuid
+             * @description Whose payment it is, if known; their first address is filled in on Stripe's page.
+             */
+            person_id?: string;
+            language?: components["schemas"]["Locale"];
+        };
         /** @description What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks, the Page webhook's `feed` field and the Instagram `comments` field. Messages (`messaging`, `standby`) and comments (`changes`) are used. */
         MetaWebhook: {
             [key: string]: unknown;
@@ -3610,7 +4228,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -3632,10 +4250,10 @@ export interface components {
          */
         TenantKind: "office" | "campaign" | "advocacy" | "charity" | "business";
         /**
-         * @description A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses. An office has none. A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
+         * @description A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Stripe) for advocacy groups, charities and businesses. An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
          * @enum {string}
          */
-        Pack: "political" | "nonprofit" | "charity_receipts" | "business";
+        Pack: "political" | "nonprofit" | "charity_receipts" | "business" | "payments";
         /**
          * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
          * @enum {string}
@@ -3653,6 +4271,7 @@ export interface components {
          *       ],
          *       "default_locale": "fr",
          *       "time_zone": "America/Halifax",
+         *       "checklist_hidden": false,
          *       "role": "owner",
          *       "created_at": "2026-11-13T15:04:05Z",
          *       "updated_at": "2026-11-13T15:04:05Z"
@@ -3669,6 +4288,8 @@ export interface components {
             slug: string;
             default_locale: components["schemas"]["Locale"];
             time_zone: components["schemas"]["TimeZone"];
+            /** @description Whether an owner or admin hid the getting-started checklist on Today, for everyone in the tenant. */
+            checklist_hidden: boolean;
             role: components["schemas"]["Role"];
             /** Format: date-time */
             created_at: string;
@@ -3692,6 +4313,8 @@ export interface components {
             name?: string;
             default_locale?: components["schemas"]["Locale"];
             time_zone?: components["schemas"]["TimeZone"];
+            /** @description Hide (true) or show again (false) the getting-started checklist on Today. */
+            checklist_hidden?: boolean;
         };
         /**
          * @description One person on a tenant's team.
@@ -4716,10 +5339,10 @@ export interface components {
             name: string;
         };
         /**
-         * @description `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. More kinds will come with messages and mailings; clients must skip kinds they do not know.
+         * @description `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. `my_tasks_overdue`: the caller's open tasks due before today. `my_tasks_due_today`: the caller's open tasks due today (decision 0055). More kinds will come; clients must skip kinds they do not know.
          * @enum {string}
          */
-        TodayTaskKind: "my_cases_overdue" | "my_cases_quiet" | "unassigned_cases";
+        TodayTaskKind: "my_cases_overdue" | "my_tasks_overdue" | "my_tasks_due_today" | "my_cases_quiet" | "unassigned_cases";
         TodayTask: {
             kind: components["schemas"]["TodayTaskKind"];
             /** Format: int64 */
@@ -4738,8 +5361,19 @@ export interface components {
             opened: components["schemas"]["PeriodCount"];
             closed: components["schemas"]["PeriodCount"];
         };
+        /**
+         * @description `add_people`: done once the workspace holds a person. `invite_team`: done once anyone else is a member or has a pending invitation. `connect_social`: done once a Facebook Page or Instagram account is connected. `open_signup_form`: done once a signup form is open. `send_mailing`: done once a mailing has been sent. More items may come; clients must skip items they do not know.
+         * @enum {string}
+         */
+        ChecklistItemKind: "add_people" | "invite_team" | "connect_social" | "open_signup_form" | "send_mailing";
+        ChecklistItem: {
+            item: components["schemas"]["ChecklistItemKind"];
+            done: boolean;
+        };
         Today: {
             tasks: components["schemas"]["TodayTask"][];
+            /** @description The getting-started checklist, in order: only the items the caller's role can do. `null` once every item is done, when an owner or admin hid it (`checklist_hidden` on the tenant), or when the caller can do none of them. */
+            checklist: components["schemas"]["ChecklistItem"][] | null;
             /** @description `null` when the caller's role may not read cases. */
             cases: components["schemas"]["CaseFigures"] | null;
         };
@@ -4997,6 +5631,187 @@ export interface components {
             mapping: components["schemas"]["ImportColumnMapping"][];
             options?: components["schemas"]["ImportOptions"];
         };
+        /**
+         * @description What kind of thing happened.
+         * @enum {string}
+         */
+        ActivityKind: "call" | "meeting" | "visit" | "email" | "letter" | "note" | "other";
+        /** @description Something that happened with a person (decision 0054). The summary and details are personal data. */
+        Activity: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            person_id: string;
+            kind: components["schemas"]["ActivityKind"];
+            /** @description One line, what it was about. */
+            summary: string;
+            /** @description Empty when none were written. */
+            details: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @description Null when the member who recorded it is unknown. */
+            recorded_by: components["schemas"]["Teammate"] | null;
+            /** @description Whether the caller may change or delete it. */
+            editable: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateActivityRequest: {
+            kind: components["schemas"]["ActivityKind"];
+            summary: string;
+            details?: string;
+            /**
+             * Format: date-time
+             * @description When it happened; now when left out. Not in the future.
+             */
+            occurred_at?: string;
+        };
+        UpdateActivityRequest: {
+            kind?: components["schemas"]["ActivityKind"];
+            summary?: string;
+            details?: string;
+            /** Format: date-time */
+            occurred_at?: string;
+        };
+        /**
+         * @description A kind of thing the timeline shows.
+         * @enum {string}
+         */
+        TimelineSource: "activities" | "cases" | "mailings" | "consent" | "conversations";
+        /**
+         * @description What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`.
+         * @enum {string}
+         */
+        TimelineItemKind: "activity" | "case_opened" | "case_closed" | "case_reopened" | "mailing_sent" | "consent_changed" | "conversation";
+        TimelineCase: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: number;
+            summary: string;
+        };
+        /** @description A mailing the person was sent, and what the mail provider reported. */
+        TimelineMailing: {
+            /**
+             * Format: uuid
+             * @description The mailing's ID.
+             */
+            id: string;
+            name: string;
+            delivered: boolean;
+            bounced: boolean;
+            complained: boolean;
+            clicked: boolean;
+            unsubscribed: boolean;
+        };
+        TimelineConsent: {
+            channel: components["schemas"]["ConsentChannel"];
+            status: components["schemas"]["ConsentStatus"];
+            source: components["schemas"]["ConsentSource"];
+        };
+        TimelineConversation: {
+            /**
+             * Format: uuid
+             * @description The conversation's ID.
+             */
+            id: string;
+            platform: components["schemas"]["SocialPlatform"];
+            /** @description The Page or account it is with. */
+            account_name: string;
+            /** @enum {string} */
+            status: "open" | "done";
+        };
+        TimelineItem: {
+            /**
+             * Format: uuid
+             * @description The ID of the activity, case event, recipient, consent change or conversation.
+             */
+            id: string;
+            kind: components["schemas"]["TimelineItemKind"];
+            /**
+             * Format: date-time
+             * @description When it happened; for a conversation, its latest message.
+             */
+            at: string;
+            /** @description The member who did it, when there is one. */
+            by: components["schemas"]["Teammate"] | null;
+            activity?: components["schemas"]["Activity"];
+            case?: components["schemas"]["TimelineCase"];
+            mailing?: components["schemas"]["TimelineMailing"];
+            consent?: components["schemas"]["TimelineConsent"];
+            conversation?: components["schemas"]["TimelineConversation"];
+        };
+        TimelinePage: {
+            data: components["schemas"]["TimelineItem"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @enum {string} */
+        TaskStatus: "open" | "done";
+        /** @description The person a task is about. When their record has been deleted, `deleted` is true and the names are empty; the task stays. */
+        TaskPerson: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            deleted: boolean;
+        };
+        /** @description One of the team's to-dos (decision 0055). The title and notes may name people. */
+        Task: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            notes: string;
+            person: components["schemas"]["TaskPerson"] | null;
+            /** @description Null when it is for no one. */
+            assignee: components["schemas"]["Teammate"] | null;
+            /**
+             * Format: date
+             * @description A day on the workspace's clock.
+             */
+            due_on: string | null;
+            /** @description Open and due before today, on the workspace's clock. */
+            overdue: boolean;
+            done: boolean;
+            /** Format: date-time */
+            done_at: string | null;
+            done_by: components["schemas"]["Teammate"] | null;
+            created_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateTaskRequest: {
+            title: string;
+            notes?: string;
+            /** Format: uuid */
+            person_id?: string;
+            /**
+             * Format: uuid
+             * @description The caller when left out.
+             */
+            assignee_id?: string;
+            /** Format: date */
+            due_on?: string;
+        };
+        UpdateTaskRequest: {
+            title?: string;
+            notes?: string;
+            /** Format: uuid */
+            person_id?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            /** Format: date */
+            due_on?: string;
+            done?: boolean;
+            clear?: ("person_id" | "assignee_id" | "due_on")[];
+        };
+        TaskPage: {
+            data: components["schemas"]["Task"][];
+            page: components["schemas"]["PageInfo"];
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -5183,6 +5998,8 @@ export interface components {
         ImportId: string;
         /** @description An export's `id`. `404` unless it is an export of this tenant. */
         ExportId: string;
+        /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+        MailTemplateId: string;
         /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
         MailingId: string;
         SignupFormId: string;
@@ -5206,6 +6023,10 @@ export interface components {
         ListId: string;
         /** @description An organisation's `id`. `404` unless it is a live organisation of this tenant. */
         OrganisationId: string;
+        /** @description The `id` of an activity. */
+        ActivityId: string;
+        /** @description The `id` of a task. */
+        TaskId: string;
         /** @description The `id` of one of the person's links to an organisation. */
         LinkId: string;
         /** @description The `id` of one of the person's relationships. */
@@ -7392,6 +8213,334 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    createActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "kind": "call",
+                 *       "summary": "Asked about the community garden",
+                 *       "details": "Wants to volunteer on Saturdays."
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description The activity. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPersonTimeline: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The kinds to show; all those the caller may see when left out. */
+                show?: components["schemas"]["TimelineSource"][];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of the timeline. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelinePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an activity. */
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activity is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an activity. */
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description The activity after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listTasks: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Open tasks when left out. */
+                status?: components["schemas"]["TaskStatus"];
+                /** @description Only the caller's tasks. */
+                mine?: boolean;
+                /** @description Only one member's tasks. */
+                assignee_id?: string;
+                /** @description Only tasks for no one. */
+                unassigned?: boolean;
+                /** @description Only the tasks about one person. */
+                person_id?: string;
+                /** @description Open tasks only: `overdue`, due before today, or `today`, on the workspace's clock. */
+                due?: "overdue" | "today";
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of tasks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Call back about the garden plot",
+                 *       "due_on": "2026-12-14"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description The task. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a task. */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a task. */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a task. */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description The task after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listOrganisations: {
         parameters: {
             query?: {
@@ -8891,6 +10040,16 @@ export interface operations {
                      *           "count": 1
                      *         }
                      *       ],
+                     *       "checklist": [
+                     *         {
+                     *           "item": "add_people",
+                     *           "done": true
+                     *         },
+                     *         {
+                     *           "item": "invite_team",
+                     *           "done": false
+                     *         }
+                     *       ],
                      *       "cases": {
                      *         "period_days": 7,
                      *         "opened": {
@@ -8967,6 +10126,217 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPaymentAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account, or `not_connected`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAccount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    disconnectPaymentAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    startPaymentOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentOnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description Where to send the owner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOnboarding"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    refreshPaymentAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAccount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPayments: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                person_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of payments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description The payment, with its link. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
         };
     };
     listAutomaticMessages: {
@@ -9084,6 +10454,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMailTemplates: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of templates. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTemplatePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createMailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMailTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description The template. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+                template_id: components["parameters"]["MailTemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTemplate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteMailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+                template_id: components["parameters"]["MailTemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateMailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+                template_id: components["parameters"]["MailTemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMailTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description The template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTemplate"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -9338,6 +10871,185 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The mailing, cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    /** @description Always `no-store`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description A link to the picture, for five minutes. */
+            303: {
+                headers: {
+                    /** @description The link. It carries its own signature. */
+                    Location: string;
+                    /** @description Always `no-store`. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The mailing, with its picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removeMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mailing, without a picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    scheduleMailing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleMailingRequest"];
+            };
+        };
+        responses: {
+            /** @description The mailing, scheduled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unscheduleMailing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mailing, a draft again. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -10728,6 +12440,34 @@ export interface operations {
         };
         responses: {
             /** @description Recorded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    receiveStripeWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Stripe-Signature"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StripeWebhook"];
+            };
+        };
+        responses: {
+            /** @description Kept. */
             200: {
                 headers: {
                     [name: string]: unknown;

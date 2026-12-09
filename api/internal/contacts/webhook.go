@@ -14,7 +14,7 @@ import (
 
 // PersonForWebhook returns a live person as GET .../people/{id} shows
 // them, for a webhook endpoint that asked for personal data (decision
-// 0057), and false when there is no such live person. It runs in the
+// 0059), and false when there is no such live person. It runs in the
 // worker's transaction for the person's tenant; the endpoint's owner chose
 // to send this.
 func PersonForWebhook(ctx context.Context, tx pgx.Tx, id uuid.UUID) (oapi.Person, bool, error) {

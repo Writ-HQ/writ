@@ -1,6 +1,6 @@
 // Package apispec builds the public API reference: the part of
 // openapi/openapi.yaml that another tool may call with a workspace's API
-// key, served at GET /v1/openapi.json (decision 0058).
+// key, served at GET /v1/openapi.json (decision 0060).
 //
 // The full spec is the contract between the API and Writ's own web app,
 // and describes operations a key can never call (signing in, platform

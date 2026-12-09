@@ -61,7 +61,11 @@ export function MailingsView({ mailings, nextCursor, lists }: { mailings: Mailin
             const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium" });
             return (
               <span className="whitespace-nowrap text-ink/75">
-                {m.status === "draft" || !m.started_at ? t("edited", { date: date(m.updated_at) }) : t("sentOn", { date: date(m.started_at) })}
+                {m.status === "scheduled" && m.scheduled_at
+                  ? t("scheduledFor", { date: format.dateTime(new Date(m.scheduled_at), { dateStyle: "medium", timeStyle: "short" }) })
+                  : m.status === "draft" || !m.started_at
+                    ? t("edited", { date: date(m.updated_at) })
+                    : t("sentOn", { date: date(m.started_at) })}
               </span>
             );
           },

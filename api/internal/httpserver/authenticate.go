@@ -43,6 +43,7 @@ var publicOperations = []string{
 	"GET /v1/openapi.json",
 	"GET /v1/webhooks/meta",
 	"POST /v1/webhooks/meta",
+	"POST /v1/webhooks/stripe",
 }
 
 // Authenticate requires a valid bearer access token on every request that

@@ -1,5 +1,5 @@
 // Package events is how a module says that something happened, for the
-// webhooks module to tell other tools about (decision 0057). It holds no
+// webhooks module to tell other tools about (decision 0059). It holds no
 // tables and imports no module, so any module can use it: a module that
 // publishes keeps a Publisher, which may be nil, and calls Publish inside
 // the transaction of the change, so the event exists if and only if the

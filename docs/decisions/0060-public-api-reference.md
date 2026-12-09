@@ -1,9 +1,9 @@
-# 0058: The public API reference and developer guide
+# 0060: The public API reference and developer guide
 
 Date: 2026-12-10
 
 Part 3 of issue #128. API keys (decision 0056) and webhooks (decision
-0057) are no use to a developer who cannot find out what to call or how
+0059) are no use to a developer who cannot find out what to call or how
 to check a signature. The full spec is no answer: it is the contract
 between the API and Writ's own web app, it describes operations a key can
 never call, and the interactive docs at /docs are off in production.

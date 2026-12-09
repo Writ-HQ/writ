@@ -1,4 +1,4 @@
-// The developer guide at /[locale]/developers (decision 0058). Each
+// The developer guide at /[locale]/developers (decision 0060). Each
 // language has its own copy (en.ts, fr.ts) with the same sections in the
 // same order; a test checks that they match.
 //

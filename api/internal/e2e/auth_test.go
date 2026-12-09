@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -19,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
@@ -38,8 +40,11 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/today"
 	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
@@ -56,6 +61,9 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	if testFiles, err = files.NewDir(dir); err != nil {
+		panic(err)
+	}
+	if testPayments, err = payments.NewStandIn(filepath.Join(dir, "payments")); err != nil {
 		panic(err)
 	}
 	code := dbtest.Run(m, &db)
@@ -140,9 +148,10 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		tenantOpts.Inserter = inserter(t)
 	}
 	tenantService := tenants.NewService(db.App, tenantOpts)
-	// Webhooks reach the test's own servers, on 127.0.0.1 (decision 0057).
+	// Webhooks reach the test's own servers, on 127.0.0.1 (decision 0059).
 	webhookService := webhooks.NewService(db.App, inserter(t), testWebhookSealer(t), true)
 	caseService := cases.NewServiceWithClock(db.App, api.CaseNow).WithEvents(webhookService)
+	taskService := tasks.NewServiceWithClock(db.App, api.CaseNow)
 	// As the server: a store with links stands for S3, whose documents
 	// wait for the malware scan; the folder has none.
 	_, folder := store.(*files.Dir)
@@ -151,23 +160,38 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService := contacts.NewService(db.App, testErasureKey).WithEvents(webhookService)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
+	contactService.OnMerge(activities.MovePersonActivities)
+	contactService.OnMerge(tasks.MovePersonTasks)
+	contactService.OnMerge(payments.MovePersonPayments)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
+	tenantService.OnMemberRemoved(tasks.UnassignMember)
 	for _, hook := range removed {
 		tenantService.OnMemberRemoved(hook)
 	}
+	mailService := messaging.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
+	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
+	socialService := social.NewService(db.App, inserter(t), socialOptionsWith(t, store))
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(auth.NewAccounts(db.App)),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
-		Today:    today.NewHandler(caseService),
-		Audit:    auditlog.NewHandler(db.App),
-		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
-		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
-		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true).WithEvents(webhookService)),
-		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)),
-		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptionsWith(t, store))),
+		Today: today.NewHandler(caseService, taskService).WithSetup(today.Setup{
+			People: contactService, Team: tenantService, Social: socialService, Forms: formService, Mailings: mailService,
+		}),
+		Audit:   auditlog.NewHandler(db.App),
+		Imports: imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
+		Exports: exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
+		Mail:    messaging.NewHandler(mailService),
+		Forms:   forms.NewHandler(formService),
+		Social:  social.NewHandler(socialService),
+		Payments: payments.NewHandler(payments.NewService(db.App, inserter(t), payments.Options{
+			Provider: testPayments, WebhookSecret: testStripeSecret, WebURL: "https://app.example.test",
+		})),
+		Activity: activities.NewHandler(activities.NewService(db.App)),
+		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
+		Tasks:    tasks.NewHandler(taskService),
 		APIKeys:  apikeys.NewHandler(apiKeyService),
 		Webhooks: webhooks.NewHandler(webhookService),
 	}, httpserver.Options{APIKeys: apiKeyService})

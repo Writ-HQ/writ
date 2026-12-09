@@ -21,6 +21,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
@@ -60,11 +61,13 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &imports.CommitWorker{DB: db.App, ErasureKey: testErasureKey, Files: testFiles})
 	river.AddWorker(workers, &exports.PrepareWorker{DB: db.App, Files: testFiles})
 	river.AddWorker(workers, &exports.ExpireWorker{DB: db.App, Files: testFiles})
-	river.AddWorker(workers, &messaging.SendWorker{DB: db.App, Mailer: box.mailer()})
-	river.AddWorker(workers, &messaging.TestWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &messaging.SendWorker{DB: db.App, Mailer: box.mailer(), Files: testFiles})
+	river.AddWorker(workers, &messaging.ScheduledSendWorker{DB: db.App})
+	river.AddWorker(workers, &messaging.TestWorker{DB: db.App, Mailer: box.mailer(), Files: testFiles})
 	river.AddWorker(workers, &forms.LinkWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &payments.EventWorker{DB: db.App})
 	river.AddWorker(workers, &social.ReplyWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.ProfileWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.CommentReplyWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})

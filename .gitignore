@@ -37,3 +37,6 @@ infra/modules/**/.terraform.lock.hcl
 /api/migrate
 /api/purge
 /api/devtoken
+
+# The stand-in for Stripe (PAYMENTS_DIR, decision 0057)
+.payments/

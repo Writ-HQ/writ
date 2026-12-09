@@ -153,7 +153,7 @@ type Service struct {
 }
 
 // WithEvents publishes confirmed signups, and the people they add
-// (decision 0057).
+// (decision 0059).
 func (s *Service) WithEvents(p events.Publisher) *Service {
 	s.events = p
 	return s
@@ -297,6 +297,21 @@ func (s *Service) List(ctx context.Context, user auth.User, m tenants.Membership
 		next = encodeCursor(out[limit-1].ID)
 	}
 	return out, next, nil
+}
+
+// HasOpenForm says whether the tenant has a signup form open, for Today's
+// checklist (decision 0053).
+func (s *Service) HasOpenForm(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
+	if err := allowed(m, tenants.FormRead); err != nil {
+		return false, err
+	}
+	var open bool
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		var err error
+		open, err = formsdb.New(tx).HasOpenForm(ctx)
+		return err
+	})
+	return open, wrap("checking for an open form", err)
 }
 
 // Update changes a form.

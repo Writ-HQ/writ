@@ -66,7 +66,7 @@ info:
 
     A workspace can have Writ tell another tool when something happens:
     a person added or changed, a signup confirmed, a case opened or
-    closed (decision 0057). Owners and admins add an endpoint, an `https`
+    closed (decision 0059). Owners and admins add an endpoint, an `https`
     address, and choose its events. Writ then POSTs each event to it as
     JSON (`WebhookPayload`), signed as the Standard Webhooks
     specification describes:
@@ -2317,6 +2317,351 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/activities:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: createActivity
+      summary: Log a call, meeting, visit, letter or note
+      description: >-
+        Something that happened with the person, recorded by the caller.
+        `occurred_at` defaults to now and cannot be in the future. Owners,
+        admins and staff (decision 0054).
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActivityRequest"
+            example:
+              kind: call
+              summary: Asked about the community garden
+              details: Wants to volunteer on Saturdays.
+      responses:
+        "201":
+          description: The activity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/timeline:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: getPersonTimeline
+      summary: Everything that happened with a person
+      description: >-
+        Activities, cases opened, closed and reopened, mailings sent,
+        consent changes and social conversations, newest first. Each kind
+        is there only for a role that may see it elsewhere: cases need
+        case access, mailings email access, conversations inbox access.
+        `show` keeps only some kinds. Owners, admins and staff (decision
+        0054).
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: show
+          in: query
+          required: false
+          description: The kinds to show; all those the caller may see when left out.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 5
+            items:
+              $ref: "#/components/schemas/TimelineSource"
+      responses:
+        "200":
+          description: One page of the timeline.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelinePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/activities/{activity_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ActivityId"
+    patch:
+      operationId: updateActivity
+      summary: Change an activity
+      description: >-
+        Whoever recorded it (owners, admins and staff), or any owner or
+        admin. Fields left out stay as they are.
+      tags: [people]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateActivityRequest"
+      responses:
+        "200":
+          description: The activity after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteActivity
+      summary: Delete an activity
+      description: >-
+        Whoever recorded it, or any owner or admin. Recorded in the audit
+        log. Deleted activities are removed for good by the retention purge.
+      tags: [people]
+      responses:
+        "204":
+          description: The activity is deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/tasks:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listTasks
+      summary: The team's tasks
+      description: >-
+        Open tasks soonest due first, those with no day last; or, with
+        `status=done`, done tasks latest first. Owners, admins and staff
+        (decision 0055).
+      tags: [tasks]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Open tasks when left out.
+          schema:
+            $ref: "#/components/schemas/TaskStatus"
+        - name: mine
+          in: query
+          required: false
+          description: Only the caller's tasks.
+          schema:
+            type: boolean
+        - name: assignee_id
+          in: query
+          required: false
+          description: Only one member's tasks.
+          schema:
+            type: string
+            format: uuid
+        - name: unassigned
+          in: query
+          required: false
+          description: Only tasks for no one.
+          schema:
+            type: boolean
+        - name: person_id
+          in: query
+          required: false
+          description: Only the tasks about one person.
+          schema:
+            type: string
+            format: uuid
+        - name: due
+          in: query
+          required: false
+          description: >-
+            Open tasks only: `overdue`, due before today, or `today`, on the
+            workspace's clock.
+          schema:
+            type: string
+            enum: [overdue, today]
+      responses:
+        "200":
+          description: One page of tasks.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createTask
+      summary: Add a task
+      description: >-
+        For the caller unless `assignee_id` names another member who works
+        with people. Owners, admins and staff.
+      tags: [tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskRequest"
+            example:
+              title: Call back about the garden plot
+              due_on: "2026-12-14"
+      responses:
+        "201":
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/tasks/{task_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/TaskId"
+    get:
+      operationId: getTask
+      summary: One task
+      description: Owners, admins and staff.
+      tags: [tasks]
+      responses:
+        "200":
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateTask
+      summary: Change a task, or mark it done
+      description: >-
+        Fields left out stay as they are; `clear` empties the person, the
+        assignee or the day. `done` marks it done or open again. Owners,
+        admins and staff.
+      tags: [tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskRequest"
+      responses:
+        "200":
+          description: The task after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteTask
+      summary: Delete a task
+      description: Owners, admins and staff. Recorded in the audit log.
+      tags: [tasks]
+      responses:
+        "204":
+          description: The task is deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/organisations:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -3449,7 +3794,7 @@ paths:
       description: >-
         Every endpoint, newest first. An endpoint's secret is shown only
         when it is made or replaced. Owners and admins (`webhook.manage`,
-        decision 0057).
+        decision 0059).
       tags: [webhooks]
       parameters:
         - $ref: "#/components/parameters/Cursor"
@@ -3804,7 +4149,9 @@ paths:
         may ask; what they see depends on what their role may read, so a
         volunteer gets no tasks and no case figures. Each task has a kind,
         which the client turns into a sentence in the user's language, and
-        a count; kinds with nothing to do are left out.
+        a count; kinds with nothing to do are left out. While the
+        workspace is being set up, owners and admins also get a
+        getting-started checklist.
       tags: [today]
       responses:
         "200":
@@ -3819,6 +4166,11 @@ paths:
                     count: 2
                   - kind: unassigned_cases
                     count: 1
+                checklist:
+                  - item: add_people
+                    done: true
+                  - item: invite_team
+                    done: false
                 cases:
                   period_days: 7
                   opened: {this_period: 5, last_period: 3}
@@ -3841,7 +4193,7 @@ paths:
         Public. The part of this document another tool may use: the
         operations an API key may call, the schemas they use, the webhook
         payload, and the sections of the introduction about keys, webhooks,
-        errors, limits and pagination (decision 0058). It is OpenAPI 3.1 as
+        errors, limits and pagination (decision 0060). It is OpenAPI 3.1 as
         JSON, made from this document when the server was built, so it
         changes only with a new release.
       tags: [reference]
@@ -3884,6 +4236,232 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/payment-account:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getPaymentAccount
+      summary: The workspace's Stripe account
+      description: >-
+        Whether the workspace has connected a Stripe account, and whether it
+        can take payments yet. Money goes straight to that account: Writ
+        never holds it (decision 0057). Owners, admins and staff.
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "200":
+          description: The account, or `not_connected`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      operationId: disconnectPaymentAccount
+      summary: Stop taking payments through the Stripe account
+      description: >-
+        Writ stops making payment links for the account. The Stripe account
+        itself is the workspace's and stays as it is, with its payments.
+        Owners only. Recorded in the audit log.
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "204":
+          description: Disconnected.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/payment-account/onboarding:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: startPaymentOnboarding
+      summary: Connect a Stripe account, or finish setting it up
+      description: >-
+        Makes the workspace's Stripe account the first time, then returns
+        a single-use link to Stripe's own pages, where the owner gives
+        Stripe what it needs. Stripe sends them back to the web app's
+        payment settings. Owners only. Without payments on this server,
+        503 `provider_not_configured`.
+      tags: [payments]
+      x-writ-pack: payments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentOnboardingRequest"
+      responses:
+        "200":
+          description: Where to send the owner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOnboarding"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/payment-account/refresh:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: refreshPaymentAccount
+      summary: Ask Stripe whether the account can take payments now
+      description: >-
+        Reads the account from Stripe, as the web app does when Stripe
+        sends the owner back. Stripe's webhook keeps it current otherwise.
+        Owners only.
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/payments:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listPayments
+      summary: Payments, newest first
+      description: >-
+        Every payment the workspace asked for, paid or not, newest first;
+        with `person_id`, only that person's. Owners, admins and staff.
+      tags: [payments]
+      x-writ-pack: payments
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: person_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of payments.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createPayment
+      summary: Ask for a payment
+      description: >-
+        Makes a Stripe Checkout link for an amount in Canadian dollars,
+        once or every month, to send to someone or to open while they are
+        on the phone. Card details go to Stripe, never to Writ. The link
+        lasts 24 hours. When it is paid, the payment is the named person's,
+        or the earliest person with the address the payer gave, or a person
+        added with it (without consent to email). Needs a connected account
+        that can take payments (409 `payment_account_required`). Owners,
+        admins and staff. Recorded in the audit log.
+      tags: [payments]
+      x-writ-pack: payments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentRequest"
+      responses:
+        "201":
+          description: The payment, with its link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/payments/{payment_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: payment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getPayment
+      summary: One payment
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "200":
+          description: The payment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v1/tenants/{tenant_id}/automatic-messages:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -4024,6 +4602,154 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mail-templates:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listMailTemplates
+      summary: The tenant's mail templates
+      description: >-
+        Newest first. A tenant has at most 100. Owners, admins and staff
+        (decision 0050).
+      tags: [mailings]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of templates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTemplatePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createMailTemplate
+      summary: Save a mail template
+      description: >-
+        From text (`en`, `fr` or both), or from a mailing (`mailing_id`,
+        a draft or one sent), whose English and French versions are
+        copied; not both. `409 conflict` when the tenant has 100
+        templates. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMailTemplateRequest"
+      responses:
+        "201":
+          description: The template.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTemplate"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mail-templates/{template_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailTemplateId"
+    get:
+      operationId: getMailTemplate
+      summary: One mail template
+      description: Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The template.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTemplate"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateMailTemplate
+      summary: Change a mail template
+      description: >-
+        Fields left out stay as they are. Mailings already started from it
+        do not change. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMailTemplateRequest"
+      responses:
+        "200":
+          description: The template.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTemplate"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteMailTemplate
+      summary: Delete a mail template
+      description: Mailings started from it do not change. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/mailings:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -4060,7 +4786,9 @@ paths:
       summary: Write a mailing
       description: >-
         A draft, in English, French or both; either may be left out until
-        it is sent. Owners, admins and staff.
+        it is sent. With `template_id`, the draft starts as a copy of that
+        template's English and French versions (not with `en` or `fr`).
+        Owners, admins and staff.
       tags: [mailings]
       requestBody:
         required: true
@@ -4120,8 +4848,10 @@ paths:
       operationId: updateMailing
       summary: Change a draft
       description: >-
-        Only a draft can change (`409` once it is sent). Fields left out
-        stay as they are. Owners, admins and staff.
+        Only a draft or a scheduled mailing can change (`409` once it is
+        sent); changing a scheduled one returns it to draft, so it is not
+        sent until scheduled again. Fields left out stay as they are.
+        Owners, admins and staff.
       tags: [mailings]
       requestBody:
         required: true
@@ -4156,8 +4886,9 @@ paths:
       operationId: deleteMailing
       summary: Delete a draft
       description: >-
-        Only a draft (`409` once it is sent: a sent mailing stays, as a
-        record). Owners, admins and staff.
+        Only a draft or a scheduled mailing, which is then not sent
+        (`409` once it is sent: a sent mailing stays, as a record).
+        Owners, admins and staff.
       tags: [mailings]
       responses:
         "204":
@@ -4231,7 +4962,7 @@ paths:
         or both languages when theirs is not known. `409` with code
         `mail_settings_required` until the tenant's mail settings are set,
         `no_recipients` when no one can be emailed, or `conflict` if it
-        is not a draft. `503 provider_not_configured` when this server cannot send email. Recorded
+        is not a draft or scheduled (a scheduled one is sent now instead). `503 provider_not_configured` when this server cannot send email. Recorded
         in the audit log.
       tags: [mailings]
       responses:
@@ -4270,6 +5001,205 @@ paths:
       responses:
         "200":
           description: The mailing, cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    get:
+      operationId: getMailingPicture
+      summary: A mailing's picture
+      description: >-
+        The picture as a JPEG without metadata, for the team to see. A
+        deployed server answers `303` with a link to the file in storage
+        that works for five minutes; a development server with files in a
+        folder sends the file itself (`200`). `404` for a mailing with no
+        picture. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "303":
+          description: A link to the picture, for five minutes.
+          headers:
+            Location:
+              description: The link. It carries its own signature.
+              required: true
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              required: true
+              schema:
+                type: string
+        "200":
+          description: The picture.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: setMailingPicture
+      summary: Give a draft its picture
+      description: >-
+        The body is the picture itself: a JPEG or PNG of at most 8 MB and
+        25 megapixels, read by its bytes. Writ keeps a fresh JPEG of it,
+        upright, without EXIF, GPS or other metadata, and made to fit
+        within 1200 by 1600 pixels, in place of any picture the mailing had
+        (decision 0052). It is shown above the text and sent inside each
+        email, never loaded from a server. Describe it in each language
+        with `picture_alt`. `422` (field `file`) for anything else, `409`
+        unless it is a draft, `503 provider_not_configured` when this
+        server keeps no files. Owners, admins and staff.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: The mailing, with its picture.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: removeMailingPicture
+      summary: Take a draft's picture away
+      description: >-
+        `409` unless it is a draft. The descriptions stay, for the next
+        picture. Owners, admins and staff.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The mailing, without a picture.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: scheduleMailing
+      summary: Schedule a mailing
+      description: >-
+        Owners and admins only. Sends the draft at `send_at`, at least a
+        minute and at most 365 days from now, as the person who scheduled
+        it; scheduling a scheduled mailing again moves it. Checked now as
+        sending is (`409 mail_settings_required`, `422` for a mailing with
+        no text or whose list was deleted, `409 conflict` if it is not a
+        draft or scheduled, `503 provider_not_configured`), and again when
+        the time comes: if the person is no longer an owner or admin, the
+        mail settings are gone, the list was deleted or no one would get
+        it, the mailing returns to draft with `schedule_failure` saying
+        why. The audience is fixed when it goes out. Changing the mailing
+        returns it to draft. Recorded in the audit log.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleMailingRequest"
+      responses:
+        "200":
+          description: The mailing, scheduled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: unscheduleMailing
+      summary: Unschedule a mailing
+      description: >-
+        Owners and admins only. Returns a scheduled mailing to draft.
+        `409` unless it is scheduled. Recorded in the audit log.
+      tags: [mailings]
+      responses:
+        "200":
+          description: The mailing, a draft again.
           content:
             application/json:
               schema:
@@ -5796,6 +6726,44 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/webhooks/stripe:
+    post:
+      operationId: receiveStripeWebhook
+      summary: Events from Stripe
+      description: >-
+        Public. Stripe sends events on the workspaces' connected accounts:
+        accounts set up, payments made, refunded and failed, monthly
+        payments renewed and cancelled. The body must be signed with the
+        endpoint's secret (`Stripe-Signature`, at most five minutes old),
+        or `403`. Events for accounts no workspace has, and kinds Writ does
+        not use, are ignored. `200` once the event is kept to be worked
+        through; Stripe sends it again otherwise. Not rate limited.
+      tags: [webhooks]
+      security: []
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 1000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StripeWebhook"
+      responses:
+        "200":
+          description: Kept.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/admin/accounts/lock:
     post:
       operationId: lockAccount
@@ -6017,6 +6985,14 @@ components:
       schema:
         type: string
         format: uuid
+    MailTemplateId:
+      name: template_id
+      in: path
+      required: true
+      description: A mail template's `id`. `404` unless it is a live template of this tenant.
+      schema:
+        type: string
+        format: uuid
     MailingId:
       name: mailing_id
       in: path
@@ -6109,6 +7085,22 @@ components:
       in: path
       required: true
       description: An organisation's `id`. `404` unless it is a live organisation of this tenant.
+      schema:
+        type: string
+        format: uuid
+    ActivityId:
+      name: activity_id
+      in: path
+      required: true
+      description: The `id` of an activity.
+      schema:
+        type: string
+        format: uuid
+    TaskId:
+      name: task_id
+      in: path
+      required: true
+      description: The `id` of a task.
       schema:
         type: string
         format: uuid
@@ -6410,9 +7402,62 @@ components:
     MailingStatus:
       type: string
       description: >-
-        `draft`, `sending` (going out in the background), `sent`, or
-        `cancelled` (stopped while sending).
-      enum: [draft, sending, sent, cancelled]
+        `draft`, `scheduled` (waiting to be sent at `scheduled_at`),
+        `sending` (going out in the background), `sent`, or `cancelled`
+        (stopped while sending).
+      enum: [draft, scheduled, sending, sent, cancelled]
+    MailingPictureAlt:
+      type: object
+      additionalProperties: false
+      description: >-
+        What the picture shows, in each language, for people who cannot
+        see it. Empty marks it as decoration. A language left out stays as
+        it is.
+      properties:
+        en:
+          type: string
+          maxLength: 300
+        fr:
+          type: string
+          maxLength: 300
+    MailingPicture:
+      type: object
+      required: [id, width, height, alt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Changes when the picture does.
+        width:
+          type: integer
+        height:
+          type: integer
+        alt:
+          type: object
+          required: [en, fr]
+          properties:
+            en:
+              type: string
+            fr:
+              type: string
+    MailingScheduleFailure:
+      type: string
+      description: >-
+        Why a scheduled mailing was not sent and returned to draft:
+        `not_allowed` (the person who scheduled it is no longer an owner
+        or admin), `no_settings` (the mail settings are not set),
+        `list_gone` (its list was deleted), `no_recipients` (no one would
+        get it).
+      enum: [not_allowed, no_settings, list_gone, no_recipients]
+    ScheduleMailingRequest:
+      type: object
+      additionalProperties: false
+      required: [send_at]
+      properties:
+        send_at:
+          type: string
+          format: date-time
+          description: When to send it, at least a minute and at most 365 days from now.
     AutomaticKind:
       type: string
       description: >-
@@ -6567,8 +7612,8 @@ components:
           description: How many would get both, their language not being known.
     Mailing:
       type: object
-      required: [id, name, status, en, fr, list_id, require_opt_in, recipient_count, stats, created_by,
-        sent_by, started_at, finished_at, created_at, updated_at]
+      required: [id, name, status, en, fr, list_id, require_opt_in, picture, recipient_count, stats, created_by,
+        sent_by, started_at, finished_at, scheduled_at, scheduled_by, schedule_failure, created_at, updated_at]
       properties:
         id:
           type: string
@@ -6590,6 +7635,11 @@ components:
           type: [string, "null"]
           format: uuid
           description: The list it goes to, or null for everyone.
+        picture:
+          description: Its picture, shown above the text (decision 0052), or null.
+          oneOf:
+            - $ref: "#/components/schemas/MailingPicture"
+            - type: "null"
         require_opt_in:
           type: boolean
           description: >-
@@ -6616,6 +7666,21 @@ components:
         finished_at:
           type: [string, "null"]
           format: date-time
+        scheduled_at:
+          type: [string, "null"]
+          format: date-time
+          description: When it is to be sent, while scheduled; kept once sent.
+        scheduled_by:
+          type: [string, "null"]
+          format: uuid
+          description: Who scheduled it, while scheduled; kept once sent.
+        schedule_failure:
+          description: >-
+            Set when a scheduled mailing could not be sent and returned to
+            draft; cleared when it is changed, scheduled again or sent.
+          oneOf:
+            - $ref: "#/components/schemas/MailingScheduleFailure"
+            - type: "null"
         created_at:
           type: string
           format: date-time
@@ -6681,6 +7746,86 @@ components:
             $ref: "#/components/schemas/ReceivedMailing"
         page:
           $ref: "#/components/schemas/PageInfo"
+    MailTemplate:
+      type: object
+      description: Text a new mailing can start from (decision 0050).
+      required: [id, name, en, fr, created_by, updated_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: The team's own name for it.
+        en:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        fr:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        created_by:
+          type: string
+          format: uuid
+        updated_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MailTemplatePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/MailTemplate"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateMailTemplateRequest:
+      type: object
+      description: At least one language, from `en`, `fr` or `mailing_id`.
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/MailingContent"
+        fr:
+          $ref: "#/components/schemas/MailingContent"
+        mailing_id:
+          type: string
+          format: uuid
+          description: >-
+            Copy the English and French versions of this mailing, a draft
+            or one sent. Not with `en` or `fr`. `422` with `mailing_id`
+            when it is not a mailing of this tenant.
+    UpdateMailTemplateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        en:
+          $ref: "#/components/schemas/MailingContent"
+        fr:
+          $ref: "#/components/schemas/MailingContent"
+        clear:
+          type: array
+          description: Languages to remove. A template keeps at least one, and a language may not be both set and cleared.
+          items:
+            $ref: "#/components/schemas/MailTemplateClearableField"
+    MailTemplateClearableField:
+      type: string
+      enum: [en, fr]
     MailingPage:
       type: object
       required: [data, page]
@@ -6703,6 +7848,13 @@ components:
           $ref: "#/components/schemas/MailingContent"
         fr:
           $ref: "#/components/schemas/MailingContent"
+        template_id:
+          type: string
+          format: uuid
+          description: >-
+            Start from this template: its English and French versions are
+            copied into the draft. Not with `en` or `fr`. `422` with
+            `template_id` when it is not a live template of this tenant.
         list_id:
           type: string
           format: uuid
@@ -6729,6 +7881,8 @@ components:
           format: uuid
         require_opt_in:
           type: boolean
+        picture_alt:
+          $ref: "#/components/schemas/MailingPictureAlt"
         clear:
           type: array
           description: Fields to empty; `list_id` means everyone. A field may not be both set and cleared.
@@ -7712,6 +8866,159 @@ components:
           minLength: 1
           maxLength: 1000
           description: Why, for the author.
+    StripeWebhook:
+      type: object
+      description: >-
+        An event, as Stripe sends it: see Stripe's documentation for
+        events on connected accounts.
+      additionalProperties: true
+    PaymentAccountStatus:
+      type: string
+      description: >-
+        `not_connected`: no account, or disconnected; `onboarding`: Stripe
+        still needs something from the owner; `active`: it can take
+        payments.
+      enum: [not_connected, onboarding, active]
+    PaymentAccount:
+      type: object
+      required: [status, details_submitted, charges_enabled, connected_at, connected_by]
+      properties:
+        status:
+          $ref: "#/components/schemas/PaymentAccountStatus"
+        details_submitted:
+          type: boolean
+          description: The owner has given Stripe what it asked for.
+        charges_enabled:
+          type: boolean
+          description: Stripe lets the account take payments.
+        connected_at:
+          type: [string, "null"]
+          format: date-time
+        connected_by:
+          type: [string, "null"]
+          format: uuid
+    PaymentOnboardingRequest:
+      type: object
+      required: [locale]
+      additionalProperties: false
+      properties:
+        locale:
+          $ref: "#/components/schemas/Locale"
+    PaymentOnboarding:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Stripe's page. Single-use, and only for a few minutes.
+    PaymentKind:
+      type: string
+      description: "`one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe."
+      enum: [one_off, monthly]
+    PaymentStatus:
+      type: string
+      description: >-
+        `open`: the link is waiting to be paid; `processing`: paid by a
+        method that takes days to clear; `paid`; `failed`; `expired`: the
+        link was not used in time; `refunded`: wholly refunded (a partial
+        refund stays `paid`, with `refunded_cents`).
+      enum: [open, processing, paid, failed, expired, refunded]
+    SubscriptionStatus:
+      type: string
+      enum: [active, cancelled]
+    Payment:
+      type: object
+      required: [id, kind, amount_cents, currency, description, status, refunded_cents, person_id, payer_name, payer_email,
+        checkout_url, expires_at, paid_at, subscription_status, requested_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/PaymentKind"
+        amount_cents:
+          type: integer
+          format: int64
+          description: In cents.
+        currency:
+          type: string
+          enum: [cad]
+        description:
+          type: string
+          description: What the payer sees on Stripe's page and receipt.
+        status:
+          $ref: "#/components/schemas/PaymentStatus"
+        refunded_cents:
+          type: integer
+          format: int64
+        person_id:
+          type: [string, "null"]
+          format: uuid
+        payer_name:
+          type: [string, "null"]
+          description: The name the payer gave Stripe.
+        payer_email:
+          type: [string, "null"]
+          description: The address the payer gave Stripe.
+        checkout_url:
+          type: [string, "null"]
+          format: uri
+          description: The link to pay, while the payment is `open`.
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        paid_at:
+          type: [string, "null"]
+          format: date-time
+        subscription_status:
+          description: For monthly payments once paid, whether they go on.
+          oneOf:
+            - $ref: "#/components/schemas/SubscriptionStatus"
+            - type: "null"
+        requested_by:
+          type: [string, "null"]
+          format: uuid
+          description: Who asked for it; none for a monthly renewal.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PaymentPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payment"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreatePaymentRequest:
+      type: object
+      required: [amount_cents, kind, description]
+      additionalProperties: false
+      properties:
+        amount_cents:
+          type: integer
+          format: int64
+          minimum: 100
+          maximum: 10000000
+          description: From $1 to $100,000, in cents.
+        kind:
+          $ref: "#/components/schemas/PaymentKind"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 200
+        person_id:
+          type: string
+          format: uuid
+          description: Whose payment it is, if known; their first address is filled in on Stripe's page.
+        language:
+          $ref: "#/components/schemas/Locale"
     MetaWebhook:
       type: object
       description: >-
@@ -7791,6 +9098,7 @@ components:
         - internal_error
         - service_unavailable
         - provider_not_configured
+        - payment_account_required
     ErrorDetailCode:
       type: string
       description: >-
@@ -7828,11 +9136,13 @@ components:
         A set of features for some kinds of tenant, beyond the shared core
         every tenant has. `political` is for campaigns; `nonprofit` for
         advocacy groups and charities; `charity_receipts` (official
-        donation receipts) for charities only; `business` for businesses.
-        An office has none. A tenant's packs follow from its kind, so they
+        donation receipts) for charities only; `business` for businesses;
+        `payments` (taking payments through Stripe) for advocacy groups,
+        charities and businesses. An office has none, and a campaign takes
+        no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they
         never change either. Operations in a pack are marked
         `x-writ-pack`, and are `404` for a tenant without it.
-      enum: [political, nonprofit, charity_receipts, business]
+      enum: [political, nonprofit, charity_receipts, business, payments]
     TimeZone:
       type: string
       description: >-
@@ -7862,7 +9172,7 @@ components:
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, kind, packs, default_locale, time_zone, role, created_at, updated_at]
+      required: [id, name, slug, kind, packs, default_locale, time_zone, checklist_hidden, role, created_at, updated_at]
       properties:
         id:
           type: string
@@ -7885,6 +9195,11 @@ components:
           $ref: "#/components/schemas/Locale"
         time_zone:
           $ref: "#/components/schemas/TimeZone"
+        checklist_hidden:
+          type: boolean
+          description: >-
+            Whether an owner or admin hid the getting-started checklist on
+            Today, for everyone in the tenant.
         role:
           $ref: "#/components/schemas/Role"
         created_at:
@@ -7901,6 +9216,7 @@ components:
         packs: [political]
         default_locale: fr
         time_zone: America/Halifax
+        checklist_hidden: false
         role: owner
         created_at: "2026-11-13T15:04:05Z"
         updated_at: "2026-11-13T15:04:05Z"
@@ -7938,6 +9254,9 @@ components:
           $ref: "#/components/schemas/Locale"
         time_zone:
           $ref: "#/components/schemas/TimeZone"
+        checklist_hidden:
+          type: boolean
+          description: Hide (true) or show again (false) the getting-started checklist on Today.
     Member:
       type: object
       description: One person on a tenant's team.
@@ -9629,10 +10948,12 @@ components:
       description: >-
         `my_cases_overdue`: the caller's cases past their due date.
         `my_cases_quiet`: the caller's cases with nothing done for 14 days.
-        `unassigned_cases`: cases not closed that nobody has. More kinds
-        will come with messages and mailings; clients must skip kinds they
-        do not know.
-      enum: [my_cases_overdue, my_cases_quiet, unassigned_cases]
+        `unassigned_cases`: cases not closed that nobody has.
+        `my_tasks_overdue`: the caller's open tasks due before today.
+        `my_tasks_due_today`: the caller's open tasks due today (decision
+        0055). More kinds will come; clients must skip kinds they do not
+        know.
+      enum: [my_cases_overdue, my_tasks_overdue, my_tasks_due_today, my_cases_quiet, unassigned_cases]
     TodayTask:
       type: object
       required: [kind, count]
@@ -9665,15 +10986,45 @@ components:
           $ref: "#/components/schemas/PeriodCount"
         closed:
           $ref: "#/components/schemas/PeriodCount"
+    ChecklistItemKind:
+      type: string
+      description: >-
+        `add_people`: done once the workspace holds a person.
+        `invite_team`: done once anyone else is a member or has a pending
+        invitation. `connect_social`: done once a Facebook Page or
+        Instagram account is connected. `open_signup_form`: done once a
+        signup form is open. `send_mailing`: done once a mailing has been
+        sent. More items may come; clients must skip items they do not
+        know.
+      enum: [add_people, invite_team, connect_social, open_signup_form, send_mailing]
+    ChecklistItem:
+      type: object
+      required: [item, done]
+      properties:
+        item:
+          $ref: "#/components/schemas/ChecklistItemKind"
+        done:
+          type: boolean
     Today:
       type: object
-      required: [tasks, cases]
+      required: [tasks, checklist, cases]
       properties:
         tasks:
           type: array
           maxItems: 5
           items:
             $ref: "#/components/schemas/TodayTask"
+        checklist:
+          description: >-
+            The getting-started checklist, in order: only the items the
+            caller's role can do. `null` once every item is done, when an
+            owner or admin hid it (`checklist_hidden` on the tenant), or
+            when the caller can do none of them.
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ChecklistItem"
+            - type: "null"
         cases:
           description: "`null` when the caller's role may not read cases."
           oneOf:
@@ -10099,6 +11450,319 @@ components:
             $ref: "#/components/schemas/ImportColumnMapping"
         options:
           $ref: "#/components/schemas/ImportOptions"
+    ActivityKind:
+      type: string
+      description: What kind of thing happened.
+      enum: [call, meeting, visit, email, letter, note, other]
+    Activity:
+      type: object
+      description: >-
+        Something that happened with a person (decision 0054). The summary
+        and details are personal data.
+      required: [id, person_id, kind, summary, details, occurred_at, recorded_by, editable, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        person_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/ActivityKind"
+        summary:
+          type: string
+          description: One line, what it was about.
+        details:
+          type: string
+          description: Empty when none were written.
+        occurred_at:
+          type: string
+          format: date-time
+        recorded_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: Null when the member who recorded it is unknown.
+        editable:
+          type: boolean
+          description: Whether the caller may change or delete it.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateActivityRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, summary]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ActivityKind"
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 200
+        details:
+          type: string
+          maxLength: 10000
+        occurred_at:
+          type: string
+          format: date-time
+          description: When it happened; now when left out. Not in the future.
+    UpdateActivityRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: "#/components/schemas/ActivityKind"
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 200
+        details:
+          type: string
+          maxLength: 10000
+        occurred_at:
+          type: string
+          format: date-time
+    TimelineSource:
+      type: string
+      description: A kind of thing the timeline shows.
+      enum: [activities, cases, mailings, consent, conversations]
+    TimelineItemKind:
+      type: string
+      description: >-
+        What one item is. Each kind fills one of the item's optional
+        fields: `activity`; `case_opened`, `case_closed` and
+        `case_reopened` fill `case`; `mailing_sent` fills `mailing`;
+        `consent_changed` fills `consent`; `conversation` fills
+        `conversation`.
+      enum: [activity, case_opened, case_closed, case_reopened, mailing_sent, consent_changed, conversation]
+    TimelineCase:
+      type: object
+      required: [id, number, summary]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int64
+        summary:
+          type: string
+    TimelineMailing:
+      type: object
+      description: A mailing the person was sent, and what the mail provider reported.
+      required: [id, name, delivered, bounced, complained, clicked, unsubscribed]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The mailing's ID.
+        name:
+          type: string
+        delivered:
+          type: boolean
+        bounced:
+          type: boolean
+        complained:
+          type: boolean
+        clicked:
+          type: boolean
+        unsubscribed:
+          type: boolean
+    TimelineConsent:
+      type: object
+      required: [channel, status, source]
+      properties:
+        channel:
+          $ref: "#/components/schemas/ConsentChannel"
+        status:
+          $ref: "#/components/schemas/ConsentStatus"
+        source:
+          $ref: "#/components/schemas/ConsentSource"
+    TimelineConversation:
+      type: object
+      required: [id, platform, account_name, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The conversation's ID.
+        platform:
+          $ref: "#/components/schemas/SocialPlatform"
+        account_name:
+          type: string
+          description: The Page or account it is with.
+        status:
+          type: string
+          enum: [open, done]
+    TimelineItem:
+      type: object
+      required: [id, kind, at, by]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The ID of the activity, case event, recipient, consent change or conversation.
+        kind:
+          $ref: "#/components/schemas/TimelineItemKind"
+        at:
+          type: string
+          format: date-time
+          description: When it happened; for a conversation, its latest message.
+        by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: The member who did it, when there is one.
+        activity:
+          $ref: "#/components/schemas/Activity"
+        case:
+          $ref: "#/components/schemas/TimelineCase"
+        mailing:
+          $ref: "#/components/schemas/TimelineMailing"
+        consent:
+          $ref: "#/components/schemas/TimelineConsent"
+        conversation:
+          $ref: "#/components/schemas/TimelineConversation"
+    TimelinePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineItem"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    TaskStatus:
+      type: string
+      enum: [open, done]
+    TaskPerson:
+      type: object
+      description: >-
+        The person a task is about. When their record has been deleted,
+        `deleted` is true and the names are empty; the task stays.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    Task:
+      type: object
+      description: One of the team's to-dos (decision 0055). The title and notes may name people.
+      required: [id, title, notes, person, assignee, due_on, overdue, done, done_at, done_by, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        notes:
+          type: string
+        person:
+          oneOf:
+            - $ref: "#/components/schemas/TaskPerson"
+            - type: "null"
+        assignee:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: Null when it is for no one.
+        due_on:
+          type: ["string", "null"]
+          format: date
+          description: A day on the workspace's clock.
+        overdue:
+          type: boolean
+          description: Open and due before today, on the workspace's clock.
+        done:
+          type: boolean
+        done_at:
+          type: ["string", "null"]
+          format: date-time
+        done_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateTaskRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        notes:
+          type: string
+          maxLength: 5000
+        person_id:
+          type: string
+          format: uuid
+        assignee_id:
+          type: string
+          format: uuid
+          description: The caller when left out.
+        due_on:
+          type: string
+          format: date
+    UpdateTaskRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        notes:
+          type: string
+          maxLength: 5000
+        person_id:
+          type: string
+          format: uuid
+        assignee_id:
+          type: string
+          format: uuid
+        due_on:
+          type: string
+          format: date
+        done:
+          type: boolean
+        clear:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            enum: [person_id, assignee_id, due_on]
+    TaskPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

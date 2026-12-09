@@ -164,7 +164,7 @@ func TestWebhooks(t *testing.T) {
 		"events": []string{"case.closed", "person.created", "person.updated", "consent.changed", "case.opened"},
 	})
 	if !strings.HasPrefix(hook.Secret, "whsec_") || hook.IncludePersonalData || hook.Status != oapi.CreatedWebhookStatusActive ||
-		hook.CreatedBy == nil || hook.CreatedBy.Id != admin.id || len(hook.Events) != 5 || hook.Events[0] != oapi.PersonCreated {
+		hook.CreatedBy == nil || hook.CreatedBy.Id != admin.id || len(hook.Events) != 5 || hook.Events[0] != oapi.WebhookEventTypePersonCreated {
 		t.Fatalf("added = %+v", hook)
 	}
 	secret := hook.Secret

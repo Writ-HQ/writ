@@ -107,15 +107,15 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 		if err != nil {
 			return err
 		}
-		_, _ = fmt.Fprintf(out, "erased person %s: %d people (with merged duplicates), %d cases, %d documents, %d conversations; removed %d import files and %d export files; kept %d fingerprints for imports to skip\n",
-			personID, erased.People, erased.Cases, erased.Documents, erased.Conversations, erased.Imports, erased.Exports, erased.Fingerprints)
+		_, _ = fmt.Fprintf(out, "erased person %s: %d people (with merged duplicates), %d cases, %d documents, %d conversations, %d activities, %d tasks; removed %d import files and %d export files; kept %d fingerprints for imports to skip\n",
+			personID, erased.People, erased.Cases, erased.Documents, erased.Conversations, erased.Activities, erased.Tasks, erased.Imports, erased.Exports, erased.Fingerprints)
 		return nil
 	}
 	purged, err := purge.Retention(ctx, pool, store, now(), purge.DefaultPeriods)
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d documents, %d emails, %d import files, %d unconfirmed signups, %d conversations, %d posts, %d pictures, %d organisations, %d audit events, %d security events, %d webhook deliveries\n",
-		purged.Tenants, purged.People, purged.Cases, purged.Documents, purged.Emails, purged.ImportFiles, purged.Signups, purged.Conversations, purged.Posts, purged.Pictures, purged.Organisations, purged.AuditEvents, purged.SecurityEvents, purged.WebhookDeliveries)
+	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d documents, %d emails, %d import files, %d unconfirmed signups, %d conversations, %d posts, %d pictures, %d organisations, %d activities, %d tasks, %d audit events, %d security events, %d webhook deliveries\n",
+		purged.Tenants, purged.People, purged.Cases, purged.Documents, purged.Emails, purged.ImportFiles, purged.Signups, purged.Conversations, purged.Posts, purged.Pictures, purged.Organisations, purged.Activities, purged.Tasks, purged.AuditEvents, purged.SecurityEvents, purged.WebhookDeliveries)
 	return nil
 }

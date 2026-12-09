@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -36,6 +37,17 @@ type Email struct {
 	// Tags name the tenant, mailing and recipient, by id, so that what
 	// the provider later reports can be matched. Never personal data.
 	Tags map[string]string
+	// Inline are pictures the HTML shows by cid:, sent inside the
+	// message (decision 0052).
+	Inline []Inline
+}
+
+// Inline is a picture inside a message, which the HTML part names as
+// cid:ContentID.
+type Inline struct {
+	ContentID   string
+	ContentType string
+	Data        []byte
 }
 
 // Sender hands messages to a mail provider. Amazon SES implements it
@@ -80,9 +92,15 @@ func (s FileSender) Send(_ context.Context, e Email) (string, error) {
 }
 
 // Bytes returns the message in Internet message format, with a plain text
-// and an HTML part. Every header value is checked for line breaks, so no
-// value can add a header.
+// and an HTML part, and with Inline pictures the two wrapped together with
+// them (multipart/related). Every header value is checked for line
+// breaks, so no value can add a header.
 func (e Email) Bytes(now time.Time) ([]byte, error) {
+	for _, in := range e.Inline {
+		if strings.ContainsAny(in.ContentID+in.ContentType, "\r\n<> ") || in.ContentID == "" || len(in.Data) == 0 {
+			return nil, errors.New("messaging: an inline picture is not valid")
+		}
+	}
 	for _, v := range []string{e.From, e.FromName, e.ReplyTo, e.To, e.Subject, e.Unsubscribe} {
 		if strings.ContainsAny(v, "\r\n") {
 			return nil, errors.New("messaging: a header value contains a line break")
@@ -92,14 +110,18 @@ func (e Email) Bytes(now time.Time) ([]byte, error) {
 		return nil, fmt.Errorf("%w: the recipient's address is not valid", ErrRejected)
 	}
 	var buf bytes.Buffer
-	body := multipart.NewWriter(&buf)
+	outer := multipart.NewWriter(&buf)
+	contentType := "multipart/alternative; boundary=" + outer.Boundary()
+	if len(e.Inline) > 0 {
+		contentType = `multipart/related; type="multipart/alternative"; boundary=` + outer.Boundary()
+	}
 	headers := map[string]string{
 		"From":         fold((&mail.Address{Name: e.FromName, Address: e.From}).String()),
 		"To":           (&mail.Address{Address: e.To}).String(),
 		"Subject":      fold(mime.QEncoding.Encode("utf-8", e.Subject)),
 		"Date":         now.Format(time.RFC1123Z),
 		"MIME-Version": "1.0",
-		"Content-Type": "multipart/alternative; boundary=" + body.Boundary(),
+		"Content-Type": contentType,
 	}
 	if e.ReplyTo != "" {
 		headers["Reply-To"] = (&mail.Address{Address: e.ReplyTo}).String()
@@ -119,27 +141,79 @@ func (e Email) Bytes(now time.Time) ([]byte, error) {
 	}
 	out.WriteString("\r\n")
 
-	for _, part := range []struct{ kind, content string }{{"text/plain", e.Text}, {"text/html", e.HTML}} {
-		w, err := body.CreatePart(textproto.MIMEHeader{
-			"Content-Type":              {part.kind + "; charset=utf-8"},
-			"Content-Transfer-Encoding": {"quoted-printable"},
-		})
+	if len(e.Inline) == 0 {
+		if err := e.writeAlternative(outer); err != nil {
+			return nil, err
+		}
+	} else {
+		// The text and HTML first, as one multipart/alternative part, then
+		// each picture, which the HTML names by its Content-ID.
+		var alt bytes.Buffer
+		inner := multipart.NewWriter(&alt)
+		if err := e.writeAlternative(inner); err != nil {
+			return nil, err
+		}
+		w, err := outer.CreatePart(textproto.MIMEHeader{"Content-Type": {"multipart/alternative; boundary=" + inner.Boundary()}})
 		if err != nil {
 			return nil, err
 		}
-		qp := quotedprintable.NewWriter(w)
-		if _, err := qp.Write([]byte(part.content)); err != nil {
+		if _, err := w.Write(alt.Bytes()); err != nil {
 			return nil, err
 		}
-		if err := qp.Close(); err != nil {
-			return nil, err
+		for _, in := range e.Inline {
+			w, err := outer.CreatePart(textproto.MIMEHeader{
+				"Content-Type":              {in.ContentType},
+				"Content-Transfer-Encoding": {"base64"},
+				"Content-ID":                {"<" + in.ContentID + ">"},
+				"Content-Disposition":       {"inline"},
+			})
+			if err != nil {
+				return nil, err
+			}
+			if _, err := w.Write(base64Lines(in.Data)); err != nil {
+				return nil, err
+			}
 		}
 	}
-	if err := body.Close(); err != nil {
+	if err := outer.Close(); err != nil {
 		return nil, err
 	}
 	out.Write(buf.Bytes())
 	return out.Bytes(), nil
+}
+
+// writeAlternative writes the plain text and HTML parts to w, and closes it.
+func (e Email) writeAlternative(w *multipart.Writer) error {
+	for _, part := range []struct{ kind, content string }{{"text/plain", e.Text}, {"text/html", e.HTML}} {
+		pw, err := w.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {part.kind + "; charset=utf-8"},
+			"Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		if err != nil {
+			return err
+		}
+		qp := quotedprintable.NewWriter(pw)
+		if _, err := qp.Write([]byte(part.content)); err != nil {
+			return err
+		}
+		if err := qp.Close(); err != nil {
+			return err
+		}
+	}
+	return w.Close()
+}
+
+// base64Lines encodes data as base64 in lines of 76 characters, as mail
+// requires.
+func base64Lines(data []byte) []byte {
+	enc := base64.StdEncoding.EncodeToString(data)
+	var b bytes.Buffer
+	for len(enc) > 76 {
+		b.WriteString(enc[:76] + "\r\n")
+		enc = enc[76:]
+	}
+	b.WriteString(enc + "\r\n")
+	return b.Bytes()
 }
 
 // fold puts each encoded word of a header value after the first on a line

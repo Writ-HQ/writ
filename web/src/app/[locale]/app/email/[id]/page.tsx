@@ -7,19 +7,35 @@ import { RefreshWhile } from "@/components/app/refresh-while";
 import { NoAccess } from "@/components/app/states";
 import { Card } from "@/components/dashboard/kit";
 import { MailingEditor } from "@/components/email/mailing-editor";
+import { MailingPicture } from "@/components/email/mailing-picture";
 import { MailingContentView, MailingResults } from "@/components/email/mailing-results";
 import { MailingStatusBadge } from "@/components/email/status";
+import { SaveAsTemplateButton } from "@/components/email/template-actions";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { audienceOf, isSending, mailingToForm } from "@/lib/email/email";
+import { audienceOf, isSending, isUnsent, mailingToForm } from "@/lib/email/email";
 import { loadMailSettings } from "@/lib/email/server";
 import { loadLists, orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
+import { zoneName } from "@/lib/workspace/time-zone";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
-import { cancelMailing, countAudience, createMailing, deleteMailing, sendMailing, testMailing, updateMailing } from "../actions";
+import {
+  cancelMailing,
+  countAudience,
+  createMailing,
+  deleteMailing,
+  removeMailingPicture,
+  saveAsTemplate,
+  scheduleMailing,
+  sendMailing,
+  setMailingPicture,
+  testMailing,
+  unscheduleMailing,
+  updateMailing,
+} from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -38,6 +54,7 @@ export default async function MailingPage({ params }: Props) {
   const ctx = { ...ws, locale };
   const role = ws.current.role;
   const t = await getTranslations("App.email");
+  const tc = await getTranslations("App.clock");
   if (!can(role, "mailing.write")) {
     const tx = await getTranslations("App.noAccess");
     return <NoAccess title={tx("title")} body={tx("body")} />;
@@ -72,15 +89,26 @@ export default async function MailingPage({ params }: Props) {
       <RefreshWhile active={isSending(mailing.status)} everyMs={4000} />
 
       <div className="mt-8">
-        {mailing.status === "draft" ? (
+        {isUnsent(mailing.status) ? (
           <MailingEditor
             mailingId={mailing.id}
             initial={mailingToForm(mailing)}
             lists={lists}
             canSend={can(role, "mailing.send")}
             configured={settings?.configured ?? false}
-            actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience }}
+            scheduling={{
+              timeZone: ws.current.timeZone,
+              zoneLabel: tc(`zones.${zoneName(ws.current.timeZone)}`),
+              at: mailing.status === "scheduled" ? mailing.scheduled_at : null,
+              failure: mailing.schedule_failure,
+            }}
+            actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing, saveAsTemplate }}
           />
+        ) : null}
+        {mailing.status === "draft" ? (
+          <div className="mt-5">
+            <MailingPicture mailingId={mailing.id} picture={mailing.picture} set={setMailingPicture} remove={removeMailingPicture} update={updateMailing} />
+          </div>
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Card title={t("results.title")}>
@@ -97,6 +125,11 @@ export default async function MailingPage({ params }: Props) {
               </Card>
               <Card title={t("content")}>
                 <MailingContentView mailing={mailing} />
+                {(mailing.en || mailing.fr) && (
+                  <div className="mt-4">
+                    <SaveAsTemplateButton mailingId={mailing.id} name={mailing.name} save={saveAsTemplate} />
+                  </div>
+                )}
               </Card>
             </div>
           </div>

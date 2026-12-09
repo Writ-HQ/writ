@@ -12,7 +12,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 // The developer guide, public: API keys, requests, pages, errors, webhooks
 // and a link to the reference the API serves at /v1/openapi.json
-// (decision 0058).
+// (decision 0060).
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
