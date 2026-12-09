@@ -60,6 +60,7 @@ export default async function AppLayout({ children, params }: Props) {
           list: workspaces.map(({ id, name }) => ({ id, name })),
           current: current?.id ?? null,
           role: current?.role ?? null,
+          canCreate: me.data.platform_admin,
         }}
         switchWorkspace={switchWorkspace}
         counts={unread ? { inbox: unread } : {}}

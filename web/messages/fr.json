@@ -556,13 +556,15 @@
       "closeMenu": "Fermer le menu",
       "collapse": "Réduire la barre latérale",
       "expand": "Agrandir la barre latérale",
-      "office": "Bureau",
       "profile": "Profil et compte",
       "signOut": "Se déconnecter",
       "groups": {
         "social": "Réseaux sociaux",
         "outreach": "Rayonnement"
-      }
+      },
+      "workspaces": "Vos espaces de travail",
+      "workspaceMenu": "Espace de travail : {name}. Changer ou créer un espace de travail",
+      "createWorkspace": "Créer un espace de travail"
     },
     "about": {
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",

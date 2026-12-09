@@ -303,57 +303,119 @@ export type ShellWorkspace = {
   /** Null for someone who belongs to no workspace yet. */
   current: string | null;
   role: Role | null;
+  /** Whether the user may create workspaces (a platform admin). */
+  canCreate?: boolean;
 };
 
-const switcherClass =
-  "h-9 max-w-[60vw] cursor-pointer appearance-none truncate rounded-md border border-white/15 bg-white/[0.08] pr-9 pl-3.5 text-[13.5px] font-medium text-white hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 sm:max-w-xs";
-
-/** The workspace picker in the top bar. Switching opens the new workspace's home. */
-function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace; switchTo?: (locale: string, id: string) => Promise<ActionResult> }) {
+/**
+ * The workspace menu in the top bar: the current workspace's name, opening
+ * a list of the user's workspaces (choosing one switches to it and opens
+ * its home) and, for those who may, a way to create another. It is a
+ * button even with one workspace, so creating one is always in reach.
+ */
+function WorkspaceMenu({
+  list,
+  current,
+  onSwitch,
+  canCreate,
+  pending = false,
+}: {
+  list: { id: string; name: string }[];
+  current: string;
+  onSwitch: (id: string) => void;
+  canCreate: boolean;
+  pending?: boolean;
+}) {
   const t = useTranslations("Dashboard.shell");
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const name = list.find((w) => w.id === current)?.name ?? "";
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        disabled={pending}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label={t("workspaceMenu", { name })}
+        className="flex h-9 max-w-[60vw] items-center gap-2 rounded-md border border-white/15 bg-white/[0.08] pr-2.5 pl-3.5 text-[13.5px] font-medium text-white transition-colors hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60 sm:max-w-xs"
+      >
+        <span className="truncate">{name}</span>
+        <Glyph className="size-3.5 shrink-0 text-white/60" d="M4 6l4 4 4-4" />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute top-full right-0 z-50 mt-1.5 w-72 max-w-[85vw] overflow-hidden rounded-xl border border-line bg-white py-1 text-ink shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]"
+        >
+          <p className="px-3 pt-1.5 pb-1 text-[11.5px] font-medium text-faint">{t("workspaces")}</p>
+          {list.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={w.id === current}
+              onClick={() => {
+                setOpen(false);
+                if (w.id !== current) onSwitch(w.id);
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+            >
+              <span className="min-w-0 flex-1 truncate">{w.name}</span>
+              {w.id === current && <Glyph className="size-3.5 shrink-0 text-ink" d="M3.5 8.5l3 3 6-7" />}
+            </button>
+          ))}
+          {canCreate && (
+            <div className="mt-1 border-t border-line/70 pt-1">
+              <Link
+                href="/app/settings#new-workspace"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+              >
+                <Glyph className="size-3.5 shrink-0" d="M8 3.5v9M3.5 8h9" />
+                {t("createWorkspace")}
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The app's workspace menu: switching is a server action, and opens the new workspace's home. */
+function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace; switchTo?: (locale: string, id: string) => Promise<ActionResult> }) {
   const te = useTranslations("App.errors");
   const locale = useLocale();
   const [pending, startTransition] = useTransition();
-  const current = workspace.current ?? "";
-  if (workspace.list.length === 1 || !switchTo) {
-    return <span className="max-w-[60vw] truncate px-1 text-[13.5px] font-medium sm:max-w-xs">{workspace.list.find((w) => w.id === current)?.name}</span>;
-  }
   const change = (id: string) =>
+    switchTo &&
     startTransition(async () => {
       const result = await switchTo(locale, id);
       // On success the action redirects, so only a refusal comes back.
       if (!result.ok) toast.error(errorText(te, result.error));
     });
-  return (
-    <label className="relative">
-      <span className="sr-only">{t("office")}</span>
-      <select value={current} disabled={pending} onChange={(e) => change(e.target.value)} className={switcherClass}>
-        {workspace.list.map((w) => (
-          <option key={w.id} value={w.id} className="text-ink">
-            {w.name}
-          </option>
-        ))}
-      </select>
-      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-white/60" d="M4 6l4 4 4-4" />
-    </label>
-  );
+  return <WorkspaceMenu list={workspace.list} current={workspace.current ?? ""} onSwitch={change} canCreate={workspace.canCreate ?? false} pending={pending} />;
 }
 
 /** The preview's fictional offices: switching changes nothing but the name. */
 function PreviewOffices() {
-  const t = useTranslations("Dashboard.shell");
   const [office, setOffice] = useState<string>(offices[0].id);
-  return (
-    <label className="relative">
-      <span className="sr-only">{t("office")}</span>
-      <select value={office} onChange={(e) => setOffice(e.target.value)} className={switcherClass}>
-        {offices.map((o) => (
-          <option key={o.id} value={o.id} className="text-ink">
-            {o.name}
-          </option>
-        ))}
-      </select>
-      <Glyph className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-white/60" d="M4 6l4 4 4-4" />
-    </label>
-  );
+  return <WorkspaceMenu list={[...offices]} current={office} onSwitch={setOffice} canCreate />;
 }

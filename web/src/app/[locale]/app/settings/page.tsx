@@ -123,7 +123,7 @@ export default async function SettingsPage({ params }: Props) {
         </section>
       )}
       {me.data.platform_admin && (
-        <section aria-labelledby="new-workspace-heading" className="mt-8">
+        <section id="new-workspace" aria-labelledby="new-workspace-heading" className="mt-8 scroll-mt-20">
           <CreateWorkspace headingId="new-workspace-heading" create={createWorkspace} />
         </section>
       )}

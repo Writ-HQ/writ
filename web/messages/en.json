@@ -556,13 +556,15 @@
       "closeMenu": "Close menu",
       "collapse": "Collapse sidebar",
       "expand": "Expand sidebar",
-      "office": "Office",
       "profile": "Profile and account",
       "signOut": "Sign out",
       "groups": {
         "social": "Social",
         "outreach": "Outreach"
-      }
+      },
+      "workspaces": "Your workspaces",
+      "workspaceMenu": "Workspace: {name}. Switch or create a workspace",
+      "createWorkspace": "Create a workspace"
     },
     "about": {
       "casework": "Track every request from constituents, from first contact to resolution.",
