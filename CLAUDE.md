@@ -1,16 +1,22 @@
 # Writ — Project Memory
 
 ## What this is
-A multi-tenant, automated CRM for political campaigns in Canada. Modelled on
-Campaign Nucleus (US), with two differences: native social media integration
-and Canada-specific compliance, bilingual support, and privacy.
+A multi-tenant, automated CRM for any organisation in Canada: constituency
+offices, political campaigns, advocacy groups, nonprofits and charities,
+and businesses (decision 0046). It started from Campaign Nucleus (US), with
+native social media integration and Canada-specific compliance, bilingual
+support, and privacy. How Writ grows beyond political customers is in
+/docs/proposals/writ-for-everyone.md; charity and business kinds, feature
+packs, organisations and payments from it are built (decisions 0048, 0049
+and 0057).
 
-Each customer (a campaign, candidate, riding association, or advocacy group)
-is a tenant. Tenants are often political opponents, so data isolation between
-them is the most important property of the system.
+Each customer (an office, a campaign, a group, a charity or a business) is
+a tenant. Tenants are often political opponents or competitors, so data
+isolation between them is the most important property of the system.
 
 ## Users
-- Owner / campaign manager: full control, billing, exports
+- Owner (an office or campaign manager, an executive director, a business
+  owner): full control, billing, exports
 - Admin: manages team, settings, and data
 - Staff: day-to-day CRM, messaging, social inbox
 - Volunteer: limited access to assigned lists only
@@ -18,8 +24,9 @@ them is the most important property of the system.
 First customer type: constituency offices (federal or provincial), then
 campaigns and advocacy groups; see /docs/decisions/0007. Keep the schema
 jurisdiction-neutral. Office and campaign data must never mix (product
-plan, Guardrails), and Writ does not connect to WhatsApp (its policy
-prohibits political use).
+plan, Guardrails), and Writ does not connect to WhatsApp for any customer
+(its policy bars political use and companies offering political
+campaigning services, which Writ is; decision 0046).
 
 ## Roadmap (15 weeks)
 - Weeks 1–3: Foundation — repo, CI, staging, auth with MFA, tenants, roles,
@@ -32,7 +39,9 @@ prohibits political use).
   contacts, scheduled publishing with approvals. Penetration test week 15.
 - Later: automation journeys (Temporal), donations and tax receipts, events,
   riding maps (PostGIS), SMS, more social platforms, AI features, mobile
-  canvassing app.
+  canvassing app. Proposed beyond that (not approved): CRA charity
+  receipts, pipelines and invoices; see
+  /docs/proposals/writ-for-everyone.md.
 
 Current status: Week 1. API skeleton exists in /api (config, slog JSON
 logging, request ID and recovery middleware, graceful shutdown, /healthz,
@@ -191,7 +200,11 @@ contacts.Names and roles through tenants.ActiveRoles. See
 /docs/decisions/0015. Today is in (GET /v1/tenants/{tenant_id}/today,
 package today, no tables): up to five tasks as kinds and counts, which
 the web app words, and cases opened and closed this week against last.
-See /docs/decisions/0016. Lists are in (/v1/tenants/{tenant_id}/lists):
+See /docs/decisions/0016. Today also carries a getting-started checklist
+for owners and admins (add people, invite the team, connect social, open a
+form, send a mailing), each item worked out from what exists, until all
+are done or one of them hides it for everyone (tenants.checklist_hidden_at,
+PATCH checklist_hidden); see /docs/decisions/0053. Lists are in (/v1/tenants/{tenant_id}/lists):
 a name and a saved filter (tags, language, consent, city, postal prefix,
 field values, has email or phone) evaluated by the same ListPeople query
 as /people; volunteers read only the lists assigned to them (list.read
@@ -514,7 +527,7 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
   error message, via next-intl. A test fails if a key is missing in fr.
 - All data stays in AWS ca-central-1.
 - Design for: consent records, data retention and deletion, breach
-  notification, and no sale of voter data.
+  notification, and no sale of personal data (voter data included).
 - Stay non-partisan in naming, copy, examples, and colours.
 
 ## Working conventions
