@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
@@ -132,6 +133,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		JWKSURL:  api.idp.JWKSURL(),
 		Now:      api.Now,
 	}), db.App, opts)
+	// Workspace API keys act as the member who made them (decision 0056).
+	apiKeyService := apikeys.NewService(db.App, authenticator)
 	if tenantOpts.EmailInvitations && tenantOpts.Inserter == nil {
 		tenantOpts.Inserter = inserter(t)
 	}
@@ -162,7 +165,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Mail:     messaging.NewHandler(messaging.NewService(db.App, inserter(t), true)),
 		Forms:    forms.NewHandler(forms.NewService(db.App, inserter(t), true).WithFiles(store)),
 		Social:   social.NewHandler(social.NewService(db.App, inserter(t), socialOptionsWith(t, store))),
-	}, httpserver.Options{})
+		APIKeys:  apikeys.NewHandler(apiKeyService),
+	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }
 

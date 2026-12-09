@@ -8,11 +8,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/audit/auditdb"
+	"github.com/Writ-HQ/writ/api/internal/auth"
 )
 
 // Event is one sensitive action.
@@ -40,6 +42,13 @@ type Event struct {
 func Record(ctx context.Context, tx pgx.Tx, e Event) error {
 	if e.TenantID == uuid.Nil || e.Action == "" || e.EntityType == "" {
 		return errors.New("audit: an event needs a tenant, an action and an entity type")
+	}
+	// A change made with an API key says which (decision 0056).
+	if key, ok := auth.APIKeyFromContext(ctx); ok {
+		m := make(map[string]any, len(e.Metadata)+1)
+		maps.Copy(m, e.Metadata)
+		m["api_key_id"] = key.ID
+		e.Metadata = m
 	}
 	metadata := json.RawMessage(`{}`)
 	if len(e.Metadata) > 0 {

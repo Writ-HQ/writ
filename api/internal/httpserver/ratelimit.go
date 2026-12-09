@@ -72,6 +72,14 @@ func RateLimitByUser(logger *slog.Logger, limiter ratelimit.Limiter) func(http.H
 			return next
 		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// A request made with an API key is counted by key, so that a
+			// tool cannot use up its maker's own allowance.
+			if key, ok := auth.APIKeyFromContext(r.Context()); ok {
+				if allowed(w, r, warn, limiter, "api_key", key.ID.String(), UserLimit) {
+					next.ServeHTTP(w, r)
+				}
+				return
+			}
 			user, ok := auth.UserFromContext(r.Context())
 			if !ok || allowed(w, r, warn, limiter, "user", user.ID.String(), UserLimit) {
 				next.ServeHTTP(w, r)

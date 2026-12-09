@@ -27,6 +27,58 @@ const tenantParam = "tenant_id"
 // an unknown path. No pack has an operation yet.
 var packOperations = map[string]tenants.Pack{}
 
+// apiKeyOperations are the operations a workspace API key may call
+// (decision 0056), keyed like packOperations. They must be exactly the
+// operations marked `x-writ-api-key: true` in openapi/openapi.yaml; a test
+// fails if the two disagree. Any other operation called with a key is 403
+// permission_denied.
+var apiKeyOperations = map[string]bool{
+	"GET /v1/tenants/{tenant_id}":                                                       true,
+	"GET /v1/tenants/{tenant_id}/people":                                                true,
+	"POST /v1/tenants/{tenant_id}/people":                                               true,
+	"POST /v1/tenants/{tenant_id}/people/search":                                        true,
+	"GET /v1/tenants/{tenant_id}/people/{person_id}":                                    true,
+	"PATCH /v1/tenants/{tenant_id}/people/{person_id}":                                  true,
+	"DELETE /v1/tenants/{tenant_id}/people/{person_id}":                                 true,
+	"POST /v1/tenants/{tenant_id}/people/{person_id}/restore":                           true,
+	"GET /v1/tenants/{tenant_id}/people/{person_id}/consent":                            true,
+	"POST /v1/tenants/{tenant_id}/people/{person_id}/consent":                           true,
+	"GET /v1/tenants/{tenant_id}/people/{person_id}/mailings":                           true,
+	"GET /v1/tenants/{tenant_id}/people/{person_id}/organisations":                      true,
+	"POST /v1/tenants/{tenant_id}/people/{person_id}/organisations":                     true,
+	"PATCH /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id}":          true,
+	"DELETE /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id}":         true,
+	"GET /v1/tenants/{tenant_id}/people/{person_id}/relationships":                      true,
+	"POST /v1/tenants/{tenant_id}/people/{person_id}/relationships":                     true,
+	"DELETE /v1/tenants/{tenant_id}/people/{person_id}/relationships/{relationship_id}": true,
+	"PUT /v1/tenants/{tenant_id}/people/{person_id}/household":                          true,
+	"GET /v1/tenants/{tenant_id}/households/{household_id}":                             true,
+	"GET /v1/tenants/{tenant_id}/custom-fields":                                         true,
+	"GET /v1/tenants/{tenant_id}/lists":                                                 true,
+	"GET /v1/tenants/{tenant_id}/lists/{list_id}":                                       true,
+	"GET /v1/tenants/{tenant_id}/lists/{list_id}/people":                                true,
+	"GET /v1/tenants/{tenant_id}/tags":                                                  true,
+	"POST /v1/tenants/{tenant_id}/tags":                                                 true,
+	"GET /v1/tenants/{tenant_id}/organisations":                                         true,
+	"POST /v1/tenants/{tenant_id}/organisations":                                        true,
+	"POST /v1/tenants/{tenant_id}/organisations/search":                                 true,
+	"GET /v1/tenants/{tenant_id}/organisations/{organisation_id}":                       true,
+	"PUT /v1/tenants/{tenant_id}/organisations/{organisation_id}":                       true,
+	"GET /v1/tenants/{tenant_id}/organisations/{organisation_id}/people":                true,
+	"GET /v1/tenants/{tenant_id}/cases":                                                 true,
+	"POST /v1/tenants/{tenant_id}/cases":                                                true,
+	"GET /v1/tenants/{tenant_id}/cases/{case_id}":                                       true,
+	"PATCH /v1/tenants/{tenant_id}/cases/{case_id}":                                     true,
+	"GET /v1/tenants/{tenant_id}/cases/{case_id}/notes":                                 true,
+	"POST /v1/tenants/{tenant_id}/cases/{case_id}/notes":                                true,
+	"GET /v1/tenants/{tenant_id}/cases/{case_id}/history":                               true,
+	"GET /v1/tenants/{tenant_id}/case-topics":                                           true,
+	"GET /v1/tenants/{tenant_id}/signup-forms":                                          true,
+	"GET /v1/tenants/{tenant_id}/signup-forms/{form_id}":                                true,
+	"GET /v1/tenants/{tenant_id}/mailings":                                              true,
+	"GET /v1/tenants/{tenant_id}/mailings/{mailing_id}":                                 true,
+}
+
 // errNoUser is reported when a tenant-scoped request arrives without an
 // authenticated user, which the middleware order should make impossible.
 var errNoUser = errors.New("httpserver: tenant-scoped request without an authenticated user")
@@ -49,6 +101,11 @@ type TenantResolver interface {
 // a UUID. A caller cannot tell these apart, so cannot learn which tenants
 // exist.
 //
+// A request made with an API key (auth.APIKeyFromContext) may call only
+// apiKeyOperations (403 permission_denied otherwise), only for the key's
+// own tenant (404 for any other, as above), and with the lower of the
+// key's role and its maker's.
+//
 // An operation in a pack (packOperations) is also 404 for a tenant whose
 // kind does not have that pack, with the same body.
 //
@@ -58,6 +115,11 @@ type TenantResolver interface {
 func TenantContext(logger *slog.Logger, resolver TenantResolver, reporter errreport.Reporter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			key, withKey := auth.APIKeyFromContext(r.Context())
+			if withKey && !apiKeyOperations[r.Method+" "+chi.RouteContext(r.Context()).RoutePattern()] {
+				WriteError(w, r, http.StatusForbidden, apierror.PermissionDenied, "An API key cannot be used for this operation.")
+				return
+			}
 			raw := chi.URLParam(r, tenantParam)
 			if raw == "" {
 				// Not a tenant-scoped operation.
@@ -66,7 +128,7 @@ func TenantContext(logger *slog.Logger, resolver TenantResolver, reporter errrep
 			}
 
 			tenantID, err := uuid.Parse(raw)
-			if err != nil {
+			if err != nil || (withKey && tenantID != key.TenantID) {
 				notFound(w, r)
 				return
 			}
@@ -87,6 +149,9 @@ func TenantContext(logger *slog.Logger, resolver TenantResolver, reporter errrep
 				if pack, ok := packOperations[r.Method+" "+chi.RouteContext(r.Context()).RoutePattern()]; ok && !membership.Tenant.Kind.Has(pack) {
 					notFound(w, r)
 					return
+				}
+				if withKey {
+					membership.Role = membership.Role.AtMost(tenants.Role(key.Role))
 				}
 				next.ServeHTTP(w, r.WithContext(tenants.ContextWithMembership(r.Context(), membership)))
 			case errors.Is(err, tenants.ErrNotFound):

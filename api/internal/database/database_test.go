@@ -457,7 +457,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"audit_log", "automatic_messages", "automatic_sends", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
+	"api_key_uses", "api_keys", "audit_log", "automatic_messages", "automatic_sends", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mailing_recipients", "mailings", "memberships", "organisations", "people", "person_emails",
 	"person_field_values", "person_organisations", "person_phones", "person_relationships",
@@ -738,7 +738,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// Organisations, relationships and automatic messages are not in
 		// the shared fixture: their own isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
-			"automatic_messages": 0, "automatic_sends": 0}
+			"automatic_messages": 0, "automatic_sends": 0, "api_keys": 0, "api_key_uses": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1500,7 +1500,8 @@ func TestProvisionUser(t *testing.T) {
 		// TestSocialPageInUseIsLockedDown and
 		// TestSocialAccountHeldElsewhereIsLockedDown), and the automatic
 		// messages' automatic_messages_on and find_automatic_unsubscribe
-		// (TestTenantCannotReadOrWriteAnotherTenantsAutomaticMessages).
+		// (TestTenantCannotReadOrWriteAnotherTenantsAutomaticMessages), and
+		// find_api_key (TestAPIKeyLookupIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1509,7 +1510,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "find_automatic_unsubscribe", "find_case_mailbox", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
+		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_case_mailbox", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "provision_user",
 			"set_account_disabled", "social_account_held_elsewhere", "social_page_in_use"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)

@@ -76,7 +76,7 @@ func TestInviteAndAccept(t *testing.T) {
 
 	created := invite(t, api, owner, tm.tenant.Id, "  New.Person@Example.test ", "staff")
 	inv := created.Invitation
-	if created.Token == "" || inv.Email != "New.Person@Example.test" || inv.Role != oapi.Staff || inv.InvitedBy != owner.id ||
+	if created.Token == "" || inv.Email != "New.Person@Example.test" || inv.Role != oapi.RoleStaff || inv.InvitedBy != owner.id ||
 		inv.Delivery != oapi.InvitationDeliveryLink || inv.EmailedAt != nil {
 		t.Errorf("created %+v, want a token and the trimmed address, staff, from the owner, as a link", created)
 	}
@@ -98,25 +98,25 @@ func TestInviteAndAccept(t *testing.T) {
 	newcomer := newNamedPerson(t, api, "Example Newcomer", "new.person@example.test")
 	rec = preview(t, api, newcomer, created.Token)
 	requireStatus(t, rec, http.StatusOK)
-	if p := decode[oapi.InvitationPreview](t, rec); p.TenantName != tm.tenant.Name || p.TenantKind != oapi.TenantKindOffice || p.Role != oapi.Staff || !p.ExpiresAt.Equal(inv.ExpiresAt) {
+	if p := decode[oapi.InvitationPreview](t, rec); p.TenantName != tm.tenant.Name || p.TenantKind != oapi.TenantKindOffice || p.Role != oapi.RoleStaff || !p.ExpiresAt.Equal(inv.ExpiresAt) {
 		t.Errorf("preview = %+v, want the office's name and kind and the staff role", p)
 	}
 
 	rec = accept(t, api, newcomer, created.Token)
 	requireStatus(t, rec, http.StatusOK)
-	if joined := decode[oapi.Tenant](t, rec); joined.Id != tm.tenant.Id || joined.Role != oapi.Staff || joined.Kind != oapi.TenantKindOffice {
+	if joined := decode[oapi.Tenant](t, rec); joined.Id != tm.tenant.Id || joined.Role != oapi.RoleStaff || joined.Kind != oapi.TenantKindOffice {
 		t.Errorf("accepted into %+v, want the office as staff", joined)
 	}
 
 	// On the team, and able to work in the tenant.
-	if got := decode[oapi.Tenant](t, call(t, api, newcomer, http.MethodGet, "/v1/tenants/"+tm.tenant.Id.String(), nil)); got.Role != oapi.Staff {
+	if got := decode[oapi.Tenant](t, call(t, api, newcomer, http.MethodGet, "/v1/tenants/"+tm.tenant.Id.String(), nil)); got.Role != oapi.RoleStaff {
 		t.Errorf("the newcomer's role is %q, want staff", got.Role)
 	}
 	var newMemberID uuid.UUID
 	for _, m := range listMembers(t, api, tm.tenant.Id, owner, "").Data {
 		if m.UserId == newcomer.id {
 			newMemberID = m.Id
-			if m.Role != oapi.Staff || m.DisplayName != "Example Newcomer" {
+			if m.Role != oapi.RoleStaff || m.DisplayName != "Example Newcomer" {
 				t.Errorf("on the team as %+v", m)
 			}
 		}
@@ -247,7 +247,7 @@ func TestInvitingSomeoneOnTheTeam(t *testing.T) {
 
 		rec := accept(t, api, tm.people["staff"], created.Token)
 		requireStatus(t, rec, http.StatusOK)
-		if got := decode[oapi.Tenant](t, rec); got.Role != oapi.Admin {
+		if got := decode[oapi.Tenant](t, rec); got.Role != oapi.RoleAdmin {
 			t.Errorf("rejoined as %q, want admin", got.Role)
 		}
 		// The same membership as before, brought back.
@@ -515,7 +515,7 @@ func TestOnboardingAnOffice(t *testing.T) {
 
 	requireError(t, call(t, api, platformAdmin, http.MethodGet, "/v1/tenants/"+office.Id.String(), nil), http.StatusNotFound, apierror.NotFound)
 	team := listMembers(t, api, office.Id, manager, "").Data
-	if len(team) != 1 || team[0].UserId != manager.id || team[0].Role != oapi.Owner {
+	if len(team) != 1 || team[0].UserId != manager.id || team[0].Role != oapi.RoleOwner {
 		t.Errorf("after onboarding the team is %+v, want only the manager, as owner", team)
 	}
 }
@@ -611,7 +611,7 @@ func TestEmailedInvitations(t *testing.T) {
 	requireError(t, preview(t, api, alex, first), http.StatusNotFound, apierror.NotFound)
 	rec := preview(t, api, alex, second)
 	requireStatus(t, rec, http.StatusOK)
-	if p := decode[oapi.InvitationPreview](t, rec); p.Role != oapi.Admin {
+	if p := decode[oapi.InvitationPreview](t, rec); p.Role != oapi.RoleAdmin {
 		t.Errorf("the second invitation = %+v", p)
 	}
 	if n := len(box.to("robin.link@example.test")); n != 0 {

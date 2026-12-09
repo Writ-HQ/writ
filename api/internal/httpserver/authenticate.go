@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/errreport"
 )
@@ -17,6 +18,12 @@ import (
 // implements it.
 type Authenticator interface {
 	Authenticate(ctx context.Context, token string) (auth.User, error)
+}
+
+// KeyAuthenticator turns a workspace API key into the member it acts as
+// and the key (decision 0056). *apikeys.Service implements it.
+type KeyAuthenticator interface {
+	Authenticate(ctx context.Context, token string) (auth.User, auth.APIKey, error)
 }
 
 // publicOperations are the API operations served without authentication.
@@ -49,7 +56,12 @@ var publicOperations = []string{
 // check failed; the reason is logged. If the identity provider's keys
 // cannot be fetched the response is 503, so that clients retry instead of
 // signing the user out.
-func Authenticate(logger *slog.Logger, authenticator Authenticator, reporter errreport.Reporter, alsoPublic ...string) func(http.Handler) http.Handler {
+//
+// A token that starts like an API key (apikeys.IsKey) is checked by keys
+// instead, when keys is not nil, and the key is stored too
+// (auth.APIKeyFromContext). What a key may call is checked by
+// TenantContext, once the operation is known.
+func Authenticate(logger *slog.Logger, authenticator Authenticator, keys KeyAuthenticator, reporter errreport.Reporter, alsoPublic ...string) func(http.Handler) http.Handler {
 	public := map[string]bool{}
 	for _, endpoint := range append(slices.Clone(publicOperations), alsoPublic...) {
 		public[endpoint] = true
@@ -68,11 +80,22 @@ func Authenticate(logger *slog.Logger, authenticator Authenticator, reporter err
 				return
 			}
 
-			user, err := authenticator.Authenticate(r.Context(), token)
+			var (
+				user auth.User
+				ctx  = r.Context()
+				err  error
+			)
+			if keys != nil && apikeys.IsKey(token) {
+				var key auth.APIKey
+				user, key, err = keys.Authenticate(ctx, token)
+				ctx = auth.ContextWithAPIKey(ctx, key)
+			} else {
+				user, err = authenticator.Authenticate(ctx, token)
+			}
 			requestID := slog.String("request_id", RequestIDFromContext(r.Context()))
 			switch {
 			case err == nil:
-				next.ServeHTTP(w, r.WithContext(auth.ContextWithUser(r.Context(), user)))
+				next.ServeHTTP(w, r.WithContext(auth.ContextWithUser(ctx, user)))
 
 			case errors.Is(err, auth.ErrInvalidToken):
 				// The reason names the failed check. It contains neither
