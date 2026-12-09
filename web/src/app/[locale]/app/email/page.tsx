@@ -63,9 +63,14 @@ export default async function EmailPage({ params, searchParams }: Props) {
         title={tn("nav.email")}
         description={tn("about.email")}
         action={
-          <Link href="/app/email/new" className={buttonStyles({ variant: "primary" })}>
-            {t("new")}
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/app/email/templates" className={buttonStyles({ variant: "secondary" })}>
+              {t("templates.title")}
+            </Link>
+            <Link href="/app/email/new" className={buttonStyles({ variant: "primary" })}>
+              {t("new")}
+            </Link>
+          </div>
         }
       />
 

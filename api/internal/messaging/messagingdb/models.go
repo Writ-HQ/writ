@@ -22,6 +22,21 @@ type MailSetting struct {
 	UpdatedAt     time.Time
 }
 
+type MailTemplate struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	SubjectEn *string
+	BodyEn    *string
+	SubjectFr *string
+	BodyFr    *string
+	CreatedBy uuid.UUID
+	UpdatedBy uuid.UUID
+	DeletedAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Mailing struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
