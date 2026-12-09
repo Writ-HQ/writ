@@ -8,6 +8,7 @@ const tenant: Tenant = {
   name: "Example Office",
   slug: "example-office-a1b2",
   kind: "office",
+  packs: [],
   default_locale: "en",
   time_zone: "America/Regina",
   role: "staff",
@@ -25,6 +26,17 @@ describe("toWorkspace", () => {
     delete older.time_zone;
     expect(toWorkspace(older as Tenant).timeZone).toBe(DEFAULT_TIME_ZONE);
     expect(DEFAULT_TIME_ZONE).toBe("America/Toronto");
+  });
+
+  it("takes the tenant's packs", () => {
+    expect(toWorkspace({ ...tenant, kind: "charity", packs: ["nonprofit", "charity_receipts"] }).packs).toEqual(["nonprofit", "charity_receipts"]);
+    expect(toWorkspace(tenant).packs).toEqual([]);
+  });
+
+  it("has no packs when an older API sends none", () => {
+    const older: Partial<Tenant> = { ...tenant, kind: "campaign" };
+    delete older.packs;
+    expect(toWorkspace(older as Tenant).packs).toEqual([]);
   });
 
   it("is on Eastern time for a zone this app does not list", () => {

@@ -145,9 +145,14 @@ with apierror.New. See /docs/decisions/0005. Owners read the audit log
 audit.read, owners only; web Settings -> Activity log, every action
 worded in /web/src/lib/audit/audit.ts, which a test checks against the Go
 code). See /docs/decisions/0043. Every tenant has a kind
-(office, campaign or advocacy): required at creation, returned on every
-tenant, and never changed (a trigger refuses it from every role). See
-/docs/decisions/0008. Team management is in: list members, change a
+(office, campaign, advocacy, charity or business): required at
+creation, returned on every tenant, and never changed (a trigger refuses
+it from every role). See /docs/decisions/0008. The kind decides the tenant's packs (political, nonprofit,
+charity_receipts, business; table in /api/internal/tenants/packs.go,
+pinned by a test; `packs` on every tenant). An operation marked
+`x-writ-pack` in the spec (and in httpserver's packOperations) is 404
+for a tenant without the pack; sidebar sections can name a pack. See
+/docs/decisions/0048. Team management is in: list members, change a
 role, remove a member or leave (/v1/tenants/{tenant_id}/members).
 Admins cannot act on owners or make anyone an owner, the last owner
 stays (error code last_owner), and every team change locks the tenant

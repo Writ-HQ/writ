@@ -10,13 +10,14 @@ import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
 import { redirectForProblem, requireSession } from "@/lib/auth/server";
 import { rememberWorkspace } from "@/lib/workspace/server";
+import type { TenantKind } from "@/lib/workspace/workspace";
 import { isToken } from "@/lib/workspace/team";
 
 // Seeing and accepting an invitation (decision 0010). The token goes to the
 // API in the body, never in a URL. The API accepts only for the address
 // invited, verified by the identity provider.
 
-export type InvitationSummary = { workspace: string; kind: "office" | "campaign" | "advocacy"; role: "owner" | "admin" | "staff" | "volunteer"; expiresAt: string };
+export type InvitationSummary = { workspace: string; kind: TenantKind; role: "owner" | "admin" | "staff" | "volunteer"; expiresAt: string };
 
 async function signedIn(locale: string) {
   if (!hasLocale(routing.locales, locale)) return null;

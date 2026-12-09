@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { sections, visibleSections } from "./sections";
+import { allowed, sections, visibleSections } from "./sections";
 
 const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(role).map((s) => s.key);
 
@@ -30,6 +30,30 @@ describe("visibleSections", () => {
 
   it("shows someone in no workspace only what needs none", () => {
     expect(keys(null)).toEqual(["overview", "settings"]);
+  });
+
+  it("shows every kind the shared core, whatever its packs", () => {
+    expect(visibleSections("owner", ["charity_receipts", "nonprofit"]).map((s) => s.key)).toEqual(keys("owner"));
+  });
+});
+
+describe("allowed", () => {
+  const receipts = { key: "receipts", needs: "person.read", pack: "charity_receipts" } as const;
+
+  it("needs the pack as well as the permission", () => {
+    expect(allowed(receipts, "owner", ["nonprofit", "charity_receipts"])).toBe(true);
+    expect(allowed(receipts, "owner", ["nonprofit"])).toBe(false);
+    expect(allowed(receipts, "owner", [])).toBe(false);
+    expect(allowed(receipts, "volunteer", ["charity_receipts"])).toBe(false);
+  });
+
+  it("needs only the pack for a section open to every role", () => {
+    expect(allowed({ key: "canvass", pack: "political" }, null, ["political"])).toBe(true);
+    expect(allowed({ key: "canvass", pack: "political" }, "owner", ["business"])).toBe(false);
+  });
+
+  it("puts no section in a pack yet", () => {
+    expect(sections.filter((s) => "pack" in s)).toEqual([]);
   });
 });
 

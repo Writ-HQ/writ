@@ -54,6 +54,14 @@ info:
     A resource in a tenant the caller does not belong to returns `404`, not
     `403`.
 
+    ## Packs
+
+    Some features belong to a pack, and a tenant has the packs of its
+    kind (see `Pack`). An operation in a pack is marked
+    `x-writ-pack: <pack>`. For a tenant without that pack it returns
+    `404`, the same as an unknown path. Every other operation is in the
+    shared core, which every tenant has.
+
     ## Rate limits
 
     Any request may be refused with `429` and code `rate_limited` when its
@@ -6701,9 +6709,22 @@ components:
         created and never changes. `office` is the constituency office of an
         elected member, at any level of government; `campaign` is a
         candidate's campaign, a riding association or another partisan
-        organisation; `advocacy` is an advocacy group or a nonprofit. Data
-        never moves from an `office` tenant to a `campaign` tenant.
-      enum: [office, campaign, advocacy]
+        organisation; `advocacy` is an advocacy group or a nonprofit that is
+        not a registered charity; `charity` is a registered charity;
+        `business` is any business. Data never moves from an `office` tenant
+        to a `campaign` tenant. The kind decides the tenant's packs.
+      enum: [office, campaign, advocacy, charity, business]
+    Pack:
+      type: string
+      description: >-
+        A set of features for some kinds of tenant, beyond the shared core
+        every tenant has. `political` is for campaigns; `nonprofit` for
+        advocacy groups and charities; `charity_receipts` (official
+        donation receipts) for charities only; `business` for businesses.
+        An office has none. A tenant's packs follow from its kind, so they
+        never change either. Operations in a pack are marked
+        `x-writ-pack`, and are `404` for a tenant without it.
+      enum: [political, nonprofit, charity_receipts, business]
     TimeZone:
       type: string
       description: >-
@@ -6733,7 +6754,7 @@ components:
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, kind, default_locale, time_zone, role, created_at, updated_at]
+      required: [id, name, slug, kind, packs, default_locale, time_zone, role, created_at, updated_at]
       properties:
         id:
           type: string
@@ -6742,6 +6763,11 @@ components:
           type: string
         kind:
           $ref: "#/components/schemas/TenantKind"
+        packs:
+          type: array
+          description: The tenant's packs, which follow from its kind. Empty for an office.
+          items:
+            $ref: "#/components/schemas/Pack"
         slug:
           type: string
           description: >-
@@ -6764,6 +6790,7 @@ components:
         name: Example Riding Association
         slug: example-riding-association-k3x9w2ab
         kind: campaign
+        packs: [political]
         default_locale: fr
         time_zone: America/Halifax
         role: owner

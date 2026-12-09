@@ -467,7 +467,7 @@ func TestSocialInbox(t *testing.T) {
 	// Another tenant, here a campaign, cannot take the office's Page while
 	// the office has it.
 	outsider := newPlatformAdmin(t, api)
-	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.TenantKindCampaign).Id
 	taken := connectSocial(t, api, outsider, campaign, code)
 	if len(taken.Connected) != 0 || len(taken.Taken) != 2 || taken.Taken[0].ExternalId != page.ExternalId {
 		t.Errorf("connecting a taken Page = %+v", taken)
@@ -860,7 +860,7 @@ func TestInboxPaging(t *testing.T) {
 	badCursor(staff, tenant, idCursor(threads[0]))
 	badCursor(staff, tenant, "not-a-cursor")
 	outsider := newPlatformAdmin(t, api)
-	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.Campaign).Id
+	campaign := createTenantOfKind(t, api, outsider, "Example Campaign", oapi.TenantKindCampaign).Id
 	theirPage := connectSocial(t, api, outsider, campaign, "code-"+uuid.NewString()).Connected[0]
 	for range 2 {
 		msg := metaMessage{from: participantID(), to: theirPage.ExternalId, mid: "m_" + uuid.NewString(), text: "Hello"}

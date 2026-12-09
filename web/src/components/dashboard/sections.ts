@@ -1,8 +1,11 @@
 import { can, type Permission, type Role } from "../../lib/workspace/roles";
+import type { Pack } from "../../lib/workspace/workspace";
 
-// The app's sections: their keys, paths and 16-unit icon paths, and the
-// permission a role needs to see each (the API checks it again). Shared by
-// the sidebar (a client component) and the section pages (server).
+// The app's sections: their keys, paths and 16-unit icon paths, the
+// permission a role needs to see each, and the pack a workspace needs for
+// those that belong to one (decision 0048; the API checks both again).
+// Shared by the sidebar (a client component) and the section pages
+// (server). No section is in a pack yet.
 
 /**
  * The sections, in sidebar order. The key is also the path segment. Those
@@ -26,8 +29,9 @@ export const sections = [
   },
 ] as const;
 
-// Every section's permission is one the role table knows.
-const checked: readonly { key: string; needs?: Permission }[] = sections;
+// Every section's permission is one the role table knows, and its pack one
+// the contract knows.
+const checked: readonly { key: string; needs?: Permission; pack?: Pack }[] = sections;
 void checked;
 
 export type SectionKey = (typeof sections)[number]["key"];
@@ -35,11 +39,17 @@ export type SectionKey = (typeof sections)[number]["key"];
 export type Section = (typeof sections)[number];
 
 /**
- * The sections a role sees: those it has the permission for. With no role
- * (the public preview) all; with no workspace yet, only those that need
- * none.
+ * The sections a role sees: those it has the permission for, in a pack the
+ * workspace has (or in none). With no role (the public preview) all; with
+ * no workspace yet, only those that need nothing.
  */
-export function visibleSections(role: Role | null | undefined): Section[] {
+export function visibleSections(role: Role | null | undefined, packs: readonly Pack[] = []): Section[] {
   if (role === undefined) return [...sections];
-  return sections.filter((s) => !("needs" in s) || (role !== null && can(role, s.needs)));
+  return sections.filter((s) => allowed(s, role, packs));
+}
+
+/** Whether a section is shown: its permission, then its pack. */
+export function allowed(section: { key: string; needs?: Permission; pack?: Pack }, role: Role | null, packs: readonly Pack[]): boolean {
+  if (section.needs !== undefined && (role === null || !can(role, section.needs))) return false;
+  return section.pack === undefined || packs.includes(section.pack);
 }
