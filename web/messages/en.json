@@ -290,7 +290,6 @@
       "help": "Help centre",
       "security": "Security",
       "accessibility": "Accessibility",
-      "status": "Service status",
       "notesTitle": "Notes",
       "n1": "Writ is non-partisan software. It offers the same service to campaigns across the political spectrum and does not endorse, support or oppose any candidate, party, position or referendum outcome.",
       "n2": "Supporter data is stored in Canadian data centres and is encrypted in transit and at rest. It is not transferred outside Canada for storage or processing.",
@@ -530,7 +529,8 @@
       "email": "Email",
       "forms": "Signup forms",
       "volunteers": "Volunteers",
-      "settings": "Settings"
+      "settings": "Settings",
+      "replies": "Auto-replies"
     },
     "shell": {
       "home": "Writ home",
@@ -557,7 +557,8 @@
       "email": "Newsletters and updates, with unsubscribe and consent handled for you.",
       "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
       "volunteers": "The people who help out, and what they are signed up for.",
-      "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics."
+      "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
+      "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French."
     },
     "preview": {
       "posts": {
@@ -1673,7 +1674,9 @@
         "fr": "French page",
         "copy": "Copy",
         "copied": "Copied",
-        "open": "Open"
+        "open": "Open",
+        "embed": "Put it on your website",
+        "embedHint": "Paste this into a page of your own website to show the form there. It shows the picture, the text and the form, and works the same as the page."
       },
       "editor": {
         "newTitle": "New signup form",
@@ -1712,7 +1715,11 @@
           "tooLong": "This is too long.",
           "tooManyTags": "Choose at most 20 tags.",
           "invalid": "Check this."
-        }
+        },
+        "thanks": "Thank-you message",
+        "thanksHint": "Optional. Shown when someone confirms by email, after Writ’s own words. Leave a blank line between paragraphs.",
+        "pictureAlt": "Describe the picture",
+        "pictureAltHint": "For people who can’t see it. Leave empty if the picture is only decoration."
       },
       "form": {
         "metaTitle": "Signup form",
@@ -1745,6 +1752,24 @@
         "noPhone": "Doesn’t ask for a phone number.",
         "tags": "Tags given on confirming: {tags}",
         "noTags": "Gives no tags."
+      },
+      "picture": {
+        "title": "Picture",
+        "hint": "Shown at the top of the form’s page. Writ keeps a fresh copy without the location or camera details. Describe it in each language with the form’s text.",
+        "none": "No picture yet.",
+        "closedPreview": "Shown once the form is open",
+        "size": "{width} × {height} pixels",
+        "add": "Add a picture",
+        "replace": "Replace",
+        "remove": "Remove",
+        "working": "Saving…",
+        "rules": "JPEG or PNG, up to 8 MB. A wide picture works best.",
+        "errors": {
+          "empty": "That file is empty.",
+          "too_large": "That picture is over 8 MB. Make it smaller and try again.",
+          "not_picture": "That isn’t a JPEG or PNG picture Writ can read, or it’s over 25 megapixels.",
+          "failed": "The picture couldn’t be saved. Try again in a moment."
+        }
       }
     },
     "volunteers": {
@@ -1938,9 +1963,8 @@
         "cancelled": "Not sent (stopped)",
         "failedHint": "Messages that couldn’t be sent are not tried again, so no one gets the same email twice.",
         "reportedTitle": "Reported by the mail provider",
-        "reportedHint": "Counted only when the mail provider reports them. Writ adds no tracking of its own, so these may stay at zero.",
+        "reportedHint": "Counted when the mail provider reports them. Clicks on links are counted only where click tracking is turned on; opens are never counted.",
         "delivered": "Delivered",
-        "opened": "Opened",
         "clicked": "Clicked a link",
         "unsubscribed": "Unsubscribed",
         "bounced": "Bounced",
@@ -2231,7 +2255,11 @@
         },
         "latest": "Back to the latest messages",
         "earlier": "Show earlier messages",
-        "loadError": "The messages couldn’t be loaded. Reload the page in a moment."
+        "loadError": "The messages couldn’t be loaded. Reload the page in a moment.",
+        "autoReply": {
+          "instant": "Instant reply",
+          "away": "Away message"
+        }
       },
       "thread": {
         "metaTitle": "Message",
@@ -2785,6 +2813,36 @@
         "tenant__updated": "changed the workspace’s settings",
         "topic__deleted": "deleted a case topic",
         "topic__renamed": "renamed a case topic"
+      }
+    },
+    "replies": {
+      "title": "Auto-replies",
+      "description": "Answer people who write to your Facebook Page or Instagram account, even when nobody is at the office. Someone on the team still answers them.",
+      "none": "No Facebook Page or Instagram account is connected yet.",
+      "toAccounts": "Connect an account",
+      "loadError": "The auto-replies could not be loaded.",
+      "loadErrorBody": "Try again in a moment.",
+      "instant": "Instant reply",
+      "instantHint": "Sent once, when someone writes to you for the first time.",
+      "away": "Away message",
+      "awayHint": "Sent when someone writes outside your office hours.",
+      "english": "In English",
+      "french": "In French",
+      "preview": "What they receive",
+      "hours": "Office hours",
+      "opens": "Opens",
+      "closes": "Closes",
+      "hoursHint": "On your workspace’s time zone. With no day chosen, the away message answers every time.",
+      "save": "Save auto-replies",
+      "saved": "Auto-replies saved.",
+      "rules": "A conversation gets at most one auto-reply a day, and only when Meta allows a reply (within 24 hours of the person’s message). If you write both languages, both are sent together, English first. The conversation stays unread, so the team still sees it.",
+      "askManager": "Owners and admins change auto-replies.",
+      "problems": {
+        "instantText": "Write the instant reply in English, French or both, or turn it off.",
+        "awayText": "Write the away message in English, French or both, or turn it off.",
+        "tooLong": "Each message can be at most 900 characters.",
+        "time": "Enter the hours as times, such as 09:00.",
+        "hoursOrder": "The office must open before it closes, on the same day."
       }
     }
   },

@@ -165,9 +165,9 @@ function useMenus() {
     { label: t("nav.about"), href: "/about", icon: InfoSolid },
     { label: t("nav.manifesto"), href: "/manifesto", icon: LedgerSolid },
     { label: t("nav.blog"), icon: NewspaperSolid },
-    { label: t("nav.help"), icon: LifebuoySolid },
+    { label: t("nav.help"), href: "/contact?topic=support", icon: LifebuoySolid },
     { label: t("nav.contact"), href: "/contact", icon: MailSolid },
-    { label: t("nav.security"), icon: ShieldSolid },
+    { label: t("nav.security"), href: "/#security", icon: ShieldSolid },
     { label: t("nav.privacy"), href: "/privacy", icon: LockSolid },
   ];
   return { product, solutions, company };
@@ -179,10 +179,10 @@ export function AnnouncementBar() {
     <div className="bg-ink text-white">
       <div className="mx-auto flex min-h-10 max-w-[1440px] flex-wrap items-center justify-center gap-x-2 px-5 py-2 text-center text-sm leading-[21px] font-medium">
         <span>{t("text")}</span>
-        <button type="button" className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
+        <Link href="/contact?topic=demo" className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
           {t("cta")}
           <ArrowRight className="h-3.5 w-3.5" />
-        </button>
+        </Link>
       </div>
     </div>
   );
@@ -234,7 +234,7 @@ export function Navbar() {
         </Link>
 
         <nav aria-label={t("menu")} className="hidden items-center gap-4 lg:flex [&:has(>div:hover)>div:not(:hover)>button]:text-ink/45 [&:has(>div:focus-within)>div:not(:focus-within)>button]:text-ink/45">
-          <Dropdown label={t("product")} items={menus.product} card={{ caption: t("featureCard"), sky: "dusk" }} />
+          <Dropdown label={t("product")} items={menus.product} card={{ caption: t("featureCard"), sky: "dusk", href: "/contact?topic=demo" }} />
           <Dropdown label={t("solutions")} items={menus.solutions} card={{ caption: t("solutionsCard"), sky: "day", href: "/#built-for" }} />
           <Dropdown label={t("company")} items={menus.company} card={{ caption: t("companyCard"), sky: "dawn", href: "/manifesto" }} />
         </nav>

@@ -8,7 +8,7 @@ import { Pager } from "@/components/app/pager";
 import { Segmented } from "@/components/dashboard/kit";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import type { InboxFilters, KindFilter, SocialAccount, ThreadRow, ThreadStatus } from "@/lib/inbox/inbox";
+import { threadName, type InboxFilters, type KindFilter, type SocialAccount, type ThreadRow, type ThreadStatus } from "@/lib/inbox/inbox";
 
 import { AccountLabel } from "./platform";
 
@@ -113,7 +113,7 @@ export function InboxView({
 function ThreadItem({ row, now }: { row: ThreadRow; now: string }) {
   const t = useTranslations("App.inbox");
   const format = useFormatter();
-  const who = row.participant ?? t(`someoneOn.${row.platform}`);
+  const who = threadName(row) ?? t(`someoneOn.${row.platform}`);
   return (
     <li>
       <Link href={`/app/inbox/${row.id}`} className="flex gap-3 px-5 py-4 transition-colors hover:bg-panel">

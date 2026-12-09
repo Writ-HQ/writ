@@ -3,11 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { paragraphs } from "@/lib/public-api";
+
 import { buttonStyle, Notice, PublicPage } from "./public-page";
 
 // What a link's page knows once the link is read: who sent it, what for,
-// and whether it has been followed already.
-export type LinkInfo = { organisation: string; title?: string; done: boolean };
+// and whether it has been followed already; `thanks` is the organisation's
+// own message, shown once it is done.
+export type LinkInfo = { organisation: string; title?: string; thanks?: string; done: boolean };
 
 type Result = { status: number; info?: LinkInfo };
 
@@ -77,11 +80,18 @@ export function LinkAction({ namespace, token, read, act }: Props) {
       break;
     case "done":
       card = (
-        <Notice
-          done
-          title={t(shown.already ? "already.title" : "done.title")}
-          body={t(shown.already ? "already.body" : "done.body", { organisation: shown.info.organisation })}
-        />
+        <>
+          <Notice
+            done
+            title={t(shown.already ? "already.title" : "done.title")}
+            body={t(shown.already ? "already.body" : "done.body", { organisation: shown.info.organisation })}
+          />
+          {paragraphs(shown.info.thanks).map((p, i) => (
+            <p key={i} className="mt-3 text-[15px] leading-[22px] whitespace-pre-line text-ink">
+              {p}
+            </p>
+          ))}
+        </>
       );
       break;
     case "ready":

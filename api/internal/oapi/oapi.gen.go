@@ -18,6 +18,24 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AutoReplyKind.
+const (
+	Away    AutoReplyKind = "away"
+	Instant AutoReplyKind = "instant"
+)
+
+// Valid indicates whether the value is a known member of the AutoReplyKind enum.
+func (e AutoReplyKind) Valid() bool {
+	switch e {
+	case Away:
+		return true
+	case Instant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -1330,6 +1348,35 @@ type AuditEventPage struct {
 	Page PageInfo `json:"page"`
 }
 
+// AutoReplies defines model for AutoReplies.
+type AutoReplies struct {
+	AccountId openapi_types.UUID `json:"account_id"`
+
+	// Away An auto-reply in English, French or both; an empty string is not written.
+	Away   AutoReplyTexts `json:"away"`
+	AwayOn bool           `json:"away_on"`
+
+	// Hours When the office answers, on the workspace's clock: ISO weekdays (1 is Monday, 7 Sunday) and times as HH:MM, opens before closes.
+	Hours OfficeHours `json:"hours"`
+
+	// Instant An auto-reply in English, French or both; an empty string is not written.
+	Instant   AutoReplyTexts `json:"instant"`
+	InstantOn bool           `json:"instant_on"`
+	UpdatedAt *time.Time     `json:"updated_at"`
+
+	// UpdatedBy Who last saved them; null before anyone has.
+	UpdatedBy *Teammate `json:"updated_by"`
+}
+
+// AutoReplyKind `instant` (sent when someone first writes) or `away` (sent outside the office's hours).
+type AutoReplyKind string
+
+// AutoReplyTexts An auto-reply in English, French or both; an empty string is not written.
+type AutoReplyTexts struct {
+	En string `json:"en"`
+	Fr string `json:"fr"`
+}
+
 // Case A case. Everything here is personal data.
 type Case struct {
 	// Agency The government agency involved.
@@ -2325,12 +2372,17 @@ type MailingPage struct {
 
 // MailingStats What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
 type MailingStats struct {
-	Bounced      int32 `json:"bounced"`
-	Cancelled    int32 `json:"cancelled"`
-	Clicked      int32 `json:"clicked"`
-	Complained   int32 `json:"complained"`
-	Delivered    int32 `json:"delivered"`
-	Failed       int32 `json:"failed"`
+	Bounced   int32 `json:"bounced"`
+	Cancelled int32 `json:"cancelled"`
+
+	// Clicked People who followed a link in the mailing, counted only where click tracking is turned on (decision 0044).
+	Clicked    int32 `json:"clicked"`
+	Complained int32 `json:"complained"`
+	Delivered  int32 `json:"delivered"`
+	Failed     int32 `json:"failed"`
+
+	// Opened Always zero. Writ does not count opens (decision 0044).
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	Opened       int32 `json:"opened"`
 	Sent         int32 `json:"sent"`
 	Unsubscribed int32 `json:"unsubscribed"`
@@ -2397,6 +2449,13 @@ type NewInvitation struct {
 
 	// Token The secret that accepts the invitation. Shown this once; only a hash of it is stored. Null when Writ emails it.
 	Token *string `json:"token"`
+}
+
+// OfficeHours When the office answers, on the workspace's clock: ISO weekdays (1 is Monday, 7 Sunday) and times as HH:MM, opens before closes.
+type OfficeHours struct {
+	Closes string `json:"closes"`
+	Days   []int  `json:"days"`
+	Opens  string `json:"opens"`
 }
 
 // PageInfo Pagination state returned as `page` by every list endpoint.
@@ -2487,6 +2546,9 @@ type PublicSignupForm struct {
 
 	// Organisation Who is asking for consent.
 	Organisation SignupOrganisation `json:"organisation"`
+
+	// Picture The form's picture, shown from `GET /v1/signup-form/picture`; null for none.
+	Picture *SignupFormPicture `json:"picture"`
 }
 
 // RecordConsentRequest defines model for RecordConsentRequest.
@@ -2558,6 +2620,20 @@ type SearchPeopleRequest struct {
 	TagId *openapi_types.UUID `json:"tag_id,omitempty"`
 }
 
+// SetAutoRepliesRequest defines model for SetAutoRepliesRequest.
+type SetAutoRepliesRequest struct {
+	// Away An auto-reply in English, French or both; an empty string is not written.
+	Away   AutoReplyTexts `json:"away"`
+	AwayOn bool           `json:"away_on"`
+
+	// Hours When the office answers, on the workspace's clock: ISO weekdays (1 is Monday, 7 Sunday) and times as HH:MM, opens before closes.
+	Hours OfficeHours `json:"hours"`
+
+	// Instant An auto-reply in English, French or both; an empty string is not written.
+	Instant   AutoReplyTexts `json:"instant"`
+	InstantOn bool           `json:"instant_on"`
+}
+
 // SetListAssigneesRequest defines model for SetListAssigneesRequest.
 type SetListAssigneesRequest struct {
 	// UserIds Up to 100 members, by user ID.
@@ -2572,6 +2648,9 @@ type SignupConfirmation struct {
 	Confirmed        bool                       `json:"confirmed"`
 	Language         SignupConfirmationLanguage `json:"language"`
 	OrganisationName string                     `json:"organisation_name"`
+
+	// Thanks The form's thank-you message in the person's language; empty for the usual words.
+	Thanks string `json:"thanks"`
 
 	// Title The form's title, in the person's language.
 	Title string `json:"title"`
@@ -2598,9 +2677,12 @@ type SignupForm struct {
 	Key string `json:"key"`
 
 	// Name The team's own name for it; the public never sees it.
-	Name   string           `json:"name"`
-	Stats  SignupFormStats  `json:"stats"`
-	Status SignupFormStatus `json:"status"`
+	Name string `json:"name"`
+
+	// Picture The picture at the top of the form's page; null for none.
+	Picture *SignupFormPicture `json:"picture"`
+	Stats   SignupFormStats    `json:"stats"`
+	Status  SignupFormStatus   `json:"status"`
 
 	// TagIds Tags given to everyone who confirms.
 	TagIds    []openapi_types.UUID `json:"tag_ids"`
@@ -2611,7 +2693,13 @@ type SignupForm struct {
 type SignupFormContent struct {
 	// Intro Shown above the form. Plain text; blank lines separate paragraphs. Empty for none.
 	Intro *string `json:"intro,omitempty"`
-	Title string  `json:"title"`
+
+	// PictureAlt What the form's picture shows, for people who cannot see it. Empty marks the picture as decoration.
+	PictureAlt *string `json:"picture_alt,omitempty"`
+
+	// Thanks Shown once someone confirms (decision 0045). Plain text. Empty for the usual words. Not on the public form.
+	Thanks *string `json:"thanks,omitempty"`
+	Title  string  `json:"title"`
 }
 
 // SignupFormPage defines model for SignupFormPage.
@@ -2620,6 +2708,15 @@ type SignupFormPage struct {
 
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
+}
+
+// SignupFormPicture defines model for SignupFormPicture.
+type SignupFormPicture struct {
+	Height int `json:"height"`
+
+	// Id Changes when the picture does.
+	Id    openapi_types.UUID `json:"id"`
+	Width int                `json:"width"`
 }
 
 // SignupFormStats defines model for SignupFormStats.
@@ -2781,8 +2878,11 @@ type SocialMediaContentType string
 // SocialMessage defines model for SocialMessage.
 type SocialMessage struct {
 	// Attachments The kinds of what was attached, such as `image`. Writ does not keep the files.
-	Attachments []string  `json:"attachments"`
-	CreatedAt   time.Time `json:"created_at"`
+	Attachments []string `json:"attachments"`
+
+	// AutoReply Set on an auto-reply, which no one on the team wrote.
+	AutoReply *AutoReplyKind `json:"auto_reply"`
+	CreatedAt time.Time      `json:"created_at"`
 
 	// Direction `in` from the person; `out` from the Page or account.
 	Direction  SocialMessageDirection `json:"direction"`
@@ -3322,6 +3422,15 @@ type GetPublicSignupFormParams struct {
 	Key SignupFormKey `form:"key" json:"key"`
 }
 
+// GetPublicSignupFormPictureParams defines parameters for GetPublicSignupFormPicture.
+type GetPublicSignupFormPictureParams struct {
+	// Key The form's public key, from its link.
+	Key SignupFormKey `form:"key" json:"key"`
+
+	// V The picture's id, so a new picture is a new address. Not checked.
+	V *string `form:"v,omitempty" json:"v,omitempty"`
+}
+
 // GetSignupConfirmationParams defines parameters for GetSignupConfirmation.
 type GetSignupConfirmationParams struct {
 	// Token The token from a confirmation link.
@@ -3756,6 +3865,9 @@ type UpdateSignupFormJSONRequestBody = UpdateSignupFormRequest
 // ConnectSocialAccountsJSONRequestBody defines body for ConnectSocialAccounts for application/json ContentType.
 type ConnectSocialAccountsJSONRequestBody = ConnectSocialAccountsRequest
 
+// SetAutoRepliesJSONRequestBody defines body for SetAutoReplies for application/json ContentType.
+type SetAutoRepliesJSONRequestBody = SetAutoRepliesRequest
+
 // CreateSocialPostJSONRequestBody defines body for CreateSocialPost for application/json ContentType.
 type CreateSocialPostJSONRequestBody = CreateSocialPostRequest
 
@@ -3815,6 +3927,9 @@ type ServerInterface interface {
 	// GetPublicSignupForm A signup form, for its public page
 	// (GET /v1/signup-form)
 	GetPublicSignupForm(w http.ResponseWriter, r *http.Request, params GetPublicSignupFormParams)
+	// GetPublicSignupFormPicture A signup form's picture, for its public page
+	// (GET /v1/signup-form/picture)
+	GetPublicSignupFormPicture(w http.ResponseWriter, r *http.Request, params GetPublicSignupFormPictureParams)
 	// GetSignupConfirmation What a confirmation link is for
 	// (GET /v1/signup/confirm)
 	GetSignupConfirmation(w http.ResponseWriter, r *http.Request, params GetSignupConfirmationParams)
@@ -4079,6 +4194,12 @@ type ServerInterface interface {
 	// UpdateSignupForm Change a signup form
 	// (PATCH /v1/tenants/{tenant_id}/signup-forms/{form_id})
 	UpdateSignupForm(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId)
+	// RemoveSignupFormPicture Take a form's picture away
+	// (DELETE /v1/tenants/{tenant_id}/signup-forms/{form_id}/picture)
+	RemoveSignupFormPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId)
+	// SetSignupFormPicture Give a form its picture
+	// (PUT /v1/tenants/{tenant_id}/signup-forms/{form_id}/picture)
+	SetSignupFormPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId)
 	// ListSocialAccounts The tenant's Facebook Pages and Instagram accounts
 	// (GET /v1/tenants/{tenant_id}/social-accounts)
 	ListSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialAccountsParams)
@@ -4088,6 +4209,12 @@ type ServerInterface interface {
 	// DisconnectSocialAccount Disconnect a Page or Instagram account
 	// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
 	DisconnectSocialAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId)
+	// GetAutoReplies A Page's or Instagram account's auto-replies
+	// (GET /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+	GetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId)
+	// SetAutoReplies Change a Page's or Instagram account's auto-replies
+	// (PUT /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+	SetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId)
 	// UploadSocialMedia Upload a picture for a post
 	// (POST /v1/tenants/{tenant_id}/social-media)
 	UploadSocialMedia(w http.ResponseWriter, r *http.Request, tenantId TenantId)
@@ -4229,6 +4356,12 @@ func (_ Unimplemented) SignUp(w http.ResponseWriter, r *http.Request, params Sig
 // GetPublicSignupForm A signup form, for its public page
 // (GET /v1/signup-form)
 func (_ Unimplemented) GetPublicSignupForm(w http.ResponseWriter, r *http.Request, params GetPublicSignupFormParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPublicSignupFormPicture A signup form's picture, for its public page
+// (GET /v1/signup-form/picture)
+func (_ Unimplemented) GetPublicSignupFormPicture(w http.ResponseWriter, r *http.Request, params GetPublicSignupFormPictureParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4760,6 +4893,18 @@ func (_ Unimplemented) UpdateSignupForm(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RemoveSignupFormPicture Take a form's picture away
+// (DELETE /v1/tenants/{tenant_id}/signup-forms/{form_id}/picture)
+func (_ Unimplemented) RemoveSignupFormPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetSignupFormPicture Give a form its picture
+// (PUT /v1/tenants/{tenant_id}/signup-forms/{form_id}/picture)
+func (_ Unimplemented) SetSignupFormPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListSocialAccounts The tenant's Facebook Pages and Instagram accounts
 // (GET /v1/tenants/{tenant_id}/social-accounts)
 func (_ Unimplemented) ListSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialAccountsParams) {
@@ -4775,6 +4920,18 @@ func (_ Unimplemented) ConnectSocialAccounts(w http.ResponseWriter, r *http.Requ
 // DisconnectSocialAccount Disconnect a Page or Instagram account
 // (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
 func (_ Unimplemented) DisconnectSocialAccount(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAutoReplies A Page's or Instagram account's auto-replies
+// (GET /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+func (_ Unimplemented) GetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetAutoReplies Change a Page's or Instagram account's auto-replies
+// (PUT /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+func (_ Unimplemented) SetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5110,6 +5267,52 @@ func (siw *ServerInterfaceWrapper) GetPublicSignupForm(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPublicSignupForm(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicSignupFormPicture operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicSignupFormPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPublicSignupFormPictureParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "v" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "v", r.URL.Query(), &params.V, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "v"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "v", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicSignupFormPicture(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8644,6 +8847,76 @@ func (siw *ServerInterfaceWrapper) UpdateSignupForm(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveSignupFormPicture operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSignupFormPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "form_id" -------------
+	var formId SignupFormId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "form_id", chi.URLParam(r, "form_id"), &formId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "form_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSignupFormPicture(w, r, tenantId, formId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSignupFormPicture operation middleware
+func (siw *ServerInterfaceWrapper) SetSignupFormPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "form_id" -------------
+	var formId SignupFormId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "form_id", chi.URLParam(r, "form_id"), &formId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "form_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSignupFormPicture(w, r, tenantId, formId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSocialAccounts operation middleware
 func (siw *ServerInterfaceWrapper) ListSocialAccounts(w http.ResponseWriter, r *http.Request) {
 
@@ -8751,6 +9024,76 @@ func (siw *ServerInterfaceWrapper) DisconnectSocialAccount(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DisconnectSocialAccount(w, r, tenantId, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAutoReplies operation middleware
+func (siw *ServerInterfaceWrapper) GetAutoReplies(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId SocialAccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAutoReplies(w, r, tenantId, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAutoReplies operation middleware
+func (siw *ServerInterfaceWrapper) SetAutoReplies(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId SocialAccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAutoReplies(w, r, tenantId, accountId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10360,7 +10703,16 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/signup-forms/{form_id}", wrapper.UpdateSignupForm)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/signup-forms/{form_id}/picture", wrapper.RemoveSignupFormPicture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/signup-forms/{form_id}/picture", wrapper.SetSignupFormPicture)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/signup-form", wrapper.GetPublicSignupForm)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/signup-form/picture", wrapper.GetPublicSignupFormPicture)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/signup", wrapper.SignUp)
@@ -10379,6 +10731,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/{account_id}", wrapper.DisconnectSocialAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies", wrapper.GetAutoReplies)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies", wrapper.SetAutoReplies)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/inbox-summary", wrapper.GetInboxSummary)
@@ -11288,6 +11646,131 @@ func (response GetPublicSignupForm500JSONResponse) VisitGetPublicSignupFormRespo
 type GetPublicSignupForm503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response GetPublicSignupForm503JSONResponse) VisitGetPublicSignupFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupFormPictureRequestObject struct {
+	Params GetPublicSignupFormPictureParams
+}
+
+type GetPublicSignupFormPictureResponseObject interface {
+	VisitGetPublicSignupFormPictureResponse(w http.ResponseWriter) error
+}
+
+type GetPublicSignupFormPicture200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetPublicSignupFormPicture200ImagejpegResponse struct {
+	Body          io.Reader
+	Headers       GetPublicSignupFormPicture200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetPublicSignupFormPicture200ImagejpegResponse) VisitGetPublicSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetPublicSignupFormPicture303ResponseHeaders struct {
+	CacheControl string
+	Location     string
+}
+
+type GetPublicSignupFormPicture303Response struct {
+	Headers GetPublicSignupFormPicture303ResponseHeaders
+}
+
+func (response GetPublicSignupFormPicture303Response) VisitGetPublicSignupFormPictureResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(303)
+	return nil
+}
+
+type GetPublicSignupFormPicture400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPublicSignupFormPicture400JSONResponse) VisitGetPublicSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupFormPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPublicSignupFormPicture404JSONResponse) VisitGetPublicSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupFormPicture429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPublicSignupFormPicture429JSONResponse) VisitGetPublicSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupFormPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPublicSignupFormPicture500JSONResponse) VisitGetPublicSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicSignupFormPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetPublicSignupFormPicture503JSONResponse) VisitGetPublicSignupFormPictureResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -21307,6 +21790,221 @@ func (response UpdateSignupForm503JSONResponse) VisitUpdateSignupFormResponse(w 
 	return err
 }
 
+type RemoveSignupFormPictureRequestObject struct {
+	TenantId TenantId     `json:"tenant_id"`
+	FormId   SignupFormId `json:"form_id"`
+}
+
+type RemoveSignupFormPictureResponseObject interface {
+	VisitRemoveSignupFormPictureResponse(w http.ResponseWriter) error
+}
+
+type RemoveSignupFormPicture200JSONResponse SignupForm
+
+func (response RemoveSignupFormPicture200JSONResponse) VisitRemoveSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignupFormPicture401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RemoveSignupFormPicture401JSONResponse) VisitRemoveSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignupFormPicture403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemoveSignupFormPicture403JSONResponse) VisitRemoveSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignupFormPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RemoveSignupFormPicture404JSONResponse) VisitRemoveSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignupFormPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RemoveSignupFormPicture500JSONResponse) VisitRemoveSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignupFormPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RemoveSignupFormPicture503JSONResponse) VisitRemoveSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSignupFormPictureRequestObject struct {
+	TenantId TenantId     `json:"tenant_id"`
+	FormId   SignupFormId `json:"form_id"`
+	Body     io.Reader
+}
+
+type SetSignupFormPictureResponseObject interface {
+	VisitSetSignupFormPictureResponse(w http.ResponseWriter) error
+}
+
+type SetSignupFormPicture200JSONResponse SignupForm
+
+func (response SetSignupFormPicture200JSONResponse) VisitSetSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSignupFormPicture400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetSignupFormPicture400JSONResponse) VisitSetSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSignupFormPicture401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SetSignupFormPicture401JSONResponse) VisitSetSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSignupFormPicture403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetSignupFormPicture403JSONResponse) VisitSetSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSignupFormPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SetSignupFormPicture404JSONResponse) VisitSetSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSignupFormPicture422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SetSignupFormPicture422JSONResponse) VisitSetSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSignupFormPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SetSignupFormPicture500JSONResponse) VisitSetSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSignupFormPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SetSignupFormPicture503JSONResponse) VisitSetSignupFormPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSocialAccountsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListSocialAccountsParams
@@ -21611,6 +22309,221 @@ func (response DisconnectSocialAccount500JSONResponse) VisitDisconnectSocialAcco
 type DisconnectSocialAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response DisconnectSocialAccount503JSONResponse) VisitDisconnectSocialAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoRepliesRequestObject struct {
+	TenantId  TenantId        `json:"tenant_id"`
+	AccountId SocialAccountId `json:"account_id"`
+}
+
+type GetAutoRepliesResponseObject interface {
+	VisitGetAutoRepliesResponse(w http.ResponseWriter) error
+}
+
+type GetAutoReplies200JSONResponse AutoReplies
+
+func (response GetAutoReplies200JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAutoReplies401JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAutoReplies403JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetAutoReplies404JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAutoReplies500JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAutoReplies503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetAutoReplies503JSONResponse) VisitGetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoRepliesRequestObject struct {
+	TenantId  TenantId        `json:"tenant_id"`
+	AccountId SocialAccountId `json:"account_id"`
+	Body      *SetAutoRepliesJSONRequestBody
+}
+
+type SetAutoRepliesResponseObject interface {
+	VisitSetAutoRepliesResponse(w http.ResponseWriter) error
+}
+
+type SetAutoReplies200JSONResponse AutoReplies
+
+func (response SetAutoReplies200JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetAutoReplies400JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SetAutoReplies401JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetAutoReplies403JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SetAutoReplies404JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SetAutoReplies422JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SetAutoReplies500JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAutoReplies503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SetAutoReplies503JSONResponse) VisitSetAutoRepliesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -24774,6 +25687,9 @@ type StrictServerInterface interface {
 	// GetPublicSignupForm A signup form, for its public page
 	// (GET /v1/signup-form)
 	GetPublicSignupForm(ctx context.Context, request GetPublicSignupFormRequestObject) (GetPublicSignupFormResponseObject, error)
+	// GetPublicSignupFormPicture A signup form's picture, for its public page
+	// (GET /v1/signup-form/picture)
+	GetPublicSignupFormPicture(ctx context.Context, request GetPublicSignupFormPictureRequestObject) (GetPublicSignupFormPictureResponseObject, error)
 	// GetSignupConfirmation What a confirmation link is for
 	// (GET /v1/signup/confirm)
 	GetSignupConfirmation(ctx context.Context, request GetSignupConfirmationRequestObject) (GetSignupConfirmationResponseObject, error)
@@ -25038,6 +25954,12 @@ type StrictServerInterface interface {
 	// UpdateSignupForm Change a signup form
 	// (PATCH /v1/tenants/{tenant_id}/signup-forms/{form_id})
 	UpdateSignupForm(ctx context.Context, request UpdateSignupFormRequestObject) (UpdateSignupFormResponseObject, error)
+	// RemoveSignupFormPicture Take a form's picture away
+	// (DELETE /v1/tenants/{tenant_id}/signup-forms/{form_id}/picture)
+	RemoveSignupFormPicture(ctx context.Context, request RemoveSignupFormPictureRequestObject) (RemoveSignupFormPictureResponseObject, error)
+	// SetSignupFormPicture Give a form its picture
+	// (PUT /v1/tenants/{tenant_id}/signup-forms/{form_id}/picture)
+	SetSignupFormPicture(ctx context.Context, request SetSignupFormPictureRequestObject) (SetSignupFormPictureResponseObject, error)
 	// ListSocialAccounts The tenant's Facebook Pages and Instagram accounts
 	// (GET /v1/tenants/{tenant_id}/social-accounts)
 	ListSocialAccounts(ctx context.Context, request ListSocialAccountsRequestObject) (ListSocialAccountsResponseObject, error)
@@ -25047,6 +25969,12 @@ type StrictServerInterface interface {
 	// DisconnectSocialAccount Disconnect a Page or Instagram account
 	// (DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id})
 	DisconnectSocialAccount(ctx context.Context, request DisconnectSocialAccountRequestObject) (DisconnectSocialAccountResponseObject, error)
+	// GetAutoReplies A Page's or Instagram account's auto-replies
+	// (GET /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+	GetAutoReplies(ctx context.Context, request GetAutoRepliesRequestObject) (GetAutoRepliesResponseObject, error)
+	// SetAutoReplies Change a Page's or Instagram account's auto-replies
+	// (PUT /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies)
+	SetAutoReplies(ctx context.Context, request SetAutoRepliesRequestObject) (SetAutoRepliesResponseObject, error)
 	// UploadSocialMedia Upload a picture for a post
 	// (POST /v1/tenants/{tenant_id}/social-media)
 	UploadSocialMedia(ctx context.Context, request UploadSocialMediaRequestObject) (UploadSocialMediaResponseObject, error)
@@ -25420,6 +26348,32 @@ func (sh *strictHandler) GetPublicSignupForm(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPublicSignupFormResponseObject); ok {
 		if err := validResponse.VisitGetPublicSignupFormResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicSignupFormPicture operation middleware
+func (sh *strictHandler) GetPublicSignupFormPicture(w http.ResponseWriter, r *http.Request, params GetPublicSignupFormPictureParams) {
+	var request GetPublicSignupFormPictureRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicSignupFormPicture(ctx, request.(GetPublicSignupFormPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicSignupFormPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicSignupFormPictureResponseObject); ok {
+		if err := validResponse.VisitGetPublicSignupFormPictureResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -27994,6 +28948,62 @@ func (sh *strictHandler) UpdateSignupForm(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// RemoveSignupFormPicture operation middleware
+func (sh *strictHandler) RemoveSignupFormPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	var request RemoveSignupFormPictureRequestObject
+
+	request.TenantId = tenantId
+	request.FormId = formId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveSignupFormPicture(ctx, request.(RemoveSignupFormPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveSignupFormPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveSignupFormPictureResponseObject); ok {
+		if err := validResponse.VisitRemoveSignupFormPictureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSignupFormPicture operation middleware
+func (sh *strictHandler) SetSignupFormPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, formId SignupFormId) {
+	var request SetSignupFormPictureRequestObject
+
+	request.TenantId = tenantId
+	request.FormId = formId
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetSignupFormPicture(ctx, request.(SetSignupFormPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSignupFormPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSignupFormPictureResponseObject); ok {
+		if err := validResponse.VisitSetSignupFormPictureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListSocialAccounts operation middleware
 func (sh *strictHandler) ListSocialAccounts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSocialAccountsParams) {
 	var request ListSocialAccountsRequestObject
@@ -28074,6 +29084,67 @@ func (sh *strictHandler) DisconnectSocialAccount(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DisconnectSocialAccountResponseObject); ok {
 		if err := validResponse.VisitDisconnectSocialAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAutoReplies operation middleware
+func (sh *strictHandler) GetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	var request GetAutoRepliesRequestObject
+
+	request.TenantId = tenantId
+	request.AccountId = accountId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAutoReplies(ctx, request.(GetAutoRepliesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAutoReplies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAutoRepliesResponseObject); ok {
+		if err := validResponse.VisitGetAutoRepliesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAutoReplies operation middleware
+func (sh *strictHandler) SetAutoReplies(w http.ResponseWriter, r *http.Request, tenantId TenantId, accountId SocialAccountId) {
+	var request SetAutoRepliesRequestObject
+
+	request.TenantId = tenantId
+	request.AccountId = accountId
+
+	var body SetAutoRepliesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetAutoReplies(ctx, request.(SetAutoRepliesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAutoReplies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAutoRepliesResponseObject); ok {
+		if err := validResponse.VisitSetAutoRepliesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

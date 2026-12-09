@@ -65,6 +65,22 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
       },
+      {
+        // A signup form's own page and the confirmation page are not
+        // framed: a framed confirm button could be clicked by a trick.
+        source: "/:locale(en|fr)/forms/:key",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
+        // The embed page is made to be framed by a tenant's own website,
+        // whatever its address (decision 0045). It only asks someone to
+        // sign up; nothing counts until they confirm from their email.
+        source: "/:locale(en|fr)/forms/:key/embed",
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }],
+      },
     ];
   },
 };

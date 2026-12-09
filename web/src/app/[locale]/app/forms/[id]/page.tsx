@@ -8,6 +8,7 @@ import { Card } from "@/components/dashboard/kit";
 import { DeleteForm, OpenClose } from "@/components/forms/form-controls";
 import { FormEditor } from "@/components/forms/form-editor";
 import { FormLinks } from "@/components/forms/form-link";
+import { FormPicture } from "@/components/forms/form-picture";
 import { FormStatusBadge } from "@/components/forms/status";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -20,7 +21,7 @@ import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
-import { deleteForm, updateForm } from "../actions";
+import { deleteForm, removeFormPicture, setFormPicture, updateForm } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -79,7 +80,7 @@ export default async function FormPage({ params }: Props) {
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <Card title={t("linkTitle")} hint={t("linkHint")}>
-          <FormLinks formKey={form.key} />
+          <FormLinks formKey={form.key} titles={{ en: form.en.title, fr: form.fr.title }} />
         </Card>
         <Card title={t("countsTitle")}>
           <dl className="grid grid-cols-2 gap-4">
@@ -95,6 +96,12 @@ export default async function FormPage({ params }: Props) {
           <p className="mt-3 text-[12.5px] leading-[1.5] text-muted">{t("countsHint")}</p>
         </Card>
       </div>
+
+      {manage && (
+        <div className="mt-5 max-w-3xl">
+          <FormPicture formId={form.id} formKey={form.key} open={form.status === "open"} picture={form.picture} set={setFormPicture} remove={removeFormPicture} />
+        </div>
+      )}
 
       <div className="mt-5">
         {manage ? (

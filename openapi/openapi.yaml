@@ -3468,6 +3468,71 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/signup-forms/{form_id}/picture:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SignupFormId"
+    put:
+      operationId: setSignupFormPicture
+      summary: Give a form its picture
+      description: >-
+        The body is the picture itself: a JPEG or PNG of at most 8 MB and
+        25 megapixels, read by its bytes. Writ keeps a fresh JPEG of it,
+        upright and without EXIF, GPS or other metadata, in place of any
+        picture the form had (decision 0045). Describe it in each
+        language with `picture_alt`. `422` (field `file`) for anything
+        else. Owners and admins; recorded in the audit log.
+      tags: [signup]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: The form, with its picture.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: removeSignupFormPicture
+      summary: Take a form's picture away
+      description: Owners and admins; recorded in the audit log.
+      tags: [signup]
+      responses:
+        "200":
+          description: The form, without a picture.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupForm"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/signup-form:
     get:
       operationId: getPublicSignupForm
@@ -3489,6 +3554,62 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicSignupForm"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/signup-form/picture:
+    get:
+      operationId: getPublicSignupFormPicture
+      summary: A signup form's picture, for its public page
+      description: >-
+        Public. The picture of an open form, as a JPEG without metadata. A
+        deployed server answers `303` with a link to the file in storage
+        that works for five minutes; a development server with files in a
+        folder sends the file itself (`200`). `404` for a form that does not
+        exist, is closed or has no picture (decision 0045).
+      tags: [signup]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignupFormKey"
+        - name: v
+          in: query
+          description: The picture's id, so a new picture is a new address. Not checked.
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        "303":
+          description: A link to the picture, for five minutes.
+          headers:
+            Location:
+              description: The link. It carries its own signature.
+              required: true
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              required: true
+              schema:
+                type: string
+        "200":
+          description: The picture.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -3690,6 +3811,75 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/social-accounts/{account_id}/auto-replies:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/SocialAccountId"
+    get:
+      operationId: getAutoReplies
+      summary: A Page's or Instagram account's auto-replies
+      description: >-
+        The instant reply and the away message, and the office's hours on
+        the workspace's clock. Before anyone saves them, both are off, on
+        weekdays from 9:00 to 17:00. Owners, admins and staff.
+      tags: [social]
+      responses:
+        "200":
+          description: The auto-replies.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutoReplies"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: setAutoReplies
+      summary: Change a Page's or Instagram account's auto-replies
+      description: >-
+        Replaces the auto-replies. The instant reply is sent once, when
+        someone writes for the first time; the away message when someone
+        writes outside the hours. A conversation gets at most one
+        auto-reply a day, and only within Meta's 24 hours, through the same
+        job as a team member's reply. Each is written in English, French or
+        both, at most 900 characters each; both are sent together, English
+        first. Recorded in the audit log without the texts. Owners and
+        admins only.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetAutoRepliesRequest"
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutoReplies"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -5165,9 +5355,14 @@ components:
         opened:
           type: integer
           format: int32
+          deprecated: true
+          description: Always zero. Writ does not count opens (decision 0044).
         clicked:
           type: integer
           format: int32
+          description: >-
+            People who followed a link in the mailing, counted only where
+            click tracking is turned on (decision 0044).
         unsubscribed:
           type: integer
           format: int32
@@ -5329,8 +5524,20 @@ components:
           maxLength: 200
         intro:
           type: string
-          maxLength: 2000
+          maxLength: 8000
           description: Shown above the form. Plain text; blank lines separate paragraphs. Empty for none.
+        thanks:
+          type: string
+          maxLength: 1000
+          description: >-
+            Shown once someone confirms (decision 0045). Plain text. Empty
+            for the usual words. Not on the public form.
+        picture_alt:
+          type: string
+          maxLength: 300
+          description: >-
+            What the form's picture shows, for people who cannot see it.
+            Empty marks the picture as decoration.
     SignupFormStatus:
       type: string
       enum: [open, closed]
@@ -5347,7 +5554,7 @@ components:
           format: int32
     SignupForm:
       type: object
-      required: [id, key, name, status, en, fr, ask_phone, tag_ids, stats, created_by, created_at, updated_at]
+      required: [id, key, name, status, en, fr, ask_phone, tag_ids, picture, stats, created_by, created_at, updated_at]
       properties:
         id:
           type: string
@@ -5373,6 +5580,11 @@ components:
           items:
             type: string
             format: uuid
+        picture:
+          description: The picture at the top of the form's page; null for none.
+          oneOf:
+            - $ref: "#/components/schemas/SignupFormPicture"
+            - type: "null"
         stats:
           $ref: "#/components/schemas/SignupFormStats"
         created_by:
@@ -5453,7 +5665,7 @@ components:
           type: string
     PublicSignupForm:
       type: object
-      required: [key, en, fr, ask_phone, organisation]
+      required: [key, en, fr, ask_phone, picture, organisation]
       properties:
         key:
           type: string
@@ -5463,6 +5675,13 @@ components:
           $ref: "#/components/schemas/SignupFormContent"
         ask_phone:
           type: boolean
+        picture:
+          description: >-
+            The form's picture, shown from `GET /v1/signup-form/picture`;
+            null for none.
+          oneOf:
+            - $ref: "#/components/schemas/SignupFormPicture"
+            - type: "null"
         organisation:
           $ref: "#/components/schemas/SignupOrganisation"
     SignupRequest:
@@ -5494,15 +5713,30 @@ components:
           type: string
           maxLength: 200
           description: Leave empty. A form a program fills in fills it in, and is then quietly ignored.
+    SignupFormPicture:
+      type: object
+      required: [id, width, height]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Changes when the picture does.
+        width:
+          type: integer
+        height:
+          type: integer
     SignupConfirmation:
       type: object
-      required: [organisation_name, title, language, confirmed]
+      required: [organisation_name, title, thanks, language, confirmed]
       properties:
         organisation_name:
           type: string
         title:
           type: string
           description: The form's title, in the person's language.
+        thanks:
+          type: string
+          description: The form's thank-you message in the person's language; empty for the usual words.
         language:
           type: string
           enum: [en, fr]
@@ -5785,7 +6019,7 @@ components:
       enum: [window_closed, rejected, disconnected, unknown]
     SocialMessage:
       type: object
-      required: [id, thread_id, direction, text, attachments, status, failure, sent_by, occurred_at, created_at]
+      required: [id, thread_id, direction, text, attachments, status, failure, sent_by, auto_reply, occurred_at, created_at]
       properties:
         id:
           type: string
@@ -5813,11 +6047,95 @@ components:
             - $ref: "#/components/schemas/Teammate"
             - type: "null"
           description: Who on the team wrote a reply sent through Writ.
+        auto_reply:
+          oneOf:
+            - $ref: "#/components/schemas/AutoReplyKind"
+            - type: "null"
+          description: Set on an auto-reply, which no one on the team wrote.
         occurred_at:
           type: string
           format: date-time
         created_at:
           type: string
+          format: date-time
+    AutoReplyKind:
+      type: string
+      description: >-
+        `instant` (sent when someone first writes) or `away` (sent outside
+        the office's hours).
+      enum: [instant, away]
+    AutoReplyTexts:
+      type: object
+      description: An auto-reply in English, French or both; an empty string is not written.
+      required: [en, fr]
+      properties:
+        en:
+          type: string
+          maxLength: 900
+        fr:
+          type: string
+          maxLength: 900
+    OfficeHours:
+      type: object
+      description: >-
+        When the office answers, on the workspace's clock: ISO weekdays (1
+        is Monday, 7 Sunday) and times as HH:MM, opens before closes.
+      required: [days, opens, closes]
+      properties:
+        days:
+          type: array
+          maxItems: 7
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        opens:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          example: "09:00"
+        closes:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          example: "17:00"
+    SetAutoRepliesRequest:
+      type: object
+      additionalProperties: false
+      required: [instant_on, instant, away_on, away, hours]
+      properties:
+        instant_on:
+          type: boolean
+        instant:
+          $ref: "#/components/schemas/AutoReplyTexts"
+        away_on:
+          type: boolean
+        away:
+          $ref: "#/components/schemas/AutoReplyTexts"
+        hours:
+          $ref: "#/components/schemas/OfficeHours"
+    AutoReplies:
+      type: object
+      required: [account_id, instant_on, instant, away_on, away, hours, updated_by, updated_at]
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        instant_on:
+          type: boolean
+        instant:
+          $ref: "#/components/schemas/AutoReplyTexts"
+        away_on:
+          type: boolean
+        away:
+          $ref: "#/components/schemas/AutoReplyTexts"
+        hours:
+          $ref: "#/components/schemas/OfficeHours"
+        updated_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+          description: Who last saved them; null before anyone has.
+        updated_at:
+          type: [string, "null"]
           format: date-time
     SocialMessagePage:
       type: object

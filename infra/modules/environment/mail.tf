@@ -14,6 +14,7 @@ locals {
     SES_CONFIGURATION_SET = var.mail.configuration_set
     SES_EVENTS_TOPIC_ARN  = var.mail.events_topic_arn
     SES_EVENTS_QUEUE_URL  = var.mail.events_queue_url
+    MAIL_TRACK_CLICKS     = tostring(var.mail.track_clicks)
   } : {}
 
   # The API only needs to know that sending is on.

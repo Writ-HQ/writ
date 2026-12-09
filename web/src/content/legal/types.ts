@@ -5,7 +5,7 @@
 // Text may contain {tokens} such as {entity} or {privacyEmail}; they are
 // filled in from facts.ts when the page is drawn.
 
-export const LEGAL_DOCS = ["privacy", "terms", "dpa", "acceptable-use", "cookies", "subprocessors"] as const;
+export const LEGAL_DOCS = ["privacy", "terms", "dpa", "acceptable-use", "cookies", "subprocessors", "accessibility"] as const;
 export type LegalSlug = (typeof LEGAL_DOCS)[number];
 
 export type Block =

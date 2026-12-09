@@ -9,28 +9,33 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createForm = `-- name: CreateForm :one
 INSERT INTO signup_forms (tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone,
-	tag_ids, created_by)
+	tag_ids, created_by, thanks_en, thanks_fr, picture_alt_en, picture_alt_fr)
 VALUES (current_tenant_id(), $1, $2, $3, $4,
 	$5, $6, $7, $8, $9::uuid[],
-	$10)
-RETURNING id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at
+	$10, $11, $12, $13, $14)
+RETURNING id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at, thanks_en, thanks_fr, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
 `
 
 type CreateFormParams struct {
-	PublicKey string
-	Name      string
-	Status    string
-	TitleEn   string
-	IntroEn   string
-	TitleFr   string
-	IntroFr   string
-	AskPhone  bool
-	TagIds    []uuid.UUID
-	CreatedBy uuid.UUID
+	PublicKey    string
+	Name         string
+	Status       string
+	TitleEn      string
+	IntroEn      string
+	TitleFr      string
+	IntroFr      string
+	AskPhone     bool
+	TagIds       []uuid.UUID
+	CreatedBy    uuid.UUID
+	ThanksEn     string
+	ThanksFr     string
+	PictureAltEn string
+	PictureAltFr string
 }
 
 func (q *Queries) CreateForm(ctx context.Context, arg CreateFormParams) (SignupForm, error) {
@@ -45,6 +50,10 @@ func (q *Queries) CreateForm(ctx context.Context, arg CreateFormParams) (SignupF
 		arg.AskPhone,
 		arg.TagIds,
 		arg.CreatedBy,
+		arg.ThanksEn,
+		arg.ThanksFr,
+		arg.PictureAltEn,
+		arg.PictureAltFr,
 	)
 	var i SignupForm
 	err := row.Scan(
@@ -63,6 +72,14 @@ func (q *Queries) CreateForm(ctx context.Context, arg CreateFormParams) (SignupF
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ThanksEn,
+		&i.ThanksFr,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
@@ -136,7 +153,7 @@ func (q *Queries) FormStats(ctx context.Context, formIds []uuid.UUID) ([]FormSta
 }
 
 const getAnyForm = `-- name: GetAnyForm :one
-SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at FROM signup_forms WHERE id = $1
+SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at, thanks_en, thanks_fr, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM signup_forms WHERE id = $1
 `
 
 // GetAnyForm returns a form even if it was deleted: a request made
@@ -160,12 +177,20 @@ func (q *Queries) GetAnyForm(ctx context.Context, id uuid.UUID) (SignupForm, err
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ThanksEn,
+		&i.ThanksFr,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
 
 const getForm = `-- name: GetForm :one
-SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at FROM signup_forms WHERE id = $1 AND deleted_at IS NULL
+SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at, thanks_en, thanks_fr, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM signup_forms WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetForm(ctx context.Context, id uuid.UUID) (SignupForm, error) {
@@ -187,12 +212,20 @@ func (q *Queries) GetForm(ctx context.Context, id uuid.UUID) (SignupForm, error)
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ThanksEn,
+		&i.ThanksFr,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
 
 const getFormForUpdate = `-- name: GetFormForUpdate :one
-SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at FROM signup_forms WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at, thanks_en, thanks_fr, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM signup_forms WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetFormForUpdate(ctx context.Context, id uuid.UUID) (SignupForm, error) {
@@ -214,12 +247,20 @@ func (q *Queries) GetFormForUpdate(ctx context.Context, id uuid.UUID) (SignupFor
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ThanksEn,
+		&i.ThanksFr,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }
 
 const listForms = `-- name: ListForms :many
-SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at FROM signup_forms
+SELECT id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at, thanks_en, thanks_fr, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM signup_forms
 WHERE deleted_at IS NULL
 	AND ($1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id < $1::uuid)
 ORDER BY id DESC
@@ -257,6 +298,14 @@ func (q *Queries) ListForms(ctx context.Context, arg ListFormsParams) ([]SignupF
 			&i.DeletedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ThanksEn,
+			&i.ThanksFr,
+			&i.PictureID,
+			&i.PictureKey,
+			&i.PictureWidth,
+			&i.PictureHeight,
+			&i.PictureAltEn,
+			&i.PictureAltFr,
 		); err != nil {
 			return nil, err
 		}
@@ -268,36 +317,28 @@ func (q *Queries) ListForms(ctx context.Context, arg ListFormsParams) ([]SignupF
 	return items, nil
 }
 
-const updateForm = `-- name: UpdateForm :one
-UPDATE signup_forms SET name = $1, status = $2, title_en = $3,
-	intro_en = $4, title_fr = $5, intro_fr = $6,
-	ask_phone = $7, tag_ids = $8::uuid[]
-WHERE id = $9 AND deleted_at IS NULL
-RETURNING id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at
+const setPicture = `-- name: SetPicture :one
+UPDATE signup_forms SET picture_id = $1, picture_key = $2,
+	picture_width = $3, picture_height = $4
+WHERE id = $5 AND deleted_at IS NULL
+RETURNING id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at, thanks_en, thanks_fr, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
 `
 
-type UpdateFormParams struct {
-	Name     string
-	Status   string
-	TitleEn  string
-	IntroEn  string
-	TitleFr  string
-	IntroFr  string
-	AskPhone bool
-	TagIds   []uuid.UUID
-	ID       uuid.UUID
+type SetPictureParams struct {
+	PictureID     uuid.NullUUID
+	PictureKey    *string
+	PictureWidth  pgtype.Int4
+	PictureHeight pgtype.Int4
+	ID            uuid.UUID
 }
 
-func (q *Queries) UpdateForm(ctx context.Context, arg UpdateFormParams) (SignupForm, error) {
-	row := q.db.QueryRow(ctx, updateForm,
-		arg.Name,
-		arg.Status,
-		arg.TitleEn,
-		arg.IntroEn,
-		arg.TitleFr,
-		arg.IntroFr,
-		arg.AskPhone,
-		arg.TagIds,
+// SetPicture gives a form its picture, or takes it away (all NULL).
+func (q *Queries) SetPicture(ctx context.Context, arg SetPictureParams) (SignupForm, error) {
+	row := q.db.QueryRow(ctx, setPicture,
+		arg.PictureID,
+		arg.PictureKey,
+		arg.PictureWidth,
+		arg.PictureHeight,
 		arg.ID,
 	)
 	var i SignupForm
@@ -317,6 +358,85 @@ func (q *Queries) UpdateForm(ctx context.Context, arg UpdateFormParams) (SignupF
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ThanksEn,
+		&i.ThanksFr,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
+	)
+	return i, err
+}
+
+const updateForm = `-- name: UpdateForm :one
+UPDATE signup_forms SET name = $1, status = $2, title_en = $3,
+	intro_en = $4, title_fr = $5, intro_fr = $6,
+	ask_phone = $7, tag_ids = $8::uuid[],
+	thanks_en = $9, thanks_fr = $10,
+	picture_alt_en = $11, picture_alt_fr = $12
+WHERE id = $13 AND deleted_at IS NULL
+RETURNING id, tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone, tag_ids, created_by, deleted_at, created_at, updated_at, thanks_en, thanks_fr, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+`
+
+type UpdateFormParams struct {
+	Name         string
+	Status       string
+	TitleEn      string
+	IntroEn      string
+	TitleFr      string
+	IntroFr      string
+	AskPhone     bool
+	TagIds       []uuid.UUID
+	ThanksEn     string
+	ThanksFr     string
+	PictureAltEn string
+	PictureAltFr string
+	ID           uuid.UUID
+}
+
+func (q *Queries) UpdateForm(ctx context.Context, arg UpdateFormParams) (SignupForm, error) {
+	row := q.db.QueryRow(ctx, updateForm,
+		arg.Name,
+		arg.Status,
+		arg.TitleEn,
+		arg.IntroEn,
+		arg.TitleFr,
+		arg.IntroFr,
+		arg.AskPhone,
+		arg.TagIds,
+		arg.ThanksEn,
+		arg.ThanksFr,
+		arg.PictureAltEn,
+		arg.PictureAltFr,
+		arg.ID,
+	)
+	var i SignupForm
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PublicKey,
+		&i.Name,
+		&i.Status,
+		&i.TitleEn,
+		&i.IntroEn,
+		&i.TitleFr,
+		&i.IntroFr,
+		&i.AskPhone,
+		&i.TagIds,
+		&i.CreatedBy,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ThanksEn,
+		&i.ThanksFr,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
 	)
 	return i, err
 }

@@ -590,6 +590,10 @@ func toAPIMessage(msg Message) oapi.SocialMessage {
 	if msg.SentBy != nil {
 		out.SentBy = &oapi.Teammate{Id: openapi_types.UUID(msg.SentBy.ID), DisplayName: msg.SentBy.DisplayName}
 	}
+	if msg.AutoReply != nil {
+		k := oapi.AutoReplyKind(*msg.AutoReply)
+		out.AutoReply = &k
+	}
 	return out
 }
 
