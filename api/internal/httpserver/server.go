@@ -11,6 +11,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/health"
@@ -85,6 +86,9 @@ type Options struct {
 	// WebOrigin is the web app's origin, whose pages may call the public
 	// signup and unsubscribe operations from the browser (CORS).
 	WebOrigin string
+	// Reporter receives panics and the errors behind 500 responses
+	// (decision 0040); nil reports nothing.
+	Reporter errreport.Reporter
 }
 
 // NewRouter returns the root router with the shared middleware and every
@@ -95,6 +99,10 @@ type Options struct {
 // with a {tenant_id} path parameter.
 func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver TenantResolver, h Handlers, opts Options) chi.Router {
 	r := chi.NewRouter()
+	reporter := opts.Reporter
+	if reporter == nil {
+		reporter = errreport.Nop{}
+	}
 
 	// Order matters: the request ID must exist before anything logs,
 	// Recover sits inside AccessLog so that a panic is logged as a 500,
@@ -102,7 +110,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	// caller learns nothing about which paths exist or how they validate.
 	r.Use(RequestID)
 	r.Use(AccessLog(logger))
-	r.Use(Recover(logger))
+	r.Use(Recover(logger, reporter))
 	// The browser's preflight for the public pages is answered here,
 	// before it could be counted or refused for having no token.
 	r.Use(CORS(opts.WebOrigin))
@@ -113,7 +121,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	if opts.Docs {
 		alsoPublic = docsEndpoints
 	}
-	r.Use(Authenticate(logger, authenticator, alsoPublic...))
+	r.Use(Authenticate(logger, authenticator, reporter, alsoPublic...))
 	r.Use(RateLimitByUser(logger, opts.Limiter))
 	r.Use(CaptureWebhookBody)
 
@@ -130,14 +138,14 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
-		ResponseErrorHandlerFunc: responseError(logger),
+		ResponseErrorHandlerFunc: responseError(logger, reporter),
 	})
 	oapi.HandlerWithOptions(strict, oapi.ChiServerOptions{
 		BaseRouter:       r,
 		ErrorHandlerFunc: requestError,
 		// Runs for every operation, after the path is matched and before
 		// the handler. It does nothing for operations with no tenant.
-		Middlewares: []oapi.MiddlewareFunc{TenantContext(logger, resolver)},
+		Middlewares: []oapi.MiddlewareFunc{TenantContext(logger, resolver, reporter)},
 	})
 
 	return r

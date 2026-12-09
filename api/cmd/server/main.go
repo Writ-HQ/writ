@@ -13,12 +13,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/config"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
@@ -33,6 +35,9 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/today"
 )
+
+// flushTimeout is how long shutdown waits for error reports in flight.
+const flushTimeout = 5 * time.Second
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -54,6 +59,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 
 	logger := slog.New(slog.NewJSONHandler(logOut, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	slog.SetDefault(logger)
+
+	// Panics and the errors behind 500s go to the error tracker with
+	// SENTRY_DSN (decision 0040); without it nothing is sent.
+	reportCfg := errreport.LoadConfig(getenv, "api", cfg.Environment)
+	reporter, err := errreport.New(reportCfg)
+	if err != nil {
+		return err
+	}
+	defer reporter.Flush(flushTimeout)
 
 	pool, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -150,7 +164,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "")),
 		Social:   social.NewHandler(social.NewService(pool, inserter, socialOpts)),
 	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
-		WebOrigin: cfg.WebOrigin})
+		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)
 
 	var lc net.ListenConfig
@@ -164,7 +178,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	logger.Info("server started", "addr", ln.Addr().String(),
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "docs", cfg.DocsEnabled(),
 		"tenant_self_serve", cfg.TenantSelfServe, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
-		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "")
+		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
+		"error_reporting", reportCfg.DSN != "")
 
 	select {
 	case err := <-serveErr:

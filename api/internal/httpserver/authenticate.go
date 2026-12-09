@@ -10,6 +10,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 )
 
 // Authenticator turns a bearer token into a user. *auth.Service
@@ -47,7 +48,7 @@ var publicOperations = []string{
 // check failed; the reason is logged. If the identity provider's keys
 // cannot be fetched the response is 503, so that clients retry instead of
 // signing the user out.
-func Authenticate(logger *slog.Logger, authenticator Authenticator, alsoPublic ...string) func(http.Handler) http.Handler {
+func Authenticate(logger *slog.Logger, authenticator Authenticator, reporter errreport.Reporter, alsoPublic ...string) func(http.Handler) http.Handler {
 	public := map[string]bool{}
 	for _, endpoint := range append(slices.Clone(publicOperations), alsoPublic...) {
 		public[endpoint] = true
@@ -101,6 +102,7 @@ func Authenticate(logger *slog.Logger, authenticator Authenticator, alsoPublic .
 
 			default:
 				logger.ErrorContext(r.Context(), "authentication failed", requestID, slog.Any("error", err))
+				reportError(reporter, r, err)
 				WriteError(w, r, http.StatusInternalServerError, apierror.InternalError, "An unexpected error occurred.")
 			}
 		})

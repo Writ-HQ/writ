@@ -6,7 +6,11 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 )
 
@@ -60,14 +64,41 @@ func requestError(w http.ResponseWriter, r *http.Request, err error) {
 
 // responseError handles errors returned by handlers. Handlers return typed
 // responses for expected failures, so an error here is unexpected.
-func responseError(logger *slog.Logger) func(http.ResponseWriter, *http.Request, error) {
+func responseError(logger *slog.Logger, reporter errreport.Reporter) func(http.ResponseWriter, *http.Request, error) {
 	return func(w http.ResponseWriter, r *http.Request, err error) {
 		logger.ErrorContext(r.Context(), "handler failed",
 			slog.String("request_id", RequestIDFromContext(r.Context())),
 			slog.Any("error", err),
 		)
+		reportError(reporter, r, err)
 		WriteError(w, r, http.StatusInternalServerError, apierror.InternalError, "An unexpected error occurred.")
 	}
+}
+
+// reportError sends err, the cause of a 500 response, to the error
+// tracker. Only 500s are reported: a 4xx is the caller's doing, and the
+// 503s are expected (a provider not configured, the identity provider's
+// keys unavailable).
+func reportError(reporter errreport.Reporter, r *http.Request, err error) {
+	reporter.Error(r.Context(), err, reportTags(r))
+}
+
+// reportTags are the request's tags for the error tracker: its ID, the
+// route pattern (never the raw path), the tenant from the path and the
+// signed-in user, both as Writ's UUIDs.
+func reportTags(r *http.Request) errreport.Tags {
+	tags := errreport.Tags{
+		RequestID: RequestIDFromContext(r.Context()),
+		Status:    http.StatusInternalServerError,
+		TenantID:  chi.URLParam(r, tenantParam),
+	}
+	if rctx := chi.RouteContext(r.Context()); rctx != nil {
+		tags.Route = rctx.RoutePattern()
+	}
+	if user, ok := auth.UserFromContext(r.Context()); ok {
+		tags.UserID = user.ID.String()
+	}
+	return tags
 }
 
 func paramName(err error) string {

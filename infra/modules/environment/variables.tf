@@ -228,6 +228,14 @@ variable "web_url" {
   }
 }
 
+# --- Error reporting (decision 0040) -----------------------------------------
+
+variable "sentry_enabled" {
+  description = "Create the SENTRY_DSN secret and give it to the API, the worker and the web app. A person sets its value before deploying; without it nothing is reported."
+  type        = bool
+  default     = false
+}
+
 # --- Redis (decision 0021) ---------------------------------------------------
 
 variable "redis_enabled" {

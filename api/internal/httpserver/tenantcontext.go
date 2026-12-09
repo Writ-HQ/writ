@@ -11,12 +11,17 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 // tenantParam is the path parameter that names the request's tenant. Any
 // operation whose path contains {tenant_id} is tenant-scoped.
 const tenantParam = "tenant_id"
+
+// errNoUser is reported when a tenant-scoped request arrives without an
+// authenticated user, which the middleware order should make impossible.
+var errNoUser = errors.New("httpserver: tenant-scoped request without an authenticated user")
 
 // TenantResolver checks that a user is an active member of a tenant.
 // *tenants.Service implements it.
@@ -39,7 +44,7 @@ type TenantResolver interface {
 // Because it keys on the parameter name, a new tenant-scoped operation is
 // covered by declaring its path under /v1/tenants/{tenant_id}; there is
 // nothing to remember to add.
-func TenantContext(logger *slog.Logger, resolver TenantResolver) func(http.Handler) http.Handler {
+func TenantContext(logger *slog.Logger, resolver TenantResolver, reporter errreport.Reporter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			raw := chi.URLParam(r, tenantParam)
@@ -60,6 +65,7 @@ func TenantContext(logger *slog.Logger, resolver TenantResolver) func(http.Handl
 				// public, and no public operation is tenant-scoped.
 				logger.ErrorContext(r.Context(), "tenant-scoped request without an authenticated user",
 					slog.String("request_id", RequestIDFromContext(r.Context())))
+				reportError(reporter, r, errNoUser)
 				WriteError(w, r, http.StatusInternalServerError, apierror.InternalError, "An unexpected error occurred.")
 				return
 			}
@@ -73,6 +79,7 @@ func TenantContext(logger *slog.Logger, resolver TenantResolver) func(http.Handl
 			default:
 				logger.ErrorContext(r.Context(), "resolving the tenant failed",
 					slog.String("request_id", RequestIDFromContext(r.Context())), slog.Any("error", err))
+				reportError(reporter, r, err)
 				WriteError(w, r, http.StatusInternalServerError, apierror.InternalError, "An unexpected error occurred.")
 			}
 		})

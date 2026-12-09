@@ -19,6 +19,8 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
 	"github.com/riverqueue/river/rivertype"
+
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 )
 
 // Schema is where River's tables are (migration 00019).
@@ -61,12 +63,14 @@ func NewInserter(pool *pgxpool.Pool, logger *slog.Logger) (*river.Client[pgx.Tx]
 
 // NewWorker returns a River client that works the default queue with up to
 // concurrency jobs at once, using workers. pool is the application pool.
-func NewWorker(pool *pgxpool.Pool, workers *river.Workers, concurrency int, logger *slog.Logger) (*river.Client[pgx.Tx], error) {
+// reporter receives the jobs' panics and final failures.
+func NewWorker(pool *pgxpool.Pool, workers *river.Workers, concurrency int, logger *slog.Logger, reporter errreport.Reporter) (*river.Client[pgx.Tx], error) {
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
-		Schema:  Schema,
-		Logger:  logger,
-		Workers: workers,
-		Queues:  map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: concurrency}},
+		Schema:       Schema,
+		Logger:       logger,
+		Workers:      workers,
+		ErrorHandler: errorReporter{reporter: reporter},
+		Queues:       map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: concurrency}},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("jobs: creating the worker: %w", err)
