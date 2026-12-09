@@ -31,6 +31,17 @@ WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::
 DELETE FROM person_tags
 WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::uuid[]);
 
+-- name: PurgeOrganisationLinksOfPeople :execrows
+DELETE FROM person_organisations
+WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::uuid[]);
+
+-- PurgeRelationshipsOfPeople deletes every relationship the people are
+-- in, whichever side they are on.
+-- name: PurgeRelationshipsOfPeople :execrows
+DELETE FROM person_relationships
+WHERE tenant_id = current_tenant_id()
+  AND (person_id = ANY(sqlc.arg(person_ids)::uuid[]) OR other_id = ANY(sqlc.arg(person_ids)::uuid[]));
+
 -- name: PurgeEmailsOfPeople :execrows
 DELETE FROM person_emails
 WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::uuid[]);
@@ -72,3 +83,14 @@ ON CONFLICT (tenant_id, kind, fingerprint) DO NOTHING;
 -- name: MatchErasedFingerprints :many
 SELECT kind, fingerprint FROM erased_fingerprints
 WHERE tenant_id = current_tenant_id() AND fingerprint = ANY(sqlc.arg(fingerprints)::bytea[]);
+
+-- PurgeLinksToOrganisationsDeletedBefore deletes every link to the
+-- organisations deleted before the time.
+-- name: PurgeLinksToOrganisationsDeletedBefore :execrows
+DELETE FROM person_organisations l
+USING organisations o
+WHERE l.tenant_id = current_tenant_id() AND o.id = l.organisation_id AND o.deleted_at < sqlc.arg(before);
+
+-- name: PurgeOrganisationsDeletedBefore :execrows
+DELETE FROM organisations
+WHERE tenant_id = current_tenant_id() AND deleted_at < sqlc.arg(before);

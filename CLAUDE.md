@@ -202,7 +202,14 @@ suggests matches (email, phone, name; household), and POST
 consent history over, and deletes it (people.merged_into; never
 restored). Other modules move their data in the same transaction
 through contacts.Service.OnMerge hooks (cases.MovePersonCases). See
-/docs/decisions/0018. Access reports are in: an owner or admin
+/docs/decisions/0018. Organisations are in
+(/v1/tenants/{tenant_id}/organisations, web /app/contacts/organisations):
+name, email, phone, website and notes; people linked with a role
+(/people/{id}/organisations) and relationships between people
+(/people/{id}/relationships; stored once, symmetric kinds with the
+smaller id first, read from either side). Merging moves both; exports
+have an Organisations column; the retention purge removes organisations
+deleted 90 days ago. See /docs/decisions/0049. Access reports are in: an owner or admin
 opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document

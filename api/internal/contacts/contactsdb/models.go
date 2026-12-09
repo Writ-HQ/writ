@@ -61,6 +61,19 @@ type List struct {
 	AssigneesVersion int32
 }
 
+type Organisation struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	Email     *string
+	Phone     *string
+	Website   *string
+	Notes     string
+	DeletedAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Person struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -73,6 +86,28 @@ type Person struct {
 	UpdatedAt   time.Time
 	MergedInto  uuid.NullUUID
 	ImportID    uuid.NullUUID
+}
+
+type PersonOrganisation struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	PersonID       uuid.UUID
+	OrganisationID uuid.UUID
+	Role           string
+	DeletedAt      *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type PersonRelationship struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	PersonID  uuid.UUID
+	OtherID   uuid.UUID
+	Kind      string
+	DeletedAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Tag struct {

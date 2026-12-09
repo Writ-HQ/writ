@@ -51,6 +51,9 @@ func TestSheet(t *testing.T) {
 			Tags:    []contacts.TagRef{{Name: "Housing"}, {Name: "Transit"}},
 			Consent: contacts.Consent{contacts.ChannelEmail: contacts.OptedIn, contacts.ChannelSMS: contacts.OptedOut},
 			Fields:  map[uuid.UUID]any{ward: "=1+1", member: true},
+			Organisations: []contacts.PersonOrganisation{
+				{OrganisationName: "Example Food Bank", Role: "Treasurer"}, {OrganisationName: "=Example School"},
+			},
 		},
 		{FirstName: "Sam", LastName: "Okafor", Consent: contacts.Consent{}},
 	}
@@ -65,13 +68,14 @@ func TestSheet(t *testing.T) {
 	}
 	records := read(t, file)
 	wantHeader := []string{"First name", "Last name", "Email", "Email 2", "Phone", "Language", "Address", "Address 2",
-		"City", "Province", "Postal code", "Country", "Tags", "Email consent", "Text message consent", "Phone consent",
+		"City", "Province", "Postal code", "Country", "Tags", "Organisations", "Email consent", "Text message consent", "Phone consent",
 		"Mail consent", "Ward", "Member"}
 	if strings.Join(records[0], "|") != strings.Join(wantHeader, "|") {
 		t.Errorf("header = %q", records[0])
 	}
 	wantElise := []string{"Élise", "Côté", "elise@example.test", "e.cote@example.test", "'+16135550101", "French",
-		"1 Example St", "", "Gatineau", "QC", "J8X 0A1", "CA", "Housing; Transit", "Yes", "No", "", "", "'=1+1", "Yes"}
+		"1 Example St", "", "Gatineau", "QC", "J8X 0A1", "CA", "Housing; Transit", "Example Food Bank (Treasurer); =Example School",
+		"Yes", "No", "", "", "'=1+1", "Yes"}
 	if strings.Join(records[1], "|") != strings.Join(wantElise, "|") {
 		t.Errorf("row 1 = %q", records[1])
 	}
@@ -96,8 +100,8 @@ func TestSheet(t *testing.T) {
 	}
 	records = read(t, file)
 	if records[0][0] != "Prénom" || records[0][2] != "Courriel" || records[0][3] != "Courriel 2" ||
-		records[0][13] != "Consentement courriel" || records[1][5] != "Français" || records[1][13] != "Oui" ||
-		records[1][18] != "Oui" {
+		records[0][13] != "Organisations" || records[0][14] != "Consentement courriel" || records[1][5] != "Français" ||
+		records[1][14] != "Oui" || records[1][19] != "Oui" {
 		t.Errorf("French file = %q", records)
 	}
 }

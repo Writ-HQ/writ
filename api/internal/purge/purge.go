@@ -202,6 +202,9 @@ type Purged struct {
 	Conversations int64
 	// Posts are scheduled posts deleted earlier than Periods.Deleted ago.
 	Posts int64
+	// Organisations are those deleted earlier than Periods.Deleted ago,
+	// with every link to them (decision 0049).
+	Organisations int64
 	// Pictures are those of the posts removed, and those on no post for
 	// social.LooseMediaKept (decision 0034), files and rows.
 	Pictures       int64
@@ -247,6 +250,7 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.Signups += got.Signups
 		out.Conversations += got.Conversations
 		out.Posts += got.Posts
+		out.Organisations += got.Organisations
 		out.Pictures += got.Pictures
 		out.AuditEvents += got.AuditEvents
 	}
@@ -306,6 +310,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.People, err = contacts.PurgePeople(ctx, tx, people); err != nil {
 			return err
 		}
+		if out.Organisations, err = contacts.PurgeDeletedOrganisations(ctx, tx, deleted); err != nil {
+			return err
+		}
 		if out.Signups, err = forms.PurgeUnconfirmed(ctx, tx, now); err != nil {
 			return err
 		}
@@ -334,7 +341,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.AuditEvents, err = audit.PurgeBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents == 0 {
+		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
@@ -343,6 +350,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 				"people": out.People, "cases": out.Cases, "documents": out.Documents, "emails": out.Emails,
 				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
 				"posts": out.Posts, "pictures": out.Pictures, "audit_events": out.AuditEvents,
+				"organisations": out.Organisations,
 			},
 		})
 	})

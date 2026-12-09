@@ -35,6 +35,7 @@ export const knownActions = [
   "member.removed",
   "member.role_changed",
   "membership.created",
+  "organisation.deleted",
   "person.access_report",
   "person.deleted",
   "person.erased",
