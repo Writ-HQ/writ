@@ -28,7 +28,8 @@ import { CampaignBox } from "./campaign-box";
 import { Container, SectionTitle } from "./container";
 import { CountUp } from "./count-up";
 import { MockReveal } from "./mock-reveal";
-import { CaseworkPanel, ConsentPanel, ContactsPanel, EmailPanel, SocialPanel, TeamPanel } from "./live-mocks";
+import { AccessMap, CaseJourney, ConsentLedger, EmailBurst } from "./illustrations";
+import { ContactsPanel, SocialPanel } from "./live-mocks";
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -166,11 +167,11 @@ type FeatureKey = "contacts" | "casework" | "email" | "social" | "volunteers" | 
 // `fill`: the picture fills its panel instead of sitting centred in it.
 const features: { key: FeatureKey; icon: IconType; bullets: string[]; Mock: ComponentType; sky: string; fill?: boolean }[] = [
   { key: "contacts", icon: UsersSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: ContactsPanel, sky: "bg-sky", fill: true },
-  { key: "casework", icon: BriefcaseSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: CaseworkPanel, sky: "bg-haze", fill: true },
-  { key: "email", icon: MailSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: EmailPanel, sky: "bg-dawn", fill: true },
+  { key: "casework", icon: BriefcaseSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: CaseJourney, sky: "bg-haze", fill: true },
+  { key: "email", icon: MailSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: EmailBurst, sky: "bg-dawn", fill: true },
   { key: "social", icon: ChatSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: SocialPanel, sky: "bg-lavender", fill: true },
-  { key: "volunteers", icon: LayersSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: TeamPanel, sky: "bg-sage", fill: true },
-  { key: "consent", icon: ShieldSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: ConsentPanel, sky: "bg-dusk", fill: true },
+  { key: "volunteers", icon: LayersSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: AccessMap, sky: "bg-sage", fill: true },
+  { key: "consent", icon: ShieldSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: ConsentLedger, sky: "bg-dusk", fill: true },
 ];
 
 // One product area: text on one side, a mock-up on sky on the other,

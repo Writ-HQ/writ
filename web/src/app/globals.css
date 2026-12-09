@@ -224,6 +224,48 @@
     transform: scale(0.8);
   }
 }
+/* The feature illustrations (components/landing/illustrations.tsx). */
+/* A letter flying from the middle of its panel to a person; the wrapper
+   fills the panel, so the percentages are the panel's. */
+.email-fly {
+  animation: email-fly 900ms cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+@keyframes email-fly {
+  from {
+    opacity: 0;
+    transform: translate(50%, 50%);
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty));
+  }
+}
+/* A line someone can reach, flowing towards what it reaches. */
+.access-flow {
+  animation: access-flow 1.2s linear infinite;
+}
+@keyframes access-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+/* The ledger's paper, torn along its foot. */
+.ledger-paper {
+  --tooth: 10px;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .email-fly,
+  .access-flow {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .live-in,
   .live-shift,

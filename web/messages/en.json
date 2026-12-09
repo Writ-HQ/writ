@@ -353,7 +353,6 @@
       "subject": "Subject",
       "subjectValue": "Town hall on Thursday",
       "audience": "Lakeview North supporters · 1,284 people",
-      "bodyPreview": "Join us Thursday at 7 pm at the community centre to talk about what matters in Lakeview North.",
       "schedule": "Schedule",
       "inboxAll": "All messages",
       "matched": "Matched to contact",
@@ -366,8 +365,6 @@
         "staff": "Staff",
         "volunteer": "Volunteer"
       },
-      "mfaOn": "MFA on",
-      "assigned": "2 lists",
       "channels": {
         "email": "Email",
         "sms": "Text messages",
@@ -375,7 +372,6 @@
       },
       "optedIn": "Opted in",
       "optedOut": "Opted out",
-      "noAnswer": "Not asked",
       "justNow": "Just now",
       "tl4": "Replied to “Help with winter heating”",
       "tl5": "Asked for a lawn sign",
@@ -426,55 +422,42 @@
         "replied": "Replied"
       },
       "access": {
-        "role": "Role",
-        "member": "Member",
-        "lists": "Lists",
         "exports": "Exports",
         "allLists": "All lists",
-        "notAllowed": "Not allowed",
         "canvass": "Lakeview canvass",
         "phoneBank": "Ward 3 phone bank",
-        "contacts": "{count} contacts",
         "nothingElse": "Nothing else is visible to her"
       },
       "emailPanel": {
-        "list": "Lakeview North supporters",
-        "rule1": "Has an email address",
-        "rule2": "Opted in to email",
-        "rule3": "Not unsubscribed or bounced",
-        "mailing": "Email",
-        "sending": "Sending",
         "sentTo": "Sent to",
-        "people": "{count, number} people",
         "skipped": "Skipped, no consent",
-        "unsubscribed": "Unsubscribed",
-        "sentOne": "Sent",
         "skippedOne": "Skipped"
       },
       "consentPanel": {
         "consent": "Consent",
-        "latest": "Latest change",
-        "source": "Source",
         "sourceForm": "Sign-up form",
-        "sourceUnsubscribe": "Unsubscribe link",
-        "recorded": "Recorded",
-        "shared": "Sold or shared",
-        "never": "Never"
+        "sourceUnsubscribe": "Unsubscribe link"
       },
       "casePanel": {
         "number": "Case {number}",
         "s1": "Help with winter heating",
-        "s2": "Question about a pension",
-        "s3": "Pothole on Elm Street",
-        "open": "Open",
-        "waiting": "Waiting",
-        "closed": "Closed",
-        "waitingOn": "Waiting on the agency",
-        "attention": "Needs attention",
-        "person": "Person",
-        "assignee": "Assigned to",
-        "status": "Status",
-        "updated": "Updated"
+        "waitingOn": "Waiting on the agency"
+      },
+      "journey": {
+        "opened": "Opened",
+        "assigned": "Assigned to {name}",
+        "closed": "Closed, resolved",
+        "daysOpen": "{count, plural, =0 {Opened today} one {Open # day} other {Open # days}}",
+        "closedIn": "{count, plural, one {Closed in # day} other {Closed in # days}}"
+      },
+      "accessMap": {
+        "casework": "Casework",
+        "staffSees": "Staff see every list and case, but can’t export."
+      },
+      "ledger": {
+        "mail": "Mail",
+        "kept": "Every change is kept. Nothing is overwritten.",
+        "ago": "{count} min ago"
       }
     }
   },
