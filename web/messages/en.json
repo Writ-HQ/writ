@@ -2289,7 +2289,14 @@
         "loadError": "Accounts couldn’t be loaded",
         "askManager": "Only an owner or admin can connect or disconnect accounts.",
         "needsReconnect": "Meta stopped accepting Writ’s access on {date}. Replies and posts fail until you connect it again below.",
-        "needsReconnectStaff": "Meta stopped accepting Writ’s access on {date}. Replies and posts fail until an owner or admin connects it again."
+        "needsReconnectStaff": "Meta stopped accepting Writ’s access on {date}. Replies and posts fail until an owner or admin connects it again.",
+        "history": {
+          "pending": "Bringing in this Page’s earlier Messenger conversations. Reload the page to see when it’s done.",
+          "done": "Earlier Messenger conversations brought in: {conversations, plural, =0 {none} one {# conversation} other {# conversations}}, {messages, plural, one {# message} other {# messages}}.",
+          "failed": "Earlier Messenger conversations couldn’t be brought in. Connect the Page again below to try again.",
+          "failedStaff": "Earlier Messenger conversations couldn’t be brought in. An owner or admin can try again by connecting the Page again.",
+          "skipped": "Earlier Messenger conversations weren’t brought in: this Page was connected to another workspace before, and what was written to it then isn’t this workspace’s."
+        }
       },
       "connect": {
         "title": "Connect Facebook and Instagram",

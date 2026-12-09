@@ -9,6 +9,7 @@ import {
   checkState,
   CLOSING_MS,
   filtersFrom,
+  historyNote,
   inReadingOrder,
   listQuery,
   META_SCOPES,
@@ -334,6 +335,49 @@ describe("the unread badge", () => {
     expect(unreadBadge(0)).toBeUndefined();
     expect(unreadBadge(null)).toBeUndefined();
     expect(unreadBadge(undefined)).toBeUndefined();
+  });
+});
+
+describe("historyNote", () => {
+  const base = {
+    status: "connected" as const,
+    history_import: null,
+    history_conversations: 0,
+    history_messages: 0,
+  };
+  it("says nothing when no import was asked for", () => {
+    expect(historyNote(base, true)).toBeNull();
+  });
+  it("says the import is running while the Page is connected", () => {
+    expect(historyNote({ ...base, history_import: "pending" }, false)).toEqual({ key: "pending" });
+    expect(
+      historyNote({ ...base, status: "disconnected", history_import: "pending" }, true),
+    ).toBeNull();
+  });
+  it("gives the counts when done, connected or not", () => {
+    const done = {
+      ...base,
+      history_import: "done" as const,
+      history_conversations: 3,
+      history_messages: 7,
+    };
+    expect(historyNote(done, true)).toEqual({ key: "done", conversations: 3, messages: 7 });
+    expect(historyNote({ ...done, status: "disconnected" }, false)).toEqual({
+      key: "done",
+      conversations: 3,
+      messages: 7,
+    });
+  });
+  it("tells owners and admins they can try again, and staff to ask", () => {
+    const failed = { ...base, history_import: "failed" as const };
+    expect(historyNote(failed, true)).toEqual({ key: "failed" });
+    expect(historyNote(failed, false)).toEqual({ key: "failedStaff" });
+    expect(historyNote({ ...failed, status: "disconnected" }, true)).toBeNull();
+  });
+  it("says why a Page another workspace had was skipped", () => {
+    expect(historyNote({ ...base, history_import: "skipped" }, false)).toEqual({
+      key: "skipped",
+    });
   });
 });
 

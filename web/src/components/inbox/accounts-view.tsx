@@ -6,7 +6,11 @@ import { Button } from "@/components/app/button";
 import { ConfirmButton } from "@/components/app/dialog";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
-import type { MetaConnect, SocialAccount } from "@/lib/inbox/inbox";
+import {
+  historyNote,
+  type MetaConnect,
+  type SocialAccount,
+} from "@/lib/inbox/inbox";
 
 import { PlatformMark } from "./platform";
 
@@ -58,6 +62,7 @@ export function AccountsList({
                 })}
               </span>
             )}
+            <HistoryLine account={a} canManage={canManage} />
           </span>
           {a.status === "connected" && canManage && (
             <ConfirmButton
@@ -76,6 +81,29 @@ export function AccountsList({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Where the import of a Page's earlier Messenger conversations is (decision 0039). */
+function HistoryLine({
+  account,
+  canManage,
+}: {
+  account: SocialAccount;
+  canManage: boolean;
+}) {
+  const t = useTranslations("App.inbox.accounts.history");
+  const note = historyNote(account, canManage);
+  if (!note) return null;
+  return (
+    <span className="mt-1 block text-[12.5px] text-muted">
+      {note.key === "done"
+        ? t("done", {
+            conversations: note.conversations,
+            messages: note.messages,
+          })
+        : t(note.key)}
+    </span>
   );
 }
 

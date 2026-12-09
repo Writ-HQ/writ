@@ -48,6 +48,45 @@ export function threadNeedsReconnect<
   return needingReconnect(accounts ?? []).filter((a) => a.id === accountId);
 }
 
+/**
+ * What the accounts page says about importing a Facebook Page's earlier
+ * Messenger conversations (decision 0039), as a message key under
+ * App.inbox.accounts.history: running, done with its counts, failed
+ * (connecting the Page again tries again; staff are told to ask), or
+ * skipped (another workspace had the Page). Null when no import was asked
+ * for (Instagram accounts, Pages connected before imports existed) and for
+ * disconnected accounts, except a finished import, which stays worth
+ * knowing.
+ */
+export function historyNote(
+  a: Pick<
+    SocialAccount,
+    "status" | "history_import" | "history_conversations" | "history_messages"
+  >,
+  canManage: boolean,
+):
+  | { key: "pending" | "skipped" | "failed" | "failedStaff" }
+  | { key: "done"; conversations: number; messages: number }
+  | null {
+  switch (a.history_import) {
+    case "done":
+      return {
+        key: "done",
+        conversations: a.history_conversations,
+        messages: a.history_messages,
+      };
+    case "pending":
+      return a.status === "connected" ? { key: "pending" } : null;
+    case "failed":
+      if (a.status !== "connected") return null;
+      return { key: canManage ? "failed" : "failedStaff" };
+    case "skipped":
+      return { key: "skipped" };
+    default:
+      return null;
+  }
+}
+
 // ---- The list ----
 
 /** Everything, conversations only, or comment threads only. */

@@ -2289,7 +2289,14 @@
         "loadError": "Impossible de charger les comptes",
         "askManager": "Seul un propriétaire ou un administrateur peut connecter ou déconnecter des comptes.",
         "needsReconnect": "Meta n’accepte plus l’accès de Writ depuis le {date}. Les réponses et les publications échouent jusqu’à ce que vous le connectiez de nouveau ci-dessous.",
-        "needsReconnectStaff": "Meta n’accepte plus l’accès de Writ depuis le {date}. Les réponses et les publications échouent jusqu’à ce qu’un propriétaire ou un administrateur le connecte de nouveau."
+        "needsReconnectStaff": "Meta n’accepte plus l’accès de Writ depuis le {date}. Les réponses et les publications échouent jusqu’à ce qu’un propriétaire ou un administrateur le connecte de nouveau.",
+        "history": {
+          "pending": "Importation des conversations Messenger antérieures de cette page. Rechargez la page pour voir quand c’est terminé.",
+          "done": "Conversations Messenger antérieures importées : {conversations, plural, =0 {aucune} one {# conversation} other {# conversations}}, {messages, plural, one {# message} other {# messages}}.",
+          "failed": "Les conversations Messenger antérieures n’ont pas pu être importées. Connectez la page de nouveau ci-dessous pour réessayer.",
+          "failedStaff": "Les conversations Messenger antérieures n’ont pas pu être importées. Un propriétaire ou un administrateur peut réessayer en connectant la page de nouveau.",
+          "skipped": "Les conversations Messenger antérieures n’ont pas été importées : cette page était connectée à un autre espace auparavant, et ce qu’on y a écrit alors n’appartient pas à cet espace."
+        }
       },
       "connect": {
         "title": "Connecter Facebook et Instagram",
