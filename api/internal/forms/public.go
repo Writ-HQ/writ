@@ -37,6 +37,7 @@ type PublicForm struct {
 	Key          string
 	EN, FR       Content
 	AskPhone     bool
+	Picture      *Picture
 	Organisation Organisation
 }
 
@@ -57,8 +58,11 @@ type Request struct {
 type Confirmation struct {
 	OrganisationName string
 	Title            string
-	Language         string
-	Confirmed        bool
+	// Thanks is the form's thank-you message in the person's language;
+	// "" for the usual words.
+	Thanks    string
+	Language  string
+	Confirmed bool
 }
 
 // LinkLifetime is how long a confirmation link works.
@@ -69,8 +73,9 @@ func (s *Service) PublicForm(ctx context.Context, key string) (PublicForm, error
 	var out PublicForm
 	err := s.inForm(ctx, key, func(_ pgx.Tx, form formsdb.SignupForm, settings messaging.Settings) error {
 		out = PublicForm{
-			Key: form.PublicKey, EN: Content{Title: form.TitleEn, Intro: form.IntroEn},
-			FR: Content{Title: form.TitleFr, Intro: form.IntroFr}, AskPhone: form.AskPhone,
+			Key: form.PublicKey, EN: Content{Title: form.TitleEn, Intro: form.IntroEn, PictureAlt: form.PictureAltEn},
+			FR: Content{Title: form.TitleFr, Intro: form.IntroFr, PictureAlt: form.PictureAltFr}, AskPhone: form.AskPhone,
+			Picture:      pictureOf(form),
 			Organisation: Organisation{Name: settings.FromName, PostalAddress: settings.PostalAddress, Email: settings.ReplyTo},
 		}
 		return nil
@@ -205,9 +210,9 @@ func (s *Service) confirm(ctx context.Context, token string, apply bool) (Confir
 		if settings == nil {
 			return ErrNotFound
 		}
-		out = Confirmation{OrganisationName: settings.FromName, Title: form.TitleEn, Language: sub.Language, Confirmed: confirmed}
+		out = Confirmation{OrganisationName: settings.FromName, Title: form.TitleEn, Thanks: form.ThanksEn, Language: sub.Language, Confirmed: confirmed}
 		if sub.Language == "fr" {
-			out.Title = form.TitleFr
+			out.Title, out.Thanks = form.TitleFr, form.ThanksFr
 		}
 		if !apply || confirmed {
 			return nil

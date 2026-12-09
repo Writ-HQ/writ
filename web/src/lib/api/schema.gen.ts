@@ -1582,6 +1582,34 @@ export interface paths {
         patch: operations["updateSignupForm"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/signup-forms/{form_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                form_id: components["parameters"]["SignupFormId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a form its picture
+         * @description The body is the picture itself: a JPEG or PNG of at most 8 MB and 25 megapixels, read by its bytes. Writ keeps a fresh JPEG of it, upright and without EXIF, GPS or other metadata, in place of any picture the form had (decision 0045). Describe it in each language with `picture_alt`. `422` (field `file`) for anything else. Owners and admins; recorded in the audit log.
+         */
+        put: operations["setSignupFormPicture"];
+        post?: never;
+        /**
+         * Take a form's picture away
+         * @description Owners and admins; recorded in the audit log.
+         */
+        delete: operations["removeSignupFormPicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/signup-form": {
         parameters: {
             query?: never;
@@ -1594,6 +1622,26 @@ export interface paths {
          * @description Public. What the page shows: the form's title and introduction in English and French, whether it asks for a phone number, and who is asking for consent (name, postal address and email address, as Canada's anti-spam law requires). `404` for a form that does not exist or is closed.
          */
         get: operations["getPublicSignupForm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/signup-form/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A signup form's picture, for its public page
+         * @description Public. The picture of an open form, as a JPEG without metadata. A deployed server answers `303` with a link to the file in storage that works for five minutes; a development server with files in a folder sends the file itself (`200`). `404` for a form that does not exist, is closed or has no picture (decision 0045).
+         */
+        get: operations["getPublicSignupFormPicture"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2387,6 +2435,10 @@ export interface components {
             title: string;
             /** @description Shown above the form. Plain text; blank lines separate paragraphs. Empty for none. */
             intro?: string;
+            /** @description Shown once someone confirms (decision 0045). Plain text. Empty for the usual words. Not on the public form. */
+            thanks?: string;
+            /** @description What the form's picture shows, for people who cannot see it. Empty marks the picture as decoration. */
+            picture_alt?: string;
         };
         /** @enum {string} */
         SignupFormStatus: "open" | "closed";
@@ -2413,6 +2465,8 @@ export interface components {
             ask_phone: boolean;
             /** @description Tags given to everyone who confirms. */
             tag_ids: string[];
+            /** @description The picture at the top of the form's page; null for none. */
+            picture: components["schemas"]["SignupFormPicture"] | null;
             stats: components["schemas"]["SignupFormStats"];
             /** Format: uuid */
             created_by: string;
@@ -2455,6 +2509,8 @@ export interface components {
             en: components["schemas"]["SignupFormContent"];
             fr: components["schemas"]["SignupFormContent"];
             ask_phone: boolean;
+            /** @description The form's picture, shown from `GET /v1/signup-form/picture`; null for none. */
+            picture: components["schemas"]["SignupFormPicture"] | null;
             organisation: components["schemas"]["SignupOrganisation"];
         };
         SignupRequest: {
@@ -2473,10 +2529,21 @@ export interface components {
             /** @description Leave empty. A form a program fills in fills it in, and is then quietly ignored. */
             website?: string;
         };
+        SignupFormPicture: {
+            /**
+             * Format: uuid
+             * @description Changes when the picture does.
+             */
+            id: string;
+            width: number;
+            height: number;
+        };
         SignupConfirmation: {
             organisation_name: string;
             /** @description The form's title, in the person's language. */
             title: string;
+            /** @description The form's thank-you message in the person's language; empty for the usual words. */
+            thanks: string;
             /** @enum {string} */
             language: "en" | "fr";
             confirmed: boolean;
@@ -7557,6 +7624,70 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    setSignupFormPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                form_id: components["parameters"]["SignupFormId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The form, with its picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupForm"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removeSignupFormPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                form_id: components["parameters"]["SignupFormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The form, without a picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupForm"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getPublicSignupForm: {
         parameters: {
             query: {
@@ -7577,6 +7708,49 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicSignupForm"];
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPublicSignupFormPicture: {
+        parameters: {
+            query: {
+                /** @description The form's public key, from its link. */
+                key: components["parameters"]["SignupFormKey"];
+                /** @description The picture's id, so a new picture is a new address. Not checked. */
+                v?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    /** @description Always `no-store`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description A link to the picture, for five minutes. */
+            303: {
+                headers: {
+                    /** @description The link. It carries its own signature. */
+                    Location: string;
+                    /** @description Always `no-store`. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];

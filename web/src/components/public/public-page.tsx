@@ -14,20 +14,22 @@ type Props = {
   /** This page's path without the locale, for the language links. Left out
    * on pages whose language comes from the link itself. */
   localeHref?: string;
+  /** Inside another website's frame: no full-height page, no language links. */
+  embed?: boolean;
 };
 
 // The frame of the pages a tenant's visitors see: a signup form, a
 // confirmation link and an unsubscribe link. They belong to the tenant,
 // not to Writ, so there is no Writ navigation: one card, who is asking,
 // and a quiet line naming Writ.
-export function PublicPage({ children, organisation, localeHref }: Props) {
+export function PublicPage({ children, organisation, localeHref, embed = false }: Props) {
   const t = useTranslations("PublicPage");
   return (
-    <div className="min-h-dvh bg-[#fbfbfa] text-ink">
-      <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col px-5 py-6">
-        <div className="flex h-5 justify-end">{localeHref && <LocaleSwitcher compact href={localeHref} />}</div>
-        <main className="flex flex-1 flex-col justify-center py-10">
-          <div className="rounded-[18px] bg-white p-7 ring-1 ring-line sm:p-9">{children}</div>
+    <div className={embed ? "text-ink" : "min-h-dvh bg-[#fbfbfa] text-ink"}>
+      <div className={embed ? "mx-auto flex w-full max-w-[560px] flex-col p-1" : "mx-auto flex min-h-dvh w-full max-w-[520px] flex-col px-5 py-6"}>
+        {!embed && <div className="flex h-5 justify-end">{localeHref && <LocaleSwitcher compact href={localeHref} />}</div>}
+        <main className={embed ? "flex flex-col" : "flex flex-1 flex-col justify-center py-10"}>
+          <div className="overflow-hidden rounded-[18px] bg-white p-7 ring-1 ring-line sm:p-9">{children}</div>
           {organisation && (
             <address className="mt-6 px-2 text-[13px] leading-5 not-italic text-muted">
               <span className="font-medium text-ink">{organisation.name}</span>
@@ -45,7 +47,7 @@ export function PublicPage({ children, organisation, localeHref }: Props) {
             </address>
           )}
         </main>
-        <p className="text-center text-[12px] text-faint">{t("madeWith")}</p>
+        <p className={`text-center text-[12px] text-faint ${embed ? "mt-3" : ""}`}>{t("madeWith")}</p>
       </div>
     </div>
   );

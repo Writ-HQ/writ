@@ -60,6 +60,8 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		}
 		return http.StatusUnprocessableEntity, apierror.New(ctx, apierror.ValidationFailed, "The request body is invalid.",
 			apierror.Detail(invalidErr.Field, code, invalidErr.Message))
+	case errors.Is(err, ErrNoFiles):
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "File storage is not set up on this server.")
 	case errors.Is(err, ErrMailOff):
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "Email is not set up on this server.")
 	case errors.Is(err, ErrNoSettings):
@@ -251,7 +253,7 @@ func (h *Handler) GetPublicSignupForm(ctx context.Context, req oapi.GetPublicSig
 		return nil, err
 	}
 	return oapi.GetPublicSignupForm200JSONResponse{
-		Key: f.Key, En: toAPIContent(f.EN), Fr: toAPIContent(f.FR), AskPhone: f.AskPhone,
+		Key: f.Key, En: toPublicContent(f.EN), Fr: toPublicContent(f.FR), AskPhone: f.AskPhone, Picture: toAPIPicture(f.Picture),
 		Organisation: oapi.SignupOrganisation{
 			Name: f.Organisation.Name, PostalAddress: f.Organisation.PostalAddress, Email: f.Organisation.Email,
 		},
@@ -312,16 +314,34 @@ func (h *Handler) ConfirmSignup(ctx context.Context, req oapi.ConfirmSignupReque
 }
 
 func fromAPIContent(c oapi.SignupFormContent) Content {
-	return Content{Title: c.Title, Intro: deref(c.Intro)}
+	return Content{Title: c.Title, Intro: deref(c.Intro), Thanks: deref(c.Thanks), PictureAlt: deref(c.PictureAlt)}
 }
 
 func toAPIContent(c Content) oapi.SignupFormContent {
-	out := oapi.SignupFormContent{Title: c.Title}
-	if c.Intro != "" {
-		intro := c.Intro
-		out.Intro = &intro
-	}
+	out := oapi.SignupFormContent{Title: c.Title, Intro: optional(c.Intro), Thanks: optional(c.Thanks), PictureAlt: optional(c.PictureAlt)}
 	return out
+}
+
+// toPublicContent is toAPIContent without the thank-you message, which
+// the public sees only once they confirm.
+func toPublicContent(c Content) oapi.SignupFormContent {
+	out := toAPIContent(c)
+	out.Thanks = nil
+	return out
+}
+
+func optional(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func toAPIPicture(p *Picture) *oapi.SignupFormPicture {
+	if p == nil {
+		return nil
+	}
+	return &oapi.SignupFormPicture{Id: p.ID, Width: p.Width, Height: p.Height}
 }
 
 func toAPIForm(f Form) oapi.SignupForm {
@@ -331,7 +351,7 @@ func toAPIForm(f Form) oapi.SignupForm {
 	}
 	return oapi.SignupForm{
 		Id: f.ID, Key: f.Key, Name: f.Name, Status: oapi.SignupFormStatus(f.Status),
-		En: toAPIContent(f.EN), Fr: toAPIContent(f.FR), AskPhone: f.AskPhone, TagIds: tags,
+		En: toAPIContent(f.EN), Fr: toAPIContent(f.FR), AskPhone: f.AskPhone, TagIds: tags, Picture: toAPIPicture(f.Picture),
 		Stats:     oapi.SignupFormStats{Pending: int32(f.Stats.Pending), Confirmed: int32(f.Stats.Confirmed)}, //nolint:gosec // counts of one form's requests
 		CreatedBy: f.CreatedBy, CreatedAt: f.CreatedAt.UTC(), UpdatedAt: f.UpdatedAt.UTC(),
 	}
@@ -339,7 +359,7 @@ func toAPIForm(f Form) oapi.SignupForm {
 
 func toAPIConfirmation(c Confirmation) oapi.SignupConfirmation {
 	return oapi.SignupConfirmation{
-		OrganisationName: c.OrganisationName, Title: c.Title,
+		OrganisationName: c.OrganisationName, Title: c.Title, Thanks: c.Thanks,
 		Language: oapi.SignupConfirmationLanguage(c.Language), Confirmed: c.Confirmed,
 	}
 }

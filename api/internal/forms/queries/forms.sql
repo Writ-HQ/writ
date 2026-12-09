@@ -1,9 +1,9 @@
 -- name: CreateForm :one
 INSERT INTO signup_forms (tenant_id, public_key, name, status, title_en, intro_en, title_fr, intro_fr, ask_phone,
-	tag_ids, created_by)
+	tag_ids, created_by, thanks_en, thanks_fr, picture_alt_en, picture_alt_fr)
 VALUES (current_tenant_id(), sqlc.arg(public_key), sqlc.arg(name), sqlc.arg(status), sqlc.arg(title_en),
 	sqlc.arg(intro_en), sqlc.arg(title_fr), sqlc.arg(intro_fr), sqlc.arg(ask_phone), sqlc.arg(tag_ids)::uuid[],
-	sqlc.arg(created_by))
+	sqlc.arg(created_by), sqlc.arg(thanks_en), sqlc.arg(thanks_fr), sqlc.arg(picture_alt_en), sqlc.arg(picture_alt_fr))
 RETURNING *;
 
 -- name: GetForm :one
@@ -28,7 +28,16 @@ LIMIT sqlc.arg(page_size);
 -- name: UpdateForm :one
 UPDATE signup_forms SET name = sqlc.arg(name), status = sqlc.arg(status), title_en = sqlc.arg(title_en),
 	intro_en = sqlc.arg(intro_en), title_fr = sqlc.arg(title_fr), intro_fr = sqlc.arg(intro_fr),
-	ask_phone = sqlc.arg(ask_phone), tag_ids = sqlc.arg(tag_ids)::uuid[]
+	ask_phone = sqlc.arg(ask_phone), tag_ids = sqlc.arg(tag_ids)::uuid[],
+	thanks_en = sqlc.arg(thanks_en), thanks_fr = sqlc.arg(thanks_fr),
+	picture_alt_en = sqlc.arg(picture_alt_en), picture_alt_fr = sqlc.arg(picture_alt_fr)
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+RETURNING *;
+
+-- SetPicture gives a form its picture, or takes it away (all NULL).
+-- name: SetPicture :one
+UPDATE signup_forms SET picture_id = sqlc.narg(picture_id), picture_key = sqlc.narg(picture_key),
+	picture_width = sqlc.narg(picture_width), picture_height = sqlc.narg(picture_height)
 WHERE id = sqlc.arg(id) AND deleted_at IS NULL
 RETURNING *;
 

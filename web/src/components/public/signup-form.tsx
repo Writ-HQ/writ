@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { inputStyle } from "@/components/auth/fields";
 import { Row } from "@/components/waitlist/waitlist-form";
 import type { components } from "@/lib/api/schema.gen";
+import { pictureLink } from "@/lib/forms/forms";
 import { fieldProblems, type Problem, publicApi, paragraphs, type SignupField } from "@/lib/public-api";
 
 import { buttonStyle, Notice, PublicPage } from "./public-page";
@@ -23,8 +24,9 @@ type Send =
 
 // A tenant's signup form, at /{locale}/forms/{key}. The browser reads the
 // form and sends the signup to the API itself. Nothing is added until the
-// person follows the link emailed to them.
-export function SignupForm({ formKey }: { formKey: string }) {
+// person follows the link emailed to them. `embed` is the same form inside
+// another website's frame, at /{locale}/forms/{key}/embed (decision 0045).
+export function SignupForm({ formKey, embed = false }: { formKey: string; embed?: boolean }) {
   const t = useTranslations("SignupForm");
   const [api] = useState(publicApi);
   const [load, setLoad] = useState<Load>({ status: "loading" });
@@ -49,7 +51,7 @@ export function SignupForm({ formKey }: { formKey: string }) {
   switch (shown.status) {
     case "loading":
       return (
-        <PublicPage localeHref={`/forms/${formKey}`}>
+        <PublicPage localeHref={embed ? undefined : `/forms/${formKey}`} embed={embed}>
           <p role="status" className="text-[15px] text-muted">
             {t("loading")}
           </p>
@@ -58,13 +60,13 @@ export function SignupForm({ formKey }: { formKey: string }) {
     case "missing":
     case "failed":
       return (
-        <PublicPage localeHref={`/forms/${formKey}`}>
+        <PublicPage localeHref={embed ? undefined : `/forms/${formKey}`} embed={embed}>
           <Notice title={t(`${shown.status}.title`)} body={t(`${shown.status}.body`)} />
         </PublicPage>
       );
     case "ready":
       return (
-        <PublicPage localeHref={`/forms/${formKey}`} organisation={shown.form.organisation}>
+        <PublicPage localeHref={embed ? undefined : `/forms/${formKey}`} organisation={shown.form.organisation} embed={embed}>
           <Filled form={shown.form} />
         </PublicPage>
       );
@@ -133,8 +135,19 @@ function Filled({ form }: { form: PublicSignupForm }) {
         ? t("errors.failed")
         : undefined;
 
+  const picture = form.picture;
   return (
     <>
+      {picture && (
+        // eslint-disable-next-line @next/next/no-img-element -- served by the API, not this app
+        <img
+          src={pictureLink(process.env.NEXT_PUBLIC_API_URL ?? "", form.key, picture.id)}
+          alt={content.picture_alt ?? ""}
+          width={picture.width}
+          height={picture.height}
+          className="-mx-7 -mt-7 mb-6 block h-auto max-h-[320px] w-[calc(100%+3.5rem)] max-w-none rounded-t-[18px] object-cover sm:-mx-9 sm:-mt-9 sm:w-[calc(100%+4.5rem)]"
+        />
+      )}
       <p className="text-[13px] font-medium text-muted">{organisation}</p>
       <h1 className="mt-1 text-[28px] leading-[34px] font-medium tracking-[-0.03em] text-balance">{content.title}</h1>
       {paragraphs(content.intro).map((p, i) => (

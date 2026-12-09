@@ -244,7 +244,14 @@ without changing them, records consent (signup_form) and adds the form's
 tags; form.manage is owners and admins, form.read adds staff. The web
 app's public pages (/[locale]/forms/[key], /forms/confirm,
 /unsubscribe) call the API from the browser (NEXT_PUBLIC_API_URL); the
-API allows only WEB_URL's origin (CORS). See /docs/decisions/0023. The
+API allows only WEB_URL's origin (CORS). See /docs/decisions/0023. A
+form is also the landing page: an introduction of up to 8,000
+characters, a thank-you message shown on confirming, a picture (PUT and
+DELETE .../signup-forms/{form_id}/picture, cleaned like post pictures,
+under tenants/<tenant>/forms/<id>.jpg; public GET
+/v1/signup-form/picture for open forms) described in each language, and
+an embed page /[locale]/forms/[key]/embed, the only form path other
+sites may frame. See /docs/decisions/0045. The
 social inbox is in (module social; /v1/tenants/{tenant_id}/social-accounts
 and /social-threads; public GET and POST /v1/webhooks/meta): Facebook
 Pages and Instagram accounts connected one tenant at a time, messages

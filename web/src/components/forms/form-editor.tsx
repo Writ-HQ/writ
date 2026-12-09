@@ -11,14 +11,18 @@ import { Card } from "@/components/dashboard/kit";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
-import { createBody, MAX_INTRO, MAX_NAME, MAX_TAGS, MAX_TITLE, statuses, updateBody, type FormValues } from "@/lib/forms/forms";
+import { createBody, MAX_ALT, MAX_INTRO, MAX_NAME, MAX_TAGS, MAX_THANKS, MAX_TITLE, statuses, updateBody, type FormValues } from "@/lib/forms/forms";
 
 const schema = z.object({
   name: z.string().trim().min(1, "required").max(MAX_NAME, "tooLong"),
   title_en: z.string().trim().min(1, "required").max(MAX_TITLE, "tooLong"),
   intro_en: z.string().max(MAX_INTRO, "tooLong"),
+  thanks_en: z.string().max(MAX_THANKS, "tooLong"),
+  picture_alt_en: z.string().max(MAX_ALT, "tooLong"),
   title_fr: z.string().trim().min(1, "required").max(MAX_TITLE, "tooLong"),
   intro_fr: z.string().max(MAX_INTRO, "tooLong"),
+  thanks_fr: z.string().max(MAX_THANKS, "tooLong"),
+  picture_alt_fr: z.string().max(MAX_ALT, "tooLong"),
   ask_phone: z.boolean(),
   tag_ids: z.array(z.string()).max(MAX_TAGS, "tooManyTags"),
   status: z.enum(statuses as ["open", "closed"]),
@@ -29,8 +33,12 @@ const apiFields: Record<string, Path<FormValues>> = {
   name: "name",
   "en.title": "title_en",
   "en.intro": "intro_en",
+  "en.thanks": "thanks_en",
+  "en.picture_alt": "picture_alt_en",
   "fr.title": "title_fr",
   "fr.intro": "intro_fr",
+  "fr.thanks": "thanks_fr",
+  "fr.picture_alt": "picture_alt_fr",
   tag_ids: "tag_ids",
   status: "status",
 };
@@ -98,8 +106,16 @@ export function FormEditor({
           {(ids) => <Input maxLength={MAX_TITLE} autoComplete="off" lang={lang} {...ids} {...form.register(`title_${lang}`)} />}
         </Field>
         <Field label={t("intro")} hint={t("introHint")} error={msg(errors[`intro_${lang}`]?.message)}>
-          {(ids) => <Textarea rows={4} maxLength={MAX_INTRO} lang={lang} {...ids} {...form.register(`intro_${lang}`)} />}
+          {(ids) => <Textarea rows={8} maxLength={MAX_INTRO} lang={lang} {...ids} {...form.register(`intro_${lang}`)} />}
         </Field>
+        <Field label={t("thanks")} hint={t("thanksHint")} error={msg(errors[`thanks_${lang}`]?.message)}>
+          {(ids) => <Textarea rows={3} maxLength={MAX_THANKS} lang={lang} {...ids} {...form.register(`thanks_${lang}`)} />}
+        </Field>
+        {editing && (
+          <Field label={t("pictureAlt")} hint={t("pictureAltHint")} error={msg(errors[`picture_alt_${lang}`]?.message)}>
+            {(ids) => <Input maxLength={MAX_ALT} autoComplete="off" lang={lang} {...ids} {...form.register(`picture_alt_${lang}`)} />}
+          </Field>
+        )}
       </div>
     </Card>
   );

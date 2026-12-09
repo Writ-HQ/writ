@@ -161,7 +161,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
 		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
 		Mail:     messaging.NewHandler(messaging.NewService(pool, inserter, cfg.MailFrom != "")),
-		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "")),
+		Forms:    forms.NewHandler(forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store)),
 		Social:   social.NewHandler(social.NewService(pool, inserter, socialOpts)),
 	}, httpserver.Options{Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
