@@ -66,6 +66,14 @@ and verified, with the date.
       in count mode against real traffic (imports, long mailings, the
       Meta webhook, one-click unsubscribe) before switching it to block.
       See decisions/0003 and the staging runbook.
+- [ ] **The error tracker's host is chosen and reporting is on.** The API,
+      worker and web app report panics and unexpected errors, scrubbed of
+      personal data, to any Sentry-compatible service through
+      `SENTRY_DSN` (decision 0040). sentry.io has no Canadian region:
+      choose self-hosted Sentry or GlitchTip in ca-central-1, or a hosted
+      service after a privacy review. Then set the DSN secret, turn on
+      `sentry_enabled`, set `NEXT_PUBLIC_SENTRY_DSN` in the web build,
+      and check that a test error arrives with nothing personal in it.
 - [x] **Rate limiting** of unauthenticated requests. Per address without a
       token, per user with one, counted in Redis. Done 2026-12-02, tested
       with a stand-in Redis. See decisions/0004 and 0021.

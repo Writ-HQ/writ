@@ -14,11 +14,13 @@ data "aws_iam_policy_document" "assume_ecs_tasks" {
 
 locals {
   execution_secrets = {
-    # The API and the worker: the database, the erasure key, and the
-    # API's Redis URL when Redis is on.
+    # The API, the worker and the web app: the database, the erasure
+    # key, the API's Redis URL when Redis is on, and the error tracker's
+    # DSN when it is on.
     app = concat(
       [aws_secretsmanager_secret.db["app-url"].arn, aws_secretsmanager_secret.erasure_key.arn],
       aws_secretsmanager_secret.redis_url[*].arn,
+      aws_secretsmanager_secret.sentry_dsn[*].arn,
     )
     migrate = [aws_secretsmanager_secret.db["owner-url"].arn]
     # The purge, as writ_owner like the migration, with a role of its own

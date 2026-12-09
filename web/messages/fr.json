@@ -2713,5 +2713,11 @@
     "team": "L'équipe Writ",
     "manifesto": "Lire notre manifeste",
     "contact": "Nous écrire"
+  },
+  "GlobalError": {
+    "title": "Une erreur s’est produite",
+    "body": "Writ a rencontré une erreur inattendue. Rien de ce que vous avez saisi n’a été transmis ailleurs. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "reference": "Référence : {id}"
   }
 }

@@ -46,6 +46,10 @@ module "staging" {
   # Rate limiting (decision 0021). The defaults: one cache.t4g.micro node.
   redis_enabled = true
 
+  # Error reporting (decision 0040): off until a person has chosen the
+  # host (docs/before-launch.md).
+  sentry_enabled = false
+
   # The firewall starts by only counting what it would block. Read its log
   # (output waf) with real traffic, then set "block" (see the runbook).
   waf_mode = "count"

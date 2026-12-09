@@ -14,6 +14,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
@@ -68,7 +69,7 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &social.ModerateWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.PublishWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t), Files: linkStore{testFiles}})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: db.App, Meta: testMeta})
-	client, err := jobs.NewWorker(db.App, workers, 2, slog.New(slog.DiscardHandler))
+	client, err := jobs.NewWorker(db.App, workers, 2, slog.New(slog.DiscardHandler), errreport.Nop{})
 	if err != nil {
 		t.Fatal(err)
 	}

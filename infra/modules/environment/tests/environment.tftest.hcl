@@ -373,6 +373,45 @@ run "redis_off" {
   }
 }
 
+run "sentry_off_by_default" {
+  command = plan
+
+  assert {
+    condition = (length(aws_secretsmanager_secret.sentry_dsn) == 0 &&
+      !contains(keys(local.api_secrets), "SENTRY_DSN") &&
+    !contains(keys(local.worker_secrets), "SENTRY_DSN"))
+    error_message = "Without sentry_enabled there is no DSN secret and nothing is reported."
+  }
+}
+
+run "sentry_on" {
+  command = plan
+
+  variables {
+    sentry_enabled = true
+    web_enabled    = true
+    worker_enabled = true
+  }
+
+  assert {
+    condition = (aws_secretsmanager_secret.sentry_dsn[0].name == "writ/staging/app/sentry-dsn" &&
+      contains(keys(local.api_secrets), "SENTRY_DSN") &&
+      contains(keys(local.worker_secrets), "SENTRY_DSN") &&
+    contains(keys(local.sentry_secrets), "SENTRY_DSN"))
+    error_message = "The API, the worker and the web app get SENTRY_DSN as a secret."
+  }
+  assert {
+    condition = (!contains(keys(local.api_environment), "SENTRY_DSN") &&
+      local.worker_environment.SENTRY_ENVIRONMENT == "staging" &&
+    local.sentry_environment.SENTRY_ENVIRONMENT == "staging")
+    error_message = "The DSN is never in plain text, and reports name the environment."
+  }
+  assert {
+    condition     = length(local.execution_secrets.app) == 4
+    error_message = "The app execution role can read the DSN secret."
+  }
+}
+
 run "public_pages" {
   command = plan
 

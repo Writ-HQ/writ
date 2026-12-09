@@ -22,6 +22,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/files/scan"
@@ -48,6 +49,8 @@ func main() {
 const (
 	defaultConcurrency     = 10
 	defaultShutdownTimeout = 60 * time.Second
+	// flushTimeout is how long shutdown waits for error reports in flight.
+	flushTimeout = 5 * time.Second
 )
 
 // run works jobs until ctx is cancelled, then stops gracefully.
@@ -152,6 +155,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
 
+	// Jobs' panics and final failures go to the error tracker with
+	// SENTRY_DSN (decision 0040); without it nothing is sent.
+	reportCfg := errreport.LoadConfig(getenv, "worker", environment(getenv))
+	reporter, err := errreport.New(reportCfg)
+	if err != nil {
+		return err
+	}
+	defer reporter.Flush(flushTimeout)
+
 	// database.Open never puts the URL, which holds the password, in an
 	// error.
 	pool, err := database.Open(ctx, url)
@@ -175,7 +187,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &social.PublishWorker{DB: pool, Meta: meta, Sealer: sealer, Files: store})
 	river.AddWorker(workers, &social.UnsubscribeWorker{DB: pool, Meta: meta})
 
-	client, err := jobs.NewWorker(pool, workers, concurrency, logger)
+	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter)
 	if err != nil {
 		return err
 	}
@@ -246,7 +258,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		close(inboundDone)
 	}
 	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
-		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "", "case_email", inboundProvider(inbound))
+		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "", "case_email", inboundProvider(inbound),
+		"error_reporting", reportCfg.DSN != "")
 
 	<-ctx.Done()
 	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())
@@ -263,6 +276,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	logger.Info("shutdown complete")
 	return nil
+}
+
+// environment is ENVIRONMENT, as the API reads it, for error reports
+// without SENTRY_ENVIRONMENT: production unless set.
+func environment(getenv func(string) string) string {
+	if v := strings.TrimSpace(getenv("ENVIRONMENT")); v != "" {
+		return v
+	}
+	return "production"
 }
 
 // inboundProvider names where forwarded email comes from, for the log.
