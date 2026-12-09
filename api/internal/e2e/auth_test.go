@@ -158,7 +158,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	for _, hook := range removed {
 		tenantService.OnMemberRemoved(hook)
 	}
-	mailService := messaging.NewService(db.App, inserter(t), true)
+	mailService := messaging.NewService(db.App, inserter(t), true).WithFiles(store)
 	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store)
 	socialService := social.NewService(db.App, inserter(t), socialOptionsWith(t, store))
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{

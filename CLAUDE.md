@@ -287,7 +287,11 @@ MAIL_FROM (503 without it). Owners and admins send; staff write drafts. GET
 .../mailings/{id}/audience counts who a draft would go to now, by the
 same walk sending uses (eachRecipient over contacts.EachEmailable), in
 ten seconds at most; the one total count in the API (decision 0031).
-See /docs/decisions/0022. Signup forms are in (module forms;
+See /docs/decisions/0022. Owners and admins schedule a mailing (POST
+.../mailings/{id}/schedule and /unschedule; status scheduled): a River
+job checks it again at the time and sends it as whoever scheduled it, or
+returns it to draft with schedule_failure; changing it returns it to
+draft. See /docs/decisions/0058. Signup forms are in (module forms;
 /v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
 /v1/signup, GET and POST /v1/signup/confirm): double opt-in, where
 confirming adds the person or finds the earliest with that address
@@ -412,7 +416,19 @@ SES -> SNS -> SQS (SES_EVENTS_TOPIC_ARN, SES_EVENTS_QUEUE_URL), each SNS
 signature and topic checked. See /docs/decisions/0028. Opens are never
 counted; clicks only with MAIL_TRACK_CLICKS (Terraform mail.track_clicks,
 off by default), otherwise every link is marked ses:no-track, and the
-unsubscribe link always is. See /docs/decisions/0044. Import and export files are in S3 (package
+unsubscribe link always is. See /docs/decisions/0044. Mail templates are in
+(/v1/tenants/{tenant_id}/mail-templates, table mail_templates): a name
+and English and/or French text; POST .../mailings with template_id
+copies the text into a new draft, and POST .../mail-templates with
+mailing_id saves a mailing's text; nothing links them afterwards.
+mailing.write (owners, admins, staff) does everything; at most 100 per
+tenant. Web: /app/email/templates. See /docs/decisions/0050. A draft
+takes one picture (PUT, GET, DELETE .../mailings/{id}/picture), cleaned
+like post pictures, fitted to 1200x1600, kept under
+tenants/<tenant>/mailings/<id>.jpg, described in each language
+(picture_alt), and sent inside each email (cid:), never linked. The
+results panel words what the provider reported. See
+/docs/decisions/0052. Import and export files are in S3 (package
 files; FILES_BUCKET, or FILES_DIR in development, which `make` defaults
 to ./.files): keys tenants/<tenant>/imports|exports/<id>.csv, checked
 by the database (file_key); the API writes uploads, the worker writes

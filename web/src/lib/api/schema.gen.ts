@@ -1883,6 +1883,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/mail-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The tenant's mail templates
+         * @description Newest first. A tenant has at most 100. Owners, admins and staff (decision 0050).
+         */
+        get: operations["listMailTemplates"];
+        put?: never;
+        /**
+         * Save a mail template
+         * @description From text (`en`, `fr` or both), or from a mailing (`mailing_id`, a draft or one sent), whose English and French versions are copied; not both. `409 conflict` when the tenant has 100 templates. Owners, admins and staff.
+         */
+        post: operations["createMailTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mail-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+                template_id: components["parameters"]["MailTemplateId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One mail template
+         * @description Owners, admins and staff.
+         */
+        get: operations["getMailTemplate"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a mail template
+         * @description Mailings started from it do not change. Owners, admins and staff.
+         */
+        delete: operations["deleteMailTemplate"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a mail template
+         * @description Fields left out stay as they are. Mailings already started from it do not change. Owners, admins and staff.
+         */
+        patch: operations["updateMailTemplate"];
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/mailings": {
         parameters: {
             query?: never;
@@ -1901,7 +1961,7 @@ export interface paths {
         put?: never;
         /**
          * Write a mailing
-         * @description A draft, in English, French or both; either may be left out until it is sent. Owners, admins and staff.
+         * @description A draft, in English, French or both; either may be left out until it is sent. With `template_id`, the draft starts as a copy of that template's English and French versions (not with `en` or `fr`). Owners, admins and staff.
          */
         post: operations["createMailing"];
         delete?: never;
@@ -1931,14 +1991,14 @@ export interface paths {
         post?: never;
         /**
          * Delete a draft
-         * @description Only a draft (`409` once it is sent: a sent mailing stays, as a record). Owners, admins and staff.
+         * @description Only a draft or a scheduled mailing, which is then not sent (`409` once it is sent: a sent mailing stays, as a record). Owners, admins and staff.
          */
         delete: operations["deleteMailing"];
         options?: never;
         head?: never;
         /**
          * Change a draft
-         * @description Only a draft can change (`409` once it is sent). Fields left out stay as they are. Owners, admins and staff.
+         * @description Only a draft or a scheduled mailing can change (`409` once it is sent); changing a scheduled one returns it to draft, so it is not sent until scheduled again. Fields left out stay as they are. Owners, admins and staff.
          */
         patch: operations["updateMailing"];
         trace?: never;
@@ -1984,7 +2044,7 @@ export interface paths {
         put?: never;
         /**
          * Send a mailing
-         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft. `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
+         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft or scheduled (a scheduled one is sent now instead). `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
          */
         post: operations["sendMailing"];
         delete?: never;
@@ -2012,6 +2072,89 @@ export interface paths {
          * @description Owners and admins only. No one not yet sent it will be; what was sent stays sent. `409` unless it is being sent. Recorded in the audit log.
          */
         post: operations["cancelMailing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A mailing's picture
+         * @description The picture as a JPEG without metadata, for the team to see. A deployed server answers `303` with a link to the file in storage that works for five minutes; a development server with files in a folder sends the file itself (`200`). `404` for a mailing with no picture. Owners, admins and staff.
+         */
+        get: operations["getMailingPicture"];
+        /**
+         * Give a draft its picture
+         * @description The body is the picture itself: a JPEG or PNG of at most 8 MB and 25 megapixels, read by its bytes. Writ keeps a fresh JPEG of it, upright, without EXIF, GPS or other metadata, and made to fit within 1200 by 1600 pixels, in place of any picture the mailing had (decision 0052). It is shown above the text and sent inside each email, never loaded from a server. Describe it in each language with `picture_alt`. `422` (field `file`) for anything else, `409` unless it is a draft, `503 provider_not_configured` when this server keeps no files. Owners, admins and staff.
+         */
+        put: operations["setMailingPicture"];
+        post?: never;
+        /**
+         * Take a draft's picture away
+         * @description `409` unless it is a draft. The descriptions stay, for the next picture. Owners, admins and staff.
+         */
+        delete: operations["removeMailingPicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule a mailing
+         * @description Owners and admins only. Sends the draft at `send_at`, at least a minute and at most 365 days from now, as the person who scheduled it; scheduling a scheduled mailing again moves it. Checked now as sending is (`409 mail_settings_required`, `422` for a mailing with no text or whose list was deleted, `409 conflict` if it is not a draft or scheduled, `503 provider_not_configured`), and again when the time comes: if the person is no longer an owner or admin, the mail settings are gone, the list was deleted or no one would get it, the mailing returns to draft with `schedule_failure` saying why. The audience is fixed when it goes out. Changing the mailing returns it to draft. Recorded in the audit log.
+         */
+        post: operations["scheduleMailing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unschedule a mailing
+         * @description Owners and admins only. Returns a scheduled mailing to draft. `409` unless it is scheduled. Recorded in the audit log.
+         */
+        post: operations["unscheduleMailing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2860,10 +3003,40 @@ export interface components {
             postal_address: string;
         };
         /**
-         * @description `draft`, `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+         * @description `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
          * @enum {string}
          */
-        MailingStatus: "draft" | "sending" | "sent" | "cancelled";
+        MailingStatus: "draft" | "scheduled" | "sending" | "sent" | "cancelled";
+        /** @description What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is. */
+        MailingPictureAlt: {
+            en?: string;
+            fr?: string;
+        };
+        MailingPicture: {
+            /**
+             * Format: uuid
+             * @description Changes when the picture does.
+             */
+            id: string;
+            width: number;
+            height: number;
+            alt: {
+                en: string;
+                fr: string;
+            };
+        };
+        /**
+         * @description Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it).
+         * @enum {string}
+         */
+        MailingScheduleFailure: "not_allowed" | "no_settings" | "list_gone" | "no_recipients";
+        ScheduleMailingRequest: {
+            /**
+             * Format: date-time
+             * @description When to send it, at least a minute and at most 365 days from now.
+             */
+            send_at: string;
+        };
         /**
          * @description A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
          * @enum {string}
@@ -2974,6 +3147,8 @@ export interface components {
              * @description The list it goes to, or null for everyone.
              */
             list_id: string | null;
+            /** @description Its picture, shown above the text (decision 0052), or null. */
+            picture: components["schemas"]["MailingPicture"] | null;
             /** @description Only people who opted in to email get it. When false, everyone who has not opted out does: use that only for messages the anti-spam law does not cover. */
             require_opt_in: boolean;
             /**
@@ -2990,6 +3165,18 @@ export interface components {
             started_at: string | null;
             /** Format: date-time */
             finished_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it is to be sent, while scheduled; kept once sent.
+             */
+            scheduled_at: string | null;
+            /**
+             * Format: uuid
+             * @description Who scheduled it, while scheduled; kept once sent.
+             */
+            scheduled_by: string | null;
+            /** @description Set when a scheduled mailing could not be sent and returned to draft; cleared when it is changed, scheduled again or sent. */
+            schedule_failure: components["schemas"]["MailingScheduleFailure"] | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -3030,6 +3217,47 @@ export interface components {
             data: components["schemas"]["ReceivedMailing"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** @description Text a new mailing can start from (decision 0050). */
+        MailTemplate: {
+            /** Format: uuid */
+            id: string;
+            /** @description The team's own name for it. */
+            name: string;
+            en: components["schemas"]["MailingContent"] | null;
+            fr: components["schemas"]["MailingContent"] | null;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            updated_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        MailTemplatePage: {
+            data: components["schemas"]["MailTemplate"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @description At least one language, from `en`, `fr` or `mailing_id`. */
+        CreateMailTemplateRequest: {
+            name: string;
+            en?: components["schemas"]["MailingContent"];
+            fr?: components["schemas"]["MailingContent"];
+            /**
+             * Format: uuid
+             * @description Copy the English and French versions of this mailing, a draft or one sent. Not with `en` or `fr`. `422` with `mailing_id` when it is not a mailing of this tenant.
+             */
+            mailing_id?: string;
+        };
+        UpdateMailTemplateRequest: {
+            name?: string;
+            en?: components["schemas"]["MailingContent"];
+            fr?: components["schemas"]["MailingContent"];
+            /** @description Languages to remove. A template keeps at least one, and a language may not be both set and cleared. */
+            clear?: components["schemas"]["MailTemplateClearableField"][];
+        };
+        /** @enum {string} */
+        MailTemplateClearableField: "en" | "fr";
         MailingPage: {
             data: components["schemas"]["Mailing"][];
             page: components["schemas"]["PageInfo"];
@@ -3038,6 +3266,11 @@ export interface components {
             name: string;
             en?: components["schemas"]["MailingContent"];
             fr?: components["schemas"]["MailingContent"];
+            /**
+             * Format: uuid
+             * @description Start from this template: its English and French versions are copied into the draft. Not with `en` or `fr`. `422` with `template_id` when it is not a live template of this tenant.
+             */
+            template_id?: string;
             /**
              * Format: uuid
              * @description Left out for everyone.
@@ -3055,6 +3288,7 @@ export interface components {
             /** Format: uuid */
             list_id?: string;
             require_opt_in?: boolean;
+            picture_alt?: components["schemas"]["MailingPictureAlt"];
             /** @description Fields to empty; `list_id` means everyone. A field may not be both set and cleared. */
             clear?: components["schemas"]["MailingClearableField"][];
         };
@@ -5275,6 +5509,8 @@ export interface components {
         ImportId: string;
         /** @description An export's `id`. `404` unless it is an export of this tenant. */
         ExportId: string;
+        /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+        MailTemplateId: string;
         /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
         MailingId: string;
         SignupFormId: string;
@@ -9167,6 +9403,169 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listMailTemplates: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of templates. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTemplatePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createMailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMailTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description The template. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+                template_id: components["parameters"]["MailTemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTemplate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteMailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+                template_id: components["parameters"]["MailTemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateMailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mail template's `id`. `404` unless it is a live template of this tenant. */
+                template_id: components["parameters"]["MailTemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMailTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description The template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listMailings: {
         parameters: {
             query?: {
@@ -9410,6 +9809,185 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The mailing, cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    /** @description Always `no-store`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description A link to the picture, for five minutes. */
+            303: {
+                headers: {
+                    /** @description The link. It carries its own signature. */
+                    Location: string;
+                    /** @description Always `no-store`. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The mailing, with its picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removeMailingPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mailing, without a picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    scheduleMailing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleMailingRequest"];
+            };
+        };
+        responses: {
+            /** @description The mailing, scheduled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unscheduleMailing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mailing, a draft again. */
             200: {
                 headers: {
                     [name: string]: unknown;

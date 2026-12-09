@@ -67,8 +67,12 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusConflict, apierror.New(ctx, apierror.NoRecipients, "No one in the audience can be emailed.")
 	case errors.Is(err, ErrNotDraft):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The mailing has been sent, so it cannot change.")
+	case errors.Is(err, ErrNotScheduled):
+		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The mailing is not scheduled.")
 	case errors.Is(err, ErrNotSending):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The mailing is not being sent.")
+	case errors.Is(err, ErrNoFiles):
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "File storage is not set up on this server.")
 	case errors.Is(err, ErrNoAddress):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "Your account has no verified email address to send a test to.")
 	case errors.Is(err, ErrCountTooSlow):
@@ -184,7 +188,10 @@ func (h *Handler) CreateMailing(ctx context.Context, req oapi.CreateMailingReque
 	if req.Body == nil {
 		return oapi.CreateMailing400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "body"))}, nil
 	}
-	d := Draft{Name: req.Body.Name, EN: fromAPIContent(req.Body.En), FR: fromAPIContent(req.Body.Fr), RequireOptIn: true}
+	d := Draft{
+		Name: req.Body.Name, EN: fromAPIContent(req.Body.En), FR: fromAPIContent(req.Body.Fr), RequireOptIn: true,
+		TemplateID: fromAPITemplateID(req.Body.TemplateId),
+	}
 	if req.Body.ListId != nil {
 		d.ListID = *req.Body.ListId
 	}
@@ -240,6 +247,9 @@ func (h *Handler) UpdateMailing(ctx context.Context, req oapi.UpdateMailingReque
 	}
 	b := req.Body
 	p := Patch{Name: b.Name, EN: fromAPIContent(b.En), FR: fromAPIContent(b.Fr), RequireOptIn: b.RequireOptIn}
+	if b.PictureAlt != nil {
+		p.PictureAltEN, p.PictureAltFR = b.PictureAlt.En, b.PictureAlt.Fr
+	}
 	if b.ListId != nil {
 		id := uuid.UUID(*b.ListId)
 		p.ListID = &id
@@ -322,6 +332,54 @@ func (h *Handler) SendMailing(ctx context.Context, req oapi.SendMailingRequestOb
 		}
 	}
 	return oapi.SendMailing202JSONResponse(toAPIMailing(ml)), nil
+}
+
+// ScheduleMailing sets a draft to be sent later (decision 0058).
+func (h *Handler) ScheduleMailing(ctx context.Context, req oapi.ScheduleMailingRequestObject) (oapi.ScheduleMailingResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ml, err := h.service.Schedule(ctx, user, m, req.MailingId, req.Body.SendAt)
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusForbidden:
+			return oapi.ScheduleMailing403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		case http.StatusNotFound:
+			return oapi.ScheduleMailing404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(body)}, nil
+		case http.StatusConflict:
+			return oapi.ScheduleMailing409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(body)}, nil
+		case http.StatusUnprocessableEntity:
+			return oapi.ScheduleMailing422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(body)}, nil
+		case http.StatusServiceUnavailable:
+			return oapi.ScheduleMailing503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(body)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.ScheduleMailing200JSONResponse(toAPIMailing(ml)), nil
+}
+
+// UnscheduleMailing returns a scheduled mailing to draft.
+func (h *Handler) UnscheduleMailing(ctx context.Context, req oapi.UnscheduleMailingRequestObject) (oapi.UnscheduleMailingResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ml, err := h.service.Unschedule(ctx, user, m, req.MailingId)
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusForbidden:
+			return oapi.UnscheduleMailing403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		case http.StatusNotFound:
+			return oapi.UnscheduleMailing404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(body)}, nil
+		case http.StatusConflict:
+			return oapi.UnscheduleMailing409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(body)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.UnscheduleMailing200JSONResponse(toAPIMailing(ml)), nil
 }
 
 // GetMailingAudience counts who a draft would go to now.
@@ -462,6 +520,19 @@ func toAPIMailing(ml Mailing) oapi.Mailing {
 	if ml.SentBy != uuid.Nil {
 		id := openapi_types.UUID(ml.SentBy)
 		out.SentBy = &id
+	}
+	if pic := ml.Picture; pic != nil {
+		out.Picture = &oapi.MailingPicture{Id: pic.ID, Width: pic.Width, Height: pic.Height}
+		out.Picture.Alt.En, out.Picture.Alt.Fr = ml.PictureAlt["en"], ml.PictureAlt["fr"]
+	}
+	out.ScheduledAt = utc(ml.ScheduledAt)
+	if ml.ScheduledBy != uuid.Nil {
+		id := openapi_types.UUID(ml.ScheduledBy)
+		out.ScheduledBy = &id
+	}
+	if ml.ScheduleFailure != "" {
+		f := oapi.MailingScheduleFailure(ml.ScheduleFailure)
+		out.ScheduleFailure = &f
 	}
 	if ml.RecipientCount != nil {
 		n := int32(*ml.RecipientCount) //nolint:gosec // bounded by the tenant's people

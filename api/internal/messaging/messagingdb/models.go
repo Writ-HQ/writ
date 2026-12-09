@@ -57,25 +57,49 @@ type MailSetting struct {
 	UpdatedAt     time.Time
 }
 
+type MailTemplate struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	SubjectEn *string
+	BodyEn    *string
+	SubjectFr *string
+	BodyFr    *string
+	CreatedBy uuid.UUID
+	UpdatedBy uuid.UUID
+	DeletedAt *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Mailing struct {
-	ID             uuid.UUID
-	TenantID       uuid.UUID
-	Status         string
-	Name           string
-	SubjectEn      *string
-	BodyEn         *string
-	SubjectFr      *string
-	BodyFr         *string
-	ListID         uuid.NullUUID
-	RequireOptIn   bool
-	RecipientCount pgtype.Int4
-	CreatedBy      uuid.UUID
-	SentBy         uuid.NullUUID
-	StartedAt      *time.Time
-	FinishedAt     *time.Time
-	DeletedAt      *time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	Status          string
+	Name            string
+	SubjectEn       *string
+	BodyEn          *string
+	SubjectFr       *string
+	BodyFr          *string
+	ListID          uuid.NullUUID
+	RequireOptIn    bool
+	RecipientCount  pgtype.Int4
+	CreatedBy       uuid.UUID
+	SentBy          uuid.NullUUID
+	StartedAt       *time.Time
+	FinishedAt      *time.Time
+	DeletedAt       *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	ScheduledAt     *time.Time
+	ScheduledBy     uuid.NullUUID
+	ScheduleFailure *string
+	PictureID       uuid.NullUUID
+	PictureKey      *string
+	PictureWidth    pgtype.Int4
+	PictureHeight   pgtype.Int4
+	PictureAltEn    string
+	PictureAltFr    string
 }
 
 type MailingRecipient struct {

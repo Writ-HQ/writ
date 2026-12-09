@@ -54,6 +54,7 @@ describe("messages", () => {
     "App.email.automatic.body",
     "App.payments.table.date",
     "App.payments.table.person",
+    "App.email.picture.size",
     "App.case.documents.title",
     "App.case.documents.kinds.pdf",
     "App.caseEmail.documents",

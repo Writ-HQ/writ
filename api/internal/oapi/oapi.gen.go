@@ -750,6 +750,24 @@ func (e Locale) Valid() bool {
 	}
 }
 
+// Defines values for MailTemplateClearableField.
+const (
+	MailTemplateClearableFieldEn MailTemplateClearableField = "en"
+	MailTemplateClearableFieldFr MailTemplateClearableField = "fr"
+)
+
+// Valid indicates whether the value is a known member of the MailTemplateClearableField enum.
+func (e MailTemplateClearableField) Valid() bool {
+	switch e {
+	case MailTemplateClearableFieldEn:
+		return true
+	case MailTemplateClearableFieldFr:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MailingClearableField.
 const (
 	MailingClearableFieldEn     MailingClearableField = "en"
@@ -771,10 +789,35 @@ func (e MailingClearableField) Valid() bool {
 	}
 }
 
+// Defines values for MailingScheduleFailure.
+const (
+	MailingScheduleFailureListGone     MailingScheduleFailure = "list_gone"
+	MailingScheduleFailureNoRecipients MailingScheduleFailure = "no_recipients"
+	MailingScheduleFailureNoSettings   MailingScheduleFailure = "no_settings"
+	MailingScheduleFailureNotAllowed   MailingScheduleFailure = "not_allowed"
+)
+
+// Valid indicates whether the value is a known member of the MailingScheduleFailure enum.
+func (e MailingScheduleFailure) Valid() bool {
+	switch e {
+	case MailingScheduleFailureListGone:
+		return true
+	case MailingScheduleFailureNoRecipients:
+		return true
+	case MailingScheduleFailureNoSettings:
+		return true
+	case MailingScheduleFailureNotAllowed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MailingStatus.
 const (
 	MailingStatusCancelled MailingStatus = "cancelled"
 	MailingStatusDraft     MailingStatus = "draft"
+	MailingStatusScheduled MailingStatus = "scheduled"
 	MailingStatusSending   MailingStatus = "sending"
 	MailingStatusSent      MailingStatus = "sent"
 )
@@ -785,6 +828,8 @@ func (e MailingStatus) Valid() bool {
 	case MailingStatusCancelled:
 		return true
 	case MailingStatusDraft:
+		return true
+	case MailingStatusScheduled:
 		return true
 	case MailingStatusSending:
 		return true
@@ -2242,6 +2287,19 @@ type CreateListRequest struct {
 	Name string `json:"name"`
 }
 
+// CreateMailTemplateRequest At least one language, from `en`, `fr` or `mailing_id`.
+type CreateMailTemplateRequest struct {
+	// En One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	En *MailingContent `json:"en,omitempty"`
+
+	// Fr One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	Fr *MailingContent `json:"fr,omitempty"`
+
+	// MailingId Copy the English and French versions of this mailing, a draft or one sent. Not with `en` or `fr`. `422` with `mailing_id` when it is not a mailing of this tenant.
+	MailingId *openapi_types.UUID `json:"mailing_id,omitempty"`
+	Name      string              `json:"name"`
+}
+
 // CreateMailingRequest defines model for CreateMailingRequest.
 type CreateMailingRequest struct {
 	// En One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
@@ -2254,6 +2312,9 @@ type CreateMailingRequest struct {
 	ListId       *openapi_types.UUID `json:"list_id,omitempty"`
 	Name         string              `json:"name"`
 	RequireOptIn *bool               `json:"require_opt_in,omitempty"`
+
+	// TemplateId Start from this template: its English and French versions are copied into the draft. Not with `en` or `fr`. `422` with `template_id` when it is not a live template of this tenant.
+	TemplateId *openapi_types.UUID `json:"template_id,omitempty"`
 }
 
 // CreatePaymentRequest defines model for CreatePaymentRequest.
@@ -2822,6 +2883,31 @@ type MailSettingsInput struct {
 	ReplyTo       string `json:"reply_to"`
 }
 
+// MailTemplate Text a new mailing can start from (decision 0050).
+type MailTemplate struct {
+	CreatedAt time.Time          `json:"created_at"`
+	CreatedBy openapi_types.UUID `json:"created_by"`
+	En        *MailingContent    `json:"en"`
+	Fr        *MailingContent    `json:"fr"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Name The team's own name for it.
+	Name      string             `json:"name"`
+	UpdatedAt time.Time          `json:"updated_at"`
+	UpdatedBy openapi_types.UUID `json:"updated_by"`
+}
+
+// MailTemplateClearableField defines model for MailTemplateClearableField.
+type MailTemplateClearableField string
+
+// MailTemplatePage defines model for MailTemplatePage.
+type MailTemplatePage struct {
+	Data []MailTemplate `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
 // Mailing defines model for Mailing.
 type Mailing struct {
 	CreatedAt  time.Time          `json:"created_at"`
@@ -2837,16 +2923,28 @@ type Mailing struct {
 	// Name The team's own name for it; recipients never see it.
 	Name string `json:"name"`
 
+	// Picture Its picture, shown above the text (decision 0052), or null.
+	Picture *MailingPicture `json:"picture"`
+
 	// RecipientCount How many people it was sent to, once sent.
 	RecipientCount *int32 `json:"recipient_count"`
 
 	// RequireOptIn Only people who opted in to email get it. When false, everyone who has not opted out does: use that only for messages the anti-spam law does not cover.
-	RequireOptIn bool                `json:"require_opt_in"`
-	SentBy       *openapi_types.UUID `json:"sent_by"`
-	StartedAt    *time.Time          `json:"started_at"`
-	Stats        *MailingStats       `json:"stats"`
+	RequireOptIn bool `json:"require_opt_in"`
 
-	// Status `draft`, `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+	// ScheduleFailure Set when a scheduled mailing could not be sent and returned to draft; cleared when it is changed, scheduled again or sent.
+	ScheduleFailure *MailingScheduleFailure `json:"schedule_failure"`
+
+	// ScheduledAt When it is to be sent, while scheduled; kept once sent.
+	ScheduledAt *time.Time `json:"scheduled_at"`
+
+	// ScheduledBy Who scheduled it, while scheduled; kept once sent.
+	ScheduledBy *openapi_types.UUID `json:"scheduled_by"`
+	SentBy      *openapi_types.UUID `json:"sent_by"`
+	StartedAt   *time.Time          `json:"started_at"`
+	Stats       *MailingStats       `json:"stats"`
+
+	// Status `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
 	Status    MailingStatus `json:"status"`
 	UpdatedAt time.Time     `json:"updated_at"`
 }
@@ -2883,6 +2981,28 @@ type MailingPage struct {
 	Page PageInfo `json:"page"`
 }
 
+// MailingPicture defines model for MailingPicture.
+type MailingPicture struct {
+	Alt struct {
+		En string `json:"en"`
+		Fr string `json:"fr"`
+	} `json:"alt"`
+	Height int `json:"height"`
+
+	// Id Changes when the picture does.
+	Id    openapi_types.UUID `json:"id"`
+	Width int                `json:"width"`
+}
+
+// MailingPictureAlt What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is.
+type MailingPictureAlt struct {
+	En *string `json:"en,omitempty"`
+	Fr *string `json:"fr,omitempty"`
+}
+
+// MailingScheduleFailure Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it).
+type MailingScheduleFailure string
+
 // MailingStats What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
 type MailingStats struct {
 	Bounced   int32 `json:"bounced"`
@@ -2902,7 +3022,7 @@ type MailingStats struct {
 	Waiting      int32 `json:"waiting"`
 }
 
-// MailingStatus `draft`, `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+// MailingStatus `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
 type MailingStatus string
 
 // Member One person on a tenant's team.
@@ -3338,6 +3458,12 @@ type ReplySocialThreadRequest struct {
 
 // Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 type Role string
+
+// ScheduleMailingRequest defines model for ScheduleMailingRequest.
+type ScheduleMailingRequest struct {
+	// SendAt When to send it, at least a minute and at most 365 days from now.
+	SendAt time.Time `json:"send_at"`
+}
 
 // SearchOrganisationsRequest defines model for SearchOrganisationsRequest.
 type SearchOrganisationsRequest struct {
@@ -4064,6 +4190,19 @@ type UpdateListRequest struct {
 	Name   *string     `json:"name,omitempty"`
 }
 
+// UpdateMailTemplateRequest defines model for UpdateMailTemplateRequest.
+type UpdateMailTemplateRequest struct {
+	// Clear Languages to remove. A template keeps at least one, and a language may not be both set and cleared.
+	Clear *[]MailTemplateClearableField `json:"clear,omitempty"`
+
+	// En One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	En *MailingContent `json:"en,omitempty"`
+
+	// Fr One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
+	Fr   *MailingContent `json:"fr,omitempty"`
+	Name *string         `json:"name,omitempty"`
+}
+
 // UpdateMailingRequest defines model for UpdateMailingRequest.
 type UpdateMailingRequest struct {
 	// Clear Fields to empty; `list_id` means everyone. A field may not be both set and cleared.
@@ -4073,10 +4212,13 @@ type UpdateMailingRequest struct {
 	En *MailingContent `json:"en,omitempty"`
 
 	// Fr One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
-	Fr           *MailingContent     `json:"fr,omitempty"`
-	ListId       *openapi_types.UUID `json:"list_id,omitempty"`
-	Name         *string             `json:"name,omitempty"`
-	RequireOptIn *bool               `json:"require_opt_in,omitempty"`
+	Fr     *MailingContent     `json:"fr,omitempty"`
+	ListId *openapi_types.UUID `json:"list_id,omitempty"`
+	Name   *string             `json:"name,omitempty"`
+
+	// PictureAlt What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is.
+	PictureAlt   *MailingPictureAlt `json:"picture_alt,omitempty"`
+	RequireOptIn *bool              `json:"require_opt_in,omitempty"`
 }
 
 // UpdateMemberRequest defines model for UpdateMemberRequest.
@@ -4209,6 +4351,9 @@ type LinkId = openapi_types.UUID
 
 // ListId defines model for ListId.
 type ListId = openapi_types.UUID
+
+// MailTemplateId defines model for MailTemplateId.
+type MailTemplateId = openapi_types.UUID
 
 // MailingId defines model for MailingId.
 type MailingId = openapi_types.UUID
@@ -4478,6 +4623,15 @@ type ListListsParams struct {
 
 // ListPeopleInListParams defines parameters for ListPeopleInList.
 type ListPeopleInListParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListMailTemplatesParams defines parameters for ListMailTemplates.
+type ListMailTemplatesParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 
@@ -4767,11 +4921,20 @@ type SetListAssigneesJSONRequestBody = SetListAssigneesRequest
 // PutMailSettingsJSONRequestBody defines body for PutMailSettings for application/json ContentType.
 type PutMailSettingsJSONRequestBody = MailSettingsInput
 
+// CreateMailTemplateJSONRequestBody defines body for CreateMailTemplate for application/json ContentType.
+type CreateMailTemplateJSONRequestBody = CreateMailTemplateRequest
+
+// UpdateMailTemplateJSONRequestBody defines body for UpdateMailTemplate for application/json ContentType.
+type UpdateMailTemplateJSONRequestBody = UpdateMailTemplateRequest
+
 // CreateMailingJSONRequestBody defines body for CreateMailing for application/json ContentType.
 type CreateMailingJSONRequestBody = CreateMailingRequest
 
 // UpdateMailingJSONRequestBody defines body for UpdateMailing for application/json ContentType.
 type UpdateMailingJSONRequestBody = UpdateMailingRequest
+
+// ScheduleMailingJSONRequestBody defines body for ScheduleMailing for application/json ContentType.
+type ScheduleMailingJSONRequestBody = ScheduleMailingRequest
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMemberRequest
@@ -5087,6 +5250,21 @@ type ServerInterface interface {
 	// PutMailSettings Set who the tenant's email is from
 	// (PUT /v1/tenants/{tenant_id}/mail-settings)
 	PutMailSettings(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// ListMailTemplates The tenant's mail templates
+	// (GET /v1/tenants/{tenant_id}/mail-templates)
+	ListMailTemplates(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailTemplatesParams)
+	// CreateMailTemplate Save a mail template
+	// (POST /v1/tenants/{tenant_id}/mail-templates)
+	CreateMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteMailTemplate Delete a mail template
+	// (DELETE /v1/tenants/{tenant_id}/mail-templates/{template_id})
+	DeleteMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId)
+	// GetMailTemplate One mail template
+	// (GET /v1/tenants/{tenant_id}/mail-templates/{template_id})
+	GetMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId)
+	// UpdateMailTemplate Change a mail template
+	// (PATCH /v1/tenants/{tenant_id}/mail-templates/{template_id})
+	UpdateMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId)
 	// ListMailings The tenant's mailings
 	// (GET /v1/tenants/{tenant_id}/mailings)
 	ListMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailingsParams)
@@ -5108,12 +5286,27 @@ type ServerInterface interface {
 	// CancelMailing Stop sending a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 	CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// RemoveMailingPicture Take a draft's picture away
+	// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	RemoveMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// GetMailingPicture A mailing's picture
+	// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	GetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// SetMailingPicture Give a draft its picture
+	// (PUT /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	SetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// ScheduleMailing Schedule a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule)
+	ScheduleMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
 	// SendMailing Send a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/send)
 	SendMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
 	// TestMailing Send a test to yourself
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/test)
 	TestMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// UnscheduleMailing Unschedule a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule)
+	UnscheduleMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams)
@@ -5801,6 +5994,36 @@ func (_ Unimplemented) PutMailSettings(w http.ResponseWriter, r *http.Request, t
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListMailTemplates The tenant's mail templates
+// (GET /v1/tenants/{tenant_id}/mail-templates)
+func (_ Unimplemented) ListMailTemplates(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailTemplatesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateMailTemplate Save a mail template
+// (POST /v1/tenants/{tenant_id}/mail-templates)
+func (_ Unimplemented) CreateMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteMailTemplate Delete a mail template
+// (DELETE /v1/tenants/{tenant_id}/mail-templates/{template_id})
+func (_ Unimplemented) DeleteMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMailTemplate One mail template
+// (GET /v1/tenants/{tenant_id}/mail-templates/{template_id})
+func (_ Unimplemented) GetMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateMailTemplate Change a mail template
+// (PATCH /v1/tenants/{tenant_id}/mail-templates/{template_id})
+func (_ Unimplemented) UpdateMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListMailings The tenant's mailings
 // (GET /v1/tenants/{tenant_id}/mailings)
 func (_ Unimplemented) ListMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailingsParams) {
@@ -5843,6 +6066,30 @@ func (_ Unimplemented) CancelMailing(w http.ResponseWriter, r *http.Request, ten
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RemoveMailingPicture Take a draft's picture away
+// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+func (_ Unimplemented) RemoveMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMailingPicture A mailing's picture
+// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+func (_ Unimplemented) GetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetMailingPicture Give a draft its picture
+// (PUT /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+func (_ Unimplemented) SetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ScheduleMailing Schedule a mailing
+// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule)
+func (_ Unimplemented) ScheduleMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // SendMailing Send a mailing
 // (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/send)
 func (_ Unimplemented) SendMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
@@ -5852,6 +6099,12 @@ func (_ Unimplemented) SendMailing(w http.ResponseWriter, r *http.Request, tenan
 // TestMailing Send a test to yourself
 // (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/test)
 func (_ Unimplemented) TestMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnscheduleMailing Unschedule a mailing
+// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule)
+func (_ Unimplemented) UnscheduleMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -9102,6 +9355,192 @@ func (siw *ServerInterfaceWrapper) PutMailSettings(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListMailTemplates operation middleware
+func (siw *ServerInterfaceWrapper) ListMailTemplates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMailTemplatesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMailTemplates(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMailTemplate operation middleware
+func (siw *ServerInterfaceWrapper) CreateMailTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMailTemplate(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteMailTemplate operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMailTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "template_id" -------------
+	var templateId MailTemplateId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "template_id", chi.URLParam(r, "template_id"), &templateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "template_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMailTemplate(w, r, tenantId, templateId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMailTemplate operation middleware
+func (siw *ServerInterfaceWrapper) GetMailTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "template_id" -------------
+	var templateId MailTemplateId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "template_id", chi.URLParam(r, "template_id"), &templateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "template_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailTemplate(w, r, tenantId, templateId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMailTemplate operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMailTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "template_id" -------------
+	var templateId MailTemplateId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "template_id", chi.URLParam(r, "template_id"), &templateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "template_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMailTemplate(w, r, tenantId, templateId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListMailings operation middleware
 func (siw *ServerInterfaceWrapper) ListMailings(w http.ResponseWriter, r *http.Request) {
 
@@ -9358,6 +9797,146 @@ func (siw *ServerInterfaceWrapper) CancelMailing(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveMailingPicture operation middleware
+func (siw *ServerInterfaceWrapper) RemoveMailingPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveMailingPicture(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMailingPicture operation middleware
+func (siw *ServerInterfaceWrapper) GetMailingPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailingPicture(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMailingPicture operation middleware
+func (siw *ServerInterfaceWrapper) SetMailingPicture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMailingPicture(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScheduleMailing operation middleware
+func (siw *ServerInterfaceWrapper) ScheduleMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScheduleMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SendMailing operation middleware
 func (siw *ServerInterfaceWrapper) SendMailing(w http.ResponseWriter, r *http.Request) {
 
@@ -9419,6 +9998,41 @@ func (siw *ServerInterfaceWrapper) TestMailing(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TestMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnscheduleMailing operation middleware
+func (siw *ServerInterfaceWrapper) UnscheduleMailing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnscheduleMailing(w, r, tenantId, mailingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13144,6 +13758,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/mail-settings", wrapper.PutMailSettings)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mail-templates", wrapper.ListMailTemplates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mail-templates", wrapper.CreateMailTemplate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/mail-templates/{template_id}", wrapper.DeleteMailTemplate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mail-templates/{template_id}", wrapper.GetMailTemplate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/mail-templates/{template_id}", wrapper.UpdateMailTemplate)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mailings", wrapper.ListMailings)
 	})
 	r.Group(func(r chi.Router) {
@@ -13166,6 +13795,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel", wrapper.CancelMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture", wrapper.RemoveMailingPicture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture", wrapper.GetMailingPicture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/picture", wrapper.SetMailingPicture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule", wrapper.ScheduleMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule", wrapper.UnscheduleMailing)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/test", wrapper.TestMailing)
@@ -21414,6 +22058,550 @@ func (response PutMailSettings503JSONResponse) VisitPutMailSettingsResponse(w ht
 	return err
 }
 
+type ListMailTemplatesRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListMailTemplatesParams
+}
+
+type ListMailTemplatesResponseObject interface {
+	VisitListMailTemplatesResponse(w http.ResponseWriter) error
+}
+
+type ListMailTemplates200JSONResponse MailTemplatePage
+
+func (response ListMailTemplates200JSONResponse) VisitListMailTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailTemplates400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListMailTemplates400JSONResponse) VisitListMailTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailTemplates401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListMailTemplates401JSONResponse) VisitListMailTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailTemplates403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListMailTemplates403JSONResponse) VisitListMailTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailTemplates404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListMailTemplates404JSONResponse) VisitListMailTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailTemplates500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListMailTemplates500JSONResponse) VisitListMailTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailTemplates503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListMailTemplates503JSONResponse) VisitListMailTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplateRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateMailTemplateJSONRequestBody
+}
+
+type CreateMailTemplateResponseObject interface {
+	VisitCreateMailTemplateResponse(w http.ResponseWriter) error
+}
+
+type CreateMailTemplate201JSONResponse MailTemplate
+
+func (response CreateMailTemplate201JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplate400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateMailTemplate400JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplate401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateMailTemplate401JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplate403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateMailTemplate403JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplate404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateMailTemplate404JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplate409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateMailTemplate409JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplate422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateMailTemplate422JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplate500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateMailTemplate500JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMailTemplate503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateMailTemplate503JSONResponse) VisitCreateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailTemplateRequestObject struct {
+	TenantId   TenantId       `json:"tenant_id"`
+	TemplateId MailTemplateId `json:"template_id"`
+}
+
+type DeleteMailTemplateResponseObject interface {
+	VisitDeleteMailTemplateResponse(w http.ResponseWriter) error
+}
+
+type DeleteMailTemplate204Response struct {
+}
+
+func (response DeleteMailTemplate204Response) VisitDeleteMailTemplateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteMailTemplate401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteMailTemplate401JSONResponse) VisitDeleteMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailTemplate403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteMailTemplate403JSONResponse) VisitDeleteMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailTemplate404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteMailTemplate404JSONResponse) VisitDeleteMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailTemplate500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteMailTemplate500JSONResponse) VisitDeleteMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMailTemplate503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteMailTemplate503JSONResponse) VisitDeleteMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplateRequestObject struct {
+	TenantId   TenantId       `json:"tenant_id"`
+	TemplateId MailTemplateId `json:"template_id"`
+}
+
+type GetMailTemplateResponseObject interface {
+	VisitGetMailTemplateResponse(w http.ResponseWriter) error
+}
+
+type GetMailTemplate200JSONResponse MailTemplate
+
+func (response GetMailTemplate200JSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMailTemplate401JSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMailTemplate403JSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMailTemplate404JSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMailTemplate500JSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMailTemplate503JSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailTemplateRequestObject struct {
+	TenantId   TenantId       `json:"tenant_id"`
+	TemplateId MailTemplateId `json:"template_id"`
+	Body       *UpdateMailTemplateJSONRequestBody
+}
+
+type UpdateMailTemplateResponseObject interface {
+	VisitUpdateMailTemplateResponse(w http.ResponseWriter) error
+}
+
+type UpdateMailTemplate200JSONResponse MailTemplate
+
+func (response UpdateMailTemplate200JSONResponse) VisitUpdateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailTemplate400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateMailTemplate400JSONResponse) VisitUpdateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailTemplate401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateMailTemplate401JSONResponse) VisitUpdateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailTemplate403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateMailTemplate403JSONResponse) VisitUpdateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailTemplate404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateMailTemplate404JSONResponse) VisitUpdateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailTemplate422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateMailTemplate422JSONResponse) VisitUpdateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailTemplate500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateMailTemplate500JSONResponse) VisitUpdateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMailTemplate503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateMailTemplate503JSONResponse) VisitUpdateMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMailingsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListMailingsParams
@@ -22200,6 +23388,508 @@ func (response CancelMailing503JSONResponse) VisitCancelMailingResponse(w http.R
 	return err
 }
 
+type RemoveMailingPictureRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type RemoveMailingPictureResponseObject interface {
+	VisitRemoveMailingPictureResponse(w http.ResponseWriter) error
+}
+
+type RemoveMailingPicture200JSONResponse Mailing
+
+func (response RemoveMailingPicture200JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RemoveMailingPicture401JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemoveMailingPicture403JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RemoveMailingPicture404JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RemoveMailingPicture409JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RemoveMailingPicture500JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveMailingPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RemoveMailingPicture503JSONResponse) VisitRemoveMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPictureRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type GetMailingPictureResponseObject interface {
+	VisitGetMailingPictureResponse(w http.ResponseWriter) error
+}
+
+type GetMailingPicture200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetMailingPicture200ImagejpegResponse struct {
+	Body          io.Reader
+	Headers       GetMailingPicture200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetMailingPicture200ImagejpegResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetMailingPicture303ResponseHeaders struct {
+	CacheControl string
+	Location     string
+}
+
+type GetMailingPicture303Response struct {
+	Headers GetMailingPicture303ResponseHeaders
+}
+
+func (response GetMailingPicture303Response) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(303)
+	return nil
+}
+
+type GetMailingPicture401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMailingPicture401JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPicture403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMailingPicture403JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMailingPicture404JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMailingPicture500JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailingPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMailingPicture503JSONResponse) VisitGetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPictureRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+	Body      io.Reader
+}
+
+type SetMailingPictureResponseObject interface {
+	VisitSetMailingPictureResponse(w http.ResponseWriter) error
+}
+
+type SetMailingPicture200JSONResponse Mailing
+
+func (response SetMailingPicture200JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetMailingPicture400JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SetMailingPicture401JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetMailingPicture403JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SetMailingPicture404JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SetMailingPicture409JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SetMailingPicture422JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SetMailingPicture500JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMailingPicture503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SetMailingPicture503JSONResponse) VisitSetMailingPictureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailingRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+	Body      *ScheduleMailingJSONRequestBody
+}
+
+type ScheduleMailingResponseObject interface {
+	VisitScheduleMailingResponse(w http.ResponseWriter) error
+}
+
+type ScheduleMailing200JSONResponse Mailing
+
+func (response ScheduleMailing200JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailing400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ScheduleMailing400JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ScheduleMailing401JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ScheduleMailing403JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ScheduleMailing404JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailing409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ScheduleMailing409JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailing422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ScheduleMailing422JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ScheduleMailing500JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScheduleMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ScheduleMailing503JSONResponse) VisitScheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SendMailingRequestObject struct {
 	TenantId  TenantId  `json:"tenant_id"`
 	MailingId MailingId `json:"mailing_id"`
@@ -22425,6 +24115,113 @@ func (response TestMailing500JSONResponse) VisitTestMailingResponse(w http.Respo
 type TestMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response TestMailing503JSONResponse) VisitTestMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnscheduleMailingRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+}
+
+type UnscheduleMailingResponseObject interface {
+	VisitUnscheduleMailingResponse(w http.ResponseWriter) error
+}
+
+type UnscheduleMailing200JSONResponse Mailing
+
+func (response UnscheduleMailing200JSONResponse) VisitUnscheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnscheduleMailing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UnscheduleMailing401JSONResponse) VisitUnscheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnscheduleMailing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UnscheduleMailing403JSONResponse) VisitUnscheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnscheduleMailing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UnscheduleMailing404JSONResponse) VisitUnscheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnscheduleMailing409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UnscheduleMailing409JSONResponse) VisitUnscheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnscheduleMailing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UnscheduleMailing500JSONResponse) VisitUnscheduleMailingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnscheduleMailing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UnscheduleMailing503JSONResponse) VisitUnscheduleMailingResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -31590,6 +33387,21 @@ type StrictServerInterface interface {
 	// PutMailSettings Set who the tenant's email is from
 	// (PUT /v1/tenants/{tenant_id}/mail-settings)
 	PutMailSettings(ctx context.Context, request PutMailSettingsRequestObject) (PutMailSettingsResponseObject, error)
+	// ListMailTemplates The tenant's mail templates
+	// (GET /v1/tenants/{tenant_id}/mail-templates)
+	ListMailTemplates(ctx context.Context, request ListMailTemplatesRequestObject) (ListMailTemplatesResponseObject, error)
+	// CreateMailTemplate Save a mail template
+	// (POST /v1/tenants/{tenant_id}/mail-templates)
+	CreateMailTemplate(ctx context.Context, request CreateMailTemplateRequestObject) (CreateMailTemplateResponseObject, error)
+	// DeleteMailTemplate Delete a mail template
+	// (DELETE /v1/tenants/{tenant_id}/mail-templates/{template_id})
+	DeleteMailTemplate(ctx context.Context, request DeleteMailTemplateRequestObject) (DeleteMailTemplateResponseObject, error)
+	// GetMailTemplate One mail template
+	// (GET /v1/tenants/{tenant_id}/mail-templates/{template_id})
+	GetMailTemplate(ctx context.Context, request GetMailTemplateRequestObject) (GetMailTemplateResponseObject, error)
+	// UpdateMailTemplate Change a mail template
+	// (PATCH /v1/tenants/{tenant_id}/mail-templates/{template_id})
+	UpdateMailTemplate(ctx context.Context, request UpdateMailTemplateRequestObject) (UpdateMailTemplateResponseObject, error)
 	// ListMailings The tenant's mailings
 	// (GET /v1/tenants/{tenant_id}/mailings)
 	ListMailings(ctx context.Context, request ListMailingsRequestObject) (ListMailingsResponseObject, error)
@@ -31611,12 +33423,27 @@ type StrictServerInterface interface {
 	// CancelMailing Stop sending a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 	CancelMailing(ctx context.Context, request CancelMailingRequestObject) (CancelMailingResponseObject, error)
+	// RemoveMailingPicture Take a draft's picture away
+	// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	RemoveMailingPicture(ctx context.Context, request RemoveMailingPictureRequestObject) (RemoveMailingPictureResponseObject, error)
+	// GetMailingPicture A mailing's picture
+	// (GET /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	GetMailingPicture(ctx context.Context, request GetMailingPictureRequestObject) (GetMailingPictureResponseObject, error)
+	// SetMailingPicture Give a draft its picture
+	// (PUT /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
+	SetMailingPicture(ctx context.Context, request SetMailingPictureRequestObject) (SetMailingPictureResponseObject, error)
+	// ScheduleMailing Schedule a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/schedule)
+	ScheduleMailing(ctx context.Context, request ScheduleMailingRequestObject) (ScheduleMailingResponseObject, error)
 	// SendMailing Send a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/send)
 	SendMailing(ctx context.Context, request SendMailingRequestObject) (SendMailingResponseObject, error)
 	// TestMailing Send a test to yourself
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/test)
 	TestMailing(ctx context.Context, request TestMailingRequestObject) (TestMailingResponseObject, error)
+	// UnscheduleMailing Unschedule a mailing
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule)
+	UnscheduleMailing(ctx context.Context, request UnscheduleMailingRequestObject) (UnscheduleMailingResponseObject, error)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -34013,6 +35840,154 @@ func (sh *strictHandler) PutMailSettings(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// ListMailTemplates operation middleware
+func (sh *strictHandler) ListMailTemplates(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailTemplatesParams) {
+	var request ListMailTemplatesRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMailTemplates(ctx, request.(ListMailTemplatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMailTemplates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMailTemplatesResponseObject); ok {
+		if err := validResponse.VisitListMailTemplatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMailTemplate operation middleware
+func (sh *strictHandler) CreateMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateMailTemplateRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateMailTemplateJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateMailTemplate(ctx, request.(CreateMailTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMailTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMailTemplateResponseObject); ok {
+		if err := validResponse.VisitCreateMailTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteMailTemplate operation middleware
+func (sh *strictHandler) DeleteMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId) {
+	var request DeleteMailTemplateRequestObject
+
+	request.TenantId = tenantId
+	request.TemplateId = templateId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteMailTemplate(ctx, request.(DeleteMailTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteMailTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteMailTemplateResponseObject); ok {
+		if err := validResponse.VisitDeleteMailTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMailTemplate operation middleware
+func (sh *strictHandler) GetMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId) {
+	var request GetMailTemplateRequestObject
+
+	request.TenantId = tenantId
+	request.TemplateId = templateId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMailTemplate(ctx, request.(GetMailTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailTemplateResponseObject); ok {
+		if err := validResponse.VisitGetMailTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMailTemplate operation middleware
+func (sh *strictHandler) UpdateMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId) {
+	var request UpdateMailTemplateRequestObject
+
+	request.TenantId = tenantId
+	request.TemplateId = templateId
+
+	var body UpdateMailTemplateJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateMailTemplate(ctx, request.(UpdateMailTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMailTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateMailTemplateResponseObject); ok {
+		if err := validResponse.VisitUpdateMailTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMailings operation middleware
 func (sh *strictHandler) ListMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailingsParams) {
 	var request ListMailingsRequestObject
@@ -34215,6 +36190,123 @@ func (sh *strictHandler) CancelMailing(w http.ResponseWriter, r *http.Request, t
 	}
 }
 
+// RemoveMailingPicture operation middleware
+func (sh *strictHandler) RemoveMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request RemoveMailingPictureRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveMailingPicture(ctx, request.(RemoveMailingPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveMailingPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveMailingPictureResponseObject); ok {
+		if err := validResponse.VisitRemoveMailingPictureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMailingPicture operation middleware
+func (sh *strictHandler) GetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request GetMailingPictureRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMailingPicture(ctx, request.(GetMailingPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailingPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailingPictureResponseObject); ok {
+		if err := validResponse.VisitGetMailingPictureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetMailingPicture operation middleware
+func (sh *strictHandler) SetMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request SetMailingPictureRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetMailingPicture(ctx, request.(SetMailingPictureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetMailingPicture")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetMailingPictureResponseObject); ok {
+		if err := validResponse.VisitSetMailingPictureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScheduleMailing operation middleware
+func (sh *strictHandler) ScheduleMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request ScheduleMailingRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	var body ScheduleMailingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ScheduleMailing(ctx, request.(ScheduleMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScheduleMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScheduleMailingResponseObject); ok {
+		if err := validResponse.VisitScheduleMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SendMailing operation middleware
 func (sh *strictHandler) SendMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
 	var request SendMailingRequestObject
@@ -34262,6 +36354,33 @@ func (sh *strictHandler) TestMailing(w http.ResponseWriter, r *http.Request, ten
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(TestMailingResponseObject); ok {
 		if err := validResponse.VisitTestMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnscheduleMailing operation middleware
+func (sh *strictHandler) UnscheduleMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request UnscheduleMailingRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UnscheduleMailing(ctx, request.(UnscheduleMailingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnscheduleMailing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnscheduleMailingResponseObject); ok {
+		if err := validResponse.VisitUnscheduleMailingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

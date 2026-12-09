@@ -121,6 +121,12 @@ func FormPictureKey(tenantID, pictureID uuid.UUID) string {
 	return TenantPrefix(tenantID) + "forms/" + pictureID.String() + ".jpg"
 }
 
+// MailingPictureKey is a mailing's picture, always a JPEG (decision
+// 0052). Migration 00059 checks that the mailings row holds exactly this.
+func MailingPictureKey(tenantID, pictureID uuid.UUID) string {
+	return TenantPrefix(tenantID) + "mailings/" + pictureID.String() + ".jpg"
+}
+
 // ImportKey is an import's uploaded file. Migration 00038 checks that the
 // imports row holds exactly this.
 func ImportKey(tenantID, importID uuid.UUID) string {
@@ -136,8 +142,8 @@ const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 var (
 	keyPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports)/` + uuidPattern + `\.csv|media/` +
-		uuidPattern + `\.jpg|forms/` + uuidPattern + `\.jpg|cases/` + uuidPattern + `/` + uuidPattern + `\.(pdf|jpg|png|heic)|mail/` + uuidPattern + `\.eml)$`)
-	prefixPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports|media|forms|cases|mail)/)?$`)
+		uuidPattern + `\.jpg|(forms|mailings)/` + uuidPattern + `\.jpg|cases/` + uuidPattern + `/` + uuidPattern + `\.(pdf|jpg|png|heic)|mail/` + uuidPattern + `\.eml)$`)
+	prefixPattern = regexp.MustCompile(`^tenants/` + uuidPattern + `/((imports|exports|media|forms|mailings|cases|mail)/)?$`)
 )
 
 // checkKey refuses anything but a key ImportKey, ExportKey, MediaKey or

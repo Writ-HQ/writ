@@ -28,6 +28,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -44,6 +45,9 @@ var (
 	ErrNoSettings = errors.New("messaging: the tenant's mail settings are not set")
 	// ErrNotDraft means the mailing has been sent, or is being sent.
 	ErrNotDraft = errors.New("messaging: the mailing is not a draft")
+	// ErrNotScheduled means the mailing is not scheduled, so it cannot be
+	// unscheduled.
+	ErrNotScheduled = errors.New("messaging: the mailing is not scheduled")
 	// ErrNotSending means the mailing is not being sent, so it cannot be
 	// stopped.
 	ErrNotSending = errors.New("messaging: the mailing is not being sent")
@@ -96,6 +100,7 @@ type Status string
 // The statuses.
 const (
 	StatusDraft     Status = "draft"
+	StatusScheduled Status = "scheduled"
 	StatusSending   Status = "sending"
 	StatusSent      Status = "sent"
 	StatusCancelled Status = "cancelled"
@@ -121,8 +126,12 @@ type Mailing struct {
 	// EN and FR are nil for a language not written.
 	EN, FR *Content
 	// ListID is uuid.Nil for everyone.
-	ListID         uuid.UUID
-	RequireOptIn   bool
+	ListID       uuid.UUID
+	RequireOptIn bool
+	// Picture is nil for none; PictureAlt describes it in each language
+	// ("en", "fr"), and stays when it is taken away.
+	Picture        *Picture
+	PictureAlt     map[string]string
 	RecipientCount *int
 	// Stats is nil for a draft.
 	Stats      *Stats
@@ -130,16 +139,24 @@ type Mailing struct {
 	SentBy     uuid.UUID
 	StartedAt  *time.Time
 	FinishedAt *time.Time
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	// ScheduledAt and ScheduledBy say when it is to be sent and by whom,
+	// while scheduled, and stay once sent (decision 0058).
+	ScheduledAt *time.Time
+	ScheduledBy uuid.UUID
+	// ScheduleFailure says why a scheduled mailing returned to draft.
+	ScheduleFailure ScheduleFailure
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
-// Draft is a new mailing.
+// Draft is a new mailing. With TemplateID, its text is copied from that
+// template, and EN and FR must be nil.
 type Draft struct {
 	Name         string
 	EN, FR       *Content
 	ListID       uuid.UUID
 	RequireOptIn bool
+	TemplateID   uuid.UUID
 }
 
 // Patch changes a draft. Nil fields are left alone; the Clear fields
@@ -149,9 +166,11 @@ type Patch struct {
 	EN, FR       *Content
 	ListID       *uuid.UUID
 	RequireOptIn *bool
-	ClearEN      bool
-	ClearFR      bool
-	ClearList    bool
+	// PictureAltEN and PictureAltFR describe the picture.
+	PictureAltEN, PictureAltFR *string
+	ClearEN                    bool
+	ClearFR                    bool
+	ClearList                  bool
 }
 
 // DB is what the service needs from the database.
@@ -164,6 +183,7 @@ type Service struct {
 	db       DB
 	inserter jobs.Inserter
 	mailOn   bool
+	files    files.Store
 }
 
 // NewService returns a Service. db is the application pool; inserter
@@ -241,6 +261,9 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 		return Mailing{}, err
 	}
 	d.Name = strings.TrimSpace(d.Name)
+	if d.TemplateID != uuid.Nil && (d.EN != nil || d.FR != nil) {
+		return Mailing{}, invalid("template_id", "Send template_id, or en and fr, not both.")
+	}
 	if err := validDraft(d.Name, d.EN, d.FR); err != nil {
 		return Mailing{}, err
 	}
@@ -248,6 +271,12 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		if err := liveList(ctx, tx, d.ListID); err != nil {
 			return err
+		}
+		if d.TemplateID != uuid.Nil {
+			var err error
+			if d.EN, d.FR, err = templateText(ctx, tx, d.TemplateID); err != nil {
+				return err
+			}
 		}
 		enS, enB := contentArgs(d.EN)
 		frS, frB := contentArgs(d.FR)
@@ -347,7 +376,8 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		if Status(row.Status) != StatusDraft {
+		status := Status(row.Status)
+		if status != StatusDraft && status != StatusScheduled {
 			return ErrNotDraft
 		}
 		cur := toMailing(row, nil)
@@ -379,6 +409,21 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 		if p.RequireOptIn != nil {
 			optIn = *p.RequireOptIn
 		}
+		altEN, altFR := cur.PictureAlt["en"], cur.PictureAlt["fr"]
+		for _, a := range []struct {
+			field string
+			in    *string
+			out   *string
+		}{{"picture_alt.en", p.PictureAltEN, &altEN}, {"picture_alt.fr", p.PictureAltFR, &altFR}} {
+			if a.in == nil {
+				continue
+			}
+			v := strings.TrimSpace(*a.in)
+			if utf8.RuneCountInString(v) > MaxAltLength || hasControl(v) {
+				return invalid(a.field, a.field+" must be one line of at most 300 characters.")
+			}
+			*a.out = v
+		}
 		if err := validDraft(name, en, fr); err != nil {
 			return err
 		}
@@ -386,10 +431,17 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 		frS, frB := contentArgs(fr)
 		row, err = q.UpdateDraft(ctx, messagingdb.UpdateDraftParams{
 			ID: id, Name: name, SubjectEn: enS, BodyEn: enB, SubjectFr: frS, BodyFr: frB,
-			ListID: nullUUID(list), RequireOptIn: optIn,
+			ListID: nullUUID(list), RequireOptIn: optIn, PictureAltEn: altEN, PictureAltFr: altFR,
 		})
 		if err != nil {
 			return err
+		}
+		// A scheduled mailing that changes is not sent until someone who
+		// may send it schedules it again.
+		if status == StatusScheduled {
+			if err := recordUnscheduled(ctx, tx, m.Tenant.ID, user.ID, id, "changed"); err != nil {
+				return err
+			}
 		}
 		out = toMailing(row, nil)
 		return nil
@@ -402,18 +454,32 @@ func (s *Service) Delete(ctx context.Context, user auth.User, m tenants.Membersh
 	if err := allowed(m, tenants.MailingWrite); err != nil {
 		return err
 	}
+	var picture string
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := messagingdb.New(tx)
 		row, err := q.GetMailingForUpdate(ctx, id)
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		if Status(row.Status) != StatusDraft {
+		status := Status(row.Status)
+		if status != StatusDraft && status != StatusScheduled {
 			return ErrNotDraft
 		}
-		_, err = q.DeleteDraft(ctx, id)
-		return err
+		if row.PictureKey != nil {
+			picture = *row.PictureKey
+		}
+		if _, err = q.DeleteDraft(ctx, id); err != nil {
+			return err
+		}
+		if status == StatusScheduled {
+			return recordUnscheduled(ctx, tx, m.Tenant.ID, user.ID, id, "deleted")
+		}
+		return nil
 	})
+	if err == nil {
+		// The database has forgotten it; now the file goes.
+		s.forget(ctx, picture)
+	}
 	return wrap("deleting a mailing", err)
 }
 
@@ -436,50 +502,68 @@ func (s *Service) Send(ctx context.Context, user auth.User, m tenants.Membership
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		if Status(row.Status) != StatusDraft {
+		if status := Status(row.Status); status != StatusDraft && status != StatusScheduled {
 			return ErrNotDraft
 		}
-		if _, err := q.GetMailSettings(ctx); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNoSettings
-			}
+		if row, err = startSending(ctx, tx, s.inserter, m.Tenant.ID, user.ID, row, false); err != nil {
 			return err
-		}
-		mailing := toMailing(row, nil)
-		if mailing.EN == nil && mailing.FR == nil {
-			return invalid("en", "Write the mailing in English, French or both before sending it.")
-		}
-		count, err := addAudience(ctx, tx, m.Tenant.ID, mailing)
-		if err != nil {
-			return err
-		}
-		if count == 0 {
-			return ErrNoRecipients
-		}
-		row, err = q.StartSending(ctx, messagingdb.StartSendingParams{
-			ID: id, SentBy: nullUUID(user.ID), RecipientCount: pgtype.Int4{Int32: int32(count), Valid: true}, //nolint:gosec // bounded by the tenant's people
-		})
-		if err != nil {
-			return err
-		}
-		metadata := map[string]any{"recipients": count, "require_opt_in": mailing.RequireOptIn}
-		if mailing.ListID != uuid.Nil {
-			metadata["list_id"] = mailing.ListID
-		}
-		if err := audit.Record(ctx, tx, audit.Event{
-			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "mailing.sent", EntityType: "mailing",
-			EntityID: id, Metadata: metadata,
-		}); err != nil {
-			return err
-		}
-		if _, err := s.inserter.InsertTx(ctx, tx, SendArgs{TenantID: m.Tenant.ID, MailingID: id, UserID: user.ID}, nil); err != nil {
-			return fmt.Errorf("enqueueing the mailing: %w", err)
 		}
 		withStats, err := attachStats(ctx, tx, []messagingdb.Mailing{row})
 		out = withStats[0]
 		return err
 	})
 	return out, wrap("sending a mailing", err)
+}
+
+// startSending checks a draft or scheduled mailing can go now, fixes its
+// audience, marks it sending as userID, records it in the audit log and
+// enqueues the job that sends it. Sending at once and sending on
+// schedule both use it.
+func startSending(ctx context.Context, tx pgx.Tx, inserter jobs.Inserter, tenantID, userID uuid.UUID, row messagingdb.Mailing, scheduled bool) (messagingdb.Mailing, error) {
+	q := messagingdb.New(tx)
+	if _, err := q.GetMailSettings(ctx); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return row, ErrNoSettings
+		}
+		return row, err
+	}
+	mailing := toMailing(row, nil)
+	if mailing.EN == nil && mailing.FR == nil {
+		return row, invalid("en", "Write the mailing in English, French or both before sending it.")
+	}
+	if err := liveList(ctx, tx, mailing.ListID); err != nil {
+		return row, err
+	}
+	count, err := addAudience(ctx, tx, tenantID, mailing)
+	if err != nil {
+		return row, err
+	}
+	if count == 0 {
+		return row, ErrNoRecipients
+	}
+	row, err = q.StartSending(ctx, messagingdb.StartSendingParams{
+		ID: mailing.ID, SentBy: nullUUID(userID), RecipientCount: pgtype.Int4{Int32: int32(count), Valid: true}, //nolint:gosec // bounded by the tenant's people
+	})
+	if err != nil {
+		return row, err
+	}
+	metadata := map[string]any{"recipients": count, "require_opt_in": mailing.RequireOptIn}
+	if mailing.ListID != uuid.Nil {
+		metadata["list_id"] = mailing.ListID
+	}
+	if scheduled {
+		metadata["scheduled"] = true
+	}
+	if err := audit.Record(ctx, tx, audit.Event{
+		TenantID: tenantID, ActorUserID: userID, Action: "mailing.sent", EntityType: "mailing",
+		EntityID: mailing.ID, Metadata: metadata,
+	}); err != nil {
+		return row, err
+	}
+	if _, err := inserter.InsertTx(ctx, tx, SendArgs{TenantID: tenantID, MailingID: mailing.ID, UserID: userID}, nil); err != nil {
+		return row, fmt.Errorf("enqueueing the mailing: %w", err)
+	}
+	return row, nil
 }
 
 // addAudience copies the mailing's audience into its recipients and says
@@ -594,7 +678,7 @@ func (s *Service) Audience(caller context.Context, user auth.User, m tenants.Mem
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		if Status(row.Status) != StatusDraft {
+		if !unsent(Status(row.Status)) {
 			return ErrNotDraft
 		}
 		mailing := toMailing(row, nil)
@@ -771,10 +855,14 @@ func addressHash(tenantID uuid.UUID, address string) []byte {
 	return sum[:]
 }
 
+// unsent says whether a mailing has no recipients yet: a draft, or
+// scheduled.
+func unsent(s Status) bool { return s == StatusDraft || s == StatusScheduled }
+
 func attachStats(ctx context.Context, tx pgx.Tx, rows []messagingdb.Mailing) ([]Mailing, error) {
 	var ids []uuid.UUID
 	for _, row := range rows {
-		if Status(row.Status) != StatusDraft {
+		if !unsent(Status(row.Status)) {
 			ids = append(ids, row.ID)
 		}
 	}
@@ -795,7 +883,7 @@ func attachStats(ctx context.Context, tx pgx.Tx, rows []messagingdb.Mailing) ([]
 	out := make([]Mailing, len(rows))
 	for i, row := range rows {
 		st := stats[row.ID]
-		if st == nil && Status(row.Status) != StatusDraft {
+		if st == nil && !unsent(Status(row.Status)) {
 			st = &Stats{}
 		}
 		out[i] = toMailing(row, st)
@@ -810,8 +898,13 @@ func toSettings(row messagingdb.MailSetting) Settings {
 func toMailing(row messagingdb.Mailing, stats *Stats) Mailing {
 	out := Mailing{
 		ID: row.ID, Name: row.Name, Status: Status(row.Status), ListID: row.ListID.UUID,
+		PictureAlt:   map[string]string{"en": row.PictureAltEn, "fr": row.PictureAltFr},
 		RequireOptIn: row.RequireOptIn, Stats: stats, CreatedBy: row.CreatedBy, SentBy: row.SentBy.UUID,
 		StartedAt: row.StartedAt, FinishedAt: row.FinishedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+		ScheduledAt: row.ScheduledAt, ScheduledBy: row.ScheduledBy.UUID,
+	}
+	if row.ScheduleFailure != nil {
+		out.ScheduleFailure = ScheduleFailure(*row.ScheduleFailure)
 	}
 	if row.SubjectEn != nil && row.BodyEn != nil {
 		out.EN = &Content{Subject: *row.SubjectEn, Body: *row.BodyEn}
@@ -821,6 +914,11 @@ func toMailing(row messagingdb.Mailing, stats *Stats) Mailing {
 	}
 	if row.RecipientCount.Valid {
 		out.RecipientCount = ptr(int(row.RecipientCount.Int32))
+	}
+	if row.PictureID.Valid && row.PictureKey != nil {
+		out.Picture = &Picture{
+			ID: row.PictureID.UUID, Width: int(row.PictureWidth.Int32), Height: int(row.PictureHeight.Int32), Key: *row.PictureKey,
+		}
 	}
 	return out
 }
@@ -852,7 +950,7 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrMailOff), errors.Is(err, ErrNoSettings), errors.Is(err, ErrNotDraft),
 		errors.Is(err, ErrNotSending), errors.Is(err, ErrNoRecipients), errors.Is(err, ErrNoAddress),
-		errors.Is(err, ErrCountTooSlow), errors.As(err, &invalidErr):
+		errors.Is(err, ErrCountTooSlow), errors.Is(err, ErrNoFiles), errors.Is(err, ErrNotScheduled), errors.Is(err, ErrTooManyTemplates), errors.As(err, &invalidErr):
 		return err
 	}
 	return fmt.Errorf("messaging: %s: %w", what, err)
