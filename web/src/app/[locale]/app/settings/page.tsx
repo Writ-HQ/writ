@@ -9,6 +9,7 @@ import { WorkspaceClock } from "@/components/app/workspace-clock";
 import { PageTitle } from "@/components/dashboard/kit";
 import { CustomFieldSettings } from "@/components/settings/custom-fields";
 import { TagSettings, TopicSettings } from "@/components/settings/tags-and-topics";
+import { buttonStyles } from "@/components/app/button";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi, type ApiResult } from "@/lib/api/call";
@@ -72,7 +73,17 @@ export default async function SettingsPage({ params }: Props) {
 
   return (
     <div>
-      <PageTitle title={tn("nav.settings")} description={tn("about.settings")} />
+      <PageTitle
+        title={tn("nav.settings")}
+        description={tn("about.settings")}
+        action={
+          can(current.role, "audit.read") ? (
+            <Link href="/app/settings/activity" className={buttonStyles({})}>
+              {ts("activityLog")}
+            </Link>
+          ) : undefined
+        }
+      />
       {index.length > 2 && (
         <nav aria-label={ts("index.label")} className="mt-6 flex flex-wrap gap-2">
           {index.map((s) => (

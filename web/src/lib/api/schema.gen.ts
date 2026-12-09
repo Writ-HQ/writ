@@ -1269,6 +1269,29 @@ export interface paths {
         patch: operations["updateCaseTopic"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's audit log
+         * @description Who did what in the workspace and when, newest first: the sensitive actions such as exports, deletions, role changes, sends and imports. Each event names what it happened to by type and id, never by a person's details. Owners only (decision 0043). Filter by who did it, or by what it happened to.
+         */
+        get: operations["listAuditEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/today": {
         parameters: {
             query?: never;
@@ -3417,6 +3440,28 @@ export interface components {
          * @enum {string}
          */
         ConsentToAct: "none" | "verbal" | "written";
+        /** @description One sensitive action in the workspace. */
+        AuditEvent: {
+            /** Format: uuid */
+            id: string;
+            /** @description What happened, as `entity.verb`, such as `export.requested`. New actions are added over time. */
+            action: string;
+            entity_type: string;
+            /** Format: uuid */
+            entity_id: string | null;
+            /** @description Who did it; null when Writ did it on its own (a job, a webhook). */
+            actor: components["schemas"]["Teammate"] | null;
+            /** @description Extra detail, never personal data, such as which fields changed. */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        AuditEventPage: {
+            data: components["schemas"]["AuditEvent"][];
+            page: components["schemas"]["PageInfo"];
+        };
         /** @description A member of the team, as a case shows them. */
         Teammate: {
             /**
@@ -6825,6 +6870,46 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAuditEvents: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Only events by this member. */
+                actor_id?: string;
+                /** @description Only events about this kind of thing, such as `person` or `case`. */
+                entity_type?: string;
+                /** @description Only events about this one thing. */
+                entity_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEventPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

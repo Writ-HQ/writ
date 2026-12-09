@@ -94,3 +94,61 @@ func (q *Queries) ListAuditEvents(ctx context.Context, limit int32) ([]AuditLog,
 	}
 	return items, nil
 }
+
+const listAuditPage = `-- name: ListAuditPage :many
+SELECT id, tenant_id, actor_user_id, action, entity_type, entity_id, metadata, ip, created_at FROM audit_log
+WHERE ($1::uuid IS NULL OR actor_user_id = $1::uuid)
+	AND ($2::text IS NULL OR entity_type = $2::text)
+	AND ($3::uuid IS NULL OR entity_id = $3::uuid)
+	AND ($4::uuid IS NULL
+		OR (created_at, id) < (SELECT a.created_at, a.id FROM audit_log a WHERE a.id = $4::uuid))
+ORDER BY created_at DESC, id DESC
+LIMIT $5
+`
+
+type ListAuditPageParams struct {
+	Actor      uuid.NullUUID
+	EntityType *string
+	EntityID   uuid.NullUUID
+	After      uuid.NullUUID
+	PageSize   int32
+}
+
+// ListAuditPage is one page of the tenant's audit log, newest first, for
+// its owners (decision 0043). after is the id of the last event on the
+// previous page; one from another tenant matches nothing.
+func (q *Queries) ListAuditPage(ctx context.Context, arg ListAuditPageParams) ([]AuditLog, error) {
+	rows, err := q.db.Query(ctx, listAuditPage,
+		arg.Actor,
+		arg.EntityType,
+		arg.EntityID,
+		arg.After,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AuditLog{}
+	for rows.Next() {
+		var i AuditLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ActorUserID,
+			&i.Action,
+			&i.EntityType,
+			&i.EntityID,
+			&i.Metadata,
+			&i.Ip,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

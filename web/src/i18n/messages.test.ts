@@ -48,6 +48,8 @@ describe("messages", () => {
     "App.case.documents.title",
     "App.case.documents.kinds.pdf",
     "App.caseEmail.documents",
+    "App.activity.writ",
+    "App.activity.areas.social_thread",
     "LocaleSwitcher.fr",
     "Landing.nav.solutions",
     "Landing.nav.menu",
