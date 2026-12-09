@@ -353,7 +353,6 @@
       "subject": "Objet",
       "subjectValue": "Assemblée publique jeudi",
       "audience": "Sympathisants de Lakeview-Nord · 1 284 personnes",
-      "bodyPreview": "Joignez-vous à nous jeudi à 19 h au centre communautaire pour parler de ce qui compte à Lakeview-Nord.",
       "schedule": "Planifier",
       "inboxAll": "Tous les messages",
       "matched": "Associé au contact",
@@ -366,8 +365,6 @@
         "staff": "Personnel",
         "volunteer": "Bénévole"
       },
-      "mfaOn": "AMF activée",
-      "assigned": "2 listes",
       "channels": {
         "email": "Courriel",
         "sms": "Messages texte",
@@ -375,7 +372,6 @@
       },
       "optedIn": "Accepté",
       "optedOut": "Refusé",
-      "noAnswer": "Non demandé",
       "justNow": "À l’instant",
       "tl4": "A répondu à « Aide pour le chauffage cet hiver »",
       "tl5": "A demandé une pancarte",
@@ -426,55 +422,42 @@
         "replied": "Répondu"
       },
       "access": {
-        "role": "Rôle",
-        "member": "Membre",
-        "lists": "Listes",
         "exports": "Exportations",
         "allLists": "Toutes les listes",
-        "notAllowed": "Non autorisé",
         "canvass": "Porte-à-porte à Lakeview",
         "phoneBank": "Appels, quartier 3",
-        "contacts": "{count} contacts",
         "nothingElse": "Elle ne voit rien d’autre"
       },
       "emailPanel": {
-        "list": "Sympathisants de Lakeview-Nord",
-        "rule1": "A une adresse courriel",
-        "rule2": "A consenti aux courriels",
-        "rule3": "Ni désabonné ni en échec",
-        "mailing": "Courriel",
-        "sending": "Envoi en cours",
         "sentTo": "Envoyé à",
-        "people": "{count, number} personnes",
         "skipped": "Écartés, sans consentement",
-        "unsubscribed": "Désabonnements",
-        "sentOne": "Envoyé",
         "skippedOne": "Écarté"
       },
       "consentPanel": {
         "consent": "Consentement",
-        "latest": "Dernier changement",
-        "source": "Source",
         "sourceForm": "Formulaire d’inscription",
-        "sourceUnsubscribe": "Lien de désabonnement",
-        "recorded": "Consigné",
-        "shared": "Vendu ou partagé",
-        "never": "Jamais"
+        "sourceUnsubscribe": "Lien de désabonnement"
       },
       "casePanel": {
         "number": "Dossier {number}",
         "s1": "Aide pour le chauffage cet hiver",
-        "s2": "Question sur une pension",
-        "s3": "Nid-de-poule rue des Ormes",
-        "open": "Ouvert",
-        "waiting": "En attente",
-        "closed": "Fermé",
-        "waitingOn": "En attente de l'organisme",
-        "attention": "À traiter",
-        "person": "Personne",
-        "assignee": "Confié à",
-        "status": "Statut",
-        "updated": "Mis à jour"
+        "waitingOn": "En attente de l'organisme"
+      },
+      "journey": {
+        "opened": "Ouvert",
+        "assigned": "Confié à {name}",
+        "closed": "Fermé, réglé",
+        "daysOpen": "{count, plural, =0 {Ouvert aujourd’hui} one {Ouvert depuis # jour} other {Ouvert depuis # jours}}",
+        "closedIn": "{count, plural, one {Fermé en # jour} other {Fermé en # jours}}"
+      },
+      "accessMap": {
+        "casework": "Dossiers",
+        "staffSees": "Le personnel voit toutes les listes et tous les dossiers, mais ne peut pas exporter."
+      },
+      "ledger": {
+        "mail": "Courrier postal",
+        "kept": "Chaque changement est conservé. Rien n’est écrasé.",
+        "ago": "il y a {count} min"
       }
     }
   },
