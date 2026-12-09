@@ -288,6 +288,7 @@
       "privacy": "Privacy",
       "terms": "Terms of service",
       "help": "Help centre",
+      "developers": "Developers",
       "security": "Security",
       "accessibility": "Accessibility",
       "notesTitle": "Notes",
@@ -3115,7 +3116,9 @@
       "none": "No API keys yet",
       "noneBody": "Make one to connect another tool to Writ.",
       "loadError": "The API keys could not be loaded",
-      "loadErrorBody": "Try again in a moment."
+      "loadErrorBody": "Try again in a moment.",
+      "workspaceId": "Workspace ID:",
+      "guide": "Developer guide"
     },
     "webhooks": {
       "title": "Webhooks",
@@ -3201,7 +3204,8 @@
       "none": "No webhook endpoints yet",
       "noneBody": "Add one to send what happens in Writ to another tool.",
       "loadError": "The webhooks could not be loaded",
-      "loadErrorBody": "Try again in a moment."
+      "loadErrorBody": "Try again in a moment.",
+      "guide": "How to receive and check webhooks"
     }
   },
   "About": {

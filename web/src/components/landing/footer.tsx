@@ -103,6 +103,7 @@ export function Footer() {
                 title={f("resources")}
                 links={[
                   { label: f("help"), href: "/contact?topic=support" },
+                  { label: f("developers"), href: "/developers" },
                   { label: f("security"), href: "/#security" },
                   { label: f("accessibility"), href: "/accessibility" },
                   { label: f("cookies"), href: "/cookies" },
