@@ -7412,11 +7412,18 @@ components:
           type: boolean
     MailSettings:
       type: object
-      required: [configured, from_name, reply_to, postal_address, updated_at]
+      required: [configured, from_name, reply_to, postal_address, updated_at, clicks_counted]
       properties:
         configured:
           type: boolean
           description: False until the settings are set; the other fields are then null.
+        clicks_counted:
+          type: boolean
+          description: >-
+            Whether this server counts clicks on mailings' links
+            (MAIL_TRACK_CLICKS, decision 0044), the same for every tenant.
+            When true, a subject test's winner is chosen by clicks when its
+            wait ends (decision 0061); otherwise an owner or admin chooses.
         from_name:
           type: [string, "null"]
           description: The name recipients see the email from, such as the office's name.

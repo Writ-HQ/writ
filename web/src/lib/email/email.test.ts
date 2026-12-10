@@ -12,7 +12,16 @@ import {
   createBody,
   cursorFrom,
   emptyMailing,
-  isSending,
+  canChoose,
+  clickRate,
+  fallbackAt,
+  formFieldOf,
+  groupsBusy,
+  isGoing,
+  refreshEvery,
+  testOf,
+  testProblems,
+  testSplit,
   languagesOf,
   listQuery,
   mailProblem,
@@ -99,10 +108,23 @@ describe("the list", () => {
     expect(languagesOf({ en: null, fr: null })).toEqual([]);
   });
 
-  it("keeps reloading only while sending", () => {
-    expect(isSending("sending")).toBe(true);
-    for (const s of ["draft", "sent", "cancelled"] as const)
-      expect(isSending(s)).toBe(false);
+  it("keeps reloading while sending, and more slowly while a test waits", () => {
+    expect(refreshEvery({ status: "sending", stats_by_variant: null })).toBe(4000);
+    const groups = {
+      a: { ...zero, sent: 100 },
+      b: { ...zero, sent: 99, waiting: 1 },
+    };
+    expect(refreshEvery({ status: "testing", stats_by_variant: groups })).toBe(4000);
+    expect(
+      refreshEvery({
+        status: "testing",
+        stats_by_variant: { ...groups, b: { ...zero, sent: 100 } },
+      }),
+    ).toBe(60_000);
+    for (const s of ["draft", "scheduled", "sent", "cancelled"] as const) expect(refreshEvery({ status: s, stats_by_variant: null })).toBeNull();
+    expect(isGoing("testing")).toBe(true);
+    expect(isGoing("sending")).toBe(true);
+    expect(isGoing("sent")).toBe(false);
   });
 
   it("names the audience, and a list that no longer exists", () => {
@@ -178,6 +200,28 @@ describe("the draft form", () => {
       fr_body: "",
       list_id: L1,
       require_opt_in: true,
+      test_on: false,
+      en_subject_b: "",
+      fr_subject_b: "",
+      test_share: "20",
+      test_wait: "4",
+    });
+    expect(
+      mailingToForm({
+        ...mailing,
+        ab_test: {
+          subject_en: "Come see us",
+          subject_fr: null,
+          share: 10,
+          wait_hours: 2,
+        },
+      }),
+    ).toMatchObject({
+      test_on: true,
+      en_subject_b: "Come see us",
+      fr_subject_b: "",
+      test_share: "10",
+      test_wait: "2",
     });
   });
 
@@ -265,6 +309,7 @@ describe("mail settings", () => {
     expect(
       settingsToForm({
         configured: false,
+        clicks_counted: false,
         from_name: null,
         reply_to: null,
         postal_address: null,
@@ -511,5 +556,169 @@ describe("results in plain words", () => {
       { key: "complained", count: 1 },
       { key: "unsubscribed", count: 1 },
     ]);
+  });
+});
+
+describe("subject tests", () => {
+  const form = {
+    ...mailingToForm(mailing),
+    test_on: true,
+    en_subject_b: " Come see us ",
+    fr_subject_b: "Venez nous voir",
+  };
+
+  it("sends subject B only in the languages written", () => {
+    expect(testOf(form)).toEqual({
+      subject_en: "Come see us",
+      subject_fr: null,
+      share: 20,
+      wait_hours: 4,
+    });
+    expect(testOf({ ...form, test_on: false })).toBeNull();
+    expect(createBody(form).ab_test).toEqual({
+      subject_en: "Come see us",
+      subject_fr: null,
+      share: 20,
+      wait_hours: 4,
+    });
+    expect(createBody({ ...form, test_on: false })).not.toHaveProperty("ab_test");
+  });
+
+  it("sends the test whole when it changes, and clears it when turned off", () => {
+    const before = mailingToForm({
+      ...mailing,
+      ab_test: {
+        subject_en: "Come see us",
+        subject_fr: null,
+        share: 20,
+        wait_hours: 4,
+      },
+    });
+    expect(updateBody({ ...before }, before)).toEqual({});
+    expect(updateBody({ ...before, test_share: "25" }, before)).toEqual({
+      ab_test: {
+        subject_en: "Come see us",
+        subject_fr: null,
+        share: 25,
+        wait_hours: 4,
+      },
+    });
+    expect(updateBody({ ...before, test_on: false }, before)).toEqual({
+      clear: ["ab_test"],
+    });
+    // Adding French adds subject B in French with it.
+    expect(
+      updateBody(
+        {
+          ...before,
+          fr_subject: "Heures",
+          fr_body: "Bonjour",
+          fr_subject_b: "Venez",
+        },
+        before,
+      ),
+    ).toEqual({
+      fr: { subject: "Heures", body: "Bonjour" },
+      ab_test: {
+        subject_en: "Come see us",
+        subject_fr: "Venez",
+        share: 20,
+        wait_hours: 4,
+      },
+    });
+    // A test never on is never cleared.
+    expect(updateBody({ ...mailingToForm(mailing), name: "Renamed" }, mailingToForm(mailing))).toEqual({ name: "Renamed" });
+  });
+
+  it("wants subject B in each language written, different from A", () => {
+    expect(testProblems({ ...form, test_on: false, en_subject_b: "" })).toEqual({});
+    expect(testProblems(form)).toEqual({});
+    expect(testProblems({ ...form, en_subject_b: "  " })).toEqual({
+      en_subject_b: "requiredB",
+    });
+    expect(testProblems({ ...form, en_subject_b: " Office hours this spring " })).toEqual({ en_subject_b: "sameAsA" });
+    expect(testProblems({ ...form, en_subject: "", en_body: "" })).toEqual({
+      test_on: "writeFirst",
+    });
+  });
+
+  it("puts the API's test problems on the form's fields", () => {
+    expect(formFieldOf("ab_test.subject_fr")).toBe("fr_subject_b");
+    expect(formFieldOf("ab_test.share")).toBe("test_share");
+    expect(formFieldOf("ab_test")).toBe("test_on");
+    expect(formFieldOf("en.subject")).toBe("en_subject");
+  });
+
+  it("counts a test's groups and the rest", () => {
+    const sent: Mailing = {
+      ...mailing,
+      status: "testing",
+      recipient_count: 1000,
+      stats_by_variant: {
+        a: { ...zero, sent: 150, clicked: 12 },
+        b: { ...zero, sent: 140, waiting: 10 },
+      },
+    };
+    expect(testSplit(sent)).toEqual({ groups: 300, done: 290, rest: 700 });
+    expect(testSplit(mailing)).toBeNull();
+    expect(groupsBusy(sent)).toBe(true);
+    expect(canChoose(sent)).toBe(false);
+    const done = {
+      ...sent,
+      stats_by_variant: {
+        a: sent.stats_by_variant!.a,
+        b: { ...zero, sent: 150 },
+      },
+    };
+    expect(canChoose(done)).toBe(true);
+    expect(
+      canChoose({
+        ...done,
+        winner: {
+          variant: "a",
+          how: "chosen",
+          chosen_by: "u1",
+          chosen_at: "2026-11-02T12:00:00Z",
+        },
+      }),
+    ).toBe(false);
+    expect(canChoose({ ...done, status: "sending" })).toBe(false);
+  });
+
+  it("works out click rates and when A goes by default", () => {
+    expect(clickRate({ sent: 150, clicked: 12 })).toBe(8);
+    expect(clickRate({ sent: 3, clicked: 1 })).toBe(33.3);
+    expect(clickRate({ sent: 0, clicked: 0 })).toBeNull();
+    expect(fallbackAt("2026-11-02T12:00:00Z")).toBe("2026-11-03T12:00:00.000Z");
+  });
+
+  it("refuses to send a test to fewer than 1,000 people", () => {
+    const known = (count: number): Reach => ({
+      state: "known",
+      audience: { count, en: count, fr: 0, both: 0, test_group: 100 },
+    });
+    const d = {
+      configured: true,
+      dirty: false,
+      written: 1,
+      listMissing: false,
+      requireOptIn: true,
+    };
+    expect(sendBlocker({ ...d, reach: known(999), testOn: true })).toBe("tooSmall");
+    expect(sendBlocker({ ...d, reach: known(1000), testOn: true })).toBeNull();
+    expect(sendBlocker({ ...d, reach: known(999) })).toBeNull();
+  });
+
+  it("counts again when the test's share changes", () => {
+    const f = mailingToForm(mailing);
+    expect(audienceKey({ ...f, test_on: true })).not.toBe(audienceKey(f));
+    expect(audienceKey({ ...f, test_on: true, test_share: "10" })).not.toBe(audienceKey({ ...f, test_on: true }));
+    expect(audienceKey({ ...f, test_share: "10" })).toBe(audienceKey(f));
+  });
+
+  it("words a too-small audience and a winner that can't be chosen", () => {
+    expect(mailProblem("send", "audience_too_small")).toBe("tooSmall");
+    expect(mailProblem("winner", "conflict")).toBe("cannotChoose");
+    expect(mailProblem("winner", "permission_denied")).toBeNull();
   });
 });

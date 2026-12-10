@@ -2056,7 +2056,10 @@
           "tooLong": "C’est trop long.",
           "oneLine": "L’objet doit tenir sur une ligne.",
           "invalid": "Ce n’est pas valide.",
-          "nameRequired": "Donnez-lui un nom."
+          "nameRequired": "Donnez-lui un nom.",
+          "requiredB": "Rédigez l’objet B pour cette langue, ou désactivez le test.",
+          "sameAsA": "L’objet B doit être différent de l’objet A.",
+          "writeFirst": "Rédigez l’envoi avant d’ajouter un test d’objet."
         },
         "unschedulesOnSave": "Enregistrer ces modifications déprogramme l’envoi : il ne partira pas avant d’être programmé de nouveau.",
         "failed": {
@@ -2066,7 +2069,24 @@
           "list_gone": "La liste à laquelle il devait partir a été supprimée. C’est de nouveau un brouillon : choisissez une autre liste, puis programmez-le de nouveau.",
           "no_recipients": "Au moment prévu, personne dans ces destinataires ne pouvait recevoir de courriel. C’est de nouveau un brouillon.",
           "audience_too_small": "Il comporte un test d’objet, et moins de 1 000 personnes pouvaient recevoir un courriel au moment de l’envoi. Un test en demande au moins 1 000. C’est de nouveau un brouillon : retirez le test ou choisissez un public plus grand."
-        }
+        },
+        "abTest": {
+          "title": "Test d’objet",
+          "on": "Tester un deuxième objet",
+          "onHint": "Deux groupes tirés au hasard reçoivent l’objet A (celui ci-dessus) et l’objet B. Après l’attente, tous les autres reçoivent celui qui a le mieux fonctionné. Il faut un public d’au moins 1 000 personnes.",
+          "subjectB": {
+            "en": "Objet B, anglais",
+            "fr": "Objet B, français"
+          },
+          "share": "Taille de chaque groupe",
+          "shareHint": "Du public, au moment de l’envoi.",
+          "shareOption": "{percent} % chacun (les autres {rest} % reçoivent le gagnant)",
+          "wait": "Attente avant le choix",
+          "waitOption": "{hours, plural, one {# heure} other {# heures}}",
+          "howClicks": "À la fin de l’attente, l’objet dont le groupe a cliqué sur les liens le plus souvent est envoyé à tous les autres. En cas d’égalité, c’est l’objet A. Un propriétaire ou un administrateur peut aussi choisir plus tôt.",
+          "howChosen": "Les clics ne sont pas comptés sur ce serveur : un propriétaire ou un administrateur choisit donc le gagnant sur cette page, d’après les résultats de chaque groupe. Si personne ne choisit dans les 24 heures suivant l’attente, l’objet A est envoyé à tous les autres."
+        },
+        "subjectB": "Objet B :"
       },
       "send": {
         "title": "Envoyer",
@@ -2077,10 +2097,11 @@
           "noVersion": "Rédigez la version anglaise, la version française ou les deux avant l’essai ou l’envoi.",
           "listGone": "La liste visée a été supprimée. Choisissez-en une autre ou envoyez à tout le monde.",
           "nobodyOptedIn": "Personne dans ce public ne peut recevoir de courriel pour le moment : il faut une adresse courriel, avoir consenti, et ne pas avoir eu de courriel refusé ni l’avoir signalé comme pourriel.",
-          "nobodyNotOptedOut": "Personne dans ce public ne peut recevoir de courriel pour le moment : chaque personne s’est désabonnée, n’a pas d’adresse courriel, ou a eu un courriel refusé ou l’a signalé comme pourriel."
+          "nobodyNotOptedOut": "Personne dans ce public ne peut recevoir de courriel pour le moment : chaque personne s’est désabonnée, n’a pas d’adresse courriel, ou a eu un courriel refusé ou l’a signalé comme pourriel.",
+          "tooSmall": "Un test d’objet demande un public d’au moins 1 000 personnes. Choisissez un public plus grand, ou désactivez le test."
         },
         "test": "M’envoyer un essai",
-        "testHint": "Va à votre propre adresse courriel, une fois par langue rédigée, marqué comme essai.",
+        "testHint": "Va à votre propre adresse courriel, une fois par langue rédigée (et une fois de plus avec l’objet B s’il y a un test d’objet), marqué comme essai.",
         "testSent": "Essai en route. Vérifiez votre boîte de réception dans une minute.",
         "send": "Envoyer…",
         "sendHint": "Il ira {who} {consent}.",
@@ -2107,7 +2128,9 @@
           "fr": "{count} en français",
           "both": "{count} dans les deux langues"
         },
-        "confirmBodyCount": "Il ira {who} {consent} ({count, plural, one {# personne} other {# personnes}} pour le moment), une seule fois. Il ne pourra ensuite être ni modifié ni rappelé."
+        "confirmBodyCount": "Il ira {who} {consent} ({count, plural, one {# personne} other {# personnes}} pour le moment), une seule fois. Il ne pourra ensuite être ni modifié ni rappelé.",
+        "testGroups": "Avec le test : {group, plural, one {# personne reçoit} other {# personnes reçoivent}} chaque objet d’abord, et les {rest, number} autres reçoivent le gagnant.",
+        "confirmTest": "Seuls les deux groupes du test le reçoivent maintenant; les autres reçoivent l’objet gagnant après {hours, plural, one {# heure} other {# heures}} ou plus."
       },
       "results": {
         "title": "Résultats",
@@ -2141,6 +2164,36 @@
           "unsubscribed": "{count, plural, one {# personne s’est désabonnée} other {# personnes se sont désabonnées}}.",
           "clicked": "{count, plural, one {# personne a cliqué} other {# personnes ont cliqué}} sur un lien.",
           "nothingYet": "Le fournisseur de courriel n’a encore rien signalé."
+        },
+        "testGoing": "Envoi aux groupes du test : {done, number} {total, plural, one {sur # personne} other {sur # personnes}} jusqu’ici",
+        "testWaiting": "Les groupes du test l’ont reçu ({groups, plural, one {# personne} other {# personnes}}); {rest, plural, one {# personne attend} other {# personnes attendent}} le gagnant",
+        "test": {
+          "title": "Test d’objet : {percent} % du public dans chaque groupe",
+          "group": "Groupe {variant}",
+          "winner": "Gagnant",
+          "sent": "Envoyés",
+          "delivered": "Remis",
+          "clicked": "Ont cliqué sur un lien",
+          "unsubscribed": "Désabonnés",
+          "bouncedOrSpam": "Refusés ou signalés comme pourriel",
+          "won": {
+            "clicks": "L’objet {variant} a gagné aux clics ({date}) et a été envoyé à tous les autres.",
+            "chosen": "L’objet {variant} a été choisi ({date}) et a été envoyé à tous les autres.",
+            "fallback": "Personne n’a choisi de gagnant à temps : l’objet {variant} a donc été envoyé à tous les autres ({date})."
+          },
+          "ends": "Le test se termine le {date}.",
+          "ended": "Le test s’est terminé le {date}.",
+          "thenClicks": "Ensuite, l’objet qui a reçu le plus de clics est envoyé à tous les autres (l’objet A en cas d’égalité).",
+          "thenChoose": "Les clics ne sont pas comptés ici : choisissez donc le gagnant ci-dessous. Si personne ne l’a fait d’ici le {date}, l’objet A est envoyé à tous les autres.",
+          "stoppedBeforeWinner": "L’envoi a été arrêté : personne d’autre n’a reçu l’un ou l’autre objet.",
+          "choose": "Envoyer {variant} aux autres…",
+          "chooseTitle": "Envoyer l’objet {variant} à tous les autres?",
+          "chooseBody": "Toutes les personnes hors des groupes du test reçoivent maintenant l’envoi avec l’objet {variant}. C’est irréversible.",
+          "chooseConfirm": "Envoyer l’objet {variant}",
+          "chosen": "Envoi du gagnant à tous les autres.",
+          "busyHint": "Un gagnant pourra être choisi une fois les deux groupes servis.",
+          "chooseHint": "Vous pouvez choisir maintenant, ou attendre d’autres résultats.",
+          "askToChoose": "Seul un propriétaire ou un administrateur peut choisir le gagnant."
         }
       },
       "errors": {
@@ -2155,7 +2208,9 @@
         "badTime": "Choisissez une heure dans au moins une minute et dans moins d’un an.",
         "notScheduled": "Cet envoi n’est plus programmé. Rechargez la page.",
         "tooManyTemplates": "Cet espace de travail a 100 modèles, le maximum. Supprimez d’abord un modèle que vous n’utilisez plus.",
-        "templateGone": "Ce modèle a été supprimé. Rechargez la page."
+        "templateGone": "Ce modèle a été supprimé. Rechargez la page.",
+        "tooSmall": "Un test d’objet demande un public d’au moins 1 000 personnes. Choisissez un public plus grand, ou désactivez le test. C’est toujours un brouillon.",
+        "cannotChoose": "Impossible de choisir un gagnant pour l’instant : les groupes sont encore en cours d’envoi, ou un gagnant a déjà été choisi. Rechargez la page."
       },
       "picture": {
         "title": "Image",

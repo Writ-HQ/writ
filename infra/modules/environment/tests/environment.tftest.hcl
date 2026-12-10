@@ -325,7 +325,7 @@ run "mail_on" {
     error_message = "The worker sends from ca-central-1 with links to the API and the web app."
   }
   assert {
-    condition     = local.worker_mail_environment.MAIL_TRACK_CLICKS == "false"
+    condition     = local.worker_mail_environment.MAIL_TRACK_CLICKS == "false" && local.api_mail_environment.MAIL_TRACK_CLICKS == "false"
     error_message = "Click tracking is off unless it is asked for."
   }
 }
@@ -348,8 +348,8 @@ run "mail_click_tracking_on" {
   }
 
   assert {
-    condition     = local.worker_mail_environment.MAIL_TRACK_CLICKS == "true"
-    error_message = "track_clicks reaches the worker."
+    condition     = local.worker_mail_environment.MAIL_TRACK_CLICKS == "true" && local.api_mail_environment.MAIL_TRACK_CLICKS == "true"
+    error_message = "track_clicks reaches the worker and the API."
   }
 }
 

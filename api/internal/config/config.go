@@ -71,6 +71,11 @@ type Config struct {
 	// mail@example.org). Empty turns sending off: mailings can be written
 	// but not sent.
 	MailFrom string
+	// MailTrackClicks says whether the worker counts clicks on mailings'
+	// links (MAIL_TRACK_CLICKS, true or false, default false; decision
+	// 0044). The API only reports it, so the web app can say how a
+	// subject test's winner is chosen (decision 0061).
+	MailTrackClicks bool
 	// WebOrigin is the web app's origin (WEB_URL, such as
 	// https://app.example.org), the one site whose pages may call the
 	// public signup and unsubscribe operations from the browser. Empty
@@ -253,6 +258,13 @@ func Load(getenv func(string) string) (Config, error) {
 		if a, err := mail.ParseAddress(cfg.MailFrom); err != nil || a.Address != cfg.MailFrom {
 			errs = append(errs, fmt.Errorf("MAIL_FROM: %q is not a bare email address", cfg.MailFrom))
 		}
+	}
+	if v := strings.TrimSpace(getenv("MAIL_TRACK_CLICKS")); v != "" {
+		on, err := strconv.ParseBool(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("MAIL_TRACK_CLICKS: %q is not true or false", v))
+		}
+		cfg.MailTrackClicks = on
 	}
 
 	if v := strings.TrimSpace(getenv("WEB_URL")); v != "" {

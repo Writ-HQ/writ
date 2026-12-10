@@ -93,3 +93,17 @@ func TestVersionsFor(t *testing.T) {
 		t.Error("group sizes are not rounded down")
 	}
 }
+
+// The mail settings say whether clicks are counted, set or not, so the
+// web app can say how a test's winner is chosen (decision 0061).
+func TestSettingsReportClicks(t *testing.T) {
+	for _, clicks := range []bool{false, true} {
+		svc := NewService(nil, nil, true).WithClicks(clicks)
+		if got := toAPISettings(nil, svc.ClicksCounted()); got.ClicksCounted != clicks || got.Configured {
+			t.Errorf("unset, clicks %v: %+v", clicks, got)
+		}
+		if got := toAPISettings(&Settings{FromName: "Example Office"}, svc.ClicksCounted()); got.ClicksCounted != clicks || !got.Configured {
+			t.Errorf("set, clicks %v: %+v", clicks, got)
+		}
+	}
+}

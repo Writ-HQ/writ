@@ -202,7 +202,7 @@ func TestMailings(t *testing.T) {
 	// Settings: staff read them; owners and admins set them.
 	rec := call(t, api, staff, http.MethodGet, mailSettingsPath(tenant), nil)
 	requireStatus(t, rec, http.StatusOK)
-	if s := decode[oapi.MailSettings](t, rec); s.Configured || s.FromName != nil {
+	if s := decode[oapi.MailSettings](t, rec); s.Configured || s.FromName != nil || s.ClicksCounted {
 		t.Errorf("settings before = %+v", s)
 	}
 	requireError(t, call(t, api, staff, http.MethodPut, mailSettingsPath(tenant), officeSettings), http.StatusForbidden, apierror.PermissionDenied)
@@ -245,7 +245,7 @@ func TestMailings(t *testing.T) {
 	requireError(t, call(t, api, admin, http.MethodPost, mailingPath(tenant, draft.Id)+"/send", nil), http.StatusConflict, apierror.MailSettingsRequired)
 	putMailSettings(t, api, admin, tenant)
 	rec = call(t, api, staff, http.MethodGet, mailSettingsPath(tenant), nil)
-	if s := decode[oapi.MailSettings](t, rec); !s.Configured || *s.FromName != "Example Office" || *s.PostalAddress != "1 Example St\nOttawa ON  K1A 0A1" {
+	if s := decode[oapi.MailSettings](t, rec); !s.Configured || s.ClicksCounted || *s.FromName != "Example Office" || *s.PostalAddress != "1 Example St\nOttawa ON  K1A 0A1" {
 		t.Errorf("settings after = %+v", s)
 	}
 

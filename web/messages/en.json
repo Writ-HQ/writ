@@ -2056,7 +2056,10 @@
           "tooLong": "That’s too long.",
           "oneLine": "Keep the subject on one line.",
           "invalid": "This isn’t valid.",
-          "nameRequired": "Give it a name."
+          "nameRequired": "Give it a name.",
+          "requiredB": "Write subject B for this language, or turn the test off.",
+          "sameAsA": "Make subject B different from subject A.",
+          "writeFirst": "Write the mailing before adding a subject test."
         },
         "unschedulesOnSave": "Saving these changes unschedules it, so it won’t go out until someone schedules it again.",
         "failed": {
@@ -2066,7 +2069,24 @@
           "list_gone": "The list it was going to was deleted. It’s a draft again: choose another list, then schedule it again.",
           "no_recipients": "No one in its audience could be emailed when the time came. It’s a draft again.",
           "audience_too_small": "It has a subject test, and fewer than 1,000 people could be emailed when the time came. A test needs at least 1,000. It’s a draft again: take the test away or choose a bigger audience."
-        }
+        },
+        "abTest": {
+          "title": "Subject test",
+          "on": "Test a second subject",
+          "onHint": "Two random groups get subject A (the one above) and subject B. After the wait, everyone else gets the one that did better. Needs an audience of at least 1,000 people.",
+          "subjectB": {
+            "en": "Subject B, English",
+            "fr": "Subject B, French"
+          },
+          "share": "Size of each group",
+          "shareHint": "Of the audience, when it’s sent.",
+          "shareOption": "{percent}% each (the other {rest}% get the winner)",
+          "wait": "Wait before choosing",
+          "waitOption": "{hours, plural, one {# hour} other {# hours}}",
+          "howClicks": "When the wait ends, the subject whose group clicked links more often goes to everyone else. If it’s a tie, subject A goes. An owner or admin can also choose sooner.",
+          "howChosen": "Clicks aren’t counted on this server, so an owner or admin chooses the winner on this page from each group’s results. If no one chooses within 24 hours after the wait, subject A goes to everyone else."
+        },
+        "subjectB": "Subject B:"
       },
       "send": {
         "title": "Send",
@@ -2077,10 +2097,11 @@
           "noVersion": "Write the English version, the French version or both before testing or sending.",
           "listGone": "The list this was going to has been deleted. Choose another, or send it to everyone.",
           "nobodyOptedIn": "No one in this audience can be emailed right now: to get it, a person needs an email address, must have opted in, and can’t have had email bounce or marked it as spam.",
-          "nobodyNotOptedOut": "No one in this audience can be emailed right now: each person in it has opted out, has no email address, or had email bounce or marked it as spam."
+          "nobodyNotOptedOut": "No one in this audience can be emailed right now: each person in it has opted out, has no email address, or had email bounce or marked it as spam.",
+          "tooSmall": "A subject test needs an audience of at least 1,000 people. Choose a bigger audience, or turn the test off."
         },
         "test": "Send me a test",
-        "testHint": "Goes to your own email address, once for each language written, marked as a test.",
+        "testHint": "Goes to your own email address, once for each language written (and once more with subject B, when testing a second subject), marked as a test.",
         "testSent": "Test on its way. Check your inbox in a minute.",
         "send": "Send…",
         "sendHint": "It goes to {who} {consent}.",
@@ -2107,7 +2128,9 @@
           "fr": "{count} in French",
           "both": "{count} in both languages"
         },
-        "confirmBodyCount": "It goes to {who} {consent} ({count, plural, one {# person} other {# people}} right now), once. After this it can’t be changed or called back."
+        "confirmBodyCount": "It goes to {who} {consent} ({count, plural, one {# person} other {# people}} right now), once. After this it can’t be changed or called back.",
+        "testGroups": "With the test: {group, plural, one {# person} other {# people}} get each subject first, and the other {rest, number} get the winner.",
+        "confirmTest": "Only the two test groups get it now; everyone else gets the winning subject after {hours, plural, one {# hour} other {# hours}} or more."
       },
       "results": {
         "title": "How it went",
@@ -2141,6 +2164,36 @@
           "unsubscribed": "{count, plural, one {# person} other {# people}} unsubscribed.",
           "clicked": "{count, plural, one {# person} other {# people}} clicked a link.",
           "nothingYet": "The mail provider hasn’t reported anything yet."
+        },
+        "testGoing": "Sending the test groups: {done, number} of {total, plural, one {# person} other {# people}} so far",
+        "testWaiting": "The test groups have it ({groups, plural, one {# person} other {# people}}); {rest, plural, one {# person waits} other {# people wait}} for the winner",
+        "test": {
+          "title": "Subject test: {percent}% of the audience in each group",
+          "group": "Group {variant}",
+          "winner": "Winner",
+          "sent": "Sent",
+          "delivered": "Delivered",
+          "clicked": "Clicked a link",
+          "unsubscribed": "Unsubscribed",
+          "bouncedOrSpam": "Bounced or marked as spam",
+          "won": {
+            "clicks": "Subject {variant} won on clicks ({date}) and went to everyone else.",
+            "chosen": "Subject {variant} was chosen ({date}) and went to everyone else.",
+            "fallback": "No one chose a winner in time, so subject {variant} went to everyone else ({date})."
+          },
+          "ends": "The test ends {date}.",
+          "ended": "The test ended {date}.",
+          "thenClicks": "Then the subject with more clicks goes to everyone else (subject A if it’s a tie).",
+          "thenChoose": "Clicks aren’t counted here, so choose the winner below. If no one has by {date}, subject A goes to everyone else.",
+          "stoppedBeforeWinner": "Sending was stopped, so no one else got either subject.",
+          "choose": "Send {variant} to the rest…",
+          "chooseTitle": "Send subject {variant} to everyone else?",
+          "chooseBody": "Everyone not in a test group gets the mailing with subject {variant} now. This can’t be undone.",
+          "chooseConfirm": "Send subject {variant}",
+          "chosen": "Sending the winner to everyone else.",
+          "busyHint": "A winner can be chosen once both groups have been sent.",
+          "chooseHint": "You can choose now, or wait for more results.",
+          "askToChoose": "Only an owner or admin can choose the winner."
         }
       },
       "errors": {
@@ -2155,7 +2208,9 @@
         "badTime": "Choose a time at least a minute from now and less than a year away.",
         "notScheduled": "This mailing isn’t scheduled any more. Reload the page.",
         "tooManyTemplates": "This workspace has 100 templates, the most it can keep. Delete one you no longer use first.",
-        "templateGone": "That template was deleted. Reload the page."
+        "templateGone": "That template was deleted. Reload the page.",
+        "tooSmall": "A subject test needs an audience of at least 1,000 people. Choose a bigger audience, or turn the test off. It’s still a draft.",
+        "cannotChoose": "A winner can’t be chosen right now: the groups are still being sent, or one was already chosen. Reload the page."
       },
       "picture": {
         "title": "Picture",

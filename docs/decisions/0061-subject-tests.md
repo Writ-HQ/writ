@@ -73,6 +73,20 @@ out of #126).
 - **Audited:** `mailing.sent` carries the test's share, wait and group
   size, and `mailing.winner_chosen` records the variant, how it was
   chosen and how many were waiting. An automatic choice has no actor.
+- **The web app** (/app/email/[id]): a draft has a "Subject test"
+  section (subject B in each language being written, the size of each
+  group, the wait), and the send panel gives the size of the groups and
+  refuses an audience under 1,000. While testing, the results show the
+  test groups going out, then each group's subject and results side by
+  side (click rates when clicks are counted), when the test ends and
+  what happens then, and, for owners and admins once both groups are
+  sent, a button to send each subject to the rest. The page reloads
+  every few seconds while groups are sent and every minute while the
+  test waits. Once chosen, the winner and how it was chosen are shown.
+- **Whether clicks are counted** is `clicks_counted` on the mail
+  settings, so the web app can say how the winner will be chosen. The
+  API reads `MAIL_TRACK_CLICKS` for it, as the worker does; Terraform
+  passes both the same value. Only the worker decides by it.
 
 ## Not now
 

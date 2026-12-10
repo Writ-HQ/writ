@@ -14,7 +14,7 @@ import { SaveAsTemplateButton } from "@/components/email/template-actions";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { audienceOf, isSending, isUnsent, mailingToForm } from "@/lib/email/email";
+import { audienceOf, isUnsent, mailingToForm, refreshEvery } from "@/lib/email/email";
 import { loadMailSettings } from "@/lib/email/server";
 import { loadLists, orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
@@ -24,6 +24,7 @@ import { isId } from "@/lib/workspace/workspace";
 
 import {
   cancelMailing,
+  chooseWinner,
   countAudience,
   createMailing,
   deleteMailing,
@@ -86,7 +87,7 @@ export default async function MailingPage({ params }: Props) {
           {mailing.finished_at && ` · ${t("finishedAt", { date: date(mailing.finished_at) })}`}
         </p>
       </div>
-      <RefreshWhile active={isSending(mailing.status)} everyMs={4000} />
+      <RefreshWhile active={refreshEvery(mailing) !== null} everyMs={refreshEvery(mailing) ?? undefined} />
 
       <div className="mt-8">
         {isUnsent(mailing.status) ? (
@@ -96,6 +97,7 @@ export default async function MailingPage({ params }: Props) {
             lists={lists}
             canSend={can(role, "mailing.send")}
             configured={settings?.configured ?? false}
+            clicksCounted={settings?.clicks_counted ?? false}
             scheduling={{
               timeZone: ws.current.timeZone,
               zoneLabel: tc(`zones.${zoneName(ws.current.timeZone)}`),
@@ -112,7 +114,14 @@ export default async function MailingPage({ params }: Props) {
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Card title={t("results.title")}>
-              <MailingResults mailing={mailing} canCancel={can(role, "mailing.send")} cancel={cancelMailing} />
+              <MailingResults
+                mailing={mailing}
+                canCancel={can(role, "mailing.send")}
+                cancel={cancelMailing}
+                clicksCounted={settings?.clicks_counted ?? false}
+                timeZone={ws.current.timeZone}
+                choose={chooseWinner}
+              />
             </Card>
             <div className="flex flex-col gap-5">
               <Card title={t("details")}>
