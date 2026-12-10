@@ -70,7 +70,17 @@ func caseNumbers(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, 
 	}
 }
 
-func todayUTC() string { return time.Now().UTC().Format(time.DateOnly) }
+// officeDay is the date days from today on the test tenant's clock
+// (America/Toronto, the default), which decides what is due and overdue.
+// UTC's date runs a day ahead of Toronto's every evening.
+func officeDay(t *testing.T, days int) string {
+	t.Helper()
+	toronto, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return time.Now().In(toronto).AddDate(0, 0, days).Format(time.DateOnly)
+}
 
 func TestOpenAndWorkACase(t *testing.T) {
 	api := newAPI(t, auth.Options{})
@@ -90,7 +100,7 @@ func TestOpenAndWorkACase(t *testing.T) {
 		c.Topic == nil || c.Topic.Name != "Passports" || c.Assignee == nil || c.Assignee.DisplayName != "Example staff" ||
 		c.DueOn == nil || c.DueOn.Format(time.DateOnly) != "2099-01-15" || *c.Agency != "Passport Program" ||
 		c.AgencyContact != nil || c.ConsentToAct != oapi.Written || c.ConsentToActOn == nil ||
-		c.ConsentToActOn.Format(time.DateOnly) != todayUTC() || c.ClosedAt != nil || c.NeedsAttention ||
+		c.ConsentToActOn.Format(time.DateOnly) != officeDay(t, 0) || c.ClosedAt != nil || c.NeedsAttention ||
 		c.CreatedBy == nil || c.CreatedBy.Id != staff.id {
 		t.Errorf("case = %+v", c)
 	}
@@ -219,7 +229,7 @@ func TestListCasesAndAttention(t *testing.T) {
 	alex := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex"})
 	sam := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Sam"})
 	topic := addTopic(t, api, staff, tenant, "Immigration")
-	yesterday := time.Now().UTC().AddDate(0, 0, -1).Format(time.DateOnly)
+	yesterday := officeDay(t, -1)
 
 	// 1 overdue, 2 quiet, 3 fine, 4 closed and overdue, 5 unassigned.
 	c1 := openCase(t, api, staff, tenant, map[string]any{"person_id": alex.Id, "summary": "One", "assignee_id": staff.id, "due_on": yesterday})
