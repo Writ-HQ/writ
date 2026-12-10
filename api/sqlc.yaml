@@ -207,3 +207,13 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
         omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/shifts/queries
+    gen:
+      go:
+        package: shiftsdb
+        out: internal/shifts/shiftsdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true

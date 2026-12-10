@@ -61,6 +61,8 @@ const (
 	// AudienceTooSmall: a mailing with a subject test would go to fewer
 	// people than a test needs (409, decision 0061).
 	AudienceTooSmall Code = oapi.ErrorCodeAudienceTooSmall
+	// ShiftFull: no place is left on a volunteer shift (decision 0063).
+	ShiftFull Code = oapi.ErrorCodeShiftFull
 	// ReplyWindowClosed: Meta allows replies only within 24 hours of the
 	// person's last message (409).
 	ReplyWindowClosed Code = oapi.ErrorCodeReplyWindowClosed
@@ -106,6 +108,7 @@ var Codes = []Code{
 	MailSettingsRequired,
 	NoRecipients,
 	AudienceTooSmall,
+	ShiftFull,
 	ReplyWindowClosed,
 	PersonErased,
 	CommentUnavailable,

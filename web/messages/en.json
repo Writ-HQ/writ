@@ -884,6 +884,7 @@
       "mail_settings_required": "Set up the workspace’s email settings first.",
       "no_recipients": "No one would receive this.",
       "audience_too_small": "A subject test needs an audience of at least 1,000 people.",
+      "shift_full": "No place is left on this shift.",
       "reply_window_closed": "Meta only allows replies within 24 hours of the person’s last message.",
       "person_erased": "This record has an email address or phone number of someone who asked to be erased, so it can’t be brought back.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
@@ -3250,7 +3251,19 @@
         "person_membership__started": "started a membership",
         "person_membership__renewed": "renewed a membership",
         "person_membership__cancelled": "cancelled a membership",
-        "person_membership__deleted": "deleted a membership"
+        "person_membership__deleted": "deleted a membership",
+        "shift__created": "added a volunteer shift",
+        "shift__updated": "changed a volunteer shift",
+        "shift__deleted": "deleted a volunteer shift",
+        "shift_signup__created": "signed someone up for a shift",
+        "shift_signup__status_changed": "changed someone’s place on a shift",
+        "shift_signup__confirmed": "recorded a place on a shift confirmed from its page",
+        "volunteer_skill__created": "added a volunteer skill",
+        "volunteer_skill__updated": "changed a volunteer skill",
+        "volunteer_profile__updated": "changed someone’s volunteer skills or availability",
+        "volunteer_hours__recorded": "logged volunteer hours",
+        "volunteer_hours__updated": "changed volunteer hours",
+        "volunteer_hours__deleted": "deleted volunteer hours"
       }
     },
     "tasks": {

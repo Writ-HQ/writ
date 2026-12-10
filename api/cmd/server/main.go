@@ -36,6 +36,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
+	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -133,6 +134,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	contactService.OnMerge(tasks.MovePersonTasks)
 	contactService.OnMerge(payments.MovePersonPayments)
 	contactService.OnMerge(memberships.MovePersonMemberships)
+	contactService.OnMerge(shifts.MovePersonShifts)
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
@@ -214,6 +216,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Members:  memberships.NewHandler(memberService),
 		APIKeys:  apikeys.NewHandler(apiKeyService),
 		Webhooks: webhooks.NewHandler(webhookService),
+		Shifts:   shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

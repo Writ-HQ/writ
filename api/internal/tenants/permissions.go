@@ -127,6 +127,14 @@ const (
 	// MembershipManage: add and change membership types, and delete a
 	// membership recorded by mistake.
 	MembershipManage Permission = "membership.manage"
+	// ShiftRead: see volunteer shifts, who is on them, volunteers' skills
+	// and availability, and their hours (decision 0063).
+	ShiftRead Permission = "shift.read"
+	// ShiftWrite: add and change shifts, sign people up and mark them,
+	// and record volunteers' skills, availability and hours.
+	ShiftWrite Permission = "shift.write"
+	// ShiftManage: the workspace's list of skills, and deleting shifts.
+	ShiftManage Permission = "shift.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -140,18 +148,19 @@ var rolePermissions = map[Role][]Permission{
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
 		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage,
-		MembershipRead, MembershipWrite, MembershipManage},
+		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
 		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage,
-		MembershipRead, MembershipWrite, MembershipManage},
+		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
-		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest, MembershipRead, MembershipWrite},
+		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest, MembershipRead, MembershipWrite,
+		ShiftRead, ShiftWrite},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},

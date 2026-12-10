@@ -2663,6 +2663,585 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/volunteer-skills:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listVolunteerSkills
+      summary: The skills the workspace asks volunteers for
+      description: >-
+        Every skill, archived ones last (decision 0063). At most 50 not
+        archived. Owners, admins and staff.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      responses:
+        "200":
+          description: The skills.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VolunteerSkillList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createVolunteerSkill
+      summary: Add a skill
+      description: >-
+        Owners and admins. `409 conflict` when the workspace has 50 skills
+        not archived. Recorded in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VolunteerSkillInput"
+      responses:
+        "201":
+          description: The skill.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VolunteerSkill"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/volunteer-skills/{skill_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/VolunteerSkillId"
+    put:
+      operationId: updateVolunteerSkill
+      summary: Change a skill
+      description: >-
+        Replaces its names. `archived` true stops it being chosen for
+        shifts and people; those that have it keep it. Owners and admins.
+        Recorded in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VolunteerSkillUpdate"
+      responses:
+        "200":
+          description: The skill.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VolunteerSkill"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/shifts:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listShifts
+      summary: The workspace's shifts
+      description: >-
+        `when=upcoming` (the default): shifts not yet over, soonest first.
+        `when=past`: shifts over, latest first. Owners, admins and staff.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      parameters:
+        - name: when
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [upcoming, past]
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of shifts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createShift
+      summary: Add a shift
+      description: >-
+        Owners, admins and staff. A shift lasts at most 24 hours. Recorded
+        in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftInput"
+      responses:
+        "201":
+          description: The shift.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shift"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/shifts/{shift_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ShiftId"
+    get:
+      operationId: getShift
+      summary: One shift
+      description: >-
+        Owners, admins and staff.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      responses:
+        "200":
+          description: The shift.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shift"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: updateShift
+      summary: Change a shift
+      description: >-
+        Replaces everything about it but its link. `409 conflict` when
+        `spots` is fewer than the places taken. Owners, admins and staff.
+        Recorded in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftInput"
+      responses:
+        "200":
+          description: The shift.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shift"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteShift
+      summary: Delete a shift
+      description: >-
+        Its page closes and it leaves the lists; hours given on it stay the
+        volunteers'. Owners and admins. Recorded in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/shifts/{shift_id}/signups:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ShiftId"
+    get:
+      operationId: listShiftSignups
+      summary: Who is on a shift
+      description: >-
+        Everyone signed up, cancelled ones too, in the order they signed
+        up. Requests from the shift's page still waiting for their link to
+        be followed are not listed; the shift's `taken` counts them.
+        Owners, admins and staff.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      responses:
+        "200":
+          description: The sign-ups.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftSignupList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createShiftSignup
+      summary: Sign someone up
+      description: >-
+        Puts one of the workspace's people on the shift, confirmed. `409
+        shift_full` when no place is left; `409 conflict` when they are
+        already on it or the shift is over. Owners, admins and staff.
+        Recorded in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftSignupCreate"
+      responses:
+        "201":
+          description: The sign-up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftSignup"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ShiftId"
+      - $ref: "#/components/parameters/ShiftSignupId"
+    patch:
+      operationId: updateShiftSignup
+      summary: Cancel, or mark attended or no-show
+      description: >-
+        `attended` records the shift's hours for the person (change them
+        with `PATCH .../volunteer-hours/{hours_id}`); marking it anything
+        else takes those hours away. `attended` and `no_show` only once the
+        shift has started (`409 conflict`). Back to `confirmed` needs a
+        place (`409 shift_full`). Owners, admins and staff. Recorded in the
+        audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftSignupUpdate"
+      responses:
+        "200":
+          description: The sign-up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftSignup"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/volunteering:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: getVolunteering
+      summary: A person as a volunteer
+      description: >-
+        Their skills, when they are free, their hours in all and the shifts
+        they are on next. Owners, admins and staff.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      responses:
+        "200":
+          description: The person as a volunteer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Volunteering"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: setVolunteering
+      summary: Set a person's skills and availability
+      description: >-
+        Skills must be the workspace's, not archived (those the person
+        already has may stay). Owners, admins and staff. Recorded in the
+        audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VolunteeringInput"
+      responses:
+        "200":
+          description: The person as a volunteer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Volunteering"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listVolunteerHours
+      summary: A person's hours
+      description: >-
+        Latest day first. Owners, admins and staff.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of hours.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VolunteerHoursPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/volunteer-hours:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: createVolunteerHours
+      summary: Log hours by hand
+      description: >-
+        Hours a person gave outside the shifts. Owners, admins and staff.
+        Recorded in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VolunteerHoursInput"
+      responses:
+        "201":
+          description: The hours.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VolunteerHours"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/volunteer-hours/{hours_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/VolunteerHoursId"
+    patch:
+      operationId: updateVolunteerHours
+      summary: Change hours
+      description: >-
+        Their day, length and note, for hours from a shift too. Owners,
+        admins and staff. Recorded in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VolunteerHoursUpdate"
+      responses:
+        "200":
+          description: The hours.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VolunteerHours"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteVolunteerHours
+      summary: Delete hours
+      description: >-
+        Owners, admins and staff. Recorded in the audit log.
+      tags: [shifts]
+      x-writ-pack: nonprofit
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/membership-types:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -6143,6 +6722,130 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/volunteer-shift:
+    get:
+      operationId: getPublicShift
+      summary: A shift's page
+      description: >-
+        Public. A shift open to the public and not yet over, with the
+        places left and who is asking (decision 0063). `404` otherwise, or
+        when the workspace has no mail settings.
+      tags: [volunteer]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ShiftKey"
+      responses:
+        "200":
+          description: The shift.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicShift"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/volunteer-shift/signup:
+    post:
+      operationId: signUpForShift
+      summary: Ask for a place on a shift
+      description: >-
+        Public. Holds a place for 24 hours and sends a link to the
+        address given; the place is theirs once it is followed (`POST
+        /v1/volunteer-shift/confirm`). The answer is the same whether or
+        not the address is known, and asking again within a day sends
+        nothing more. `409 shift_full` when no place is left, `409 conflict`
+        once the shift has started. Limited per caller address.
+      tags: [volunteer]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ShiftKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftSignupRequest"
+      responses:
+        "202":
+          description: Received; a link is on its way.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/volunteer-shift/confirm:
+    get:
+      operationId: getShiftSignupConfirmation
+      summary: What a shift's confirmation link is for
+      description: >-
+        Public. Which shift and whether the place is confirmed, for the
+        page the link opens. Changes nothing: mail programs open links.
+        `404` for a link that is unknown or whose 24 hours are over.
+      tags: [volunteer]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ShiftSignupToken"
+      responses:
+        "200":
+          description: What the link is for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftSignupConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: confirmShiftSignup
+      summary: Confirm a place on a shift
+      description: >-
+        Public. Finds the person by email address, or adds them, and puts
+        them on the shift. Their consent to email is recorded only if they
+        ticked `keep_informed`. Doing it again changes nothing.
+      tags: [volunteer]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ShiftSignupToken"
+      responses:
+        "200":
+          description: Confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftSignupConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/social-accounts:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -7542,6 +8245,54 @@ components:
       schema:
         type: string
         format: uuid
+    ShiftId:
+      name: shift_id
+      in: path
+      required: true
+      description: The `id` of a shift.
+      schema:
+        type: string
+        format: uuid
+    ShiftSignupId:
+      name: signup_id
+      in: path
+      required: true
+      description: The `id` of a sign-up for a shift.
+      schema:
+        type: string
+        format: uuid
+    VolunteerSkillId:
+      name: skill_id
+      in: path
+      required: true
+      description: The `id` of a volunteer skill.
+      schema:
+        type: string
+        format: uuid
+    VolunteerHoursId:
+      name: hours_id
+      in: path
+      required: true
+      description: The `id` of hours a volunteer gave.
+      schema:
+        type: string
+        format: uuid
+    ShiftKey:
+      name: key
+      in: query
+      required: true
+      description: The shift's public key, from its link.
+      schema:
+        type: string
+        maxLength: 40
+    ShiftSignupToken:
+      name: token
+      in: query
+      required: true
+      description: The token from a shift's confirmation link.
+      schema:
+        type: string
+        maxLength: 100
     MembershipId:
       name: membership_id
       in: path
@@ -9681,6 +10432,7 @@ components:
         - mail_settings_required
         - no_recipients
         - audience_too_small
+        - shift_full
         - reply_window_closed
         - person_erased
         - comment_unavailable
@@ -12516,6 +13268,472 @@ components:
         created_at:
           type: string
           format: date-time
+    VolunteerSkill:
+      type: object
+      description: A skill a shift may want, such as First aid (decision 0063).
+      required: [id, name_en, name_fr, archived, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name_en:
+          type: [string, "null"]
+        name_fr:
+          type: [string, "null"]
+        archived:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    VolunteerSkillList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/VolunteerSkill"
+    VolunteerSkillInput:
+      type: object
+      additionalProperties: false
+      description: A name in English, French or both, each at most 100 characters.
+      properties:
+        name_en:
+          type: [string, "null"]
+          maxLength: 100
+        name_fr:
+          type: [string, "null"]
+          maxLength: 100
+    VolunteerSkillUpdate:
+      type: object
+      additionalProperties: false
+      required: [archived]
+      properties:
+        name_en:
+          type: [string, "null"]
+          maxLength: 100
+        name_fr:
+          type: [string, "null"]
+          maxLength: 100
+        archived:
+          type: boolean
+    Shift:
+      type: object
+      description: A volunteer shift (decision 0063).
+      required: [id, title_en, title_fr, description_en, description_fr, place, starts_at, ends_at, spots, taken, skill_ids,
+        public, public_key, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        description_en:
+          type: string
+        description_fr:
+          type: string
+        place:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        spots:
+          type: integer
+          description: How many people it needs.
+        taken:
+          type: integer
+          description: >-
+            Places taken: everyone signed up and not cancelled, and
+            requests from its page waiting up to 24 hours to be confirmed.
+        skill_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        public:
+          type: boolean
+          description: Whether the public may ask for a place on its page.
+        public_key:
+          type: string
+          description: The key in its page's link, `/volunteer/{public_key}`.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ShiftPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Shift"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    ShiftInput:
+      type: object
+      additionalProperties: false
+      required: [starts_at, ends_at, spots]
+      description: A title in English, French or both (at most 200 characters each).
+      properties:
+        title_en:
+          type: [string, "null"]
+          maxLength: 200
+        title_fr:
+          type: [string, "null"]
+          maxLength: 200
+        description_en:
+          type: string
+          maxLength: 4000
+        description_fr:
+          type: string
+          maxLength: 4000
+        place:
+          type: string
+          maxLength: 300
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+          description: After `starts_at`, and at most 24 hours after it.
+        spots:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        skill_ids:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        public:
+          type: boolean
+    ShiftSignupStatus:
+      type: string
+      description: >-
+        `confirmed` (on the shift), `cancelled`, `attended` (their hours
+        are recorded) or `no_show`.
+      enum: [confirmed, cancelled, attended, no_show]
+    VolunteerPerson:
+      type: object
+      description: The volunteer. A deleted person has no names.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    ShiftSignup:
+      type: object
+      required: [id, shift_id, person, status, source, signed_up_by, status_changed_by, status_changed_at, hours_id, minutes, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        shift_id:
+          type: string
+          format: uuid
+        person:
+          $ref: "#/components/schemas/VolunteerPerson"
+        status:
+          $ref: "#/components/schemas/ShiftSignupStatus"
+        source:
+          type: string
+          enum: [team, public]
+          description: Signed up by the team, or by themselves on the shift's page.
+        signed_up_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        status_changed_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        status_changed_at:
+          type: [string, "null"]
+          format: date-time
+        hours_id:
+          type: [string, "null"]
+          format: uuid
+          description: The hours recorded for it, once attended.
+        minutes:
+          type: [integer, "null"]
+          description: How long those hours are.
+        created_at:
+          type: string
+          format: date-time
+    ShiftSignupList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftSignup"
+    ShiftSignupCreate:
+      type: object
+      additionalProperties: false
+      required: [person_id]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+    ShiftSignupUpdate:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/ShiftSignupStatus"
+    AvailabilitySlot:
+      type: string
+      description: A part of a day of the week a volunteer is usually free.
+      enum: [mon_morning, mon_afternoon, mon_evening, tue_morning, tue_afternoon, tue_evening, wed_morning, wed_afternoon,
+        wed_evening, thu_morning, thu_afternoon, thu_evening, fri_morning, fri_afternoon, fri_evening, sat_morning,
+        sat_afternoon, sat_evening, sun_morning, sun_afternoon, sun_evening]
+    UpcomingShift:
+      type: object
+      required: [signup_id, shift_id, title_en, title_fr, starts_at, ends_at]
+      properties:
+        signup_id:
+          type: string
+          format: uuid
+        shift_id:
+          type: string
+          format: uuid
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+    Volunteering:
+      type: object
+      description: A person as a volunteer (decision 0063).
+      required: [person_id, skill_ids, availability, minutes, upcoming]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        skill_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        availability:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvailabilitySlot"
+        minutes:
+          type: integer
+          format: int64
+          description: Their hours in all, in minutes.
+        upcoming:
+          type: array
+          description: The shifts they are on that are not over, soonest first; at most 50.
+          items:
+            $ref: "#/components/schemas/UpcomingShift"
+    VolunteeringInput:
+      type: object
+      additionalProperties: false
+      required: [skill_ids, availability]
+      properties:
+        skill_ids:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+        availability:
+          type: array
+          maxItems: 21
+          items:
+            $ref: "#/components/schemas/AvailabilitySlot"
+    VolunteerHours:
+      type: object
+      required: [id, person_id, shift_id, shift_title_en, shift_title_fr, signup_id, worked_on, minutes, note, recorded_by,
+        created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        person_id:
+          type: string
+          format: uuid
+        shift_id:
+          type: [string, "null"]
+          format: uuid
+          description: The shift they were given on; null for hours logged by hand.
+        shift_title_en:
+          type: [string, "null"]
+        shift_title_fr:
+          type: [string, "null"]
+        signup_id:
+          type: [string, "null"]
+          format: uuid
+        worked_on:
+          type: string
+          format: date
+        minutes:
+          type: integer
+        note:
+          type: string
+        recorded_by:
+          description: Who recorded them.
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    VolunteerHoursPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/VolunteerHours"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    VolunteerHoursInput:
+      type: object
+      additionalProperties: false
+      required: [person_id, worked_on, minutes]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        worked_on:
+          type: string
+          format: date
+          description: Not after today on the workspace's clock.
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        note:
+          type: string
+          maxLength: 500
+    VolunteerHoursUpdate:
+      type: object
+      additionalProperties: false
+      required: [worked_on, minutes]
+      properties:
+        worked_on:
+          type: string
+          format: date
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        note:
+          type: string
+          maxLength: 500
+    PublicShift:
+      type: object
+      description: What a shift's page shows.
+      required: [key, title_en, title_fr, description_en, description_fr, place, starts_at, ends_at, time_zone, places_left,
+        organisation]
+      properties:
+        key:
+          type: string
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        description_en:
+          type: string
+        description_fr:
+          type: string
+        place:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        time_zone:
+          type: string
+          description: The workspace's time zone, to show the times in.
+        places_left:
+          type: integer
+        organisation:
+          $ref: "#/components/schemas/SignupOrganisation"
+    ShiftSignupRequest:
+      type: object
+      required: [first_name, email, language]
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language of the page, used for the link and for the person.
+        keep_informed:
+          type: boolean
+          description: The person ticked the box agreeing to get the workspace's email.
+        website:
+          type: string
+          maxLength: 200
+          description: Leave empty. A page a program fills in fills it in, and is then quietly ignored.
+    ShiftSignupConfirmation:
+      type: object
+      required: [organisation_name, title, place, starts_at, ends_at, time_zone, language, confirmed]
+      properties:
+        organisation_name:
+          type: string
+        title:
+          type: string
+          description: The shift's title, in the person's language.
+        place:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        time_zone:
+          type: string
+        language:
+          type: string
+          enum: [en, fr]
+        confirmed:
+          type: boolean
     MembershipPerson:
       type: object
       description: The member. A deleted person has no names.

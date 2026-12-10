@@ -517,6 +517,24 @@ person's timeline (source memberships; every cancellation, even one a
 renewal took back) and as an export column; web
 /app/memberships (list, new, [id], types) and a card on the person
 page. See /docs/decisions/0062.
+Volunteer shifts are in (module shifts, nonprofit pack;
+/v1/tenants/{tenant_id}/volunteer-skills, /shifts, /volunteer-hours and
+/people/{id}/volunteering; tables volunteer_skills, volunteer_profiles,
+shifts, shift_signups, volunteer_hours): skills, shifts (titles in each
+language, place, times up to 24 hours, spots, skills wanted, public or
+not), places that staff sign people up for (once each; 409 shift_full)
+and mark attended (which logs the shift's hours) or no-show, hours
+logged by hand, and each person's skills and availability. A public
+shift's page (public GET /v1/volunteer-shift, POST
+/v1/volunteer-shift/signup, GET and POST /v1/volunteer-shift/confirm;
+find_volunteer_shift and find_shift_signup) holds a place for 24 hours
+and emails a link (job shift.link); confirming finds or adds the person
+and records consent only if they ticked keep_informed
+(contacts.Signup.WithoutConsent). shift.read and .write are owners,
+admins and staff; .manage (skills, deleting shifts) owners and admins.
+Merging keeps the place further along; erase and retention purge places
+and hours (holds that ran out, shifts deleted 90 days ago). See
+/docs/decisions/0063.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser
@@ -553,8 +571,8 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
 
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
-  imports, messaging, social, activities, tasks, memberships (more
-  later).
+  imports, messaging, social, activities, tasks, memberships, shifts
+  (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.
