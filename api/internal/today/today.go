@@ -33,6 +33,10 @@ const (
 	MyTasksDueToday Kind = "my_tasks_due_today"
 	MyCasesQuiet    Kind = "my_cases_quiet"
 	UnassignedCases Kind = "unassigned_cases"
+	// MembershipsLapsed and MembershipsEnding are for the nonprofit pack
+	// (decision 0062).
+	MembershipsLapsed Kind = "memberships_lapsed"
+	MembershipsEnding Kind = "memberships_ending"
 )
 
 // Task is one line on Today.
@@ -53,11 +57,26 @@ type Tasks interface {
 	Due(ctx context.Context, user auth.User, m tenants.Membership) (overdue, dueToday int64, err error)
 }
 
+// Memberships is what Today needs from the memberships module: how many
+// memberships end within 30 days and ended in the last 30, or nothing for
+// a role or workspace without memberships.
+type Memberships interface {
+	EndingAndLapsed(ctx context.Context, user auth.User, m tenants.Membership) (ending, lapsed int64, err error)
+}
+
 // Handler implements the Today operation of oapi.StrictServerInterface.
 type Handler struct {
 	cases Cases
 	tasks Tasks
 	setup *Setup
+	// members is nil where memberships are not wired in (tests).
+	members Memberships
+}
+
+// WithMemberships adds the membership lines.
+func (h *Handler) WithMemberships(mm Memberships) *Handler {
+	h.members = mm
+	return h
 }
 
 // NewHandler returns a Handler.
@@ -141,10 +160,17 @@ func (h *Handler) build(ctx context.Context, user auth.User, m tenants.Membershi
 		}
 		activity = &a
 	}
+	var ending, lapsed int64
+	if h.members != nil {
+		var err error
+		if ending, lapsed, err = h.members.EndingAndLapsed(ctx, user, m); err != nil {
+			return nil, nil, err
+		}
+	}
 	tasks := []Task{}
 	for _, t := range []Task{
 		{MyCasesOverdue, overdue}, {MyTasksOverdue, tasksOverdue}, {MyTasksDueToday, tasksToday},
-		{MyCasesQuiet, quiet}, {UnassignedCases, unassigned},
+		{MyCasesQuiet, quiet}, {UnassignedCases, unassigned}, {MembershipsLapsed, lapsed}, {MembershipsEnding, ending},
 	} {
 		if t.Count > 0 && len(tasks) < MaxTasks {
 			tasks = append(tasks, t)

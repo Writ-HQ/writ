@@ -33,6 +33,8 @@ type Payment struct {
 	PaidAt            *time.Time
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	PurposeKind       *string
+	PurposeID         uuid.NullUUID
 }
 
 type PaymentAccount struct {

@@ -16,6 +16,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 )
@@ -50,6 +51,15 @@ func runDaily(t *testing.T, box *outbox, tenantID uuid.UUID, kind messaging.Auto
 			out := make([]messaging.QuietCase, len(found))
 			for i, c := range found {
 				out[i] = messaging.QuietCase{ID: c.ID, Number: c.Number, AssigneeID: c.AssigneeID, QuietSince: c.QuietSince}
+			}
+			return out, err
+		},
+		// As the worker's membershipReminders.
+		MembershipReminders: func(ctx context.Context, tx pgx.Tx, today time.Time) ([]messaging.MembershipReminder, error) {
+			due, err := memberships.RemindersOn(ctx, tx, today)
+			out := make([]messaging.MembershipReminder, len(due))
+			for i, d := range due {
+				out[i] = messaging.MembershipReminder{PersonID: d.PersonID, NameEN: d.NameEN, NameFR: d.NameFR, EndsOn: d.EndsOn, Occasion: d.Occasion()}
 			}
 			return out, err
 		}}

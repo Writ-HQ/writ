@@ -31,6 +31,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/mailin"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/messaging/ses"
 	"github.com/Writ-HQ/writ/api/internal/payments"
@@ -211,10 +212,20 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &webhooks.DeliverWorker{DB: pool, Sealer: webhookSealer, AllowPrivate: environment(getenv) == "local"})
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.AutomaticScanWorker{DB: pool})
-	river.AddWorker(workers, &messaging.AutomaticDailyWorker{DB: pool, Mailer: mailer, QuietCases: quietCases})
+	river.AddWorker(workers, &messaging.AutomaticDailyWorker{
+		DB: pool, Mailer: mailer, QuietCases: quietCases, MembershipReminders: membershipReminders,
+	})
 	// Events from Stripe (decision 0057): the worker records them, and
 	// never calls Stripe.
-	river.AddWorker(workers, &payments.EventWorker{DB: pool})
+	// A payment asked for a membership adds its term (decision 0062),
+	// published to the workspace's webhooks like the API's changes.
+	inserter, err := jobs.NewInserter(pool, logger)
+	if err != nil {
+		return err
+	}
+	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
+	memberService := memberships.NewService(pool, nil, webhookService)
+	river.AddWorker(workers, &payments.EventWorker{DB: pool, OnPaid: memberService.OnPaid})
 
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter, messaging.AutomaticScanJob())
 	if err != nil {
@@ -348,6 +359,21 @@ func positive(s string, fallback int) (int, error) {
 		return 0, errors.New("must be a whole number above zero")
 	}
 	return n, nil
+}
+
+// membershipReminders gives the membership reminder the memberships whose
+// last day is near (decision 0062): package messaging cannot import package
+// memberships.
+func membershipReminders(ctx context.Context, tx pgx.Tx, today time.Time) ([]messaging.MembershipReminder, error) {
+	due, err := memberships.RemindersOn(ctx, tx, today)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]messaging.MembershipReminder, len(due))
+	for i, d := range due {
+		out[i] = messaging.MembershipReminder{PersonID: d.PersonID, NameEN: d.NameEN, NameFR: d.NameFR, EndsOn: d.EndsOn, Occasion: d.Occasion()}
+	}
+	return out, nil
 }
 
 // quietCases gives the automatic case reminder the cases that went quiet

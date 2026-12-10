@@ -89,7 +89,7 @@ export function AutomaticMessageCard({ message, dateFields, save }: { message: A
               <Field label={t("subject")} error={problem(`${lang}Subject`)}>
                 {(ids) => <Input maxLength={AUTO_SUBJECT_MAX} {...ids} {...form.register(lang === "en" ? "enSubject" : "frSubject")} />}
               </Field>
-              <Field label={t("body")} hint={t("bodyHint")} error={problem(`${lang}Body`)}>
+              <Field label={t("body")} hint={kind === "membership_ending" ? t("membership_ending.bodyHint") : t("bodyHint")} error={problem(`${lang}Body`)}>
                 {(ids) => <Textarea rows={6} maxLength={AUTO_BODY_MAX} {...ids} {...form.register(lang === "en" ? "enBody" : "frBody")} />}
               </Field>
             </fieldset>

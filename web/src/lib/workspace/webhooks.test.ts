@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { eventKey, eventTypes, isEventType, looksLikeEndpoint } from "./webhooks";
+import { eventKey, eventTypes, eventTypesFor, isEventType, looksLikeEndpoint } from "./webhooks";
 
 describe("webhooks", () => {
   it("offers the events the API sends, in its order", () => {
@@ -12,6 +12,11 @@ describe("webhooks", () => {
     expect([...eventTypes]).toEqual(inSpec);
     expect(isEventType("webhook.test")).toBe(false);
     expect(eventKey("person.created")).toBe("person__created");
+  });
+
+  it("offers membership events only with the nonprofit pack", () => {
+    expect(eventTypesFor([])).not.toContain("membership.started");
+    expect(eventTypesFor(["nonprofit", "payments"])).toEqual(eventTypes);
   });
 
   it("checks an address the way the API does, roughly", () => {

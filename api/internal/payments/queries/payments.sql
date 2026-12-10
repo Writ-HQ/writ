@@ -33,22 +33,23 @@ SELECT tenant_id::uuid AS tenant_id, account_id::uuid AS account_id FROM find_pa
 
 -- name: CreatePayment :one
 INSERT INTO payments (id, tenant_id, account_id, person_id, kind, amount_cents, description, status,
-	checkout_session_id, checkout_url, expires_at, requested_by)
+	checkout_session_id, checkout_url, expires_at, requested_by, purpose_kind, purpose_id)
 VALUES (sqlc.arg(id), current_tenant_id(), sqlc.arg(account_id), sqlc.narg(person_id), sqlc.arg(kind), sqlc.arg(amount_cents),
-	sqlc.arg(description), 'open', sqlc.arg(checkout_session_id), sqlc.arg(checkout_url), sqlc.arg(expires_at), sqlc.arg(requested_by))
+	sqlc.arg(description), 'open', sqlc.arg(checkout_session_id), sqlc.arg(checkout_url), sqlc.arg(expires_at), sqlc.arg(requested_by),
+	sqlc.narg(purpose_kind), sqlc.narg(purpose_id))
 RETURNING id;
 
 -- name: GetPayment :one
 SELECT p.id, p.kind, p.amount_cents, p.currency, p.description, p.status, p.refunded_cents, p.person_id,
 	p.payer_name, p.payer_email, p.checkout_url, p.expires_at, p.paid_at, s.status AS subscription_status,
-	p.requested_by, p.created_at, p.updated_at
+	p.requested_by, p.purpose_kind, p.purpose_id, p.created_at, p.updated_at
 FROM payments p LEFT JOIN payment_subscriptions s ON s.id = p.subscription_id
 WHERE p.id = sqlc.arg(id);
 
 -- name: ListPayments :many
 SELECT p.id, p.kind, p.amount_cents, p.currency, p.description, p.status, p.refunded_cents, p.person_id,
 	p.payer_name, p.payer_email, p.checkout_url, p.expires_at, p.paid_at, s.status AS subscription_status,
-	p.requested_by, p.created_at, p.updated_at
+	p.requested_by, p.purpose_kind, p.purpose_id, p.created_at, p.updated_at
 FROM payments p LEFT JOIN payment_subscriptions s ON s.id = p.subscription_id
 WHERE (sqlc.narg(person_id)::uuid IS NULL OR p.person_id = sqlc.narg(person_id)::uuid)
 	AND (sqlc.arg(after)::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR p.id < sqlc.arg(after)::uuid)
@@ -86,14 +87,15 @@ WHERE provider_subscription_id = sqlc.arg(provider_subscription_id) AND status =
 
 -- name: InsertRenewal :one
 INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, invoice_id,
-	payment_intent_id, subscription_id, paid_at)
+	payment_intent_id, subscription_id, paid_at, purpose_kind, purpose_id)
 VALUES (current_tenant_id(), sqlc.arg(account_id), sqlc.narg(person_id), 'monthly', sqlc.arg(amount_cents), sqlc.arg(description),
-	'paid', sqlc.arg(invoice_id), sqlc.narg(payment_intent_id), sqlc.arg(subscription_id), now())
+	'paid', sqlc.arg(invoice_id), sqlc.narg(payment_intent_id), sqlc.arg(subscription_id), now(), sqlc.narg(purpose_kind),
+	sqlc.narg(purpose_id))
 ON CONFLICT (tenant_id, invoice_id) DO NOTHING
 RETURNING id;
 
 -- name: FirstPaymentOfSubscription :one
-SELECT description FROM payments WHERE subscription_id = sqlc.arg(subscription_id) ORDER BY id LIMIT 1;
+SELECT description, purpose_kind, purpose_id FROM payments WHERE subscription_id = sqlc.arg(subscription_id) ORDER BY id LIMIT 1;
 
 -- name: RecordRefund :one
 UPDATE payments SET refunded_cents = least(sqlc.arg(refunded_cents)::bigint, amount_cents),

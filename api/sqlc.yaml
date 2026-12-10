@@ -189,6 +189,16 @@ sql:
         omit_unused_structs: true
   - engine: postgresql
     schema: db/migrations
+    queries: internal/memberships/queries
+    gen:
+      go:
+        package: membershipsdb
+        out: internal/memberships/membershipsdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
     queries: internal/payments/queries
     gen:
       go:

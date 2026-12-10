@@ -30,12 +30,17 @@ const (
 	CaseOpened      Type = "case.opened"
 	CaseUpdated     Type = "case.updated"
 	CaseClosed      Type = "case.closed"
+	// Memberships (decision 0062) name membership_id and type_id in Data.
+	MembershipStarted   Type = "membership.started"
+	MembershipRenewed   Type = "membership.renewed"
+	MembershipCancelled Type = "membership.cancelled"
 )
 
 // Types are every Type, in the spec's order.
 var Types = []Type{
 	PersonCreated, PersonUpdated, PersonDeleted, PersonRestored, PersonMerged,
 	ConsentChanged, SignupConfirmed, CaseOpened, CaseUpdated, CaseClosed,
+	MembershipStarted, MembershipRenewed, MembershipCancelled,
 }
 
 // Valid says whether t is one of Types.

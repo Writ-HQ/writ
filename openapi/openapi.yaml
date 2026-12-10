@@ -2662,6 +2662,395 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/membership-types:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listMembershipTypes
+      summary: The kinds of membership the workspace offers
+      description: >-
+        Every type, archived ones last (decision 0062). At most 50.
+        Owners, admins and staff.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      x-writ-api-key: true
+      responses:
+        "200":
+          description: The types.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipTypeList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createMembershipType
+      summary: Add a kind of membership
+      description: >-
+        Owners and admins. `409 conflict` when the workspace has 50
+        types. Recorded in the audit log.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MembershipTypeInput"
+            example:
+              name_en: Regular
+              name_fr: Régulier
+              term_months: 12
+              price_cents: 2500
+      responses:
+        "201":
+          description: The type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipType"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/membership-types/{type_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MembershipTypeId"
+    put:
+      operationId: updateMembershipType
+      summary: Change a kind of membership
+      description: >-
+        Replaces its names, term and price; terms already recorded keep
+        their days. `archived` true stops it being chosen for new
+        memberships; memberships of it go on. Owners and admins. Recorded
+        in the audit log.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MembershipTypeUpdate"
+      responses:
+        "200":
+          description: The type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipType"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/memberships:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listMemberships
+      summary: The workspace's memberships
+      description: >-
+        Newest first, without deleted ones. Owners, admins and staff
+        (decision 0062).
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      x-writ-api-key: true
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Only memberships in this state today; all when left out.
+          schema:
+            $ref: "#/components/schemas/MembershipStatus"
+        - name: type_id
+          in: query
+          required: false
+          description: Only one type's memberships.
+          schema:
+            type: string
+            format: uuid
+        - name: person_id
+          in: query
+          required: false
+          description: Only one person's memberships.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of memberships.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createMembership
+      summary: Make someone a member
+      description: >-
+        Records a person's membership of a type that is not archived,
+        with its first term from `starts_on` (today when left out; earlier
+        days are for members who joined before Writ), paid as `paid_by`
+        says. With `paid_by` `later` it has no term yet and is `pending`
+        until a payment link is paid or a renewal is recorded.
+        `409 conflict` when the person already has a membership of that
+        type. Owners, admins and staff. Recorded in the audit log.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      x-writ-api-key: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMembershipRequest"
+            example:
+              person_id: 0193a5b2-7c1e-7d4f-9a3b-2f6e8d1c4b5a
+              type_id: 0193a5b2-7c1e-7d4f-9a3b-2f6e8d1c4b5b
+              paid_by: cheque
+              amount_cents: 2500
+      responses:
+        "201":
+          description: The membership.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/memberships/{membership_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MembershipId"
+    get:
+      operationId: getMembership
+      summary: One membership, with its terms
+      description: Owners, admins and staff.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      x-writ-api-key: true
+      responses:
+        "200":
+          description: The membership.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteMembership
+      summary: Delete a membership recorded by mistake
+      description: >-
+        Takes it and its terms away; to end a real membership, cancel it.
+        Owners and admins. Recorded in the audit log.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/memberships/{membership_id}/renew:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MembershipId"
+    post:
+      operationId: renewMembership
+      summary: Record a renewal by hand
+      description: >-
+        Adds a term of the type's length, from the day after the current
+        one ends, or from today if it has lapsed or is pending, and takes
+        back a cancellation. `409 conflict` for a membership for life. Owners,
+        admins and staff. Recorded in the audit log.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      x-writ-api-key: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenewMembershipRequest"
+      responses:
+        "200":
+          description: The membership.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/memberships/{membership_id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MembershipId"
+    post:
+      operationId: cancelMembership
+      summary: Cancel a membership
+      description: >-
+        It stops: no reminders, and it no longer counts as active, though
+        its terms stay. A renewal or payment takes it back. A monthly
+        payment through Stripe goes on until cancelled in Stripe's
+        Dashboard. `409 conflict` when already cancelled. Owners, admins
+        and staff. Recorded in the audit log.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      responses:
+        "200":
+          description: The membership.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/memberships/{membership_id}/payment-link:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MembershipId"
+    post:
+      operationId: requestMembershipPayment
+      summary: Ask for a membership's payment
+      description: >-
+        Makes a 24-hour Stripe payment link for the type's price, for the
+        member: monthly for a one-month type, once otherwise (decision
+        0057). When it is paid, a term is added, as a renewal by hand
+        would (decision 0062), and each later monthly payment adds a month.
+        `409 conflict` for a free type or a membership for life, `409
+        payment_account_required` until the Stripe account can take
+        payments, `503 provider_not_configured` when this server takes
+        none. Owners, admins and staff. Recorded in the audit log as a
+        payment asked for.
+      tags: [memberships]
+      x-writ-pack: nonprofit
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestMembershipPaymentRequest"
+      responses:
+        "201":
+          description: The payment, with its link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/organisations:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -7149,6 +7538,22 @@ components:
       schema:
         type: string
         format: uuid
+    MembershipId:
+      name: membership_id
+      in: path
+      required: true
+      description: The `id` of a membership.
+      schema:
+        type: string
+        format: uuid
+    MembershipTypeId:
+      name: type_id
+      in: path
+      required: true
+      description: The `id` of a membership type.
+      schema:
+        type: string
+        format: uuid
     LinkId:
       name: link_id
       in: path
@@ -7518,8 +7923,12 @@ components:
         A switch. `welcome`: an email when someone confirms a signup form.
         `birthday`: an email on a person's birthday, from a date field.
         `case_quiet`: a reminder to whoever is assigned a case that has had
-        nothing happen for 14 days.
-      enum: [welcome, birthday, case_quiet]
+        nothing happen for 14 days. `membership_ending`: an email to a
+        member 30 days before their membership's last day and on that day,
+        for workspaces with the nonprofit pack (decision 0062); in its
+        text, `{membership}` becomes the type's name and `{end_date}` the
+        last day.
+      enum: [welcome, birthday, case_quiet, membership_ending]
     AutomaticMessage:
       type: object
       required: [kind, enabled, en, fr, birthday_field_id, sent_last_30_days, updated_at]
@@ -9102,7 +9511,7 @@ components:
     Payment:
       type: object
       required: [id, kind, amount_cents, currency, description, status, refunded_cents, person_id, payer_name, payer_email,
-        checkout_url, expires_at, paid_at, subscription_status, requested_by, created_at, updated_at]
+        checkout_url, expires_at, paid_at, subscription_status, requested_by, membership_id, created_at, updated_at]
       properties:
         id:
           type: string
@@ -9152,6 +9561,10 @@ components:
           type: [string, "null"]
           format: uuid
           description: Who asked for it; none for a monthly renewal.
+        membership_id:
+          type: [string, "null"]
+          format: uuid
+          description: The membership it pays for, when asked for one (decision 0062).
         created_at:
           type: string
           format: date-time
@@ -10416,7 +10829,9 @@ components:
         (`person_id`) and the one merged into them (`merged_person_id`);
         `consent.changed` names the `channel`; `signup.confirmed` names
         the `signup_form_id`; case events name the `case_id` and its
-        `person_id`. People added by a CSV import send no event.
+        `person_id`; membership events name the `membership_id`, its
+        `type_id` and the `person_id` (decision 0062). People added by a
+        CSV import send no event.
       enum:
         - person.created
         - person.updated
@@ -10428,6 +10843,9 @@ components:
         - case.opened
         - case.updated
         - case.closed
+        - membership.started
+        - membership.renewed
+        - membership.cancelled
     Webhook:
       type: object
       required: [id, url, description, events, include_personal_data, status, created_by, created_at, updated_at]
@@ -11124,9 +11542,13 @@ components:
         `unassigned_cases`: cases not closed that nobody has.
         `my_tasks_overdue`: the caller's open tasks due before today.
         `my_tasks_due_today`: the caller's open tasks due today (decision
-        0055). More kinds will come; clients must skip kinds they do not
-        know.
-      enum: [my_cases_overdue, my_tasks_overdue, my_tasks_due_today, my_cases_quiet, unassigned_cases]
+        0055). `memberships_ending`: memberships whose last day is within
+        30 days, and `memberships_lapsed`: memberships whose last day was
+        in the past 30 days, for workspaces with the nonprofit pack
+        (decision 0062). More kinds will come; clients must skip kinds
+        they do not know.
+      enum: [my_cases_overdue, my_tasks_overdue, my_tasks_due_today, my_cases_quiet, unassigned_cases, memberships_ending,
+        memberships_lapsed]
     TodayTask:
       type: object
       required: [kind, count]
@@ -11936,6 +12358,240 @@ components:
             $ref: "#/components/schemas/Task"
         page:
           $ref: "#/components/schemas/PageInfo"
+    MembershipTermMonths:
+      type: [integer, "null"]
+      format: int32
+      minimum: 1
+      maximum: 24
+      description: How long each term lasts, in months (1, 3, 6, 12 or 24); null for life.
+    MembershipTypeInput:
+      type: object
+      additionalProperties: false
+      required: [term_months]
+      description: A name in English, French or both.
+      properties:
+        name_en:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 100
+        name_fr:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 100
+        term_months:
+          $ref: "#/components/schemas/MembershipTermMonths"
+        price_cents:
+          type: [integer, "null"]
+          format: int64
+          minimum: 100
+          maximum: 10000000
+          description: From $1 to $100,000 a term, in cents; null or left out for free.
+    MembershipTypeUpdate:
+      allOf:
+        - $ref: "#/components/schemas/MembershipTypeInput"
+        - type: object
+          required: [archived]
+          properties:
+            archived:
+              type: boolean
+    MembershipType:
+      type: object
+      required: [id, name_en, name_fr, term_months, price_cents, archived, members, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name_en:
+          type: [string, "null"]
+        name_fr:
+          type: [string, "null"]
+        term_months:
+          $ref: "#/components/schemas/MembershipTermMonths"
+        price_cents:
+          type: [integer, "null"]
+          format: int64
+        archived:
+          type: boolean
+        members:
+          type: integer
+          format: int32
+          description: Memberships of it that are not cancelled, lapsed or deleted.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MembershipTypeList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/MembershipType"
+    MembershipStatus:
+      type: string
+      description: >-
+        On the workspace's clock: `pending` (waiting for its first
+        payment), `active`, `ending` (its last day is within 30 days),
+        `lapsed` (its last day has passed), or `cancelled`.
+      enum: [pending, active, ending, lapsed, cancelled]
+    MembershipPaidBy:
+      type: string
+      description: >-
+        How a term was paid: `payment` (a Stripe payment link), `cash`,
+        `cheque`, `etransfer`, `other`, or `free`.
+      enum: [payment, cash, cheque, etransfer, other, free]
+    MembershipTerm:
+      type: object
+      required: [id, starts_on, ends_on, paid_by, payment_id, amount_cents, note, recorded_by, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: [string, "null"]
+          format: date
+          description: Its last day; null for life.
+        paid_by:
+          $ref: "#/components/schemas/MembershipPaidBy"
+        payment_id:
+          type: [string, "null"]
+          format: uuid
+        amount_cents:
+          type: [integer, "null"]
+          format: int64
+        note:
+          type: string
+        recorded_by:
+          description: Who recorded it; null when a payment did.
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+    MembershipPerson:
+      type: object
+      description: The member. A deleted person has no names.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    Membership:
+      type: object
+      description: A person's membership of one type (decision 0062).
+      required: [id, person, type_id, status, joined_on, ends_on, cancelled_at, cancelled_by, terms, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        person:
+          $ref: "#/components/schemas/MembershipPerson"
+        type_id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/MembershipStatus"
+        joined_on:
+          type: [string, "null"]
+          format: date
+          description: The first day of its first term; null while pending.
+        ends_on:
+          type: [string, "null"]
+          format: date
+          description: The last day of its latest term; null for life or while pending.
+        cancelled_at:
+          type: [string, "null"]
+          format: date-time
+        cancelled_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        terms:
+          type: array
+          description: Latest first. Only on a single membership; empty in a list.
+          items:
+            $ref: "#/components/schemas/MembershipTerm"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MembershipPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    CreateMembershipRequest:
+      type: object
+      additionalProperties: false
+      required: [person_id, type_id]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        type_id:
+          type: string
+          format: uuid
+        starts_on:
+          type: string
+          format: date
+          description: Today when left out; at most 30 days ahead.
+        paid_by:
+          type: string
+          enum: [cash, cheque, etransfer, other, free, later]
+          description: >-
+            Free when left out. `later`: no term until a payment link is
+            paid or a renewal recorded (`starts_on` and `amount_cents` are
+            then not allowed).
+        amount_cents:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10000000
+        note:
+          type: string
+          maxLength: 500
+    RenewMembershipRequest:
+      type: object
+      additionalProperties: false
+      required: [paid_by]
+      properties:
+        paid_by:
+          type: string
+          enum: [cash, cheque, etransfer, other, free]
+        amount_cents:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10000000
+        note:
+          type: string
+          maxLength: 500
+    RequestMembershipPaymentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        language:
+          $ref: "#/components/schemas/Locale"
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

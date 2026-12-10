@@ -2346,6 +2346,11 @@
           "title": "Rappel de dossier inactif",
           "what": "Rappelle à la personne responsable d’un dossier qu’il est sans activité depuis 14 jours.",
           "wording": "Writ rédige ce rappel en anglais et en français. Il ne donne que le numéro du dossier et un lien, jamais la personne ni le sujet."
+        },
+        "membership_ending": {
+          "title": "Rappel de fin d’adhésion",
+          "what": "Envoyé à un membre 30 jours avant le dernier jour de son adhésion et ce jour-là, entre 9 h et 20 h, s’il a consenti aux courriels.",
+          "bodyHint": "'{first_name}' devient le prénom du membre, '{membership}' le nom de l’adhésion et '{end_date}' son dernier jour. Writ ajoute vos coordonnées d’expéditeur et un lien de désabonnement."
         }
       }
     },
@@ -3224,7 +3229,13 @@
         "payment__requested": "a créé un lien de paiement",
         "payment_account__connected": "a connecté un compte Stripe",
         "payment_account__disconnected": "a déconnecté le compte Stripe",
-        "payment_subscription__cancelled": "a enregistré l’arrêt d’un paiement mensuel"
+        "payment_subscription__cancelled": "a enregistré l’arrêt d’un paiement mensuel",
+        "membership_type__created": "a ajouté un type d’adhésion",
+        "membership_type__updated": "a modifié un type d’adhésion",
+        "person_membership__started": "a commencé une adhésion",
+        "person_membership__renewed": "a renouvelé une adhésion",
+        "person_membership__cancelled": "a annulé une adhésion",
+        "person_membership__deleted": "a supprimé une adhésion"
       }
     },
     "tasks": {
@@ -3498,7 +3509,10 @@
         "signup__confirmed": "Inscription confirmée",
         "case__opened": "Dossier ouvert",
         "case__updated": "Dossier modifié",
-        "case__closed": "Dossier fermé"
+        "case__closed": "Dossier fermé",
+        "membership__started": "Adhésion commencée",
+        "membership__renewed": "Adhésion renouvelée",
+        "membership__cancelled": "Adhésion annulée"
       },
       "eventCount": "{count} événements",
       "personalData": "Inclure les renseignements personnels",

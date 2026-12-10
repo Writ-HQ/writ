@@ -1,0 +1,376 @@
+package e2e
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/oapi"
+)
+
+func membershipTypesPath(tenantID uuid.UUID) string {
+	return "/v1/tenants/" + tenantID.String() + "/membership-types"
+}
+
+func membershipsPath(tenantID uuid.UUID) string {
+	return "/v1/tenants/" + tenantID.String() + "/memberships"
+}
+
+func membershipPath(tenantID, id uuid.UUID) string {
+	return membershipsPath(tenantID) + "/" + id.String()
+}
+
+func addMembershipType(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, body map[string]any) oapi.MembershipType {
+	t.Helper()
+	rec := call(t, api, as, http.MethodPost, membershipTypesPath(tenantID), body)
+	requireStatus(t, rec, http.StatusCreated)
+	return decode[oapi.MembershipType](t, rec)
+}
+
+func addMembership(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, body map[string]any) oapi.Membership {
+	t.Helper()
+	rec := call(t, api, as, http.MethodPost, membershipsPath(tenantID), body)
+	requireStatus(t, rec, http.StatusCreated)
+	return decode[oapi.Membership](t, rec)
+}
+
+func getMembership(t *testing.T, api http.Handler, as person, tenantID, id uuid.UUID) oapi.Membership {
+	t.Helper()
+	rec := call(t, api, as, http.MethodGet, membershipPath(tenantID, id), nil)
+	requireStatus(t, rec, http.StatusOK)
+	return decode[oapi.Membership](t, rec)
+}
+
+func listMemberships(t *testing.T, api http.Handler, as person, tenantID uuid.UUID, query string) []oapi.Membership {
+	t.Helper()
+	rec := call(t, api, as, http.MethodGet, membershipsPath(tenantID)+query, nil)
+	requireStatus(t, rec, http.StatusOK)
+	return decode[oapi.MembershipPage](t, rec).Data
+}
+
+// waitForMembership reads a membership until done says it has changed.
+func waitForMembership(t *testing.T, api http.Handler, as person, tenantID, id uuid.UUID, done func(oapi.Membership) bool) oapi.Membership {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		m := getMembership(t, api, as, tenantID, id)
+		if done(m) {
+			return m
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("membership %s did not change: %+v", id, m)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func day(d *openapi_types.Date) string {
+	if d == nil {
+		return "none"
+	}
+	return d.Format(time.DateOnly)
+}
+
+// connectStripe connects the stand-in's Stripe account, ready to take
+// payments, and returns its id.
+func connectStripe(t *testing.T, api http.Handler, owner person, tenantID uuid.UUID) string {
+	t.Helper()
+	requireStatus(t, call(t, api, owner, http.MethodPost, paymentAccountPath(tenantID)+"/onboarding", map[string]any{"locale": "en"}), http.StatusOK)
+	var account string
+	if err := db.Superuser.QueryRow(t.Context(), "SELECT provider_account_id FROM payment_accounts WHERE tenant_id = $1", tenantID).Scan(&account); err != nil {
+		t.Fatal(err)
+	}
+	requireStatus(t, call(t, api, owner, http.MethodPost, paymentAccountPath(tenantID)+"/refresh", nil), http.StatusOK)
+	return account
+}
+
+func TestMemberships(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	startMailWorker(t)
+	// Noon in Toronto: the tenant's today is 15 June 2030.
+	api.SetCaseClock(time.Date(2030, 6, 15, 16, 0, 0, 0, time.UTC))
+
+	// An office has no memberships: the operations are not there.
+	office := newTeam(t, api)
+	requireError(t, call(t, api, office.people["owner"], http.MethodGet, membershipTypesPath(office.tenant.Id), nil), http.StatusNotFound, apierror.NotFound)
+	requireError(t, call(t, api, office.people["owner"], http.MethodGet, membershipsPath(office.tenant.Id), nil), http.StatusNotFound, apierror.NotFound)
+
+	tm := newTeamOfKind(t, api, "Example Food Bank", oapi.TenantKindCharity)
+	owner, admin, staff, volunteer := tm.people["owner"], tm.people["admin"], tm.people["staff"], tm.people["volunteer"]
+	tenant := tm.tenant.Id
+
+	// Types: owners and admins make them, and what is checked.
+	requireError(t, call(t, api, volunteer, http.MethodGet, membershipTypesPath(tenant), nil), http.StatusForbidden, apierror.PermissionDenied)
+	requireError(t, call(t, api, staff, http.MethodPost, membershipTypesPath(tenant), map[string]any{"name_en": "x", "term_months": 12}),
+		http.StatusForbidden, apierror.PermissionDenied)
+	for field, body := range map[string]map[string]any{
+		"name_en":     {"name_en": "  ", "term_months": 12},
+		"term_months": {"name_en": "x", "term_months": 5},
+		"price_cents": {"name_en": "x", "term_months": 12, "price_cents": 50},
+	} {
+		got := requireError(t, call(t, api, owner, http.MethodPost, membershipTypesPath(tenant), body), http.StatusUnprocessableEntity, apierror.ValidationFailed)
+		if got.Details == nil || (*got.Details)[0].Field == nil || *(*got.Details)[0].Field != field {
+			t.Errorf("%s: details = %+v", field, got.Details)
+		}
+	}
+	annual := addMembershipType(t, api, owner, tenant, map[string]any{"name_en": " Annual ", "name_fr": "Annuelle", "term_months": 12, "price_cents": 2500})
+	if annual.NameEn == nil || *annual.NameEn != "Annual" || annual.TermMonths == nil || *annual.TermMonths != 12 || annual.Members != 0 {
+		t.Errorf("annual = %+v", annual)
+	}
+	monthly := addMembershipType(t, api, admin, tenant, map[string]any{"name_en": "Monthly", "term_months": 1, "price_cents": 500})
+	life := addMembershipType(t, api, owner, tenant, map[string]any{"name_fr": "À vie", "term_months": nil})
+	if life.TermMonths != nil || life.PriceCents != nil || life.NameEn != nil {
+		t.Errorf("life = %+v", life)
+	}
+
+	alex := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex", "last_name": "Example"})
+	bea := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Bea"})
+	chris := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Chris"})
+	dana := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Dana"})
+	eve := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Eve", "emails": []string{"eve@example.test"}})
+	stranger := addPerson(t, api, office.people["staff"], office.tenant.Id, map[string]any{"first_name": "Jo"})
+
+	// A first term, recorded by hand.
+	requireError(t, call(t, api, volunteer, http.MethodPost, membershipsPath(tenant), map[string]any{"person_id": alex.Id, "type_id": annual.Id}),
+		http.StatusForbidden, apierror.PermissionDenied)
+	for field, body := range map[string]map[string]any{
+		"person_id":    {"person_id": stranger.Id, "type_id": annual.Id},
+		"type_id":      {"person_id": alex.Id, "type_id": uuid.New()},
+		"starts_on":    {"person_id": alex.Id, "type_id": annual.Id, "starts_on": "2030-08-15"},
+		"paid_by":      {"person_id": alex.Id, "type_id": annual.Id, "paid_by": "later", "starts_on": "2030-06-15"},
+		"amount_cents": {"person_id": alex.Id, "type_id": annual.Id, "paid_by": "free", "amount_cents": 100},
+	} {
+		got := requireError(t, call(t, api, staff, http.MethodPost, membershipsPath(tenant), body), http.StatusUnprocessableEntity, apierror.ValidationFailed)
+		if got.Details == nil || (*got.Details)[0].Field == nil || *(*got.Details)[0].Field != field {
+			t.Errorf("%s: details = %+v", field, got.Details)
+		}
+	}
+	ma := addMembership(t, api, staff, tenant, map[string]any{"person_id": alex.Id, "type_id": annual.Id, "paid_by": "cash", "amount_cents": 2500, "note": "At the door"})
+	if ma.Status != oapi.MembershipStatusActive || day(ma.JoinedOn) != "2030-06-15" || day(ma.EndsOn) != "2031-06-14" || len(ma.Terms) != 1 ||
+		ma.Terms[0].PaidBy != oapi.MembershipPaidByCash || ma.Terms[0].Note != "At the door" || ma.Terms[0].RecordedBy == nil ||
+		ma.Person.FirstName != "Alex" {
+		t.Fatalf("alex = %+v", ma)
+	}
+	requireError(t, call(t, api, staff, http.MethodPost, membershipsPath(tenant), map[string]any{"person_id": alex.Id, "type_id": annual.Id}),
+		http.StatusConflict, apierror.Conflict)
+
+	// Renewed before it ends: the next term follows on.
+	rec := call(t, api, staff, http.MethodPost, membershipPath(tenant, ma.Id)+"/renew", map[string]any{"paid_by": "cheque", "amount_cents": 2500})
+	requireStatus(t, rec, http.StatusOK)
+	ma = decode[oapi.Membership](t, rec)
+	if day(ma.JoinedOn) != "2030-06-15" || day(ma.EndsOn) != "2032-06-14" || len(ma.Terms) != 2 || day(&ma.Terms[0].StartsOn) != "2031-06-15" {
+		t.Errorf("renewed = %+v", ma)
+	}
+
+	// Ending, lapsed, and what Today counts.
+	mb := addMembership(t, api, staff, tenant, map[string]any{"person_id": bea.Id, "type_id": annual.Id, "starts_on": "2029-07-01"})
+	mc := addMembership(t, api, staff, tenant, map[string]any{"person_id": chris.Id, "type_id": annual.Id, "starts_on": "2029-06-01"})
+	if mb.Status != oapi.MembershipStatusEnding || day(mb.EndsOn) != "2030-06-30" || mc.Status != oapi.MembershipStatusLapsed {
+		t.Errorf("bea = %+v, chris = %+v", mb, mc)
+	}
+	if got := listMemberships(t, api, staff, tenant, "?status=ending"); len(got) != 1 || got[0].Id != mb.Id || len(got[0].Terms) != 0 {
+		t.Errorf("ending = %+v", got)
+	}
+	counts := taskCounts(getToday(t, api, staff, tenant))
+	if counts[oapi.MembershipsEnding] != 1 || counts[oapi.MembershipsLapsed] != 1 {
+		t.Errorf("Today = %+v", counts)
+	}
+	if counts := taskCounts(getToday(t, api, volunteer, tenant)); counts[oapi.MembershipsEnding] != 0 {
+		t.Errorf("a volunteer's Today = %+v", counts)
+	}
+	// A lapsed membership renews from today.
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, mc.Id)+"/renew", map[string]any{"paid_by": "etransfer"})
+	requireStatus(t, rec, http.StatusOK)
+	if mc = decode[oapi.Membership](t, rec); mc.Status != oapi.MembershipStatusActive || day(mc.EndsOn) != "2031-06-14" || day(mc.JoinedOn) != "2029-06-01" {
+		t.Errorf("chris renewed = %+v", mc)
+	}
+
+	// Cancelled; a renewal takes it back.
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, mb.Id)+"/cancel", nil)
+	requireStatus(t, rec, http.StatusOK)
+	if mb = decode[oapi.Membership](t, rec); mb.Status != oapi.MembershipStatusCancelled || mb.CancelledBy == nil || mb.CancelledAt == nil {
+		t.Errorf("cancelled = %+v", mb)
+	}
+	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, mb.Id)+"/cancel", nil), http.StatusConflict, apierror.Conflict)
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, mb.Id)+"/renew", map[string]any{"paid_by": "free"})
+	requireStatus(t, rec, http.StatusOK)
+	if mb = decode[oapi.Membership](t, rec); mb.Status != oapi.MembershipStatusActive || mb.CancelledAt != nil || day(mb.EndsOn) != "2031-06-30" {
+		t.Errorf("taken back = %+v", mb)
+	}
+
+	// For life: no end, and no second term.
+	md := addMembership(t, api, staff, tenant, map[string]any{"person_id": dana.Id, "type_id": life.Id})
+	if md.Status != oapi.MembershipStatusActive || md.EndsOn != nil || md.Terms[0].EndsOn != nil {
+		t.Errorf("for life = %+v", md)
+	}
+	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, md.Id)+"/renew", map[string]any{"paid_by": "free"}),
+		http.StatusConflict, apierror.Conflict)
+
+	// Paid by a link: pending until it is paid.
+	me := addMembership(t, api, staff, tenant, map[string]any{"person_id": eve.Id, "type_id": monthly.Id, "paid_by": "later"})
+	if me.Status != oapi.MembershipStatusPending || me.JoinedOn != nil || len(me.Terms) != 0 {
+		t.Errorf("pending = %+v", me)
+	}
+	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", nil), http.StatusConflict, apierror.PaymentAccountRequired)
+	stripeAccount := connectStripe(t, api, owner, tenant)
+	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, md.Id)+"/payment-link", nil), http.StatusConflict, apierror.Conflict)
+	requireError(t, call(t, api, volunteer, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", nil), http.StatusForbidden, apierror.PermissionDenied)
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", map[string]any{})
+	requireStatus(t, rec, http.StatusCreated)
+	link := decode[oapi.Payment](t, rec)
+	if link.Kind != oapi.Monthly || link.AmountCents != 500 || link.Description != "Membership: Monthly" || link.MembershipId == nil ||
+		*link.MembershipId != me.Id || link.PersonId == nil || *link.PersonId != eve.Id {
+		t.Fatalf("link = %+v", link)
+	}
+	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
+		"id": checkoutOf(t, link.Id), "mode": "subscription", "payment_status": "paid", "subscription": "sub_member1",
+		"invoice": "in_member1", "customer_details": map[string]any{"email": "eve@example.test", "name": "Eve Example"},
+	}))
+	me = waitForMembership(t, api, staff, tenant, me.Id, func(m oapi.Membership) bool { return len(m.Terms) == 1 })
+	term := me.Terms[0]
+	if me.JoinedOn == nil || term.PaidBy != oapi.MembershipPaidByPayment || term.PaymentId == nil || *term.PaymentId != link.Id ||
+		term.AmountCents == nil || *term.AmountCents != 500 || term.RecordedBy != nil ||
+		day(term.EndsOn) != memberships.TermEnd(term.StartsOn.Time, new(int(1))).Format(time.DateOnly) {
+		t.Errorf("paid = %+v", me)
+	}
+	// The next month's payment adds a month, once.
+	renewal := newEvent(stripeAccount, "invoice.paid", map[string]any{
+		"id": "in_member2", "billing_reason": "subscription_cycle", "amount_paid": 500, "payment_intent": "pi_member2",
+		"parent": map[string]any{"subscription_details": map[string]any{"subscription": "sub_member1"}}})
+	stripeEvent(t, api, renewal)
+	stripeEvent(t, api, newEvent(stripeAccount, "invoice.paid", renewal["data"].(map[string]any)["object"].(map[string]any)))
+	me = waitForMembership(t, api, staff, tenant, me.Id, func(m oapi.Membership) bool { return len(m.Terms) == 2 })
+	time.Sleep(300 * time.Millisecond)
+	me = getMembership(t, api, staff, tenant, me.Id)
+	if len(me.Terms) != 2 || me.Terms[0].StartsOn.Time != me.Terms[1].EndsOn.AddDate(0, 0, 1) || day(me.EndsOn) != day(me.Terms[0].EndsOn) {
+		t.Errorf("after the second month = %+v", me)
+	}
+
+	// A one-off link in French, for a membership already held: a term
+	// after the current one.
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, ma.Id)+"/payment-link", map[string]any{"language": "fr"})
+	requireStatus(t, rec, http.StatusCreated)
+	link = decode[oapi.Payment](t, rec)
+	if link.Kind != oapi.OneOff || link.AmountCents != 2500 || link.Description != "Adhésion : Annuelle" {
+		t.Errorf("French link = %+v", link)
+	}
+	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
+		"id": checkoutOf(t, link.Id), "mode": "payment", "payment_status": "paid", "payment_intent": "pi_member3",
+	}))
+	ma = waitForMembership(t, api, staff, tenant, ma.Id, func(m oapi.Membership) bool { return len(m.Terms) == 3 })
+	if day(ma.EndsOn) != "2033-06-14" || ma.Terms[0].PaidBy != oapi.MembershipPaidByPayment {
+		t.Errorf("paid again = %+v", ma)
+	}
+
+	// Merging two people: the kept one has both types, and one membership
+	// of the type they shared, with every term.
+	frank := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Frank"})
+	dup := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Frank"})
+	mf := addMembership(t, api, staff, tenant, map[string]any{"person_id": frank.Id, "type_id": annual.Id, "starts_on": "2030-01-01", "paid_by": "cash"})
+	addMembership(t, api, staff, tenant, map[string]any{"person_id": dup.Id, "type_id": annual.Id, "starts_on": "2029-03-01", "paid_by": "cash"})
+	addMembership(t, api, staff, tenant, map[string]any{"person_id": dup.Id, "type_id": life.Id})
+	requireStatus(t, call(t, api, staff, http.MethodPost, personPath(tenant, frank.Id)+"/merge", map[string]any{"duplicate_id": dup.Id}), http.StatusOK)
+	franks := listMemberships(t, api, staff, tenant, "?person_id="+frank.Id.String())
+	if len(franks) != 2 {
+		t.Fatalf("Frank's = %+v", franks)
+	}
+	mf = getMembership(t, api, staff, tenant, mf.Id)
+	if day(mf.JoinedOn) != "2029-03-01" || day(mf.EndsOn) != "2030-12-31" || len(mf.Terms) != 2 {
+		t.Errorf("merged = %+v", mf)
+	}
+	if got := listMemberships(t, api, staff, tenant, "?person_id="+dup.Id.String()); len(got) != 0 {
+		t.Errorf("the duplicate's = %+v", got)
+	}
+
+	// Types count their members, and an archived one takes no more.
+	rec = call(t, api, owner, http.MethodPut, membershipTypesPath(tenant)+"/"+annual.Id.String(),
+		map[string]any{"name_en": "Annual", "name_fr": "Annuelle", "term_months": 12, "price_cents": 2500, "archived": true})
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.MembershipType](t, rec); !got.Archived || got.Members != 4 {
+		t.Errorf("archived = %+v", got)
+	}
+	requireError(t, call(t, api, staff, http.MethodPost, membershipsPath(tenant), map[string]any{"person_id": eve.Id, "type_id": annual.Id}),
+		http.StatusUnprocessableEntity, apierror.ValidationFailed)
+
+	// Deleting is for owners and admins; another workspace sees nothing.
+	requireError(t, call(t, api, staff, http.MethodDelete, membershipPath(tenant, md.Id), nil), http.StatusForbidden, apierror.PermissionDenied)
+	other := newTeamOfKind(t, api, "Example Choir", oapi.TenantKindAdvocacy)
+	requireError(t, call(t, api, other.people["owner"], http.MethodGet, membershipPath(other.tenant.Id, md.Id), nil), http.StatusNotFound, apierror.NotFound)
+	requireError(t, call(t, api, other.people["owner"], http.MethodDelete, membershipPath(other.tenant.Id, md.Id), nil), http.StatusNotFound, apierror.NotFound)
+	requireStatus(t, call(t, api, admin, http.MethodDelete, membershipPath(tenant, md.Id), nil), http.StatusNoContent)
+	requireError(t, call(t, api, staff, http.MethodGet, membershipPath(tenant, md.Id), nil), http.StatusNotFound, apierror.NotFound)
+}
+
+func TestMembershipReminders(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	box := startMailWorker(t)
+	tm := newTeamOfKind(t, api, "Example Food Bank", oapi.TenantKindCharity)
+	owner, staff := tm.people["owner"], tm.people["staff"]
+	tenant := tm.tenant.Id
+
+	// Only a workspace with the nonprofit pack has the switch.
+	office := newTeam(t, api)
+	requireError(t, putAutomatic(t, api, office.people["owner"], office.tenant.Id, "membership_ending", map[string]any{"enabled": false}),
+		http.StatusNotFound, apierror.NotFound)
+	if all := listAutomatic(t, api, owner, tenant); len(all) != 4 || all[oapi.MembershipEnding].Enabled {
+		t.Fatalf("switches = %+v", all)
+	}
+	putMailSettings(t, api, owner, tenant)
+	requireStatus(t, putAutomatic(t, api, owner, tenant, "membership_ending", map[string]any{
+		"enabled": true,
+		"en":      map[string]any{"subject": "Your {membership} membership", "body": "Hello {first_name}, it ends on {end_date}."},
+		"fr":      map[string]any{"subject": "Votre adhésion {membership}", "body": "Bonjour {first_name}, elle prend fin le {end_date}."},
+	}), http.StatusOK)
+
+	annual := addMembershipType(t, api, owner, tenant, map[string]any{"name_en": "Annual", "name_fr": "Annuelle", "term_months": 12})
+	toronto, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	y, m, d := time.Now().In(toronto).Date()
+	noon := time.Date(y, m, d, 12, 0, 0, 0, toronto)
+	today := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	// Three members, opted in: one ending in 30 days, one today, one in 10
+	// days; and one never asked.
+	member := func(name, email, language string, endsIn int, optIn bool) oapi.Membership {
+		p := addPerson(t, api, staff, tenant, map[string]any{"first_name": name, "emails": []string{email}, "language": language})
+		if optIn {
+			recordConsent(t, api, staff, tenant, p.Id, map[string]any{"channel": "email", "status": "opted_in", "source": "in_person"})
+		}
+		ms := addMembership(t, api, staff, tenant, map[string]any{"person_id": p.Id, "type_id": annual.Id, "starts_on": "2020-01-01"})
+		if _, err := db.Superuser.Exec(t.Context(), "UPDATE person_memberships SET ends_on = $2 WHERE id = $1", ms.Id, today.AddDate(0, 0, endsIn)); err != nil {
+			t.Fatal(err)
+		}
+		return ms
+	}
+	member("Sam", "sam@example.test", "en", 30, true)
+	member("Léa", "lea@example.test", "fr", 0, true)
+	member("Kim", "kim@example.test", "en", 10, true)
+	member("Riley", "riley@example.test", "en", 30, false)
+
+	runDaily(t, box, tenant, messaging.AutomaticMembershipEnding, noon)
+	runDaily(t, box, tenant, messaging.AutomaticMembershipEnding, noon.Add(time.Hour))
+	sam := box.only(t, "sam@example.test")
+	if sam.Subject != "Your Annual membership" || !strings.Contains(sam.Text, "Hello Sam, it ends on "+monthsEN[today.AddDate(0, 0, 30).Month()-1]) ||
+		sam.Unsubscribe == "" || sam.Tags["automatic"] != "membership_ending" {
+		t.Errorf("Sam's reminder = %+v", sam)
+	}
+	if lea := box.only(t, "lea@example.test"); lea.Subject != "Votre adhésion Annuelle" || !strings.Contains(lea.Text, "Bonjour Léa, elle prend fin le") {
+		t.Errorf("Léa's reminder = %+v", lea)
+	}
+	for _, to := range []string{"kim@example.test", "riley@example.test"} {
+		if n := len(box.to(to)); n != 0 {
+			t.Errorf("%s was sent %d reminders", to, n)
+		}
+	}
+}
+
+var monthsEN = [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}

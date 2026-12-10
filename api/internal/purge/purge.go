@@ -28,6 +28,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
@@ -80,6 +81,8 @@ type Erased struct {
 	// Tasks are the team's tasks about them, whose titles may name them
 	// (decision 0055).
 	Tasks int64
+	// Memberships are their memberships, with every term (decision 0062).
+	Memberships int64
 	// Conversations are the threads in the social inbox linked to them,
 	// conversations and comment threads, with the commenter's other
 	// comment threads on the same account (decision 0035).
@@ -153,6 +156,9 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 		if out.Tasks, err = tasks.PurgeTasksOf(ctx, tx, ids); err != nil {
 			return err
 		}
+		if out.Memberships, err = memberships.PurgeMembershipsOf(ctx, tx, ids); err != nil {
+			return err
+		}
 		// Before the people go: their addresses and numbers are read
 		// from them.
 		if out.Fingerprints, err = contacts.RememberErased(ctx, tx, key, tenantID, ids); err != nil {
@@ -174,7 +180,7 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 			TenantID: tenantID, Action: "person.erased", EntityType: "person", EntityID: personID,
 			Metadata: map[string]any{
 				"reason": reason, "people": out.People, "cases": out.Cases, "documents": out.Documents, "conversations": out.Conversations,
-				"activities": out.Activities, "tasks": out.Tasks, "imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
+				"activities": out.Activities, "tasks": out.Tasks, "memberships": out.Memberships, "imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
 			},
 		})
 	})
@@ -230,6 +236,9 @@ type Purged struct {
 	// Tasks are those deleted earlier than Periods.Deleted ago, and those
 	// about people purged (decision 0055).
 	Tasks int64
+	// Memberships are those deleted earlier than Periods.Deleted ago, and
+	// those of people purged, with their terms (decision 0062).
+	Memberships int64
 	// Pictures are those of the posts removed, and those on no post for
 	// social.LooseMediaKept (decision 0034), files and rows.
 	Pictures int64
@@ -282,6 +291,7 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.Organisations += got.Organisations
 		out.Activities += got.Activities
 		out.Tasks += got.Tasks
+		out.Memberships += got.Memberships
 		out.Pictures += got.Pictures
 		out.AuditEvents += got.AuditEvents
 		out.WebhookDeliveries += got.WebhookDeliveries
@@ -358,6 +368,14 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		out.Tasks += deletedTasks
+		if out.Memberships, err = memberships.PurgeMembershipsOf(ctx, tx, people); err != nil {
+			return err
+		}
+		deletedMemberships, err := memberships.PurgeDeletedMemberships(ctx, tx, deleted)
+		if err != nil {
+			return err
+		}
+		out.Memberships += deletedMemberships
 		if out.People, err = contacts.PurgePeople(ctx, tx, people); err != nil {
 			return err
 		}
@@ -398,7 +416,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.WebhookDeliveries, err = webhooks.Purge(ctx, tx, now); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations+out.Activities+out.Tasks == 0 {
+		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations+out.Activities+out.Tasks+out.Memberships == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
@@ -408,6 +426,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
 				"posts": out.Posts, "pictures": out.Pictures, "audit_events": out.AuditEvents,
 				"organisations": out.Organisations, "activities": out.Activities, "tasks": out.Tasks,
+				"memberships": out.Memberships,
 			},
 		})
 	})

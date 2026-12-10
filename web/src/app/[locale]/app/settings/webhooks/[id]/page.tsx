@@ -74,6 +74,7 @@ export default async function WebhookPage({ params }: Props) {
                 id={id}
                 initial={{ url: hook.data.url, description: hook.data.description, events: hook.data.events, includePersonalData: hook.data.include_personal_data }}
                 update={updateWebhook}
+                packs={ws.current.packs}
               />
             </SettingsCard>
           </section>

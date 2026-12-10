@@ -92,6 +92,14 @@ func toAPIAccount(a Account) oapi.PaymentAccount {
 	return out
 }
 
+// ToAPI is a payment as the API gives it, for other modules that make
+// payments (decision 0062).
+func ToAPI(p Payment) oapi.Payment { return toAPIPayment(p) }
+
+// Problem is the status and body the API answers a payments error with,
+// for other modules that make payments.
+func Problem(ctx context.Context, err error) (int, oapi.Error) { return problem(ctx, err) }
+
 func toAPIPayment(p Payment) oapi.Payment {
 	out := oapi.Payment{
 		Id: p.ID, Kind: oapi.PaymentKind(p.Kind), AmountCents: p.AmountCents, Currency: oapi.PaymentCurrency(p.Currency),
@@ -110,6 +118,10 @@ func toAPIPayment(p Payment) oapi.Payment {
 	if p.SubscriptionStatus != nil {
 		s := oapi.SubscriptionStatus(*p.SubscriptionStatus)
 		out.SubscriptionStatus = &s
+	}
+	if p.Purpose != nil && p.Purpose.Kind == PurposeMembership {
+		id := p.Purpose.ID
+		out.MembershipId = &id
 	}
 	return out
 }

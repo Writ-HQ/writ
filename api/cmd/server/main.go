@@ -32,6 +32,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/mailin"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
@@ -131,6 +132,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	contactService.OnMerge(activities.MovePersonActivities)
 	contactService.OnMerge(tasks.MovePersonTasks)
 	contactService.OnMerge(payments.MovePersonPayments)
+	contactService.OnMerge(memberships.MovePersonMemberships)
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
@@ -184,6 +186,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService).WithClicks(cfg.ClicksCounted())
 	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(pool, inserter, socialOpts)
+	paymentService := payments.NewService(pool, inserter, payments.Options{
+		Provider: paymentProvider, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
+	})
+	// Memberships (decision 0062) ask the payments module for payment
+	// links; the worker adds a term when one is paid.
+	memberService := memberships.NewService(pool, paymentService, webhookService)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)),
@@ -192,19 +200,18 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Cases:    cases.NewHandler(caseService),
 		Today: today.NewHandler(caseService, taskService).WithSetup(today.Setup{
 			People: contactService, Team: tenantService, Social: socialService, Forms: formService, Mailings: mailService,
-		}),
-		Audit:   auditlog.NewHandler(pool),
-		Imports: imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
-		Exports: exports.NewHandler(exports.NewService(pool, inserter, store)),
-		Mail:    messaging.NewHandler(mailService),
-		Forms:   forms.NewHandler(formService),
-		Social:  social.NewHandler(socialService),
-		Payments: payments.NewHandler(payments.NewService(pool, inserter, payments.Options{
-			Provider: paymentProvider, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
-		})),
+		}).WithMemberships(memberService),
+		Audit:    auditlog.NewHandler(pool),
+		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
+		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
+		Mail:     messaging.NewHandler(mailService),
+		Forms:    forms.NewHandler(formService),
+		Social:   social.NewHandler(socialService),
+		Payments: payments.NewHandler(paymentService),
 		Activity: activities.NewHandler(activities.NewService(pool)),
 		Timeline: timeline.NewHandler(timeline.NewService(pool)),
 		Tasks:    tasks.NewHandler(taskService),
+		Members:  memberships.NewHandler(memberService),
 		APIKeys:  apikeys.NewHandler(apiKeyService),
 		Webhooks: webhooks.NewHandler(webhookService),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,

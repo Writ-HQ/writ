@@ -26,13 +26,23 @@ const tenantParam = "tenant_id"
 // For a tenant whose kind lacks the pack, TenantContext answers 404, as for
 // an unknown path.
 var packOperations = map[string]tenants.Pack{
-	"GET /v1/tenants/{tenant_id}/payment-account":             tenants.PackPayments,
-	"DELETE /v1/tenants/{tenant_id}/payment-account":          tenants.PackPayments,
-	"POST /v1/tenants/{tenant_id}/payment-account/onboarding": tenants.PackPayments,
-	"POST /v1/tenants/{tenant_id}/payment-account/refresh":    tenants.PackPayments,
-	"GET /v1/tenants/{tenant_id}/payments":                    tenants.PackPayments,
-	"POST /v1/tenants/{tenant_id}/payments":                   tenants.PackPayments,
-	"GET /v1/tenants/{tenant_id}/payments/{payment_id}":       tenants.PackPayments,
+	"GET /v1/tenants/{tenant_id}/payment-account":                           tenants.PackPayments,
+	"DELETE /v1/tenants/{tenant_id}/payment-account":                        tenants.PackPayments,
+	"POST /v1/tenants/{tenant_id}/payment-account/onboarding":               tenants.PackPayments,
+	"POST /v1/tenants/{tenant_id}/payment-account/refresh":                  tenants.PackPayments,
+	"GET /v1/tenants/{tenant_id}/payments":                                  tenants.PackPayments,
+	"POST /v1/tenants/{tenant_id}/payments":                                 tenants.PackPayments,
+	"GET /v1/tenants/{tenant_id}/payments/{payment_id}":                     tenants.PackPayments,
+	"GET /v1/tenants/{tenant_id}/membership-types":                          tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/membership-types":                         tenants.PackNonprofit,
+	"PUT /v1/tenants/{tenant_id}/membership-types/{type_id}":                tenants.PackNonprofit,
+	"GET /v1/tenants/{tenant_id}/memberships":                               tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/memberships":                              tenants.PackNonprofit,
+	"GET /v1/tenants/{tenant_id}/memberships/{membership_id}":               tenants.PackNonprofit,
+	"DELETE /v1/tenants/{tenant_id}/memberships/{membership_id}":            tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/memberships/{membership_id}/renew":        tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/memberships/{membership_id}/cancel":       tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/memberships/{membership_id}/payment-link": tenants.PackNonprofit,
 }
 
 // apiKeyOperations are the operations a workspace API key may call
@@ -85,6 +95,11 @@ var apiKeyOperations = map[string]bool{
 	"GET /v1/tenants/{tenant_id}/signup-forms/{form_id}":                                true,
 	"GET /v1/tenants/{tenant_id}/mailings":                                              true,
 	"GET /v1/tenants/{tenant_id}/mailings/{mailing_id}":                                 true,
+	"GET /v1/tenants/{tenant_id}/membership-types":                                      true,
+	"GET /v1/tenants/{tenant_id}/memberships":                                           true,
+	"POST /v1/tenants/{tenant_id}/memberships":                                          true,
+	"GET /v1/tenants/{tenant_id}/memberships/{membership_id}":                           true,
+	"POST /v1/tenants/{tenant_id}/memberships/{membership_id}/renew":                    true,
 }
 
 // errNoUser is reported when a tenant-scoped request arrives without an
