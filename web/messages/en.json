@@ -553,7 +553,8 @@
       },
       "workspaces": "Your workspaces",
       "workspaceMenu": "Workspace: {name}. Switch or create a workspace",
-      "createWorkspace": "Create a workspace"
+      "createWorkspace": "Create a workspace",
+      "mailingReviews": "Mailing reviews"
     },
     "about": {
       "casework": "Track every request from constituents, from first contact to resolution.",
@@ -4363,6 +4364,38 @@
         "saveHours": "Save",
         "logSave": "Log hours"
       }
+    },
+    "reviews": {
+      "title": "Mailing reviews",
+      "description": "Each workspace on a free trial has its first mailing to more than 500 people checked here before it goes out. You see what it says and how many it would reach, never who.",
+      "notAllowedTitle": "Only Writ’s team reviews mailings",
+      "notAllowedBody": "This page is for platform admins.",
+      "loadError": "The mailings waiting for review couldn’t be loaded",
+      "loadErrorBody": "Reload the page to try again.",
+      "emptyTitle": "Nothing waiting",
+      "emptyBody": "No mailing is waiting for review.",
+      "requested": "sent for review {date}",
+      "audience": "Would reach",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "from": "From",
+      "replyTo": "Replies to",
+      "lang": {
+        "en": "English",
+        "fr": "French"
+      },
+      "approve": "Approve and send",
+      "approveTitle": "Approve the mailing from {name}?",
+      "approveBody": "It goes out at once, and this workspace’s later mailings won’t wait for review. Its sender is emailed.",
+      "approved": "Approved. It’s going out.",
+      "refuse": "Refuse",
+      "refuseTitle": "Refuse the mailing from {name}?",
+      "refuseBody": "It goes back to the workspace as a draft. Its sender is emailed and sees your note on the draft.",
+      "note": "Note for the sender (optional)",
+      "noteHint": "Say what to change. Up to {max} characters.",
+      "noteTooLong": "Use {max} characters or fewer.",
+      "cancel": "Cancel",
+      "refused": "Refused. It’s a draft again.",
+      "gone": "It’s no longer waiting: someone else decided, or its sender took it back."
     }
   },
   "About": {

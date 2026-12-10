@@ -602,7 +602,8 @@ self-service (GET /v1/me's workspace_kinds). During a trial a workspace
 sends at most 200 mailing emails a day on its clock (the send job sets
 held_until and snoozes), and its first mailing to more than 500 people
 is in_review until a platform admin approves or refuses it (GET
-/v1/admin/mailing-reviews, POST .../approve and .../refuse, through the
+/v1/admin/mailing-reviews, POST .../approve and .../refuse; web
+/app/reviews in the workspace menu; through the
 mailings_in_review and review_mailing database functions; audited in the
 workspace; the sender is emailed); after one approval
 (mail_settings.large_send_approved_at) nothing waits. The web app's

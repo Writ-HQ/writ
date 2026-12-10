@@ -31,10 +31,10 @@ here as its checks pass.
       against Force MFA, Zitadel's limits noted); `ABUSE_EMAIL` names an
       address someone reads; and someone at Writ is named to review
       large first mailings each working day.
-- [ ] **A screen for reviewing mailings.** Platform admins approve or
-      refuse a trial's large first mailing through the API only
-      (`/v1/admin/mailing-reviews`); build a page in the web app before
-      sign-up opens, so a reviewer never needs a token. See
+- [x] **A screen for reviewing mailings.** Platform admins approve or
+      refuse a trial's large first mailing at `/app/reviews`, linked from
+      the workspace menu, so a reviewer never needs a token. Done
+      2026-12-11 (issue #167), not yet used on staging. See
       decisions/0067.
 - [ ] **Payments stay off until #123 answers data residency.** Stripe
       stores payment data outside Canada. Set `STRIPE_SECRET_KEY` in no
