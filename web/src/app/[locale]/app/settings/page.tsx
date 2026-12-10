@@ -8,6 +8,8 @@ import { Team, type TeamInvitation, type TeamMember } from "@/components/app/tea
 import { WorkspaceClock } from "@/components/app/workspace-clock";
 import { Card, PageTitle } from "@/components/dashboard/kit";
 import { ChecklistSetting } from "@/components/settings/checklist-setting";
+import { SectionSettings } from "@/components/settings/section-settings";
+import { choosableSections } from "@/components/dashboard/sections";
 import { PlanSetting } from "@/components/settings/plan-setting";
 import { CustomFieldSettings } from "@/components/settings/custom-fields";
 import { TagSettings, TopicSettings } from "@/components/settings/tags-and-topics";
@@ -24,9 +26,23 @@ import { loadFields, loadTags } from "@/lib/people/server";
 import { setChecklistHidden } from "@/lib/today/actions";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
+import type { ChosenSection } from "@/lib/workspace/workspace";
 
 import { createTopic, deleteTopic, renameTopic } from "../casework/actions";
-import { changeRole, createField, deleteField, deleteTag, invite, leaveWorkspace, removeMember, renameTag, revokeInvitation, setTimeZone, updateField } from "./actions";
+import {
+  changeRole,
+  createField,
+  deleteField,
+  deleteTag,
+  invite,
+  leaveWorkspace,
+  removeMember,
+  renameTag,
+  revokeInvitation,
+  setSections,
+  setTimeZone,
+  updateField,
+} from "./actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -72,7 +88,12 @@ export default async function SettingsPage({ params }: Props) {
   const index = [
     { id: "plan", label: ts("index.plan") },
     { id: "time-zone", label: ts("index.timeZone") },
-    ...(can(current.role, "tenant.update") ? [{ id: "checklist", label: ts("index.checklist") }] : []),
+    ...(can(current.role, "tenant.update")
+      ? [
+          { id: "sections", label: ts("index.sections") },
+          { id: "checklist", label: ts("index.checklist") },
+        ]
+      : []),
     { id: "team", label: ts("index.team") },
     ...(managesFields ? [{ id: "custom-fields", label: ts("index.fields") }] : []),
     ...(managesTags ? [{ id: "tags", label: ts("index.tags") }] : []),
@@ -123,6 +144,16 @@ export default async function SettingsPage({ params }: Props) {
       <section id="time-zone" aria-labelledby="clock-heading" className="mt-8 scroll-mt-20">
         <WorkspaceClock headingId="clock-heading" zone={current.timeZone} canChange={can(current.role, "tenant.update")} save={setTimeZone} />
       </section>
+      {can(current.role, "tenant.update") && (
+        <section id="sections" aria-labelledby="sections-heading" className="mt-8 scroll-mt-20">
+          <SectionSettings
+            headingId="sections-heading"
+            choosable={choosableSections(current.packs).map((s) => s.key as ChosenSection)}
+            shown={current.sections}
+            save={setSections}
+          />
+        </section>
+      )}
       {can(current.role, "tenant.update") && (
         <section id="checklist" aria-labelledby="checklist-heading" className="mt-8 scroll-mt-20">
           <ChecklistSetting headingId="checklist-heading" hidden={current.checklistHidden} save={setChecklistHidden} />

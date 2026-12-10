@@ -1,5 +1,5 @@
 import { can, type Permission, type Role } from "../../lib/workspace/roles";
-import type { Pack } from "../../lib/workspace/workspace";
+import type { ChosenSection, Pack } from "../../lib/workspace/workspace";
 
 // The app's sections: their keys, paths and 16-unit icon paths, the
 // permission a role needs to see each, and the pack a workspace needs for
@@ -56,14 +56,32 @@ export type SectionKey = (typeof sections)[number]["key"];
 
 export type Section = (typeof sections)[number];
 
+/** The sections every workspace shows, whatever it chose (decision 0066). */
+const alwaysShown: ReadonlySet<string> = new Set(["overview", "contacts", "settings"]);
+
 /**
  * The sections a role sees: those it has the permission for, in a pack the
- * workspace has (or in none). With no role (the public preview) all; with
- * no workspace yet, only those that need nothing.
+ * workspace has (or in none), that the workspace chose to show (null for
+ * every one). With no role (the public preview) all; with no workspace
+ * yet, only those that need nothing. Hiding a section only tidies the
+ * sidebar: its pages still open for a role that may use them.
  */
-export function visibleSections(role: Role | null | undefined, packs: readonly Pack[] = []): Section[] {
+export function visibleSections(role: Role | null | undefined, packs: readonly Pack[] = [], chosen: readonly ChosenSection[] | null = null): Section[] {
   if (role === undefined) return [...sections];
-  return sections.filter((s) => allowed(s, role, packs));
+  return sections.filter((s) => allowed(s, role, packs) && shows(s.key, chosen));
+}
+
+/**
+ * The sections a workspace may choose to show or hide: those it may have
+ * (its packs), without the core three, in sidebar order.
+ */
+export function choosableSections(packs: readonly Pack[]): Section[] {
+  return sections.filter((s) => !alwaysShown.has(s.key) && ("pack" in s ? packs.includes(s.pack) : true));
+}
+
+/** Whether the workspace's choice shows a section: always for the core three. */
+export function shows(key: string, chosen: readonly ChosenSection[] | null): boolean {
+  return chosen === null || alwaysShown.has(key) || (chosen as readonly string[]).includes(key);
 }
 
 /** Whether a section is shown: its permission, then its pack. */

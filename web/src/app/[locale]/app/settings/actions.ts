@@ -12,6 +12,8 @@ import { can, roles, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 import { assignableRoles, invitableRoles } from "@/lib/workspace/team";
 import { isTimeZone } from "@/lib/workspace/time-zone";
+import { chosenSections } from "@/lib/workspace/setup";
+import type { ChosenSection } from "@/lib/workspace/workspace";
 
 // The Team page's changes. Each checks its input and the user's role (so
 // it never sends what would be refused), then lets the API decide: it
@@ -100,6 +102,22 @@ export async function setTimeZone(locale: string, zone: string): Promise<ActionR
   if (!can(ctx.current.role, "tenant.update")) return { ok: false, error: "permission_denied" };
   const got = await callApi(() =>
     ctx.api.PATCH("/v1/tenants/{tenant_id}", { params: { path: { tenant_id: ctx.current.id } }, body: { time_zone: zone } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/**
+ * The sections the workspace shows in the sidebar (decision 0066): owners
+ * and admins. Hiding one changes no one's access.
+ */
+export async function setSections(locale: string, chosen: string[]): Promise<ActionResult> {
+  const ctx = await actionWorkspace(locale);
+  if (!ctx || !Array.isArray(chosen) || !chosen.every((c) => (chosenSections as readonly unknown[]).includes(c)) || new Set(chosen).size !== chosen.length) return badInput;
+  if (!can(ctx.current.role, "tenant.update")) return { ok: false, error: "permission_denied" };
+  const got = await callApi(() =>
+    ctx.api.PATCH("/v1/tenants/{tenant_id}", { params: { path: { tenant_id: ctx.current.id } }, body: { sections: chosen as ChosenSection[] } }),
   );
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();

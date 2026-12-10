@@ -1,6 +1,7 @@
 # Proposal: Sign-up and setting up a workspace
 
-Status: proposal, 2026-12-09. Not approved; nothing here is built.
+Status: proposal, 2026-12-09. The questions, starter sets and sections
+are built (decision 0066); sign-up and its safeguards are not.
 
 Decided (decision 0047): anyone can sign up and create a workspace on
 their own, of every kind, and every new workspace gets a 14-day free
