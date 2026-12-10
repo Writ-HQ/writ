@@ -76,6 +76,16 @@ func LocationOf(ctx context.Context, tx pgx.Tx) (*time.Location, error) {
 	return Tenant{TimeZone: zone}.Location(), nil
 }
 
+// TodayOf returns the day it is at now on the clock of the tenant of tx
+// (Tenant.Today), for work that has no Membership, like LocationOf.
+func TodayOf(ctx context.Context, tx pgx.Tx, now time.Time) (time.Time, error) {
+	zone, err := tenantsdb.New(tx).CurrentTenantTimeZone(ctx)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("tenants: reading the tenant's time zone: %w", err)
+	}
+	return Tenant{TimeZone: zone}.Today(now), nil
+}
+
 // CurrentTenantName returns the name of the tenant of tx, which must come
 // from database.WithTenant or WithSystem: for messages Writ sends on the
 // tenant's behalf.

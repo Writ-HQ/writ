@@ -654,6 +654,20 @@ func (q *Queries) MembershipsOfPersonForUpdate(ctx context.Context, personID uui
 	return items, nil
 }
 
+const moveCancellations = `-- name: MoveCancellations :exec
+UPDATE membership_cancellations SET membership_id = $1 WHERE membership_id = $2
+`
+
+type MoveCancellationsParams struct {
+	ToMembership   uuid.UUID
+	FromMembership uuid.UUID
+}
+
+func (q *Queries) MoveCancellations(ctx context.Context, arg MoveCancellationsParams) error {
+	_, err := q.db.Exec(ctx, moveCancellations, arg.ToMembership, arg.FromMembership)
+	return err
+}
+
 const moveDeletedMemberships = `-- name: MoveDeletedMemberships :exec
 UPDATE person_memberships SET person_id = $1 WHERE person_id = $2 AND deleted_at IS NOT NULL
 `
@@ -693,6 +707,24 @@ type MoveTermsParams struct {
 
 func (q *Queries) MoveTerms(ctx context.Context, arg MoveTermsParams) error {
 	_, err := q.db.Exec(ctx, moveTerms, arg.ToMembership, arg.FromMembership)
+	return err
+}
+
+const recordCancellation = `-- name: RecordCancellation :exec
+INSERT INTO membership_cancellations (tenant_id, membership_id, cancelled_at, cancelled_by)
+VALUES (current_tenant_id(), $1, $2, $3)
+`
+
+type RecordCancellationParams struct {
+	MembershipID uuid.UUID
+	CancelledAt  time.Time
+	CancelledBy  uuid.NullUUID
+}
+
+// Kept for the person's timeline: a renewal takes back the cancellation
+// on person_memberships, never this.
+func (q *Queries) RecordCancellation(ctx context.Context, arg RecordCancellationParams) error {
+	_, err := q.db.Exec(ctx, recordCancellation, arg.MembershipID, arg.CancelledAt, arg.CancelledBy)
 	return err
 }
 

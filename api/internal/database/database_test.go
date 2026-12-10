@@ -459,7 +459,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 var allTables = []string{
 	"activities", "api_key_uses", "api_keys", "audit_log", "automatic_messages", "automatic_sends", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
 	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
-	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_terms", "membership_types", "memberships", "organisations", "payment_accounts",
+	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types", "memberships", "organisations", "payment_accounts",
 	"payment_events", "payment_subscriptions", "payments", "people", "person_emails", "person_field_values", "person_memberships",
 	"person_organisations", "person_phones", "person_relationships",
 	"person_tags", "security_events", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
@@ -742,7 +742,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
 			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
 			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0,
-			"membership_types": 0, "person_memberships": 0, "membership_terms": 0}
+			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]

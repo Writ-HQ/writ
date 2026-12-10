@@ -4,7 +4,8 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import { typeName, type Membership, type MembershipStatus, type MembershipType } from "@/lib/memberships/memberships";
+import { dayText, typeName, type Membership, type MembershipStatus, type MembershipType } from "@/lib/memberships/memberships";
+import { fullName } from "@/lib/people/people";
 
 /** A membership's status as a small pill: ending and lapsed stand out. */
 export function StatusPill({ status }: { status: MembershipStatus }) {
@@ -22,7 +23,7 @@ export function StatusPill({ status }: { status: MembershipStatus }) {
 /** A calendar day (YYYY-MM-DD) in the reader's words, never moved by a time zone. */
 export function useDay() {
   const format = useFormatter();
-  return (day: string) => format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
+  return (day: string) => dayText(format, day);
 }
 
 /**
@@ -49,13 +50,13 @@ export function MembershipsTable({ memberships, types, showPerson = true }: { me
         </thead>
         <tbody>
           {memberships.map((m) => {
-            const name = [m.person.first_name, m.person.last_name].filter(Boolean).join(" ");
+            const name = fullName(m.person);
             return (
               <tr key={m.id} className="border-b border-line/70 last:border-0">
                 {showPerson && (
                   <td className="py-2.5 pr-4">
                     <Link href={`/app/memberships/${m.id}`} className="font-medium underline-offset-2 hover:underline">
-                      {m.person.deleted ? t("deletedPerson") : name || t("unnamed")}
+                      {m.person.deleted ? t("deletedPerson") : name ?? t("unnamed")}
                     </Link>
                   </td>
                 )}

@@ -6,7 +6,8 @@ import { z } from "zod";
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
 import { callApi } from "@/lib/api/call";
-import { byHand, NAME_MAX, NOTE_MAX } from "@/lib/memberships/memberships";
+import { AMOUNT_MAX, AMOUNT_MIN, byHand, NAME_MAX, NOTE_MAX, PRICE_MAX, PRICE_MIN } from "@/lib/memberships/memberships";
+import { hasMemberships } from "@/lib/memberships/server";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 
@@ -16,7 +17,7 @@ import { actionWorkspace } from "@/lib/workspace/server";
 
 async function workspaceFor(locale: string, permission: Permission) {
   const ctx = await actionWorkspace(locale);
-  if (!ctx || !ctx.current.packs.includes("nonprofit")) return { ctx: null, refused: badInput };
+  if (!ctx || !hasMemberships(ctx)) return { ctx: null, refused: badInput };
   if (!can(ctx.current.role, permission)) return { ctx: null, refused: { ok: false, error: "permission_denied" } as const };
   return { ctx, refused: null };
 }
@@ -27,7 +28,7 @@ const typeBody = z
     name_en: name,
     name_fr: name,
     term_months: z.union([z.literal(1), z.literal(3), z.literal(6), z.literal(12), z.literal(24), z.null()]),
-    price_cents: z.number().int().min(100).max(10_000_000).nullable(),
+    price_cents: z.number().int().min(PRICE_MIN).max(PRICE_MAX).nullable(),
   })
   .strict()
   .refine((b) => b.name_en !== null || b.name_fr !== null);
@@ -63,7 +64,7 @@ export async function updateType(locale: string, input: unknown): Promise<Action
   return result;
 }
 
-const amount = z.number().int().min(1).max(10_000_000).optional();
+const amount = z.number().int().min(AMOUNT_MIN).max(AMOUNT_MAX).optional();
 const note = z.string().max(NOTE_MAX).optional();
 
 const createBody = z

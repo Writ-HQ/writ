@@ -9,6 +9,9 @@ import { PrintReport } from "@/components/contacts/print-report";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
+import { dayText, typeName } from "@/lib/memberships/memberships";
+import { hasMemberships, loadTypes } from "@/lib/memberships/server";
+import { formatCents } from "@/lib/payments/payments";
 import { collect, PAGE, reportFileName, type Collected } from "@/lib/people/access-report";
 import { addressLines, displayPhone, fieldToText, fullName } from "@/lib/people/people";
 import { loadFields } from "@/lib/people/server";
@@ -45,7 +48,8 @@ export default async function AccessReportPage({ params }: Props) {
   if (!person?.ok) return <LoadError title={t("loadError")} body={t("loadErrorBody")} />;
   const p = person.data;
 
-  const [fields, consent, household, cases, threads, mailings] = await Promise.all([
+  const members = hasMemberships(ws);
+  const [fields, consent, household, cases, threads, mailings, memberships, types] = await Promise.all([
     loadFields({ ...ws, locale }),
     collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: PAGE, cursor } } }))),
     p.household
@@ -54,6 +58,10 @@ export default async function AccessReportPage({ params }: Props) {
     collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases", { params: { path: { tenant_id: tenant }, query: { person_id: id, limit: PAGE, cursor } } }))),
     collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/social-threads", { params: { path: { tenant_id: tenant }, query: { person_id: id, limit: PAGE, cursor } } }))),
     collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/mailings", { params: { path, query: { limit: PAGE, cursor } } }))),
+    members
+      ? collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/memberships", { params: { path: { tenant_id: tenant }, query: { person_id: id, limit: PAGE, cursor } } })))
+      : null,
+    members ? loadTypes({ ...ws, locale }) : null,
   ]);
 
   // Each case's notes, documents and email; each conversation's messages.
@@ -67,6 +75,15 @@ export default async function AccessReportPage({ params }: Props) {
             collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/case-emails", { params: { path: { tenant_id: tenant }, query: { case_id: c.id, limit: PAGE, cursor } } }))),
           ]);
           return { c, notes, documents, emails };
+        }),
+      )
+    : [];
+  // Each membership again, for its terms (a list leaves them out).
+  const membershipDetails = memberships?.ok
+    ? await Promise.all(
+        memberships.items.map(async (m) => {
+          const got = await callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/memberships/{membership_id}", { params: { path: { tenant_id: tenant, membership_id: m.id } } }));
+          return { m, full: got.ok ? got.data : null };
         }),
       )
     : [];
@@ -88,6 +105,7 @@ export default async function AccessReportPage({ params }: Props) {
   const now = new Date();
   const tc = await getTranslations("App.consent");
   const tcase = await getTranslations("App.cases");
+  const tm = await getTranslations("App.memberships");
   const valued = fields.filter((f) => fieldToText(f.kind, p.fields[f.id]) !== "");
 
   return (
@@ -218,6 +236,42 @@ export default async function AccessReportPage({ params }: Props) {
               </ul>
             ))}
         </Part>
+
+        {memberships && (
+          <Part title={t("memberships")} state={memberships}>
+            {memberships.ok && membershipDetails.length === 0 && <p className="text-muted">{t("noneRecorded")}</p>}
+            {membershipDetails.map(({ m, full }) => {
+              const type = types?.find((y) => y.id === m.type_id);
+              return (
+                <section key={m.id} className="mt-3 break-inside-avoid border-t border-line pt-3 first:mt-0 first:border-0 first:pt-0">
+                  <h3 className="font-semibold">
+                    {type ? typeName(type, locale) : tm("table.membership")} · {tm(`status.${m.status}`)}
+                  </h3>
+                  <Rows
+                    rows={[
+                      [tm("joined"), m.joined_on ? dayText(format, m.joined_on) : tm("notYet")],
+                      [tm("ends"), m.ends_on ? dayText(format, m.ends_on) : m.joined_on ? tm("table.forLife") : t("none")],
+                      ...(m.cancelled_at ? [[tm("cancelledOn"), when(m.cancelled_at)] as [string, string]] : []),
+                    ]}
+                  />
+                  {full === null ? (
+                    <p className="font-medium text-bad">{t("partFailed")}</p>
+                  ) : (
+                    <ul className="mt-2 flex flex-col gap-1">
+                      {full.terms.map((term) => (
+                        <li key={term.id}>
+                          {term.ends_on ? tm("termDays", { from: dayText(format, term.starts_on), to: dayText(format, term.ends_on) }) : tm("termForLife", { from: dayText(format, term.starts_on) })}
+                          {" · "}
+                          {[tm(`paidBy.${term.paid_by}`), term.amount_cents !== null && formatCents(term.amount_cents, locale), term.note].filter(Boolean).join(" · ")}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </Part>
+        )}
 
         <footer className="border-t border-line pt-4 text-[12.5px] text-muted">{t("footer")}</footer>
       </article>

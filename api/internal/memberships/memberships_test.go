@@ -111,3 +111,11 @@ func TestTypeName(t *testing.T) {
 		t.Error("describe does not fall back")
 	}
 }
+
+func TestEveryTimelineKindHasAnItemKind(t *testing.T) {
+	for _, k := range []TimelineKind{Started, Renewed, CancelledNow} {
+		if got := (TimelineEntry{Kind: k}).ItemKind(); got == "" || !got.Valid() {
+			t.Errorf("%s: item kind %q", k, got)
+		}
+	}
+}

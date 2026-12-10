@@ -12,6 +12,35 @@ import (
 	"github.com/google/uuid"
 )
 
+const purgeCancellationsDeletedBefore = `-- name: PurgeCancellationsDeletedBefore :execrows
+DELETE FROM membership_cancellations WHERE membership_id IN (
+	SELECT id FROM person_memberships WHERE deleted_at < $1)
+`
+
+func (q *Queries) PurgeCancellationsDeletedBefore(ctx context.Context, before *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeCancellationsDeletedBefore, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purgeCancellationsOfPeople = `-- name: PurgeCancellationsOfPeople :execrows
+
+DELETE FROM membership_cancellations WHERE membership_id IN (
+	SELECT id FROM person_memberships WHERE person_id = ANY($1::uuid[]))
+`
+
+// The purge tool's queries (decision 0021), run as writ_owner inside
+// database.WithPurge.
+func (q *Queries) PurgeCancellationsOfPeople(ctx context.Context, personIds []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeCancellationsOfPeople, personIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgeMembershipsDeletedBefore = `-- name: PurgeMembershipsDeletedBefore :execrows
 DELETE FROM person_memberships WHERE deleted_at < $1
 `
@@ -50,13 +79,10 @@ func (q *Queries) PurgeTermsDeletedBefore(ctx context.Context, before *time.Time
 }
 
 const purgeTermsOfPeople = `-- name: PurgeTermsOfPeople :execrows
-
 DELETE FROM membership_terms WHERE membership_id IN (
 	SELECT id FROM person_memberships WHERE person_id = ANY($1::uuid[]))
 `
 
-// The purge tool's queries (decision 0021), run as writ_owner inside
-// database.WithPurge.
 func (q *Queries) PurgeTermsOfPeople(ctx context.Context, personIds []uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, purgeTermsOfPeople, personIds)
 	if err != nil {

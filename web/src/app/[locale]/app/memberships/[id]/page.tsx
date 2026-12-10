@@ -10,10 +10,11 @@ import { StatusPill } from "@/components/memberships/memberships-table";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { canAskPayment, canRenew, typeName } from "@/lib/memberships/memberships";
+import { canAskPayment, canRenew, dayText, typeName } from "@/lib/memberships/memberships";
 import { hasMemberships, loadTypes } from "@/lib/memberships/server";
 import { formatCents } from "@/lib/payments/payments";
 import { loadPaymentAccount, takesPayments } from "@/lib/payments/server";
+import { fullName } from "@/lib/people/people";
 import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
@@ -51,9 +52,9 @@ export default async function MembershipPage({ params }: Props) {
   const [types, account] = await Promise.all([loadTypes(ctx), takesPayments(ws) && can(role, "payment.request") ? loadPaymentAccount(ctx) : null]);
   const type = types?.find((y) => y.id === m.type_id);
   const format = await getFormatter();
-  const day = (d: string) => format.dateTime(new Date(`${d}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
+  const day = (d: string) => dayText(format, d);
   const when = (at: string) => format.dateTime(new Date(at), { dateStyle: "medium", timeZone: ws.current.timeZone });
-  const person = [m.person.first_name, m.person.last_name].filter(Boolean).join(" ") || t("table.unnamed");
+  const person = fullName(m.person) ?? t("table.unnamed");
   const write = can(role, "membership.write");
 
   return (

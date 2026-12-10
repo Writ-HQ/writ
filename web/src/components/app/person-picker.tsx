@@ -13,12 +13,12 @@ import { displayPhone, fullName, type PersonRow } from "@/lib/people/people";
 type Search = (locale: string, input: { query: string }) => Promise<ActionResult<{ rows: PersonRow[]; nextCursor: string | null }>>;
 
 /**
- * Finds the person a case (or membership) is for, each found one linking
- * to `hrefPrefix` and their id. The search text stays in the page, never
- * the URL.
+ * Finds the person something new is for, such as a case or a membership,
+ * each found one linking to `hrefPrefix` and their id. The search text
+ * stays in the page, never the URL.
  */
-export function PersonPicker({ search, hrefPrefix = "/app/casework/new?person=" }: { search: Search; hrefPrefix?: string }) {
-  const t = useTranslations("App.caseForm");
+export function PersonPicker({ search, hrefPrefix }: { search: Search; hrefPrefix: string }) {
+  const t = useTranslations("App.personPicker");
   const locale = useLocale();
   const { run, pending } = useAction(search);
   const [query, setQuery] = useState("");

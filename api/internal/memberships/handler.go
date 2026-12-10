@@ -360,6 +360,16 @@ func ToAPI(ms Membership) oapi.Membership {
 	return out
 }
 
+// itemKinds is each TimelineKind as a timeline item's kind.
+var itemKinds = map[TimelineKind]oapi.TimelineItemKind{
+	Started:      oapi.TimelineItemKindMembershipStarted,
+	Renewed:      oapi.TimelineItemKindMembershipRenewed,
+	CancelledNow: oapi.TimelineItemKindMembershipCancelled,
+}
+
+// ItemKind is the kind of timeline item the entry is.
+func (e TimelineEntry) ItemKind() oapi.TimelineItemKind { return itemKinds[e.Kind] }
+
 // ToAPI is a timeline entry's membership as the API returns it.
 func (e TimelineEntry) ToAPI() oapi.TimelineMembership {
 	out := oapi.TimelineMembership{

@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { LoadError, NoAccess } from "@/components/app/states";
-import { PersonPicker } from "@/components/cases/person-picker";
+import { PersonPicker } from "@/components/app/person-picker";
 import { Card, PageTitle } from "@/components/dashboard/kit";
 import { MembershipForm } from "@/components/memberships/membership-form";
 import { Link } from "@/i18n/navigation";

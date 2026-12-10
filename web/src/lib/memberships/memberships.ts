@@ -25,6 +25,12 @@ export type ByHand = (typeof byHand)[number];
 
 export const NAME_MAX = 100;
 export const NOTE_MAX = 500;
+/** A term's amount, in cents (RenewMembershipRequest). */
+export const AMOUNT_MIN = 1;
+export const AMOUNT_MAX = 10_000_000;
+/** A type's price, in cents (CreateMembershipTypeRequest). */
+export const PRICE_MIN = 100;
+export const PRICE_MAX = 10_000_000;
 /** How far ahead a first term may start, in days, as the API allows. */
 export const DAYS_AHEAD = 30;
 /** The most types a workspace has (decision 0062). */
@@ -50,13 +56,25 @@ export function filtersFrom(query: Record<string, string | string[] | undefined>
   return { status, type };
 }
 
+/**
+ * A calendar day (YYYY-MM-DD) in the reader's words, never moved by a
+ * time zone. format is next-intl's formatter, on the server or not.
+ */
+export function dayText(format: { dateTime: (d: Date, o: { dateStyle: "medium"; timeZone: "UTC" }) => string }, day: string): string {
+  return format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
+}
+
+/** The filters as the list page's query, on its first page. */
+export function listParams(f: MembershipFilters): URLSearchParams {
+  const q = new URLSearchParams();
+  if (f.status) q.set("status", f.status);
+  if (f.type) q.set("type", f.type);
+  return q;
+}
+
 /** The list's path with filters changed, back on its first page. */
 export function listHref(f: MembershipFilters, change: Partial<MembershipFilters> = {}): string {
-  const next = { ...f, ...change };
-  const q = new URLSearchParams();
-  if (next.status) q.set("status", next.status);
-  if (next.type) q.set("type", next.type);
-  const s = q.toString();
+  const s = listParams({ ...f, ...change }).toString();
   return s ? `/app/memberships?${s}` : "/app/memberships";
 }
 
@@ -70,7 +88,7 @@ export function amountOf(typed: string): { ok: true; cents: number | null } | { 
   if (!typed.trim()) return { ok: true, cents: null };
   const cents = parseDollars(typed);
   if (cents === null) return { ok: false, problem: "amount" };
-  if (cents < 1 || cents > 10_000_000) return { ok: false, problem: "amountRange" };
+  if (cents < AMOUNT_MIN || cents > AMOUNT_MAX) return { ok: false, problem: "amountRange" };
   return { ok: true, cents };
 }
 
@@ -88,7 +106,7 @@ export function checkType(input: { nameEn: string; nameFr: string; term: string;
   if (input.price.trim()) {
     price = parseDollars(input.price);
     if (price === null) problems.price = "price";
-    else if (price < 100 || price > 10_000_000) problems.price = "priceRange";
+    else if (price < PRICE_MIN || price > PRICE_MAX) problems.price = "priceRange";
   }
   if (Object.keys(problems).length) return { ok: false, problems };
   const term = input.term === "life" ? null : Number(input.term);

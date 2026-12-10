@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { amountOf, canAskPayment, canRenew, checkType, filtersFrom, listHref, termValue, typeName } from "./memberships";
+import { amountOf, canAskPayment, canRenew, checkType, dayText, filtersFrom, listHref, listParams, termValue, typeName } from "./memberships";
 
 describe("typeName", () => {
   it("uses the reader's language, or the other", () => {
@@ -25,6 +25,7 @@ describe("filtersFrom and listHref", () => {
     expect(listHref({ status: null, type: null })).toBe("/app/memberships");
     expect(listHref({ status: "lapsed", type }, { status: null })).toBe(`/app/memberships?type=${type}`);
     expect(listHref({ status: null, type: null }, { status: "ending" })).toBe("/app/memberships?status=ending");
+    expect(listParams({ status: "lapsed", type }).toString()).toBe(`status=lapsed&type=${type}`);
   });
 });
 
@@ -80,5 +81,22 @@ describe("what a membership allows", () => {
     expect(canRenew({ joined_on: "2026-01-01", ends_on: null })).toBe(false);
     expect(canRenew({ joined_on: null, ends_on: null })).toBe(true);
     expect(canRenew({ joined_on: "2026-01-01", ends_on: "2027-01-01" })).toBe(true);
+  });
+});
+
+describe("dayText", () => {
+  it("formats the calendar day in UTC, so no time zone moves it", () => {
+    let seen: { at: string; options: object } | null = null;
+    const text = dayText(
+      {
+        dateTime: (d, options) => {
+          seen = { at: d.toISOString(), options };
+          return "ok";
+        },
+      },
+      "2031-01-01",
+    );
+    expect(text).toBe("ok");
+    expect(seen).toEqual({ at: "2031-01-01T12:00:00.000Z", options: { dateStyle: "medium", timeZone: "UTC" } });
   });
 });

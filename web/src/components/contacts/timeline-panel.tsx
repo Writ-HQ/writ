@@ -23,7 +23,7 @@ import {
   type TimelineSource,
 } from "@/lib/activities/activities";
 import { cn } from "@/lib/cn";
-import { typeName } from "@/lib/memberships/memberships";
+import { dayText, typeName } from "@/lib/memberships/memberships";
 import { fromWallClock, toWallClock } from "@/lib/posts/time";
 
 type Actions = {
@@ -222,7 +222,7 @@ function Row({
       label = t(`items.${item.kind}`);
       text = [
         typeName(m, locale),
-        m.ends_on && t("membershipUntil", { date: format.dateTime(new Date(`${m.ends_on}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }),
+        m.ends_on && t("membershipUntil", { date: dayText(format, m.ends_on) }),
         m.paid_by && tm(`paidBy.${m.paid_by}`),
       ]
         .filter(Boolean)

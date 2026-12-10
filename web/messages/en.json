@@ -900,6 +900,14 @@
       "first": "First page",
       "next": "Next page"
     },
+    "personPicker": {
+      "searchPlaceholder": "Name, email or phone",
+      "searchLabel": "Find a person",
+      "search": "Search",
+      "noMatches": "No one matches.",
+      "addPerson": "Add them first",
+      "unnamed": "No name"
+    },
     "noAccess": {
       "title": "Not available with your role",
       "body": "Ask an owner or admin of this workspace if you need it."
@@ -1716,11 +1724,6 @@
       "whoFor": "Who is it for?",
       "whoForHint": "Find the person by name, email or phone.",
       "personGone": "That person couldn’t be found. Search again.",
-      "searchPlaceholder": "Name, email or phone",
-      "searchLabel": "Find a person",
-      "search": "Search",
-      "noMatches": "No one matches.",
-      "addPerson": "Add them first",
       "summary": "What they need",
       "summaryHint": "One line, such as “Passport renewal is late”.",
       "status": "Status",
@@ -3379,6 +3382,7 @@
       "mailings": "Emails sent",
       "notSent": "Not sent",
       "unsubscribed": "unsubscribed {date}",
+      "memberships": "Memberships",
       "partFailed": "This part could not be loaded. Try again before sending the report.",
       "incomplete": "This part is longer than the report can show. Contact support before sending the report.",
       "footer": "Sign-in records and the audit log are kept about the team, not about this person, and are not part of this report.",

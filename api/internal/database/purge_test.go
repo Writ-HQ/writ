@@ -217,7 +217,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"automatic_sends": 1,
 		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_events": 0,
 		"tasks":              1,
-		"person_memberships": 1, "membership_terms": 1, "membership_types": 0,
+		"person_memberships": 1, "membership_terms": 1, "membership_cancellations": 1, "membership_types": 0,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
@@ -619,10 +619,11 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 	for id, deleted := range membershipAges {
 		var n int
 		if err := db.Superuser.QueryRow(ctx,
-			"SELECT (SELECT count(*) FROM person_memberships WHERE id = $1) + (SELECT count(*) FROM membership_terms WHERE membership_id = $1)", id).Scan(&n); err != nil {
+			`SELECT (SELECT count(*) FROM person_memberships WHERE id = $1) + (SELECT count(*) FROM membership_terms WHERE membership_id = $1)
+				+ (SELECT count(*) FROM membership_cancellations WHERE membership_id = $1)`, id).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
-		if want := map[bool]int{true: 2, false: 0}[deleted != nil && *deleted < 90*24*time.Hour]; n != want {
+		if want := map[bool]int{true: 3, false: 0}[deleted != nil && *deleted < 90*24*time.Hour]; n != want {
 			t.Errorf("membership deleted %v ago: %d rows left, want %d", deleted, n, want)
 		}
 	}
@@ -779,7 +780,7 @@ func newStore(t *testing.T) files.Store {
 }
 
 // seedMembership adds a membership of a new type for the person, with one
-// term, deleted at deletedAt if it is set.
+// term and one cancellation, deleted at deletedAt if it is set.
 func seedMembership(t *testing.T, tenantID, personID uuid.UUID, deletedAt *time.Time) uuid.UUID {
 	t.Helper()
 	ctx := t.Context()
@@ -794,6 +795,9 @@ func seedMembership(t *testing.T, tenantID, personID uuid.UUID, deletedAt *time.
 	}
 	if _, err := db.Superuser.Exec(ctx, `INSERT INTO membership_terms (tenant_id, membership_id, starts_on, ends_on, paid_by, note)
 		VALUES ($1, $2, '2030-01-01', '2030-12-31', 'cash', 'Paid at the door')`, tenantID, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Superuser.Exec(ctx, "INSERT INTO membership_cancellations (tenant_id, membership_id) VALUES ($1, $2)", tenantID, id); err != nil {
 		t.Fatal(err)
 	}
 	return id

@@ -14,7 +14,7 @@ import (
 func TestTenantCannotReadOrWriteAnotherTenantsMemberships(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
-	type seeded struct{ typeID, membershipID, termID uuid.UUID }
+	type seeded struct{ typeID, membershipID, termID, cancellationID uuid.UUID }
 	seed := func(tenantID, personID uuid.UUID) seeded {
 		t.Helper()
 		var s seeded
@@ -31,6 +31,11 @@ func TestTenantCannotReadOrWriteAnotherTenantsMemberships(t *testing.T) {
 		if err := db.Superuser.QueryRow(ctx,
 			"INSERT INTO membership_terms (tenant_id, membership_id, starts_on, ends_on, paid_by) VALUES ($1, $2, current_date, current_date + 364, 'cash') RETURNING id",
 			tenantID, s.membershipID).Scan(&s.termID); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Superuser.QueryRow(ctx,
+			"INSERT INTO membership_cancellations (tenant_id, membership_id) VALUES ($1, $2) RETURNING id",
+			tenantID, s.membershipID).Scan(&s.cancellationID); err != nil {
 			t.Fatal(err)
 		}
 		return s
@@ -61,6 +66,15 @@ func TestTenantCannotReadOrWriteAnotherTenantsMemberships(t *testing.T) {
 		}
 		if got, err := q.ListTimelineMemberships(ctx, membershipsdb.ListTimelineMembershipsParams{PersonID: f.b.person.ID, PageSize: 10}); err != nil || len(got) != 0 {
 			t.Errorf("tenant A reading tenant B's member's timeline: %v (%v)", got, err)
+		}
+		if _, err := q.TimelineMembershipAt(ctx, membershipsdb.TimelineMembershipAtParams{ID: b.cancellationID, PersonID: f.b.person.ID}); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's cancellation: err = %v", err)
+		}
+		if got, err := q.ListTimelineMemberships(ctx, membershipsdb.ListTimelineMembershipsParams{PersonID: f.a.person.ID, PageSize: 10}); err != nil || len(got) != 2 {
+			t.Errorf("tenant A's own timeline = %v (%v), want its term and cancellation", got, err)
+		}
+		if err := q.MoveCancellations(ctx, membershipsdb.MoveCancellationsParams{ToMembership: a.membershipID, FromMembership: b.membershipID}); err != nil {
+			return err
 		}
 		if got, err := q.ExportedMemberships(ctx, []uuid.UUID{f.b.person.ID}); err != nil || len(got) != 0 {
 			t.Errorf("tenant A exporting tenant B's memberships: %v (%v)", got, err)
@@ -97,6 +111,10 @@ func TestTenantCannotReadOrWriteAnotherTenantsMemberships(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var still uuid.UUID
+	if err := db.Superuser.QueryRow(ctx, "SELECT membership_id FROM membership_cancellations WHERE id = $1", b.cancellationID).Scan(&still); err != nil || still != b.membershipID {
+		t.Errorf("tenant A moved tenant B's cancellation to %v (%v)", still, err)
+	}
 	requireSQLState(t, inA(t, "INSERT INTO membership_types (tenant_id, name_en) VALUES ($1, 'x')", f.b.tenant.ID), insufficientPrivilege)
 	// A tenant's membership names only its own people and types.
 	requireSQLState(t, inA(t, "INSERT INTO person_memberships (tenant_id, person_id, type_id) VALUES ($1, $2, $3)",
@@ -105,9 +123,14 @@ func TestTenantCannotReadOrWriteAnotherTenantsMemberships(t *testing.T) {
 		f.a.tenant.ID, f.a.person.ID, b.typeID), "23503")
 	requireSQLState(t, inA(t, "INSERT INTO membership_terms (tenant_id, membership_id, starts_on, paid_by) VALUES ($1, $2, current_date, 'cash')",
 		f.a.tenant.ID, b.membershipID), "23503")
+	requireSQLState(t, inA(t, "INSERT INTO membership_cancellations (tenant_id, membership_id) VALUES ($1, $2)",
+		f.a.tenant.ID, b.membershipID), "23503")
+	requireSQLState(t, inA(t, "INSERT INTO membership_cancellations (tenant_id, membership_id) VALUES ($1, $2)",
+		f.b.tenant.ID, b.membershipID), insufficientPrivilege)
+	requireSQLState(t, inA(t, "UPDATE membership_cancellations SET cancelled_at = now()"), insufficientPrivilege)
 	requireSQLState(t, inA(t, "UPDATE person_memberships SET tenant_id = $1", f.b.tenant.ID), insufficientPrivilege)
 	requireSQLState(t, inA(t, "UPDATE membership_terms SET note = 'x'"), insufficientPrivilege)
-	for _, table := range []string{"membership_types", "person_memberships", "membership_terms"} {
+	for _, table := range []string{"membership_types", "person_memberships", "membership_terms", "membership_cancellations"} {
 		requireSQLState(t, inA(t, "DELETE FROM "+table), insufficientPrivilege)
 	}
 

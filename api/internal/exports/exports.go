@@ -404,12 +404,10 @@ func prepare(ctx context.Context, tx pgx.Tx, store files.Store, a PrepareArgs, n
 	}
 	sheet := newSheet(row.Language, fields, MaxFileBytes)
 	if kind.Has(tenants.PackNonprofit) {
-		loc, err := tenants.LocationOf(ctx, tx)
+		today, err := tenants.TodayOf(ctx, tx, now)
 		if err != nil {
 			return err
 		}
-		y, mo, d := now.In(loc).Date()
-		today := time.Date(y, mo, d, 0, 0, 0, 0, time.UTC)
 		sheet.held = func(ids []uuid.UUID) (map[uuid.UUID][]memberships.Exported, error) {
 			return memberships.ExportedOf(ctx, tx, ids, today)
 		}

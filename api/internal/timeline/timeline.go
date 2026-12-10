@@ -320,7 +320,7 @@ func read(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, 
 		}
 		for _, e := range rows {
 			api := e.ToAPI()
-			item := oapi.TimelineItem{Kind: oapi.TimelineItemKind("membership_" + e.Kind), Membership: &api}
+			item := oapi.TimelineItem{Kind: e.ItemKind(), Membership: &api}
 			if e.Actor != nil {
 				item.By = &oapi.Teammate{Id: openapi_types.UUID(e.Actor.ID), DisplayName: e.Actor.DisplayName}
 			}

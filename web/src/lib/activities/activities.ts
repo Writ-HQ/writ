@@ -17,8 +17,8 @@ export const DETAILS_MAX = 10_000;
 export const activityKinds: readonly ActivityKind[] = ["call", "meeting", "visit", "email", "letter", "note", "other"];
 export const timelineSources: readonly TimelineSource[] = ["activities", "cases", "mailings", "consent", "conversations", "memberships"];
 
-/** What a role needs, besides seeing people, to see each kind; as the API decides. */
-const needs: Record<TimelineSource, Permission> = {
+/** What a role needs, besides seeing people, to see each kind; as the API decides (a test pins it to timeline.go). */
+export const sourceNeeds: Record<TimelineSource, Permission> = {
   activities: "person.read",
   cases: "case.read",
   mailings: "mailing.write",
@@ -28,11 +28,11 @@ const needs: Record<TimelineSource, Permission> = {
 };
 
 /** The pack a workspace needs for a kind, for those in one. */
-const packs: Partial<Record<TimelineSource, Pack>> = { memberships: "nonprofit" };
+export const sourcePacks: Partial<Record<TimelineSource, Pack>> = { memberships: "nonprofit" };
 
 /** The kinds a role sees on a timeline in a workspace with these packs, for the filter. */
 export function visibleSources(role: Role, workspacePacks: readonly Pack[]): TimelineSource[] {
-  return timelineSources.filter((s) => can(role, needs[s]) && (packs[s] === undefined || workspacePacks.includes(packs[s])));
+  return timelineSources.filter((s) => can(role, sourceNeeds[s]) && (sourcePacks[s] === undefined || workspacePacks.includes(sourcePacks[s])));
 }
 
 /** Where an item opens in the app, if anywhere. */
