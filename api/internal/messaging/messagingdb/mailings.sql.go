@@ -14,7 +14,7 @@ import (
 )
 
 const cancelSending = `-- name: CancelSending :one
-UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status IN ('testing', 'sending')
+UPDATE mailings SET status = 'cancelled', finished_at = now(), held_until = NULL WHERE id = $1 AND status IN ('testing', 'sending')
 RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
@@ -237,7 +237,7 @@ func (q *Queries) DeleteDraft(ctx context.Context, id uuid.UUID) (int64, error) 
 }
 
 const finishSending = `-- name: FinishSending :execrows
-UPDATE mailings SET status = 'sent', finished_at = now() WHERE id = $1 AND status = 'sending'
+UPDATE mailings SET status = 'sent', finished_at = now(), held_until = NULL WHERE id = $1 AND status = 'sending'
 `
 
 func (q *Queries) FinishSending(ctx context.Context, id uuid.UUID) (int64, error) {
