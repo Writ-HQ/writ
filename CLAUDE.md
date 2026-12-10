@@ -123,7 +123,9 @@ locally with the hashicorp/terraform Docker image when it is not
 installed.
 .github/workflows/deploy-staging.yml deploys on merge to main through
 OIDC, but only when the repository variable DEPLOY_ENABLED is true. See
-/docs/runbooks/staging.md and /docs/decisions/0003. Staging opts in to
+/docs/runbooks/staging.md and /docs/decisions/0003; the pilot's steps
+on real services, in order with their checks, are
+/docs/runbooks/pilot.md (issue #124). Staging opts in to
 cost savings whose defaults keep production as it is (issue #81): a
 fck-nat instance instead of the NAT gateway, Graviton (ARM64) tasks (the
 deploy builds the image for the task definition's architecture), the

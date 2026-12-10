@@ -18,6 +18,10 @@ and verified, with the date.
 
 ## Before launch
 
+The steps that put staging in front of the pilot office, in order and
+each with its check, are in runbooks/pilot.md (issue #124). Tick items
+here as its checks pass.
+
 - [ ] **Self-service sign-up stays closed until these are done**
       (decision 0067). `TENANT_SELF_SERVE`, `TENANT_TRIALS` and the web
       app's `SIGNUP_OPEN` stay off in every deployed environment, and
