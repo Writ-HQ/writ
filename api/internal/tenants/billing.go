@@ -22,7 +22,8 @@ import (
 // and the BillingStatus enum in the API contract.
 type BillingStatus string
 
-// The billing statuses. Billing through Stripe adds more (issue #130).
+// The billing statuses. Active, past due and ended come from Stripe
+// (decision 0065).
 const (
 	// BillingComped is a workspace that does not pay and is never
 	// read-only: the pilot, every workspace made before the trial, and
@@ -30,24 +31,49 @@ const (
 	BillingComped BillingStatus = "comped"
 	// BillingTrial is a workspace on its free trial, until TrialEndsAt.
 	BillingTrial BillingStatus = "trial"
+	// BillingActive is a workspace whose subscription is paid, or in the
+	// trial Stripe holds before its first charge.
+	BillingActive BillingStatus = "active"
+	// BillingPastDue is a workspace whose payment failed: read-only once
+	// GraceEndsAt passes, unless it is paid first.
+	BillingPastDue BillingStatus = "past_due"
+	// BillingEnded is a workspace whose subscription is over: read-only
+	// until an owner subscribes again.
+	BillingEnded BillingStatus = "ended"
 )
+
+// GracePeriod is how long a workspace whose payment failed keeps working
+// while Stripe tries the card again (decision 0065).
+const GracePeriod = 14 * 24 * time.Hour
 
 // TrialLength is how long a new workspace's free trial lasts.
 const TrialLength = 14 * 24 * time.Hour
 
-// Billing is a tenant's billing status and, on a trial, when it ends.
+// Billing is a tenant's billing status and, on a trial, when it ends, or,
+// past due, when its grace ends.
 type Billing struct {
 	Status BillingStatus
 	// TrialEndsAt is set exactly when Status is BillingTrial.
 	TrialEndsAt *time.Time
+	// GraceEndsAt is set exactly when Status is BillingPastDue.
+	GraceEndsAt *time.Time
 }
 
 // ReadOnly reports whether the workspace is read-only at now: its trial
-// has ended. A read-only workspace's team can still read and export its
-// data but not change it, and Writ sends no mailings, posts or automatic
+// has ended, its subscription has, or its payment is late past the grace
+// period. A read-only workspace's team can still read and export its data
+// but not change it, and Writ sends no mailings, posts or automatic
 // messages for it.
 func (b Billing) ReadOnly(now time.Time) bool {
-	return b.Status == BillingTrial && b.TrialEndsAt != nil && !now.Before(*b.TrialEndsAt)
+	switch b.Status {
+	case BillingTrial:
+		return b.TrialEndsAt != nil && !now.Before(*b.TrialEndsAt)
+	case BillingPastDue:
+		return b.GraceEndsAt != nil && !now.Before(*b.GraceEndsAt)
+	case BillingEnded:
+		return true
+	}
+	return false
 }
 
 // newBilling is the billing a new tenant of the kind starts with. With
@@ -62,8 +88,8 @@ func newBilling(trials bool, kind Kind, now time.Time) Billing {
 	return Billing{Status: BillingTrial, TrialEndsAt: &end}
 }
 
-func billingFromRow(status string, trialEndsAt *time.Time) Billing {
-	return Billing{Status: BillingStatus(status), TrialEndsAt: trialEndsAt}
+func billingFromRow(status string, trialEndsAt, graceEndsAt *time.Time) Billing {
+	return Billing{Status: BillingStatus(status), TrialEndsAt: trialEndsAt, GraceEndsAt: graceEndsAt}
 }
 
 // BillingOf returns the billing of the tenant of tx, which must come from
@@ -74,7 +100,7 @@ func BillingOf(ctx context.Context, tx pgx.Tx) (Billing, error) {
 	if err != nil {
 		return Billing{}, fmt.Errorf("tenants: reading the tenant's billing: %w", err)
 	}
-	return billingFromRow(row.BillingStatus, row.TrialEndsAt), nil
+	return billingFromRow(row.BillingStatus, row.TrialEndsAt, row.GraceEndsAt), nil
 }
 
 // ReadOnlyNow reports whether the tenant of tx is read-only at now
@@ -85,6 +111,29 @@ func ReadOnlyNow(ctx context.Context, tx pgx.Tx, now time.Time) (bool, error) {
 		return false, err
 	}
 	return b.ReadOnly(now), nil
+}
+
+// SetSubscriptionStatus sets the billing status of the tenant of tx from
+// what Stripe said of its subscription: active, past due or ended
+// (decision 0065). tx must come from database.WithSystem or WithTenant.
+// Past due starts a grace period of GracePeriod from now, unless the
+// tenant is past due already. A comped tenant, or one that has no Stripe
+// customer, is not changed. It reports whether the status changed.
+func SetSubscriptionStatus(ctx context.Context, tx pgx.Tx, status BillingStatus, now time.Time) (bool, error) {
+	var grace *time.Time
+	switch status {
+	case BillingActive, BillingEnded:
+	case BillingPastDue:
+		end := now.Add(GracePeriod).UTC().Truncate(time.Microsecond)
+		grace = &end
+	default:
+		return false, fmt.Errorf("tenants: %q is not a subscription status", status)
+	}
+	changed, err := tenantsdb.New(tx).SetTenantSubscription(ctx, tenantsdb.SetTenantSubscriptionParams{Status: string(status), GraceEndsAt: grace})
+	if err != nil {
+		return false, fmt.Errorf("tenants: setting the subscription status: %w", err)
+	}
+	return changed, nil
 }
 
 // maxBillingReason is the longest reason set_tenant_billing accepts.

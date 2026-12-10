@@ -2409,6 +2409,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's subscription to Writ
+         * @description The workspace's billing status, its subscription as Stripe last said it was, and the plans this server offers (decision 0065). `plans` is empty when this server takes no payments for Writ. Owners only.
+         */
+        get: operations["getBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subscribe to Writ
+         * @description Returns a link to Stripe Checkout for the plan, where the owner gives a card and a billing address; Stripe Tax adds GST, HST or QST. On a trial with more than two days left, the first charge waits until the trial ends. Stripe sends the owner back to the web app's billing settings, and its events change the workspace's status. Allowed in a read-only workspace. `409 already_subscribed` while a subscription is live (change it in Stripe's portal), `409 billing_not_needed` for a comped workspace, `503 provider_not_configured` when this server takes no payments for Writ. Owners only. Recorded in the audit log.
+         */
+        post: operations["startBillingCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manage the subscription in Stripe
+         * @description Returns a link to Stripe's customer portal, where the owner changes the card or the plan, reads invoices and receipts, or cancels. Allowed in a read-only workspace. `409 no_billing_customer` before the workspace has ever subscribed, `503 provider_not_configured` when this server takes no payments for Writ. Owners only.
+         */
+        post: operations["openBillingPortal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/payment-account": {
         parameters: {
             query?: never;
@@ -3682,6 +3751,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/webhooks/stripe-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Events from Stripe about subscriptions to Writ
+         * @description Public. Stripe sends events on Writ's own account about the workspaces' subscriptions: started, changed, paid late, ended. The body must be signed with this endpoint's own secret (`Stripe-Signature`, at most five minutes old), or `403`. Events for customers no workspace has, and kinds Writ does not use, are ignored. `200` once the event is kept to be worked through; Stripe sends it again otherwise. Not rate limited.
+         */
+        post: operations["receiveStripeBillingWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/accounts/lock": {
         parameters: {
             query?: never;
@@ -4877,7 +4966,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -4952,11 +5041,11 @@ export interface components {
             updated_at: string;
         };
         /**
-         * @description Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`. More statuses may be added.
+         * @description Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`, then read-only. `active`: subscribed and paid (or in a trial Stripe holds before the first charge). `past_due`: a payment failed; read-only once `grace_ends_at` passes unless it is paid. `ended`: the subscription is over, and the workspace is read-only until an owner subscribes again. More statuses may be added.
          * @enum {string}
          */
-        BillingStatus: "comped" | "trial";
-        /** @description A workspace's billing. When `read_only` is true its trial has ended: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. */
+        BillingStatus: "comped" | "trial" | "active" | "past_due" | "ended";
+        /** @description A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. */
         TenantBilling: {
             status: components["schemas"]["BillingStatus"];
             /**
@@ -4964,7 +5053,55 @@ export interface components {
              * @description When the trial ends; null unless `status` is `trial`.
              */
             trial_ends_at: string | null;
+            /**
+             * Format: date-time
+             * @description When a late payment makes the workspace read-only; null unless `status` is `past_due`.
+             */
+            grace_ends_at: string | null;
             read_only: boolean;
+        };
+        /**
+         * @description `monthly` or `yearly`, at the prices Stripe shows at checkout.
+         * @enum {string}
+         */
+        BillingPlan: "monthly" | "yearly";
+        BillingAccount: {
+            billing: components["schemas"]["TenantBilling"];
+            /** @description The latest subscription, or null before the first. */
+            subscription: components["schemas"]["BillingSubscription"] | null;
+            /** @description The plans this server offers; empty when it takes no payments for Writ. */
+            plans: components["schemas"]["BillingPlan"][];
+            /** @description Whether the workspace has subscribed before, so Stripe's portal has something to show. */
+            customer: boolean;
+        };
+        BillingSubscription: {
+            /**
+             * @description `pending` (not yet paid), `active`, `past_due` or `ended`.
+             * @enum {string}
+             */
+            status: "pending" | "active" | "past_due" | "ended";
+            /** @description Null for a price this server no longer offers. */
+            plan: components["schemas"]["BillingPlan"] | null;
+            /**
+             * Format: date-time
+             * @description When the period paid for ends (the next charge, or the end if cancelled).
+             */
+            current_period_end: string | null;
+            cancel_at_period_end: boolean;
+        };
+        BillingCheckoutRequest: {
+            plan: components["schemas"]["BillingPlan"];
+            locale: components["schemas"]["Locale"];
+        };
+        BillingPortalRequest: {
+            locale: components["schemas"]["Locale"];
+        };
+        BillingLink: {
+            /**
+             * Format: uri
+             * @description Stripe's page, for a short while only.
+             */
+            url: string;
         };
         TenantList: {
             data: components["schemas"]["Tenant"][];
@@ -12158,6 +12295,102 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace's billing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    startBillingCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Where to send the owner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingLink"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    openBillingPortal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingPortalRequest"];
+            };
+        };
+        responses: {
+            /** @description Where to send the owner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingLink"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getPaymentAccount: {
         parameters: {
             query?: never;
@@ -14635,6 +14868,34 @@ export interface operations {
         };
     };
     receiveStripeWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Stripe-Signature"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StripeWebhook"];
+            };
+        };
+        responses: {
+            /** @description Kept. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    receiveStripeBillingWebhook: {
         parameters: {
             query?: never;
             header?: {

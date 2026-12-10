@@ -9,6 +9,8 @@ export const knownActions = [
   "api_key.revoked",
   "automatic_message.sent",
   "automatic_message.updated",
+  "billing.checkout_started",
+  "billing.status_changed",
   "case.deleted",
   "case.restored",
   "case_document.deleted",

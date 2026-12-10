@@ -33,7 +33,7 @@ func TestTrialNotice(t *testing.T) {
 				t.Errorf("notice = %+v", e)
 			}
 			for _, w := range append(want[1:],
-				"https://app.example.test/en/contact", "https://app.example.test/fr/contact",
+				"https://app.example.test/en/app/settings/billing", "https://app.example.test/fr/app/settings/billing",
 				"Sent by Writ to the owners of Example Office.", "Envoyé par Writ aux propriétaires de Example Office.",
 			) {
 				if !strings.Contains(e.Text, w) || !strings.Contains(e.HTML, w) {

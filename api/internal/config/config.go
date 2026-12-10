@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/billing"
 )
 
 // Config holds the runtime configuration of the API server.
@@ -112,6 +113,17 @@ type Config struct {
 	StripeSecretKey     string
 	StripeWebhookSecret string
 	PaymentsDir         string
+	// BillingStripeKey turns on paying for Writ through Stripe Billing on
+	// Writ's own account (BILLING_STRIPE_KEY, decision 0065; a restricted
+	// key is enough), and BillingDir the stand-in for it (BILLING_DIR),
+	// for development: set one, not both. Either needs BillingPrices
+	// (BILLING_PRICES: plan=price id, comma-separated, for monthly and
+	// yearly), BillingWebhookSecret (BILLING_WEBHOOK_SECRET, the billing
+	// endpoint's own signing secret) and WEB_URL. Secrets: never log them.
+	BillingStripeKey     string
+	BillingWebhookSecret string
+	BillingDir           string
+	BillingPrices        billing.Prices
 	// SocialDir is where the stand-in for Meta writes replies (SOCIAL_DIR,
 	// decision 0024), for development: it connects made-up accounts and
 	// takes replies. Empty, and without MetaAppID, both are off. It needs
@@ -362,6 +374,8 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 	}
 
+	errs = append(errs, loadBilling(&cfg, getenv)...)
+
 	cfg.MetaGraphVersion = strings.TrimSpace(getenv("META_GRAPH_VERSION"))
 	if cfg.MetaGraphVersion != "" && !graphVersionShape.MatchString(cfg.MetaGraphVersion) {
 		errs = append(errs, fmt.Errorf("META_GRAPH_VERSION: %q is not a Graph API version such as v27.0", cfg.MetaGraphVersion))
@@ -371,6 +385,44 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("invalid configuration: %w", errors.Join(errs...))
 	}
 	return cfg, nil
+}
+
+// loadBilling reads the settings for paying for Writ (decision 0065).
+func loadBilling(cfg *Config, getenv func(string) string) []error {
+	var errs []error
+	cfg.BillingStripeKey = strings.TrimSpace(getenv("BILLING_STRIPE_KEY"))
+	cfg.BillingWebhookSecret = strings.TrimSpace(getenv("BILLING_WEBHOOK_SECRET"))
+	cfg.BillingDir = strings.TrimSpace(getenv("BILLING_DIR"))
+	switch {
+	case cfg.BillingStripeKey != "" && cfg.BillingDir != "":
+		errs = append(errs, errors.New("BILLING_STRIPE_KEY and BILLING_DIR: set one, not both (Stripe or the stand-in)"))
+	case cfg.BillingStripeKey != "" && !stripeKeyShape.MatchString(cfg.BillingStripeKey):
+		errs = append(errs, errors.New("BILLING_STRIPE_KEY: is not a Stripe secret or restricted key (sk_ or rk_)"))
+	}
+	if cfg.BillingWebhookSecret != "" && !strings.HasPrefix(cfg.BillingWebhookSecret, "whsec_") {
+		errs = append(errs, errors.New("BILLING_WEBHOOK_SECRET: is not a webhook signing secret (whsec_)"))
+	}
+	prices := strings.TrimSpace(getenv("BILLING_PRICES"))
+	var err error
+	if cfg.BillingPrices, err = billing.ParsePrices(prices); err != nil {
+		errs = append(errs, err)
+	}
+	on := cfg.BillingStripeKey != "" || cfg.BillingDir != ""
+	switch {
+	case on && prices == "":
+		errs = append(errs, errors.New("BILLING_PRICES: is required with BILLING_STRIPE_KEY or BILLING_DIR"))
+	case !on && prices != "":
+		errs = append(errs, errors.New("BILLING_PRICES: needs BILLING_STRIPE_KEY or BILLING_DIR"))
+	}
+	if on {
+		if cfg.BillingWebhookSecret == "" {
+			errs = append(errs, errors.New("BILLING_WEBHOOK_SECRET: is required with BILLING_STRIPE_KEY or BILLING_DIR"))
+		}
+		if cfg.WebOrigin == "" {
+			errs = append(errs, errors.New("WEB_URL: is required with BILLING_STRIPE_KEY or BILLING_DIR (Stripe sends owners back to it)"))
+		}
+	}
+	return errs
 }
 
 // minErasureKeyBytes is contacts.MinErasureKeyBytes, the shortest key

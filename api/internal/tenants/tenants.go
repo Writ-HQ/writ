@@ -474,7 +474,7 @@ func fromRow(t tenantsdb.Tenant) Tenant {
 	return Tenant{
 		ID: t.ID, Name: t.Name, Slug: t.Slug, Kind: Kind(t.Kind), DefaultLocale: t.DefaultLocale,
 		TimeZone: t.TimeZone, ChecklistHidden: t.ChecklistHiddenAt != nil,
-		Billing:   billingFromRow(t.BillingStatus, t.TrialEndsAt),
+		Billing:   billingFromRow(t.BillingStatus, t.TrialEndsAt, t.GraceEndsAt),
 		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
 	}
 }

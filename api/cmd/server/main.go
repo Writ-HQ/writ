@@ -19,6 +19,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/config"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
@@ -166,6 +167,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
+	// Subscriptions to Writ (decision 0065): Stripe Billing with
+	// BILLING_STRIPE_KEY, the stand-in with BILLING_DIR; with neither, no
+	// workspace can subscribe.
+	billingProvider, err := billing.Setup(billing.Settings{Key: cfg.BillingStripeKey, Dir: cfg.BillingDir})
+	if err != nil {
+		return err
+	}
 	// Import and export files (decision 0032) and pictures for posts
 	// (decision 0034): S3 with FILES_BUCKET, a folder with FILES_DIR.
 	// Without either the API does not start.
@@ -210,6 +218,10 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Forms:    forms.NewHandler(formService),
 		Social:   social.NewHandler(socialService),
 		Payments: payments.NewHandler(paymentService),
+		Billing: billing.NewHandler(billing.NewService(pool, inserter, billing.Options{
+			Provider: billingProvider, Prices: cfg.BillingPrices, WebhookSecret: cfg.BillingWebhookSecret,
+			WebURL: cfg.WebOrigin,
+		})),
 		Activity: activities.NewHandler(activities.NewService(pool)),
 		Timeline: timeline.NewHandler(timeline.NewService(pool)),
 		Tasks:    tasks.NewHandler(taskService),
@@ -234,6 +246,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		"tenant_self_serve", cfg.TenantSelfServe, "tenant_trials", cfg.TenantTrials, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
 		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
 		"payments", payments.Mode(paymentProvider), "stripe_webhook", cfg.StripeWebhookSecret != "",
+		"billing", billing.Mode(billingProvider), "billing_webhook", cfg.BillingWebhookSecret != "",
 		"error_reporting", reportCfg.DSN != "")
 
 	select {

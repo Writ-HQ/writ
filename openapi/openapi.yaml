@@ -158,6 +158,8 @@ tags:
     description: Tenants and the caller's membership of them
   - name: api-keys
     description: Keys other tools use to call the API for a workspace
+  - name: billing
+    description: The workspace's subscription to Writ
   - name: webhooks
     description: Telling other tools when something happens in a workspace
   - name: reference
@@ -5217,6 +5219,120 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/billing:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getBilling
+      summary: The workspace's subscription to Writ
+      description: >-
+        The workspace's billing status, its subscription as Stripe last
+        said it was, and the plans this server offers (decision 0065).
+        `plans` is empty when this server takes no payments for Writ.
+        Owners only.
+      tags: [billing]
+      responses:
+        "200":
+          description: The workspace's billing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingAccount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/billing/checkout:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: startBillingCheckout
+      summary: Subscribe to Writ
+      description: >-
+        Returns a link to Stripe Checkout for the plan, where the owner
+        gives a card and a billing address; Stripe Tax adds GST, HST or QST.
+        On a trial with more than two days left, the first charge waits
+        until the trial ends. Stripe sends the owner back to the web app's
+        billing settings, and its events change the workspace's status.
+        Allowed in a read-only workspace. `409 already_subscribed` while a
+        subscription is live (change it in Stripe's portal), `409
+        billing_not_needed` for a comped workspace, `503
+        provider_not_configured` when this server takes no payments for
+        Writ. Owners only. Recorded in the audit log.
+      tags: [billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingCheckoutRequest"
+      responses:
+        "200":
+          description: Where to send the owner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingLink"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/billing/portal:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: openBillingPortal
+      summary: Manage the subscription in Stripe
+      description: >-
+        Returns a link to Stripe's customer portal, where the owner changes
+        the card or the plan, reads invoices and receipts, or cancels.
+        Allowed in a read-only workspace. `409 no_billing_customer` before
+        the workspace has ever subscribed, `503 provider_not_configured`
+        when this server takes no payments for Writ. Owners only.
+      tags: [billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingPortalRequest"
+      responses:
+        "200":
+          description: Where to send the owner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingLink"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/payment-account:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -7916,6 +8032,44 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/webhooks/stripe-billing:
+    post:
+      operationId: receiveStripeBillingWebhook
+      summary: Events from Stripe about subscriptions to Writ
+      description: >-
+        Public. Stripe sends events on Writ's own account about the
+        workspaces' subscriptions: started, changed, paid late, ended. The
+        body must be signed with this endpoint's own secret
+        (`Stripe-Signature`, at most five minutes old), or `403`. Events
+        for customers no workspace has, and kinds Writ does not use, are
+        ignored. `200` once the event is kept to be worked through; Stripe
+        sends it again otherwise. Not rate limited.
+      tags: [webhooks]
+      security: []
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 1000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StripeWebhook"
+      responses:
+        "200":
+          description: Kept.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/admin/accounts/lock:
     post:
       operationId: lockAccount
@@ -10517,6 +10671,9 @@ components:
         - provider_not_configured
         - payment_account_required
         - workspace_read_only
+        - already_subscribed
+        - billing_not_needed
+        - no_billing_customer
     ErrorDetailCode:
       type: string
       description: >-
@@ -10650,18 +10807,24 @@ components:
       description: >-
         Where a workspace stands with paying for Writ. `comped`: it does not
         pay and is never read-only. `trial`: on its free trial, until
-        `trial_ends_at`. More statuses may be added.
-      enum: [comped, trial]
-      x-enum-varnames: [BillingStatusComped, BillingStatusTrial]
+        `trial_ends_at`, then read-only. `active`: subscribed and paid (or
+        in a trial Stripe holds before the first charge). `past_due`: a
+        payment failed; read-only once `grace_ends_at` passes unless it is
+        paid. `ended`: the subscription is over, and the workspace is
+        read-only until an owner subscribes again. More statuses may be
+        added.
+      enum: [comped, trial, active, past_due, ended]
+      x-enum-varnames: [BillingStatusComped, BillingStatusTrial, BillingStatusActive, BillingStatusPastDue, BillingStatusEnded]
     TenantBilling:
       type: object
       description: >-
-        A workspace's billing. When `read_only` is true its trial has ended:
+        A workspace's billing. When `read_only` is true its trial has ended,
+        its subscription has, or a payment is late past its grace period:
         its team can still read and export its data, but changes are
         refused with code `workspace_read_only` and nothing is sent on its
         behalf. Public signup forms, shift pages and unsubscribe links keep
         working.
-      required: [status, trial_ends_at, read_only]
+      required: [status, trial_ends_at, grace_ends_at, read_only]
       properties:
         status:
           $ref: "#/components/schemas/BillingStatus"
@@ -10669,8 +10832,82 @@ components:
           type: [string, "null"]
           format: date-time
           description: When the trial ends; null unless `status` is `trial`.
+        grace_ends_at:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When a late payment makes the workspace read-only; null unless
+            `status` is `past_due`.
         read_only:
           type: boolean
+    BillingPlan:
+      type: string
+      description: "`monthly` or `yearly`, at the prices Stripe shows at checkout."
+      enum: [monthly, yearly]
+      x-enum-varnames: [BillingPlanMonthly, BillingPlanYearly]
+    BillingAccount:
+      type: object
+      required: [billing, subscription, plans, customer]
+      properties:
+        billing:
+          $ref: "#/components/schemas/TenantBilling"
+        subscription:
+          oneOf:
+            - $ref: "#/components/schemas/BillingSubscription"
+            - type: "null"
+          description: The latest subscription, or null before the first.
+        plans:
+          type: array
+          description: The plans this server offers; empty when it takes no payments for Writ.
+          items:
+            $ref: "#/components/schemas/BillingPlan"
+        customer:
+          type: boolean
+          description: Whether the workspace has subscribed before, so Stripe's portal has something to show.
+    BillingSubscription:
+      type: object
+      required: [status, plan, current_period_end, cancel_at_period_end]
+      properties:
+        status:
+          type: string
+          description: >-
+            `pending` (not yet paid), `active`, `past_due` or `ended`.
+          enum: [pending, active, past_due, ended]
+        plan:
+          oneOf:
+            - $ref: "#/components/schemas/BillingPlan"
+            - type: "null"
+          description: Null for a price this server no longer offers.
+        current_period_end:
+          type: [string, "null"]
+          format: date-time
+          description: When the period paid for ends (the next charge, or the end if cancelled).
+        cancel_at_period_end:
+          type: boolean
+    BillingCheckoutRequest:
+      type: object
+      required: [plan, locale]
+      additionalProperties: false
+      properties:
+        plan:
+          $ref: "#/components/schemas/BillingPlan"
+        locale:
+          $ref: "#/components/schemas/Locale"
+    BillingPortalRequest:
+      type: object
+      required: [locale]
+      additionalProperties: false
+      properties:
+        locale:
+          $ref: "#/components/schemas/Locale"
+    BillingLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Stripe's page, for a short while only.
     TenantList:
       type: object
       required: [data, page]

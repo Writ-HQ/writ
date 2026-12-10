@@ -53,4 +53,5 @@ type Tenant struct {
 	ChecklistHiddenAt *time.Time
 	BillingStatus     string
 	TrialEndsAt       *time.Time
+	GraceEndsAt       *time.Time
 }

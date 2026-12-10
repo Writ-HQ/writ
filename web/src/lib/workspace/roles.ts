@@ -46,6 +46,7 @@ export type Permission =
   | "shift.read"
   | "shift.write"
   | "shift.manage"
+  | "billing.manage"
   | "audit.read";
 
 const manager: readonly Permission[] = [
@@ -90,7 +91,7 @@ const manager: readonly Permission[] = [
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {
-  owner: [...manager, "payment.manage", "audit.read"],
+  owner: [...manager, "payment.manage", "billing.manage", "audit.read"],
   admin: manager,
   staff: [
     "tenant.read",

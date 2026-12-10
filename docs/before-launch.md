@@ -25,6 +25,15 @@ and verified, with the date.
       account, Connect, restricted key, Connect webhook), and run its
       step 5 against Stripe's test mode: nothing has run against real
       Stripe yet, only the stand-in and a fake API. See decisions/0057.
+- [ ] **Billing stays off until #123 settles the Stripe Canada account
+      and Writ's tax registration** (GST/HST, and QST for Quebec). Set
+      `BILLING_STRIPE_KEY` in no deployed environment until then; the
+      `BILLING_*` settings are not in Terraform yet. Then follow
+      runbooks/stripe.md, "Billing": the prices, Stripe Tax, the
+      customer portal and its emails, the billing webhook, and its check
+      against Stripe's test mode. Nothing has run against real Stripe
+      Billing yet, only the stand-in and a fake API. See
+      decisions/0065.
 - [ ] **Stripe Connect platform terms.** Read Stripe's Connect platform
       agreement and the controller-properties responsibilities (Stripe
       takes losses, accounts pay fees) with whoever answers #123.
@@ -402,11 +411,10 @@ and verified, with the date.
 - [ ] **How long an expired trial's data is kept** before it is erased
       is confirmed by a lawyer. Until then a read-only workspace is kept
       as it is, and nothing erases it (decision 0064).
-- [ ] **`TENANT_TRIALS` is turned on once billing exists** (decision
-      0064). Until then new workspaces are comped, and nothing locks.
-- [ ] **Trial notices have a way to keep going.** Until billing (#130,
-      part two), the trial emails and the banner point to the contact
-      page.
+- [ ] **`TENANT_TRIALS` is turned on once billing is on** (decisions
+      0064 and 0065). Until then new workspaces are comped, and nothing
+      locks. The trial emails and the banner point owners to Settings →
+      Billing, which says to contact us while billing is off.
 - [ ] **An election lawyer has said which tenant kinds may share data.**
       Decision 0008 blocks office to campaign only; ask whether office to
       advocacy, or advocacy to campaign, need limits too.

@@ -117,9 +117,14 @@ SELECT name FROM tenants WHERE id = current_tenant_id();
 
 -- CurrentTenantBilling is the billing of the tenant of the transaction.
 -- name: CurrentTenantBilling :one
-SELECT billing_status, trial_ends_at FROM tenants WHERE id = current_tenant_id();
+SELECT billing_status, trial_ends_at, grace_ends_at FROM tenants WHERE id = current_tenant_id();
 
 -- SetTenantBilling runs inside database.WithUser as a platform
 -- administrator; the function checks that and records it (migration 00070).
 -- name: SetTenantBilling :one
 SELECT set_tenant_billing(sqlc.arg(tenant_id)::uuid, sqlc.arg(status)::text, sqlc.narg(trial_ends_at)::timestamptz, sqlc.arg(reason)::text);
+
+-- SetTenantSubscription runs inside database.WithSystem for the tenant,
+-- for the billing module's events (migration 00071).
+-- name: SetTenantSubscription :one
+SELECT set_tenant_subscription(sqlc.arg(status)::text, sqlc.narg(grace_ends_at)::timestamptz);

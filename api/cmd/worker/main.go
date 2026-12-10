@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
@@ -134,6 +135,10 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// Committing an import matches its rows against the people erased on
 	// request, as the API's check did, with the API's ERASURE_KEY
 	// (decision 0021). Without it the worker does not start.
+	billingPrices, err := billing.ParsePrices(getenv("BILLING_PRICES"))
+	if err != nil {
+		return err
+	}
 	erasureKey, err := contacts.ParseErasureKey(getenv("ERASURE_KEY"))
 	if err != nil {
 		return err
@@ -229,6 +234,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
 	memberService := memberships.NewService(pool, nil, webhookService)
 	river.AddWorker(workers, &payments.EventWorker{DB: pool, OnPaid: memberService.OnPaid})
+	// Subscriptions to Writ (decision 0065): Stripe's events set the
+	// workspace's billing status.
+	river.AddWorker(workers, &billing.EventWorker{DB: pool, Prices: billingPrices})
 
 	periodic := []*river.PeriodicJob{messaging.AutomaticScanJob()}
 	if mailer.Sender != nil {

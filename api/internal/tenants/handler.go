@@ -171,7 +171,7 @@ func toAPI(m Membership) oapi.Tenant {
 		DefaultLocale:   oapi.Locale(m.Tenant.DefaultLocale),
 		TimeZone:        oapi.TimeZone(m.Tenant.TimeZone),
 		ChecklistHidden: m.Tenant.ChecklistHidden,
-		Billing:         toAPIBilling(m.Tenant.Billing, time.Now()),
+		Billing:         ToAPIBilling(m.Tenant.Billing, time.Now()),
 		Role:            oapi.Role(m.Role),
 		// The contract says timestamps are in UTC; the database driver
 		// returns them in the server's zone.
@@ -180,11 +180,16 @@ func toAPI(m Membership) oapi.Tenant {
 	}
 }
 
-func toAPIBilling(b Billing, now time.Time) oapi.TenantBilling {
+// ToAPIBilling is a tenant's billing as the API gives it.
+func ToAPIBilling(b Billing, now time.Time) oapi.TenantBilling {
 	out := oapi.TenantBilling{Status: oapi.BillingStatus(b.Status), ReadOnly: b.ReadOnly(now)}
 	if b.TrialEndsAt != nil {
 		end := b.TrialEndsAt.UTC()
 		out.TrialEndsAt = &end
+	}
+	if b.GraceEndsAt != nil {
+		end := b.GraceEndsAt.UTC()
+		out.GraceEndsAt = &end
 	}
 	return out
 }

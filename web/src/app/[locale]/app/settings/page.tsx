@@ -35,8 +35,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("settings")} — Writ` };
 }
 
-// Settings for the current workspace: its plan (comped, or a trial and
-// when it ends); its time zone; its team (who is in
+// Settings for the current workspace: its plan (comped, a trial and when
+// it ends, or a subscription, which owners manage at Settings → Billing);
+// its time zone; its team (who is in
 // it and with what role, the invitations still open, and inviting
 // someone); and, for owners and admins, what its records are organised
 // by: custom fields on people, tags, and case topics. Platform admins can
@@ -117,7 +118,7 @@ export default async function SettingsPage({ params }: Props) {
         </nav>
       )}
       <section id="plan" aria-labelledby="plan-heading" className="mt-8 scroll-mt-20">
-        <PlanSetting headingId="plan-heading" billing={current.billing} timeZone={current.timeZone} />
+        <PlanSetting headingId="plan-heading" billing={current.billing} timeZone={current.timeZone} canPay={can(current.role, "billing.manage")} />
       </section>
       <section id="time-zone" aria-labelledby="clock-heading" className="mt-8 scroll-mt-20">
         <WorkspaceClock headingId="clock-heading" zone={current.timeZone} canChange={can(current.role, "tenant.update")} save={setTimeZone} />

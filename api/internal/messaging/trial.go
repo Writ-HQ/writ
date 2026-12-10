@@ -163,28 +163,28 @@ var trialText = func() map[tenants.TrialNotice]map[string]trialWords {
 var trialCommon = map[string]trialWords{
 	"en": {
 		hello:   "Hello,",
-		after:   "Once a trial ends, your team can still read and export everything in the workspace, but cannot add or change anything, and Writ sends no mailings, posts or automatic messages for it. Public signup pages and unsubscribe links keep working. To keep using Writ, write to us.",
-		button:  "Contact us",
+		after:   "Once a trial ends, your team can still read and export everything in the workspace, but cannot add or change anything, and Writ sends no mailings, posts or automatic messages for it. Public signup pages and unsubscribe links keep working. To keep using it, choose a plan in the workspace’s Settings, under Billing.",
+		button:  "Choose a plan",
 		sentFor: "Sent by Writ to the owners of %s.",
 	},
 	"fr": {
 		hello:   "Bonjour,",
-		after:   "Une fois l’essai terminé, votre équipe peut encore consulter et exporter tout le contenu de l’espace de travail, mais ne peut rien ajouter ni modifier, et Writ ne fait plus d’envois, de publications ni de messages automatiques en son nom. Les pages d’inscription publiques et les liens de désabonnement restent en service. Pour continuer à utiliser Writ, écrivez-nous.",
-		button:  "Nous écrire",
+		after:   "Une fois l’essai terminé, votre équipe peut encore consulter et exporter tout le contenu de l’espace de travail, mais ne peut rien ajouter ni modifier, et Writ ne fait plus d’envois, de publications ni de messages automatiques en son nom. Les pages d’inscription publiques et les liens de désabonnement restent en service. Pour continuer à l’utiliser, choisissez un forfait dans les paramètres de l’espace de travail, sous Facturation.",
+		button:  "Choisir un forfait",
 		sentFor: "Envoyé par Writ aux propriétaires de %s.",
 	},
 }
 
 // trialNotice renders a trial notice, in English and then French, each
-// with a link to Writ's contact page in that language. Billing in the web
-// app replaces the link (issue #130).
+// with a link to Settings → Billing in the web app, in that language,
+// where an owner subscribes (decision 0065).
 func (m Mailer) trialNotice(t tenants.Trial, notice tenants.TrialNotice, tenantName string, loc *time.Location, to string, sendID uuid.UUID) Email {
 	var subjects []string
 	var text strings.Builder
 	var sections []writSection
 	for i, lang := range []string{"en", "fr"} {
 		words, common := trialText[notice][lang], trialCommon[lang]
-		link := m.WebURL + "/" + lang + "/contact"
+		link := m.WebURL + "/" + lang + "/app/settings/billing"
 		body := sprintf(words.body, tenantName, expiryDate(lang, t.EndsAt, loc))
 		sentFor := sprintf(common.sentFor, tenantName)
 		subjects = append(subjects, words.subject)

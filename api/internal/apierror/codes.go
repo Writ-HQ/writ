@@ -89,6 +89,15 @@ const (
 	// WorkspaceReadOnly: the workspace's trial has ended, so it can be
 	// read and exported but not changed (403, decision 0064).
 	WorkspaceReadOnly Code = oapi.ErrorCodeWorkspaceReadOnly
+	// AlreadySubscribed: the workspace already has a live subscription to
+	// Writ; it is changed in Stripe's portal (409, decision 0065).
+	AlreadySubscribed Code = oapi.ErrorCodeAlreadySubscribed
+	// BillingNotNeeded: the workspace is comped and pays nothing (409,
+	// decision 0065).
+	BillingNotNeeded Code = oapi.ErrorCodeBillingNotNeeded
+	// NoBillingCustomer: the workspace has never subscribed, so Stripe's
+	// portal has nothing to show (409, decision 0065).
+	NoBillingCustomer Code = oapi.ErrorCodeNoBillingCustomer
 )
 
 // Codes lists every error code.
@@ -121,6 +130,9 @@ var Codes = []Code{
 	ProviderNotConfigured,
 	PaymentAccountRequired,
 	WorkspaceReadOnly,
+	AlreadySubscribed,
+	BillingNotNeeded,
+	NoBillingCustomer,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

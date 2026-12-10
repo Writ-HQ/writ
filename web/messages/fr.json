@@ -967,7 +967,10 @@
       "too_many_api_keys": "Cet espace de travail a 25 clés d’API en service. Révoquez-en d’abord une.",
       "too_many_webhooks": "Cet espace de travail a 10 points de terminaison de webhook. Retirez-en d’abord un.",
       "payment_account_required": "Connectez d’abord un compte Stripe qui peut recevoir des paiements.",
-      "workspace_read_only": "L’essai gratuit de cet espace de travail est terminé : on peut le consulter et l’exporter, mais pas le modifier."
+      "workspace_read_only": "Cet espace de travail est en lecture seule jusqu’à son paiement : on peut le consulter et l’exporter, mais pas le modifier.",
+      "already_subscribed": "L’espace de travail est déjà abonné. Changez de forfait dans Stripe.",
+      "billing_not_needed": "Cet espace de travail ne paie pas Writ.",
+      "no_billing_customer": "L’espace de travail ne s’est pas encore abonné."
     },
     "pager": {
       "label": "Pagination",
@@ -3182,16 +3185,69 @@
     },
     "trial": {
       "readOnlyTitle": "Cet espace de travail est en lecture seule : son essai gratuit est terminé.",
-      "readOnlyBody": "Une fois l’essai terminé, votre équipe peut encore consulter et exporter tout ce qui s’y trouve, mais ne peut rien ajouter ni modifier, et Writ ne fait plus d’envois, de publications ni de messages automatiques en son nom. Les pages d’inscription publiques et les liens de désabonnement restent en service.",
+      "readOnlyBody": "Tant qu’il est en lecture seule, votre équipe peut encore consulter et exporter tout ce qui s’y trouve, mais ne peut rien ajouter ni modifier, et Writ ne fait plus d’envois, de publications ni de messages automatiques en son nom. Les pages d’inscription publiques et les liens de désabonnement restent en service.",
+      "readOnlyEndedTitle": "Cet espace de travail est en lecture seule : son abonnement est terminé.",
+      "readOnlyPastDueTitle": "Cet espace de travail est en lecture seule : son paiement est en retard.",
+      "pastDueTitle": "Un paiement pour Writ n’a pas abouti. Mettez la carte à jour d’ici le {date} pour que cet espace de travail reste actif.",
+      "pastDueBody": "D’ici là, Stripe réessaiera la carte.",
+      "askOwner": "Un propriétaire de l’espace de travail peut s’en occuper.",
+      "choosePlan": "Choisir un forfait",
+      "fixPayment": "Mettre la carte à jour",
       "endsSoonTitle": "{days, plural, one {L’essai gratuit se termine demain,} other {L’essai gratuit se termine dans # jours,}} le {date}.",
       "endsSoonBody": "Ensuite, l’espace de travail sera en lecture seule jusqu’à ce qu’il ait un forfait.",
-      "contact": "Nous écrire",
       "daysLeft": "Essai gratuit : {days, plural, one {# jour restant} other {# jours restants}}.",
       "planLink": "Voir le forfait",
       "planTitle": "Forfait",
       "planComped": "Cet espace de travail ne paie pas Writ.",
       "planTrial": "Essai gratuit jusqu’au {date} : {days, plural, one {# jour restant} other {# jours restants}}.",
-      "planEnded": "L’essai gratuit s’est terminé le {date}. L’espace de travail est en lecture seule."
+      "planEnded": "L’essai gratuit s’est terminé le {date}. L’espace de travail est en lecture seule.",
+      "planActive": "Abonné à Writ.",
+      "planPastDue": "Un paiement n’a pas abouti. L’espace de travail reste actif jusqu’au {date}, le temps de mettre la carte à jour.",
+      "planPastDueReadOnly": "Un paiement est en retard. L’espace de travail est en lecture seule jusqu’au paiement.",
+      "planSubscriptionEnded": "L’abonnement est terminé. L’espace de travail est en lecture seule jusqu’à ce qu’il ait de nouveau un forfait.",
+      "billingLink": "Facturation"
+    },
+    "billing": {
+      "title": "Facturation",
+      "description": "Payer Writ : le forfait, la carte et les factures de l’espace de travail.",
+      "hint": "Propriétaires seulement",
+      "loadError": "Impossible de charger la facturation.",
+      "loadErrorBody": "Réessayez dans un instant.",
+      "toSettings": "Retour aux paramètres",
+      "confirming": "Merci. Stripe confirme l’abonnement; cette page l’affichera d’ici une minute environ.",
+      "cancelled": "Rien n’a été facturé. Choisissez un forfait quand vous serez prêt.",
+      "status": {
+        "comped": "Ne paie pas",
+        "trial": "Essai gratuit",
+        "active": "Abonné",
+        "past_due": "Paiement en retard",
+        "ended": "Abonnement terminé"
+      },
+      "explain": {
+        "comped": "Cet espace de travail ne paie pas Writ.",
+        "trial": "Essai gratuit jusqu’au {date}. Abonnez-vous dès maintenant : le premier paiement attendra la fin de l’essai.",
+        "trialEnded": "L’essai gratuit est terminé et l’espace de travail est en lecture seule jusqu’à ce qu’il ait un forfait.",
+        "active": "Merci de payer Writ.",
+        "pastDue": "Un paiement n’a pas abouti. Mettez la carte à jour d’ici le {date}, sinon l’espace de travail passera en lecture seule.",
+        "pastDueReadOnly": "Un paiement est en retard et l’espace de travail est en lecture seule jusqu’au paiement. Mettez la carte à jour dans Stripe.",
+        "ended": "L’abonnement est terminé et l’espace de travail est en lecture seule jusqu’à ce qu’il ait de nouveau un forfait."
+      },
+      "plan": "Forfait",
+      "plans": {
+        "monthly": "Mensuel",
+        "yearly": "Annuel"
+      },
+      "planOther": "Un autre forfait",
+      "renewsOn": "Renouvellement le",
+      "endsOn": "Se termine le",
+      "notOffered": "L’abonnement n’est pas encore offert ici.",
+      "contact": "Nous écrire",
+      "subscribe": {
+        "monthly": "Payer chaque mois",
+        "yearly": "Payer chaque année"
+      },
+      "manage": "Gérer la facturation dans Stripe",
+      "stripe": "Les paiements passent par Stripe, en dollars canadiens, TPS, TVH ou TVQ en sus. Stripe conserve la carte; Writ ne la voit jamais. Changez de carte ou de forfait, obtenez factures et reçus, ou annulez dans Stripe."
     },
     "profile": {
       "title": "Profil",
@@ -3246,6 +3302,8 @@
       "actions": {
         "automatic_message__sent": "a envoyé un message automatique",
         "automatic_message__updated": "a modifié un message automatique",
+        "billing__checkout_started": "est allé s’abonner à Writ",
+        "billing__status_changed": "a enregistré un changement d’abonnement",
         "case__deleted": "a supprimé un dossier",
         "case__restored": "a rétabli un dossier supprimé",
         "case_document__deleted": "a supprimé un document d’un dossier",
