@@ -59,6 +59,12 @@ func TestTenantCannotReadOrWriteAnotherTenantsMemberships(t *testing.T) {
 		if _, err := q.GetAnyMembership(ctx, b.membershipID); !errors.Is(err, pgx.ErrNoRows) {
 			t.Errorf("tenant A reading tenant B's membership, deleted or not: err = %v", err)
 		}
+		if got, err := q.ListTimelineMemberships(ctx, membershipsdb.ListTimelineMembershipsParams{PersonID: f.b.person.ID, PageSize: 10}); err != nil || len(got) != 0 {
+			t.Errorf("tenant A reading tenant B's member's timeline: %v (%v)", got, err)
+		}
+		if got, err := q.ExportedMemberships(ctx, []uuid.UUID{f.b.person.ID}); err != nil || len(got) != 0 {
+			t.Errorf("tenant A exporting tenant B's memberships: %v (%v)", got, err)
+		}
 		if used, err := q.TypeHasMemberships(ctx, b.typeID); err != nil || used {
 			t.Errorf("tenant A sees tenant B's type in use: %v (%v)", used, err)
 		}

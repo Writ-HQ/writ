@@ -533,7 +533,8 @@
       "volunteers": "Bénévoles",
       "settings": "Paramètres",
       "replies": "Réponses automatiques",
-      "payments": "Paiements"
+      "payments": "Paiements",
+      "memberships": "Adhésions"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -563,7 +564,8 @@
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
       "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
       "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais.",
-      "payments": "Demandez un paiement, unique ou mensuel, par votre propre compte Stripe, et voyez ce qui a été payé."
+      "payments": "Demandez un paiement, unique ou mensuel, par votre propre compte Stripe, et voyez ce qui a été payé.",
+      "memberships": "Qui est membre, de quel type d’adhésion, et quelles adhésions prennent fin ou sont échues."
     },
     "preview": {
       "posts": {
@@ -1187,7 +1189,8 @@
           "cases": "Dossiers",
           "mailings": "Courriel",
           "consent": "Consentement",
-          "conversations": "Conversations"
+          "conversations": "Conversations",
+          "memberships": "Adhésions"
         },
         "loadError": "L’historique n’a pas pu être chargé. Rechargez la page pour réessayer.",
         "none": "Rien pour l’instant. Notez un appel, une rencontre ou une note pour commencer son historique.",
@@ -1232,7 +1235,10 @@
           "case_reopened": "Dossier no {number} rouvert",
           "mailing_sent": "Courriel envoyé",
           "consent_changed": "Consentement modifié",
-          "conversation": "Conversation sur {platform}"
+          "conversation": "Conversation sur {platform}",
+          "membership_started": "Adhésion commencée",
+          "membership_renewed": "Adhésion renouvelée",
+          "membership_cancelled": "Adhésion annulée"
         },
         "outcomes": {
           "sent": "envoyé",
@@ -1245,14 +1251,18 @@
         "platforms": {
           "facebook": "Facebook",
           "instagram": "Instagram"
-        }
+        },
+        "membershipUntil": "jusqu’au {date}"
       },
       "tasks": "Tâches",
       "allTasks": "Toutes les tâches",
       "noTasks": "Aucune tâche ouverte au sujet de cette personne.",
       "tasksError": "Impossible de charger les tâches. Rechargez la page dans un instant.",
       "payments": "Paiements",
-      "requestPayment": "Demander un paiement à cette personne"
+      "requestPayment": "Demander un paiement à cette personne",
+      "memberships": "Adhésions",
+      "membershipsError": "Ses adhésions n’ont pas pu être chargées. Rechargez la page pour réessayer.",
+      "addMembership": "Ajouter une adhésion"
     },
     "cases": {
       "status": {
@@ -1763,7 +1773,9 @@
         "my_tasks_overdue": "{count, plural, one {# de vos tâches a dépassé} other {# de vos tâches ont dépassé}} l’échéance",
         "my_tasks_due_today": "{count, plural, one {# de vos tâches est prévue} other {# de vos tâches sont prévues}} aujourd’hui",
         "my_cases_quiet": "{count, plural, one {# de vos dossiers est} other {# de vos dossiers sont}} sans suivi depuis deux semaines",
-        "unassigned_cases": "{count, plural, one {# dossier attend} other {# dossiers attendent}} un responsable"
+        "unassigned_cases": "{count, plural, one {# dossier attend} other {# dossiers attendent}} un responsable",
+        "memberships_lapsed": "{count, plural, one {# adhésion est échue} other {# adhésions sont échues}} depuis 30 jours",
+        "memberships_ending": "{count, plural, one {# adhésion prend fin} other {# adhésions prennent fin}} d’ici 30 jours"
       },
       "figuresTitle": "Où vous en êtes",
       "figuresHint": "Dossiers des {days} derniers jours, comparés aux {days} jours précédents.",
@@ -3664,6 +3676,166 @@
         "disconnected": "Compte Stripe déconnecté",
         "askOwner": "Seul un propriétaire de l’espace de travail peut connecter ou déconnecter le compte Stripe.",
         "stripe": "Les remboursements, les versements et les reçus se gèrent dans votre tableau de bord Stripe."
+      }
+    },
+    "memberships": {
+      "add": "Ajouter une adhésion",
+      "back": "Adhésions",
+      "newTitle": "Ajouter une adhésion",
+      "newDescription": "Inscrivez une personne comme membre et notez comment elle a payé, ou envoyez-lui un lien de paiement pour commencer.",
+      "metaTitle": "Adhésion",
+      "membership": "Adhésion",
+      "statusLabel": "Statut",
+      "typeLabel": "Type d’adhésion",
+      "allStatuses": "Toutes",
+      "allTypes": "Tous les types",
+      "loadError": "Les adhésions n’ont pas pu être chargées",
+      "loadErrorBody": "Rechargez la page pour réessayer.",
+      "noTypes": "Il n’y a pas encore de types d’adhésion. Un propriétaire ou un administrateur peut en ajouter.",
+      "noTypesManager": "Ajoutez d’abord un type d’adhésion, avec sa durée et son prix, sous Types d’adhésion.",
+      "details": "Détails",
+      "joined": "Membre depuis",
+      "ends": "Dernier jour",
+      "term": "Durée",
+      "price": "Prix",
+      "free": "Gratuite",
+      "cancelledOn": "Annulée le",
+      "by": "Par {name}",
+      "formerMember": "une personne qui ne fait plus partie de l’équipe",
+      "notYet": "Pas encore : en attente d’un paiement",
+      "termsTitle": "Périodes",
+      "termsHint": "Chaque période payée, la plus récente en premier.",
+      "noTerms": "Aucune pour l’instant. Un lien payé ou un renouvellement noté ici commence l’adhésion.",
+      "termDays": "Du {from} au {to}",
+      "termForLife": "À partir du {from}, à vie",
+      "recordedBy": "notée par {name} le {date}",
+      "recordedOn": "notée le {date}",
+      "status": {
+        "pending": "En attente",
+        "active": "En vigueur",
+        "ending": "Prend fin bientôt",
+        "lapsed": "Échue",
+        "cancelled": "Annulée"
+      },
+      "paidBy": {
+        "payment": "Lien de paiement",
+        "cash": "Comptant",
+        "cheque": "Chèque",
+        "etransfer": "Virement électronique",
+        "other": "Autre",
+        "free": "Gratuit"
+      },
+      "terms": {
+        "life": "À vie",
+        "months": "{count, plural, one {# mois} other {# mois}}"
+      },
+      "monthly": {
+        "active": "Payée chaque mois par Stripe : chaque paiement ajoute un mois.",
+        "cancelled": "Stripe prélève encore des paiements mensuels pour cette adhésion annulée. Annulez-les aussi dans votre tableau de bord Stripe."
+      },
+      "table": {
+        "label": "Adhésions",
+        "empty": "Aucune adhésion ici pour l’instant.",
+        "person": "Membre",
+        "type": "Sorte",
+        "status": "Statut",
+        "joined": "Membre depuis",
+        "ends": "Dernier jour",
+        "deletedPerson": "Personne supprimée",
+        "unnamed": "Sans nom",
+        "membership": "Adhésion",
+        "forLife": "À vie"
+      },
+      "form": {
+        "person": "Membre",
+        "changePerson": "Choisir une autre personne",
+        "details": "Adhésion",
+        "whoFor": "Qui devient membre ?",
+        "whoForHint": "Trouvez la personne parmi vos contacts.",
+        "personGone": "Cette personne est introuvable. Elle a peut-être été supprimée.",
+        "type": "Type d’adhésion",
+        "startsOn": "Commence le",
+        "startsOnHint": "Une date passée sert pour les membres inscrits avant Writ.",
+        "paidBy": "Payée par",
+        "later": "Pas encore : j’enverrai un lien de paiement",
+        "laterHint": "L’adhésion attend que son lien de paiement soit payé, ou qu’un renouvellement soit noté.",
+        "amount": "Montant ($ CA)",
+        "amountHint": "Facultatif.",
+        "note": "Note",
+        "noteHint": "Facultative, par exemple un numéro de chèque. Toute personne qui voit les adhésions peut la lire.",
+        "make": "Ajouter l’adhésion",
+        "made": "Adhésion ajoutée.",
+        "already": "Cette personne a déjà une adhésion de ce type.",
+        "noTypes": "Il n’y a aucun type d’adhésion à choisir. Un propriétaire ou un administrateur peut en ajouter.",
+        "problems": {
+          "amount": "Entrez un montant en dollars, par exemple 25 ou 25,50.",
+          "amountRange": "Entrez un montant d’au plus 100 000 $.",
+          "startsOn": "Choisissez une date à 30 jours au plus d’aujourd’hui."
+        }
+      },
+      "renew": {
+        "open": "Noter un renouvellement",
+        "title": "Noter un renouvellement",
+        "hint": "Une nouvelle période commence le lendemain de la fin de celle-ci, ou aujourd’hui si elle est échue. Elle annule une annulation.",
+        "save": "Noter",
+        "done": "Renouvellement noté.",
+        "forLife": "Une adhésion à vie ne se renouvelle pas."
+      },
+      "payment": {
+        "open": "Demander le paiement",
+        "title": "Demander le paiement de cette adhésion",
+        "hint": "Un lien vers votre page Stripe pour le prix de ce type d’adhésion : chaque mois pour un type d’un mois, une fois sinon. Une fois payé, une période est ajoutée.",
+        "language": "Langue de la page",
+        "languageHint": "La langue de la page de Stripe.",
+        "make": "Créer le lien",
+        "made": "Lien de paiement créé",
+        "notReady": "Le compte Stripe ne peut pas recevoir de paiements.",
+        "cannot": "Cette adhésion ne peut pas être payée par un lien : son type est gratuit, ou elle est à vie et déjà payée."
+      },
+      "cancel": {
+        "open": "Annuler l’adhésion",
+        "title": "Annuler cette adhésion ?",
+        "body": "Ses périodes restent au dossier, et un renouvellement peut la rétablir. Les paiements mensuels par Stripe continuent jusqu’à ce que vous les annuliez dans Stripe.",
+        "confirm": "L’annuler",
+        "done": "Adhésion annulée."
+      },
+      "delete": {
+        "open": "Supprimer",
+        "title": "Supprimer cette adhésion ?",
+        "body": "Seulement pour une adhésion notée par erreur : elle disparaît, avec ses périodes, pour tout le monde. Pour mettre fin à une adhésion, annulez-la.",
+        "confirm": "La supprimer",
+        "done": "Adhésion supprimée."
+      },
+      "types": {
+        "title": "Types d’adhésion",
+        "description": "Chaque type a un nom, une durée et un prix facultatif. Archivez un type pour qu’il n’accepte plus de membres; ses membres le gardent.",
+        "none": "Aucun type d’adhésion pour l’instant.",
+        "archived": "Archivé",
+        "members": "{count, plural, =0 {aucun membre} one {# membre} other {# membres}}",
+        "edit": "Modifier",
+        "editLabel": "Modifier {name}",
+        "add": "Ajouter un type",
+        "addTitle": "Ajouter un type d’adhésion",
+        "editTitle": "Modifier ce type d’adhésion",
+        "nameEn": "Nom en anglais",
+        "nameFr": "Nom en français",
+        "term": "Durée de chaque période",
+        "termHint": "La durée ne peut plus changer une fois que quelqu’un a été membre. Ajoutez plutôt un nouveau type.",
+        "price": "Prix par période ($ CA)",
+        "priceHint": "Laissez vide pour une adhésion gratuite.",
+        "archive": "Archivé",
+        "archiveHint": "N’accepte plus de nouveaux membres. Ceux qu’il a gardent leur adhésion.",
+        "save": "Enregistrer",
+        "addSave": "L’ajouter",
+        "saved": "Enregistré.",
+        "added": "Type d’adhésion ajouté.",
+        "termLocked": "La durée ne peut plus changer une fois que quelqu’un a été membre. Ajoutez plutôt un nouveau type.",
+        "tooMany": "Un espace de travail a au plus 50 types d’adhésion.",
+        "problems": {
+          "name": "Donnez-lui un nom en anglais ou en français, de 100 caractères au plus.",
+          "price": "Entrez un prix en dollars, par exemple 25 ou 25,50.",
+          "priceRange": "Entrez un prix de 1 $ à 100 000 $."
+        }
       }
     }
   },

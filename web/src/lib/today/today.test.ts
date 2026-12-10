@@ -52,8 +52,13 @@ describe("knownTasks", () => {
 });
 
 describe("taskHref", () => {
-  it("leads every kind to the cases or tasks list", () => {
-    for (const k of taskKinds) expect(taskHref(k)).toMatch(/^\/app\/(casework|tasks)\?/);
+  it("leads every kind to the cases, tasks or memberships list", () => {
+    for (const k of taskKinds) expect(taskHref(k)).toMatch(/^\/app\/(casework|tasks|memberships)\?/);
+  });
+
+  it("leads memberships to those ending or lapsed", () => {
+    expect(taskHref("memberships_ending")).toBe("/app/memberships?status=ending");
+    expect(taskHref("memberships_lapsed")).toBe("/app/memberships?status=lapsed");
   });
 
   it("leads the caller's tasks to their open tasks, by when they are due", () => {

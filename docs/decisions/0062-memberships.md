@@ -124,12 +124,30 @@ database and the jobs. The web screens come next, then volunteer shifts
   - `purge retention` deletes those of the people it purges, and
     memberships deleted more than 90 days ago, with their terms.
 
+- **Timeline and exports** (added with the web screens).
+  - A person's timeline (decision 0054) has a `memberships` source, for
+    roles with `membership.read` in workspaces with the pack: each term
+    recorded (`membership_started` for the first, `membership_renewed`
+    after) and each cancellation (`membership_cancelled`), with the
+    type's names, the term's days and how it was paid.
+  - An export (decision 0020) from a workspace with the pack has a
+    Memberships column after Organisations: each live membership as
+    "Annual (Active, last day 2031-06-14)", status on the workspace's
+    clock, in the export's language.
+- **Web screens.** Memberships is a sidebar section in the pack
+  (`/app/memberships`): the list filtered by status and type in the URL,
+  adding a membership (person found by search, or from their page),
+  one membership's page with its terms and the renew, payment link,
+  cancel and delete actions, and kinds of membership for owners and
+  admins (`/app/memberships/types`). The person page has a Memberships
+  card, Today words the two new kinds and links them to the list, and a
+  cancelled membership that Stripe still takes monthly payments for says
+  to cancel them in Stripe too.
+
 ## Not now
 
 - Family or household memberships.
 - Filtering lists by membership.
-- Showing memberships on the person's timeline and in exports: with the
-  web screens.
 
 ## Why
 

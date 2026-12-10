@@ -1,5 +1,6 @@
 import type { components } from "../api/schema.gen";
 import { can, type Permission, type Role } from "../workspace/roles";
+import type { Pack } from "../workspace/workspace";
 
 // Activities on a person's record and their timeline (decision 0054). Pure,
 // so tests can check them.
@@ -14,7 +15,7 @@ export type TimelinePage = S["TimelinePage"];
 export const SUMMARY_MAX = 200;
 export const DETAILS_MAX = 10_000;
 export const activityKinds: readonly ActivityKind[] = ["call", "meeting", "visit", "email", "letter", "note", "other"];
-export const timelineSources: readonly TimelineSource[] = ["activities", "cases", "mailings", "consent", "conversations"];
+export const timelineSources: readonly TimelineSource[] = ["activities", "cases", "mailings", "consent", "conversations", "memberships"];
 
 /** What a role needs, besides seeing people, to see each kind; as the API decides. */
 const needs: Record<TimelineSource, Permission> = {
@@ -23,11 +24,15 @@ const needs: Record<TimelineSource, Permission> = {
   mailings: "mailing.write",
   consent: "person.read",
   conversations: "inbox.read",
+  memberships: "membership.read",
 };
 
-/** The kinds a role sees on a timeline, for the filter. */
-export function visibleSources(role: Role): TimelineSource[] {
-  return timelineSources.filter((s) => can(role, needs[s]));
+/** The pack a workspace needs for a kind, for those in one. */
+const packs: Partial<Record<TimelineSource, Pack>> = { memberships: "nonprofit" };
+
+/** The kinds a role sees on a timeline in a workspace with these packs, for the filter. */
+export function visibleSources(role: Role, workspacePacks: readonly Pack[]): TimelineSource[] {
+  return timelineSources.filter((s) => can(role, needs[s]) && (packs[s] === undefined || workspacePacks.includes(packs[s])));
 }
 
 /** Where an item opens in the app, if anywhere. */
@@ -35,6 +40,7 @@ export function itemHref(item: TimelineItem): string | null {
   if (item.case) return `/app/casework/${item.case.id}`;
   if (item.mailing) return `/app/email/${item.mailing.id}`;
   if (item.conversation) return `/app/inbox/${item.conversation.id}`;
+  if (item.membership) return `/app/memberships/${item.membership.id}`;
   return null;
 }
 

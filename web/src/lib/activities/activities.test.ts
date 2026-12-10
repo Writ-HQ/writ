@@ -7,16 +7,23 @@ const mail = { id: "m1", name: "Spring", delivered: false, bounced: false, compl
 
 describe("the timeline", () => {
   it("shows each role what the API shows it", () => {
-    expect(visibleSources("staff")).toEqual(["activities", "cases", "mailings", "consent", "conversations"]);
-    expect(visibleSources("volunteer")).toEqual([]);
+    expect(visibleSources("staff", [])).toEqual(["activities", "cases", "mailings", "consent", "conversations"]);
+    expect(visibleSources("volunteer", ["nonprofit"])).toEqual([]);
   });
 
-  it("links cases, mailings and conversations", () => {
+  it("shows memberships only in a workspace with the nonprofit pack", () => {
+    expect(visibleSources("staff", ["nonprofit", "payments"])).toContain("memberships");
+    expect(visibleSources("owner", ["political"])).not.toContain("memberships");
+  });
+
+  it("links cases, mailings, conversations and memberships", () => {
     expect(itemHref(item("2026-12-01T10:00:00Z", { kind: "case_opened", case: { id: "c1", number: 4, summary: "x" } }))).toBe("/app/casework/c1");
     expect(itemHref(item("2026-12-01T10:00:00Z", { kind: "mailing_sent", mailing: mail }))).toBe("/app/email/m1");
     expect(itemHref(item("2026-12-01T10:00:00Z", { kind: "conversation", conversation: { id: "t1", platform: "facebook", account_name: "Page", status: "open" } }))).toBe(
       "/app/inbox/t1",
     );
+    const membership = { id: "ms1", type_id: "y1", name_en: "Annual", name_fr: null, starts_on: null, ends_on: null, paid_by: null };
+    expect(itemHref(item("2026-12-01T10:00:00Z", { kind: "membership_cancelled", membership }))).toBe("/app/memberships/ms1");
     expect(itemHref(item("2026-12-01T10:00:00Z"))).toBeNull();
   });
 
@@ -38,7 +45,7 @@ describe("the timeline", () => {
   });
 
   it("asks for only some kinds when only some are chosen", () => {
-    const all = visibleSources("staff");
+    const all = visibleSources("staff", []);
     expect(timelineQuery([], all, null)).toEqual({ limit: 25 });
     expect(timelineQuery(all, all, "c")).toEqual({ limit: 25, cursor: "c" });
     expect(timelineQuery(["cases"], all, null)).toEqual({ limit: 25, show: ["cases"] });

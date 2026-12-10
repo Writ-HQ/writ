@@ -48,6 +48,7 @@ describe("messages", () => {
     "App.person.timeline.sources.conversations",
     "App.person.timeline.kinds.note",
     "App.tasks.notes",
+    "App.memberships.form.note",
     "App.person.timeline.platforms.facebook",
     "App.person.timeline.platforms.instagram",
     "LocaleSwitcher.en",

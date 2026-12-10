@@ -510,7 +510,10 @@ membership.read and .write are owners, admins and staff; .manage
 (types, deleting) owners and admins. The membership_ending switch
 reminds members 30 days before and on the last day; Today counts
 memberships_ending and memberships_lapsed; webhooks
-membership.started, .renewed and .cancelled. See /docs/decisions/0062.
+membership.started, .renewed and .cancelled. Memberships show on the
+person's timeline (source memberships) and as an export column; web
+/app/memberships (list, new, [id], types) and a card on the person
+page. See /docs/decisions/0062.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

@@ -8,7 +8,7 @@ const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(ro
 
 describe("visibleSections", () => {
   it("shows the preview everything", () => {
-    expect(keys(undefined)).toHaveLength(12);
+    expect(keys(undefined)).toHaveLength(13);
   });
 
   it("shows owners everything their workspace's packs allow", () => {
@@ -20,6 +20,12 @@ describe("visibleSections", () => {
     expect(visibleSections("staff", ["nonprofit", "payments"]).map((s) => s.key)).toContain("payments");
     expect(visibleSections("staff", ["political"]).map((s) => s.key)).not.toContain("payments");
     expect(visibleSections("volunteer", ["payments"]).map((s) => s.key)).not.toContain("payments");
+  });
+
+  it("shows Memberships to owners, admins and staff of a workspace with the nonprofit pack", () => {
+    expect(visibleSections("staff", ["nonprofit", "payments"]).map((s) => s.key)).toContain("memberships");
+    expect(visibleSections("owner", ["business", "payments"]).map((s) => s.key)).not.toContain("memberships");
+    expect(visibleSections("volunteer", ["nonprofit"]).map((s) => s.key)).not.toContain("memberships");
   });
 
   it("shows Auto-replies to everyone who reads the inbox", () => {
@@ -40,7 +46,7 @@ describe("visibleSections", () => {
   });
 
   it("shows every kind the shared core, whatever its packs", () => {
-    expect(visibleSections("owner", ["charity_receipts", "nonprofit"]).map((s) => s.key)).toEqual(keys("owner"));
+    expect(visibleSections("owner", ["charity_receipts"]).map((s) => s.key)).toEqual(keys("owner"));
     expect(visibleSections("owner", ["business"]).map((s) => s.key)).toEqual(keys("owner"));
   });
 });
@@ -60,8 +66,8 @@ describe("allowed", () => {
     expect(allowed({ key: "canvass", pack: "political" }, "owner", ["business"])).toBe(false);
   });
 
-  it("puts only Payments in a pack", () => {
-    expect(sections.filter((s) => "pack" in s).map((s) => s.key)).toEqual(["payments"]);
+  it("puts only Payments and Memberships in a pack", () => {
+    expect(sections.filter((s) => "pack" in s).map((s) => s.key)).toEqual(["payments", "memberships"]);
   });
 });
 

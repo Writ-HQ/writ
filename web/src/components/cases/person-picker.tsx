@@ -12,8 +12,12 @@ import { displayPhone, fullName, type PersonRow } from "@/lib/people/people";
 
 type Search = (locale: string, input: { query: string }) => Promise<ActionResult<{ rows: PersonRow[]; nextCursor: string | null }>>;
 
-/** Finds the person a case is for. The search text stays in the page, never the URL. */
-export function PersonPicker({ search }: { search: Search }) {
+/**
+ * Finds the person a case (or membership) is for, each found one linking
+ * to `hrefPrefix` and their id. The search text stays in the page, never
+ * the URL.
+ */
+export function PersonPicker({ search, hrefPrefix = "/app/casework/new?person=" }: { search: Search; hrefPrefix?: string }) {
   const t = useTranslations("App.caseForm");
   const locale = useLocale();
   const { run, pending } = useAction(search);
@@ -47,7 +51,7 @@ export function PersonPicker({ search }: { search: Search }) {
           <ul role="list" className="flex flex-col divide-y divide-line">
             {rows.map((p) => (
               <li key={p.id}>
-                <Link href={`/app/casework/new?person=${p.id}`} className="flex flex-wrap items-baseline gap-x-3 py-2 hover:text-accent-deep">
+                <Link href={`${hrefPrefix}${p.id}`} className="flex flex-wrap items-baseline gap-x-3 py-2 hover:text-accent-deep">
                   <span className="font-medium">{fullName(p) ?? t("unnamed")}</span>
                   <span className="text-[12.5px] text-muted">{[p.email, p.phone && displayPhone(p.phone), p.city].filter(Boolean).join(" · ")}</span>
                 </Link>

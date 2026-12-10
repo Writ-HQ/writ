@@ -1,8 +1,9 @@
 // Package timeline builds a person's timeline (decision 0054): their
 // activities, the milestones of their cases, the mailings they were sent,
-// their consent changes and their social conversations, newest first. It
-// owns no tables; it reads each module through that module's Go functions,
-// in one transaction.
+// their consent changes, their social conversations, and the terms and
+// cancellations of their memberships, newest first. It owns no tables; it
+// reads each module through that module's Go functions, in one
+// transaction.
 //
 // Each source is shown only to a role that may see it elsewhere. A page
 // asks every source shown for one item more than the page holds and
@@ -28,6 +29,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/social"
@@ -62,21 +64,25 @@ const (
 	Mailings
 	Consent
 	Conversations
+	Memberships
 )
 
 // Sources lists every source in order.
-var Sources = []Source{Activities, Cases, Mailings, Consent, Conversations}
+var Sources = []Source{Activities, Cases, Mailings, Consent, Conversations, Memberships}
 
 var sourceNames = map[Source]oapi.TimelineSource{
 	Activities: oapi.TimelineSourceActivities, Cases: oapi.TimelineSourceCases, Mailings: oapi.TimelineSourceMailings,
-	Consent: oapi.TimelineSourceConsent, Conversations: oapi.TimelineSourceConversations,
+	Consent: oapi.TimelineSourceConsent, Conversations: oapi.TimelineSourceConversations, Memberships: oapi.TimelineSourceMemberships,
 }
 
 // permission is what a role needs to see a source, besides PersonRead.
 var permission = map[Source]tenants.Permission{
 	Activities: tenants.PersonRead, Cases: tenants.CaseRead, Mailings: tenants.MailingWrite,
-	Consent: tenants.PersonRead, Conversations: tenants.InboxRead,
+	Consent: tenants.PersonRead, Conversations: tenants.InboxRead, Memberships: tenants.MembershipRead,
 }
+
+// pack is the pack a workspace needs for a source, for those in one.
+var pack = map[Source]tenants.Pack{Memberships: tenants.PackNonprofit}
 
 // SourceOf returns the source an API name stands for.
 func SourceOf(name oapi.TimelineSource) (Source, bool) {
@@ -106,12 +112,15 @@ func NewService(db database.Beginner) *Service {
 	return &Service{db: db}
 }
 
-// Visible returns the sources the role may see, of those asked for (all
-// when show is empty), in order.
+// Visible returns the sources the role may see in the workspace, of those
+// asked for (all when show is empty), in order.
 func Visible(m tenants.Membership, show []Source) []Source {
 	var out []Source
 	for _, s := range Sources {
 		if len(show) > 0 && !slices.Contains(show, s) {
+			continue
+		}
+		if p, ok := pack[s]; ok && !m.Tenant.Kind.Has(p) {
 			continue
 		}
 		if m.Role.Can(permission[s]) {
@@ -221,6 +230,8 @@ func timeOf(ctx context.Context, tx pgx.Tx, src Source, personID, id uuid.UUID) 
 		return contacts.ConsentTimelineAt(ctx, tx, personID, id)
 	case Conversations:
 		return social.TimelineAt(ctx, tx, personID, id)
+	case Memberships:
+		return memberships.TimelineAt(ctx, tx, personID, id)
 	}
 	return time.Time{}, false, nil
 }
@@ -301,6 +312,19 @@ func read(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, 
 				Id: openapi_types.UUID(t.ID), Platform: oapi.SocialPlatform(t.Platform), AccountName: t.AccountName,
 				Status: oapi.TimelineConversationStatus(t.Status),
 			}})
+		}
+	case Memberships:
+		rows, err := memberships.Timeline(ctx, tx, personID, beforeAt, beforeID, limit)
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range rows {
+			api := e.ToAPI()
+			item := oapi.TimelineItem{Kind: oapi.TimelineItemKind("membership_" + e.Kind), Membership: &api}
+			if e.Actor != nil {
+				item.By = &oapi.Teammate{Id: openapi_types.UUID(e.Actor.ID), DisplayName: e.Actor.DisplayName}
+			}
+			add(e.ID, e.At, item)
 		}
 	}
 	return out, nil

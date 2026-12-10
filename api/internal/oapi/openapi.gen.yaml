@@ -2369,11 +2369,12 @@ paths:
       summary: Everything that happened with a person
       description: >-
         Activities, cases opened, closed and reopened, mailings sent,
-        consent changes and social conversations, newest first. Each kind
-        is there only for a role that may see it elsewhere: cases need
-        case access, mailings email access, conversations inbox access.
-        `show` keeps only some kinds. Owners, admins and staff (decision
-        0054).
+        consent changes, social conversations, and memberships started,
+        renewed and cancelled, newest first. Each kind is there only for a
+        role that may see it elsewhere: cases need case access, mailings
+        email access, conversations inbox access, memberships membership
+        access in a workspace with the nonprofit pack. `show` keeps only
+        some kinds. Owners, admins and staff (decision 0054).
       tags: [people]
       parameters:
         - $ref: "#/components/parameters/Cursor"
@@ -2386,7 +2387,7 @@ paths:
           explode: true
           schema:
             type: array
-            maxItems: 5
+            maxItems: 6
             items:
               $ref: "#/components/schemas/TimelineSource"
       responses:
@@ -12127,7 +12128,7 @@ components:
     TimelineSource:
       type: string
       description: A kind of thing the timeline shows.
-      enum: [activities, cases, mailings, consent, conversations]
+      enum: [activities, cases, mailings, consent, conversations, memberships]
     TimelineItemKind:
       type: string
       description: >-
@@ -12135,8 +12136,9 @@ components:
         fields: `activity`; `case_opened`, `case_closed` and
         `case_reopened` fill `case`; `mailing_sent` fills `mailing`;
         `consent_changed` fills `consent`; `conversation` fills
-        `conversation`.
-      enum: [activity, case_opened, case_closed, case_reopened, mailing_sent, consent_changed, conversation]
+        `conversation`; `membership_started`, `membership_renewed` and
+        `membership_cancelled` fill `membership`.
+      enum: [activity, case_opened, case_closed, case_reopened, mailing_sent, consent_changed, conversation, membership_started, membership_renewed, membership_cancelled]
     TimelineCase:
       type: object
       required: [id, number, summary]
@@ -12196,6 +12198,39 @@ components:
         status:
           type: string
           enum: [open, done]
+    TimelineMembership:
+      type: object
+      description: >-
+        A membership's term recorded (started or renewed: the term's days
+        and how it was paid) or the membership cancelled (no term).
+      required: [id, type_id, name_en, name_fr, starts_on, ends_on, paid_by]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The membership's ID.
+        type_id:
+          type: string
+          format: uuid
+        name_en:
+          type: [string, "null"]
+          description: The type's English name; null when it has none.
+        name_fr:
+          type: [string, "null"]
+          description: The type's French name; null when it has none.
+        starts_on:
+          type: [string, "null"]
+          format: date
+          description: The term's first day; null for a cancellation.
+        ends_on:
+          type: [string, "null"]
+          format: date
+          description: The term's last day; null for life or a cancellation.
+        paid_by:
+          oneOf:
+            - $ref: "#/components/schemas/MembershipPaidBy"
+            - type: "null"
+          description: How the term was paid; null for a cancellation.
     TimelineItem:
       type: object
       required: [id, kind, at, by]
@@ -12203,7 +12238,7 @@ components:
         id:
           type: string
           format: uuid
-          description: The ID of the activity, case event, recipient, consent change or conversation.
+          description: The ID of the activity, case event, recipient, consent change, conversation, membership term or (when cancelled) membership.
         kind:
           $ref: "#/components/schemas/TimelineItemKind"
         at:
@@ -12225,6 +12260,8 @@ components:
           $ref: "#/components/schemas/TimelineConsent"
         conversation:
           $ref: "#/components/schemas/TimelineConversation"
+        membership:
+          $ref: "#/components/schemas/TimelineMembership"
     TimelinePage:
       type: object
       required: [data, page]

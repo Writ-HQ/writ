@@ -360,6 +360,19 @@ func ToAPI(ms Membership) oapi.Membership {
 	return out
 }
 
+// ToAPI is a timeline entry's membership as the API returns it.
+func (e TimelineEntry) ToAPI() oapi.TimelineMembership {
+	out := oapi.TimelineMembership{
+		Id: openapi_types.UUID(e.MembershipID), TypeId: openapi_types.UUID(e.TypeID), NameEn: e.NameEN, NameFr: e.NameFR,
+		StartsOn: date(e.StartsOn), EndsOn: date(e.EndsOn),
+	}
+	if e.PaidBy != nil {
+		paid := oapi.MembershipPaidBy(*e.PaidBy)
+		out.PaidBy = &paid
+	}
+	return out
+}
+
 func date(t *time.Time) *openapi_types.Date {
 	if t == nil {
 		return nil
