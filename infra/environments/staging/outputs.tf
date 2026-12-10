@@ -38,6 +38,14 @@ output "erasure_key_secret_name" {
   value = module.staging.erasure_key_secret_name
 }
 
+output "meta_secret_names" {
+  value = module.staging.meta_secret_names
+}
+
+output "webhook_secret_key_secret_name" {
+  value = module.staging.webhook_secret_key_secret_name
+}
+
 output "files_bucket" {
   value = module.staging.files_bucket
 }

@@ -62,6 +62,11 @@ module "staging" {
   # (docs/decisions/0037-case-email.md). Needs the worker.
   inbound = var.inbound
 
+  # Meta's Graph API for the inbox and posts, and outgoing webhooks, once
+  # their secrets are set (docs/runbooks/pilot.md). Off until then.
+  meta             = var.meta
+  webhooks_enabled = var.webhooks_enabled
+
   budget_alert_emails         = var.budget_alert_emails
   budget_alert_thresholds_usd = [50, 100, 150]
 

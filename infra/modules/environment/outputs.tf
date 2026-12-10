@@ -193,3 +193,17 @@ output "zitadel" {
     }
   } : null
 }
+
+output "meta_secret_names" {
+  description = "The Secrets Manager names a person fills when meta is set (docs/runbooks/pilot.md), by setting; empty when it is off."
+  value = {
+    META_APP_SECRET   = try(aws_secretsmanager_secret.meta["app-secret"].name, null)
+    META_VERIFY_TOKEN = try(aws_secretsmanager_secret.meta["verify-token"].name, null)
+    SOCIAL_TOKEN_KEY  = try(aws_secretsmanager_secret.meta["social-token-key"].name, null)
+  }
+}
+
+output "webhook_secret_key_secret_name" {
+  description = "The Secrets Manager name of WEBHOOK_SECRET_KEY when webhooks_enabled, else null."
+  value       = try(aws_secretsmanager_secret.webhook_secret_key[0].name, null)
+}

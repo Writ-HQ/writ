@@ -236,6 +236,32 @@ variable "sentry_enabled" {
   default     = false
 }
 
+# --- Meta and outgoing webhooks (decisions 0029, 0059) ----------------------
+
+variable "meta" {
+  description = "Meta's Graph API for the inbox and posts: the app's id, and optionally the Graph API version (the API's default without one). Null to leave it off. A person sets the three secrets it creates before deploying (docs/runbooks/pilot.md)."
+  type = object({
+    app_id        = string
+    graph_version = optional(string)
+  })
+  default = null
+
+  validation {
+    condition     = var.meta == null || can(regex("^[0-9]{5,20}$", var.meta.app_id))
+    error_message = "meta.app_id must be a Meta app id (a number)."
+  }
+  validation {
+    condition     = var.meta == null || try(var.meta.graph_version == null || can(regex("^v[0-9]+\\.[0-9]+$", var.meta.graph_version)), false)
+    error_message = "meta.graph_version must look like v27.0."
+  }
+}
+
+variable "webhooks_enabled" {
+  description = "Create the WEBHOOK_SECRET_KEY secret and give it to the API and the worker, so workspaces can add outgoing webhooks. A person sets its value before deploying."
+  type        = bool
+  default     = false
+}
+
 # --- Redis (decision 0021) ---------------------------------------------------
 
 variable "redis_enabled" {

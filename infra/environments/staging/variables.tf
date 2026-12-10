@@ -63,3 +63,18 @@ variable "oidc_audience" {
   description = "Audience required in access tokens: the ID of the project in staging's Zitadel, known after its first start."
   type        = string
 }
+
+variable "meta" {
+  description = "Meta's Graph API (see modules/environment): the app's id and optionally the Graph API version, or null to leave the inbox and posts off."
+  type = object({
+    app_id        = string
+    graph_version = optional(string)
+  })
+  default = null
+}
+
+variable "webhooks_enabled" {
+  description = "Let workspaces add outgoing webhooks (see modules/environment). A person sets WEBHOOK_SECRET_KEY's value first."
+  type        = bool
+  default     = false
+}
