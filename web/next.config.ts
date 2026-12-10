@@ -75,6 +75,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // A volunteer shift's page and its confirmation page are not
+        // framed either (decision 0063).
+        source: "/:locale(en|fr)/volunteer/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
         // The embed page is made to be framed by a tenant's own website,
         // whatever its address (decision 0045). It only asks someone to
         // sign up; nothing counts until they confirm from their email.

@@ -18,6 +18,7 @@ import { Card } from "@/components/dashboard/kit";
 import { MembershipsTable } from "@/components/memberships/memberships-table";
 import { PaymentsTable } from "@/components/payments/payments-table";
 import { RequestPayment } from "@/components/payments/request-payment";
+import { VolunteeringCard } from "@/components/shifts/volunteering-card";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { visibleSources } from "@/lib/activities/activities";
@@ -28,6 +29,7 @@ import { redirectForProblem } from "@/lib/auth/server";
 import { loadMemberships, loadTypes, readsMemberships } from "@/lib/memberships/server";
 import { loadPaymentAccount, loadPayments } from "@/lib/payments/server";
 import { loadFields, orProblem } from "@/lib/people/server";
+import { loadSkills, loadVolunteering, readsShifts } from "@/lib/shifts/server";
 import { loadTaskTeam } from "@/lib/tasks/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
@@ -38,6 +40,7 @@ import { deletePerson, mergePeople, moveHousehold, movePerson, recordConsent, re
 import { changeActivity, deleteActivity, loadTimeline, logActivity } from "../activities/actions";
 import { addTask, changeTask, deleteTask } from "../../tasks/actions";
 import { requestPayment } from "../../payments/actions";
+import { changeHours, deleteHours, logHours, setVolunteering } from "../../shifts/actions";
 import { addRelationship, linkOrganisation, removeRelationship, searchOrganisations, unlinkOrganisation } from "../organisations/actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -70,7 +73,7 @@ export default async function PersonPage({ params }: Props) {
 
   const me = await getMe(ws.session);
   if (!me.ok) redirectForProblem(me.problem, ws.session, locale);
-  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team, memberships, membershipTypes] = await Promise.all([
+  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team, memberships, membershipTypes, volunteering, skills] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
@@ -89,6 +92,8 @@ export default async function PersonPage({ params }: Props) {
     loadTaskTeam(ctx),
     loadMemberships(ctx, { personId: id, limit: 50 }),
     loadTypes(ctx),
+    loadVolunteering(ctx, id),
+    loadSkills(ctx),
   ]);
   const format = await getFormatter();
   const write = can(role, "person.write");
@@ -225,6 +230,26 @@ export default async function PersonPage({ params }: Props) {
                 </div>
               )}
             </div>
+          </Section>
+        )}
+
+        {readsShifts(ws) && (
+          <Section title={t("volunteering")}>
+            {volunteering && skills ? (
+              <VolunteeringCard
+                personId={id}
+                volunteering={volunteering.volunteering}
+                hours={volunteering.hours}
+                more={volunteering.more}
+                skills={skills}
+                timeZone={ws.current.timeZone}
+                today={todayIn(ws.current.timeZone)}
+                canWrite={can(role, "shift.write")}
+                actions={{ setVolunteering, logHours, changeHours, deleteHours }}
+              />
+            ) : (
+              <p className="text-[13.5px] text-muted">{t("volunteeringError")}</p>
+            )}
           </Section>
         )}
 

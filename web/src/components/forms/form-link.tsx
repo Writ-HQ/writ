@@ -1,22 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useSyncExternalStore } from "react";
 
-import { Button } from "@/components/app/button";
-import { Input } from "@/components/app/field";
+import { CopyRow, useOrigin } from "@/components/app/copy-row";
 import { embedSnippet, formLink } from "@/lib/forms/forms";
-
-const noop = () => () => {};
-
-/** This web app's origin, once in the browser (the server does not know it). */
-function useOrigin(): string | null {
-  return useSyncExternalStore(
-    noop,
-    () => window.location.origin,
-    () => null,
-  );
-}
 
 /**
  * A form's public links, in English and French, each with a copy button.
@@ -39,36 +26,6 @@ export function FormLinks({ formKey, titles }: { formKey: string; titles: { en: 
           ))}
         </div>
       </details>
-    </div>
-  );
-}
-
-function CopyRow({ label, value, openable = true }: { label: string; value: string; openable?: boolean }) {
-  const t = useTranslations("App.forms.link");
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-ink/80">{label}</span>
-      <div className="flex gap-2">
-        <Input readOnly value={value} aria-label={label} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[12.5px]" />
-        <Button onClick={copy} disabled={!value} aria-live="polite">
-          {copied ? t("copied") : t("copy")}
-        </Button>
-        {value && openable && (
-          <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[13.5px] font-medium text-ink/70 hover:bg-ink/[0.04] hover:text-ink">
-            {t("open")}
-          </a>
-        )}
-      </div>
     </div>
   );
 }

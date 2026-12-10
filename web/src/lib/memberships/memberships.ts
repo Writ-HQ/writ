@@ -56,14 +56,6 @@ export function filtersFrom(query: Record<string, string | string[] | undefined>
   return { status, type };
 }
 
-/**
- * A calendar day (YYYY-MM-DD) in the reader's words, never moved by a
- * time zone. format is next-intl's formatter, on the server or not.
- */
-export function dayText(format: { dateTime: (d: Date, o: { dateStyle: "medium"; timeZone: "UTC" }) => string }, day: string): string {
-  return format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
-}
-
 /** The filters as the list page's query, on its first page. */
 export function listParams(f: MembershipFilters): URLSearchParams {
   const q = new URLSearchParams();

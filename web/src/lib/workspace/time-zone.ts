@@ -43,3 +43,11 @@ export type ZoneName = TimeZone extends `America/${infer N}` ? N : never;
 export function zoneName(zone: TimeZone): ZoneName {
   return zone.slice("America/".length) as ZoneName;
 }
+
+/**
+ * A calendar day (YYYY-MM-DD) in the reader's words, never moved by a
+ * time zone. format is next-intl's formatter, on the server or not.
+ */
+export function dayText(format: { dateTime: (d: Date, o: { dateStyle: "medium"; timeZone: "UTC" }) => string }, day: string): string {
+  return format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
+}

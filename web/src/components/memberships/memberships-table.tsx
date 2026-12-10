@@ -4,8 +4,9 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import { dayText, typeName, type Membership, type MembershipStatus, type MembershipType } from "@/lib/memberships/memberships";
+import { typeName, type Membership, type MembershipStatus, type MembershipType } from "@/lib/memberships/memberships";
 import { fullName } from "@/lib/people/people";
+import { dayText } from "@/lib/workspace/time-zone";
 
 /** A membership's status as a small pill: ending and lapsed stand out. */
 export function StatusPill({ status }: { status: MembershipStatus }) {

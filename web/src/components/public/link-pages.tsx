@@ -1,20 +1,33 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import type { components } from "@/lib/api/schema.gen";
 import { publicApi } from "@/lib/public-api";
+import { shiftTimes } from "@/lib/shifts/shifts";
 
 import { type LinkInfo, LinkAction } from "./link-action";
 import { Notice, PublicPage } from "./public-page";
 
 type SignupConfirmation = components["schemas"]["SignupConfirmation"];
+type ShiftSignupConfirmation = components["schemas"]["ShiftSignupConfirmation"];
 type Unsubscription = components["schemas"]["Unsubscription"];
 
 const noApi = { status: 0 };
 
 const fromConfirmation = (c?: SignupConfirmation): LinkInfo | undefined =>
   c && { organisation: c.organisation_name, title: c.title, thanks: c.thanks, done: c.confirmed };
+
+// A shift's confirmation link also says when and where the shift is.
+type ShiftLinkInfo = LinkInfo & { shift: Pick<ShiftSignupConfirmation, "starts_at" | "ends_at" | "time_zone" | "place"> };
+
+const fromShiftConfirmation = (c?: ShiftSignupConfirmation): ShiftLinkInfo | undefined =>
+  c && {
+    organisation: c.organisation_name,
+    title: c.title,
+    shift: { starts_at: c.starts_at, ends_at: c.ends_at, time_zone: c.time_zone, place: c.place },
+    done: c.confirmed,
+  };
 
 const fromUnsubscription = (u?: Unsubscription): LinkInfo | undefined =>
   u && { organisation: u.from_name, done: u.unsubscribed };
@@ -31,6 +44,20 @@ async function confirm(token: string) {
   if (!api) return noApi;
   const { data, response } = await api.POST("/v1/signup/confirm", { params: { query: { token } } });
   return { status: response.status, info: fromConfirmation(data) };
+}
+
+async function readShiftConfirmation(token: string) {
+  const api = publicApi();
+  if (!api) return noApi;
+  const { data, response } = await api.GET("/v1/volunteer-shift/confirm", { params: { query: { token } } });
+  return { status: response.status, info: fromShiftConfirmation(data) };
+}
+
+async function confirmShift(token: string) {
+  const api = publicApi();
+  if (!api) return noApi;
+  const { data, response } = await api.POST("/v1/volunteer-shift/confirm", { params: { query: { token } } });
+  return { status: response.status, info: fromShiftConfirmation(data) };
 }
 
 async function readUnsubscribe(token: string) {
@@ -50,6 +77,29 @@ async function unsubscribe(token: string) {
 // The page behind the link in a signup form's confirmation email.
 export function ConfirmSignup({ token }: { token: string }) {
   return <LinkAction namespace="SignupConfirm" token={token} read={readConfirmation} act={confirm} />;
+}
+
+// The page behind the link in a volunteer shift's email (decision 0063):
+// following it makes the held place the person's.
+export function ConfirmShift({ token }: { token: string }) {
+  return <LinkAction namespace="ShiftConfirm" token={token} read={readShiftConfirmation} act={confirmShift} details={(info) => <ShiftDetails shift={info.shift} />} />;
+}
+
+function ShiftDetails({ shift }: { shift: ShiftLinkInfo["shift"] }) {
+  const t = useTranslations("ShiftConfirm");
+  const format = useFormatter();
+  return (
+    <dl className="mt-4 grid gap-1 text-[15px] leading-[22px]">
+      <dt className="sr-only">{t("when")}</dt>
+      <dd>{shiftTimes(format, shift, shift.time_zone)}</dd>
+      {shift.place && (
+        <>
+          <dt className="sr-only">{t("where")}</dt>
+          <dd>{shift.place}</dd>
+        </>
+      )}
+    </dl>
+  );
 }
 
 // The page behind the unsubscribe link in a mailing's footer. A test

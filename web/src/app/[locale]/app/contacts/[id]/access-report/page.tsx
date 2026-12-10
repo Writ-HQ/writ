@@ -9,7 +9,7 @@ import { PrintReport } from "@/components/contacts/print-report";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { dayText, typeName } from "@/lib/memberships/memberships";
+import { typeName } from "@/lib/memberships/memberships";
 import { hasMemberships, loadTypes } from "@/lib/memberships/server";
 import { formatCents } from "@/lib/payments/payments";
 import { collect, PAGE, reportFileName, type Collected } from "@/lib/people/access-report";
@@ -17,6 +17,7 @@ import { addressLines, displayPhone, fieldToText, fullName } from "@/lib/people/
 import { loadFields } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
+import { dayText } from "@/lib/workspace/time-zone";
 import { isId } from "@/lib/workspace/workspace";
 
 type Props = { params: Promise<{ locale: string; id: string }> };

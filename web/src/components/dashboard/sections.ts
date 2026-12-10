@@ -30,6 +30,14 @@ export const sections = [
     href: "/app/memberships",
     d: "M2 3.5h12v9H2zM5.5 8.25a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM3.5 10.75c.4-1.1 1.1-1.6 2-1.6s1.6.5 2 1.6M9.5 6.5h3M9.5 9h3",
   },
+  {
+    key: "shifts",
+    needs: "shift.read",
+    pack: "nonprofit",
+    group: "outreach",
+    href: "/app/shifts",
+    d: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M8 8.5v2.25l1.5 1",
+  },
   { key: "volunteers", needs: "member.read", group: "outreach", href: "/app/volunteers", d: "M8 13.5S2.5 10.4 2.5 6.6A2.9 2.9 0 0 1 8 5.2a2.9 2.9 0 0 1 5.5 1.4C13.5 10.4 8 13.5 8 13.5z" },
   {
     key: "settings",

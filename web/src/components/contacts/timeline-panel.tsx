@@ -23,8 +23,9 @@ import {
   type TimelineSource,
 } from "@/lib/activities/activities";
 import { cn } from "@/lib/cn";
-import { dayText, typeName } from "@/lib/memberships/memberships";
+import { typeName } from "@/lib/memberships/memberships";
 import { fromWallClock, toWallClock } from "@/lib/posts/time";
+import { dayText } from "@/lib/workspace/time-zone";
 
 type Actions = {
   log: (locale: string, personId: string, body: unknown) => Promise<ActionResult>;

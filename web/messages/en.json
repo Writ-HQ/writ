@@ -534,7 +534,8 @@
       "settings": "Settings",
       "replies": "Auto-replies",
       "payments": "Payments",
-      "memberships": "Memberships"
+      "memberships": "Memberships",
+      "shifts": "Shifts"
     },
     "shell": {
       "home": "Writ home",
@@ -565,7 +566,8 @@
       "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
       "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
       "payments": "Ask for a payment, once or monthly, through your own Stripe account, and see what was paid.",
-      "memberships": "Who is a member, of which kind of membership, and whose membership is ending or has lapsed."
+      "memberships": "Who is a member, of which kind of membership, and whose membership is ending or has lapsed.",
+      "shifts": "Volunteer shifts: who is signed up, who came, and the hours they gave."
     },
     "preview": {
       "posts": {
@@ -831,6 +833,73 @@
       "body": "Your link couldn't be checked. Try it again in a few minutes."
     }
   },
+  "ShiftSignup": {
+    "metaTitle": "Volunteer",
+    "loading": "Loading the shift…",
+    "missing": {
+      "title": "This shift isn’t available",
+      "body": "The link may be wrong, or the shift may have closed or be over."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "The shift couldn’t be loaded. Try again in a few minutes."
+    },
+    "done": {
+      "title": "Check your email",
+      "body": "We sent a link to {email}. Follow it within 24 hours to take your place on “{title}”. Until you do, the place is held for you."
+    },
+    "when": "When",
+    "where": "Where",
+    "placesLeftLabel": "Places left",
+    "placesLeft": "{count, plural, =0 {No places left} one {One place left} other {# places left}}",
+    "full": "Every place is taken. Thank you for offering.",
+    "started": "This shift has started, so its page takes no more requests. Thank you for offering.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "optional": "Optional",
+    "email": "Email",
+    "keepInformed": "Also send me email from {organisation}. I can unsubscribe at any time.",
+    "sending": "Sending…",
+    "submit": "Ask for a place",
+    "privacy": "{organisation} gets your name and email address to organise the shift.",
+    "errors": {
+      "required": "Please fill this in.",
+      "invalid": "Check this.",
+      "email": "Enter an email address, such as name@example.ca.",
+      "full": "The last place was just taken. Your details weren’t sent.",
+      "started": "This shift has started. Your details weren’t sent.",
+      "closed": "This shift’s page has closed. Your details weren’t sent.",
+      "busy": "Too many requests from this connection. Try again later.",
+      "failed": "Your request couldn’t be sent. Try again in a few minutes.",
+      "unavailable": "This page can’t send email right now, so your place couldn’t be held. Try again later."
+    }
+  },
+  "ShiftConfirm": {
+    "metaTitle": "Confirm your place",
+    "loading": "Checking your link…",
+    "title": "Confirm your place",
+    "body": "Confirm that you’ll volunteer for {organisation} on “{title}”.",
+    "button": "Confirm my place",
+    "working": "Confirming…",
+    "done": {
+      "title": "You’re signed up",
+      "body": "Your place on “{title}” is confirmed. Thank you for volunteering with {organisation}."
+    },
+    "already": {
+      "title": "You’re already signed up",
+      "body": "You confirmed this already. Your place on “{title}” is yours."
+    },
+    "missing": {
+      "title": "This link doesn’t work",
+      "body": "It may have expired: links work for 24 hours, until the shift is over. Ask for a place on the shift’s page again."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "Your link couldn’t be checked. Try it again in a few minutes."
+    },
+    "when": "When",
+    "where": "Where"
+  },
   "Unsubscribe": {
     "metaTitle": "Unsubscribe",
     "loading": "Checking your link…",
@@ -862,7 +931,10 @@
   "App": {
     "common": {
       "close": "Close",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "copy": "Copy",
+      "copied": "Copied",
+      "open": "Open"
     },
     "errors": {
       "failed": "That didn’t work. Please try again.",
@@ -1271,7 +1343,9 @@
       "requestPayment": "Ask this person for a payment",
       "memberships": "Memberships",
       "membershipsError": "Their memberships couldn’t be loaded. Reload the page to try again.",
-      "addMembership": "Add a membership"
+      "addMembership": "Add a membership",
+      "volunteering": "Volunteering",
+      "volunteeringError": "Volunteering couldn’t be loaded."
     },
     "cases": {
       "status": {
@@ -1836,9 +1910,6 @@
       "link": {
         "en": "English page",
         "fr": "French page",
-        "copy": "Copy",
-        "copied": "Copied",
-        "open": "Open",
         "embed": "Put it on your website",
         "embedHint": "Paste this into a page of your own website to show the form there. It shows the picture, the text and the form, and works the same as the page."
       },
@@ -3854,6 +3925,222 @@
           "price": "Enter a price in dollars, such as 25 or 25.50.",
           "priceRange": "Enter a price from $1 to $100,000."
         }
+      }
+    },
+    "shifts": {
+      "add": "Add a shift",
+      "back": "Shifts",
+      "metaTitle": "Shift",
+      "newTitle": "New shift",
+      "newDescription": "What needs doing, when and where, and how many people it needs.",
+      "loadError": "Shifts couldn’t be loaded.",
+      "loadErrorBody": "Try again in a few minutes.",
+      "whenLabel": "Which shifts",
+      "when": {
+        "upcoming": "Coming up",
+        "past": "Over"
+      },
+      "noneUpcoming": "No shifts coming up.",
+      "nonePast": "No shifts are over yet.",
+      "details": "Details",
+      "place": "Where",
+      "noPlace": "Not given",
+      "places": "Places",
+      "skillsWanted": "Skills wanted",
+      "noSkills": "None",
+      "page": "Its page",
+      "pageOpen": "Open: anyone with the link can ask for a place.",
+      "pageClosed": "Closed: only the team signs people up.",
+      "links": "Links to its page",
+      "linksHint": "Share one of these. A place asked for there is held for 24 hours, until the person follows the link emailed to them.",
+      "linkEn": "English page",
+      "linkFr": "French page",
+      "length": "{h, plural, =0 {{m} min} other {{m, plural, =0 {{h} h} other {{h} h {m} min}}}}",
+      "status": {
+        "confirmed": "Signed up",
+        "cancelled": "Cancelled",
+        "attended": "Came",
+        "no_show": "Didn’t come"
+      },
+      "table": {
+        "label": "Shifts",
+        "shift": "Shift",
+        "when": "When",
+        "place": "Where",
+        "places": "Places",
+        "public": "Open page",
+        "taken": "{taken} of {spots} taken",
+        "full": "Full"
+      },
+      "form": {
+        "titleEn": "Title in English",
+        "titleFr": "Title in French",
+        "date": "Day",
+        "start": "Starts",
+        "end": "Ends",
+        "nextDay": "Ends the next day.",
+        "place": "Where",
+        "placeHint": "An address or a room. Optional.",
+        "spots": "People needed",
+        "spotsHint": "From 1 to 1,000.",
+        "descriptionEn": "Description in English",
+        "descriptionFr": "Description in French",
+        "skills": "Skills wanted",
+        "skillsHint": "Optional. Helps you find people who have them.",
+        "public": "Open its page to the public",
+        "publicHint": "Anyone with the link can ask for a place. They confirm it from their email.",
+        "timeZone": "Times are on the workspace’s clock: {zone}.",
+        "save": "Save",
+        "add": "Add shift",
+        "saved": "Shift saved.",
+        "added": "Shift added.",
+        "cannotChange": "That can’t be changed: more places are taken than that, or people were marked as having come.",
+        "problems": {
+          "title": "Give a title in English, French or both, of at most 200 characters.",
+          "time": "Enter a real day and times.",
+          "length": "A shift lasts at most 24 hours.",
+          "spots": "Enter a number from 1 to 1,000.",
+          "place": "One line of at most 300 characters.",
+          "description": "At most 4,000 characters.",
+          "skills": "Choose at most 20 skills."
+        }
+      },
+      "edit": {
+        "open": "Edit",
+        "title": "Edit shift"
+      },
+      "delete": {
+        "open": "Delete",
+        "title": "Delete this shift?",
+        "body": "Its page closes and it leaves the lists. Hours people gave on it stay theirs.",
+        "confirm": "Delete shift",
+        "done": "Shift deleted."
+      },
+      "signups": {
+        "title": "People on it",
+        "hint": "Mark who came once the shift has started: that logs its hours for them.",
+        "none": "No one is signed up yet.",
+        "deletedPerson": "Deleted person",
+        "unnamed": "No name",
+        "formerMember": "a former member",
+        "fromPage": "Asked on its page, {date}",
+        "byTeam": "Signed up by {name}, {date}",
+        "cannot": "That can’t be done now. Reload the page to see where the shift stands.",
+        "fullNow": "Every place is taken: no room to sign them up again.",
+        "changeHours": "Change hours",
+        "chosen": "Sign up {name}?",
+        "notThem": "Someone else",
+        "add": "Sign up",
+        "added": "{name} is signed up.",
+        "cannotAdd": "They’re already on this shift, or it’s over.",
+        "find": "Sign someone up",
+        "personGone": "That person couldn’t be found. Search again.",
+        "full": "Every place is taken.",
+        "loadError": "The people on this shift couldn’t be loaded.",
+        "to": {
+          "confirmed": "Sign up again",
+          "cancelled": "Cancel",
+          "attended": "Came",
+          "no_show": "Didn’t come",
+          "unmark": "Clear mark"
+        },
+        "toLabel": {
+          "confirmed": "Sign {name} up again",
+          "cancelled": "Cancel {name}’s place",
+          "attended": "Mark that {name} came",
+          "no_show": "Mark that {name} didn’t come",
+          "unmark": "Clear the mark on {name}’s place"
+        },
+        "toDone": {
+          "confirmed": "Signed up again.",
+          "cancelled": "Place cancelled.",
+          "attended": "Marked as came; their hours are logged.",
+          "no_show": "Marked as didn’t come.",
+          "unmark": "Mark cleared; hours from it are taken away."
+        }
+      },
+      "skills": {
+        "title": "Skills",
+        "description": "The skills shifts can ask for and volunteers can have, such as First aid or Driving.",
+        "none": "No skills yet.",
+        "archived": "Archived",
+        "edit": "Edit",
+        "editLabel": "Edit {name}",
+        "add": "Add a skill",
+        "addTitle": "Add a skill",
+        "editTitle": "Edit skill",
+        "saved": "Skill saved.",
+        "added": "Skill added.",
+        "tooMany": "A workspace has at most 50 skills not archived.",
+        "nameEn": "Name in English",
+        "nameFr": "Name in French",
+        "problem": "Give a name in English, French or both, of at most 100 characters.",
+        "archive": "Archived",
+        "archiveHint": "It isn’t offered for new shifts or people. Those who have it keep it.",
+        "save": "Save",
+        "addSave": "Add skill"
+      },
+      "volunteering": {
+        "total": "Hours in all",
+        "skills": "Skills",
+        "noSkills": "None recorded",
+        "availability": "Usually free",
+        "noAvailability": "Not recorded",
+        "change": "Change skills and availability",
+        "upcoming": "Shifts coming up",
+        "noUpcoming": "None.",
+        "hours": "Hours given",
+        "log": "Log hours",
+        "noHours": "No hours yet.",
+        "allHours": "See all their hours",
+        "hoursTitle": "Hours given",
+        "hoursDescription": "Every hour {name} gave, latest first.",
+        "hoursError": "Hours couldn’t be loaded.",
+        "hoursErrorBody": "Try again in a few minutes.",
+        "profileTitle": "Skills and availability",
+        "profileHint": "What they can do, and when they are usually free.",
+        "logTitle": "Log hours",
+        "changeTitle": "Change hours",
+        "logHint": "Hours given outside the shifts. Hours from a shift are logged when they’re marked as having come.",
+        "days": {
+          "mon": "Monday",
+          "tue": "Tuesday",
+          "wed": "Wednesday",
+          "thu": "Thursday",
+          "fri": "Friday",
+          "sat": "Saturday",
+          "sun": "Sunday"
+        },
+        "parts": {
+          "morning": "Morning",
+          "afternoon": "Afternoon",
+          "evening": "Evening"
+        },
+        "slotLabel": "{day} {part}",
+        "deletedShift": "A deleted shift",
+        "byHand": "Logged by hand",
+        "changeHours": "Change",
+        "deleteTitle": "Delete these hours?",
+        "deleteBody": "They come off this person’s hours in all.",
+        "deleteConfirm": "Delete hours",
+        "delete": "Delete",
+        "deleted": "Hours deleted.",
+        "noWorkspaceSkills": "The workspace has no skills yet. Owners and admins add them under Shifts.",
+        "save": "Save",
+        "saved": "Saved.",
+        "date": "Day",
+        "length": "How long",
+        "lengthHint": "In hours, such as 2, 1.5 or 1:30.",
+        "note": "Note",
+        "problems": {
+          "date": "Enter a day no later than today.",
+          "length": "Enter from 1 minute to 24 hours.",
+          "note": "At most 500 characters."
+        },
+        "hoursSaved": "Hours saved.",
+        "hoursLogged": "Hours logged.",
+        "saveHours": "Save",
+        "logSave": "Log hours"
       }
     }
   },

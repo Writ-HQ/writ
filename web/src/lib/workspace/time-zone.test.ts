@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_TIME_ZONE, isTimeZone, timeZones, todayIn } from "./time-zone";
+import { dayText, DEFAULT_TIME_ZONE, isTimeZone, timeZones, todayIn } from "./time-zone";
 
 // The web app's list of zones must be the API's. This reads the Go source
 // (tenants.TimeZones) and the OpenAPI spec, so changing one without the
@@ -77,5 +77,22 @@ describe("time zones", () => {
     const late = new Date("2026-07-15T06:30:00Z");
     expect(todayIn("America/Edmonton", late)).toBe("2026-07-15");
     expect(todayIn("America/Creston", late)).toBe("2026-07-14");
+  });
+});
+
+describe("dayText", () => {
+  it("formats the calendar day in UTC, so no time zone moves it", () => {
+    let seen: { at: string; options: object } | null = null;
+    const text = dayText(
+      {
+        dateTime: (d, options) => {
+          seen = { at: d.toISOString(), options };
+          return "ok";
+        },
+      },
+      "2031-01-01",
+    );
+    expect(text).toBe("ok");
+    expect(seen).toEqual({ at: "2031-01-01T12:00:00.000Z", options: { dateStyle: "medium", timeZone: "UTC" } });
   });
 });

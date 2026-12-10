@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { amountOf, canAskPayment, canRenew, checkType, dayText, filtersFrom, listHref, listParams, termValue, typeName } from "./memberships";
+import { amountOf, canAskPayment, canRenew, checkType, filtersFrom, listHref, listParams, termValue, typeName } from "./memberships";
 
 describe("typeName", () => {
   it("uses the reader's language, or the other", () => {
@@ -84,19 +84,3 @@ describe("what a membership allows", () => {
   });
 });
 
-describe("dayText", () => {
-  it("formats the calendar day in UTC, so no time zone moves it", () => {
-    let seen: { at: string; options: object } | null = null;
-    const text = dayText(
-      {
-        dateTime: (d, options) => {
-          seen = { at: d.toISOString(), options };
-          return "ok";
-        },
-      },
-      "2031-01-01",
-    );
-    expect(text).toBe("ok");
-    expect(seen).toEqual({ at: "2031-01-01T12:00:00.000Z", options: { dateStyle: "medium", timeZone: "UTC" } });
-  });
-});
