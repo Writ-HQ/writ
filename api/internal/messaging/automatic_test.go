@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -13,16 +14,31 @@ func TestPersonalise(t *testing.T) {
 		"en": {Subject: "Welcome {first_name}", Body: "Hello {first_name},\n\nThanks."},
 		"fr": {Subject: "Bienvenue", Body: "Bonjour {first_name},"},
 	}
-	got := personalise(versions, " Léa ")
+	got := personalise(versions, " Léa ", nil)
 	if got["en"].Subject != "Welcome Léa" || got["en"].Body != "Hello Léa,\n\nThanks." || got["fr"].Body != "Bonjour Léa," {
 		t.Errorf("with a name: %+v", got)
 	}
-	got = personalise(versions, "")
+	got = personalise(versions, "", nil)
 	if got["en"].Subject != "Welcome" || got["en"].Body != "Hello,\n\nThanks." || got["fr"].Body != "Bonjour," {
 		t.Errorf("without a name: %+v", got)
 	}
 	if versions["en"].Subject != "Welcome {first_name}" {
 		t.Error("personalise changed the switch's own text")
+	}
+}
+
+func TestPersonaliseMembership(t *testing.T) {
+	versions := map[string]Content{
+		"en": {Subject: "Your {membership} membership", Body: "It ends on {end_date}."},
+		"fr": {Subject: "Votre adhésion {membership}", Body: "Elle prend fin le {end_date}."},
+	}
+	fields := membershipFields(MembershipReminder{NameEN: "Gold", NameFR: "Or", EndsOn: time.Date(2027, time.March, 1, 0, 0, 0, 0, time.UTC)})
+	got := personalise(versions, "Léa", fields)
+	if got["en"].Subject != "Your Gold membership" || got["en"].Body != "It ends on March 1, 2027." {
+		t.Errorf("en: %+v", got["en"])
+	}
+	if got["fr"].Subject != "Votre adhésion Or" || got["fr"].Body != "Elle prend fin le 1er mars 2027." {
+		t.Errorf("fr: %+v", got["fr"])
 	}
 }
 

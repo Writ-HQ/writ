@@ -12,7 +12,7 @@ import { Field, Input } from "@/components/app/field";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
-import { eventKey, eventTypes, looksLikeEndpoint, MAX_DESCRIPTION, MAX_URL } from "@/lib/workspace/webhooks";
+import { eventKey, eventTypesFor, looksLikeEndpoint, MAX_DESCRIPTION, MAX_URL } from "@/lib/workspace/webhooks";
 
 export type WebhookValues = { url: string; description: string; events: string[]; includePersonalData: boolean };
 type Create = (locale: string, values: WebhookValues) => Promise<ActionResult<{ id: string; secret: string }>>;
@@ -26,7 +26,7 @@ const schema = z.object({
 });
 
 /** Adds an endpoint, then shows its secret once and opens it. */
-export function CreateWebhookButton({ create }: { create: Create }) {
+export function CreateWebhookButton({ create, packs }: { create: Create; packs: readonly string[] }) {
   const t = useTranslations("App.webhooks");
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -47,6 +47,7 @@ export function CreateWebhookButton({ create }: { create: Create }) {
         ) : (
           <WebhookForm
             submitLabel={t("createSubmit")}
+            packs={packs}
             initial={{ url: "", description: "", events: [], includePersonalData: false }}
             save={async (locale, values) => {
               const result = await create(locale, values);
@@ -61,9 +62,9 @@ export function CreateWebhookButton({ create }: { create: Create }) {
 }
 
 /** Changes an endpoint's address, description, events and personal data. */
-export function EditWebhook({ id, initial, update }: { id: string; initial: WebhookValues; update: Update }) {
+export function EditWebhook({ id, initial, update, packs }: { id: string; initial: WebhookValues; update: Update; packs: readonly string[] }) {
   const t = useTranslations("App.webhooks");
-  return <WebhookForm submitLabel={t("save")} initial={initial} save={(locale, values) => update(locale, id, values)} saved={t("saved")} />;
+  return <WebhookForm submitLabel={t("save")} initial={initial} packs={packs} save={(locale, values) => update(locale, id, values)} saved={t("saved")} />;
 }
 
 function WebhookForm({
@@ -71,8 +72,11 @@ function WebhookForm({
   save,
   submitLabel,
   saved,
+  packs,
 }: {
   initial: WebhookValues;
+  /** The workspace's packs, which decide the events it can choose. */
+  packs: readonly string[];
   save: (locale: string, values: WebhookValues) => Promise<ActionResult<unknown>>;
   submitLabel: string;
   saved?: string;
@@ -105,7 +109,7 @@ function WebhookForm({
           name="events"
           render={({ field }) => (
             <div className="grid gap-1.5 sm:grid-cols-2">
-              {eventTypes.map((type) => (
+              {eventTypesFor(packs).map((type) => (
                 <label key={type} className="flex cursor-pointer items-start gap-2 text-[13.5px]">
                   <input
                     type="checkbox"

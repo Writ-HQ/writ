@@ -118,6 +118,15 @@ const (
 	// PaymentManage: connect and disconnect the Stripe account the
 	// workspace's money goes to. Owners only, as billing is.
 	PaymentManage Permission = "payment.manage"
+	// MembershipRead: see the workspace's membership types and its
+	// people's memberships (decision 0062).
+	MembershipRead Permission = "membership.read"
+	// MembershipWrite: make people members, record renewals, cancel, and
+	// ask for a membership's payment.
+	MembershipWrite Permission = "membership.write"
+	// MembershipManage: add and change membership types, and delete a
+	// membership recorded by mistake.
+	MembershipManage Permission = "membership.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -130,17 +139,19 @@ var rolePermissions = map[Role][]Permission{
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
-		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage},
+		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage,
+		MembershipRead, MembershipWrite, MembershipManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
-		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage},
+		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage,
+		MembershipRead, MembershipWrite, MembershipManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
-		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest},
+		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest, MembershipRead, MembershipWrite},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},

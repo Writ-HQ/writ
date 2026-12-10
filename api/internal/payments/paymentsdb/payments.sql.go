@@ -90,9 +90,10 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (P
 
 const createPayment = `-- name: CreatePayment :one
 INSERT INTO payments (id, tenant_id, account_id, person_id, kind, amount_cents, description, status,
-	checkout_session_id, checkout_url, expires_at, requested_by)
+	checkout_session_id, checkout_url, expires_at, requested_by, purpose_kind, purpose_id)
 VALUES ($1, current_tenant_id(), $2, $3, $4, $5,
-	$6, 'open', $7, $8, $9, $10)
+	$6, 'open', $7, $8, $9, $10,
+	$11, $12)
 RETURNING id
 `
 
@@ -107,6 +108,8 @@ type CreatePaymentParams struct {
 	CheckoutUrl       *string
 	ExpiresAt         *time.Time
 	RequestedBy       uuid.NullUUID
+	PurposeKind       *string
+	PurposeID         uuid.NullUUID
 }
 
 func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (uuid.UUID, error) {
@@ -121,6 +124,8 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (u
 		arg.CheckoutUrl,
 		arg.ExpiresAt,
 		arg.RequestedBy,
+		arg.PurposeKind,
+		arg.PurposeID,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -205,14 +210,20 @@ func (q *Queries) FinishEvent(ctx context.Context, id uuid.UUID) error {
 }
 
 const firstPaymentOfSubscription = `-- name: FirstPaymentOfSubscription :one
-SELECT description FROM payments WHERE subscription_id = $1 ORDER BY id LIMIT 1
+SELECT description, purpose_kind, purpose_id FROM payments WHERE subscription_id = $1 ORDER BY id LIMIT 1
 `
 
-func (q *Queries) FirstPaymentOfSubscription(ctx context.Context, subscriptionID uuid.NullUUID) (string, error) {
+type FirstPaymentOfSubscriptionRow struct {
+	Description string
+	PurposeKind *string
+	PurposeID   uuid.NullUUID
+}
+
+func (q *Queries) FirstPaymentOfSubscription(ctx context.Context, subscriptionID uuid.NullUUID) (FirstPaymentOfSubscriptionRow, error) {
 	row := q.db.QueryRow(ctx, firstPaymentOfSubscription, subscriptionID)
-	var description string
-	err := row.Scan(&description)
-	return description, err
+	var i FirstPaymentOfSubscriptionRow
+	err := row.Scan(&i.Description, &i.PurposeKind, &i.PurposeID)
+	return i, err
 }
 
 const getConnectedAccount = `-- name: GetConnectedAccount :one
@@ -263,7 +274,7 @@ func (q *Queries) GetEventForUpdate(ctx context.Context, id uuid.UUID) (PaymentE
 const getPayment = `-- name: GetPayment :one
 SELECT p.id, p.kind, p.amount_cents, p.currency, p.description, p.status, p.refunded_cents, p.person_id,
 	p.payer_name, p.payer_email, p.checkout_url, p.expires_at, p.paid_at, s.status AS subscription_status,
-	p.requested_by, p.created_at, p.updated_at
+	p.requested_by, p.purpose_kind, p.purpose_id, p.created_at, p.updated_at
 FROM payments p LEFT JOIN payment_subscriptions s ON s.id = p.subscription_id
 WHERE p.id = $1
 `
@@ -284,6 +295,8 @@ type GetPaymentRow struct {
 	PaidAt             *time.Time
 	SubscriptionStatus *string
 	RequestedBy        uuid.NullUUID
+	PurposeKind        *string
+	PurposeID          uuid.NullUUID
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -307,6 +320,8 @@ func (q *Queries) GetPayment(ctx context.Context, id uuid.UUID) (GetPaymentRow, 
 		&i.PaidAt,
 		&i.SubscriptionStatus,
 		&i.RequestedBy,
+		&i.PurposeKind,
+		&i.PurposeID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -314,7 +329,7 @@ func (q *Queries) GetPayment(ctx context.Context, id uuid.UUID) (GetPaymentRow, 
 }
 
 const getPaymentByCheckoutForUpdate = `-- name: GetPaymentByCheckoutForUpdate :one
-SELECT id, tenant_id, account_id, person_id, kind, amount_cents, currency, description, status, refunded_cents, checkout_session_id, checkout_url, expires_at, invoice_id, payment_intent_id, subscription_id, payer_name, payer_email, requested_by, paid_at, created_at, updated_at FROM payments WHERE checkout_session_id = $1 FOR UPDATE
+SELECT id, tenant_id, account_id, person_id, kind, amount_cents, currency, description, status, refunded_cents, checkout_session_id, checkout_url, expires_at, invoice_id, payment_intent_id, subscription_id, payer_name, payer_email, requested_by, paid_at, created_at, updated_at, purpose_kind, purpose_id FROM payments WHERE checkout_session_id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetPaymentByCheckoutForUpdate(ctx context.Context, checkoutSessionID *string) (Payment, error) {
@@ -343,6 +358,8 @@ func (q *Queries) GetPaymentByCheckoutForUpdate(ctx context.Context, checkoutSes
 		&i.PaidAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PurposeKind,
+		&i.PurposeID,
 	)
 	return i, err
 }
@@ -391,9 +408,10 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (uuid.
 
 const insertRenewal = `-- name: InsertRenewal :one
 INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, invoice_id,
-	payment_intent_id, subscription_id, paid_at)
+	payment_intent_id, subscription_id, paid_at, purpose_kind, purpose_id)
 VALUES (current_tenant_id(), $1, $2, 'monthly', $3, $4,
-	'paid', $5, $6, $7, now())
+	'paid', $5, $6, $7, now(), $8,
+	$9)
 ON CONFLICT (tenant_id, invoice_id) DO NOTHING
 RETURNING id
 `
@@ -406,6 +424,8 @@ type InsertRenewalParams struct {
 	InvoiceID       *string
 	PaymentIntentID *string
 	SubscriptionID  uuid.NullUUID
+	PurposeKind     *string
+	PurposeID       uuid.NullUUID
 }
 
 func (q *Queries) InsertRenewal(ctx context.Context, arg InsertRenewalParams) (uuid.UUID, error) {
@@ -417,6 +437,8 @@ func (q *Queries) InsertRenewal(ctx context.Context, arg InsertRenewalParams) (u
 		arg.InvoiceID,
 		arg.PaymentIntentID,
 		arg.SubscriptionID,
+		arg.PurposeKind,
+		arg.PurposeID,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -426,7 +448,7 @@ func (q *Queries) InsertRenewal(ctx context.Context, arg InsertRenewalParams) (u
 const listPayments = `-- name: ListPayments :many
 SELECT p.id, p.kind, p.amount_cents, p.currency, p.description, p.status, p.refunded_cents, p.person_id,
 	p.payer_name, p.payer_email, p.checkout_url, p.expires_at, p.paid_at, s.status AS subscription_status,
-	p.requested_by, p.created_at, p.updated_at
+	p.requested_by, p.purpose_kind, p.purpose_id, p.created_at, p.updated_at
 FROM payments p LEFT JOIN payment_subscriptions s ON s.id = p.subscription_id
 WHERE ($1::uuid IS NULL OR p.person_id = $1::uuid)
 	AND ($2::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR p.id < $2::uuid)
@@ -456,6 +478,8 @@ type ListPaymentsRow struct {
 	PaidAt             *time.Time
 	SubscriptionStatus *string
 	RequestedBy        uuid.NullUUID
+	PurposeKind        *string
+	PurposeID          uuid.NullUUID
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -485,6 +509,8 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]L
 			&i.PaidAt,
 			&i.SubscriptionStatus,
 			&i.RequestedBy,
+			&i.PurposeKind,
+			&i.PurposeID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -524,6 +550,45 @@ type MovePersonSubscriptionsParams struct {
 func (q *Queries) MovePersonSubscriptions(ctx context.Context, arg MovePersonSubscriptionsParams) error {
 	_, err := q.db.Exec(ctx, movePersonSubscriptions, arg.ToPerson, arg.FromPerson)
 	return err
+}
+
+const movePurpose = `-- name: MovePurpose :execrows
+UPDATE payments SET purpose_id = $1, updated_at = now()
+WHERE purpose_kind = $2 AND purpose_id = $3
+`
+
+type MovePurposeParams struct {
+	ToID        uuid.NullUUID
+	PurposeKind *string
+	FromID      uuid.NullUUID
+}
+
+// Payments asked for one purpose now count for another of the same kind.
+func (q *Queries) MovePurpose(ctx context.Context, arg MovePurposeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, movePurpose, arg.ToID, arg.PurposeKind, arg.FromID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purposeHasActiveSubscription = `-- name: PurposeHasActiveSubscription :one
+SELECT EXISTS (
+	SELECT 1 FROM payments p JOIN payment_subscriptions s ON s.id = p.subscription_id
+	WHERE p.purpose_kind = $1 AND p.purpose_id = $2 AND s.status = 'active')
+`
+
+type PurposeHasActiveSubscriptionParams struct {
+	PurposeKind *string
+	PurposeID   uuid.NullUUID
+}
+
+// Whether monthly payments still being taken were asked for the purpose.
+func (q *Queries) PurposeHasActiveSubscription(ctx context.Context, arg PurposeHasActiveSubscriptionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, purposeHasActiveSubscription, arg.PurposeKind, arg.PurposeID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const recordRefund = `-- name: RecordRefund :one

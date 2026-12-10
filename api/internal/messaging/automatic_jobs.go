@@ -109,7 +109,7 @@ func (w *AutomaticScanWorker) Work(ctx context.Context, _ *river.Job[AutomaticSc
 	client := river.ClientFromContext[pgx.Tx](ctx)
 	for _, s := range on {
 		kind := AutomaticKind(s.Kind)
-		if kind != AutomaticBirthday && kind != AutomaticCaseQuiet {
+		if kind != AutomaticBirthday && kind != AutomaticCaseQuiet && kind != AutomaticMembershipEnding {
 			continue
 		}
 		if _, err := client.Insert(ctx, AutomaticDailyArgs{TenantID: s.TenantID, Switch: kind}, nil); err != nil {
@@ -120,7 +120,7 @@ func (w *AutomaticScanWorker) Work(ctx context.Context, _ *river.Job[AutomaticSc
 }
 
 // AutomaticDailyArgs is one tenant's work for one switch that runs every
-// day: birthdays, or reminders about quiet cases.
+// day: birthdays, reminders about quiet cases, or memberships ending.
 type AutomaticDailyArgs struct {
 	TenantID uuid.UUID     `json:"tenant_id"`
 	Switch   AutomaticKind `json:"switch"`
@@ -145,13 +145,30 @@ type QuietCase struct {
 	QuietSince time.Time
 }
 
-// AutomaticDailyWorker sends a tenant's birthday emails or case reminders.
+// MembershipReminder is a member to remind that their membership ends:
+// package memberships gives them (memberships.RemindersOn), and the worker
+// passes that function in.
+type MembershipReminder struct {
+	PersonID uuid.UUID
+	// NameEN and NameFR are the membership type's name in each language
+	// (the other language's when it has none in one).
+	NameEN, NameFR string
+	EndsOn         time.Time
+	// Occasion makes the reminder once.
+	Occasion string
+}
+
+// AutomaticDailyWorker sends a tenant's birthday emails, case reminders
+// or membership reminders.
 type AutomaticDailyWorker struct {
 	river.WorkerDefaults[AutomaticDailyArgs]
 	DB     DB
 	Mailer Mailer
 	// QuietCases lists the tenant's quiet cases inside tx.
 	QuietCases func(ctx context.Context, tx pgx.Tx) ([]QuietCase, error)
+	// MembershipReminders lists the reminders due on a day of the tenant's
+	// clock inside tx.
+	MembershipReminders func(ctx context.Context, tx pgx.Tx, today time.Time) ([]MembershipReminder, error)
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
 }
@@ -190,6 +207,41 @@ func (w *AutomaticDailyWorker) Work(ctx context.Context, job *river.Job[Automati
 		})
 	case AutomaticCaseQuiet:
 		return w.remindQuietCases(ctx, a.TenantID, now)
+	case AutomaticMembershipEnding:
+		if w.MembershipReminders == nil {
+			return nil
+		}
+		return w.Mailer.sendToPeople(ctx, w.DB, a.TenantID, AutomaticMembershipEnding, func(ctx context.Context, tx pgx.Tx, _ messagingdb.AutomaticMessage) ([]personOccasion, error) {
+			local, ok, err := sendingHours(ctx, tx, now)
+			if err != nil || !ok {
+				return nil, err
+			}
+			due, err := w.MembershipReminders(ctx, tx, time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC))
+			if err != nil || len(due) == 0 {
+				return nil, err
+			}
+			ids := make([]uuid.UUID, len(due))
+			for i, d := range due {
+				ids[i] = d.PersonID
+			}
+			people, err := contacts.EmailableByID(ctx, tx, ids)
+			if err != nil {
+				return nil, err
+			}
+			byID := make(map[uuid.UUID]contacts.Emailable, len(people))
+			for _, p := range people {
+				byID[p.ID] = p
+			}
+			out := make([]personOccasion, 0, len(due))
+			for _, d := range due {
+				p, ok := byID[d.PersonID]
+				if !ok {
+					continue
+				}
+				out = append(out, personOccasion{person: p, occasion: d.Occasion, fields: membershipFields(d)})
+			}
+			return out, nil
+		})
 	default:
 		return nil
 	}
@@ -211,6 +263,17 @@ func sendingHours(ctx context.Context, tx pgx.Tx, now time.Time) (time.Time, boo
 type personOccasion struct {
 	person   contacts.Emailable
 	occasion string
+	// fields fill the message's other fields, by language.
+	fields map[string]map[string]string
+}
+
+// membershipFields are the membership reminder's fields in each language:
+// the type's name and its last day written out.
+func membershipFields(d MembershipReminder) map[string]map[string]string {
+	return map[string]map[string]string{
+		"en": {MembershipField: d.NameEN, EndDateField: expiryDate("en", d.EndsOn, time.UTC)},
+		"fr": {MembershipField: d.NameFR, EndDateField: expiryDate("fr", d.EndsOn, time.UTC)},
+	}
 }
 
 // sendToPeople sends a switch's own message to the people find returns,
@@ -270,7 +333,7 @@ func (m Mailer) sendToPeople(ctx context.Context, db DB, tenantID uuid.UUID, kin
 			if err != nil {
 				return err
 			}
-			toSend = append(toSend, automaticSend{id: id, to: f.person.Email, language: lang, token: token, firstName: f.person.FirstName})
+			toSend = append(toSend, automaticSend{id: id, to: f.person.Email, language: lang, token: token, firstName: f.person.FirstName, fields: f.fields})
 		}
 		return nil
 	})
@@ -286,7 +349,7 @@ func (m Mailer) sendToPeople(ctx context.Context, db DB, tenantID uuid.UUID, kin
 	}
 	for i, s := range toSend {
 		l := unsubscribeLinks(m.APIURL, m.WebURL, s.language, s.token)
-		msg := render(personalise(versions, s.firstName), s.language, settings, l.Page, false, m.TrackClicks, nil)
+		msg := render(personalise(versions, s.firstName, s.fields), s.language, settings, l.Page, false, m.TrackClicks, nil)
 		providerID, sendErr := m.Sender.Send(ctx, Email{
 			From: m.From, FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: s.to,
 			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Unsubscribe: l.OneClick,
@@ -306,6 +369,7 @@ type automaticSend struct {
 	language  string
 	token     string
 	firstName string
+	fields    map[string]map[string]string
 }
 
 // finishSend records what happened to one message. A message the provider
@@ -365,17 +429,22 @@ func putBack(ctx context.Context, db DB, tenantID uuid.UUID, rest []automaticSen
 
 // personalise puts the person's first name where the text asks for it. With
 // no first name, the field and the space before it go: "Hello
-// {first_name}," becomes "Hello,".
-func personalise(versions map[string]Content, firstName string) map[string]Content {
+// {first_name}," becomes "Hello,". fields, by language, fill the switch's
+// other fields.
+func personalise(versions map[string]Content, firstName string, fields map[string]map[string]string) map[string]Content {
 	firstName = strings.TrimSpace(firstName)
-	fill := func(s string) string {
-		if firstName == "" {
-			s = strings.ReplaceAll(s, " "+FirstNameField, "")
-		}
-		return strings.ReplaceAll(s, FirstNameField, firstName)
-	}
 	out := make(map[string]Content, len(versions))
 	for lang, c := range versions {
+		fill := func(s string) string {
+			if firstName == "" {
+				s = strings.ReplaceAll(s, " "+FirstNameField, "")
+			}
+			s = strings.ReplaceAll(s, FirstNameField, firstName)
+			for field, value := range fields[lang] {
+				s = strings.ReplaceAll(s, field, value)
+			}
+			return s
+		}
 		out[lang] = Content{Subject: fill(c.Subject), Body: fill(c.Body)}
 	}
 	return out

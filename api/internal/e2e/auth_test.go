@@ -38,6 +38,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
@@ -163,6 +164,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService.OnMerge(activities.MovePersonActivities)
 	contactService.OnMerge(tasks.MovePersonTasks)
 	contactService.OnMerge(payments.MovePersonPayments)
+	contactService.OnMerge(memberships.MovePersonMemberships)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	tenantService.OnMemberRemoved(tasks.UnassignMember)
 	for _, hook := range removed {
@@ -171,6 +173,10 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	mailService := messaging.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
 	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(db.App, inserter(t), socialOptionsWith(t, store))
+	paymentService := payments.NewService(db.App, inserter(t), payments.Options{
+		Provider: testPayments, WebhookSecret: testStripeSecret, WebURL: "https://app.example.test",
+	})
+	memberService := memberships.NewService(db.App, paymentService, webhookService).WithClock(api.CaseNow)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(auth.NewAccounts(db.App)),
@@ -179,19 +185,18 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Cases:    cases.NewHandler(caseService),
 		Today: today.NewHandler(caseService, taskService).WithSetup(today.Setup{
 			People: contactService, Team: tenantService, Social: socialService, Forms: formService, Mailings: mailService,
-		}),
-		Audit:   auditlog.NewHandler(db.App),
-		Imports: imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
-		Exports: exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
-		Mail:    messaging.NewHandler(mailService),
-		Forms:   forms.NewHandler(formService),
-		Social:  social.NewHandler(socialService),
-		Payments: payments.NewHandler(payments.NewService(db.App, inserter(t), payments.Options{
-			Provider: testPayments, WebhookSecret: testStripeSecret, WebURL: "https://app.example.test",
-		})),
+		}).WithMemberships(memberService),
+		Audit:    auditlog.NewHandler(db.App),
+		Imports:  imports.NewHandler(imports.NewService(db.App, inserter(t), testErasureKey, store)),
+		Exports:  exports.NewHandler(exports.NewService(db.App, inserter(t), store)),
+		Mail:     messaging.NewHandler(mailService),
+		Forms:    forms.NewHandler(formService),
+		Social:   social.NewHandler(socialService),
+		Payments: payments.NewHandler(paymentService),
 		Activity: activities.NewHandler(activities.NewService(db.App)),
 		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
 		Tasks:    tasks.NewHandler(taskService),
+		Members:  memberships.NewHandler(memberService),
 		APIKeys:  apikeys.NewHandler(apiKeyService),
 		Webhooks: webhooks.NewHandler(webhookService),
 	}, httpserver.Options{APIKeys: apiKeyService})

@@ -496,6 +496,21 @@ Stripe's Dashboard. The `payments` pack: advocacy, charity and business
 only. STRIPE_SECRET_KEY or PAYMENTS_DIR (stand-in), with
 STRIPE_WEBHOOK_SECRET and WEB_URL; off in deployed environments until
 #123 (before-launch.md). See /docs/decisions/0057.
+Memberships are in (module memberships, nonprofit pack;
+/v1/tenants/{tenant_id}/membership-types and /memberships; tables
+membership_types, person_memberships and membership_terms, as
+`memberships` is the team's): types with a term of 1-24 months or for
+life and an optional price; one live membership per person and type;
+status (pending, active, ending, lapsed, cancelled) worked out on the
+tenant's clock, never stored (a one-month type is never ending). A
+type's term is fixed once it has members; API keys only read. Terms are recorded by hand or added when a
+payment link asked for the membership is paid (payments' purpose
+columns and EventWorker.OnPaid, at most one term per payment).
+membership.read and .write are owners, admins and staff; .manage
+(types, deleting) owners and admins. The membership_ending switch
+reminds members 30 days before and on the last day; Today counts
+memberships_ending and memberships_lapsed; webhooks
+membership.started, .renewed and .cancelled. See /docs/decisions/0062.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser
@@ -532,7 +547,8 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
 
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
-  imports, messaging, social, activities, tasks (more later).
+  imports, messaging, social, activities, tasks, memberships (more
+  later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.

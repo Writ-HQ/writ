@@ -48,7 +48,7 @@ export default async function WebhooksPage({ params, searchParams }: Props) {
         ← {t("back")}
       </Link>
       <div className="mt-3">
-        <PageTitle title={t("title")} description={t("intro")} action={<CreateWebhookButton create={createWebhook} />} />
+        <PageTitle title={t("title")} description={t("intro")} action={<CreateWebhookButton create={createWebhook} packs={ws.current.packs} />} />
       </div>
       <p className="mt-3 text-[13px] text-muted">
         <Link href="/developers#webhooks" className="underline underline-offset-2 hover:text-ink">

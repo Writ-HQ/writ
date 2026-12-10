@@ -44,6 +44,9 @@ var errNotYet = errors.New("payments: the event's payment is not known yet")
 type EventWorker struct {
 	river.WorkerDefaults[EventArgs]
 	DB database.Beginner
+	// OnPaid is told of each payment with a purpose as it is paid
+	// (decision 0062); nil tells no one.
+	OnPaid PaidHook
 }
 
 // Work applies the event and clears its payload.
@@ -65,7 +68,7 @@ func (w *EventWorker) Work(ctx context.Context, job *river.Job[EventArgs]) error
 			return fmt.Errorf("payments: reading a kept event: %w", err)
 		}
 		a := applier{ctx: ctx, tx: tx, q: q, tenant: job.Args.TenantID, account: e.Account, created: time.Unix(e.Created, 0),
-			lastTry: job.Attempt >= waitAttempts}
+			lastTry: job.Attempt >= waitAttempts, onPaid: w.OnPaid}
 		if err := a.apply(e.Type, e.Data.Object); err != nil {
 			return err
 		}
@@ -81,6 +84,21 @@ type applier struct {
 	account string
 	created time.Time
 	lastTry bool
+	onPaid  PaidHook
+}
+
+// received records a payment just paid in the audit log, and tells OnPaid
+// of it if it has a purpose.
+func (a applier) received(id uuid.UUID, kind Kind, amount int64, purposeKind *string, purposeID uuid.NullUUID, renewal bool) error {
+	if err := a.audit("payment.received", "payment", id, map[string]any{"kind": kind, "amount_cents": amount}); err != nil {
+		return err
+	}
+	if a.onPaid == nil || purposeKind == nil || !purposeID.Valid {
+		return nil
+	}
+	return a.onPaid(a.ctx, a.tx, a.tenant, PaidPayment{
+		PaymentID: id, Kind: kind, AmountCents: amount, Purpose: Purpose{Kind: PurposeKind(*purposeKind), ID: purposeID.UUID}, Renewal: renewal,
+	})
 }
 
 func (a applier) audit(action, entityType string, id uuid.UUID, metadata map[string]any) error {
@@ -183,7 +201,7 @@ func (a applier) apply(kind string, object json.RawMessage) error {
 		if err != nil || n == 0 || to != Paid {
 			return err
 		}
-		return a.audit("payment.received", "payment", payment.ID, map[string]any{"kind": payment.Kind, "amount_cents": payment.AmountCents})
+		return a.received(payment.ID, Kind(payment.Kind), payment.AmountCents, payment.PurposeKind, payment.PurposeID, false)
 	case "invoice.paid":
 		var o invoiceObject
 		if err := decode(&o); err != nil {
@@ -293,7 +311,7 @@ func (a applier) completed(o checkoutObject) error {
 	if status != Paid {
 		return nil
 	}
-	return a.audit("payment.received", "payment", payment.ID, map[string]any{"kind": payment.Kind, "amount_cents": payment.AmountCents})
+	return a.received(payment.ID, Kind(payment.Kind), payment.AmountCents, payment.PurposeKind, payment.PurposeID, false)
 }
 
 // renewed records a monthly payment after the first, which its payment
@@ -320,14 +338,15 @@ func (a applier) renewed(o invoiceObject) error {
 		return err
 	}
 	nullSub := uuid.NullUUID{UUID: sub.ID, Valid: true}
-	description, err := a.q.FirstPaymentOfSubscription(a.ctx, nullSub)
+	first, err := a.q.FirstPaymentOfSubscription(a.ctx, nullSub)
 	if err != nil {
 		return err
 	}
 	invoice := o.ID
 	id, err := a.q.InsertRenewal(a.ctx, paymentsdb.InsertRenewalParams{
-		AccountID: sub.AccountID, PersonID: sub.PersonID, AmountCents: o.AmountPaid, Description: description,
+		AccountID: sub.AccountID, PersonID: sub.PersonID, AmountCents: o.AmountPaid, Description: first.Description,
 		InvoiceID: &invoice, PaymentIntentID: o.PaymentIntent, SubscriptionID: nullSub,
+		PurposeKind: first.PurposeKind, PurposeID: first.PurposeID,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // recorded before
@@ -335,5 +354,5 @@ func (a applier) renewed(o invoiceObject) error {
 	if err != nil {
 		return err
 	}
-	return a.audit("payment.received", "payment", id, map[string]any{"kind": Monthly, "amount_cents": o.AmountPaid})
+	return a.received(id, Monthly, o.AmountPaid, first.PurposeKind, first.PurposeID, true)
 }

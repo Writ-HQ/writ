@@ -16,6 +16,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 )
@@ -52,7 +53,9 @@ func runDaily(t *testing.T, box *outbox, tenantID uuid.UUID, kind messaging.Auto
 				out[i] = messaging.QuietCase{ID: c.ID, Number: c.Number, AssigneeID: c.AssigneeID, QuietSince: c.QuietSince}
 			}
 			return out, err
-		}}
+		},
+		MembershipReminders: memberships.RemindersOn,
+	}
 	if err := w.Work(t.Context(), &river.Job[messaging.AutomaticDailyArgs]{Args: messaging.AutomaticDailyArgs{TenantID: tenantID, Switch: kind}}); err != nil {
 		t.Fatal(err)
 	}

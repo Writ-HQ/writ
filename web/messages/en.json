@@ -2346,6 +2346,11 @@
           "title": "Quiet case reminder",
           "what": "Reminds whoever is assigned a case when it has had no activity for 14 days.",
           "wording": "Writ writes this reminder in English and French. It gives only the case number and a link, never the person or the subject."
+        },
+        "membership_ending": {
+          "title": "Membership ending reminder",
+          "what": "Sent to a member 30 days before their membership’s last day and on that day, between 9 a.m. and 8 p.m., if they opted in to email.",
+          "bodyHint": "'{first_name}' becomes the member’s first name, '{membership}' the membership’s name and '{end_date}' its last day. Writ adds your sender details and an unsubscribe link."
         }
       }
     },
@@ -3224,7 +3229,13 @@
         "payment__requested": "made a payment link",
         "payment_account__connected": "connected a Stripe account",
         "payment_account__disconnected": "disconnected the Stripe account",
-        "payment_subscription__cancelled": "recorded a cancelled monthly payment"
+        "payment_subscription__cancelled": "recorded a cancelled monthly payment",
+        "membership_type__created": "added a membership type",
+        "membership_type__updated": "changed a membership type",
+        "person_membership__started": "started a membership",
+        "person_membership__renewed": "renewed a membership",
+        "person_membership__cancelled": "cancelled a membership",
+        "person_membership__deleted": "deleted a membership"
       }
     },
     "tasks": {
@@ -3498,7 +3509,10 @@
         "signup__confirmed": "Signup confirmed",
         "case__opened": "Case opened",
         "case__updated": "Case changed",
-        "case__closed": "Case closed"
+        "case__closed": "Case closed",
+        "membership__started": "Membership started",
+        "membership__renewed": "Membership renewed",
+        "membership__cancelled": "Membership cancelled"
       },
       "eventCount": "{count} events",
       "personalData": "Include personal data",

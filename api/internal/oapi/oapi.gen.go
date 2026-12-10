@@ -116,9 +116,10 @@ func (e AutoReplyKind) Valid() bool {
 
 // Defines values for AutomaticKind.
 const (
-	Birthday  AutomaticKind = "birthday"
-	CaseQuiet AutomaticKind = "case_quiet"
-	Welcome   AutomaticKind = "welcome"
+	Birthday         AutomaticKind = "birthday"
+	CaseQuiet        AutomaticKind = "case_quiet"
+	MembershipEnding AutomaticKind = "membership_ending"
+	Welcome          AutomaticKind = "welcome"
 )
 
 // Valid indicates whether the value is a known member of the AutomaticKind enum.
@@ -127,6 +128,8 @@ func (e AutomaticKind) Valid() bool {
 	case Birthday:
 		return true
 	case CaseQuiet:
+		return true
+	case MembershipEnding:
 		return true
 	case Welcome:
 		return true
@@ -399,6 +402,36 @@ func (e ConsentToAct) Valid() bool {
 	case Verbal:
 		return true
 	case Written:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateMembershipRequestPaidBy.
+const (
+	CreateMembershipRequestPaidByCash      CreateMembershipRequestPaidBy = "cash"
+	CreateMembershipRequestPaidByCheque    CreateMembershipRequestPaidBy = "cheque"
+	CreateMembershipRequestPaidByEtransfer CreateMembershipRequestPaidBy = "etransfer"
+	CreateMembershipRequestPaidByFree      CreateMembershipRequestPaidBy = "free"
+	CreateMembershipRequestPaidByLater     CreateMembershipRequestPaidBy = "later"
+	CreateMembershipRequestPaidByOther     CreateMembershipRequestPaidBy = "other"
+)
+
+// Valid indicates whether the value is a known member of the CreateMembershipRequestPaidBy enum.
+func (e CreateMembershipRequestPaidBy) Valid() bool {
+	switch e {
+	case CreateMembershipRequestPaidByCash:
+		return true
+	case CreateMembershipRequestPaidByCheque:
+		return true
+	case CreateMembershipRequestPaidByEtransfer:
+		return true
+	case CreateMembershipRequestPaidByFree:
+		return true
+	case CreateMembershipRequestPaidByLater:
+		return true
+	case CreateMembershipRequestPaidByOther:
 		return true
 	default:
 		return false
@@ -1008,6 +1041,63 @@ func (e MailingWinnerHow) Valid() bool {
 	}
 }
 
+// Defines values for MembershipPaidBy.
+const (
+	MembershipPaidByCash      MembershipPaidBy = "cash"
+	MembershipPaidByCheque    MembershipPaidBy = "cheque"
+	MembershipPaidByEtransfer MembershipPaidBy = "etransfer"
+	MembershipPaidByFree      MembershipPaidBy = "free"
+	MembershipPaidByOther     MembershipPaidBy = "other"
+	MembershipPaidByPayment   MembershipPaidBy = "payment"
+)
+
+// Valid indicates whether the value is a known member of the MembershipPaidBy enum.
+func (e MembershipPaidBy) Valid() bool {
+	switch e {
+	case MembershipPaidByCash:
+		return true
+	case MembershipPaidByCheque:
+		return true
+	case MembershipPaidByEtransfer:
+		return true
+	case MembershipPaidByFree:
+		return true
+	case MembershipPaidByOther:
+		return true
+	case MembershipPaidByPayment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembershipStatus.
+const (
+	MembershipStatusActive    MembershipStatus = "active"
+	MembershipStatusCancelled MembershipStatus = "cancelled"
+	MembershipStatusEnding    MembershipStatus = "ending"
+	MembershipStatusLapsed    MembershipStatus = "lapsed"
+	MembershipStatusPending   MembershipStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MembershipStatus enum.
+func (e MembershipStatus) Valid() bool {
+	switch e {
+	case MembershipStatusActive:
+		return true
+	case MembershipStatusCancelled:
+		return true
+	case MembershipStatusEnding:
+		return true
+	case MembershipStatusLapsed:
+		return true
+	case MembershipStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Pack.
 const (
 	PackBusiness        Pack = "business"
@@ -1248,6 +1338,33 @@ func (e RelationshipRole) Valid() bool {
 	case Relative:
 		return true
 	case Sibling:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RenewMembershipRequestPaidBy.
+const (
+	RenewMembershipRequestPaidByCash      RenewMembershipRequestPaidBy = "cash"
+	RenewMembershipRequestPaidByCheque    RenewMembershipRequestPaidBy = "cheque"
+	RenewMembershipRequestPaidByEtransfer RenewMembershipRequestPaidBy = "etransfer"
+	RenewMembershipRequestPaidByFree      RenewMembershipRequestPaidBy = "free"
+	RenewMembershipRequestPaidByOther     RenewMembershipRequestPaidBy = "other"
+)
+
+// Valid indicates whether the value is a known member of the RenewMembershipRequestPaidBy enum.
+func (e RenewMembershipRequestPaidBy) Valid() bool {
+	switch e {
+	case RenewMembershipRequestPaidByCash:
+		return true
+	case RenewMembershipRequestPaidByCheque:
+		return true
+	case RenewMembershipRequestPaidByEtransfer:
+		return true
+	case RenewMembershipRequestPaidByFree:
+		return true
+	case RenewMembershipRequestPaidByOther:
 		return true
 	default:
 		return false
@@ -1811,16 +1928,22 @@ func (e TimelineSource) Valid() bool {
 
 // Defines values for TodayTaskKind.
 const (
-	MyCasesOverdue  TodayTaskKind = "my_cases_overdue"
-	MyCasesQuiet    TodayTaskKind = "my_cases_quiet"
-	MyTasksDueToday TodayTaskKind = "my_tasks_due_today"
-	MyTasksOverdue  TodayTaskKind = "my_tasks_overdue"
-	UnassignedCases TodayTaskKind = "unassigned_cases"
+	MembershipsEnding TodayTaskKind = "memberships_ending"
+	MembershipsLapsed TodayTaskKind = "memberships_lapsed"
+	MyCasesOverdue    TodayTaskKind = "my_cases_overdue"
+	MyCasesQuiet      TodayTaskKind = "my_cases_quiet"
+	MyTasksDueToday   TodayTaskKind = "my_tasks_due_today"
+	MyTasksOverdue    TodayTaskKind = "my_tasks_overdue"
+	UnassignedCases   TodayTaskKind = "unassigned_cases"
 )
 
 // Valid indicates whether the value is a known member of the TodayTaskKind enum.
 func (e TodayTaskKind) Valid() bool {
 	switch e {
+	case MembershipsEnding:
+		return true
+	case MembershipsLapsed:
+		return true
 	case MyCasesOverdue:
 		return true
 	case MyCasesQuiet:
@@ -1982,16 +2105,19 @@ func (e WebhookDeliveryStatus) Valid() bool {
 
 // Defines values for WebhookEventType.
 const (
-	WebhookEventTypeCaseClosed      WebhookEventType = "case.closed"
-	WebhookEventTypeCaseOpened      WebhookEventType = "case.opened"
-	WebhookEventTypeCaseUpdated     WebhookEventType = "case.updated"
-	WebhookEventTypeConsentChanged  WebhookEventType = "consent.changed"
-	WebhookEventTypePersonCreated   WebhookEventType = "person.created"
-	WebhookEventTypePersonDeleted   WebhookEventType = "person.deleted"
-	WebhookEventTypePersonMerged    WebhookEventType = "person.merged"
-	WebhookEventTypePersonRestored  WebhookEventType = "person.restored"
-	WebhookEventTypePersonUpdated   WebhookEventType = "person.updated"
-	WebhookEventTypeSignupConfirmed WebhookEventType = "signup.confirmed"
+	WebhookEventTypeCaseClosed          WebhookEventType = "case.closed"
+	WebhookEventTypeCaseOpened          WebhookEventType = "case.opened"
+	WebhookEventTypeCaseUpdated         WebhookEventType = "case.updated"
+	WebhookEventTypeConsentChanged      WebhookEventType = "consent.changed"
+	WebhookEventTypeMembershipCancelled WebhookEventType = "membership.cancelled"
+	WebhookEventTypeMembershipRenewed   WebhookEventType = "membership.renewed"
+	WebhookEventTypeMembershipStarted   WebhookEventType = "membership.started"
+	WebhookEventTypePersonCreated       WebhookEventType = "person.created"
+	WebhookEventTypePersonDeleted       WebhookEventType = "person.deleted"
+	WebhookEventTypePersonMerged        WebhookEventType = "person.merged"
+	WebhookEventTypePersonRestored      WebhookEventType = "person.restored"
+	WebhookEventTypePersonUpdated       WebhookEventType = "person.updated"
+	WebhookEventTypeSignupConfirmed     WebhookEventType = "signup.confirmed"
 )
 
 // Valid indicates whether the value is a known member of the WebhookEventType enum.
@@ -2004,6 +2130,12 @@ func (e WebhookEventType) Valid() bool {
 	case WebhookEventTypeCaseUpdated:
 		return true
 	case WebhookEventTypeConsentChanged:
+		return true
+	case WebhookEventTypeMembershipCancelled:
+		return true
+	case WebhookEventTypeMembershipRenewed:
+		return true
+	case WebhookEventTypeMembershipStarted:
 		return true
 	case WebhookEventTypePersonCreated:
 		return true
@@ -2237,7 +2369,7 @@ type AutomaticContent struct {
 	Subject string `json:"subject"`
 }
 
-// AutomaticKind A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
+// AutomaticKind A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days. `membership_ending`: an email to a member 30 days before their membership's last day and on that day, for workspaces with the nonprofit pack (decision 0062); in its text, `{membership}` becomes the type's name and `{end_date}` the last day.
 type AutomaticKind string
 
 // AutomaticMessage defines model for AutomaticMessage.
@@ -2252,7 +2384,7 @@ type AutomaticMessage struct {
 	// Fr The French message; null when not written. Always null for `case_quiet`.
 	Fr *AutomaticContent `json:"fr"`
 
-	// Kind A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
+	// Kind A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days. `membership_ending`: an email to a member 30 days before their membership's last day and on that day, for workspaces with the nonprofit pack (decision 0062); in its text, `{membership}` becomes the type's name and `{end_date}` the last day.
 	Kind           AutomaticKind `json:"kind"`
 	SentLast30Days int           `json:"sent_last_30_days"`
 
@@ -2726,6 +2858,23 @@ type CreateMailingRequest struct {
 	// TemplateId Start from this template: its English and French versions are copied into the draft. Not with `en` or `fr`. `422` with `template_id` when it is not a live template of this tenant.
 	TemplateId *openapi_types.UUID `json:"template_id,omitempty"`
 }
+
+// CreateMembershipRequest defines model for CreateMembershipRequest.
+type CreateMembershipRequest struct {
+	AmountCents *int64  `json:"amount_cents,omitempty"`
+	Note        *string `json:"note,omitempty"`
+
+	// PaidBy Free when left out. `later`: no term until a payment link is paid or a renewal recorded (`starts_on` and `amount_cents` are then not allowed).
+	PaidBy   *CreateMembershipRequestPaidBy `json:"paid_by,omitempty"`
+	PersonId openapi_types.UUID             `json:"person_id"`
+
+	// StartsOn Today when left out; at most 30 days ahead.
+	StartsOn *openapi_types.Date `json:"starts_on,omitempty"`
+	TypeId   openapi_types.UUID  `json:"type_id"`
+}
+
+// CreateMembershipRequestPaidBy Free when left out. `later`: no term until a payment link is paid or a renewal recorded (`starts_on` and `amount_cents` are then not allowed).
+type CreateMembershipRequestPaidBy string
 
 // CreatePaymentRequest defines model for CreatePaymentRequest.
 type CreatePaymentRequest struct {
@@ -3599,6 +3748,125 @@ type MemberList struct {
 	Page PageInfo `json:"page"`
 }
 
+// Membership A person's membership of one type (decision 0062).
+type Membership struct {
+	CancelledAt *time.Time `json:"cancelled_at"`
+	CancelledBy *Teammate  `json:"cancelled_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+
+	// EndsOn The last day of its latest term; null for life or while pending.
+	EndsOn *openapi_types.Date `json:"ends_on"`
+	Id     openapi_types.UUID  `json:"id"`
+
+	// JoinedOn The first day of its first term; null while pending.
+	JoinedOn *openapi_types.Date `json:"joined_on"`
+
+	// MonthlyPayments Whether monthly payments through Stripe still pay for it, so that cancelling it in Writ should go with cancelling them in Stripe's Dashboard. Only on a single membership; null in a list.
+	MonthlyPayments *bool `json:"monthly_payments"`
+
+	// Person The member. A deleted person has no names.
+	Person MembershipPerson `json:"person"`
+
+	// Status On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is 30 days away or less; never for a one-month type, which a monthly payment renews), `lapsed` (its last day has passed), or `cancelled`.
+	Status MembershipStatus `json:"status"`
+
+	// Terms Latest first. Only on a single membership; empty in a list.
+	Terms     []MembershipTerm   `json:"terms"`
+	TypeId    openapi_types.UUID `json:"type_id"`
+	UpdatedAt time.Time          `json:"updated_at"`
+}
+
+// MembershipPage defines model for MembershipPage.
+type MembershipPage struct {
+	Data []Membership `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// MembershipPaidBy How a term was paid: `payment` (a Stripe payment link), `cash`, `cheque`, `etransfer`, `other`, or `free`.
+type MembershipPaidBy string
+
+// MembershipPerson The member. A deleted person has no names.
+type MembershipPerson struct {
+	Deleted   bool               `json:"deleted"`
+	FirstName string             `json:"first_name"`
+	Id        openapi_types.UUID `json:"id"`
+	LastName  string             `json:"last_name"`
+}
+
+// MembershipStatus On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is 30 days away or less; never for a one-month type, which a monthly payment renews), `lapsed` (its last day has passed), or `cancelled`.
+type MembershipStatus string
+
+// MembershipTerm defines model for MembershipTerm.
+type MembershipTerm struct {
+	AmountCents *int64    `json:"amount_cents"`
+	CreatedAt   time.Time `json:"created_at"`
+
+	// EndsOn Its last day; null for life.
+	EndsOn *openapi_types.Date `json:"ends_on"`
+	Id     openapi_types.UUID  `json:"id"`
+	Note   string              `json:"note"`
+
+	// PaidBy How a term was paid: `payment` (a Stripe payment link), `cash`, `cheque`, `etransfer`, `other`, or `free`.
+	PaidBy    MembershipPaidBy    `json:"paid_by"`
+	PaymentId *openapi_types.UUID `json:"payment_id"`
+
+	// RecordedBy Who recorded it; null when a payment did.
+	RecordedBy *Teammate          `json:"recorded_by"`
+	StartsOn   openapi_types.Date `json:"starts_on"`
+}
+
+// MembershipTermMonths How long each term lasts, in months (1, 3, 6, 12 or 24); null for life.
+type MembershipTermMonths = int32
+
+// MembershipType defines model for MembershipType.
+type MembershipType struct {
+	Archived  bool               `json:"archived"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Members Memberships of it that are not cancelled, lapsed or deleted.
+	Members    int32   `json:"members"`
+	NameEn     *string `json:"name_en"`
+	NameFr     *string `json:"name_fr"`
+	PriceCents *int64  `json:"price_cents"`
+
+	// TermMonths How long each term lasts, in months (1, 3, 6, 12 or 24); null for life.
+	TermMonths *MembershipTermMonths `json:"term_months"`
+	UpdatedAt  time.Time             `json:"updated_at"`
+}
+
+// MembershipTypeInput A name in English, French or both.
+type MembershipTypeInput struct {
+	NameEn *string `json:"name_en,omitempty"`
+	NameFr *string `json:"name_fr,omitempty"`
+
+	// PriceCents From $1 to $100,000 a term, in cents; null or left out for free.
+	PriceCents *int64 `json:"price_cents,omitempty"`
+
+	// TermMonths How long each term lasts, in months (1, 3, 6, 12 or 24); null for life.
+	TermMonths *MembershipTermMonths `json:"term_months"`
+}
+
+// MembershipTypeList defines model for MembershipTypeList.
+type MembershipTypeList struct {
+	Data []MembershipType `json:"data"`
+}
+
+// MembershipTypeUpdate defines model for MembershipTypeUpdate.
+type MembershipTypeUpdate struct {
+	Archived bool    `json:"archived"`
+	NameEn   *string `json:"name_en,omitempty"`
+	NameFr   *string `json:"name_fr,omitempty"`
+
+	// PriceCents From $1 to $100,000 a term, in cents; null or left out for free.
+	PriceCents *int64 `json:"price_cents,omitempty"`
+
+	// TermMonths How long each term lasts, in months (1, 3, 6, 12 or 24); null for life.
+	TermMonths *MembershipTermMonths `json:"term_months"`
+}
+
 // MergePersonRequest defines model for MergePersonRequest.
 type MergePersonRequest struct {
 	// DuplicateId The person to merge into this one. They are deleted.
@@ -3721,8 +3989,11 @@ type Payment struct {
 	Id          openapi_types.UUID `json:"id"`
 
 	// Kind `one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe.
-	Kind   PaymentKind `json:"kind"`
-	PaidAt *time.Time  `json:"paid_at"`
+	Kind PaymentKind `json:"kind"`
+
+	// MembershipId The membership it pays for, when asked for one (decision 0062).
+	MembershipId *openapi_types.UUID `json:"membership_id"`
+	PaidAt       *time.Time          `json:"paid_at"`
 
 	// PayerEmail The address the payer gave Stripe.
 	PayerEmail *string `json:"payer_email"`
@@ -3989,6 +4260,16 @@ type RelationshipList struct {
 // RelationshipRole What the other person is to this one. `parent` and `child`, and `caregiver` and `cared_for`, are the two sides of one relationship; the others read the same both ways.
 type RelationshipRole string
 
+// RenewMembershipRequest defines model for RenewMembershipRequest.
+type RenewMembershipRequest struct {
+	AmountCents *int64                       `json:"amount_cents,omitempty"`
+	Note        *string                      `json:"note,omitempty"`
+	PaidBy      RenewMembershipRequestPaidBy `json:"paid_by"`
+}
+
+// RenewMembershipRequestPaidBy defines model for RenewMembershipRequest.PaidBy.
+type RenewMembershipRequestPaidBy string
+
 // ReplySocialCommentRequest defines model for ReplySocialCommentRequest.
 type ReplySocialCommentRequest struct {
 	// ReplyTo The person's comment, in this thread, to reply to.
@@ -4002,6 +4283,12 @@ type ReplySocialCommentRequest struct {
 type ReplySocialThreadRequest struct {
 	// Text Plain text. Instagram allows 1000 characters.
 	Text string `json:"text"`
+}
+
+// RequestMembershipPaymentRequest defines model for RequestMembershipPaymentRequest.
+type RequestMembershipPaymentRequest struct {
+	// Language A language the interface supports.
+	Language *Locale `json:"language,omitempty"`
 }
 
 // Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
@@ -4701,11 +4988,11 @@ type Today struct {
 type TodayTask struct {
 	Count int64 `json:"count"`
 
-	// Kind `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. `my_tasks_overdue`: the caller's open tasks due before today. `my_tasks_due_today`: the caller's open tasks due today (decision 0055). More kinds will come; clients must skip kinds they do not know.
+	// Kind `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. `my_tasks_overdue`: the caller's open tasks due before today. `my_tasks_due_today`: the caller's open tasks due today (decision 0055). `memberships_ending`: memberships whose last day is within 30 days, and `memberships_lapsed`: memberships whose last day was in the past 30 days, for workspaces with the nonprofit pack (decision 0062). More kinds will come; clients must skip kinds they do not know.
 	Kind TodayTaskKind `json:"kind"`
 }
 
-// TodayTaskKind `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. `my_tasks_overdue`: the caller's open tasks due before today. `my_tasks_due_today`: the caller's open tasks due today (decision 0055). More kinds will come; clients must skip kinds they do not know.
+// TodayTaskKind `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. `my_tasks_overdue`: the caller's open tasks due before today. `my_tasks_due_today`: the caller's open tasks due today (decision 0055). `memberships_ending`: memberships whose last day is within 30 days, and `memberships_lapsed`: memberships whose last day was in the past 30 days, for workspaces with the nonprofit pack (decision 0062). More kinds will come; clients must skip kinds they do not know.
 type TodayTaskKind string
 
 // Unsubscription defines model for Unsubscription.
@@ -4983,7 +5270,7 @@ type WebhookDeliveryPage struct {
 	Page PageInfo `json:"page"`
 }
 
-// WebhookEventType What happened. `person.merged` names the person kept (`person_id`) and the one merged into them (`merged_person_id`); `consent.changed` names the `channel`; `signup.confirmed` names the `signup_form_id`; case events name the `case_id` and its `person_id`. People added by a CSV import send no event.
+// WebhookEventType What happened. `person.merged` names the person kept (`person_id`) and the one merged into them (`merged_person_id`); `consent.changed` names the `channel`; `signup.confirmed` names the `signup_form_id`; case events name the `case_id` and its `person_id`; membership events name the `membership_id`, its `type_id` and the `person_id` (decision 0062). People added by a CSV import send no event.
 type WebhookEventType string
 
 // WebhookPage defines model for WebhookPage.
@@ -5069,6 +5356,12 @@ type MailingId = openapi_types.UUID
 
 // MemberId defines model for MemberId.
 type MemberId = openapi_types.UUID
+
+// MembershipId defines model for MembershipId.
+type MembershipId = openapi_types.UUID
+
+// MembershipTypeId defines model for MembershipTypeId.
+type MembershipTypeId = openapi_types.UUID
 
 // OrganisationId defines model for OrganisationId.
 type OrganisationId = openapi_types.UUID
@@ -5379,6 +5672,24 @@ type ListMembersParams struct {
 
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListMembershipsParams defines parameters for ListMemberships.
+type ListMembershipsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Status Only memberships in this state today; all when left out.
+	Status *MembershipStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// TypeId Only one type's memberships.
+	TypeId *openapi_types.UUID `form:"type_id,omitempty" json:"type_id,omitempty"`
+
+	// PersonId Only one person's memberships.
+	PersonId *openapi_types.UUID `form:"person_id,omitempty" json:"person_id,omitempty"`
 }
 
 // ListOrganisationsParams defines parameters for ListOrganisations.
@@ -5716,6 +6027,21 @@ type ChooseMailingWinnerJSONRequestBody = ChooseMailingWinnerRequest
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMemberRequest
+
+// CreateMembershipTypeJSONRequestBody defines body for CreateMembershipType for application/json ContentType.
+type CreateMembershipTypeJSONRequestBody = MembershipTypeInput
+
+// UpdateMembershipTypeJSONRequestBody defines body for UpdateMembershipType for application/json ContentType.
+type UpdateMembershipTypeJSONRequestBody = MembershipTypeUpdate
+
+// CreateMembershipJSONRequestBody defines body for CreateMembership for application/json ContentType.
+type CreateMembershipJSONRequestBody = CreateMembershipRequest
+
+// RequestMembershipPaymentJSONRequestBody defines body for RequestMembershipPayment for application/json ContentType.
+type RequestMembershipPaymentJSONRequestBody = RequestMembershipPaymentRequest
+
+// RenewMembershipJSONRequestBody defines body for RenewMembership for application/json ContentType.
+type RenewMembershipJSONRequestBody = RenewMembershipRequest
 
 // CreateOrganisationJSONRequestBody defines body for CreateOrganisation for application/json ContentType.
 type CreateOrganisationJSONRequestBody = OrganisationRequest
@@ -6121,6 +6447,36 @@ type ServerInterface interface {
 	// UpdateMember Change a member's role
 	// (PATCH /v1/tenants/{tenant_id}/members/{member_id})
 	UpdateMember(w http.ResponseWriter, r *http.Request, tenantId TenantId, memberId MemberId)
+	// ListMembershipTypes The kinds of membership the workspace offers
+	// (GET /v1/tenants/{tenant_id}/membership-types)
+	ListMembershipTypes(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// CreateMembershipType Add a kind of membership
+	// (POST /v1/tenants/{tenant_id}/membership-types)
+	CreateMembershipType(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// UpdateMembershipType Change a kind of membership
+	// (PUT /v1/tenants/{tenant_id}/membership-types/{type_id})
+	UpdateMembershipType(w http.ResponseWriter, r *http.Request, tenantId TenantId, typeId MembershipTypeId)
+	// ListMemberships The workspace's memberships
+	// (GET /v1/tenants/{tenant_id}/memberships)
+	ListMemberships(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembershipsParams)
+	// CreateMembership Make someone a member
+	// (POST /v1/tenants/{tenant_id}/memberships)
+	CreateMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteMembership Delete a membership recorded by mistake
+	// (DELETE /v1/tenants/{tenant_id}/memberships/{membership_id})
+	DeleteMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId)
+	// GetMembership One membership, with its terms
+	// (GET /v1/tenants/{tenant_id}/memberships/{membership_id})
+	GetMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId)
+	// CancelMembership Cancel a membership
+	// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/cancel)
+	CancelMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId)
+	// RequestMembershipPayment Ask for a membership's payment
+	// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/payment-link)
+	RequestMembershipPayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId)
+	// RenewMembership Record a renewal by hand
+	// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/renew)
+	RenewMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId)
 	// ListOrganisations The tenant's organisations
 	// (GET /v1/tenants/{tenant_id}/organisations)
 	ListOrganisations(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListOrganisationsParams)
@@ -6997,6 +7353,66 @@ func (_ Unimplemented) RemoveMember(w http.ResponseWriter, r *http.Request, tena
 // UpdateMember Change a member's role
 // (PATCH /v1/tenants/{tenant_id}/members/{member_id})
 func (_ Unimplemented) UpdateMember(w http.ResponseWriter, r *http.Request, tenantId TenantId, memberId MemberId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMembershipTypes The kinds of membership the workspace offers
+// (GET /v1/tenants/{tenant_id}/membership-types)
+func (_ Unimplemented) ListMembershipTypes(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateMembershipType Add a kind of membership
+// (POST /v1/tenants/{tenant_id}/membership-types)
+func (_ Unimplemented) CreateMembershipType(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateMembershipType Change a kind of membership
+// (PUT /v1/tenants/{tenant_id}/membership-types/{type_id})
+func (_ Unimplemented) UpdateMembershipType(w http.ResponseWriter, r *http.Request, tenantId TenantId, typeId MembershipTypeId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMemberships The workspace's memberships
+// (GET /v1/tenants/{tenant_id}/memberships)
+func (_ Unimplemented) ListMemberships(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembershipsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateMembership Make someone a member
+// (POST /v1/tenants/{tenant_id}/memberships)
+func (_ Unimplemented) CreateMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteMembership Delete a membership recorded by mistake
+// (DELETE /v1/tenants/{tenant_id}/memberships/{membership_id})
+func (_ Unimplemented) DeleteMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMembership One membership, with its terms
+// (GET /v1/tenants/{tenant_id}/memberships/{membership_id})
+func (_ Unimplemented) GetMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelMembership Cancel a membership
+// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/cancel)
+func (_ Unimplemented) CancelMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RequestMembershipPayment Ask for a membership's payment
+// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/payment-link)
+func (_ Unimplemented) RequestMembershipPayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenewMembership Record a renewal by hand
+// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/renew)
+func (_ Unimplemented) RenewMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11284,6 +11700,388 @@ func (siw *ServerInterfaceWrapper) UpdateMember(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListMembershipTypes operation middleware
+func (siw *ServerInterfaceWrapper) ListMembershipTypes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMembershipTypes(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMembershipType operation middleware
+func (siw *ServerInterfaceWrapper) CreateMembershipType(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMembershipType(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMembershipType operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMembershipType(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "type_id" -------------
+	var typeId MembershipTypeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "type_id", chi.URLParam(r, "type_id"), &typeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMembershipType(w, r, tenantId, typeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMemberships operation middleware
+func (siw *ServerInterfaceWrapper) ListMemberships(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMembershipsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "type_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type_id", r.URL.Query(), &params.TypeId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "person_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "person_id", r.URL.Query(), &params.PersonId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "person_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMemberships(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMembership operation middleware
+func (siw *ServerInterfaceWrapper) CreateMembership(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMembership(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteMembership operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMembership(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "membership_id" -------------
+	var membershipId MembershipId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "membership_id", chi.URLParam(r, "membership_id"), &membershipId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "membership_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMembership(w, r, tenantId, membershipId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMembership operation middleware
+func (siw *ServerInterfaceWrapper) GetMembership(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "membership_id" -------------
+	var membershipId MembershipId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "membership_id", chi.URLParam(r, "membership_id"), &membershipId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "membership_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMembership(w, r, tenantId, membershipId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelMembership operation middleware
+func (siw *ServerInterfaceWrapper) CancelMembership(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "membership_id" -------------
+	var membershipId MembershipId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "membership_id", chi.URLParam(r, "membership_id"), &membershipId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "membership_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelMembership(w, r, tenantId, membershipId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestMembershipPayment operation middleware
+func (siw *ServerInterfaceWrapper) RequestMembershipPayment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "membership_id" -------------
+	var membershipId MembershipId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "membership_id", chi.URLParam(r, "membership_id"), &membershipId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "membership_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestMembershipPayment(w, r, tenantId, membershipId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenewMembership operation middleware
+func (siw *ServerInterfaceWrapper) RenewMembership(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "membership_id" -------------
+	var membershipId MembershipId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "membership_id", chi.URLParam(r, "membership_id"), &membershipId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "membership_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenewMembership(w, r, tenantId, membershipId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListOrganisations operation middleware
 func (siw *ServerInterfaceWrapper) ListOrganisations(w http.ResponseWriter, r *http.Request) {
 
@@ -15340,6 +16138,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/tasks/{task_id}", wrapper.UpdateTask)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/membership-types", wrapper.ListMembershipTypes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/membership-types", wrapper.CreateMembershipType)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/membership-types/{type_id}", wrapper.UpdateMembershipType)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/memberships", wrapper.ListMemberships)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/memberships", wrapper.CreateMembership)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/memberships/{membership_id}", wrapper.DeleteMembership)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/memberships/{membership_id}", wrapper.GetMembership)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/memberships/{membership_id}/renew", wrapper.RenewMembership)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/memberships/{membership_id}/cancel", wrapper.CancelMembership)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/memberships/{membership_id}/payment-link", wrapper.RequestMembershipPayment)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/organisations", wrapper.ListOrganisations)
@@ -26863,6 +27691,1170 @@ func (response UpdateMember503JSONResponse) VisitUpdateMemberResponse(w http.Res
 	return err
 }
 
+type ListMembershipTypesRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type ListMembershipTypesResponseObject interface {
+	VisitListMembershipTypesResponse(w http.ResponseWriter) error
+}
+
+type ListMembershipTypes200JSONResponse MembershipTypeList
+
+func (response ListMembershipTypes200JSONResponse) VisitListMembershipTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMembershipTypes401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListMembershipTypes401JSONResponse) VisitListMembershipTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMembershipTypes403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListMembershipTypes403JSONResponse) VisitListMembershipTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMembershipTypes404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListMembershipTypes404JSONResponse) VisitListMembershipTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMembershipTypes500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListMembershipTypes500JSONResponse) VisitListMembershipTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMembershipTypes503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListMembershipTypes503JSONResponse) VisitListMembershipTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipTypeRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateMembershipTypeJSONRequestBody
+}
+
+type CreateMembershipTypeResponseObject interface {
+	VisitCreateMembershipTypeResponse(w http.ResponseWriter) error
+}
+
+type CreateMembershipType201JSONResponse MembershipType
+
+func (response CreateMembershipType201JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipType400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateMembershipType400JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipType401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateMembershipType401JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipType403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateMembershipType403JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipType404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateMembershipType404JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipType409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateMembershipType409JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipType422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateMembershipType422JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipType500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateMembershipType500JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipType503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateMembershipType503JSONResponse) VisitCreateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipTypeRequestObject struct {
+	TenantId TenantId         `json:"tenant_id"`
+	TypeId   MembershipTypeId `json:"type_id"`
+	Body     *UpdateMembershipTypeJSONRequestBody
+}
+
+type UpdateMembershipTypeResponseObject interface {
+	VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error
+}
+
+type UpdateMembershipType200JSONResponse MembershipType
+
+func (response UpdateMembershipType200JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateMembershipType400JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateMembershipType401JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateMembershipType403JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateMembershipType404JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateMembershipType409JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateMembershipType422JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateMembershipType500JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateMembershipType503JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMembershipsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListMembershipsParams
+}
+
+type ListMembershipsResponseObject interface {
+	VisitListMembershipsResponse(w http.ResponseWriter) error
+}
+
+type ListMemberships200JSONResponse MembershipPage
+
+func (response ListMemberships200JSONResponse) VisitListMembershipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMemberships400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListMemberships400JSONResponse) VisitListMembershipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMemberships401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListMemberships401JSONResponse) VisitListMembershipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMemberships403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListMemberships403JSONResponse) VisitListMembershipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMemberships404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListMemberships404JSONResponse) VisitListMembershipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMemberships500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListMemberships500JSONResponse) VisitListMembershipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMemberships503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListMemberships503JSONResponse) VisitListMembershipsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembershipRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateMembershipJSONRequestBody
+}
+
+type CreateMembershipResponseObject interface {
+	VisitCreateMembershipResponse(w http.ResponseWriter) error
+}
+
+type CreateMembership201JSONResponse Membership
+
+func (response CreateMembership201JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembership400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateMembership400JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembership401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateMembership401JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembership403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateMembership403JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembership404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateMembership404JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembership409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateMembership409JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembership422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateMembership422JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembership500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateMembership500JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMembership503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateMembership503JSONResponse) VisitCreateMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMembershipRequestObject struct {
+	TenantId     TenantId     `json:"tenant_id"`
+	MembershipId MembershipId `json:"membership_id"`
+}
+
+type DeleteMembershipResponseObject interface {
+	VisitDeleteMembershipResponse(w http.ResponseWriter) error
+}
+
+type DeleteMembership204Response struct {
+}
+
+func (response DeleteMembership204Response) VisitDeleteMembershipResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteMembership401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteMembership401JSONResponse) VisitDeleteMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMembership403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteMembership403JSONResponse) VisitDeleteMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMembership404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteMembership404JSONResponse) VisitDeleteMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMembership500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteMembership500JSONResponse) VisitDeleteMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMembership503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteMembership503JSONResponse) VisitDeleteMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMembershipRequestObject struct {
+	TenantId     TenantId     `json:"tenant_id"`
+	MembershipId MembershipId `json:"membership_id"`
+}
+
+type GetMembershipResponseObject interface {
+	VisitGetMembershipResponse(w http.ResponseWriter) error
+}
+
+type GetMembership200JSONResponse Membership
+
+func (response GetMembership200JSONResponse) VisitGetMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMembership401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMembership401JSONResponse) VisitGetMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMembership403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMembership403JSONResponse) VisitGetMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMembership404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMembership404JSONResponse) VisitGetMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMembership500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMembership500JSONResponse) VisitGetMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMembership503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMembership503JSONResponse) VisitGetMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMembershipRequestObject struct {
+	TenantId     TenantId     `json:"tenant_id"`
+	MembershipId MembershipId `json:"membership_id"`
+}
+
+type CancelMembershipResponseObject interface {
+	VisitCancelMembershipResponse(w http.ResponseWriter) error
+}
+
+type CancelMembership200JSONResponse Membership
+
+func (response CancelMembership200JSONResponse) VisitCancelMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMembership401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CancelMembership401JSONResponse) VisitCancelMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMembership403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CancelMembership403JSONResponse) VisitCancelMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMembership404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CancelMembership404JSONResponse) VisitCancelMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMembership409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CancelMembership409JSONResponse) VisitCancelMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMembership500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CancelMembership500JSONResponse) VisitCancelMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMembership503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CancelMembership503JSONResponse) VisitCancelMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPaymentRequestObject struct {
+	TenantId     TenantId     `json:"tenant_id"`
+	MembershipId MembershipId `json:"membership_id"`
+	Body         *RequestMembershipPaymentJSONRequestBody
+}
+
+type RequestMembershipPaymentResponseObject interface {
+	VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error
+}
+
+type RequestMembershipPayment201JSONResponse Payment
+
+func (response RequestMembershipPayment201JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPayment400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RequestMembershipPayment400JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPayment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RequestMembershipPayment401JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPayment403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RequestMembershipPayment403JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPayment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RequestMembershipPayment404JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPayment409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RequestMembershipPayment409JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPayment422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response RequestMembershipPayment422JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPayment500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RequestMembershipPayment500JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestMembershipPayment503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RequestMembershipPayment503JSONResponse) VisitRequestMembershipPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembershipRequestObject struct {
+	TenantId     TenantId     `json:"tenant_id"`
+	MembershipId MembershipId `json:"membership_id"`
+	Body         *RenewMembershipJSONRequestBody
+}
+
+type RenewMembershipResponseObject interface {
+	VisitRenewMembershipResponse(w http.ResponseWriter) error
+}
+
+type RenewMembership200JSONResponse Membership
+
+func (response RenewMembership200JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembership400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RenewMembership400JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembership401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RenewMembership401JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembership403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RenewMembership403JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembership404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RenewMembership404JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembership409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RenewMembership409JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembership422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response RenewMembership422JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembership500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RenewMembership500JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewMembership503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RenewMembership503JSONResponse) VisitRenewMembershipResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListOrganisationsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListOrganisationsParams
@@ -37192,6 +39184,36 @@ type StrictServerInterface interface {
 	// UpdateMember Change a member's role
 	// (PATCH /v1/tenants/{tenant_id}/members/{member_id})
 	UpdateMember(ctx context.Context, request UpdateMemberRequestObject) (UpdateMemberResponseObject, error)
+	// ListMembershipTypes The kinds of membership the workspace offers
+	// (GET /v1/tenants/{tenant_id}/membership-types)
+	ListMembershipTypes(ctx context.Context, request ListMembershipTypesRequestObject) (ListMembershipTypesResponseObject, error)
+	// CreateMembershipType Add a kind of membership
+	// (POST /v1/tenants/{tenant_id}/membership-types)
+	CreateMembershipType(ctx context.Context, request CreateMembershipTypeRequestObject) (CreateMembershipTypeResponseObject, error)
+	// UpdateMembershipType Change a kind of membership
+	// (PUT /v1/tenants/{tenant_id}/membership-types/{type_id})
+	UpdateMembershipType(ctx context.Context, request UpdateMembershipTypeRequestObject) (UpdateMembershipTypeResponseObject, error)
+	// ListMemberships The workspace's memberships
+	// (GET /v1/tenants/{tenant_id}/memberships)
+	ListMemberships(ctx context.Context, request ListMembershipsRequestObject) (ListMembershipsResponseObject, error)
+	// CreateMembership Make someone a member
+	// (POST /v1/tenants/{tenant_id}/memberships)
+	CreateMembership(ctx context.Context, request CreateMembershipRequestObject) (CreateMembershipResponseObject, error)
+	// DeleteMembership Delete a membership recorded by mistake
+	// (DELETE /v1/tenants/{tenant_id}/memberships/{membership_id})
+	DeleteMembership(ctx context.Context, request DeleteMembershipRequestObject) (DeleteMembershipResponseObject, error)
+	// GetMembership One membership, with its terms
+	// (GET /v1/tenants/{tenant_id}/memberships/{membership_id})
+	GetMembership(ctx context.Context, request GetMembershipRequestObject) (GetMembershipResponseObject, error)
+	// CancelMembership Cancel a membership
+	// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/cancel)
+	CancelMembership(ctx context.Context, request CancelMembershipRequestObject) (CancelMembershipResponseObject, error)
+	// RequestMembershipPayment Ask for a membership's payment
+	// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/payment-link)
+	RequestMembershipPayment(ctx context.Context, request RequestMembershipPaymentRequestObject) (RequestMembershipPaymentResponseObject, error)
+	// RenewMembership Record a renewal by hand
+	// (POST /v1/tenants/{tenant_id}/memberships/{membership_id}/renew)
+	RenewMembership(ctx context.Context, request RenewMembershipRequestObject) (RenewMembershipResponseObject, error)
 	// ListOrganisations The tenant's organisations
 	// (GET /v1/tenants/{tenant_id}/organisations)
 	ListOrganisations(ctx context.Context, request ListOrganisationsRequestObject) (ListOrganisationsResponseObject, error)
@@ -40392,6 +42414,311 @@ func (sh *strictHandler) UpdateMember(w http.ResponseWriter, r *http.Request, te
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateMemberResponseObject); ok {
 		if err := validResponse.VisitUpdateMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMembershipTypes operation middleware
+func (sh *strictHandler) ListMembershipTypes(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListMembershipTypesRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMembershipTypes(ctx, request.(ListMembershipTypesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMembershipTypes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMembershipTypesResponseObject); ok {
+		if err := validResponse.VisitListMembershipTypesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMembershipType operation middleware
+func (sh *strictHandler) CreateMembershipType(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateMembershipTypeRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateMembershipTypeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateMembershipType(ctx, request.(CreateMembershipTypeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMembershipType")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMembershipTypeResponseObject); ok {
+		if err := validResponse.VisitCreateMembershipTypeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMembershipType operation middleware
+func (sh *strictHandler) UpdateMembershipType(w http.ResponseWriter, r *http.Request, tenantId TenantId, typeId MembershipTypeId) {
+	var request UpdateMembershipTypeRequestObject
+
+	request.TenantId = tenantId
+	request.TypeId = typeId
+
+	var body UpdateMembershipTypeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateMembershipType(ctx, request.(UpdateMembershipTypeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMembershipType")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateMembershipTypeResponseObject); ok {
+		if err := validResponse.VisitUpdateMembershipTypeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMemberships operation middleware
+func (sh *strictHandler) ListMemberships(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembershipsParams) {
+	var request ListMembershipsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMemberships(ctx, request.(ListMembershipsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMemberships")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMembershipsResponseObject); ok {
+		if err := validResponse.VisitListMembershipsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMembership operation middleware
+func (sh *strictHandler) CreateMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateMembershipRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateMembershipJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateMembership(ctx, request.(CreateMembershipRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMembership")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMembershipResponseObject); ok {
+		if err := validResponse.VisitCreateMembershipResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteMembership operation middleware
+func (sh *strictHandler) DeleteMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	var request DeleteMembershipRequestObject
+
+	request.TenantId = tenantId
+	request.MembershipId = membershipId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteMembership(ctx, request.(DeleteMembershipRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteMembership")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteMembershipResponseObject); ok {
+		if err := validResponse.VisitDeleteMembershipResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMembership operation middleware
+func (sh *strictHandler) GetMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	var request GetMembershipRequestObject
+
+	request.TenantId = tenantId
+	request.MembershipId = membershipId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMembership(ctx, request.(GetMembershipRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMembership")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMembershipResponseObject); ok {
+		if err := validResponse.VisitGetMembershipResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelMembership operation middleware
+func (sh *strictHandler) CancelMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	var request CancelMembershipRequestObject
+
+	request.TenantId = tenantId
+	request.MembershipId = membershipId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelMembership(ctx, request.(CancelMembershipRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelMembership")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelMembershipResponseObject); ok {
+		if err := validResponse.VisitCancelMembershipResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RequestMembershipPayment operation middleware
+func (sh *strictHandler) RequestMembershipPayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	var request RequestMembershipPaymentRequestObject
+
+	request.TenantId = tenantId
+	request.MembershipId = membershipId
+
+	var body RequestMembershipPaymentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RequestMembershipPayment(ctx, request.(RequestMembershipPaymentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestMembershipPayment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RequestMembershipPaymentResponseObject); ok {
+		if err := validResponse.VisitRequestMembershipPaymentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenewMembership operation middleware
+func (sh *strictHandler) RenewMembership(w http.ResponseWriter, r *http.Request, tenantId TenantId, membershipId MembershipId) {
+	var request RenewMembershipRequestObject
+
+	request.TenantId = tenantId
+	request.MembershipId = membershipId
+
+	var body RenewMembershipJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RenewMembership(ctx, request.(RenewMembershipRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenewMembership")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenewMembershipResponseObject); ok {
+		if err := validResponse.VisitRenewMembershipResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

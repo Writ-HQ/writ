@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
@@ -122,9 +123,44 @@ type Payment struct {
 	PaidAt             *time.Time
 	SubscriptionStatus *string
 	RequestedBy        *uuid.UUID
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	// Purpose is what another module asked for it for, if one did.
+	Purpose   *Purpose
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
+
+// PurposeKind names the module a payment was asked for. The database
+// keeps the list closed.
+type PurposeKind string
+
+// PurposeMembership is a payment for a membership (decision 0062).
+const PurposeMembership PurposeKind = "membership"
+
+// Purpose is what a payment is for, when another module asked for it:
+// a kind (PurposeMembership) and that module's id. Payments keeps it
+// without knowing what it means, hands it to OnPaid when the payment is
+// paid, and gives a monthly payment's renewals the same one.
+type Purpose struct {
+	Kind PurposeKind
+	ID   uuid.UUID
+}
+
+// PaidPayment is a payment that has just been paid, for OnPaid: the
+// first payment of a link, or a monthly renewal.
+type PaidPayment struct {
+	PaymentID   uuid.UUID
+	Kind        Kind
+	AmountCents int64
+	Purpose     Purpose
+	// Renewal is true for a monthly payment after the first: one the
+	// payer did not just choose to make.
+	Renewal bool
+}
+
+// PaidHook is told, inside the transaction that records it, of each
+// payment with a purpose as it is paid. An error rolls the payment back,
+// and the event is tried again.
+type PaidHook func(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, p PaidPayment) error
 
 // PaymentInput is a payment asked for.
 type PaymentInput struct {
@@ -134,6 +170,8 @@ type PaymentInput struct {
 	PersonID    *uuid.UUID
 	// Language is Stripe's page's: "en" or "fr".
 	Language string
+	// Purpose is set by another module asking for the payment.
+	Purpose *Purpose
 }
 
 // Options are the service's settings.

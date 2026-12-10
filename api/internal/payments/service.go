@@ -267,6 +267,7 @@ func (s *Service) CreatePayment(ctx context.Context, user auth.User, m tenants.M
 			ID: id, AccountID: account.ID, PersonID: person, Kind: string(in.Kind), AmountCents: in.AmountCents,
 			Description: in.Description, CheckoutSessionID: &session.ID, CheckoutUrl: &session.URL, ExpiresAt: &expires,
 			RequestedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
+			PurposeKind: purposeKind(in.Purpose), PurposeID: purposeID(in.Purpose),
 		}); err != nil {
 			return err
 		}
@@ -296,7 +297,25 @@ func toPayment(r paymentsdb.ListPaymentsRow) Payment {
 	if r.RequestedBy.Valid {
 		p.RequestedBy = &r.RequestedBy.UUID
 	}
+	if r.PurposeKind != nil && r.PurposeID.Valid {
+		p.Purpose = &Purpose{Kind: PurposeKind(*r.PurposeKind), ID: r.PurposeID.UUID}
+	}
 	return p
+}
+
+func purposeKind(p *Purpose) *string {
+	if p == nil {
+		return nil
+	}
+	k := string(p.Kind)
+	return &k
+}
+
+func purposeID(p *Purpose) uuid.NullUUID {
+	if p == nil {
+		return uuid.NullUUID{}
+	}
+	return uuid.NullUUID{UUID: p.ID, Valid: true}
 }
 
 // GetPayment returns one payment.

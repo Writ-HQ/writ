@@ -1173,6 +1173,189 @@ export interface paths {
         patch: operations["updateTask"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/membership-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The kinds of membership the workspace offers
+         * @description Every type, archived ones last (decision 0062). At most 50. Owners, admins and staff.
+         */
+        get: operations["listMembershipTypes"];
+        put?: never;
+        /**
+         * Add a kind of membership
+         * @description Owners and admins. `409 conflict` when the workspace has 50 types. Recorded in the audit log.
+         */
+        post: operations["createMembershipType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/membership-types/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership type. */
+                type_id: components["parameters"]["MembershipTypeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a kind of membership
+         * @description Replaces its names, term and price; terms already recorded keep their days. The term cannot change once anyone has a membership of the type, deleted ones included (`409 conflict`): make a new type instead. `archived` true stops it being chosen for new memberships; memberships of it go on. Owners and admins. Recorded in the audit log.
+         */
+        put: operations["updateMembershipType"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's memberships
+         * @description Newest first, without deleted ones. Owners, admins and staff (decision 0062).
+         */
+        get: operations["listMemberships"];
+        put?: never;
+        /**
+         * Make someone a member
+         * @description Records a person's membership of a type that is not archived, with its first term from `starts_on` (today when left out; earlier days are for members who joined before Writ), paid as `paid_by` says. With `paid_by` `later` it has no term yet and is `pending` until a payment link is paid or a renewal is recorded. `409 conflict` when the person already has a membership of that type. Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["createMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/memberships/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One membership, with its terms
+         * @description Owners, admins and staff.
+         */
+        get: operations["getMembership"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a membership recorded by mistake
+         * @description Takes it and its terms away; to end a real membership, cancel it. Owners and admins. Recorded in the audit log.
+         */
+        delete: operations["deleteMembership"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/memberships/{membership_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a renewal by hand
+         * @description Adds a term of the type's length, from the day after the current one ends, or from today if it has lapsed or is pending, and takes back a cancellation. `409 conflict` for a membership for life. Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["renewMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/memberships/{membership_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a membership
+         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal by hand or a payment link paid takes it back. Monthly payments through Stripe (`monthly_payments`) go on until cancelled in Stripe's Dashboard: each still adds a month, but leaves the membership cancelled. `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["cancelMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/memberships/{membership_id}/payment-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a membership's payment
+         * @description Makes a 24-hour Stripe payment link for the type's price, for the member: monthly for a one-month type, once otherwise (decision 0057). When it is paid, a term is added, as a renewal by hand would (decision 0062), and each later monthly payment adds a month. `409 conflict` for a free type or a membership for life, `409 payment_account_required` until the Stripe account can take payments, `503 provider_not_configured` when this server takes none. Owners, admins and staff. Recorded in the audit log as a payment asked for.
+         */
+        post: operations["requestMembershipPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/organisations": {
         parameters: {
             query?: never;
@@ -3329,10 +3512,10 @@ export interface components {
             send_at: string;
         };
         /**
-         * @description A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days.
+         * @description A switch. `welcome`: an email when someone confirms a signup form. `birthday`: an email on a person's birthday, from a date field. `case_quiet`: a reminder to whoever is assigned a case that has had nothing happen for 14 days. `membership_ending`: an email to a member 30 days before their membership's last day and on that day, for workspaces with the nonprofit pack (decision 0062); in its text, `{membership}` becomes the type's name and `{end_date}` the last day.
          * @enum {string}
          */
-        AutomaticKind: "welcome" | "birthday" | "case_quiet";
+        AutomaticKind: "welcome" | "birthday" | "case_quiet" | "membership_ending";
         AutomaticMessage: {
             kind: components["schemas"]["AutomaticKind"];
             enabled: boolean;
@@ -4269,6 +4452,11 @@ export interface components {
              * @description Who asked for it; none for a monthly renewal.
              */
             requested_by: string | null;
+            /**
+             * Format: uuid
+             * @description The membership it pays for, when asked for one (decision 0062).
+             */
+            membership_id: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -5031,10 +5219,10 @@ export interface components {
             created_at: string;
         };
         /**
-         * @description What happened. `person.merged` names the person kept (`person_id`) and the one merged into them (`merged_person_id`); `consent.changed` names the `channel`; `signup.confirmed` names the `signup_form_id`; case events name the `case_id` and its `person_id`. People added by a CSV import send no event.
+         * @description What happened. `person.merged` names the person kept (`person_id`) and the one merged into them (`merged_person_id`); `consent.changed` names the `channel`; `signup.confirmed` names the `signup_form_id`; case events name the `case_id` and its `person_id`; membership events name the `membership_id`, its `type_id` and the `person_id` (decision 0062). People added by a CSV import send no event.
          * @enum {string}
          */
-        WebhookEventType: "person.created" | "person.updated" | "person.deleted" | "person.restored" | "person.merged" | "consent.changed" | "signup.confirmed" | "case.opened" | "case.updated" | "case.closed";
+        WebhookEventType: "person.created" | "person.updated" | "person.deleted" | "person.restored" | "person.merged" | "consent.changed" | "signup.confirmed" | "case.opened" | "case.updated" | "case.closed" | "membership.started" | "membership.renewed" | "membership.cancelled";
         Webhook: {
             /** Format: uuid */
             id: string;
@@ -5429,10 +5617,10 @@ export interface components {
             name: string;
         };
         /**
-         * @description `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. `my_tasks_overdue`: the caller's open tasks due before today. `my_tasks_due_today`: the caller's open tasks due today (decision 0055). More kinds will come; clients must skip kinds they do not know.
+         * @description `my_cases_overdue`: the caller's cases past their due date. `my_cases_quiet`: the caller's cases with nothing done for 14 days. `unassigned_cases`: cases not closed that nobody has. `my_tasks_overdue`: the caller's open tasks due before today. `my_tasks_due_today`: the caller's open tasks due today (decision 0055). `memberships_ending`: memberships whose last day is within 30 days, and `memberships_lapsed`: memberships whose last day was in the past 30 days, for workspaces with the nonprofit pack (decision 0062). More kinds will come; clients must skip kinds they do not know.
          * @enum {string}
          */
-        TodayTaskKind: "my_cases_overdue" | "my_tasks_overdue" | "my_tasks_due_today" | "my_cases_quiet" | "unassigned_cases";
+        TodayTaskKind: "my_cases_overdue" | "my_tasks_overdue" | "my_tasks_due_today" | "my_cases_quiet" | "unassigned_cases" | "memberships_ending" | "memberships_lapsed";
         TodayTask: {
             kind: components["schemas"]["TodayTaskKind"];
             /** Format: int64 */
@@ -5902,6 +6090,149 @@ export interface components {
             data: components["schemas"]["Task"][];
             page: components["schemas"]["PageInfo"];
         };
+        /**
+         * Format: int32
+         * @description How long each term lasts, in months (1, 3, 6, 12 or 24); null for life.
+         */
+        MembershipTermMonths: number | null;
+        /** @description A name in English, French or both. */
+        MembershipTypeInput: {
+            name_en?: string | null;
+            name_fr?: string | null;
+            term_months: components["schemas"]["MembershipTermMonths"];
+            /**
+             * Format: int64
+             * @description From $1 to $100,000 a term, in cents; null or left out for free.
+             */
+            price_cents?: number | null;
+        };
+        MembershipTypeUpdate: components["schemas"]["MembershipTypeInput"] & {
+            archived: boolean;
+        };
+        MembershipType: {
+            /** Format: uuid */
+            id: string;
+            name_en: string | null;
+            name_fr: string | null;
+            term_months: components["schemas"]["MembershipTermMonths"];
+            /** Format: int64 */
+            price_cents: number | null;
+            archived: boolean;
+            /**
+             * Format: int32
+             * @description Memberships of it that are not cancelled, lapsed or deleted.
+             */
+            members: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        MembershipTypeList: {
+            data: components["schemas"]["MembershipType"][];
+        };
+        /**
+         * @description On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is 30 days away or less; never for a one-month type, which a monthly payment renews), `lapsed` (its last day has passed), or `cancelled`.
+         * @enum {string}
+         */
+        MembershipStatus: "pending" | "active" | "ending" | "lapsed" | "cancelled";
+        /**
+         * @description How a term was paid: `payment` (a Stripe payment link), `cash`, `cheque`, `etransfer`, `other`, or `free`.
+         * @enum {string}
+         */
+        MembershipPaidBy: "payment" | "cash" | "cheque" | "etransfer" | "other" | "free";
+        MembershipTerm: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            starts_on: string;
+            /**
+             * Format: date
+             * @description Its last day; null for life.
+             */
+            ends_on: string | null;
+            paid_by: components["schemas"]["MembershipPaidBy"];
+            /** Format: uuid */
+            payment_id: string | null;
+            /** Format: int64 */
+            amount_cents: number | null;
+            note: string;
+            /** @description Who recorded it; null when a payment did. */
+            recorded_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description The member. A deleted person has no names. */
+        MembershipPerson: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            deleted: boolean;
+        };
+        /** @description A person's membership of one type (decision 0062). */
+        Membership: {
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["MembershipPerson"];
+            /** Format: uuid */
+            type_id: string;
+            status: components["schemas"]["MembershipStatus"];
+            /**
+             * Format: date
+             * @description The first day of its first term; null while pending.
+             */
+            joined_on: string | null;
+            /**
+             * Format: date
+             * @description The last day of its latest term; null for life or while pending.
+             */
+            ends_on: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancelled_by: components["schemas"]["Teammate"] | null;
+            /** @description Latest first. Only on a single membership; empty in a list. */
+            terms: components["schemas"]["MembershipTerm"][];
+            /** @description Whether monthly payments through Stripe still pay for it, so that cancelling it in Writ should go with cancelling them in Stripe's Dashboard. Only on a single membership; null in a list. */
+            monthly_payments: boolean | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        MembershipPage: {
+            data: components["schemas"]["Membership"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreateMembershipRequest: {
+            /** Format: uuid */
+            person_id: string;
+            /** Format: uuid */
+            type_id: string;
+            /**
+             * Format: date
+             * @description Today when left out; at most 30 days ahead.
+             */
+            starts_on?: string;
+            /**
+             * @description Free when left out. `later`: no term until a payment link is paid or a renewal recorded (`starts_on` and `amount_cents` are then not allowed).
+             * @enum {string}
+             */
+            paid_by?: "cash" | "cheque" | "etransfer" | "other" | "free" | "later";
+            /** Format: int64 */
+            amount_cents?: number;
+            note?: string;
+        };
+        RenewMembershipRequest: {
+            /** @enum {string} */
+            paid_by: "cash" | "cheque" | "etransfer" | "other" | "free";
+            /** Format: int64 */
+            amount_cents?: number;
+            note?: string;
+        };
+        RequestMembershipPaymentRequest: {
+            language?: components["schemas"]["Locale"];
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -6117,6 +6448,10 @@ export interface components {
         ActivityId: string;
         /** @description The `id` of a task. */
         TaskId: string;
+        /** @description The `id` of a membership. */
+        MembershipId: string;
+        /** @description The `id` of a membership type. */
+        MembershipTypeId: string;
         /** @description The `id` of one of the person's links to an organisation. */
         LinkId: string;
         /** @description The `id` of one of the person's relationships. */
@@ -8626,6 +8961,360 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMembershipTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The types. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipTypeList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createMembershipType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name_en": "Regular",
+                 *       "name_fr": "Régulier",
+                 *       "term_months": 12,
+                 *       "price_cents": 2500
+                 *     }
+                 */
+                "application/json": components["schemas"]["MembershipTypeInput"];
+            };
+        };
+        responses: {
+            /** @description The type. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipType"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateMembershipType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership type. */
+                type_id: components["parameters"]["MembershipTypeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipTypeUpdate"];
+            };
+        };
+        responses: {
+            /** @description The type. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipType"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMemberships: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Only memberships in this state today; all when left out. */
+                status?: components["schemas"]["MembershipStatus"];
+                /** @description Only one type's memberships. */
+                type_id?: string;
+                /** @description Only one person's memberships. */
+                person_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of memberships. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "person_id": "0193a5b2-7c1e-7d4f-9a3b-2f6e8d1c4b5a",
+                 *       "type_id": "0193a5b2-7c1e-7d4f-9a3b-2f6e8d1c4b5b",
+                 *       "paid_by": "cheque",
+                 *       "amount_cents": 2500
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateMembershipRequest"];
+            };
+        };
+        responses: {
+            /** @description The membership. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The membership. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    renewMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewMembershipRequest"];
+            };
+        };
+        responses: {
+            /** @description The membership. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    cancelMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The membership. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    requestMembershipPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a membership. */
+                membership_id: components["parameters"]["MembershipId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RequestMembershipPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description The payment, with its link. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

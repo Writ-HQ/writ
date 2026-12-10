@@ -19,7 +19,15 @@ export const eventTypes: readonly WebhookEventType[] = [
   "case.opened",
   "case.updated",
   "case.closed",
+  "membership.started",
+  "membership.renewed",
+  "membership.cancelled",
 ];
+
+/** The events a workspace can choose: membership events need the nonprofit pack (decision 0062). */
+export function eventTypesFor(packs: readonly string[]): readonly WebhookEventType[] {
+  return eventTypes.filter((e) => !e.startsWith("membership.") || packs.includes("nonprofit"));
+}
 
 export function isEventType(value: unknown): value is WebhookEventType {
   return (eventTypes as readonly unknown[]).includes(value);

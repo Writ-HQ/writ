@@ -22,7 +22,8 @@ import (
 // Automatic messages are what Writ sends by itself once a switch is on
 // (decision 0051): a welcome when someone confirms a signup form, a
 // birthday email, and a reminder to whoever is assigned a case that has
-// gone quiet. Every switch starts off. Owners and admins turn them on and
+// gone quiet; and, for the nonprofit pack, a reminder to a member whose
+// membership is ending (decision 0062). Every switch starts off. Owners and admins turn them on and
 // write their text (mail_settings.manage).
 
 // AutomaticKind names a switch.
@@ -33,11 +34,20 @@ const (
 	AutomaticWelcome   AutomaticKind = "welcome"
 	AutomaticBirthday  AutomaticKind = "birthday"
 	AutomaticCaseQuiet AutomaticKind = "case_quiet"
+	// AutomaticMembershipEnding emails a member 30 days before their
+	// membership's last day and on the day.
+	AutomaticMembershipEnding AutomaticKind = "membership_ending"
 )
 
 // AutomaticKinds are every switch, in the order the settings page shows
 // them.
-var AutomaticKinds = []AutomaticKind{AutomaticWelcome, AutomaticBirthday, AutomaticCaseQuiet}
+var AutomaticKinds = []AutomaticKind{AutomaticWelcome, AutomaticBirthday, AutomaticCaseQuiet, AutomaticMembershipEnding}
+
+// inPack says whether a tenant of the kind has the switch: the membership
+// reminder is the nonprofit pack's.
+func (k AutomaticKind) inPack(kind tenants.Kind) bool {
+	return k != AutomaticMembershipEnding || kind.Has(tenants.PackNonprofit)
+}
 
 // writesOwnText says whether the tenant writes the switch's message. The
 // case reminder's words are Writ's.
@@ -58,6 +68,14 @@ const MaxAutomaticBodyRunes = 20000
 // FirstNameField is replaced, in an automatic message's subject and text,
 // by the person's first name, or by nothing when it is not known.
 const FirstNameField = "{first_name}"
+
+// MembershipField and EndDateField are replaced, in the membership
+// reminder, by the membership type's name and its last day, written in
+// the message's language.
+const (
+	MembershipField = "{membership}"
+	EndDateField    = "{end_date}"
+)
 
 // AutomaticMessage is a switch and what it sends.
 type AutomaticMessage struct {
@@ -106,14 +124,17 @@ func (s *Service) ListAutomaticMessages(ctx context.Context, user auth.User, m t
 		for _, c := range counts {
 			sent[AutomaticKind(c.Kind)] = int(c.Sent)
 		}
-		out = make([]AutomaticMessage, len(AutomaticKinds))
-		for i, kind := range AutomaticKinds {
+		out = make([]AutomaticMessage, 0, len(AutomaticKinds))
+		for _, kind := range AutomaticKinds {
+			if !kind.inPack(m.Tenant.Kind) {
+				continue
+			}
 			a := AutomaticMessage{Kind: kind}
 			if r, ok := saved[kind]; ok {
 				a = toAutomatic(r)
 			}
 			a.SentLast30Days = sent[kind]
-			out[i] = a
+			out = append(out, a)
 		}
 		return nil
 	})
@@ -127,7 +148,7 @@ func (s *Service) PutAutomaticMessage(ctx context.Context, user auth.User, m ten
 	if err := allowed(m, tenants.MailSettingsManage); err != nil {
 		return AutomaticMessage{}, err
 	}
-	if !kind.valid() {
+	if !kind.valid() || !kind.inPack(m.Tenant.Kind) {
 		return AutomaticMessage{}, ErrNotFound
 	}
 	if err := validAutomatic(kind, &in); err != nil {

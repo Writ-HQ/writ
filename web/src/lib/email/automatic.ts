@@ -8,7 +8,7 @@ export type AutomaticKind = components["schemas"]["AutomaticKind"];
 export type AutomaticInput = components["schemas"]["AutomaticMessageInput"];
 
 /** The switches, in the order the page shows them. automatic.test.ts checks this is the API's list. */
-export const automaticKinds = ["welcome", "birthday", "case_quiet"] as const satisfies readonly AutomaticKind[];
+export const automaticKinds = ["welcome", "birthday", "case_quiet", "membership_ending"] as const satisfies readonly AutomaticKind[];
 
 export const AUTO_SUBJECT_MAX = 200;
 export const AUTO_BODY_MAX = 20_000;

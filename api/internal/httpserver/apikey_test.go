@@ -151,9 +151,12 @@ func TestAPIKeyOperationsMatchTheSpec(t *testing.T) {
 			t.Errorf("%s is open to API keys but is not tenant-scoped", op)
 		}
 		// Keys never manage the team, keys, exports or the workspace.
-		for _, never := range []string{"/members", "/invitations", "/api-keys", "/exports", "/imports", "/audit-events", "/file"} {
-			if strings.Contains(op, never) {
-				t.Errorf("%s is open to API keys", op)
+		// Whole path segments: /memberships is not /members.
+		for _, segment := range strings.Split(op, "/") {
+			for _, never := range []string{"members", "invitations", "api-keys", "exports", "imports", "audit-events", "file"} {
+				if segment == never {
+					t.Errorf("%s is open to API keys", op)
+				}
 			}
 		}
 	}
