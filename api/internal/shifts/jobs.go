@@ -11,6 +11,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/linktoken"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/shifts/shiftsdb"
 )
@@ -65,7 +66,7 @@ func (w *LinkWorker) Work(ctx context.Context, job *river.Job[LinkArgs]) error {
 		return errNoMailer
 	}
 	a := job.Args
-	token, hash, err := newToken()
+	token, hash, err := linktoken.New()
 	if err != nil {
 		return err
 	}
@@ -73,32 +74,32 @@ func (w *LinkWorker) Work(ctx context.Context, job *river.Job[LinkArgs]) error {
 	var settings *messaging.Settings
 	err = database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		q := shiftsdb.New(tx)
-		sign, err := q.GetAnySignupForUpdate(ctx, a.SignupID)
+		place, err := q.GetAnySignupForUpdate(ctx, a.SignupID)
 		if err != nil {
 			return err
 		}
-		n, err := q.SetHoldToken(ctx, shiftsdb.SetHoldTokenParams{ID: sign.ID, TokenHash: hash})
+		n, err := q.SetHoldToken(ctx, shiftsdb.SetHoldTokenParams{ID: place.ID, TokenHash: hash})
 		if err != nil || n == 0 {
 			return err
 		}
-		shift, err := q.GetAnyShift(ctx, sign.ShiftID)
+		shift, err := q.GetAnyShift(ctx, place.ShiftID)
 		if err != nil {
 			return err
 		}
 		if settings, err = messaging.SettingsFor(ctx, tx); err != nil || settings == nil {
 			return err
 		}
-		language := deref(sign.Language)
+		language := deref(place.Language)
 		words := linkWords[language]
 		fill := strings.NewReplacer("{organisation}", settings.FromName, "{title}", title(shift.TitleEn, shift.TitleFr, language))
 		notice = messaging.Notice{
-			To: deref(sign.Email), Language: language,
+			To: deref(place.Email), Language: language,
 			Subject:    fill.Replace(words.subject),
 			Paragraphs: []string{words.hello, fill.Replace(words.asked)},
 			Link:       w.Mailer.WebURL + "/" + language + "/volunteer/confirm?" + url.Values{"token": {token}}.Encode(),
 			LinkText:   words.button,
 			After:      []string{words.ignore},
-			Tags:       map[string]string{"tenant": a.TenantID.String(), "shift_signup": sign.ID.String()},
+			Tags:       map[string]string{"tenant": a.TenantID.String(), "shift_signup": place.ID.String()},
 		}
 		return nil
 	})

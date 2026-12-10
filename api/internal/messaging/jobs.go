@@ -2,9 +2,6 @@ package messaging
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/url"
@@ -19,6 +16,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/files"
+	"github.com/Writ-HQ/writ/api/internal/linktoken"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -276,7 +274,7 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 		b.tokens = make(map[uuid.UUID]string, len(ids))
 		hashes := make([][]byte, len(ids))
 		for i, id := range ids {
-			token, hash, err := newToken()
+			token, hash, err := linktoken.New()
 			if err != nil {
 				return err
 			}
@@ -469,25 +467,4 @@ func versionsOf(m Mailing) map[string]Content {
 		out["fr"] = *m.FR
 	}
 	return out
-}
-
-// newToken returns an unsubscribe token and the hash that is kept.
-func newToken() (string, []byte, error) {
-	var raw [32]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		return "", nil, err
-	}
-	sum := sha256.Sum256(raw[:])
-	return base64.RawURLEncoding.EncodeToString(raw[:]), sum[:], nil
-}
-
-// tokenHash returns the hash of a token from a link, or nil if it is not
-// one Writ could have made.
-func tokenHash(token string) []byte {
-	raw, err := base64.RawURLEncoding.DecodeString(token)
-	if err != nil || len(raw) != 32 {
-		return nil
-	}
-	sum := sha256.Sum256(raw)
-	return sum[:]
 }

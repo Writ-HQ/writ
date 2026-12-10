@@ -293,6 +293,36 @@ func (q *Queries) MoveHours(ctx context.Context, arg MoveHoursParams) error {
 	return err
 }
 
+const moveShiftHours = `-- name: MoveShiftHours :execrows
+UPDATE volunteer_hours SET worked_on = $1, minutes = $2
+WHERE shift_id = $3 AND signup_id IS NOT NULL AND deleted_at IS NULL
+	AND worked_on = $4 AND minutes = $5
+`
+
+type MoveShiftHoursParams struct {
+	NewDay     time.Time
+	NewMinutes int32
+	ShiftID    uuid.NullUUID
+	OldDay     time.Time
+	OldMinutes int32
+}
+
+// When a shift's times change, hours from its attended places that are
+// still as they were logged follow them. Hours the team changed stay.
+func (q *Queries) MoveShiftHours(ctx context.Context, arg MoveShiftHoursParams) (int64, error) {
+	result, err := q.db.Exec(ctx, moveShiftHours,
+		arg.NewDay,
+		arg.NewMinutes,
+		arg.ShiftID,
+		arg.OldDay,
+		arg.OldMinutes,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const personMinutes = `-- name: PersonMinutes :one
 SELECT coalesce(sum(minutes), 0)::bigint FROM volunteer_hours WHERE person_id = $1 AND deleted_at IS NULL
 `

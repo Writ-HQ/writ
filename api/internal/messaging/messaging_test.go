@@ -185,25 +185,6 @@ func TestTooSlow(t *testing.T) {
 	}
 }
 
-func TestTokens(t *testing.T) {
-	token, hash, err := newToken()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(token) != 43 || len(hash) != 32 || !bytes.Equal(tokenHash(token), hash) {
-		t.Errorf("token %q, hash %x, rehashed %x", token, hash, tokenHash(token))
-	}
-	other, _, _ := newToken()
-	if other == token {
-		t.Error("two tokens are the same")
-	}
-	for _, bad := range []string{"", "test", token + "A", token[:42], "!" + token[1:], strings.Repeat("A", 44)} {
-		if tokenHash(bad) != nil {
-			t.Errorf("tokenHash(%q) is not nil", bad)
-		}
-	}
-}
-
 func TestAddressHash(t *testing.T) {
 	a, b := uuid.New(), uuid.New()
 	if !bytes.Equal(addressHash(a, "Alex@Example.test "), addressHash(a, "alex@example.test")) {

@@ -105,15 +105,8 @@ func (s *Service) CreateSignup(ctx context.Context, user auth.User, m tenants.Me
 		if _, ok := people[personID]; !ok {
 			return invalid("person_id", "person_id must be one of the workspace's people.")
 		}
-		on, err := q.PersonOnShift(ctx, shiftsdb.PersonOnShiftParams{ShiftID: shiftID, PersonID: someone(personID)})
-		if err != nil {
+		if err := shift.roomFor(ctx, q, personID); err != nil {
 			return err
-		}
-		if on {
-			return conflict("The person is already on the shift.")
-		}
-		if shift.Taken >= shift.Spots {
-			return ErrFull
 		}
 		row, err := q.CreateTeamSignup(ctx, shiftsdb.CreateTeamSignupParams{ShiftID: shiftID, PersonID: someone(personID), SignedUpBy: someone(user.ID)})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -189,23 +182,14 @@ func (s *Service) UpdateSignup(ctx context.Context, user auth.User, m tenants.Me
 // hours it brings.
 func (s *Service) changeStatus(ctx context.Context, q *shiftsdb.Queries, m tenants.Membership, user auth.User, shift lockedShift,
 	row shiftsdb.ShiftSignup, to SignupStatus) error {
-	switch to {
-	case Attended, NoShow:
-		if shift.StartsAt.After(s.now()) {
-			return conflict("The shift has not started yet.")
-		}
-	case Confirmed:
-		if SignupStatus(row.Status) == Cancelled {
-			on, err := q.PersonOnShift(ctx, shiftsdb.PersonOnShiftParams{ShiftID: shift.ID, PersonID: row.PersonID})
-			if err != nil {
-				return err
-			}
-			if on {
-				return conflict("The person is already on the shift.")
-			}
-			if shift.Taken >= shift.Spots {
-				return ErrFull
-			}
+	if (to == Attended || to == NoShow) && shift.StartsAt.After(s.now()) {
+		return conflict("The shift has not started yet.")
+	}
+	// A cancelled place taken up again, whatever it becomes, needs the
+	// person not to be on the shift since and a place to be free.
+	if SignupStatus(row.Status) == Cancelled && to != Cancelled {
+		if err := shift.roomFor(ctx, q, row.PersonID.UUID); err != nil {
+			return err
 		}
 	}
 	if to != Attended {
@@ -213,7 +197,7 @@ func (s *Service) changeStatus(ctx context.Context, q *shiftsdb.Queries, m tenan
 	}
 	_, err := q.CreateHours(ctx, shiftsdb.CreateHoursParams{
 		PersonID: row.PersonID.UUID, ShiftID: someone(shift.ID), SignupID: someone(row.ID), WorkedOn: m.Tenant.Today(shift.StartsAt),
-		Minutes: int32(min(int(shift.EndsAt.Sub(shift.StartsAt).Minutes()), MaxMinutes)), RecordedBy: someone(user.ID), //nolint:gosec // at most MaxMinutes
+		Minutes: int32(shiftMinutes(shift.StartsAt, shift.EndsAt)), RecordedBy: someone(user.ID), //nolint:gosec // at most MaxMinutes
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -227,8 +211,7 @@ type lockedShift struct {
 	ID               uuid.UUID
 	StartsAt, EndsAt time.Time
 	Spots, Taken     int
-	Public           bool
-	TitleEN, TitleFR *string
+	SkillIDs         []uuid.UUID
 }
 
 func lockShift(ctx context.Context, q *shiftsdb.Queries, id uuid.UUID) (lockedShift, error) {
@@ -240,9 +223,30 @@ func lockShift(ctx context.Context, q *shiftsdb.Queries, id uuid.UUID) (lockedSh
 		return lockedShift{}, err
 	}
 	return lockedShift{
-		ID: row.ID, StartsAt: row.StartsAt, EndsAt: row.EndsAt, Spots: int(row.Spots), Taken: int(row.Taken), Public: row.Public,
-		TitleEN: row.TitleEn, TitleFR: row.TitleFr,
+		ID: row.ID, StartsAt: row.StartsAt, EndsAt: row.EndsAt, Spots: int(row.Spots), Taken: int(row.Taken), SkillIDs: row.SkillIds,
 	}, nil
+}
+
+// roomFor says whether the person can take a place on the shift: they
+// are not on it already, and a place is free.
+func (shift lockedShift) roomFor(ctx context.Context, q *shiftsdb.Queries, personID uuid.UUID) error {
+	on, err := q.PersonOnShift(ctx, shiftsdb.PersonOnShiftParams{ShiftID: shift.ID, PersonID: someone(personID)})
+	if err != nil {
+		return err
+	}
+	if on {
+		return conflict("The person is already on the shift.")
+	}
+	if shift.Taken >= shift.Spots {
+		return ErrFull
+	}
+	return nil
+}
+
+// shiftMinutes is the hours a shift gives the people who attend it, in
+// minutes: its length, at most a day.
+func shiftMinutes(start, end time.Time) int {
+	return min(int(end.Sub(start).Minutes()), MaxMinutes)
 }
 
 // loadSignups adds names, teammates and hours to sign-ups.

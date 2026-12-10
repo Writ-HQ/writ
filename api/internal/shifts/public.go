@@ -2,9 +2,6 @@ package shifts
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"time"
 
@@ -15,6 +12,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/events"
+	"github.com/Writ-HQ/writ/api/internal/linktoken"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/shifts/shiftsdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -35,14 +33,11 @@ type Organisation struct {
 
 // PublicShift is what a shift's page shows.
 type PublicShift struct {
-	Key                          string
-	TitleEN, TitleFR             *string
-	DescriptionEN, DescriptionFR string
-	Place                        string
-	StartsAt, EndsAt             time.Time
-	TimeZone                     string
-	PlacesLeft                   int
-	Organisation                 Organisation
+	Key string
+	ShiftDetails
+	TimeZone     string
+	PlacesLeft   int
+	Organisation Organisation
 }
 
 // Request is what someone typed into a shift's page.
@@ -72,10 +67,10 @@ type Confirmation struct {
 // PublicShift returns a public shift not yet over by its key.
 func (s *Service) PublicShift(ctx context.Context, key string) (PublicShift, error) {
 	var out PublicShift
-	err := s.inShift(ctx, key, false, func(_ pgx.Tx, _ uuid.UUID, row shiftsdb.GetShiftRow, settings messaging.Settings, zone string) error {
+	err := s.inShift(ctx, key, false, func(p page) error {
+		row, settings := p.shift, p.settings
 		out = PublicShift{
-			Key: key, TitleEN: row.TitleEn, TitleFR: row.TitleFr, DescriptionEN: row.DescriptionEn, DescriptionFR: row.DescriptionFr,
-			Place: row.Place, StartsAt: row.StartsAt, EndsAt: row.EndsAt, TimeZone: zone, PlacesLeft: max(int(row.Spots-row.Taken), 0),
+			Key: key, ShiftDetails: detailsOf(row), TimeZone: p.zone, PlacesLeft: max(int(row.Spots-row.Taken), 0),
 			Organisation: Organisation{Name: settings.FromName, PostalAddress: settings.PostalAddress, Email: settings.ReplyTo},
 		}
 		return nil
@@ -104,7 +99,8 @@ func (s *Service) SignUp(ctx context.Context, key string, r Request) error {
 	}
 	first, last := person.Names()
 	email := person.Emails()[0]
-	err = s.inShift(ctx, key, true, func(tx pgx.Tx, tenantID uuid.UUID, shift shiftsdb.GetShiftRow, _ messaging.Settings, _ string) error {
+	err = s.inShift(ctx, key, true, func(p page) error {
+		tx, shift := p.tx, p.shift
 		if !shift.StartsAt.After(s.now()) {
 			return conflict("The shift has started.")
 		}
@@ -122,17 +118,56 @@ func (s *Service) SignUp(ctx context.Context, key string, r Request) error {
 		if err != nil {
 			return err
 		}
-		_, err = s.inserter.InsertTx(ctx, tx, LinkArgs{TenantID: tenantID, SignupID: hold.ID}, nil)
+		_, err = s.inserter.InsertTx(ctx, tx, LinkArgs{TenantID: p.tenantID, SignupID: hold.ID}, nil)
 		return err
 	})
 	return wrap("asking for a place", err)
 }
 
-// inShift finds a public shift not yet over by key, in a workspace with
-// the nonprofit pack and mail settings, and runs fn inside its tenant with
-// the tenant, the shift, the settings and the tenant's time zone; lock
-// locks the shift for the transaction.
-func (s *Service) inShift(ctx context.Context, key string, lock bool, fn func(pgx.Tx, uuid.UUID, shiftsdb.GetShiftRow, messaging.Settings, string) error) error {
+// workspace is what a public page needs of the workspace it belongs to:
+// its mail settings, which say who is asking, and its time zone.
+type workspace struct {
+	settings messaging.Settings
+	zone     string
+}
+
+// publicWorkspace returns the workspace tx works in, if it has the
+// nonprofit pack and its mail settings; otherwise ErrNotFound, as for a
+// key or a token that does not exist.
+func publicWorkspace(ctx context.Context, tx pgx.Tx) (workspace, error) {
+	kind, err := tenants.KindOf(ctx, tx)
+	if err != nil {
+		return workspace{}, err
+	}
+	if !kind.Has(tenants.PackNonprofit) {
+		return workspace{}, ErrNotFound
+	}
+	settings, err := messaging.SettingsFor(ctx, tx)
+	if err != nil {
+		return workspace{}, err
+	}
+	if settings == nil {
+		return workspace{}, ErrNotFound
+	}
+	loc, err := tenants.LocationOf(ctx, tx)
+	if err != nil {
+		return workspace{}, err
+	}
+	return workspace{settings: *settings, zone: loc.String()}, nil
+}
+
+// page is a public shift found by its page's key, inside its tenant.
+type page struct {
+	workspace
+	tx       pgx.Tx
+	tenantID uuid.UUID
+	shift    shiftsdb.GetShiftRow
+}
+
+// inShift finds a public shift not yet over by key, in a workspace
+// publicWorkspace allows, and runs fn inside its tenant; lock locks the
+// shift for the transaction.
+func (s *Service) inShift(ctx context.Context, key string, lock bool, fn func(page) error) error {
 	var found shiftsdb.FindPublicShiftRow
 	err := database.WithSystem(ctx, s.db, uuid.Nil, func(tx pgx.Tx) error {
 		var err error
@@ -143,12 +178,9 @@ func (s *Service) inShift(ctx context.Context, key string, lock bool, fn func(pg
 		return err
 	}
 	return database.WithSystem(ctx, s.db, found.TenantID, func(tx pgx.Tx) error {
-		kind, err := tenants.KindOf(ctx, tx)
+		w, err := publicWorkspace(ctx, tx)
 		if err != nil {
 			return err
-		}
-		if !kind.Has(tenants.PackNonprofit) {
-			return ErrNotFound
 		}
 		q := shiftsdb.New(tx)
 		if lock {
@@ -163,18 +195,7 @@ func (s *Service) inShift(ctx context.Context, key string, lock bool, fn func(pg
 		if !row.Public || !row.EndsAt.After(s.now()) {
 			return ErrNotFound
 		}
-		settings, err := messaging.SettingsFor(ctx, tx)
-		if err != nil {
-			return err
-		}
-		if settings == nil {
-			return ErrNotFound
-		}
-		loc, err := tenants.LocationOf(ctx, tx)
-		if err != nil {
-			return err
-		}
-		return fn(tx, found.TenantID, row, *settings, loc.String())
+		return fn(page{workspace: w, tx: tx, tenantID: found.TenantID, shift: row})
 	})
 }
 
@@ -193,7 +214,7 @@ func (s *Service) Confirm(ctx context.Context, token string) (Confirmation, erro
 }
 
 func (s *Service) confirm(ctx context.Context, token string, apply bool) (Confirmation, error) {
-	hash := tokenHash(token)
+	hash := linktoken.Hash(token)
 	if hash == nil {
 		return Confirmation{}, ErrNotFound
 	}
@@ -209,50 +230,42 @@ func (s *Service) confirm(ctx context.Context, token string, apply bool) (Confir
 	var out Confirmation
 	err = database.WithSystem(ctx, s.db, found.TenantID, func(tx pgx.Tx) error {
 		q := shiftsdb.New(tx)
-		sign, err := q.GetAnySignupForUpdate(ctx, found.SignupID)
+		place, err := q.GetAnySignupForUpdate(ctx, found.SignupID)
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		waiting := SignupStatus(sign.Status) == held
-		if waiting && !sign.HeldUntil.After(s.now()) {
-			return ErrNotFound
-		}
-		shift, err := q.GetAnyShift(ctx, sign.ShiftID)
+		w, err := publicWorkspace(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if waiting && shift.DeletedAt != nil {
-			return ErrNotFound
-		}
-		settings, err := messaging.SettingsFor(ctx, tx)
+		shift, err := q.GetAnyShift(ctx, place.ShiftID)
 		if err != nil {
 			return err
 		}
-		if settings == nil {
+		// A request waiting to be confirmed can no longer be once its
+		// hold has run out, or its shift is deleted or over.
+		waiting := SignupStatus(place.Status) == held
+		if waiting && (!place.HeldUntil.After(s.now()) || shift.DeletedAt != nil || !shift.EndsAt.After(s.now())) {
 			return ErrNotFound
-		}
-		loc, err := tenants.LocationOf(ctx, tx)
-		if err != nil {
-			return err
 		}
 		language := "en"
-		if sign.Language != nil {
-			language = *sign.Language
+		if place.Language != nil {
+			language = *place.Language
 		}
 		out = Confirmation{
-			OrganisationName: settings.FromName, Title: title(shift.TitleEn, shift.TitleFr, language), Place: shift.Place,
-			StartsAt: shift.StartsAt, EndsAt: shift.EndsAt, TimeZone: loc.String(), Language: language, Confirmed: !waiting,
+			OrganisationName: w.settings.FromName, Title: title(shift.TitleEn, shift.TitleFr, language), Place: shift.Place,
+			StartsAt: shift.StartsAt, EndsAt: shift.EndsAt, TimeZone: w.zone, Language: language, Confirmed: !waiting,
 		}
 		if !apply || !waiting {
 			return nil
 		}
-		person, err := contacts.CheckSignup(deref(sign.FirstName), deref(sign.LastName), deref(sign.Email), "", contacts.Language(language))
+		person, err := contacts.CheckSignup(deref(place.FirstName), deref(place.LastName), deref(place.Email), "", contacts.Language(language))
 		if err != nil {
 			return wrapContacts("checking a held place", err)
 		}
 		personID, added, err := contacts.AddFromSignup(ctx, tx, contacts.Signup{
 			Person: person, Note: "Volunteer shift: " + title(shift.TitleEn, shift.TitleFr, "en"), At: s.now(),
-			WithoutConsent: !sign.KeepInformed,
+			WithoutConsent: !place.KeepInformed, Source: contacts.SourceVolunteerShift,
 		})
 		if err != nil {
 			return err
@@ -267,7 +280,7 @@ func (s *Service) confirm(ctx context.Context, token string, apply bool) (Confir
 			// they hold is the one they had.
 			status = Cancelled
 		}
-		if err := q.ConfirmHold(ctx, shiftsdb.ConfirmHoldParams{ID: sign.ID, Status: string(status), PersonID: someone(personID)}); err != nil {
+		if err := q.ConfirmHold(ctx, shiftsdb.ConfirmHoldParams{ID: place.ID, Status: string(status), PersonID: someone(personID)}); err != nil {
 			return err
 		}
 		out.Confirmed = true
@@ -277,8 +290,8 @@ func (s *Service) confirm(ctx context.Context, token string, apply bool) (Confir
 			}
 		}
 		return audit.Record(ctx, tx, audit.Event{
-			TenantID: found.TenantID, Action: "shift_signup.confirmed", EntityType: "shift_signup", EntityID: sign.ID,
-			Metadata: map[string]any{"shift_id": shift.ID, "person_id": personID, "added": added, "keep_informed": sign.KeepInformed},
+			TenantID: found.TenantID, Action: "shift_signup.confirmed", EntityType: "shift_signup", EntityID: place.ID,
+			Metadata: map[string]any{"shift_id": shift.ID, "person_id": personID, "added": added, "keep_informed": place.KeepInformed},
 		})
 	})
 	return out, wrap("confirming a place", err)
@@ -297,25 +310,4 @@ func deref(s *string) string {
 		return ""
 	}
 	return *s
-}
-
-// newToken returns a confirmation token and the hash that is kept.
-func newToken() (string, []byte, error) {
-	var raw [32]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		return "", nil, err
-	}
-	sum := sha256.Sum256(raw[:])
-	return base64.RawURLEncoding.EncodeToString(raw[:]), sum[:], nil
-}
-
-// tokenHash returns the hash of a token from a link, or nil if it is not
-// one Writ could have made.
-func tokenHash(token string) []byte {
-	raw, err := base64.RawURLEncoding.DecodeString(token)
-	if err != nil || len(raw) != 32 {
-		return nil
-	}
-	sum := sha256.Sum256(raw)
-	return sum[:]
 }

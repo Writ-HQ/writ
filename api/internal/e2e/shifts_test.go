@@ -224,6 +224,47 @@ func TestShifts(t *testing.T) {
 		t.Errorf("taken = %d, want 2 (attended and no-show)", got.Taken)
 	}
 
+	// A cancelled place taken up again, as attended or a no-show too,
+	// needs a free place and the person not on the shift since.
+	chris := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Chris"})
+	dee := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Dee"})
+	sc := signUpPerson(t, api, staff, tenant, sorting.Id, chris.Id)
+	signPath := func(id uuid.UUID) string { return shiftPath(tenant, sorting.Id) + "/signups/" + id.String() }
+	requireStatus(t, call(t, api, staff, http.MethodPatch, signPath(sc.Id), map[string]any{"status": "cancelled"}), http.StatusOK)
+	sd := signUpPerson(t, api, staff, tenant, sorting.Id, dee.Id)
+	for _, status := range []string{"attended", "no_show", "confirmed"} {
+		requireError(t, call(t, api, staff, http.MethodPatch, signPath(sc.Id), map[string]any{"status": status}), http.StatusConflict, apierror.ShiftFull)
+	}
+	requireStatus(t, call(t, api, staff, http.MethodPatch, signPath(sd.Id), map[string]any{"status": "cancelled"}), http.StatusOK)
+	again := signUpPerson(t, api, staff, tenant, sorting.Id, chris.Id)
+	requireError(t, call(t, api, staff, http.MethodPatch, signPath(sc.Id), map[string]any{"status": "attended"}), http.StatusConflict, apierror.Conflict)
+	requireStatus(t, call(t, api, staff, http.MethodPatch, signPath(again.Id), map[string]any{"status": "cancelled"}), http.StatusOK)
+	if got := getShift(t, api, staff, tenant, sorting.Id); got.Taken != 2 {
+		t.Errorf("taken = %d, want 2", got.Taken)
+	}
+
+	// Changing a shift's times: hours from attended places, as logged,
+	// follow; hours the team changed stay; and a shift with people marked
+	// cannot move to start later than now.
+	evening := addShift(t, api, staff, tenant, shiftBody("Evening meal", now.Add(-time.Hour), 2, 5))
+	se := signUpPerson(t, api, staff, tenant, evening.Id, chris.Id)
+	rec = call(t, api, staff, http.MethodPatch, shiftPath(tenant, evening.Id)+"/signups/"+se.Id.String(), map[string]any{"status": "attended"})
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.ShiftSignup](t, rec); got.Minutes == nil || *got.Minutes != 120 {
+		t.Fatalf("evening = %+v", got)
+	}
+	requireStatus(t, call(t, api, staff, http.MethodPut, shiftPath(tenant, evening.Id), shiftBody("Evening meal", now.Add(-time.Hour), 3, 5)), http.StatusOK)
+	if got := shiftSignups(t, api, staff, tenant, evening.Id); got[0].Minutes == nil || *got[0].Minutes != 180 {
+		t.Errorf("hours after the shift grew = %+v", got[0].Minutes)
+	}
+	requireStatus(t, call(t, api, staff, http.MethodPut, shiftPath(tenant, sorting.Id),
+		with(shiftBody("Sorting donations", now.Add(-time.Hour), 4, 3), map[string]any{"title_fr": "Tri des dons", "skill_ids": []uuid.UUID{aid.Id}})), http.StatusOK)
+	if got := shiftSignups(t, api, staff, tenant, sorting.Id); got[0].Id != sa.Id || got[0].Minutes == nil || *got[0].Minutes != 150 {
+		t.Errorf("hours the team changed moved: %+v", got[0])
+	}
+	requireError(t, call(t, api, staff, http.MethodPut, shiftPath(tenant, evening.Id), shiftBody("Evening meal", now.Add(time.Hour), 2, 5)),
+		http.StatusConflict, apierror.Conflict)
+
 	// Hours logged by hand; not in the future.
 	requireError(t, call(t, api, staff, http.MethodPost, hoursPath(tenant), map[string]any{
 		"person_id": alex.Id, "worked_on": now.AddDate(0, 0, 2).Format(time.DateOnly), "minutes": 60,
@@ -426,7 +467,7 @@ func TestSigningUpForAShift(t *testing.T) {
 	if got := findPeople(t, api, staff, tenant, "Sam"); len(got) != 0 {
 		t.Errorf("a second Sam was added: %+v", got)
 	}
-	if history := consentHistory(t, api, staff, tenant, existing.Id, "50"); len(history) != 1 || history[0].Source != oapi.ConsentSourceSignupForm {
+	if history := consentHistory(t, api, staff, tenant, existing.Id, "50"); len(history) != 1 || history[0].Source != oapi.ConsentSourceVolunteerShift {
 		t.Errorf("sam's consent = %+v", history)
 	}
 	if got := shiftSignups(t, api, staff, tenant, shift.Id); len(got) != 2 {
@@ -446,6 +487,18 @@ func TestSigningUpForAShift(t *testing.T) {
 	requireStatus(t, confirmPlace(t, api, http.MethodPost, om[2]), http.StatusNotFound)
 	if got := getShift(t, api, staff, tenant, other.Id); got.Taken != 0 {
 		t.Errorf("a hold that ran out still takes a place: %d", got.Taken)
+	}
+	// A link followed once its shift is over confirms nothing.
+	late := addShift(t, api, staff, tenant, with(shiftBody("Soon", start, 2, 5), map[string]any{"public": true}))
+	requireStatus(t, askForPlace(t, api, late.PublicKey, map[string]any{"first_name": "Pat", "email": "pat@example.test", "language": "en"}), http.StatusAccepted)
+	pm := shiftConfirmLink.FindStringSubmatch(waitForMail(t, box, "pat@example.test", 1)[0].Text)
+	if _, err := db.Superuser.Exec(t.Context(), "UPDATE shifts SET starts_at = now() - interval '3 hours', ends_at = now() - interval '1 hour' WHERE id = $1", late.Id); err != nil {
+		t.Fatal(err)
+	}
+	requireStatus(t, confirmPlace(t, api, http.MethodGet, pm[2]), http.StatusNotFound)
+	requireStatus(t, confirmPlace(t, api, http.MethodPost, pm[2]), http.StatusNotFound)
+	if got := findPeople(t, api, staff, tenant, "Pat"); len(got) != 0 {
+		t.Errorf("added by a link to a shift that is over: %+v", got)
 	}
 
 	// An office's shift could not be made: the page is the nonprofit

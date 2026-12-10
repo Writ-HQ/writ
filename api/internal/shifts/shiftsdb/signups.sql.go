@@ -416,6 +416,20 @@ func (q *Queries) SetSignupStatus(ctx context.Context, arg SetSignupStatusParams
 	return i, err
 }
 
+const shiftHasMarkedPlaces = `-- name: ShiftHasMarkedPlaces :one
+SELECT EXISTS (
+	SELECT 1 FROM shift_signups WHERE shift_id = $1 AND status IN ('attended', 'no_show')
+)
+`
+
+// Whether anyone on the shift has been marked attended or a no-show.
+func (q *Queries) ShiftHasMarkedPlaces(ctx context.Context, shiftID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, shiftHasMarkedPlaces, shiftID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const signupsOfPersonForUpdate = `-- name: SignupsOfPersonForUpdate :many
 SELECT id, tenant_id, shift_id, person_id, status, source, language, first_name, last_name, email, keep_informed, token_hash, link_sent_at, held_until, signed_up_by, confirmed_at, status_changed_by, status_changed_at, created_at, updated_at FROM shift_signups WHERE person_id = $1 ORDER BY id FOR UPDATE
 `

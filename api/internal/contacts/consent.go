@@ -52,12 +52,15 @@ const (
 	SourceImport          ConsentSource = "import"
 	SourceUnsubscribeLink ConsentSource = "unsubscribe_link"
 	SourceSpamComplaint   ConsentSource = "spam_complaint"
-	SourceOther           ConsentSource = "other"
+	// SourceVolunteerShift is ticking "keep me informed" on a volunteer
+	// shift's page (decision 0063).
+	SourceVolunteerShift ConsentSource = "volunteer_shift"
+	SourceOther          ConsentSource = "other"
 )
 
 // sourcesStaffMayRecord are the sources a member of the team may give.
-// An unsubscribe link, a complaint to the mail provider and an import
-// record their own changes.
+// An unsubscribe link, a complaint to the mail provider, an import and a
+// volunteer shift's page record their own changes.
 var sourcesStaffMayRecord = map[ConsentSource]bool{
 	SourceSignupForm: true, SourceInPerson: true, SourcePhoneCall: true, SourceEmail: true,
 	SourceLetter: true, SourceOther: true,

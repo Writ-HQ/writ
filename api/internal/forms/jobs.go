@@ -11,6 +11,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
+	"github.com/Writ-HQ/writ/api/internal/linktoken"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 )
 
@@ -63,7 +64,7 @@ func (w *LinkWorker) Work(ctx context.Context, job *river.Job[LinkArgs]) error {
 		return errNoMailer
 	}
 	a := job.Args
-	token, hash, err := newToken()
+	token, hash, err := linktoken.New()
 	if err != nil {
 		return err
 	}

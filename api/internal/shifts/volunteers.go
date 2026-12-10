@@ -20,23 +20,43 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
-// Slots are the parts of each day of the week a volunteer may be free,
-// in order.
-var Slots = func() []string {
-	var out []string
+// Slot is a part of a day of the week a volunteer may be free, such as
+// mon_morning or sat_evening.
+type Slot string
+
+// Slots are every slot, in the week's order.
+var Slots = func() []Slot {
+	var out []Slot
 	for _, d := range []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"} {
 		for _, p := range []string{"morning", "afternoon", "evening"} {
-			out = append(out, d+"_"+p)
+			out = append(out, Slot(d+"_"+p))
 		}
 	}
 	return out
 }()
 
+// toSlots and slotStrings convert slots from and to how they are stored.
+func toSlots(in []string) []Slot {
+	out := make([]Slot, len(in))
+	for i, s := range in {
+		out[i] = Slot(s)
+	}
+	return out
+}
+
+func slotStrings(in []Slot) []string {
+	out := make([]string, len(in))
+	for i, s := range in {
+		out[i] = string(s)
+	}
+	return out
+}
+
 // Volunteering is a person as a volunteer.
 type Volunteering struct {
 	PersonID     uuid.UUID
 	SkillIDs     []uuid.UUID
-	Availability []string
+	Availability []Slot
 	// Minutes is their hours in all.
 	Minutes int64
 	// Upcoming are the shifts they are on that are not over, soonest
@@ -93,7 +113,7 @@ func (s *Service) GetVolunteering(ctx context.Context, user auth.User, m tenants
 }
 
 // SetVolunteering replaces a person's skills and availability.
-func (s *Service) SetVolunteering(ctx context.Context, user auth.User, m tenants.Membership, personID uuid.UUID, skillIDs []uuid.UUID, availability []string) (Volunteering, error) {
+func (s *Service) SetVolunteering(ctx context.Context, user auth.User, m tenants.Membership, personID uuid.UUID, skillIDs []uuid.UUID, availability []Slot) (Volunteering, error) {
 	if err := allowed(m, tenants.ShiftWrite); err != nil {
 		return Volunteering{}, err
 	}
@@ -115,11 +135,11 @@ func (s *Service) SetVolunteering(ctx context.Context, user auth.User, m tenants
 		case !errors.Is(err, pgx.ErrNoRows):
 			return err
 		}
-		skills, err := checkSkills(ctx, q, "skill_ids", skillIDs, had, MaxSkills)
+		skills, err := checkSkills(ctx, q, skillIDs, had, MaxSkills)
 		if err != nil {
 			return err
 		}
-		if _, err := q.SetProfile(ctx, shiftsdb.SetProfileParams{PersonID: personID, SkillIds: skills, Availability: slots, UpdatedBy: someone(user.ID)}); err != nil {
+		if _, err := q.SetProfile(ctx, shiftsdb.SetProfileParams{PersonID: personID, SkillIds: skills, Availability: slotStrings(slots), UpdatedBy: someone(user.ID)}); err != nil {
 			return err
 		}
 		if err := audit.Record(ctx, tx, audit.Event{
@@ -135,11 +155,11 @@ func (s *Service) SetVolunteering(ctx context.Context, user auth.User, m tenants
 
 func (s *Service) volunteering(ctx context.Context, tx pgx.Tx, personID uuid.UUID) (Volunteering, error) {
 	q := shiftsdb.New(tx)
-	out := Volunteering{PersonID: personID, SkillIDs: []uuid.UUID{}, Availability: []string{}}
+	out := Volunteering{PersonID: personID, SkillIDs: []uuid.UUID{}, Availability: []Slot{}}
 	p, err := q.GetProfile(ctx, personID)
 	switch {
 	case err == nil:
-		out.SkillIDs, out.Availability = p.SkillIds, p.Availability
+		out.SkillIDs, out.Availability = p.SkillIds, toSlots(p.Availability)
 	case !errors.Is(err, pgx.ErrNoRows):
 		return out, err
 	}
@@ -158,8 +178,8 @@ func (s *Service) volunteering(ctx context.Context, tx pgx.Tx, personID uuid.UUI
 }
 
 // validSlots returns the slots without repeats, in the week's order.
-func validSlots(in []string) ([]string, error) {
-	out := []string{}
+func validSlots(in []Slot) ([]Slot, error) {
+	out := []Slot{}
 	for _, slot := range Slots {
 		if slices.Contains(in, slot) {
 			out = append(out, slot)

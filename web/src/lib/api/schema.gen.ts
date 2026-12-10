@@ -1271,7 +1271,7 @@ export interface paths {
         get: operations["getShift"];
         /**
          * Change a shift
-         * @description Replaces everything about it but its link. `409 conflict` when `spots` is fewer than the places taken. Owners, admins and staff. Recorded in the audit log.
+         * @description Replaces everything about it but its link. `409 conflict` when `spots` is fewer than the places taken, or when it would start later than now and someone on it has been marked attended or a no-show. Hours from its attended places that are as they were logged follow its new times; hours changed since stay. Owners, admins and staff. Recorded in the audit log.
          */
         put: operations["updateShift"];
         post?: never;
@@ -1336,7 +1336,7 @@ export interface paths {
         head?: never;
         /**
          * Cancel, or mark attended or no-show
-         * @description `attended` records the shift's hours for the person (change them with `PATCH .../volunteer-hours/{hours_id}`); marking it anything else takes those hours away. `attended` and `no_show` only once the shift has started (`409 conflict`). Back to `confirmed` needs a place (`409 shift_full`). Owners, admins and staff. Recorded in the audit log.
+         * @description `attended` records the shift's hours for the person (change them with `PATCH .../volunteer-hours/{hours_id}`); marking it anything else takes those hours away. `attended` and `no_show` only once the shift has started (`409 conflict`). A cancelled place taken up again, whatever its new status, needs the person not to be on the shift since (`409 conflict`) and a free place (`409 shift_full`). Owners, admins and staff. Recorded in the audit log.
          */
         patch: operations["updateShiftSignup"];
         trace?: never;
@@ -3176,13 +3176,13 @@ export interface paths {
         };
         /**
          * What a shift's confirmation link is for
-         * @description Public. Which shift and whether the place is confirmed, for the page the link opens. Changes nothing: mail programs open links. `404` for a link that is unknown or whose 24 hours are over.
+         * @description Public. Which shift and whether the place is confirmed, for the page the link opens. Changes nothing: mail programs open links. `404` for a link that is unknown, whose 24 hours are over, or whose shift is deleted or over, unless the place was confirmed.
          */
         get: operations["getShiftSignupConfirmation"];
         put?: never;
         /**
          * Confirm a place on a shift
-         * @description Public. Finds the person by email address, or adds them, and puts them on the shift. Their consent to email is recorded only if they ticked `keep_informed`. Doing it again changes nothing.
+         * @description Public. Finds the person by email address, or adds them, and puts them on the shift. Their consent to email is recorded only if they ticked `keep_informed` (source `volunteer_shift`). Doing it again changes nothing. `404` as for reading the link.
          */
         post: operations["confirmShiftSignup"];
         delete?: never;
@@ -5343,10 +5343,10 @@ export interface components {
          */
         ConsentStatus: "opted_in" | "opted_out" | "not_asked";
         /**
-         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
          * @enum {string}
          */
-        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "other";
+        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "volunteer_shift" | "other";
         /** @description A person's consent now, on every channel. */
         Consent: {
             email: components["schemas"]["ConsentStatus"];

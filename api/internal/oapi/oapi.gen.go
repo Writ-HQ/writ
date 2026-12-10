@@ -413,6 +413,7 @@ const (
 	ConsentSourceSignupForm      ConsentSource = "signup_form"
 	ConsentSourceSpamComplaint   ConsentSource = "spam_complaint"
 	ConsentSourceUnsubscribeLink ConsentSource = "unsubscribe_link"
+	ConsentSourceVolunteerShift  ConsentSource = "volunteer_shift"
 )
 
 // Valid indicates whether the value is a known member of the ConsentSource enum.
@@ -435,6 +436,8 @@ func (e ConsentSource) Valid() bool {
 	case ConsentSourceSpamComplaint:
 		return true
 	case ConsentSourceUnsubscribeLink:
+		return true
+	case ConsentSourceVolunteerShift:
 		return true
 	default:
 		return false
@@ -2895,7 +2898,7 @@ type ConsentChange struct {
 	// RecordedBy Who recorded it, or `null` when the person did it themselves.
 	RecordedBy *Recorder `json:"recorded_by"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -2913,7 +2916,7 @@ type ConsentChangeList struct {
 // ConsentChannel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 type ConsentChannel string
 
-// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
 type ConsentSource string
 
 // ConsentStatus `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -4427,7 +4430,7 @@ type RecordConsentRequest struct {
 	// OccurredAt When the person gave or withdrew consent. Now when left out; never in the future.
 	OccurredAt *time.Time `json:"occurred_at,omitempty"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -5244,7 +5247,7 @@ type TimelineConsent struct {
 	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 	Channel ConsentChannel `json:"channel"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.

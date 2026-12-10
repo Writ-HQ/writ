@@ -402,13 +402,13 @@ func (h *Handler) SetVolunteering(ctx context.Context, req oapi.SetVolunteeringR
 		return nil, err
 	}
 	var skills []uuid.UUID
-	var slots []string
+	var slots []Slot
 	if b := req.Body; b != nil {
 		for _, id := range b.SkillIds {
 			skills = append(skills, uuid.UUID(id))
 		}
 		for _, s := range b.Availability {
-			slots = append(slots, string(s))
+			slots = append(slots, Slot(s))
 		}
 	}
 	v, err := h.service.SetVolunteering(ctx, user, m, uuid.UUID(req.PersonId), skills, slots)
@@ -608,8 +608,11 @@ func shiftInput(b *oapi.ShiftInput) ShiftInput {
 		return ShiftInput{}
 	}
 	in := ShiftInput{
-		TitleEN: b.TitleEn, TitleFR: b.TitleFr, DescriptionEN: deref(b.DescriptionEn), DescriptionFR: deref(b.DescriptionFr),
-		Place: deref(b.Place), StartsAt: b.StartsAt, EndsAt: b.EndsAt, Spots: b.Spots, Public: b.Public != nil && *b.Public,
+		ShiftDetails: ShiftDetails{
+			TitleEN: b.TitleEn, TitleFR: b.TitleFr, DescriptionEN: deref(b.DescriptionEn), DescriptionFR: deref(b.DescriptionFr),
+			Place: deref(b.Place), StartsAt: b.StartsAt, EndsAt: b.EndsAt,
+		},
+		Spots: b.Spots, Public: b.Public != nil && *b.Public,
 	}
 	if b.SkillIds != nil {
 		for _, id := range *b.SkillIds {

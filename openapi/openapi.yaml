@@ -2877,8 +2877,11 @@ paths:
       summary: Change a shift
       description: >-
         Replaces everything about it but its link. `409 conflict` when
-        `spots` is fewer than the places taken. Owners, admins and staff.
-        Recorded in the audit log.
+        `spots` is fewer than the places taken, or when it would start
+        later than now and someone on it has been marked attended or a
+        no-show. Hours from its attended places that are as they were
+        logged follow its new times; hours changed since stay. Owners,
+        admins and staff. Recorded in the audit log.
       tags: [shifts]
       x-writ-pack: nonprofit
       requestBody:
@@ -3013,8 +3016,10 @@ paths:
         `attended` records the shift's hours for the person (change them
         with `PATCH .../volunteer-hours/{hours_id}`); marking it anything
         else takes those hours away. `attended` and `no_show` only once the
-        shift has started (`409 conflict`). Back to `confirmed` needs a
-        place (`409 shift_full`). Owners, admins and staff. Recorded in the
+        shift has started (`409 conflict`). A cancelled place taken up
+        again, whatever its new status, needs the person not to be on the
+        shift since (`409 conflict`) and a free place (`409 shift_full`).
+        Owners, admins and staff. Recorded in the
         audit log.
       tags: [shifts]
       x-writ-pack: nonprofit
@@ -6796,7 +6801,8 @@ paths:
       description: >-
         Public. Which shift and whether the place is confirmed, for the
         page the link opens. Changes nothing: mail programs open links.
-        `404` for a link that is unknown or whose 24 hours are over.
+        `404` for a link that is unknown, whose 24 hours are over, or whose
+        shift is deleted or over, unless the place was confirmed.
       tags: [volunteer]
       security: []
       parameters:
@@ -6824,7 +6830,8 @@ paths:
       description: >-
         Public. Finds the person by email address, or adds them, and puts
         them on the shift. Their consent to email is recorded only if they
-        ticked `keep_informed`. Doing it again changes nothing.
+        ticked `keep_informed` (source `volunteer_shift`). Doing it again
+        changes nothing. `404` as for reading the link.
       tags: [volunteer]
       security: []
       parameters:
@@ -11229,10 +11236,11 @@ components:
       type: string
       description: >-
         How the person gave or withdrew consent. `import`,
-        `unsubscribe_link` and `spam_complaint` (the person reported an
-        email as spam to their mail provider) are recorded by Writ itself,
-        never sent by a client.
-      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, spam_complaint, other]
+        `unsubscribe_link`, `spam_complaint` (the person reported an
+        email as spam to their mail provider) and `volunteer_shift`
+        (ticking "keep me informed" on a volunteer shift's page) are
+        recorded by Writ itself, never sent by a client.
+      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, spam_complaint, volunteer_shift, other]
     Consent:
       type: object
       description: A person's consent now, on every channel.

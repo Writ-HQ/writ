@@ -37,7 +37,7 @@ func MovePersonShifts(ctx context.Context, tx pgx.Tx, _, from, to uuid.UUID) err
 	for _, g := range moving {
 		other, clash := kept[g.ShiftID]
 		cancel := clash && SignupStatus(g.Status) != Cancelled
-		if cancel && progress(g.Status) > progress(other.Status) {
+		if cancel && progress(SignupStatus(g.Status)) > progress(SignupStatus(other.Status)) {
 			// The duplicate's place is the one to keep: the kept
 			// person's gives way.
 			if err := cancelPlace(ctx, q, other, to); err != nil {
@@ -58,37 +58,37 @@ func MovePersonShifts(ctx context.Context, tx pgx.Tx, _, from, to uuid.UUID) err
 	if err := q.MoveHours(ctx, shiftsdb.MoveHoursParams{ToPerson: to, FromPerson: from}); err != nil {
 		return err
 	}
-	theirs, err := q.GetProfile(ctx, from)
+	dupProfile, err := q.GetProfile(ctx, from)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	mine, err := q.GetProfile(ctx, to)
+	keptProfile, err := q.GetProfile(ctx, to)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		mine = shiftsdb.VolunteerProfile{SkillIds: []uuid.UUID{}, Availability: []string{}}
+		keptProfile = shiftsdb.VolunteerProfile{SkillIds: []uuid.UUID{}, Availability: []string{}}
 	case err != nil:
 		return err
 	}
-	skills := mine.SkillIds
-	for _, id := range theirs.SkillIds {
+	skills := keptProfile.SkillIds
+	for _, id := range dupProfile.SkillIds {
 		if !slices.Contains(skills, id) && len(skills) < MaxSkills {
 			skills = append(skills, id)
 		}
 	}
-	slots, err := validSlots(append(slices.Clone(mine.Availability), theirs.Availability...))
+	slots, err := validSlots(toSlots(append(slices.Clone(keptProfile.Availability), dupProfile.Availability...)))
 	if err != nil {
 		return err
 	}
-	_, err = q.SetProfile(ctx, shiftsdb.SetProfileParams{PersonID: to, SkillIds: skills, Availability: slots, UpdatedBy: mine.UpdatedBy})
+	_, err = q.SetProfile(ctx, shiftsdb.SetProfileParams{PersonID: to, SkillIds: skills, Availability: slotStrings(slots), UpdatedBy: keptProfile.UpdatedBy})
 	return err
 }
 
 // progress orders a place's statuses for merging: how far along it is.
-func progress(status string) int {
-	return map[SignupStatus]int{Confirmed: 1, NoShow: 2, Attended: 3}[SignupStatus(status)]
+func progress(status SignupStatus) int {
+	return map[SignupStatus]int{Confirmed: 1, NoShow: 2, Attended: 3}[status]
 }
 
 // cancelPlace cancels a place, as the kept person's, and deletes its hours.

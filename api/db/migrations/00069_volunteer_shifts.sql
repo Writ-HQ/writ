@@ -234,7 +234,20 @@ REVOKE ALL ON FUNCTION find_shift_signup(bytea) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION find_volunteer_shift(text) TO writ_app;
 GRANT EXECUTE ON FUNCTION find_shift_signup(bytea) TO writ_app;
 
+-- Consent given by ticking "keep me informed" on a shift's page is
+-- recorded as its own source. consent_events is the contacts module's;
+-- only its list of sources changes.
+ALTER TABLE consent_events DROP CONSTRAINT consent_events_source_check;
+ALTER TABLE consent_events ADD CONSTRAINT consent_events_source_check CHECK (source IN (
+	'signup_form', 'in_person', 'phone_call', 'email', 'letter', 'import', 'unsubscribe_link', 'spam_complaint', 'volunteer_shift', 'other'
+));
+
 -- +goose Down
+-- Fails once consent has been recorded from a shift's page.
+ALTER TABLE consent_events DROP CONSTRAINT consent_events_source_check;
+ALTER TABLE consent_events ADD CONSTRAINT consent_events_source_check CHECK (source IN (
+	'signup_form', 'in_person', 'phone_call', 'email', 'letter', 'import', 'unsubscribe_link', 'spam_complaint', 'other'
+));
 DROP FUNCTION find_shift_signup(bytea);
 DROP FUNCTION find_volunteer_shift(text);
 DROP TABLE volunteer_hours;

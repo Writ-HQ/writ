@@ -529,8 +529,9 @@ shift's page (public GET /v1/volunteer-shift, POST
 /v1/volunteer-shift/signup, GET and POST /v1/volunteer-shift/confirm;
 find_volunteer_shift and find_shift_signup) holds a place for 24 hours
 and emails a link (job shift.link); confirming finds or adds the person
-and records consent only if they ticked keep_informed
-(contacts.Signup.WithoutConsent). shift.read and .write are owners,
+and records consent (source volunteer_shift) only if they ticked
+keep_informed (contacts.Signup.WithoutConsent). Tokens in emailed links
+(signup forms, shifts, unsubscribe) come from package linktoken. shift.read and .write are owners,
 admins and staff; .manage (skills, deleting shifts) owners and admins.
 Merging keeps the place further along; erase and retention purge places
 and hours (holds that ran out, shifts deleted 90 days ago). See

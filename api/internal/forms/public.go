@@ -2,9 +2,6 @@ package forms
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"strings"
 	"time"
@@ -17,6 +14,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/forms/formsdb"
+	"github.com/Writ-HQ/writ/api/internal/linktoken"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 )
 
@@ -176,7 +174,7 @@ func (s *Service) Confirm(ctx context.Context, token string) (Confirmation, erro
 }
 
 func (s *Service) confirm(ctx context.Context, token string, apply bool) (Confirmation, error) {
-	hash := tokenHash(token)
+	hash := linktoken.Hash(token)
 	if hash == nil {
 		return Confirmation{}, ErrNotFound
 	}
@@ -259,27 +257,6 @@ func deref(s *string) string {
 		return ""
 	}
 	return *s
-}
-
-// newToken returns a confirmation token and the hash that is kept.
-func newToken() (string, []byte, error) {
-	var raw [32]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		return "", nil, err
-	}
-	sum := sha256.Sum256(raw[:])
-	return base64.RawURLEncoding.EncodeToString(raw[:]), sum[:], nil
-}
-
-// tokenHash returns the hash of a token from a link, or nil if it is not
-// one Writ could have made.
-func tokenHash(token string) []byte {
-	raw, err := base64.RawURLEncoding.DecodeString(token)
-	if err != nil || len(raw) != 32 {
-		return nil
-	}
-	sum := sha256.Sum256(raw)
-	return sum[:]
 }
 
 var errNoMailer = errors.New("forms: this worker has no mail provider (MAIL_FROM)")

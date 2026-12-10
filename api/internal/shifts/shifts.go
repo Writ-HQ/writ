@@ -106,14 +106,20 @@ type SkillInput struct {
 	Archived       bool
 }
 
-// Shift is a volunteer shift.
-type Shift struct {
-	ID                           uuid.UUID
+// ShiftDetails is what a shift is: what, where and when. The team's
+// shifts and their public pages share it.
+type ShiftDetails struct {
 	TitleEN, TitleFR             *string
 	DescriptionEN, DescriptionFR string
 	Place                        string
 	StartsAt, EndsAt             time.Time
-	Spots                        int
+}
+
+// Shift is a volunteer shift.
+type Shift struct {
+	ID uuid.UUID
+	ShiftDetails
+	Spots int
 	// Taken counts places filled, and holds still waiting to be
 	// confirmed.
 	Taken                int
@@ -125,13 +131,10 @@ type Shift struct {
 
 // ShiftInput is a shift as sent.
 type ShiftInput struct {
-	TitleEN, TitleFR             *string
-	DescriptionEN, DescriptionFR string
-	Place                        string
-	StartsAt, EndsAt             time.Time
-	Spots                        int
-	SkillIDs                     []uuid.UUID
-	Public                       bool
+	ShiftDetails
+	Spots    int
+	SkillIDs []uuid.UUID
+	Public   bool
 }
 
 // When picks the shifts a list shows.
@@ -202,12 +205,8 @@ func (s *Service) CreateSkill(ctx context.Context, user auth.User, m tenants.Mem
 	var out Skill
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := shiftsdb.New(tx)
-		n, err := q.CountLiveSkills(ctx)
-		if err != nil {
+		if err := roomForSkill(ctx, q); err != nil {
 			return err
-		}
-		if n >= MaxSkills {
-			return conflict(fmt.Sprintf("A workspace has at most %d skills not archived.", MaxSkills))
 		}
 		row, err := q.CreateSkill(ctx, shiftsdb.CreateSkillParams{NameEn: in.NameEN, NameFr: in.NameFR, CreatedBy: someone(user.ID)})
 		if err != nil {
@@ -238,12 +237,8 @@ func (s *Service) UpdateSkill(ctx context.Context, user auth.User, m tenants.Mem
 			return notFoundIfNoRows(err)
 		}
 		if was.ArchivedAt != nil && !in.Archived {
-			n, err := q.CountLiveSkills(ctx)
-			if err != nil {
+			if err := roomForSkill(ctx, q); err != nil {
 				return err
-			}
-			if n >= MaxSkills {
-				return conflict(fmt.Sprintf("A workspace has at most %d skills not archived.", MaxSkills))
 			}
 		}
 		row, err := q.UpdateSkill(ctx, shiftsdb.UpdateSkillParams{ID: id, NameEn: in.NameEN, NameFr: in.NameFR, Archived: in.Archived})
@@ -259,9 +254,23 @@ func (s *Service) UpdateSkill(ctx context.Context, user auth.User, m tenants.Mem
 	return out, wrap("changing a skill", err)
 }
 
+// roomForSkill says whether the workspace may have one more skill not
+// archived.
+func roomForSkill(ctx context.Context, q *shiftsdb.Queries) error {
+	n, err := q.CountLiveSkills(ctx)
+	if err != nil {
+		return err
+	}
+	if n >= MaxSkills {
+		return conflict(fmt.Sprintf("A workspace has at most %d skills not archived.", MaxSkills))
+	}
+	return nil
+}
+
 // checkSkills returns ids without repeats, if each is a skill not
 // archived, or one the thing already had (kept).
-func checkSkills(ctx context.Context, q *shiftsdb.Queries, field string, ids, kept []uuid.UUID, most int) ([]uuid.UUID, error) {
+func checkSkills(ctx context.Context, q *shiftsdb.Queries, ids, kept []uuid.UUID, most int) ([]uuid.UUID, error) {
+	const field = "skill_ids"
 	out := make([]uuid.UUID, 0, len(ids))
 	for _, id := range ids {
 		if !slices.Contains(out, id) {
@@ -313,23 +322,16 @@ func (s *Service) ListShifts(ctx context.Context, user auth.User, m tenants.Memb
 			}
 			afterAt = &at
 		}
+		page := shiftsdb.ListUpcomingShiftsParams{Now: s.now(), AfterAt: afterAt, AfterID: after, PageSize: int32(limit + 1)} //nolint:gosec // a page size
 		var rows []shiftsdb.GetShiftRow
+		var err error
 		if when == Past {
-			got, err := q.ListPastShifts(ctx, shiftsdb.ListPastShiftsParams{Now: s.now(), AfterAt: afterAt, AfterID: after, PageSize: int32(limit + 1)}) //nolint:gosec // a page size
-			if err != nil {
-				return err
-			}
-			for _, r := range got {
-				rows = append(rows, shiftsdb.GetShiftRow(r))
-			}
+			rows, err = shiftRows(q.ListPastShifts(ctx, shiftsdb.ListPastShiftsParams(page)))
 		} else {
-			got, err := q.ListUpcomingShifts(ctx, shiftsdb.ListUpcomingShiftsParams{Now: s.now(), AfterAt: afterAt, AfterID: after, PageSize: int32(limit + 1)}) //nolint:gosec // a page size
-			if err != nil {
-				return err
-			}
-			for _, r := range got {
-				rows = append(rows, shiftsdb.GetShiftRow(r))
-			}
+			rows, err = shiftRows(q.ListUpcomingShifts(ctx, page))
+		}
+		if err != nil {
+			return err
 		}
 		if len(rows) > limit {
 			rows = rows[:limit]
@@ -342,6 +344,20 @@ func (s *Service) ListShifts(ctx context.Context, user auth.User, m tenants.Memb
 		return nil
 	})
 	return out, next, wrap("listing shifts", err)
+}
+
+// listedShift is a row of either list of shifts: both are a shift and
+// the places taken, as GetShift returns them.
+type listedShift interface {
+	shiftsdb.ListPastShiftsRow | shiftsdb.ListUpcomingShiftsRow
+}
+
+func shiftRows[R listedShift](got []R, err error) ([]shiftsdb.GetShiftRow, error) {
+	out := make([]shiftsdb.GetShiftRow, len(got))
+	for i, r := range got {
+		out[i] = shiftsdb.GetShiftRow(r)
+	}
+	return out, err
 }
 
 // GetShift returns a shift.
@@ -373,7 +389,7 @@ func (s *Service) CreateShift(ctx context.Context, user auth.User, m tenants.Mem
 	var out Shift
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := shiftsdb.New(tx)
-		skills, err := checkSkills(ctx, q, "skill_ids", in.SkillIDs, nil, MaxShiftSkills)
+		skills, err := checkSkills(ctx, q, in.SkillIDs, nil, MaxShiftSkills)
 		if err != nil {
 			return err
 		}
@@ -399,7 +415,10 @@ func (s *Service) CreateShift(ctx context.Context, user auth.User, m tenants.Mem
 }
 
 // UpdateShift replaces everything about a shift but its key. Its spots
-// cannot fall below the places taken.
+// cannot fall below the places taken, and once anyone on it has been
+// marked attended or a no-show it cannot be moved to start later than
+// now. Hours from its attended places, as they were logged, follow its
+// new times; hours the team changed stay as they are.
 func (s *Service) UpdateShift(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, in ShiftInput) (Shift, error) {
 	if err := allowed(m, tenants.ShiftWrite); err != nil {
 		return Shift{}, err
@@ -410,26 +429,40 @@ func (s *Service) UpdateShift(ctx context.Context, user auth.User, m tenants.Mem
 	var out Shift
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := shiftsdb.New(tx)
-		was, err := q.GetShiftForUpdate(ctx, id)
-		if err != nil {
-			return notFoundIfNoRows(err)
-		}
-		skills, err := checkSkills(ctx, q, "skill_ids", in.SkillIDs, was.SkillIds, MaxShiftSkills)
+		was, err := lockShift(ctx, q, id)
 		if err != nil {
 			return err
 		}
-		now, err := q.GetShift(ctx, id)
+		skills, err := checkSkills(ctx, q, in.SkillIDs, was.SkillIDs, MaxShiftSkills)
 		if err != nil {
 			return err
 		}
-		if int(now.Taken) > in.Spots {
-			return conflict(fmt.Sprintf("%d places are taken: spots cannot be fewer.", now.Taken))
+		if was.Taken > in.Spots {
+			return conflict(fmt.Sprintf("%d places are taken: spots cannot be fewer.", was.Taken))
+		}
+		if in.StartsAt.After(s.now()) {
+			marked, err := q.ShiftHasMarkedPlaces(ctx, id)
+			if err != nil {
+				return err
+			}
+			if marked {
+				return conflict("People on the shift have been marked attended or a no-show: it cannot start later than now.")
+			}
 		}
 		if err := q.UpdateShift(ctx, shiftsdb.UpdateShiftParams{
 			ID: id, TitleEn: in.TitleEN, TitleFr: in.TitleFR, DescriptionEn: in.DescriptionEN, DescriptionFr: in.DescriptionFR, Place: in.Place,
 			StartsAt: in.StartsAt, EndsAt: in.EndsAt, Spots: int32(in.Spots), SkillIds: skills, Public: in.Public, //nolint:gosec // checked against MaxSpots
 		}); err != nil {
 			return err
+		}
+		if !in.StartsAt.Equal(was.StartsAt) || !in.EndsAt.Equal(was.EndsAt) {
+			if _, err := q.MoveShiftHours(ctx, shiftsdb.MoveShiftHoursParams{
+				ShiftID: someone(id),
+				OldDay:  m.Tenant.Today(was.StartsAt), OldMinutes: int32(shiftMinutes(was.StartsAt, was.EndsAt)), //nolint:gosec // at most MaxMinutes
+				NewDay: m.Tenant.Today(in.StartsAt), NewMinutes: int32(shiftMinutes(in.StartsAt, in.EndsAt)), //nolint:gosec // at most MaxMinutes
+			}); err != nil {
+				return err
+			}
 		}
 		row, err := q.GetShift(ctx, id)
 		if err != nil {
@@ -525,9 +558,15 @@ func toSkill(r shiftsdb.VolunteerSkill) Skill {
 
 func toShift(r shiftsdb.GetShiftRow) Shift {
 	return Shift{
-		ID: r.ID, TitleEN: r.TitleEn, TitleFR: r.TitleFr, DescriptionEN: r.DescriptionEn, DescriptionFR: r.DescriptionFr, Place: r.Place,
-		StartsAt: r.StartsAt, EndsAt: r.EndsAt, Spots: int(r.Spots), Taken: int(r.Taken), SkillIDs: r.SkillIds, Public: r.Public,
+		ID: r.ID, ShiftDetails: detailsOf(r), Spots: int(r.Spots), Taken: int(r.Taken), SkillIDs: r.SkillIds, Public: r.Public,
 		PublicKey: r.PublicKey, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+	}
+}
+
+func detailsOf(r shiftsdb.GetShiftRow) ShiftDetails {
+	return ShiftDetails{
+		TitleEN: r.TitleEn, TitleFR: r.TitleFr, DescriptionEN: r.DescriptionEn, DescriptionFR: r.DescriptionFr, Place: r.Place,
+		StartsAt: r.StartsAt, EndsAt: r.EndsAt,
 	}
 }
 

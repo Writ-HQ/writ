@@ -32,6 +32,11 @@ the database and the job. The web screens are part four.
     The cursor carries an id only.
   - Deleting is `deleted_at`. A deleted shift's page and its links stop
     working.
+  - Changing a shift's times moves the hours from its attended places
+    that are still as they were logged to the new length and day. Hours
+    the team changed stay as they are. Once anyone on it has been marked
+    attended or a no-show, a shift cannot be moved to start later than
+    now (409).
 - **Places on a shift** (table `shift_signups`).
   - Staff sign people up, and the place is confirmed at once. A person
     has one place on a shift (409 if they already have one).
@@ -39,7 +44,10 @@ the database and the job. The web screens are part four.
     error code. A shift that is over takes no one (409).
   - A place's status is `confirmed`, `cancelled`, `attended` or
     `no_show`. `attended` and `no_show` can be set only once the shift
-    has started. Bringing back a cancelled place needs a free spot.
+    has started.
+  - A cancelled place taken up again, whatever its new status, needs a
+    free spot (`409 shift_full`) and the person not to have been signed
+    up again since (409).
   - Marking a place `attended` logs the shift's length as hours (at
     most 24) on the day it started, on the workspace's clock. This
     happens once per place, and staff may change the minutes after.
@@ -81,20 +89,29 @@ the database and the job. The web screens are part four.
     confirms the place.
     - Confirming finds the earliest person with that address or adds
       them, as signup forms do (`contacts.AddFromSignup`).
-    - Consent to email is recorded (source `signup_form`, note
-      "Volunteer shift: <title>") only when they ticked
-      `keep_informed`.
+    - Consent to email is recorded only when they ticked
+      `keep_informed`, with its own source, `volunteer_shift` (note
+      "Volunteer shift: <title>"). Migration 00069 adds the source to
+      `consent_events`' list.
     - Someone already on the shift keeps the place they had: the new
       request is marked cancelled.
     - What they typed is cleared from the row once confirmed.
-    - The link stops working when the hold runs out or the shift is
-      deleted.
+    - The link stops working when the hold runs out, or the shift is
+      deleted or over. A confirmed place's link keeps showing what it
+      was for.
+    - Confirming checks the workspace as the page does: it must have the
+      nonprofit pack and its mail settings.
   - The key and the token are looked up across workspaces by two
     database functions, `find_volunteer_shift` and `find_shift_signup`.
     They follow the same pattern as signup forms (migration 00025).
+  - The tokens in these links, the signup forms' and the unsubscribe
+    links' are made and hashed by one package, `linktoken`, which the
+    forms and messaging modules now use too.
   - **The contacts module is Aryadeep's.** `contacts.Signup` gains
-    `WithoutConsent`, which makes `AddFromSignup` skip recording consent.
-    This change needs his review.
+    `WithoutConsent`, which makes `AddFromSignup` skip recording consent,
+    and `Source`; `contacts.SourceVolunteerShift` is new, and migration
+    00069 changes `consent_events`' list of sources. These need his
+    review.
 - **Who may do what.**
   - `shift.read` and `shift.write` (owners, admins and staff): see and
     add shifts, sign people up and mark them, set a person's skills and
@@ -133,6 +150,15 @@ the database and the job. The web screens are part four.
   - A hold is not linked to anyone, so `erase` cannot find it. It keeps
     what was typed until it runs out, then the next daily retention
     deletes it.
+
+## How nothing is deleted
+
+No row is deleted by the API (CLAUDE.md, Data rules). Shifts and hours
+have `deleted_at`. The others end in the way that says what happened:
+a skill is archived (`archived_at`), so the people and shifts that have
+it keep it; a place is cancelled (status), so the shift keeps who was on
+it; a person's skills and availability are changed, never removed. Only
+the purge tool deletes rows.
 
 ## Not now
 

@@ -61,13 +61,17 @@ type Signup struct {
 	// on a volunteer shift without asking for the workspace's email
 	// (decision 0063).
 	WithoutConsent bool
+	// Source is where the consent was given: SourceSignupForm when empty,
+	// or SourceVolunteerShift.
+	Source ConsentSource
 }
 
 // AddFromSignup adds the person who signed up, or finds them: the
 // earliest added live person with the same address. A person found keeps
 // everything they have; nothing typed into a public form replaces what the
 // team knows. Either way, unless WithoutConsent, their opting in to email
-// is recorded (source signup_form, by no one on the team), and they get
+// is recorded (source s.Source, signup_form by default, by no one on
+// the team), and they get
 // the tags. It returns
 // the person and whether they were added.
 func AddFromSignup(ctx context.Context, tx pgx.Tx, s Signup) (uuid.UUID, bool, error) {
@@ -97,12 +101,16 @@ func AddFromSignup(ctx context.Context, tx pgx.Tx, s Signup) (uuid.UUID, bool, e
 		return uuid.Nil, false, fmt.Errorf("contacts: finding a person who signed up: %w", err)
 	}
 	if !s.WithoutConsent {
+		source := s.Source
+		if source == "" {
+			source = SourceSignupForm
+		}
 		var note *string
 		if s.Note != "" {
 			note = &s.Note
 		}
 		if _, err := q.RecordConsent(ctx, contactsdb.RecordConsentParams{
-			PersonID: personID, Channel: string(ChannelEmail), Status: string(OptedIn), Source: string(SourceSignupForm),
+			PersonID: personID, Channel: string(ChannelEmail), Status: string(OptedIn), Source: string(source),
 			Note: note, OccurredAt: s.At,
 		}); err != nil {
 			return uuid.Nil, false, fmt.Errorf("contacts: recording consent from a signup: %w", err)

@@ -84,3 +84,9 @@ SELECT * FROM shift_signups WHERE person_id = sqlc.arg(person_id) ORDER BY id FO
 UPDATE shift_signups SET person_id = sqlc.arg(person_id),
 	status = CASE WHEN sqlc.arg(cancel)::boolean THEN 'cancelled' ELSE status END
 WHERE id = sqlc.arg(id);
+
+-- name: ShiftHasMarkedPlaces :one
+-- Whether anyone on the shift has been marked attended or a no-show.
+SELECT EXISTS (
+	SELECT 1 FROM shift_signups WHERE shift_id = sqlc.arg(shift_id) AND status IN ('attended', 'no_show')
+);

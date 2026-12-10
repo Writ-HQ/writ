@@ -20,7 +20,10 @@ func field(err error) string {
 func TestValidShift(t *testing.T) {
 	start := time.Date(2027, 3, 6, 9, 0, 0, 0, time.UTC)
 	good := func() ShiftInput {
-		return ShiftInput{TitleEN: new("  Food bank  "), StartsAt: start, EndsAt: start.Add(3 * time.Hour), Spots: 4, Place: " Hall "}
+		return ShiftInput{
+			ShiftDetails: ShiftDetails{TitleEN: new("  Food bank  "), StartsAt: start, EndsAt: start.Add(3 * time.Hour), Place: " Hall "},
+			Spots:        4,
+		}
 	}
 	in := good()
 	if err := validShift(&in); err != nil {
@@ -60,14 +63,14 @@ func TestValidShift(t *testing.T) {
 }
 
 func TestValidSlots(t *testing.T) {
-	got, err := validSlots([]string{"sat_evening", "mon_morning", "sat_evening"})
-	if err != nil || !slices.Equal(got, []string{"mon_morning", "sat_evening"}) {
+	got, err := validSlots([]Slot{"sat_evening", "mon_morning", "sat_evening"})
+	if err != nil || !slices.Equal(got, []Slot{"mon_morning", "sat_evening"}) {
 		t.Errorf("validSlots = %v (%v), want the week's order without repeats", got, err)
 	}
 	if got, err := validSlots(nil); err != nil || got == nil || len(got) != 0 {
 		t.Errorf("validSlots(nil) = %#v (%v), want an empty list", got, err)
 	}
-	if _, err := validSlots([]string{"mon_night"}); field(err) != "availability" {
+	if _, err := validSlots([]Slot{"mon_night"}); field(err) != "availability" {
 		t.Errorf("an unknown slot: %v", err)
 	}
 	if len(Slots) != 21 {
@@ -111,21 +114,6 @@ func TestNewPublicKey(t *testing.T) {
 			t.Fatalf("key %q: not the database's shape, or seen before", key)
 		}
 		seen[key] = true
-	}
-}
-
-func TestTokens(t *testing.T) {
-	token, hash, err := newToken()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := tokenHash(token); !slices.Equal(got, hash) || len(hash) != 32 {
-		t.Errorf("tokenHash(token) = %x, want %x", got, hash)
-	}
-	for _, bad := range []string{"", "x", token + "x", token[:len(token)-1], strings.Repeat("A", 43) + "!"} {
-		if tokenHash(bad) != nil {
-			t.Errorf("tokenHash(%q) is not nil", bad)
-		}
 	}
 }
 

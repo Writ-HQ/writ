@@ -51,3 +51,10 @@ UPDATE volunteer_hours SET person_id = sqlc.arg(to_person) WHERE person_id = sql
 -- name: HoursWorkedOn :one
 -- Where a page of a person's hours starts again: cursors carry ids only.
 SELECT worked_on FROM volunteer_hours WHERE id = sqlc.arg(id) AND person_id = sqlc.arg(person_id);
+
+-- name: MoveShiftHours :execrows
+-- When a shift's times change, hours from its attended places that are
+-- still as they were logged follow them. Hours the team changed stay.
+UPDATE volunteer_hours SET worked_on = sqlc.arg(new_day), minutes = sqlc.arg(new_minutes)
+WHERE shift_id = sqlc.arg(shift_id) AND signup_id IS NOT NULL AND deleted_at IS NULL
+	AND worked_on = sqlc.arg(old_day) AND minutes = sqlc.arg(old_minutes);
