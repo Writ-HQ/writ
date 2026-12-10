@@ -552,6 +552,45 @@ func (q *Queries) MovePersonSubscriptions(ctx context.Context, arg MovePersonSub
 	return err
 }
 
+const movePurpose = `-- name: MovePurpose :execrows
+UPDATE payments SET purpose_id = $1, updated_at = now()
+WHERE purpose_kind = $2 AND purpose_id = $3
+`
+
+type MovePurposeParams struct {
+	ToID        uuid.NullUUID
+	PurposeKind *string
+	FromID      uuid.NullUUID
+}
+
+// Payments asked for one purpose now count for another of the same kind.
+func (q *Queries) MovePurpose(ctx context.Context, arg MovePurposeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, movePurpose, arg.ToID, arg.PurposeKind, arg.FromID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purposeHasActiveSubscription = `-- name: PurposeHasActiveSubscription :one
+SELECT EXISTS (
+	SELECT 1 FROM payments p JOIN payment_subscriptions s ON s.id = p.subscription_id
+	WHERE p.purpose_kind = $1 AND p.purpose_id = $2 AND s.status = 'active')
+`
+
+type PurposeHasActiveSubscriptionParams struct {
+	PurposeKind *string
+	PurposeID   uuid.NullUUID
+}
+
+// Whether monthly payments still being taken were asked for the purpose.
+func (q *Queries) PurposeHasActiveSubscription(ctx context.Context, arg PurposeHasActiveSubscriptionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, purposeHasActiveSubscription, arg.PurposeKind, arg.PurposeID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const recordRefund = `-- name: RecordRefund :one
 UPDATE payments SET refunded_cents = least($1::bigint, amount_cents),
 	status = CASE WHEN $1::bigint >= amount_cents THEN 'refunded' ELSE status END, updated_at = now()

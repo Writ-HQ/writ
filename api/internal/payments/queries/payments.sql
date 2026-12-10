@@ -121,3 +121,14 @@ UPDATE payments SET person_id = sqlc.arg(to_person), updated_at = now() WHERE pe
 
 -- name: MovePersonSubscriptions :exec
 UPDATE payment_subscriptions SET person_id = sqlc.arg(to_person), updated_at = now() WHERE person_id = sqlc.arg(from_person);
+
+-- name: PurposeHasActiveSubscription :one
+-- Whether monthly payments still being taken were asked for the purpose.
+SELECT EXISTS (
+	SELECT 1 FROM payments p JOIN payment_subscriptions s ON s.id = p.subscription_id
+	WHERE p.purpose_kind = sqlc.arg(purpose_kind) AND p.purpose_id = sqlc.arg(purpose_id) AND s.status = 'active');
+
+-- name: MovePurpose :execrows
+-- Payments asked for one purpose now count for another of the same kind.
+UPDATE payments SET purpose_id = sqlc.arg(to_id), updated_at = now()
+WHERE purpose_kind = sqlc.arg(purpose_kind) AND purpose_id = sqlc.arg(from_id);

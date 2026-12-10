@@ -172,9 +172,31 @@ func (h *Handler) build(ctx context.Context, user auth.User, m tenants.Membershi
 		{MyCasesOverdue, overdue}, {MyTasksOverdue, tasksOverdue}, {MyTasksDueToday, tasksToday},
 		{MyCasesQuiet, quiet}, {UnassignedCases, unassigned}, {MembershipsLapsed, lapsed}, {MembershipsEnding, ending},
 	} {
-		if t.Count > 0 && len(tasks) < MaxTasks {
+		if t.Count > 0 {
 			tasks = append(tasks, t)
 		}
 	}
-	return tasks, activity, nil
+	return atMost(tasks, MaxTasks), activity, nil
+}
+
+// atMost keeps the first n tasks, but never lets the case and task lines
+// crowd out memberships: if any membership line would be dropped and none
+// kept, the first takes the last place.
+func atMost(tasks []Task, n int) []Task {
+	if len(tasks) <= n {
+		return tasks
+	}
+	kept := tasks[:n]
+	for _, t := range kept {
+		if t.Kind == MembershipsLapsed || t.Kind == MembershipsEnding {
+			return kept
+		}
+	}
+	for _, t := range tasks[n:] {
+		if t.Kind == MembershipsLapsed || t.Kind == MembershipsEnding {
+			kept[n-1] = t
+			break
+		}
+	}
+	return kept
 }

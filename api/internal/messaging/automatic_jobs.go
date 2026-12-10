@@ -150,9 +150,9 @@ type QuietCase struct {
 // passes that function in.
 type MembershipReminder struct {
 	PersonID uuid.UUID
-	// NameEN and NameFR are the membership type's names; at least one is
-	// set.
-	NameEN, NameFR *string
+	// NameEN and NameFR are the membership type's name in each language
+	// (the other language's when it has none in one).
+	NameEN, NameFR string
 	EndsOn         time.Time
 	// Occasion makes the reminder once.
 	Occasion string
@@ -268,21 +268,11 @@ type personOccasion struct {
 }
 
 // membershipFields are the membership reminder's fields in each language:
-// the type's name (the other language's when it has none in this one)
-// and its last day written out.
+// the type's name and its last day written out.
 func membershipFields(d MembershipReminder) map[string]map[string]string {
-	name := func(own, other *string) string {
-		if own != nil {
-			return *own
-		}
-		if other != nil {
-			return *other
-		}
-		return ""
-	}
 	return map[string]map[string]string{
-		"en": {MembershipField: name(d.NameEN, d.NameFR), EndDateField: expiryDate("en", d.EndsOn, time.UTC)},
-		"fr": {MembershipField: name(d.NameFR, d.NameEN), EndDateField: expiryDate("fr", d.EndsOn, time.UTC)},
+		"en": {MembershipField: d.NameEN, EndDateField: expiryDate("en", d.EndsOn, time.UTC)},
+		"fr": {MembershipField: d.NameFR, EndDateField: expiryDate("fr", d.EndsOn, time.UTC)},
 	}
 }
 

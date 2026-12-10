@@ -298,7 +298,7 @@ func toPayment(r paymentsdb.ListPaymentsRow) Payment {
 		p.RequestedBy = &r.RequestedBy.UUID
 	}
 	if r.PurposeKind != nil && r.PurposeID.Valid {
-		p.Purpose = &Purpose{Kind: *r.PurposeKind, ID: r.PurposeID.UUID}
+		p.Purpose = &Purpose{Kind: PurposeKind(*r.PurposeKind), ID: r.PurposeID.UUID}
 	}
 	return p
 }
@@ -307,7 +307,8 @@ func purposeKind(p *Purpose) *string {
 	if p == nil {
 		return nil
 	}
-	return &p.Kind
+	k := string(p.Kind)
+	return &k
 }
 
 func purposeID(p *Purpose) uuid.NullUUID {

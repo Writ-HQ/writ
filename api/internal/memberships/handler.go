@@ -101,9 +101,12 @@ func (h *Handler) UpdateMembershipType(ctx context.Context, req oapi.UpdateMembe
 	}
 	t, err := h.service.UpdateType(ctx, user, m, uuid.UUID(req.TypeId), in)
 	var inv *InvalidError
+	var con *ConflictError
 	switch {
 	case errors.As(err, &inv):
 		return oapi.UpdateMembershipType422JSONResponse{ValidationFailedJSONResponse: validationFailed(ctx, inv)}, nil
+	case errors.As(err, &con):
+		return oapi.UpdateMembershipType409JSONResponse{ConflictJSONResponse: conflictBody(ctx, con)}, nil
 	case errors.Is(err, ErrForbidden):
 		return oapi.UpdateMembershipType403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
 	case errors.Is(err, ErrNotFound):
@@ -164,7 +167,7 @@ func (h *Handler) CreateMembership(ctx context.Context, req oapi.CreateMembershi
 	if b := req.Body; b != nil {
 		in = New{PersonID: uuid.UUID(b.PersonId), TypeID: uuid.UUID(b.TypeId), StartsOn: dayOf(b.StartsOn), AmountCents: b.AmountCents}
 		if b.PaidBy != nil {
-			in.PaidBy = string(*b.PaidBy)
+			in.PaidBy = PaidBy(*b.PaidBy)
 		}
 		if b.Note != nil {
 			in.Note = *b.Note
@@ -230,7 +233,7 @@ func (h *Handler) RenewMembership(ctx context.Context, req oapi.RenewMembershipR
 	}
 	var r Renewal
 	if b := req.Body; b != nil {
-		r = Renewal{PaidBy: string(b.PaidBy), AmountCents: b.AmountCents}
+		r = Renewal{PaidBy: PaidBy(b.PaidBy), AmountCents: b.AmountCents}
 		if b.Note != nil {
 			r.Note = *b.Note
 		}
@@ -336,7 +339,7 @@ func ToAPI(ms Membership) oapi.Membership {
 		Person: oapi.MembershipPerson{
 			Id: openapi_types.UUID(ms.Person.ID), FirstName: ms.Person.FirstName, LastName: ms.Person.LastName, Deleted: ms.Person.Deleted,
 		},
-		JoinedOn: date(ms.JoinedOn), EndsOn: date(ms.EndsOn), CancelledBy: teammate(ms.CancelledBy),
+		JoinedOn: date(ms.JoinedOn), EndsOn: date(ms.EndsOn), CancelledBy: teammate(ms.CancelledBy), MonthlyPayments: ms.MonthlyPayments,
 		Terms: make([]oapi.MembershipTerm, len(ms.Terms)), CreatedAt: ms.CreatedAt.UTC(), UpdatedAt: ms.UpdatedAt.UTC(),
 	}
 	if ms.CancelledAt != nil {

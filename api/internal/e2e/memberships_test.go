@@ -131,6 +131,14 @@ func TestMemberships(t *testing.T) {
 		t.Errorf("life = %+v", life)
 	}
 
+	// A type's term changes only while no one has a membership of it.
+	trial := addMembershipType(t, api, owner, tenant, map[string]any{"name_en": "Trial", "term_months": 3})
+	rec := call(t, api, owner, http.MethodPut, membershipTypesPath(tenant)+"/"+trial.Id.String(), map[string]any{"name_en": "Trial", "term_months": 6})
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.MembershipType](t, rec); got.TermMonths == nil || *got.TermMonths != 6 {
+		t.Errorf("trial = %+v", got)
+	}
+
 	alex := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex", "last_name": "Example"})
 	bea := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Bea"})
 	chris := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Chris"})
@@ -162,8 +170,20 @@ func TestMemberships(t *testing.T) {
 	requireError(t, call(t, api, staff, http.MethodPost, membershipsPath(tenant), map[string]any{"person_id": alex.Id, "type_id": annual.Id}),
 		http.StatusConflict, apierror.Conflict)
 
+	requireError(t, call(t, api, owner, http.MethodPut, membershipTypesPath(tenant)+"/"+annual.Id.String(),
+		map[string]any{"name_en": "Annual", "name_fr": "Annuelle", "term_months": 6, "price_cents": 2500}), http.StatusConflict, apierror.Conflict)
+	// An API key reads memberships but never records one.
+	_, viaKey := makeKey(t, api, owner, tenant, map[string]any{"name": "Members sync", "role": "staff"})
+	if got := getMembership(t, api, viaKey, tenant, ma.Id); got.Id != ma.Id {
+		t.Errorf("read with a key = %+v", got)
+	}
+	requireError(t, call(t, api, viaKey, http.MethodPost, membershipsPath(tenant), map[string]any{"person_id": bea.Id, "type_id": annual.Id}),
+		http.StatusForbidden, apierror.PermissionDenied)
+	requireError(t, call(t, api, viaKey, http.MethodPost, membershipPath(tenant, ma.Id)+"/renew", map[string]any{"paid_by": "cash"}),
+		http.StatusForbidden, apierror.PermissionDenied)
+
 	// Renewed before it ends: the next term follows on.
-	rec := call(t, api, staff, http.MethodPost, membershipPath(tenant, ma.Id)+"/renew", map[string]any{"paid_by": "cheque", "amount_cents": 2500})
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, ma.Id)+"/renew", map[string]any{"paid_by": "cheque", "amount_cents": 2500})
 	requireStatus(t, rec, http.StatusOK)
 	ma = decode[oapi.Membership](t, rec)
 	if day(ma.JoinedOn) != "2030-06-15" || day(ma.EndsOn) != "2032-06-14" || len(ma.Terms) != 2 || day(&ma.Terms[0].StartsOn) != "2031-06-15" {
@@ -173,14 +193,19 @@ func TestMemberships(t *testing.T) {
 	// Ending, lapsed, and what Today counts.
 	mb := addMembership(t, api, staff, tenant, map[string]any{"person_id": bea.Id, "type_id": annual.Id, "starts_on": "2029-07-01"})
 	mc := addMembership(t, api, staff, tenant, map[string]any{"person_id": chris.Id, "type_id": annual.Id, "starts_on": "2029-06-01"})
+	// Its last day 30 days away: ending, as the reminder 30 days before says.
+	gil := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Gil"})
+	if mg := addMembership(t, api, staff, tenant, map[string]any{"person_id": gil.Id, "type_id": annual.Id, "starts_on": "2029-07-16"}); mg.Status != oapi.MembershipStatusEnding || day(mg.EndsOn) != "2030-07-15" {
+		t.Errorf("gil = %+v", mg)
+	}
 	if mb.Status != oapi.MembershipStatusEnding || day(mb.EndsOn) != "2030-06-30" || mc.Status != oapi.MembershipStatusLapsed {
 		t.Errorf("bea = %+v, chris = %+v", mb, mc)
 	}
-	if got := listMemberships(t, api, staff, tenant, "?status=ending"); len(got) != 1 || got[0].Id != mb.Id || len(got[0].Terms) != 0 {
+	if got := listMemberships(t, api, staff, tenant, "?status=ending"); len(got) != 2 || got[1].Id != mb.Id || len(got[0].Terms) != 0 || got[0].MonthlyPayments != nil {
 		t.Errorf("ending = %+v", got)
 	}
 	counts := taskCounts(getToday(t, api, staff, tenant))
-	if counts[oapi.MembershipsEnding] != 1 || counts[oapi.MembershipsLapsed] != 1 {
+	if counts[oapi.MembershipsEnding] != 2 || counts[oapi.MembershipsLapsed] != 1 {
 		t.Errorf("Today = %+v", counts)
 	}
 	if counts := taskCounts(getToday(t, api, volunteer, tenant)); counts[oapi.MembershipsEnding] != 0 {
@@ -241,6 +266,21 @@ func TestMemberships(t *testing.T) {
 		day(term.EndsOn) != memberships.TermEnd(term.StartsOn.Time, new(int(1))).Format(time.DateOnly) {
 		t.Errorf("paid = %+v", me)
 	}
+	// Paid monthly: its last day is at most 30 days away, but it is never
+	// ending, nor counted on Today. (The worker adds terms on the real
+	// clock, so the API looks on it too.)
+	api.SetCaseClock(time.Now())
+	if got := getMembership(t, api, staff, tenant, me.Id); got.Status != oapi.MembershipStatusActive {
+		t.Errorf("monthly = %+v", got)
+	}
+	if got := listMemberships(t, api, staff, tenant, "?status=ending"); len(got) != 0 {
+		t.Errorf("ending with a monthly one = %+v", got)
+	}
+	if counts := taskCounts(getToday(t, api, staff, tenant)); counts[oapi.MembershipsEnding] != 0 {
+		t.Errorf("Today with a monthly one = %+v", counts)
+	}
+	api.SetCaseClock(time.Date(2030, 6, 15, 16, 0, 0, 0, time.UTC))
+
 	// The next month's payment adds a month, once.
 	renewal := newEvent(stripeAccount, "invoice.paid", map[string]any{
 		"id": "in_member2", "billing_reason": "subscription_cycle", "amount_paid": 500, "payment_intent": "pi_member2",
@@ -252,6 +292,22 @@ func TestMemberships(t *testing.T) {
 	me = getMembership(t, api, staff, tenant, me.Id)
 	if len(me.Terms) != 2 || me.Terms[0].StartsOn.Time != me.Terms[1].EndsOn.AddDate(0, 0, 1) || day(me.EndsOn) != day(me.Terms[0].EndsOn) {
 		t.Errorf("after the second month = %+v", me)
+	}
+	if me.MonthlyPayments == nil || !*me.MonthlyPayments {
+		t.Errorf("Stripe takes the payments, but monthly_payments = %v", me.MonthlyPayments)
+	}
+	// Cancelled in Writ, a payment Stripe still takes adds its month but
+	// does not take the cancellation back.
+	requireStatus(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/cancel", nil), http.StatusOK)
+	stripeEvent(t, api, newEvent(stripeAccount, "invoice.paid", map[string]any{
+		"id": "in_member4", "billing_reason": "subscription_cycle", "amount_paid": 500, "payment_intent": "pi_member4",
+		"parent": map[string]any{"subscription_details": map[string]any{"subscription": "sub_member1"}}}))
+	me = waitForMembership(t, api, staff, tenant, me.Id, func(m oapi.Membership) bool { return len(m.Terms) == 3 })
+	if me.Status != oapi.MembershipStatusCancelled || me.CancelledAt == nil {
+		t.Errorf("cancelled, then paid monthly = %+v", me)
+	}
+	if ma := getMembership(t, api, staff, tenant, ma.Id); ma.MonthlyPayments == nil || *ma.MonthlyPayments {
+		t.Errorf("paid by hand: monthly_payments = %v", ma.MonthlyPayments)
 	}
 
 	// A one-off link in French, for a membership already held: a term
@@ -275,8 +331,11 @@ func TestMemberships(t *testing.T) {
 	frank := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Frank"})
 	dup := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Frank"})
 	mf := addMembership(t, api, staff, tenant, map[string]any{"person_id": frank.Id, "type_id": annual.Id, "starts_on": "2030-01-01", "paid_by": "cash"})
-	addMembership(t, api, staff, tenant, map[string]any{"person_id": dup.Id, "type_id": annual.Id, "starts_on": "2029-03-01", "paid_by": "cash"})
+	mdup := addMembership(t, api, staff, tenant, map[string]any{"person_id": dup.Id, "type_id": annual.Id, "starts_on": "2029-03-01", "paid_by": "cash"})
 	addMembership(t, api, staff, tenant, map[string]any{"person_id": dup.Id, "type_id": life.Id})
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, mdup.Id)+"/payment-link", map[string]any{})
+	requireStatus(t, rec, http.StatusCreated)
+	dupLink := decode[oapi.Payment](t, rec)
 	requireStatus(t, call(t, api, staff, http.MethodPost, personPath(tenant, frank.Id)+"/merge", map[string]any{"duplicate_id": dup.Id}), http.StatusOK)
 	franks := listMemberships(t, api, staff, tenant, "?person_id="+frank.Id.String())
 	if len(franks) != 2 {
@@ -286,6 +345,38 @@ func TestMemberships(t *testing.T) {
 	if day(mf.JoinedOn) != "2029-03-01" || day(mf.EndsOn) != "2030-12-31" || len(mf.Terms) != 2 {
 		t.Errorf("merged = %+v", mf)
 	}
+	// The link asked for the duplicate's membership pays for the kept one.
+	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
+		"id": checkoutOf(t, dupLink.Id), "mode": "payment", "payment_status": "paid", "payment_intent": "pi_member5",
+	}))
+	mf = waitForMembership(t, api, staff, tenant, mf.Id, func(m oapi.Membership) bool { return len(m.Terms) == 3 })
+	if day(mf.EndsOn) != "2031-12-31" || mf.Terms[0].PaymentId == nil || *mf.Terms[0].PaymentId != dupLink.Id {
+		t.Errorf("paid after the merge = %+v", mf)
+	}
+
+	// A membership deleted after its link was made: paying it makes the
+	// person a member again rather than losing the payment.
+	hal := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Hal"})
+	mh := addMembership(t, api, staff, tenant, map[string]any{"person_id": hal.Id, "type_id": annual.Id, "paid_by": "later"})
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, mh.Id)+"/payment-link", map[string]any{})
+	requireStatus(t, rec, http.StatusCreated)
+	halLink := decode[oapi.Payment](t, rec)
+	requireStatus(t, call(t, api, admin, http.MethodDelete, membershipPath(tenant, mh.Id), nil), http.StatusNoContent)
+	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
+		"id": checkoutOf(t, halLink.Id), "mode": "payment", "payment_status": "paid", "payment_intent": "pi_member6",
+	}))
+	deadline := time.Now().Add(15 * time.Second)
+	var hals []oapi.Membership
+	for len(hals) == 0 && time.Now().Before(deadline) {
+		hals = listMemberships(t, api, staff, tenant, "?person_id="+hal.Id.String())
+		time.Sleep(50 * time.Millisecond)
+	}
+	if len(hals) != 1 || hals[0].Id == mh.Id {
+		t.Fatalf("Hal's after paying = %+v", hals)
+	}
+	if got := getMembership(t, api, staff, tenant, hals[0].Id); len(got.Terms) != 1 || got.Terms[0].PaymentId == nil || *got.Terms[0].PaymentId != halLink.Id {
+		t.Errorf("Hal's new membership = %+v", got)
+	}
 	if got := listMemberships(t, api, staff, tenant, "?person_id="+dup.Id.String()); len(got) != 0 {
 		t.Errorf("the duplicate's = %+v", got)
 	}
@@ -294,7 +385,7 @@ func TestMemberships(t *testing.T) {
 	rec = call(t, api, owner, http.MethodPut, membershipTypesPath(tenant)+"/"+annual.Id.String(),
 		map[string]any{"name_en": "Annual", "name_fr": "Annuelle", "term_months": 12, "price_cents": 2500, "archived": true})
 	requireStatus(t, rec, http.StatusOK)
-	if got := decode[oapi.MembershipType](t, rec); !got.Archived || got.Members != 4 {
+	if got := decode[oapi.MembershipType](t, rec); !got.Archived || got.Members != 5 {
 		t.Errorf("archived = %+v", got)
 	}
 	requireError(t, call(t, api, staff, http.MethodPost, membershipsPath(tenant), map[string]any{"person_id": eve.Id, "type_id": annual.Id}),
@@ -331,6 +422,7 @@ func TestMembershipReminders(t *testing.T) {
 	}), http.StatusOK)
 
 	annual := addMembershipType(t, api, owner, tenant, map[string]any{"name_en": "Annual", "name_fr": "Annuelle", "term_months": 12})
+	monthly := addMembershipType(t, api, owner, tenant, map[string]any{"name_en": "Monthly", "term_months": 1})
 	toronto, err := time.LoadLocation("America/Toronto")
 	if err != nil {
 		t.Fatal(err)
@@ -339,22 +431,23 @@ func TestMembershipReminders(t *testing.T) {
 	noon := time.Date(y, m, d, 12, 0, 0, 0, toronto)
 	today := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 	// Three members, opted in: one ending in 30 days, one today, one in 10
-	// days; and one never asked.
-	member := func(name, email, language string, endsIn int, optIn bool) oapi.Membership {
+	// days; one never asked; and one paying monthly, whom a payment renews.
+	member := func(name, email, language string, endsIn int, optIn bool, typeID openapi_types.UUID) oapi.Membership {
 		p := addPerson(t, api, staff, tenant, map[string]any{"first_name": name, "emails": []string{email}, "language": language})
 		if optIn {
 			recordConsent(t, api, staff, tenant, p.Id, map[string]any{"channel": "email", "status": "opted_in", "source": "in_person"})
 		}
-		ms := addMembership(t, api, staff, tenant, map[string]any{"person_id": p.Id, "type_id": annual.Id, "starts_on": "2020-01-01"})
+		ms := addMembership(t, api, staff, tenant, map[string]any{"person_id": p.Id, "type_id": typeID, "starts_on": "2020-01-01"})
 		if _, err := db.Superuser.Exec(t.Context(), "UPDATE person_memberships SET ends_on = $2 WHERE id = $1", ms.Id, today.AddDate(0, 0, endsIn)); err != nil {
 			t.Fatal(err)
 		}
 		return ms
 	}
-	member("Sam", "sam@example.test", "en", 30, true)
-	member("Léa", "lea@example.test", "fr", 0, true)
-	member("Kim", "kim@example.test", "en", 10, true)
-	member("Riley", "riley@example.test", "en", 30, false)
+	member("Sam", "sam@example.test", "en", 30, true, annual.Id)
+	member("Léa", "lea@example.test", "fr", 0, true, annual.Id)
+	member("Kim", "kim@example.test", "en", 10, true, annual.Id)
+	member("Riley", "riley@example.test", "en", 30, false, annual.Id)
+	member("Max", "max@example.test", "en", 0, true, monthly.Id)
 
 	runDaily(t, box, tenant, messaging.AutomaticMembershipEnding, noon)
 	runDaily(t, box, tenant, messaging.AutomaticMembershipEnding, noon.Add(time.Hour))
@@ -366,7 +459,7 @@ func TestMembershipReminders(t *testing.T) {
 	if lea := box.only(t, "lea@example.test"); lea.Subject != "Votre adhésion Annuelle" || !strings.Contains(lea.Text, "Bonjour Léa, elle prend fin le") {
 		t.Errorf("Léa's reminder = %+v", lea)
 	}
-	for _, to := range []string{"kim@example.test", "riley@example.test"} {
+	for _, to := range []string{"kim@example.test", "riley@example.test", "max@example.test"} {
 		if n := len(box.to(to)); n != 0 {
 			t.Errorf("%s was sent %d reminders", to, n)
 		}

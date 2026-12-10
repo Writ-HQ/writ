@@ -3761,10 +3761,13 @@ type Membership struct {
 	// JoinedOn The first day of its first term; null while pending.
 	JoinedOn *openapi_types.Date `json:"joined_on"`
 
+	// MonthlyPayments Whether monthly payments through Stripe still pay for it, so that cancelling it in Writ should go with cancelling them in Stripe's Dashboard. Only on a single membership; null in a list.
+	MonthlyPayments *bool `json:"monthly_payments"`
+
 	// Person The member. A deleted person has no names.
 	Person MembershipPerson `json:"person"`
 
-	// Status On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is within 30 days), `lapsed` (its last day has passed), or `cancelled`.
+	// Status On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is 30 days away or less; never for a one-month type, which a monthly payment renews), `lapsed` (its last day has passed), or `cancelled`.
 	Status MembershipStatus `json:"status"`
 
 	// Terms Latest first. Only on a single membership; empty in a list.
@@ -3792,7 +3795,7 @@ type MembershipPerson struct {
 	LastName  string             `json:"last_name"`
 }
 
-// MembershipStatus On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is within 30 days), `lapsed` (its last day has passed), or `cancelled`.
+// MembershipStatus On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is 30 days away or less; never for a one-month type, which a monthly payment renews), `lapsed` (its last day has passed), or `cancelled`.
 type MembershipStatus string
 
 // MembershipTerm defines model for MembershipTerm.
@@ -27991,6 +27994,20 @@ func (response UpdateMembershipType404JSONResponse) VisitUpdateMembershipTypeRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMembershipType409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateMembershipType409JSONResponse) VisitUpdateMembershipTypeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }

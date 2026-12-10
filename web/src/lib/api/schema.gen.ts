@@ -1215,7 +1215,7 @@ export interface paths {
         get?: never;
         /**
          * Change a kind of membership
-         * @description Replaces its names, term and price; terms already recorded keep their days. `archived` true stops it being chosen for new memberships; memberships of it go on. Owners and admins. Recorded in the audit log.
+         * @description Replaces its names, term and price; terms already recorded keep their days. The term cannot change once anyone has a membership of the type, deleted ones included (`409 conflict`): make a new type instead. `archived` true stops it being chosen for new memberships; memberships of it go on. Owners and admins. Recorded in the audit log.
          */
         put: operations["updateMembershipType"];
         post?: never;
@@ -1322,7 +1322,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a membership
-         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal or payment takes it back. A monthly payment through Stripe goes on until cancelled in Stripe's Dashboard. `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
+         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal by hand or a payment link paid takes it back. Monthly payments through Stripe (`monthly_payments`) go on until cancelled in Stripe's Dashboard: each still adds a month, but leaves the membership cancelled. `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
          */
         post: operations["cancelMembership"];
         delete?: never;
@@ -6132,7 +6132,7 @@ export interface components {
             data: components["schemas"]["MembershipType"][];
         };
         /**
-         * @description On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is within 30 days), `lapsed` (its last day has passed), or `cancelled`.
+         * @description On the workspace's clock: `pending` (waiting for its first payment), `active`, `ending` (its last day is 30 days away or less; never for a one-month type, which a monthly payment renews), `lapsed` (its last day has passed), or `cancelled`.
          * @enum {string}
          */
         MembershipStatus: "pending" | "active" | "ending" | "lapsed" | "cancelled";
@@ -6193,6 +6193,8 @@ export interface components {
             cancelled_by: components["schemas"]["Teammate"] | null;
             /** @description Latest first. Only on a single membership; empty in a list. */
             terms: components["schemas"]["MembershipTerm"][];
+            /** @description Whether monthly payments through Stripe still pay for it, so that cancelling it in Writ should go with cancelling them in Stripe's Dashboard. Only on a single membership; null in a list. */
+            monthly_payments: boolean | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -9066,6 +9068,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

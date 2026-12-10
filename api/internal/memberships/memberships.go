@@ -93,20 +93,23 @@ const (
 	Cancelled Status = "cancelled"
 )
 
-// How a term was paid.
+// PaidBy is how a term was paid.
+type PaidBy string
+
+// The ways a term is paid.
 const (
-	PaidByPayment   = "payment"
-	PaidByCash      = "cash"
-	PaidByCheque    = "cheque"
-	PaidByEtransfer = "etransfer"
-	PaidByOther     = "other"
-	PaidByFree      = "free"
+	PaidByPayment   PaidBy = "payment"
+	PaidByCash      PaidBy = "cash"
+	PaidByCheque    PaidBy = "cheque"
+	PaidByEtransfer PaidBy = "etransfer"
+	PaidByOther     PaidBy = "other"
+	PaidByFree      PaidBy = "free"
 	// PaidLater makes a membership with no term yet, waiting for a payment.
-	PaidLater = "later"
+	PaidLater PaidBy = "later"
 )
 
 // byHand are the ways a term may be recorded by hand.
-var byHand = map[string]bool{PaidByCash: true, PaidByCheque: true, PaidByEtransfer: true, PaidByOther: true, PaidByFree: true}
+var byHand = map[PaidBy]bool{PaidByCash: true, PaidByCheque: true, PaidByEtransfer: true, PaidByOther: true, PaidByFree: true}
 
 // Type is a kind of membership.
 type Type struct {
@@ -149,7 +152,7 @@ type Term struct {
 	ID          uuid.UUID
 	StartsOn    time.Time
 	EndsOn      *time.Time
-	PaidBy      string
+	PaidBy      PaidBy
 	PaymentID   *uuid.UUID
 	AmountCents *int64
 	Note        string
@@ -168,9 +171,12 @@ type Membership struct {
 	CancelledAt *time.Time
 	CancelledBy *Teammate
 	// Terms are latest first, and only filled for a single membership.
-	Terms     []Term
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Terms []Term
+	// MonthlyPayments says whether monthly payments in Stripe still pay
+	// for it; only for a single membership, nil in a list.
+	MonthlyPayments *bool
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
 // New is a membership as sent.
@@ -178,14 +184,14 @@ type New struct {
 	PersonID    uuid.UUID
 	TypeID      uuid.UUID
 	StartsOn    *time.Time
-	PaidBy      string
+	PaidBy      PaidBy
 	AmountCents *int64
 	Note        string
 }
 
 // Renewal is a renewal recorded by hand.
 type Renewal struct {
-	PaidBy      string
+	PaidBy      PaidBy
 	AmountCents *int64
 	Note        string
 }
@@ -231,8 +237,9 @@ func allowed(m tenants.Membership, ps ...tenants.Permission) error {
 	return nil
 }
 
-// StatusOn says how a membership stands on a day.
-func StatusOn(joined, ends, cancelled *time.Time, today time.Time) Status {
+// StatusOn says how a membership stands on a day. A membership of a
+// one-month type is never ending: a monthly payment renews it.
+func StatusOn(joined, ends, cancelled *time.Time, monthly bool, today time.Time) Status {
 	switch {
 	case cancelled != nil:
 		return Cancelled
@@ -242,7 +249,7 @@ func StatusOn(joined, ends, cancelled *time.Time, today time.Time) Status {
 		return Active
 	case ends.Before(today):
 		return Lapsed
-	case ends.Before(today.AddDate(0, 0, EndingDays)):
+	case !monthly && !ends.After(today.AddDate(0, 0, EndingDays)):
 		return Ending
 	default:
 		return Active
@@ -291,16 +298,13 @@ func (s *Service) ListTypes(ctx context.Context, user auth.User, m tenants.Membe
 	}
 	var out []Type
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		rows, err := membershipsdb.New(tx).ListTypes(ctx, m.Tenant.Today(s.now()))
+		rows, err := membershipsdb.New(tx).ListTypes(ctx, membershipsdb.ListTypesParams{Today: m.Tenant.Today(s.now())})
 		if err != nil {
 			return err
 		}
 		out = make([]Type, len(rows))
 		for i, r := range rows {
-			out[i] = toType(membershipsdb.MembershipType{
-				ID: r.ID, NameEn: r.NameEn, NameFr: r.NameFr, TermMonths: r.TermMonths, PriceCents: r.PriceCents,
-				ArchivedAt: r.ArchivedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
-			}, int(r.Members))
+			out[i] = typeOf(r)
 		}
 		return nil
 	})
@@ -326,7 +330,7 @@ func (s *Service) CreateType(ctx context.Context, user auth.User, m tenants.Memb
 			return conflict(fmt.Sprintf("A workspace has at most %d membership types.", MaxTypes))
 		}
 		row, err := q.CreateType(ctx, membershipsdb.CreateTypeParams{
-			NameEn: in.NameEN, NameFr: in.NameFR, TermMonths: int2(in.TermMonths), PriceCents: cents(in.PriceCents),
+			NameEn: in.NameEN, NameFr: in.NameFR, TermMonths: nullMonths(in.TermMonths), PriceCents: nullCents(in.PriceCents),
 			CreatedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
 		})
 		if err != nil {
@@ -352,20 +356,29 @@ func (s *Service) UpdateType(ctx context.Context, user auth.User, m tenants.Memb
 	var out Type
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		q := membershipsdb.New(tx)
-		if _, err := q.GetTypeForUpdate(ctx, id); err != nil {
+		was, err := q.GetTypeForUpdate(ctx, id)
+		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		row, err := q.UpdateType(ctx, membershipsdb.UpdateTypeParams{
-			ID: id, NameEn: in.NameEN, NameFr: in.NameFR, TermMonths: int2(in.TermMonths), PriceCents: cents(in.PriceCents), Archived: in.Archived,
-		})
+		if nullMonths(in.TermMonths) != was.TermMonths {
+			used, err := q.TypeHasMemberships(ctx, id)
+			if err != nil {
+				return err
+			}
+			if used {
+				return conflict("The term cannot change once anyone has a membership of the type. Make a new type instead.")
+			}
+		}
+		if _, err := q.UpdateType(ctx, membershipsdb.UpdateTypeParams{
+			ID: id, NameEn: in.NameEN, NameFr: in.NameFR, TermMonths: nullMonths(in.TermMonths), PriceCents: nullCents(in.PriceCents), Archived: in.Archived,
+		}); err != nil {
+			return err
+		}
+		rows, err := q.ListTypes(ctx, membershipsdb.ListTypesParams{Today: m.Tenant.Today(s.now()), ID: uuid.NullUUID{UUID: id, Valid: true}})
 		if err != nil {
 			return err
 		}
-		members, err := q.MembersOfType(ctx, membershipsdb.MembersOfTypeParams{TypeID: id, Today: m.Tenant.Today(s.now())})
-		if err != nil {
-			return err
-		}
-		out = toType(row, int(members))
+		out = typeOf(rows[0])
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "membership_type.updated", EntityType: "membership_type", EntityID: id,
 			Metadata: map[string]any{"archived": in.Archived},
@@ -442,7 +455,7 @@ func (s *Service) List(ctx context.Context, user auth.User, m tenants.Membership
 			}
 		}
 		p := membershipsdb.ListMembershipsParams{
-			TypeID: nullID(f.TypeID), PersonID: nullID(f.PersonID), After: after, Today: today,
+			TypeID: nullID(f.TypeID), PersonID: nullID(f.PersonID), After: after, Today: today, EndingDays: EndingDays,
 			PageSize: int32(limit) + 1, //nolint:gosec // at most MaxPageSize+1
 		}
 		if f.Status != nil {
@@ -540,7 +553,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 		}
 		if in.PaidBy != PaidLater {
 			if _, err := q.AddTerm(ctx, membershipsdb.AddTermParams{
-				MembershipID: row.ID, StartsOn: start, EndsOn: row.EndsOn, PaidBy: in.PaidBy, AmountCents: cents(in.AmountCents),
+				MembershipID: row.ID, StartsOn: start, EndsOn: row.EndsOn, PaidBy: string(in.PaidBy), AmountCents: nullCents(in.AmountCents),
 				Note: note, RecordedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
 			}); err != nil {
 				return err
@@ -588,7 +601,7 @@ func (s *Service) Renew(ctx context.Context, user auth.User, m tenants.Membershi
 			return err
 		}
 		row, err = addTerm(ctx, q, row, typ, today, termRecord{
-			paidBy: r.PaidBy, amount: r.AmountCents, note: note, recordedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
+			paidBy: r.PaidBy, amount: r.AmountCents, note: note, recordedBy: uuid.NullUUID{UUID: user.ID, Valid: true}, takeBack: true,
 		})
 		if err != nil {
 			return err
@@ -684,7 +697,7 @@ func (s *Service) RequestPayment(ctx context.Context, user auth.User, m tenants.
 			return conflict("The membership is for life.")
 		}
 		kind := payments.OneOff
-		if typ.TermMonths.Valid && typ.TermMonths.Int16 == 1 {
+		if isMonthly(typ.TermMonths) {
 			kind = payments.Monthly
 		}
 		person := row.PersonID
@@ -703,31 +716,46 @@ func (s *Service) RequestPayment(ctx context.Context, user auth.User, m tenants.
 // describe is what the payer sees on Stripe's page: the type's name in
 // their language, or the other one.
 func describe(t membershipsdb.MembershipType, language string) string {
-	name, other := t.NameEn, t.NameFr
 	label := "Membership: "
 	if language == "fr" {
-		name, other, label = t.NameFr, t.NameEn, "Adhésion : "
+		label = "Adhésion : "
 	}
-	if name == nil {
-		name = other
+	return label + typeName(t.NameEn, t.NameFr, language)
+}
+
+// typeName is a type's name in a language, or in the other when it has
+// none in that one (a type has at least one).
+func typeName(en, fr *string, language string) string {
+	own, other := en, fr
+	if language == "fr" {
+		own, other = fr, en
 	}
-	return label + *name
+	switch {
+	case own != nil:
+		return *own
+	case other != nil:
+		return *other
+	}
+	return ""
 }
 
 // termRecord is how a term was paid, for addTerm.
 type termRecord struct {
-	paidBy     string
+	paidBy     PaidBy
 	payment    uuid.NullUUID
 	amount     *int64
 	note       string
 	recordedBy uuid.NullUUID
 	// months overrides the type's term (a monthly payment is one month).
 	months *int
+	// takeBack takes back a cancellation: a renewal by hand or a payment
+	// asked for once does, a monthly payment Stripe keeps taking does not.
+	takeBack bool
 }
 
 // addTerm adds a term after the current one, or from today if the
-// membership has lapsed or is pending, and takes back a cancellation. A
-// membership for life takes no second term; a payment adds at most one.
+// membership has lapsed or is pending, and takes back a cancellation if
+// r says so. A membership for life takes no second term.
 func addTerm(ctx context.Context, q *membershipsdb.Queries, row membershipsdb.PersonMembership, typ membershipsdb.MembershipType,
 	today time.Time, r termRecord) (membershipsdb.PersonMembership, error) {
 	length := months(typ)
@@ -743,7 +771,7 @@ func addTerm(ctx context.Context, q *membershipsdb.Queries, row membershipsdb.Pe
 	}
 	end := TermEnd(start, length)
 	if _, err := q.AddTerm(ctx, membershipsdb.AddTermParams{
-		MembershipID: row.ID, StartsOn: start, EndsOn: end, PaidBy: r.paidBy, PaymentID: r.payment, AmountCents: cents(r.amount),
+		MembershipID: row.ID, StartsOn: start, EndsOn: end, PaidBy: string(r.paidBy), PaymentID: r.payment, AmountCents: nullCents(r.amount),
 		Note: r.note, RecordedBy: r.recordedBy,
 	}); err != nil {
 		return row, err
@@ -752,10 +780,10 @@ func addTerm(ctx context.Context, q *membershipsdb.Queries, row membershipsdb.Pe
 	if joined == nil {
 		joined = &start
 	}
-	return q.SetMembershipDays(ctx, membershipsdb.SetMembershipDaysParams{ID: row.ID, JoinedOn: joined, EndsOn: end})
+	return q.SetMembershipDays(ctx, membershipsdb.SetMembershipDaysParams{ID: row.ID, JoinedOn: joined, EndsOn: end, TakeBack: r.takeBack})
 }
 
-func validPayment(paidBy string, amount *int64, note string) (string, error) {
+func validPayment(paidBy PaidBy, amount *int64, note string) (string, error) {
 	if amount != nil && (*amount < 1 || *amount > MaxAmountCents) {
 		return "", invalid("amount_cents", "amount_cents must be from 1 to %d.", MaxAmountCents)
 	}
@@ -784,6 +812,14 @@ func months(t membershipsdb.MembershipType) *int {
 	return &n
 }
 
+// typeOf is a type as ListTypes reads it, with its members counted.
+func typeOf(r membershipsdb.ListTypesRow) Type {
+	return toType(membershipsdb.MembershipType{
+		ID: r.ID, NameEn: r.NameEn, NameFr: r.NameFr, TermMonths: r.TermMonths, PriceCents: r.PriceCents,
+		ArchivedAt: r.ArchivedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+	}, int(r.Members))
+}
+
 func toType(r membershipsdb.MembershipType, members int) Type {
 	out := Type{
 		ID: r.ID, NameEN: r.NameEn, NameFR: r.NameFr, TermMonths: months(r), Archived: r.ArchivedAt != nil, Members: members,
@@ -796,6 +832,8 @@ func toType(r membershipsdb.MembershipType, members int) Type {
 	return out
 }
 
+// loadOne is load for a single membership, with its terms and whether
+// monthly payments still pay for it.
 func loadOne(ctx context.Context, tx pgx.Tx, row membershipsdb.PersonMembership, today time.Time) (Membership, error) {
 	terms, err := membershipsdb.New(tx).ListTerms(ctx, row.ID)
 	if err != nil {
@@ -805,6 +843,11 @@ func loadOne(ctx context.Context, tx pgx.Tx, row membershipsdb.PersonMembership,
 	if err != nil {
 		return Membership{}, err
 	}
+	monthly, err := payments.PurposeHasActiveSubscription(ctx, tx, payments.Purpose{Kind: payments.PurposeMembership, ID: row.ID})
+	if err != nil {
+		return Membership{}, err
+	}
+	out[0].MonthlyPayments = &monthly
 	return out[0], nil
 }
 
@@ -828,6 +871,10 @@ func load(ctx context.Context, tx pgx.Tx, rows []membershipsdb.PersonMembership,
 	if err != nil {
 		return nil, err
 	}
+	monthly, err := monthlyTypes(ctx, tx, rows)
+	if err != nil {
+		return nil, err
+	}
 	team, err := auth.People(ctx, tx, users)
 	if err != nil {
 		return nil, err
@@ -845,7 +892,7 @@ func load(ctx context.Context, tx pgx.Tx, rows []membershipsdb.PersonMembership,
 			p.FirstName, p.LastName, p.Deleted = n.FirstName, n.LastName, false
 		}
 		out[i] = Membership{
-			ID: r.ID, Person: p, TypeID: r.TypeID, Status: StatusOn(r.JoinedOn, r.EndsOn, r.CancelledAt, today),
+			ID: r.ID, Person: p, TypeID: r.TypeID, Status: StatusOn(r.JoinedOn, r.EndsOn, r.CancelledAt, monthly[r.TypeID], today),
 			JoinedOn: r.JoinedOn, EndsOn: r.EndsOn, CancelledAt: r.CancelledAt, CancelledBy: mate(r.CancelledBy),
 			Terms: []Term{}, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		}
@@ -853,7 +900,7 @@ func load(ctx context.Context, tx pgx.Tx, rows []membershipsdb.PersonMembership,
 	if len(out) == 1 {
 		for _, t := range terms {
 			term := Term{
-				ID: t.ID, StartsOn: t.StartsOn, EndsOn: t.EndsOn, PaidBy: t.PaidBy, Note: t.Note, RecordedBy: mate(t.RecordedBy),
+				ID: t.ID, StartsOn: t.StartsOn, EndsOn: t.EndsOn, PaidBy: PaidBy(t.PaidBy), Note: t.Note, RecordedBy: mate(t.RecordedBy),
 				CreatedAt: t.CreatedAt,
 			}
 			if t.PaymentID.Valid {
@@ -870,14 +917,43 @@ func load(ctx context.Context, tx pgx.Tx, rows []membershipsdb.PersonMembership,
 	return out, nil
 }
 
-func int2(v *int) pgtype.Int2 {
+// monthlyTypes says which of the memberships' types have a one-month term.
+func monthlyTypes(ctx context.Context, tx pgx.Tx, rows []membershipsdb.PersonMembership) (map[uuid.UUID]bool, error) {
+	ids := make([]uuid.UUID, 0, len(rows))
+	seen := map[uuid.UUID]bool{}
+	for _, r := range rows {
+		if !seen[r.TypeID] {
+			seen[r.TypeID] = true
+			ids = append(ids, r.TypeID)
+		}
+	}
+	out := make(map[uuid.UUID]bool, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	terms, err := membershipsdb.New(tx).TermsOfTypes(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range terms {
+		out[t.ID] = isMonthly(t.TermMonths)
+	}
+	return out, nil
+}
+
+// isMonthly says whether a type's term is one month.
+func isMonthly(term pgtype.Int2) bool {
+	return term.Valid && term.Int16 == 1
+}
+
+func nullMonths(v *int) pgtype.Int2 {
 	if v == nil {
 		return pgtype.Int2{}
 	}
 	return pgtype.Int2{Int16: int16(*v), Valid: true} //nolint:gosec // checked against Terms
 }
 
-func cents(v *int64) pgtype.Int8 {
+func nullCents(v *int64) pgtype.Int8 {
 	if v == nil {
 		return pgtype.Int8{}
 	}

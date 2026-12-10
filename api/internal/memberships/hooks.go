@@ -13,6 +13,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/memberships/membershipsdb"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -40,16 +41,20 @@ func decodeCursor(cursor string) (uuid.UUID, error) {
 
 // OnPaid adds a term to the membership a payment was asked for, inside
 // the transaction that records the payment (a payments.PaidHook): one
-// month for a monthly payment, the type's term otherwise. It takes back a
-// cancellation. A payment adds at most one term, so an event worked twice
-// changes nothing. A membership deleted since, or one for life that
-// already has its term, is left as it is.
+// month for a monthly payment, the type's term otherwise. A payment adds
+// at most one term, so an event worked twice changes nothing. A payment
+// asked once, or the first of a monthly one, takes back a cancellation;
+// a later monthly payment does not, so cancelling stays cancelled. If the
+// membership was deleted since (or merged into another), the term goes
+// to the person's live membership of the same type, or a new one: a
+// payment is never lost. A membership for life that already has its term
+// is left as it is.
 func (s *Service) OnPaid(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, p payments.PaidPayment) error {
 	if p.Purpose.Kind != payments.PurposeMembership {
 		return nil
 	}
 	q := membershipsdb.New(tx)
-	row, err := q.GetMembershipForUpdate(ctx, p.Purpose.ID)
+	row, err := paidMembership(ctx, q, p.Purpose.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -66,7 +71,7 @@ func (s *Service) OnPaid(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, p p
 	}
 	y, mo, d := s.now().In(loc).Date()
 	today := time.Date(y, mo, d, 0, 0, 0, 0, time.UTC)
-	r := termRecord{paidBy: PaidByPayment, payment: uuid.NullUUID{UUID: p.PaymentID, Valid: true}, amount: &p.AmountCents}
+	r := termRecord{paidBy: PaidByPayment, payment: uuid.NullUUID{UUID: p.PaymentID, Valid: true}, amount: &p.AmountCents, takeBack: !p.Renewal}
 	if p.Kind == payments.Monthly {
 		one := 1
 		r.months = &one
@@ -102,10 +107,30 @@ func (s *Service) OnPaid(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, p p
 	return s.publish(ctx, tx, event, row)
 }
 
+// paidMembership is the live membership a payment pays for, locked: the
+// one it was asked for, or if that was deleted, the person's live one of
+// the same type, made (pending) if there is none. pgx.ErrNoRows if the
+// membership was purged.
+func paidMembership(ctx context.Context, q *membershipsdb.Queries, id uuid.UUID) (membershipsdb.PersonMembership, error) {
+	row, err := q.GetMembershipForUpdate(ctx, id)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return row, err
+	}
+	gone, err := q.GetAnyMembership(ctx, id)
+	if err != nil {
+		return gone, err
+	}
+	row, err = q.LiveMembershipOfForUpdate(ctx, membershipsdb.LiveMembershipOfForUpdateParams{PersonID: gone.PersonID, TypeID: gone.TypeID})
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return row, err
+	}
+	return q.CreateMembership(ctx, membershipsdb.CreateMembershipParams{PersonID: gone.PersonID, TypeID: gone.TypeID})
+}
+
 // MovePersonMemberships moves the memberships of one person to another,
 // inside tx, when the contacts module merges the two (a
 // contacts.MergeHook). Where both have a membership of the same type,
-// the kept one takes the other's terms: it began on the earlier day,
+// the kept one takes the other's terms and payment links: it began on the earlier day,
 // ends on the later (never, if either is for life), and is cancelled
 // only if both were. The other is deleted.
 func MovePersonMemberships(ctx context.Context, tx pgx.Tx, _, from, to uuid.UUID) error {
@@ -133,7 +158,10 @@ func MovePersonMemberships(ctx context.Context, tx pgx.Tx, _, from, to uuid.UUID
 		if err := q.MoveTerms(ctx, membershipsdb.MoveTermsParams{ToMembership: k.ID, FromMembership: m.ID}); err != nil {
 			return err
 		}
-		if err := q.MergedMembership(ctx, combine(k, m)); err != nil {
+		if err := q.SetMergedMembership(ctx, mergedDays(k, m)); err != nil {
+			return err
+		}
+		if err := payments.MovePurpose(ctx, tx, payments.PurposeMembership, m.ID, k.ID); err != nil {
 			return err
 		}
 		if _, err := q.DeleteMembership(ctx, m.ID); err != nil {
@@ -143,9 +171,9 @@ func MovePersonMemberships(ctx context.Context, tx pgx.Tx, _, from, to uuid.UUID
 	return q.MoveDeletedMemberships(ctx, membershipsdb.MoveDeletedMembershipsParams{ToPerson: to, FromPerson: from})
 }
 
-// combine is the kept membership k with the days of m added.
-func combine(k, m membershipsdb.PersonMembership) membershipsdb.MergedMembershipParams {
-	out := membershipsdb.MergedMembershipParams{ID: k.ID, JoinedOn: k.JoinedOn, EndsOn: k.EndsOn, CancelledAt: k.CancelledAt, CancelledBy: k.CancelledBy}
+// mergedDays is the kept membership k with the days of m added.
+func mergedDays(k, m membershipsdb.PersonMembership) membershipsdb.SetMergedMembershipParams {
+	out := membershipsdb.SetMergedMembershipParams{ID: k.ID, JoinedOn: k.JoinedOn, EndsOn: k.EndsOn, CancelledAt: k.CancelledAt, CancelledBy: k.CancelledBy}
 	if m.JoinedOn != nil && (out.JoinedOn == nil || m.JoinedOn.Before(*out.JoinedOn)) {
 		out.JoinedOn = m.JoinedOn
 	}
@@ -197,54 +225,36 @@ func PurgeDeletedMemberships(ctx context.Context, tx pgx.Tx, before time.Time) (
 // that their membership ends: a month before, and on the day.
 var ReminderDays = []int{EndingDays, 0}
 
-// Reminder is a membership to remind its member of.
-type Reminder struct {
-	MembershipID uuid.UUID
-	PersonID     uuid.UUID
-	// NameEN and NameFR are the type's names; at least one is set.
-	NameEN, NameFR *string
-	EndsOn         time.Time
-	// DaysLeft is one of ReminderDays.
-	DaysLeft int
-}
-
-// Occasion is what makes the reminder sent at most once: the membership,
+// occasion is what makes a reminder sent at most once: the membership,
 // the last day it is about, and which reminder.
-func (r Reminder) Occasion() string {
-	return "membership:" + r.MembershipID.String() + ":" + r.EndsOn.Format(time.DateOnly) + ":" + strconv.Itoa(r.DaysLeft)
+func occasion(id uuid.UUID, endsOn time.Time, daysLeft int) string {
+	return "membership:" + id.String() + ":" + endsOn.Format(time.DateOnly) + ":" + strconv.Itoa(daysLeft)
 }
 
 // RemindersOn are the reminders due on a day of the tenant's clock: live
-// memberships, not cancelled, whose last day is ReminderDays away. Run
-// inside a transaction for the tenant.
-func RemindersOn(ctx context.Context, tx pgx.Tx, today time.Time) ([]Reminder, error) {
+// memberships, not cancelled and not of a one-month type, whose last day
+// is ReminderDays away. Run inside a transaction for the tenant; the
+// worker passes it to messaging.AutomaticDailyWorker.
+func RemindersOn(ctx context.Context, tx pgx.Tx, today time.Time) ([]messaging.MembershipReminder, error) {
 	days := make([]time.Time, len(ReminderDays))
 	left := make(map[time.Time]int, len(ReminderDays))
 	for i, n := range ReminderDays {
 		days[i] = today.AddDate(0, 0, n)
 		left[days[i]] = n
 	}
-	q := membershipsdb.New(tx)
-	rows, err := q.EndingOn(ctx, days)
+	rows, err := membershipsdb.New(tx).EndingOn(ctx, days)
 	if err != nil {
 		return nil, err
 	}
-	types := map[uuid.UUID]membershipsdb.MembershipType{}
-	out := make([]Reminder, 0, len(rows))
+	out := make([]messaging.MembershipReminder, 0, len(rows))
 	for _, r := range rows {
 		if r.EndsOn == nil {
 			continue
 		}
-		t, ok := types[r.TypeID]
-		if !ok {
-			if t, err = q.GetType(ctx, r.TypeID); err != nil {
-				return nil, err
-			}
-			types[r.TypeID] = t
-		}
 		end := time.Date(r.EndsOn.Year(), r.EndsOn.Month(), r.EndsOn.Day(), 0, 0, 0, 0, time.UTC)
-		out = append(out, Reminder{
-			MembershipID: r.ID, PersonID: r.PersonID, NameEN: t.NameEn, NameFR: t.NameFr, EndsOn: end, DaysLeft: left[end],
+		out = append(out, messaging.MembershipReminder{
+			PersonID: r.PersonID, NameEN: typeName(r.NameEn, r.NameFr, "en"), NameFR: typeName(r.NameEn, r.NameFr, "fr"),
+			EndsOn: end, Occasion: occasion(r.ID, end, left[end]),
 		})
 	}
 	return out, nil
@@ -259,7 +269,7 @@ type Counts struct {
 // CountsOn counts memberships ending and lapsed, not cancelled, on a day
 // of the tenant's clock. Run inside a transaction for the tenant.
 func CountsOn(ctx context.Context, tx pgx.Tx, today time.Time) (Counts, error) {
-	row, err := membershipsdb.New(tx).CountEndingAndLapsed(ctx, today)
+	row, err := membershipsdb.New(tx).CountEndingAndLapsed(ctx, membershipsdb.CountEndingAndLapsedParams{Today: today, EndingDays: EndingDays})
 	if err != nil {
 		return Counts{}, err
 	}

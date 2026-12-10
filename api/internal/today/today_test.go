@@ -105,6 +105,42 @@ func TestTaskLines(t *testing.T) {
 	}
 }
 
+type fakeMembers struct{ ending, lapsed int64 }
+
+func (f fakeMembers) EndingAndLapsed(context.Context, auth.User, tenants.Membership) (int64, int64, error) {
+	return f.ending, f.lapsed, nil
+}
+
+func TestMembershipLines(t *testing.T) {
+	user := auth.User{ID: uuid.New()}
+	staff := tenants.Membership{Role: tenants.RoleStaff}
+	full := &fakeCases{mine: [3]int64{1, 2, 0}, team: [3]int64{0, 0, 3}}
+
+	// Five case and task lines leave no room, but a membership line still
+	// takes the last place: the first one there is.
+	h := (&Handler{cases: full, tasks: &fakeTasks{overdue: 4, today: 5}}).WithMemberships(fakeMembers{ending: 6, lapsed: 7})
+	tasks, _, err := h.build(context.Background(), user, staff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Task{{MyCasesOverdue, 1}, {MyTasksOverdue, 4}, {MyTasksDueToday, 5}, {MyCasesQuiet, 2}, {MembershipsLapsed, 7}}
+	if len(tasks) != len(want) {
+		t.Fatalf("tasks = %+v, want %+v", tasks, want)
+	}
+	for i := range want {
+		if tasks[i] != want[i] {
+			t.Errorf("tasks[%d] = %+v, want %+v", i, tasks[i], want[i])
+		}
+	}
+
+	// With room, both show, lapsed first.
+	h = (&Handler{cases: &fakeCases{}, tasks: &fakeTasks{}}).WithMemberships(fakeMembers{ending: 6, lapsed: 7})
+	if tasks, _, err = h.build(context.Background(), user, staff); err != nil ||
+		len(tasks) != 2 || tasks[0] != (Task{MembershipsLapsed, 7}) || tasks[1] != (Task{MembershipsEnding, 6}) {
+		t.Errorf("tasks = %+v (%v)", tasks, err)
+	}
+}
+
 func TestKindsMatchTheContract(t *testing.T) {
 	for _, k := range []Kind{MyCasesOverdue, MyTasksOverdue, MyTasksDueToday, MyCasesQuiet, UnassignedCases} {
 		switch oapi.TodayTaskKind(k) {

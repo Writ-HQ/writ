@@ -87,13 +87,17 @@ type applier struct {
 	onPaid  PaidHook
 }
 
-// paid tells OnPaid of a payment just paid, if it has a purpose.
-func (a applier) paid(id uuid.UUID, kind Kind, amount int64, purposeKind *string, purposeID uuid.NullUUID, renewal bool) error {
+// received records a payment just paid in the audit log, and tells OnPaid
+// of it if it has a purpose.
+func (a applier) received(id uuid.UUID, kind Kind, amount int64, purposeKind *string, purposeID uuid.NullUUID, renewal bool) error {
+	if err := a.audit("payment.received", "payment", id, map[string]any{"kind": kind, "amount_cents": amount}); err != nil {
+		return err
+	}
 	if a.onPaid == nil || purposeKind == nil || !purposeID.Valid {
 		return nil
 	}
 	return a.onPaid(a.ctx, a.tx, a.tenant, PaidPayment{
-		PaymentID: id, Kind: kind, AmountCents: amount, Purpose: Purpose{Kind: *purposeKind, ID: purposeID.UUID}, Renewal: renewal,
+		PaymentID: id, Kind: kind, AmountCents: amount, Purpose: Purpose{Kind: PurposeKind(*purposeKind), ID: purposeID.UUID}, Renewal: renewal,
 	})
 }
 
@@ -197,10 +201,7 @@ func (a applier) apply(kind string, object json.RawMessage) error {
 		if err != nil || n == 0 || to != Paid {
 			return err
 		}
-		if err := a.audit("payment.received", "payment", payment.ID, map[string]any{"kind": payment.Kind, "amount_cents": payment.AmountCents}); err != nil {
-			return err
-		}
-		return a.paid(payment.ID, Kind(payment.Kind), payment.AmountCents, payment.PurposeKind, payment.PurposeID, false)
+		return a.received(payment.ID, Kind(payment.Kind), payment.AmountCents, payment.PurposeKind, payment.PurposeID, false)
 	case "invoice.paid":
 		var o invoiceObject
 		if err := decode(&o); err != nil {
@@ -310,10 +311,7 @@ func (a applier) completed(o checkoutObject) error {
 	if status != Paid {
 		return nil
 	}
-	if err := a.audit("payment.received", "payment", payment.ID, map[string]any{"kind": payment.Kind, "amount_cents": payment.AmountCents}); err != nil {
-		return err
-	}
-	return a.paid(payment.ID, Kind(payment.Kind), payment.AmountCents, payment.PurposeKind, payment.PurposeID, false)
+	return a.received(payment.ID, Kind(payment.Kind), payment.AmountCents, payment.PurposeKind, payment.PurposeID, false)
 }
 
 // renewed records a monthly payment after the first, which its payment
@@ -356,8 +354,5 @@ func (a applier) renewed(o invoiceObject) error {
 	if err != nil {
 		return err
 	}
-	if err := a.audit("payment.received", "payment", id, map[string]any{"kind": Monthly, "amount_cents": o.AmountPaid}); err != nil {
-		return err
-	}
-	return a.paid(id, Monthly, o.AmountPaid, first.PurposeKind, first.PurposeID, true)
+	return a.received(id, Monthly, o.AmountPaid, first.PurposeKind, first.PurposeID, true)
 }

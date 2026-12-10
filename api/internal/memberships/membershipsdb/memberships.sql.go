@@ -95,19 +95,28 @@ func (q *Queries) CancelMembership(ctx context.Context, arg CancelMembershipPara
 
 const countEndingAndLapsed = `-- name: CountEndingAndLapsed :one
 SELECT
-	count(*) FILTER (WHERE ends_on >= $1::date AND ends_on < $1::date + 30)::bigint AS ending,
-	count(*) FILTER (WHERE ends_on < $1::date AND ends_on >= $1::date - 30)::bigint AS lapsed
-FROM person_memberships
-WHERE deleted_at IS NULL AND cancelled_at IS NULL
+	count(*) FILTER (WHERE m.ends_on >= $1::date AND m.ends_on <= $1::date + $2::integer
+		AND t.term_months IS DISTINCT FROM 1)::bigint AS ending,
+	count(*) FILTER (WHERE m.ends_on < $1::date AND m.ends_on >= $1::date - $2::integer)::bigint AS lapsed
+FROM person_memberships m JOIN membership_types t ON t.id = m.type_id
+WHERE m.deleted_at IS NULL AND m.cancelled_at IS NULL
 `
+
+type CountEndingAndLapsedParams struct {
+	Today      time.Time
+	EndingDays int32
+}
 
 type CountEndingAndLapsedRow struct {
 	Ending int64
 	Lapsed int64
 }
 
-func (q *Queries) CountEndingAndLapsed(ctx context.Context, today time.Time) (CountEndingAndLapsedRow, error) {
-	row := q.db.QueryRow(ctx, countEndingAndLapsed, today)
+// As ListMemberships words status: ending is a last day ending_days away
+// or less (never for a one-month type), and lapsed counts those whose
+// last day was in the past ending_days.
+func (q *Queries) CountEndingAndLapsed(ctx context.Context, arg CountEndingAndLapsedParams) (CountEndingAndLapsedRow, error) {
+	row := q.db.QueryRow(ctx, countEndingAndLapsed, arg.Today, arg.EndingDays)
 	var i CountEndingAndLapsedRow
 	err := row.Scan(&i.Ending, &i.Lapsed)
 	return i, err
@@ -229,19 +238,24 @@ func (q *Queries) DeleteMembership(ctx context.Context, id uuid.UUID) (PersonMem
 }
 
 const endingOn = `-- name: EndingOn :many
-SELECT id, person_id, type_id, ends_on FROM person_memberships
-WHERE deleted_at IS NULL AND cancelled_at IS NULL AND ends_on = ANY($1::date[])
-ORDER BY id
+SELECT m.id, m.person_id, m.ends_on, t.name_en, t.name_fr
+FROM person_memberships m JOIN membership_types t ON t.id = m.type_id
+WHERE m.deleted_at IS NULL AND m.cancelled_at IS NULL AND m.ends_on = ANY($1::date[])
+	AND t.term_months IS DISTINCT FROM 1
+ORDER BY m.id
 `
 
 type EndingOnRow struct {
 	ID       uuid.UUID
 	PersonID uuid.UUID
-	TypeID   uuid.UUID
 	EndsOn   *time.Time
+	NameEn   *string
+	NameFr   *string
 }
 
-// Live memberships, not cancelled, whose last day is one of the days.
+// Live memberships, not cancelled, whose last day is one of the days, with
+// their type's names. One-month types are left out: a monthly payment
+// renews them.
 func (q *Queries) EndingOn(ctx context.Context, days []time.Time) ([]EndingOnRow, error) {
 	rows, err := q.db.Query(ctx, endingOn, days)
 	if err != nil {
@@ -254,8 +268,9 @@ func (q *Queries) EndingOn(ctx context.Context, days []time.Time) ([]EndingOnRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.PersonID,
-			&i.TypeID,
 			&i.EndsOn,
+			&i.NameEn,
+			&i.NameFr,
 		); err != nil {
 			return nil, err
 		}
@@ -265,6 +280,31 @@ func (q *Queries) EndingOn(ctx context.Context, days []time.Time) ([]EndingOnRow
 		return nil, err
 	}
 	return items, nil
+}
+
+const getAnyMembership = `-- name: GetAnyMembership :one
+SELECT id, tenant_id, person_id, type_id, joined_on, ends_on, cancelled_at, cancelled_by, created_by, deleted_at, created_at, updated_at FROM person_memberships WHERE id = $1
+`
+
+// Deleted or not: for a payment asked for a membership deleted since.
+func (q *Queries) GetAnyMembership(ctx context.Context, id uuid.UUID) (PersonMembership, error) {
+	row := q.db.QueryRow(ctx, getAnyMembership, id)
+	var i PersonMembership
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PersonID,
+		&i.TypeID,
+		&i.JoinedOn,
+		&i.EndsOn,
+		&i.CancelledAt,
+		&i.CancelledBy,
+		&i.CreatedBy,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getMembership = `-- name: GetMembership :one
@@ -360,7 +400,7 @@ func (q *Queries) GetTypeForUpdate(ctx context.Context, id uuid.UUID) (Membershi
 }
 
 const listMemberships = `-- name: ListMemberships :many
-SELECT id, tenant_id, person_id, type_id, joined_on, ends_on, cancelled_at, cancelled_by, created_by, deleted_at, created_at, updated_at FROM person_memberships m
+SELECT m.id, m.tenant_id, m.person_id, m.type_id, m.joined_on, m.ends_on, m.cancelled_at, m.cancelled_by, m.created_by, m.deleted_at, m.created_at, m.updated_at FROM person_memberships m JOIN membership_types t ON t.id = m.type_id
 WHERE m.deleted_at IS NULL
 	AND ($1::uuid IS NULL OR m.type_id = $1)
 	AND ($2::uuid IS NULL OR m.person_id = $2)
@@ -370,23 +410,25 @@ WHERE m.deleted_at IS NULL
 		WHEN m.joined_on IS NULL THEN 'pending'
 		WHEN m.ends_on IS NULL THEN 'active'
 		WHEN m.ends_on < $5::date THEN 'lapsed'
-		WHEN m.ends_on < $5::date + 30 THEN 'ending'
+		WHEN t.term_months IS DISTINCT FROM 1 AND m.ends_on <= $5::date + $6::integer THEN 'ending'
 		ELSE 'active' END)
 ORDER BY m.id DESC
-LIMIT $6
+LIMIT $7
 `
 
 type ListMembershipsParams struct {
-	TypeID   uuid.NullUUID
-	PersonID uuid.NullUUID
-	After    uuid.UUID
-	Status   *string
-	Today    time.Time
-	PageSize int32
+	TypeID     uuid.NullUUID
+	PersonID   uuid.NullUUID
+	After      uuid.UUID
+	Status     *string
+	Today      time.Time
+	EndingDays int32
+	PageSize   int32
 }
 
-// Newest first. status is worked out as Status does in Go, on the day
-// given; ending is a last day within 30 days.
+// Newest first. status is worked out as StatusOn does in Go, on the day
+// given: ending is a last day ending_days away or less, never for a
+// one-month type.
 func (q *Queries) ListMemberships(ctx context.Context, arg ListMembershipsParams) ([]PersonMembership, error) {
 	rows, err := q.db.Query(ctx, listMemberships,
 		arg.TypeID,
@@ -394,6 +436,7 @@ func (q *Queries) ListMemberships(ctx context.Context, arg ListMembershipsParams
 		arg.After,
 		arg.Status,
 		arg.Today,
+		arg.EndingDays,
 		arg.PageSize,
 	)
 	if err != nil {
@@ -472,8 +515,14 @@ SELECT t.id, t.tenant_id, t.name_en, t.name_fr, t.term_months, t.price_cents, t.
 		AND (m.ends_on IS NULL OR m.ends_on >= $1::date)
 )::integer AS members
 FROM membership_types t
+WHERE $2::uuid IS NULL OR t.id = $2
 ORDER BY (t.archived_at IS NOT NULL), t.id
 `
+
+type ListTypesParams struct {
+	Today time.Time
+	ID    uuid.NullUUID
+}
 
 type ListTypesRow struct {
 	ID         uuid.UUID
@@ -491,8 +540,10 @@ type ListTypesRow struct {
 
 // Queries of the person_memberships module (decision 0062). Every one runs inside
 // a tenant transaction: row-level security keeps it to the tenant.
-func (q *Queries) ListTypes(ctx context.Context, today time.Time) ([]ListTypesRow, error) {
-	rows, err := q.db.Query(ctx, listTypes, today)
+// Every type, or the one named; members counts the memberships of it that
+// hold today.
+func (q *Queries) ListTypes(ctx context.Context, arg ListTypesParams) ([]ListTypesRow, error) {
+	rows, err := q.db.Query(ctx, listTypes, arg.Today, arg.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -523,22 +574,36 @@ func (q *Queries) ListTypes(ctx context.Context, today time.Time) ([]ListTypesRo
 	return items, nil
 }
 
-const membersOfType = `-- name: MembersOfType :one
-SELECT count(*)::integer FROM person_memberships
-WHERE type_id = $1 AND deleted_at IS NULL AND cancelled_at IS NULL AND joined_on IS NOT NULL
-	AND (ends_on IS NULL OR ends_on >= $2::date)
+const liveMembershipOfForUpdate = `-- name: LiveMembershipOfForUpdate :one
+SELECT id, tenant_id, person_id, type_id, joined_on, ends_on, cancelled_at, cancelled_by, created_by, deleted_at, created_at, updated_at FROM person_memberships
+WHERE person_id = $1 AND type_id = $2 AND deleted_at IS NULL
+FOR UPDATE
 `
 
-type MembersOfTypeParams struct {
-	TypeID uuid.UUID
-	Today  time.Time
+type LiveMembershipOfForUpdateParams struct {
+	PersonID uuid.UUID
+	TypeID   uuid.UUID
 }
 
-func (q *Queries) MembersOfType(ctx context.Context, arg MembersOfTypeParams) (int32, error) {
-	row := q.db.QueryRow(ctx, membersOfType, arg.TypeID, arg.Today)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
+// A person's live membership of a type, if they have one.
+func (q *Queries) LiveMembershipOfForUpdate(ctx context.Context, arg LiveMembershipOfForUpdateParams) (PersonMembership, error) {
+	row := q.db.QueryRow(ctx, liveMembershipOfForUpdate, arg.PersonID, arg.TypeID)
+	var i PersonMembership
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PersonID,
+		&i.TypeID,
+		&i.JoinedOn,
+		&i.EndsOn,
+		&i.CancelledAt,
+		&i.CancelledBy,
+		&i.CreatedBy,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const membershipExists = `-- name: MembershipExists :one
@@ -589,32 +654,6 @@ func (q *Queries) MembershipsOfPersonForUpdate(ctx context.Context, personID uui
 	return items, nil
 }
 
-const mergedMembership = `-- name: MergedMembership :exec
-UPDATE person_memberships SET joined_on = $1, ends_on = $2, cancelled_at = $3,
-	cancelled_by = $4
-WHERE id = $5
-`
-
-type MergedMembershipParams struct {
-	JoinedOn    *time.Time
-	EndsOn      *time.Time
-	CancelledAt *time.Time
-	CancelledBy uuid.NullUUID
-	ID          uuid.UUID
-}
-
-// The membership kept when two people with one of the same type are merged.
-func (q *Queries) MergedMembership(ctx context.Context, arg MergedMembershipParams) error {
-	_, err := q.db.Exec(ctx, mergedMembership,
-		arg.JoinedOn,
-		arg.EndsOn,
-		arg.CancelledAt,
-		arg.CancelledBy,
-		arg.ID,
-	)
-	return err
-}
-
 const moveDeletedMemberships = `-- name: MoveDeletedMemberships :exec
 UPDATE person_memberships SET person_id = $1 WHERE person_id = $2 AND deleted_at IS NOT NULL
 `
@@ -658,20 +697,28 @@ func (q *Queries) MoveTerms(ctx context.Context, arg MoveTermsParams) error {
 }
 
 const setMembershipDays = `-- name: SetMembershipDays :one
-UPDATE person_memberships SET joined_on = $1, ends_on = $2, cancelled_at = NULL, cancelled_by = NULL
-WHERE id = $3
+UPDATE person_memberships SET joined_on = $1, ends_on = $2,
+	cancelled_at = CASE WHEN $3::boolean THEN NULL ELSE cancelled_at END,
+	cancelled_by = CASE WHEN $3::boolean THEN NULL ELSE cancelled_by END
+WHERE id = $4
 RETURNING id, tenant_id, person_id, type_id, joined_on, ends_on, cancelled_at, cancelled_by, created_by, deleted_at, created_at, updated_at
 `
 
 type SetMembershipDaysParams struct {
 	JoinedOn *time.Time
 	EndsOn   *time.Time
+	TakeBack bool
 	ID       uuid.UUID
 }
 
-// After a term is added: its days, and no longer cancelled.
+// After a term is added: its days, and, if asked, no longer cancelled.
 func (q *Queries) SetMembershipDays(ctx context.Context, arg SetMembershipDaysParams) (PersonMembership, error) {
-	row := q.db.QueryRow(ctx, setMembershipDays, arg.JoinedOn, arg.EndsOn, arg.ID)
+	row := q.db.QueryRow(ctx, setMembershipDays,
+		arg.JoinedOn,
+		arg.EndsOn,
+		arg.TakeBack,
+		arg.ID,
+	)
 	var i PersonMembership
 	err := row.Scan(
 		&i.ID,
@@ -688,6 +735,73 @@ func (q *Queries) SetMembershipDays(ctx context.Context, arg SetMembershipDaysPa
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const setMergedMembership = `-- name: SetMergedMembership :exec
+UPDATE person_memberships SET joined_on = $1, ends_on = $2, cancelled_at = $3,
+	cancelled_by = $4
+WHERE id = $5
+`
+
+type SetMergedMembershipParams struct {
+	JoinedOn    *time.Time
+	EndsOn      *time.Time
+	CancelledAt *time.Time
+	CancelledBy uuid.NullUUID
+	ID          uuid.UUID
+}
+
+// The membership kept when two people with one of the same type are merged.
+func (q *Queries) SetMergedMembership(ctx context.Context, arg SetMergedMembershipParams) error {
+	_, err := q.db.Exec(ctx, setMergedMembership,
+		arg.JoinedOn,
+		arg.EndsOn,
+		arg.CancelledAt,
+		arg.CancelledBy,
+		arg.ID,
+	)
+	return err
+}
+
+const termsOfTypes = `-- name: TermsOfTypes :many
+SELECT id, term_months FROM membership_types WHERE id = ANY($1::uuid[])
+`
+
+type TermsOfTypesRow struct {
+	ID         uuid.UUID
+	TermMonths pgtype.Int2
+}
+
+func (q *Queries) TermsOfTypes(ctx context.Context, ids []uuid.UUID) ([]TermsOfTypesRow, error) {
+	rows, err := q.db.Query(ctx, termsOfTypes, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TermsOfTypesRow{}
+	for rows.Next() {
+		var i TermsOfTypesRow
+		if err := rows.Scan(&i.ID, &i.TermMonths); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const typeHasMemberships = `-- name: TypeHasMemberships :one
+SELECT EXISTS (SELECT 1 FROM person_memberships WHERE type_id = $1)
+`
+
+// Deleted memberships count: their terms have the type's length.
+func (q *Queries) TypeHasMemberships(ctx context.Context, typeID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, typeHasMemberships, typeID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const updateType = `-- name: UpdateType :one

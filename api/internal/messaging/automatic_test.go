@@ -28,18 +28,16 @@ func TestPersonalise(t *testing.T) {
 }
 
 func TestPersonaliseMembership(t *testing.T) {
-	en := "Gold"
 	versions := map[string]Content{
 		"en": {Subject: "Your {membership} membership", Body: "It ends on {end_date}."},
 		"fr": {Subject: "Votre adhésion {membership}", Body: "Elle prend fin le {end_date}."},
 	}
-	fields := membershipFields(MembershipReminder{NameEN: &en, EndsOn: time.Date(2027, time.March, 1, 0, 0, 0, 0, time.UTC)})
+	fields := membershipFields(MembershipReminder{NameEN: "Gold", NameFR: "Or", EndsOn: time.Date(2027, time.March, 1, 0, 0, 0, 0, time.UTC)})
 	got := personalise(versions, "Léa", fields)
 	if got["en"].Subject != "Your Gold membership" || got["en"].Body != "It ends on March 1, 2027." {
 		t.Errorf("en: %+v", got["en"])
 	}
-	// The type has no French name: its English one stands in.
-	if got["fr"].Subject != "Votre adhésion Gold" || got["fr"].Body != "Elle prend fin le 1er mars 2027." {
+	if got["fr"].Subject != "Votre adhésion Or" || got["fr"].Body != "Elle prend fin le 1er mars 2027." {
 		t.Errorf("fr: %+v", got["fr"])
 	}
 }

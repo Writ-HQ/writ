@@ -44,3 +44,23 @@ func MovePersonPayments(ctx context.Context, tx pgx.Tx, _, from, to uuid.UUID) e
 	}
 	return q.MovePersonPayments(ctx, paymentsdb.MovePersonPaymentsParams{FromPerson: from2, ToPerson: to2})
 }
+
+// PurposeHasActiveSubscription says whether monthly payments still being
+// taken were asked for the purpose, inside tx (decision 0062).
+func PurposeHasActiveSubscription(ctx context.Context, tx pgx.Tx, p Purpose) (bool, error) {
+	return paymentsdb.New(tx).PurposeHasActiveSubscription(ctx, paymentsdb.PurposeHasActiveSubscriptionParams{
+		PurposeKind: ptrTo(string(p.Kind)), PurposeID: uuid.NullUUID{UUID: p.ID, Valid: true},
+	})
+}
+
+// MovePurpose makes the payments asked for one purpose count for another
+// of the same kind, inside tx: when the module that asked merges the two
+// (decision 0062), so later payments find the one that is kept.
+func MovePurpose(ctx context.Context, tx pgx.Tx, kind PurposeKind, from, to uuid.UUID) error {
+	_, err := paymentsdb.New(tx).MovePurpose(ctx, paymentsdb.MovePurposeParams{
+		PurposeKind: ptrTo(string(kind)), FromID: uuid.NullUUID{UUID: from, Valid: true}, ToID: uuid.NullUUID{UUID: to, Valid: true},
+	})
+	return err
+}
+
+func ptrTo[T any](v T) *T { return &v }

@@ -502,7 +502,8 @@ membership_types, person_memberships and membership_terms, as
 `memberships` is the team's): types with a term of 1-24 months or for
 life and an optional price; one live membership per person and type;
 status (pending, active, ending, lapsed, cancelled) worked out on the
-tenant's clock, never stored. Terms are recorded by hand or added when a
+tenant's clock, never stored (a one-month type is never ending). A
+type's term is fixed once it has members; API keys only read. Terms are recorded by hand or added when a
 payment link asked for the membership is paid (payments' purpose
 columns and EventWorker.OnPaid, at most one term per payment).
 membership.read and .write are owners, admins and staff; .manage

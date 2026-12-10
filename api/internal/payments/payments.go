@@ -129,15 +129,19 @@ type Payment struct {
 	UpdatedAt time.Time
 }
 
+// PurposeKind names the module a payment was asked for. The database
+// keeps the list closed.
+type PurposeKind string
+
 // PurposeMembership is a payment for a membership (decision 0062).
-const PurposeMembership = "membership"
+const PurposeMembership PurposeKind = "membership"
 
 // Purpose is what a payment is for, when another module asked for it:
 // a kind (PurposeMembership) and that module's id. Payments keeps it
 // without knowing what it means, hands it to OnPaid when the payment is
 // paid, and gives a monthly payment's renewals the same one.
 type Purpose struct {
-	Kind string
+	Kind PurposeKind
 	ID   uuid.UUID
 }
 
@@ -148,7 +152,8 @@ type PaidPayment struct {
 	Kind        Kind
 	AmountCents int64
 	Purpose     Purpose
-	// Renewal is true for a monthly payment after the first.
+	// Renewal is true for a monthly payment after the first: one the
+	// payer did not just choose to make.
 	Renewal bool
 }
 

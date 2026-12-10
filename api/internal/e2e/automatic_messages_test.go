@@ -54,15 +54,8 @@ func runDaily(t *testing.T, box *outbox, tenantID uuid.UUID, kind messaging.Auto
 			}
 			return out, err
 		},
-		// As the worker's membershipReminders.
-		MembershipReminders: func(ctx context.Context, tx pgx.Tx, today time.Time) ([]messaging.MembershipReminder, error) {
-			due, err := memberships.RemindersOn(ctx, tx, today)
-			out := make([]messaging.MembershipReminder, len(due))
-			for i, d := range due {
-				out[i] = messaging.MembershipReminder{PersonID: d.PersonID, NameEN: d.NameEN, NameFR: d.NameFR, EndsOn: d.EndsOn, Occasion: d.Occasion()}
-			}
-			return out, err
-		}}
+		MembershipReminders: memberships.RemindersOn,
+	}
 	if err := w.Work(t.Context(), &river.Job[messaging.AutomaticDailyArgs]{Args: messaging.AutomaticDailyArgs{TenantID: tenantID, Switch: kind}}); err != nil {
 		t.Fatal(err)
 	}

@@ -56,7 +56,13 @@ func TestTenantCannotReadOrWriteAnotherTenantsMemberships(t *testing.T) {
 		if ok, err := q.MembershipExists(ctx, b.membershipID); err != nil || ok {
 			t.Errorf("tenant A finds tenant B's membership: %v (%v)", ok, err)
 		}
-		types, err := q.ListTypes(ctx, today)
+		if _, err := q.GetAnyMembership(ctx, b.membershipID); !errors.Is(err, pgx.ErrNoRows) {
+			t.Errorf("tenant A reading tenant B's membership, deleted or not: err = %v", err)
+		}
+		if used, err := q.TypeHasMemberships(ctx, b.typeID); err != nil || used {
+			t.Errorf("tenant A sees tenant B's type in use: %v (%v)", used, err)
+		}
+		types, err := q.ListTypes(ctx, membershipsdb.ListTypesParams{Today: today})
 		if err != nil {
 			return err
 		}

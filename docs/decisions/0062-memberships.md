@@ -18,6 +18,9 @@ database and the jobs. The web screens come next, then volunteer shifts
   - A workspace has at most 50 types. A type is archived, never deleted:
     an archived type takes no new members, and its members stay.
   - Each type counts its members that hold today (`members`).
+  - A type's term cannot change once anyone has a membership of it,
+    deleted ones included (409): that would change what earlier terms
+    meant. Make a new type instead.
 - **Memberships** (table `person_memberships`; `memberships` was
   already the team's table).
   - A person has at most one live membership of each type.
@@ -30,7 +33,9 @@ database and the jobs. The web screens come next, then volunteer shifts
   - Status is worked out on the workspace's clock, never stored:
     - `pending`: no term yet, waiting for a payment;
     - `active`;
-    - `ending`: its last day is within 30 days;
+    - `ending`: its last day is 30 days away or less, the day the first
+      reminder goes; never for a one-month type, which the next monthly
+      payment renews;
     - `lapsed`: its last day has passed;
     - `cancelled`.
 - **Terms.**
@@ -40,7 +45,12 @@ database and the jobs. The web screens come next, then volunteer shifts
     January ends on 27 February (28 in a leap year).
   - A renewal starts the day after the current term ends. A membership
     that has lapsed, or is pending, starts again today.
-  - A renewal takes back a cancellation.
+  - A renewal by hand takes back a cancellation, and so does a payment
+    asked once or the first of a monthly one. A later monthly payment
+    adds its month but leaves the membership cancelled: cancelling in
+    Writ does not stop Stripe, so `monthly_payments` on a membership
+    says whether Stripe still takes them, and the team cancels there
+    too.
   - A membership for life takes one term and no more (409).
 - **Paid by hand or by a link.**
   - Staff record a first term or a renewal by hand. `paid_by: later`
@@ -57,6 +67,9 @@ database and the jobs. The web screens come next, then volunteer shifts
     month for each monthly payment, the type's term otherwise. A
     payment adds at most one term (unique `payment_id`), so an event
     worked twice changes nothing.
+  - If the membership was deleted after its link was made, the term goes
+    to the person's live membership of the same type, or a new one: a
+    payment is never lost.
   - **The payments module is Aryadeep's.** The purpose columns, the
     `PaidHook` on `EventWorker`, and the exported `ToAPI` and `Problem`
     need his review.
@@ -68,7 +81,9 @@ database and the jobs. The web screens come next, then volunteer shifts
   - Volunteers see none.
   - Every operation is in the nonprofit pack (`x-writ-pack: nonprofit`):
     404 for offices, campaigns and businesses.
-  - API keys may list types, and list, read, add and renew memberships.
+  - API keys may list types, and list and read memberships. They do not
+    record terms: a sync that could write would make money records no
+    one in the team entered.
 - **Reminders to members.** A new automatic message switch,
   `membership_ending` (decision 0051), only for workspaces with the
   nonprofit pack.
@@ -81,12 +96,15 @@ database and the jobs. The web screens come next, then volunteer shifts
   - In its text, `{membership}` becomes the type's name (the other
     language's if it has none in this one) and `{end_date}` the last day,
     written out in the message's language.
-  - Cancelled and deleted memberships get none.
+  - Cancelled and deleted memberships get none, nor do one-month
+    memberships, which the next payment renews.
 - **Reminders to the team.** Today has two new kinds, after the case
   lines: `memberships_lapsed` (last day in the past 30 days) and
-  `memberships_ending` (last day within 30 days), for roles with
-  `membership.read` in workspaces with the pack. Cancelled memberships
-  are not counted.
+  `memberships_ending` (as the status), for roles with
+  `membership.read` in workspaces with the pack. Cancelled and
+  one-month memberships are not counted. When the case and task lines
+  fill the five places, the first membership line takes the last one,
+  so the team always sees them.
 - **Webhooks.** `membership.started`, `membership.renewed` and
   `membership.cancelled`, with `membership_id`, `type_id` and
   `person_id`. With personal data, they carry the person, as person
@@ -100,7 +118,8 @@ database and the jobs. The web screens come next, then volunteer shifts
     have the same type, the kept membership takes the other's terms: it
     starts on the earlier first day and ends on the later last day
     (never, if either is for life). It is cancelled only if both were.
-    The other is deleted.
+    The other is deleted, and payment links asked for it now pay for the
+    kept one.
   - `purge erase` deletes the person's memberships and terms.
   - `purge retention` deletes those of the people it purges, and
     memberships deleted more than 90 days ago, with their terms.

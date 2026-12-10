@@ -2742,7 +2742,9 @@ paths:
       summary: Change a kind of membership
       description: >-
         Replaces its names, term and price; terms already recorded keep
-        their days. `archived` true stops it being chosen for new
+        their days. The term cannot change once anyone has a membership of
+        the type, deleted ones included (`409 conflict`): make a new type
+        instead. `archived` true stops it being chosen for new
         memberships; memberships of it go on. Owners and admins. Recorded
         in the audit log.
       tags: [memberships]
@@ -2768,6 +2770,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -2841,7 +2845,6 @@ paths:
         type. Owners, admins and staff. Recorded in the audit log.
       tags: [memberships]
       x-writ-pack: nonprofit
-      x-writ-api-key: true
       requestBody:
         required: true
         content:
@@ -2939,7 +2942,6 @@ paths:
         admins and staff. Recorded in the audit log.
       tags: [memberships]
       x-writ-pack: nonprofit
-      x-writ-api-key: true
       requestBody:
         required: true
         content:
@@ -2978,10 +2980,11 @@ paths:
       summary: Cancel a membership
       description: >-
         It stops: no reminders, and it no longer counts as active, though
-        its terms stay. A renewal or payment takes it back. A monthly
-        payment through Stripe goes on until cancelled in Stripe's
-        Dashboard. `409 conflict` when already cancelled. Owners, admins
-        and staff. Recorded in the audit log.
+        its terms stay. A renewal by hand or a payment link paid takes it
+        back. Monthly payments through Stripe (`monthly_payments`) go on
+        until cancelled in Stripe's Dashboard: each still adds a month,
+        but leaves the membership cancelled. `409 conflict` when already
+        cancelled. Owners, admins and staff. Recorded in the audit log.
       tags: [memberships]
       x-writ-pack: nonprofit
       responses:
@@ -12434,8 +12437,9 @@ components:
       type: string
       description: >-
         On the workspace's clock: `pending` (waiting for its first
-        payment), `active`, `ending` (its last day is within 30 days),
-        `lapsed` (its last day has passed), or `cancelled`.
+        payment), `active`, `ending` (its last day is 30 days away or
+        less; never for a one-month type, which a monthly payment
+        renews), `lapsed` (its last day has passed), or `cancelled`.
       enum: [pending, active, ending, lapsed, cancelled]
     MembershipPaidBy:
       type: string
@@ -12492,7 +12496,7 @@ components:
     Membership:
       type: object
       description: A person's membership of one type (decision 0062).
-      required: [id, person, type_id, status, joined_on, ends_on, cancelled_at, cancelled_by, terms, created_at, updated_at]
+      required: [id, person, type_id, status, joined_on, ends_on, cancelled_at, cancelled_by, terms, monthly_payments, created_at, updated_at]
       properties:
         id:
           type: string
@@ -12524,6 +12528,13 @@ components:
           description: Latest first. Only on a single membership; empty in a list.
           items:
             $ref: "#/components/schemas/MembershipTerm"
+        monthly_payments:
+          type: [boolean, "null"]
+          description: >-
+            Whether monthly payments through Stripe still pay for it, so
+            that cancelling it in Writ should go with cancelling them in
+            Stripe's Dashboard. Only on a single membership; null in a
+            list.
         created_at:
           type: string
           format: date-time

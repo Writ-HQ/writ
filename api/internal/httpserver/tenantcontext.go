@@ -97,9 +97,7 @@ var apiKeyOperations = map[string]bool{
 	"GET /v1/tenants/{tenant_id}/mailings/{mailing_id}":                                 true,
 	"GET /v1/tenants/{tenant_id}/membership-types":                                      true,
 	"GET /v1/tenants/{tenant_id}/memberships":                                           true,
-	"POST /v1/tenants/{tenant_id}/memberships":                                          true,
 	"GET /v1/tenants/{tenant_id}/memberships/{membership_id}":                           true,
-	"POST /v1/tenants/{tenant_id}/memberships/{membership_id}/renew":                    true,
 }
 
 // errNoUser is reported when a tenant-scoped request arrives without an
