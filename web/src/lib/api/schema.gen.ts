@@ -190,7 +190,7 @@ export interface paths {
         put?: never;
         /**
          * Accept an invitation
-         * @description Joins the caller to the tenant with the role the invitation offers, and uses the invitation up. The same rules as for the preview decide between this and `404`. Someone removed from the team earlier comes back with the new role. Someone already on it gets `409` with code `already_member`, and the invitation stays pending.
+         * @description Joins the caller to the tenant with the role the invitation offers, and uses the invitation up. The same rules as for the preview decide between this and `404`. Someone removed from the team earlier comes back with the new role. Someone already on it gets `409` with code `already_member`, and the invitation stays pending. A workspace whose trial has ended takes no one new: `403` with code `workspace_read_only`, and the invitation stays pending.
          */
         post: operations["acceptInvitation"];
         delete?: never;
@@ -7558,6 +7558,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];

@@ -27,7 +27,10 @@ func TestBillingReadOnly(t *testing.T) {
 func TestNewBilling(t *testing.T) {
 	now := time.Date(2026, 12, 10, 15, 0, 0, 123456789, time.UTC)
 	for _, kind := range Kinds {
-		b := newBilling(kind, now)
+		if b := newBilling(false, kind, now); b.Status != BillingComped || b.TrialEndsAt != nil {
+			t.Errorf("%s starts %+v with trials off, want comped", kind, b)
+		}
+		b := newBilling(true, kind, now)
 		if kind == KindCampaign {
 			if b.Status != BillingComped || b.TrialEndsAt != nil {
 				t.Errorf("a campaign starts %+v, want comped", b)

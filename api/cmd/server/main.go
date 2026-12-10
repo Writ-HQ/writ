@@ -105,7 +105,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	// With MAIL_FROM, invitations are emailed by the worker.
 	tenantService := tenants.NewService(pool, tenants.Options{
-		SelfServe: cfg.TenantSelfServe, EmailInvitations: cfg.MailFrom != "", Inserter: inserter,
+		SelfServe: cfg.TenantSelfServe, Trials: cfg.TenantTrials, EmailInvitations: cfg.MailFrom != "", Inserter: inserter,
 	})
 	// Imports and restores are checked against the people erased on
 	// request, with fingerprints keyed by ERASURE_KEY (decision 0021).
@@ -231,7 +231,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	go func() { serveErr <- srv.Serve(ln) }()
 	logger.Info("server started", "addr", ln.Addr().String(),
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "docs", cfg.DocsEnabled(),
-		"tenant_self_serve", cfg.TenantSelfServe, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
+		"tenant_self_serve", cfg.TenantSelfServe, "tenant_trials", cfg.TenantTrials, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
 		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
 		"payments", payments.Mode(paymentProvider), "stripe_webhook", cfg.StripeWebhookSecret != "",
 		"error_reporting", reportCfg.DSN != "")

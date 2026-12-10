@@ -171,6 +171,9 @@ type Options struct {
 	// SelfServe lets any signed-in user create a tenant. When false, only
 	// platform administrators may.
 	SelfServe bool
+	// Trials starts every new tenant but a campaign on the free trial
+	// (decision 0064); without it, new tenants are comped.
+	Trials bool
 	// NewSlug generates a slug from a tenant's name. Tests replace it to
 	// force collisions; leave it nil otherwise.
 	NewSlug func(name string) string
@@ -259,7 +262,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 		return Membership{}, err
 	}
 
-	billing := newBilling(kind, time.Now())
+	billing := newBilling(s.opts.Trials, kind, time.Now())
 	for range slugAttempts {
 		// The caller chooses the id so that the transaction can act as
 		// the new tenant while creating it: that is what lets the insert

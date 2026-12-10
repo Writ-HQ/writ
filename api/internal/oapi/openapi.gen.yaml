@@ -554,7 +554,9 @@ paths:
         and uses the invitation up. The same rules as for the preview decide
         between this and `404`. Someone removed from the team earlier comes
         back with the new role. Someone already on it gets `409` with code
-        `already_member`, and the invitation stays pending.
+        `already_member`, and the invitation stays pending. A workspace whose
+        trial has ended takes no one new: `403` with code
+        `workspace_read_only`, and the invitation stays pending.
       tags: [invitations]
       requestBody:
         required: true
@@ -573,6 +575,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":

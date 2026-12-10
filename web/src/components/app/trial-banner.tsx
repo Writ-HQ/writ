@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
-import { trialBanner, type Billing } from "@/lib/workspace/billing";
+import { trialBanner, trialDaysOnToday, type Billing } from "@/lib/workspace/billing";
 
 /**
  * Above every page of a workspace whose trial ends within a week, or has
@@ -32,5 +32,23 @@ export async function TrialBanner({ billing, timeZone, now = new Date() }: { bil
         {t("contact")}
       </Link>
     </div>
+  );
+}
+
+/**
+ * On Today, the days a trial has left before the banner takes over (the
+ * plan in issue #130: days left on Today and in Settings).
+ */
+export async function TrialDaysLeft({ billing, now = new Date() }: { billing: Billing; now?: Date }) {
+  const days = trialDaysOnToday(billing, now);
+  if (days === null) return null;
+  const t = await getTranslations("App.trial");
+  return (
+    <p className="mb-4 text-[13.5px] text-muted">
+      {t("daysLeft", { days })}{" "}
+      <Link href="/app/settings#plan" className="font-medium text-accent hover:underline">
+        {t("planLink")}
+      </Link>
+    </p>
   );
 }

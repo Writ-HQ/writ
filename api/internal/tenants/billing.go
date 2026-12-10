@@ -44,16 +44,18 @@ type Billing struct {
 
 // ReadOnly reports whether the workspace is read-only at now: its trial
 // has ended. A read-only workspace's team can still read and export its
-// data but not change it, and nothing is sent on its behalf.
+// data but not change it, and Writ sends no mailings, posts or automatic
+// messages for it.
 func (b Billing) ReadOnly(now time.Time) bool {
 	return b.Status == BillingTrial && b.TrialEndsAt != nil && !now.Before(*b.TrialEndsAt)
 }
 
-// newBilling is the billing a new tenant of the kind starts with: a trial
-// of TrialLength from now, except for a campaign, which is comped until
-// its terms are settled (decision 0064).
-func newBilling(kind Kind, now time.Time) Billing {
-	if kind == KindCampaign {
+// newBilling is the billing a new tenant of the kind starts with. With
+// trials on, a trial of TrialLength from now, except for a campaign,
+// which is comped until its terms are settled. With them off (until Writ
+// has billing), comped (decision 0064).
+func newBilling(trials bool, kind Kind, now time.Time) Billing {
+	if !trials || kind == KindCampaign {
 		return Billing{Status: BillingComped}
 	}
 	end := now.Add(TrialLength).UTC().Truncate(time.Microsecond)
@@ -138,7 +140,8 @@ func (s *Service) SetBilling(ctx context.Context, user auth.User, tenantID uuid.
 	return nil
 }
 
-// TrialNotice is an email to a workspace's owners about its trial.
+// TrialNotice is an email to a workspace's owners about its trial, sent
+// to each owner at most once for each trial end.
 type TrialNotice string
 
 // The notices, each sent at most once for a trial.
@@ -172,7 +175,7 @@ type Trial struct {
 }
 
 // OnTrial lists every live tenant on a trial. It runs inside
-// database.WithSystem with no tenant, for the daily notices only.
+// database.WithSystem with no tenant, for the hourly notices only.
 func OnTrial(ctx context.Context, tx pgx.Tx) ([]Trial, error) {
 	rows, err := tenantsdb.New(tx).TenantsOnTrial(ctx)
 	if err != nil {
@@ -183,19 +186,6 @@ func OnTrial(ctx context.Context, tx pgx.Tx) ([]Trial, error) {
 		out[i] = Trial{TenantID: r.TenantID, EndsAt: r.TrialEndsAt}
 	}
 	return out, nil
-}
-
-// RecordTrialNotice records that the notice for the trial ending at end
-// is going out for the tenant of tx, and reports false if it went before.
-func RecordTrialNotice(ctx context.Context, tx pgx.Tx, notice TrialNotice, end time.Time) (bool, error) {
-	_, err := tenantsdb.New(tx).RecordTrialNotice(ctx, tenantsdb.RecordTrialNoticeParams{Kind: string(notice), TrialEndsAt: end})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, fmt.Errorf("tenants: recording a trial notice: %w", err)
-	}
-	return true, nil
 }
 
 // ActiveOwners lists the users who are active owners of the tenant of tx.

@@ -402,6 +402,8 @@ and verified, with the date.
 - [ ] **How long an expired trial's data is kept** before it is erased
       is confirmed by a lawyer. Until then a read-only workspace is kept
       as it is, and nothing erases it (decision 0064).
+- [ ] **`TENANT_TRIALS` is turned on once billing exists** (decision
+      0064). Until then new workspaces are comped, and nothing locks.
 - [ ] **Trial notices have a way to keep going.** Until billing (#130,
       part two), the trial emails and the banner point to the contact
       page.

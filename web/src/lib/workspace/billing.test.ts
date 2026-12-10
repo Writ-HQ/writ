@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { COMPED, toBilling, trialBanner, trialDaysLeft, type Billing } from "./billing";
+import { COMPED, toBilling, trialBanner, trialDaysLeft, trialDaysOnToday, type Billing } from "./billing";
 
 const now = new Date("2026-12-10T15:00:00Z");
 const trial = (endsAt: string): Billing => ({ status: "trial", trialEndsAt: endsAt, readOnly: false });
@@ -46,8 +46,24 @@ describe("trialBanner", () => {
     expect(trialBanner(trial("2026-12-11T09:00:00Z"), now)).toEqual({ kind: "endsSoon", days: 1, endsAt: "2026-12-11T09:00:00Z" });
   });
 
-  it("says read-only when the API does, or the end has passed since", () => {
+  it("says read-only when the API does", () => {
     expect(trialBanner({ ...trial("2026-12-09T15:00:00Z"), readOnly: true }, now)).toEqual({ kind: "readOnly" });
-    expect(trialBanner(trial("2026-12-10T14:00:00Z"), now)).toEqual({ kind: "readOnly" });
+  });
+
+  it("decides nothing itself once the end has passed", () => {
+    expect(trialBanner(trial("2026-12-10T14:00:00Z"), now)).toBeNull();
+  });
+});
+
+describe("trialDaysOnToday", () => {
+  it("shows the days left until the banner takes over", () => {
+    expect(trialDaysOnToday(trial("2026-12-24T15:00:00Z"), now)).toBe(14);
+    expect(trialDaysOnToday(trial("2026-12-17T15:00:01Z"), now)).toBe(8);
+    expect(trialDaysOnToday(trial("2026-12-17T15:00:00Z"), now)).toBeNull();
+  });
+
+  it("shows nothing when comped or read-only", () => {
+    expect(trialDaysOnToday(COMPED, now)).toBeNull();
+    expect(trialDaysOnToday({ ...trial("2026-12-24T15:00:00Z"), readOnly: true }, now)).toBeNull();
   });
 });

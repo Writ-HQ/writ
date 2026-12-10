@@ -27,7 +27,8 @@ func TestTrialNotice(t *testing.T) {
 			"ended on December 23, 2026. The workspace is now read-only.", "en lecture seule."},
 	} {
 		t.Run(string(notice), func(t *testing.T) {
-			e := m.trialNotice(trial, notice, "Example Office", toronto, "owner@example.test")
+			sendID := uuid.New()
+			e := m.trialNotice(trial, notice, "Example Office", toronto, "owner@example.test", sendID)
 			if e.To != "owner@example.test" || e.FromName != "Writ" || e.Unsubscribe != "" || e.Subject != want[0] {
 				t.Errorf("notice = %+v", e)
 			}
@@ -39,7 +40,7 @@ func TestTrialNotice(t *testing.T) {
 					t.Errorf("the notice does not say %q", w)
 				}
 			}
-			if e.Tags["tenant"] != trial.TenantID.String() || e.Tags["trial_notice"] != string(notice) {
+			if e.Tags["tenant"] != trial.TenantID.String() || e.Tags["automatic"] != "trial" || e.Tags["recipient"] != sendID.String() {
 				t.Errorf("tags = %v", e.Tags)
 			}
 		})

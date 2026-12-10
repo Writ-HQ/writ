@@ -85,29 +85,15 @@ $$;
 REVOKE ALL ON FUNCTION set_tenant_billing(uuid, text, timestamptz, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION set_tenant_billing(uuid, text, timestamptz, text) TO writ_app;
 
--- trial_notices records each email about a trial (days left, ended), so
--- each goes at most once for a trial however often the daily job runs.
--- A new trial end (set_tenant_billing) is a new trial with its own notices.
-CREATE TABLE trial_notices (
-	id            uuid PRIMARY KEY DEFAULT uuidv7(),
-	tenant_id     uuid NOT NULL REFERENCES tenants (id),
-	kind          text NOT NULL CHECK (kind IN ('days_7', 'days_2', 'ended')),
-	trial_ends_at timestamptz NOT NULL,
-	created_at    timestamptz NOT NULL DEFAULT now(),
-	updated_at    timestamptz NOT NULL DEFAULT now(),
-	UNIQUE (tenant_id, kind, trial_ends_at)
-);
+-- Writ's emails to owners about their trial are automatic sends of kind
+-- trial (one per owner, notice and trial end, in the occasion), so each
+-- goes at most once, one the provider could not take is tried again, and
+-- bounces are recorded, as for reminders about quiet cases.
+ALTER TABLE automatic_sends DROP CONSTRAINT automatic_sends_kind_check;
+ALTER TABLE automatic_sends ADD CONSTRAINT automatic_sends_kind_check
+	CHECK (kind IN ('welcome', 'birthday', 'case_quiet', 'membership_ending', 'trial'));
 
-ALTER TABLE trial_notices ENABLE ROW LEVEL SECURITY;
-ALTER TABLE trial_notices FORCE ROW LEVEL SECURITY;
-
-CREATE POLICY trial_notices_tenant ON trial_notices
-	USING (tenant_id = current_tenant_id())
-	WITH CHECK (tenant_id = current_tenant_id());
-
-GRANT SELECT, INSERT ON trial_notices TO writ_app;
-
--- The daily job finds the trials to write about before it knows any
+-- The hourly job finds the trials to write about before it knows any
 -- tenant: this function says only which live tenants are on a trial and
 -- when it ends.
 CREATE POLICY tenants_trial_scan ON tenants
@@ -144,6 +130,7 @@ ALTER TABLE social_posts ADD CONSTRAINT social_posts_failure_check
 	CHECK (failure IN ('rejected', 'disconnected', 'unknown', 'read_only'));
 
 -- +goose Down
+DELETE FROM automatic_sends WHERE kind = 'trial';
 ALTER TABLE social_posts DROP CONSTRAINT social_posts_failure_check;
 ALTER TABLE social_posts ADD CONSTRAINT social_posts_failure_check
 	CHECK (failure IN ('rejected', 'disconnected', 'unknown'));
@@ -152,7 +139,9 @@ ALTER TABLE mailings ADD CONSTRAINT mailings_schedule_failure_check
 	CHECK (schedule_failure IN ('not_allowed', 'no_settings', 'list_gone', 'no_recipients', 'audience_too_small'));
 DROP FUNCTION tenants_on_trial();
 DROP POLICY tenants_trial_scan ON tenants;
-DROP TABLE trial_notices;
+ALTER TABLE automatic_sends DROP CONSTRAINT automatic_sends_kind_check;
+ALTER TABLE automatic_sends ADD CONSTRAINT automatic_sends_kind_check
+	CHECK (kind IN ('welcome', 'birthday', 'case_quiet', 'membership_ending'));
 DROP FUNCTION set_tenant_billing(uuid, text, timestamptz, text);
 DROP TRIGGER tenants_billing_is_guarded ON tenants;
 DROP FUNCTION tenants_reject_billing_change();

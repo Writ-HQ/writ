@@ -12,8 +12,7 @@ export async function PlanSetting({ headingId, billing, timeZone, now = new Date
   const format = await getFormatter();
   const end = billing.trialEndsAt ? format.dateTime(new Date(billing.trialEndsAt), { dateStyle: "long", timeZone }) : "";
   const days = billing.trialEndsAt ? trialDaysLeft(billing.trialEndsAt, now) : 0;
-  const ended = billing.readOnly || (billing.status === "trial" && days === 0);
-  const body = billing.status === "comped" ? t("planComped") : ended ? t("planEnded", { date: end }) : t("planTrial", { date: end, days });
+  const body = billing.status === "comped" ? t("planComped") : billing.readOnly ? t("planEnded", { date: end }) : t("planTrial", { date: end, days });
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-white p-5 ring-1 ring-line">
       <div className="max-w-2xl min-w-0">

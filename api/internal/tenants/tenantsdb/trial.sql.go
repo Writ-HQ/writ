@@ -43,28 +43,6 @@ func (q *Queries) ActiveOwners(ctx context.Context) ([]uuid.UUID, error) {
 	return items, nil
 }
 
-const recordTrialNotice = `-- name: RecordTrialNotice :one
-INSERT INTO trial_notices (tenant_id, kind, trial_ends_at)
-VALUES (current_tenant_id(), $1, $2)
-ON CONFLICT (tenant_id, kind, trial_ends_at) DO NOTHING
-RETURNING id
-`
-
-type RecordTrialNoticeParams struct {
-	Kind        string
-	TrialEndsAt time.Time
-}
-
-// RecordTrialNotice records that the notice of this kind for the trial
-// ending at trial_ends_at is going out, inside database.WithSystem for the
-// tenant. No row means it went before.
-func (q *Queries) RecordTrialNotice(ctx context.Context, arg RecordTrialNoticeParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, recordTrialNotice, arg.Kind, arg.TrialEndsAt)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
-}
-
 const tenantsOnTrial = `-- name: TenantsOnTrial :many
 SELECT tenant_id::uuid AS tenant_id, trial_ends_at::timestamptz AS trial_ends_at FROM tenants_on_trial()
 `
@@ -74,8 +52,8 @@ type TenantsOnTrialRow struct {
 	TrialEndsAt time.Time
 }
 
-// TenantsOnTrial runs inside database.WithSystem with no tenant: it is the
-// one query that sees past a tenant, through the tenants_on_trial
+// TenantsOnTrial runs inside database.WithSystem with no tenant, for the
+// hourly trial notices: it is the one query that sees past a tenant, through the tenants_on_trial
 // database function, which says only which live tenants are on a trial
 // and when it ends (migration 00070).
 func (q *Queries) TenantsOnTrial(ctx context.Context) ([]TenantsOnTrialRow, error) {

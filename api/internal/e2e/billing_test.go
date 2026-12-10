@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -13,6 +15,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 const billingPath = "/v1/admin/workspace-billing"
@@ -36,7 +39,13 @@ func getTenant(t *testing.T, api http.Handler, as person, tenantID uuid.UUID) oa
 }
 
 func TestNewWorkspacesStartATrial(t *testing.T) {
-	api := newAPI(t, auth.Options{})
+	// Until Writ has billing, trials are off and new workspaces comped.
+	off := newAPI(t, auth.Options{})
+	if b := createTenantOfKind(t, off, newPlatformAdmin(t, off), "Example Charity", oapi.TenantKindCharity).Billing; b.Status != oapi.BillingStatusComped {
+		t.Errorf("with trials off, billing = %+v, want comped", b)
+	}
+
+	api := newAPIWith(t, auth.Options{}, tenants.Options{Trials: true})
 	admin := newPlatformAdmin(t, api)
 	before := time.Now()
 	for _, kind := range []oapi.TenantKind{oapi.TenantKindOffice, oapi.TenantKindAdvocacy, oapi.TenantKindCharity, oapi.TenantKindBusiness} {
@@ -63,6 +72,8 @@ func TestReadOnlyWorkspace(t *testing.T) {
 	owner, staff := tm.people["owner"], tm.people["staff"]
 	tenant := tm.tenant.Id
 	sam := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Sam", "emails": []string{"sam@example.test"}})
+	joinerEmail := uniqueEmail("joiner")
+	pending := invite(t, api, owner, tenant, joinerEmail, "staff")
 
 	ended := time.Now().Add(-time.Minute)
 	setBilling(t, api, owner, tenant, "trial", &ended)
@@ -91,12 +102,17 @@ func TestReadOnlyWorkspace(t *testing.T) {
 	requireStatus(t, call(t, api, owner, http.MethodPost, exportsPath(tenant), map[string]any{"language": "en"}), http.StatusAccepted)
 	requireStatus(t, call(t, api, tm.people["volunteer"], http.MethodDelete, memberPath(tenant, tm.ids["volunteer"]), nil), http.StatusNoContent)
 
-	// Comped, it works again.
+	// An invitation made before cannot be taken up: no one new joins.
+	joiner := newNamedPerson(t, api, "Example Joiner", joinerEmail)
+	requireError(t, accept(t, api, joiner, pending.Token), http.StatusForbidden, apierror.WorkspaceReadOnly)
+
+	// Comped, it works again, and the invitation is still there.
 	setBilling(t, api, owner, tenant, "comped", nil)
 	if b := getTenant(t, api, staff, tenant).Billing; b.ReadOnly || b.Status != oapi.BillingStatusComped || b.TrialEndsAt != nil {
 		t.Errorf("billing = %+v, want comped", b)
 	}
 	requireStatus(t, call(t, api, staff, http.MethodPatch, personPath(tenant, sam.Id), map[string]any{"first_name": "Samuel"}), http.StatusOK)
+	requireStatus(t, accept(t, api, joiner, pending.Token), http.StatusOK)
 }
 
 func TestSetWorkspaceBilling(t *testing.T) {
@@ -164,7 +180,7 @@ func TestScheduledMailingInAReadOnlyWorkspace(t *testing.T) {
 }
 
 func TestTrialNotices(t *testing.T) {
-	api := newAPI(t, auth.Options{})
+	api := newAPIWith(t, auth.Options{}, tenants.Options{Trials: true})
 	ownerEmail := uniqueEmail("owner")
 	owner := makePlatformAdmin(t, newNamedPerson(t, api, "Example Owner", ownerEmail))
 	tenant := createTenantOfKind(t, api, owner, "Example Business", oapi.TenantKindBusiness)
@@ -190,6 +206,12 @@ func TestTrialNotices(t *testing.T) {
 	}
 
 	run(end.Add(-10 * 24 * time.Hour)) // nothing yet
+	// The provider cannot take it: the notice waits for the next run.
+	down := &messaging.TrialScanWorker{DB: db.App, Mailer: (&outbox{}).mailer(), Now: func() time.Time { return end.Add(-6*24*time.Hour - time.Hour) }}
+	down.Mailer.Sender = refusingSender{}
+	if err := down.Work(t.Context(), &river.Job[messaging.TrialScanArgs]{}); err == nil {
+		t.Error("a notice that did not go was not reported")
+	}
 	run(end.Add(-6 * 24 * time.Hour))
 	run(end.Add(-5 * 24 * time.Hour)) // already told
 	run(end.Add(-time.Hour))
@@ -210,4 +232,11 @@ func TestTrialNotices(t *testing.T) {
 	if got := subjects(); len(got) != 4 || got[3] != "Your Writ trial has ended" {
 		t.Errorf("after a new trial, the owner got %q", got)
 	}
+}
+
+// refusingSender is a provider that is down.
+type refusingSender struct{}
+
+func (refusingSender) Send(context.Context, messaging.Email) (string, error) {
+	return "", errors.New("the provider is down")
 }

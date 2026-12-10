@@ -608,7 +608,7 @@ func (m Mailer) caseReminder(tenantID uuid.UUID, tenantName, to string, number i
 	n := strconv.FormatInt(number, 10)
 	var subjects []string
 	var text strings.Builder
-	var sections []invitationSection
+	var sections []writSection
 	for i, lang := range []string{"en", "fr"} {
 		words := reminderText[lang]
 		link := m.WebURL + "/" + lang + "/app/casework/" + caseID.String()
@@ -619,7 +619,7 @@ func (m Mailer) caseReminder(tenantID uuid.UUID, tenantName, to string, number i
 		}
 		text.WriteString(words.hello + "\n\n" + quiet + "\n\n" + words.button + ": " + link + "\n\n" + words.why + "\n\n")
 		text.WriteString("-- \n" + sprintf(words.sentFor, tenantName) + "\n")
-		sections = append(sections, invitationSection{
+		sections = append(sections, writSection{
 			Lang: lang, Paragraphs: []string{words.hello, quiet}, Link: link, Button: words.button,
 			After: words.why, SentFor: sprintf(words.sentFor, tenantName),
 		})
@@ -628,7 +628,7 @@ func (m Mailer) caseReminder(tenantID uuid.UUID, tenantName, to string, number i
 	var html bytes.Buffer
 	// The template and its data are Writ's own; executing cannot fail
 	// except on a programming error, which the tests catch.
-	_ = invitationPage.Execute(&html, map[string]any{"Lang": "en", "Subject": subject, "Sections": sections})
+	_ = writPage.Execute(&html, map[string]any{"Lang": "en", "Subject": subject, "Sections": sections})
 	return Email{
 		From: m.From, FromName: "Writ", To: to, Subject: subject, Text: text.String(), HTML: html.String(),
 		Tags: map[string]string{"tenant": tenantID.String(), "automatic": string(AutomaticCaseQuiet), "recipient": sendID.String()},

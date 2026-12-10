@@ -465,7 +465,7 @@ var allTables = []string{
 	"person_organisations", "person_phones", "person_relationships",
 	"person_tags", "security_events", "shift_signups", "shifts", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
-	"social_posts", "social_threads", "tags", "tasks", "tenants", "trial_notices", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
+	"social_posts", "social_threads", "tags", "tasks", "tenants", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -738,13 +738,13 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// conversation and the comment thread (seedSocial); and two
 		// emails, one filed and one not (seedCaseEmail).
 		// Organisations, relationships, automatic messages, payments,
-		// mail templates, activities, tasks, memberships, shifts, API keys, webhooks and trial notices are not
+		// mail templates, activities, tasks, memberships, shifts, API keys and webhooks are not
 		// in the shared fixture: their own isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
 			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
 			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0,
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
-			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0, "trial_notices": 0}
+			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]

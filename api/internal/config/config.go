@@ -48,6 +48,10 @@ type Config struct {
 	// TenantSelfServe lets any signed-in user create a tenant. When false,
 	// only platform administrators may (TENANT_SELF_SERVE, default false).
 	TenantSelfServe bool
+	// TenantTrials starts every new tenant but a campaign on the 14-day
+	// free trial (decision 0064). When false, new tenants are comped, as
+	// they must be until Writ has billing (TENANT_TRIALS, default false).
+	TenantTrials bool
 	// Environment names where the API is running: local, staging or
 	// production (ENVIRONMENT, default production, the strictest).
 	Environment string
@@ -206,6 +210,13 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, fmt.Errorf("TENANT_SELF_SERVE: %q is not true or false", v))
 		}
 		cfg.TenantSelfServe = selfServe
+	}
+	if v := strings.TrimSpace(getenv("TENANT_TRIALS")); v != "" {
+		trials, err := strconv.ParseBool(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("TENANT_TRIALS: %q is not true or false", v))
+		}
+		cfg.TenantTrials = trials
 	}
 
 	if v := strings.TrimSpace(getenv("ENVIRONMENT")); v != "" {

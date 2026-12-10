@@ -1,7 +1,6 @@
 package database_test
 
 import (
-	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -184,58 +183,4 @@ func TestTenantBillingIsLockedDown(t *testing.T) {
 			t.Errorf("writ_app sees %d tenants with the setting on, err = %v", n, err)
 		}
 	})
-}
-
-func TestTenantCannotReadOrWriteAnotherTenantsTrialNotices(t *testing.T) {
-	ctx := t.Context()
-	f := newFixture(t)
-	end := time.Now().Add(time.Hour).UTC().Truncate(time.Microsecond)
-	record := func(tenantID uuid.UUID) (bool, error) {
-		var fresh bool
-		err := database.WithSystem(ctx, db.App, tenantID, func(tx pgx.Tx) error {
-			_, err := tenantsdb.New(tx).RecordTrialNotice(ctx, tenantsdb.RecordTrialNoticeParams{Kind: "days_2", TrialEndsAt: end})
-			if errors.Is(err, pgx.ErrNoRows) {
-				return nil
-			}
-			fresh = err == nil
-			return err
-		})
-		return fresh, err
-	}
-	if fresh, err := record(f.a.tenant.ID); err != nil || !fresh {
-		t.Fatalf("first notice: fresh = %v, err = %v", fresh, err)
-	}
-	if fresh, err := record(f.a.tenant.ID); err != nil || fresh {
-		t.Errorf("the same notice again: fresh = %v, err = %v", fresh, err)
-	}
-	// B's first notice of the same kind is its own.
-	if fresh, err := record(f.b.tenant.ID); err != nil || !fresh {
-		t.Errorf("the other tenant's notice: fresh = %v, err = %v", fresh, err)
-	}
-
-	err := inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
-		var n int
-		if err := tx.QueryRow(ctx, "SELECT count(*) FROM trial_notices WHERE tenant_id = $1", f.a.tenant.ID).Scan(&n); err != nil {
-			return err
-		}
-		if n != 0 {
-			t.Errorf("B sees %d of A's notices", n)
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	err = inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, "INSERT INTO trial_notices (tenant_id, kind, trial_ends_at) VALUES ($1, 'ended', now())", f.a.tenant.ID)
-		return err
-	})
-	requireSQLState(t, err, insufficientPrivilege)
-	for _, sql := range []string{"UPDATE trial_notices SET kind = 'ended'", "DELETE FROM trial_notices"} {
-		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
-			_, err := tx.Exec(ctx, sql)
-			return err
-		})
-		requireSQLState(t, err, insufficientPrivilege)
-	}
 }

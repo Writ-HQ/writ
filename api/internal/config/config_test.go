@@ -186,6 +186,22 @@ func TestLoadTenantSelfServe(t *testing.T) {
 	}
 }
 
+func TestLoadTenantTrials(t *testing.T) {
+	for value, want := range map[string]bool{"": false, "false": false, "true": true, "1": true} {
+		cfg, err := Load(required(map[string]string{"TENANT_TRIALS": value}))
+		if err != nil {
+			t.Fatalf("TENANT_TRIALS=%q: %v", value, err)
+		}
+		if cfg.TenantTrials != want {
+			t.Errorf("TENANT_TRIALS=%q: TenantTrials = %v, want %v", value, cfg.TenantTrials, want)
+		}
+	}
+	// A typo must not quietly start or skip trials.
+	if _, err := Load(required(map[string]string{"TENANT_TRIALS": "yes please"})); err == nil || !strings.Contains(err.Error(), "TENANT_TRIALS") {
+		t.Errorf("Load() error = %v, want one naming TENANT_TRIALS", err)
+	}
+}
+
 func TestLoadEnvironment(t *testing.T) {
 	for env, wantDocs := range map[string]bool{"": false, "production": false, "staging": true, "local": true} {
 		cfg, err := Load(required(map[string]string{"ENVIRONMENT": env}))
