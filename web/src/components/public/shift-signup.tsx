@@ -10,13 +10,16 @@ import { inLanguage, shiftTimes, type PublicShift } from "@/lib/shifts/shifts";
 
 import { buttonStyle, Notice, PublicPage } from "./public-page";
 
-type Load = { status: "loading" } | { status: "missing" } | { status: "failed" } | { status: "ready"; shift: PublicShift };
+// `started` is worked out when the shift is read: its page takes no
+// requests once the shift has begun, though it shows the shift until it
+// is over.
+type Load = { status: "loading" } | { status: "missing" } | { status: "failed" } | { status: "ready"; shift: PublicShift; started: boolean };
 
 type Send =
   | { status: "idle" }
   | { status: "sending" }
   | { status: "invalid"; problems: Partial<Record<SignupField, Problem>> }
-  | { status: "full" | "started" | "closed" | "busy" | "failed" }
+  | { status: "full" | "started" | "closed" | "busy" | "unavailable" | "failed" }
   | { status: "done"; email: string };
 
 // A public volunteer shift's page, at /{locale}/volunteer/{key} (decision
@@ -35,7 +38,7 @@ export function ShiftSignup({ shiftKey }: { shiftKey: string }) {
       .GET("/v1/volunteer-shift", { params: { query: { key: shiftKey } } })
       .then(({ data, response }) => {
         if (!live) return;
-        if (data) setLoad({ status: "ready", shift: data });
+        if (data) setLoad({ status: "ready", shift: data, started: Date.parse(data.starts_at) <= Date.now() });
         else setLoad({ status: response.status === 404 ? "missing" : "failed" });
       })
       .catch(() => live && setLoad({ status: "failed" }));
@@ -65,13 +68,13 @@ export function ShiftSignup({ shiftKey }: { shiftKey: string }) {
     case "ready":
       return (
         <PublicPage localeHref={localeHref} organisation={shown.shift.organisation}>
-          <Filled shift={shown.shift} />
+          <Filled shift={shown.shift} started={shown.started} />
         </PublicPage>
       );
   }
 }
 
-function Filled({ shift }: { shift: PublicShift }) {
+function Filled({ shift, started }: { shift: PublicShift; started: boolean }) {
   const t = useTranslations("ShiftSignup");
   const format = useFormatter();
   const locale = useLocale() === "fr" ? "fr" : "en";
@@ -109,6 +112,7 @@ function Filled({ shift }: { shift: PublicShift }) {
       else if (response.status === 409) setSend({ status: error?.code === "shift_full" ? "full" : "started" });
       else if (response.status === 404) setSend({ status: "closed" });
       else if (response.status === 429) setSend({ status: "busy" });
+      else if (response.status === 503) setSend({ status: "unavailable" });
       else setSend({ status: "failed" });
     } catch {
       setSend({ status: "failed" });
@@ -129,7 +133,7 @@ function Filled({ shift }: { shift: PublicShift }) {
     className: inputStyle,
   });
   const general =
-    send.status === "full" || send.status === "started" || send.status === "closed" || send.status === "busy" || send.status === "failed"
+    send.status === "full" || send.status === "started" || send.status === "closed" || send.status === "busy" || send.status === "unavailable" || send.status === "failed"
       ? t(`errors.${send.status}`)
       : send.status === "invalid" && Object.keys(problems).length === 0
         ? t("errors.failed")
@@ -158,9 +162,9 @@ function Filled({ shift }: { shift: PublicShift }) {
         </p>
       ))}
 
-      {full ? (
+      {started || full ? (
         <p role="status" className="mt-7 rounded-[10px] bg-panel px-3.5 py-2.5 text-[14px] text-ink/80">
-          {t("full")}
+          {t(started ? "started" : "full")}
         </p>
       ) : (
         <form onSubmit={submit} className="mt-7 grid gap-4">

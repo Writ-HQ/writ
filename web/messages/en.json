@@ -853,6 +853,7 @@
     "placesLeftLabel": "Places left",
     "placesLeft": "{count, plural, =0 {No places left} one {One place left} other {# places left}}",
     "full": "Every place is taken. Thank you for offering.",
+    "started": "This shift has started, so its page takes no more requests. Thank you for offering.",
     "firstName": "First name",
     "lastName": "Last name",
     "optional": "Optional",
@@ -869,7 +870,8 @@
       "started": "This shift has started. Your details weren’t sent.",
       "closed": "This shift’s page has closed. Your details weren’t sent.",
       "busy": "Too many requests from this connection. Try again later.",
-      "failed": "Your request couldn’t be sent. Try again in a few minutes."
+      "failed": "Your request couldn’t be sent. Try again in a few minutes.",
+      "unavailable": "This page can’t send email right now, so your place couldn’t be held. Try again later."
     }
   },
   "ShiftConfirm": {
@@ -889,7 +891,7 @@
     },
     "missing": {
       "title": "This link doesn’t work",
-      "body": "It may have expired: links work for 24 hours, until the shift starts. Ask for a place on the shift’s page again."
+      "body": "It may have expired: links work for 24 hours, until the shift is over. Ask for a place on the shift’s page again."
     },
     "failed": {
       "title": "Something went wrong",
@@ -929,7 +931,10 @@
   "App": {
     "common": {
       "close": "Close",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "copy": "Copy",
+      "copied": "Copied",
+      "open": "Open"
     },
     "errors": {
       "failed": "That didn’t work. Please try again.",
@@ -1905,9 +1910,6 @@
       "link": {
         "en": "English page",
         "fr": "French page",
-        "copy": "Copy",
-        "copied": "Copied",
-        "open": "Open",
         "embed": "Put it on your website",
         "embedHint": "Paste this into a page of your own website to show the form there. It shows the picture, the text and the form, and works the same as the page."
       },
@@ -3951,6 +3953,8 @@
       "pageClosed": "Closed: only the team signs people up.",
       "links": "Links to its page",
       "linksHint": "Share one of these. A place asked for there is held for 24 hours, until the person follows the link emailed to them.",
+      "linkEn": "English page",
+      "linkFr": "French page",
       "length": "{h, plural, =0 {{m} min} other {{m, plural, =0 {{h} h} other {{h} h {m} min}}}}",
       "status": {
         "confirmed": "Signed up",
@@ -4023,6 +4027,7 @@
         "byTeam": "Signed up by {name}, {date}",
         "cannot": "That can’t be done now. Reload the page to see where the shift stands.",
         "fullNow": "Every place is taken: no room to sign them up again.",
+        "changeHours": "Change hours",
         "chosen": "Sign up {name}?",
         "notThem": "Someone else",
         "add": "Sign up",
@@ -4087,7 +4092,11 @@
         "hours": "Hours given",
         "log": "Log hours",
         "noHours": "No hours yet.",
-        "more": "Only the latest 20 are shown.",
+        "allHours": "See all their hours",
+        "hoursTitle": "Hours given",
+        "hoursDescription": "Every hour {name} gave, latest first.",
+        "hoursError": "Hours couldn’t be loaded.",
+        "hoursErrorBody": "Try again in a few minutes.",
         "profileTitle": "Skills and availability",
         "profileHint": "What they can do, and when they are usually free.",
         "logTitle": "Log hours",

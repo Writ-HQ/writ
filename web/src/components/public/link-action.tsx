@@ -1,52 +1,45 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { paragraphs } from "@/lib/public-api";
-import { shiftTimes } from "@/lib/shifts/shifts";
 
 import { buttonStyle, Notice, PublicPage } from "./public-page";
 
 // What a link's page knows once the link is read: who sent it, what for,
 // and whether it has been followed already; `thanks` is the organisation's
-// own message, shown once it is done. A volunteer shift's link also
-// carries when and where the shift is.
-export type LinkInfo = {
-  organisation: string;
-  title?: string;
-  thanks?: string;
-  shift?: { starts_at: string; ends_at: string; time_zone: string; place: string };
-  done: boolean;
-};
+// own message, shown once it is done. A page can carry more (a volunteer
+// shift's link carries when and where it is) and show it with `details`.
+export type LinkInfo = { organisation: string; title?: string; thanks?: string; done: boolean };
 
-type Result = { status: number; info?: LinkInfo };
+type Result<I> = { status: number; info?: I };
 
-type State =
+type State<I> =
   | { status: "loading" }
   | { status: "missing" | "failed" }
-  | { status: "ready" | "working"; info: LinkInfo }
-  | { status: "done"; info: LinkInfo; already: boolean };
+  | { status: "ready" | "working"; info: I }
+  | { status: "done"; info: I; already: boolean };
 
-type Props = {
+type Props<I extends LinkInfo> = {
   /** The messages namespace: SignupConfirm, ShiftConfirm or Unsubscribe. */
   namespace: "SignupConfirm" | "ShiftConfirm" | "Unsubscribe";
   /** The link's token; "" when the link has none. */
   token: string;
   /** Reads the link, changing nothing. */
-  read: (token: string) => Promise<Result>;
+  read: (token: string) => Promise<Result<I>>;
   /** Does what the link is for. */
-  act: (token: string) => Promise<Result>;
+  act: (token: string) => Promise<Result<I>>;
+  /** What else the page shows about the link, under its words. */
+  details?: (info: I) => ReactNode;
 };
 
 // The page behind a link in an email: a confirmation link or an
 // unsubscribe link. Opening it only reads the link, since mail scanners
 // open links too; the change happens when the person presses the button.
-export function LinkAction({ namespace, token, read, act }: Props) {
+export function LinkAction<I extends LinkInfo>({ namespace, token, read, act, details }: Props<I>) {
   const t = useTranslations(namespace);
-  const ts = useTranslations("ShiftConfirm");
-  const format = useFormatter();
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [state, setState] = useState<State<I>>({ status: "loading" });
 
   useEffect(() => {
     if (!token) return;
@@ -63,7 +56,7 @@ export function LinkAction({ namespace, token, read, act }: Props) {
     };
   }, [token, read]);
 
-  async function go(info: LinkInfo) {
+  async function go(info: I) {
     setState({ status: "working", info });
     try {
       const result = await act(token);
@@ -74,20 +67,7 @@ export function LinkAction({ namespace, token, read, act }: Props) {
     }
   }
 
-  const shown: State = token ? state : { status: "missing" };
-  const shift = (info: LinkInfo) =>
-    info.shift && (
-      <dl className="mt-4 grid gap-1 text-[15px] leading-[22px]">
-        <dt className="sr-only">{ts("when")}</dt>
-        <dd>{shiftTimes(format, info.shift, info.shift.time_zone)}</dd>
-        {info.shift.place && (
-          <>
-            <dt className="sr-only">{ts("where")}</dt>
-            <dd>{info.shift.place}</dd>
-          </>
-        )}
-      </dl>
-    );
+  const shown: State<I> = token ? state : { status: "missing" };
   let card;
   switch (shown.status) {
     case "loading":
@@ -109,7 +89,7 @@ export function LinkAction({ namespace, token, read, act }: Props) {
             title={t(shown.already ? "already.title" : "done.title")}
             body={t(shown.already ? "already.body" : "done.body", { organisation: shown.info.organisation, title: shown.info.title ?? "" })}
           />
-          {shift(shown.info)}
+          {details?.(shown.info)}
           {paragraphs(shown.info.thanks).map((p, i) => (
             <p key={i} className="mt-3 text-[15px] leading-[22px] whitespace-pre-line text-ink">
               {p}
@@ -127,7 +107,7 @@ export function LinkAction({ namespace, token, read, act }: Props) {
           <p className="mt-2 text-[15px] leading-[22px] text-muted">
             {t("body", { organisation: shown.info.organisation, title: shown.info.title ?? "" })}
           </p>
-          {shift(shown.info)}
+          {details?.(shown.info)}
           <button
             type="button"
             onClick={() => go(shown.info)}

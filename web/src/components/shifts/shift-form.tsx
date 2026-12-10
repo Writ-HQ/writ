@@ -54,10 +54,7 @@ export function ShiftForm({ shift, skills, timeZone, today, create, update, onDo
         setProblems({});
         if (shift) {
           const got = await change.run([locale, shift.id, checked.body], t("saved"), { conflict: t("cannotChange") });
-          if (got.ok) {
-            router.refresh();
-            onDone?.();
-          }
+          if (got.ok) onDone?.();
         } else {
           const got = await make.run([locale, checked.body], t("added"));
           if (got.ok) router.push(`/app/shifts/${got.data.id}`);
@@ -73,7 +70,7 @@ export function ShiftForm({ shift, skills, timeZone, today, create, update, onDo
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("start")}>{(p) => <Input {...p} type="time" value={f.start} onChange={(e) => set("start", e.target.value)} />}</Field>
-        <Field label={t("end")} hint={f.end <= f.start ? t("nextDay") : undefined} error={error("length")}>
+        <Field label={t("end")} hint={f.end < f.start ? t("nextDay") : undefined} error={error("length")}>
           {(p) => <Input {...p} type="time" value={f.end} onChange={(e) => set("end", e.target.value)} />}
         </Field>
       </div>

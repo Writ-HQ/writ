@@ -159,7 +159,8 @@ screens" below).
   those over, latest first (`?when=past`), with a page of 25.
 - **A new shift** (`/app/shifts/new`) and its edit dialog take a day, a
   start and an end on the workspace's clock. An end no later than the
-  start is on the next day, so a night shift needs no second date.
+  start is on the next day, so a night shift needs no second date. An
+  end equal to the start is refused as a likely slip.
 - **A shift's page** (`/app/shifts/[id]`) shows its details, the links
   to its public page in English and French when it is open, and
   everyone on it:
@@ -176,11 +177,16 @@ screens" below).
   evenings), the shifts they are on next, and their latest 20 hours.
   Staff log hours by hand (typed as 2, 1.5 or 1:30), and change any
   hours. They delete only hours logged by hand; hours from a shift go
-  when the place is no longer marked as came.
+  when the place is no longer marked as came. Older hours are on the
+  person's hours page (`/app/contacts/[id]/volunteer-hours`, 50 to a
+  page), which a place marked as came links to from the shift's page.
 - **The public pages** call the API from the browser, as signup forms
   do (decision 0023):
   - `/[locale]/volunteer/[key]` shows the shift on the workspace's
     clock and how many places are left, and asks for a name and email.
+    Once the shift has started it still shows the shift, but no form,
+    since the API takes no more requests; a place already held can be
+    confirmed until the shift is over.
     "Keep me informed" is unticked by default, and the honeypot field
     is hidden.
   - `/[locale]/volunteer/confirm` reads the link without changing

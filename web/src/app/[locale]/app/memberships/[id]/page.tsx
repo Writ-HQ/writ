@@ -10,7 +10,7 @@ import { StatusPill } from "@/components/memberships/memberships-table";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { canAskPayment, canRenew, dayText, typeName } from "@/lib/memberships/memberships";
+import { canAskPayment, canRenew, typeName } from "@/lib/memberships/memberships";
 import { hasMemberships, loadTypes } from "@/lib/memberships/server";
 import { formatCents } from "@/lib/payments/payments";
 import { loadPaymentAccount, takesPayments } from "@/lib/payments/server";
@@ -18,6 +18,7 @@ import { fullName } from "@/lib/people/people";
 import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
+import { dayText } from "@/lib/workspace/time-zone";
 import { isId } from "@/lib/workspace/workspace";
 
 import { askMembershipPayment, cancelMembership, deleteMembership, renewMembership } from "../actions";

@@ -40,6 +40,7 @@ export async function loadShifts(ctx: Ctx, when: When, cursor?: string): Promise
 
 /** A shift's places; null if they could not be loaded. */
 export async function loadSignups(ctx: Ctx, shiftId: string): Promise<Signup[] | null> {
+  if (!readsShifts(ctx)) return null;
   const got = await callApi(() =>
     ctx.api.GET("/v1/tenants/{tenant_id}/shifts/{shift_id}/signups", { params: { path: { tenant_id: ctx.current.id, shift_id: shiftId } } }),
   );
@@ -57,4 +58,16 @@ export async function loadVolunteering(ctx: Ctx, personId: string): Promise<{ vo
   const volunteering = orProblem(v, ctx);
   const hours = orProblem(h, ctx);
   return volunteering && hours && { volunteering, hours: hours.data, more: !!hours.page.next_cursor };
+}
+
+/** A page of a person's hours, latest first; null if they could not be loaded. */
+export async function loadHours(ctx: Ctx, personId: string, cursor?: string): Promise<{ data: Hours[]; next: string | null } | null> {
+  if (!readsShifts(ctx)) return null;
+  const got = await callApi(() =>
+    ctx.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours", {
+      params: { path: { tenant_id: ctx.current.id, person_id: personId }, query: { limit: 50, ...(cursor ? { cursor } : {}) } },
+    }),
+  );
+  const page = orProblem(got, ctx);
+  return page && { data: page.data, next: page.page.next_cursor ?? null };
 }

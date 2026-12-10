@@ -110,6 +110,10 @@ describe("checkShift", () => {
     expect(got.ok && [got.body.starts_at, got.body.ends_at]).toEqual(["2026-12-13T03:00:00Z", "2026-12-13T11:00:00Z"]);
   });
 
+  it("refuses an end equal to the start", () => {
+    expect(checkShift(form({ start: "09:00", end: "09:00" }), zone)).toEqual({ ok: false, problems: { length: true } });
+  });
+
   it("needs a title, a real time and a number of places", () => {
     const got = checkShift(form({ titleEn: " ", date: "2026-02-30", spots: "0" }), zone);
     expect(got).toEqual({ ok: false, problems: { title: true, time: true, spots: true } });

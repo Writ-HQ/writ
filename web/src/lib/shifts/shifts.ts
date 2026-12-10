@@ -162,8 +162,9 @@ function nextDay(date: string): string {
 
 /**
  * Checks a shift's form before it goes to the API, which checks again. An
- * end no later than the start is on the next day, so a night shift is one
- * day and two times.
+ * end before the start is on the next day, so a night shift is one day and
+ * two times. An end equal to the start is refused: it is more likely a
+ * slip than a shift of a whole day.
  */
 export function checkShift(f: ShiftForm, zone: string): { ok: true; body: ShiftBody } | { ok: false; problems: Partial<Record<ShiftProblem, true>> } {
   const problems: Partial<Record<ShiftProblem, true>> = {};
@@ -179,6 +180,7 @@ export function checkShift(f: ShiftForm, zone: string): { ok: true; body: ShiftB
   const startsAt = fromWallClock({ date: f.date, time: f.start }, zone);
   const endsAt = f.end > f.start ? fromWallClock({ date: f.date, time: f.end }, zone) : fromWallClock({ date: nextDay(f.date), time: f.end }, zone);
   if (!startsAt || !endsAt) problems.time = true;
+  else if (f.end === f.start) problems.length = true;
   else {
     const minutes = (Date.parse(endsAt) - Date.parse(startsAt)) / 60_000;
     if (minutes < 1 || minutes > MINUTES_MAX) problems.length = true;

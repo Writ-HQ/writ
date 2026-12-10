@@ -1,10 +1,12 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import { placesLeft, shiftTimes, shiftTitle, type Shift, type SignupStatus } from "@/lib/shifts/shifts";
+import { placesLeft, shiftTitle, type Shift, type SignupStatus } from "@/lib/shifts/shifts";
+
+import { useShiftTimes } from "./hooks";
 
 /** A place's status as a small pill. */
 export function SignupPill({ status }: { status: SignupStatus }) {
@@ -16,12 +18,6 @@ export function SignupPill({ status }: { status: SignupStatus }) {
     cancelled: "bg-panel text-muted",
   };
   return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[12px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
-}
-
-/** A shift's day and times on the workspace's clock. */
-export function useShiftTimes(zone: string) {
-  const format = useFormatter();
-  return (s: { starts_at: string; ends_at: string }) => shiftTimes(format, s, zone);
 }
 
 /** Shifts: what, when, where and how many places are taken. Each opens its own page. */

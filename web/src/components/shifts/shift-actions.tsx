@@ -4,8 +4,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/app/button";
+import { CopyRow, useOrigin } from "@/components/app/copy-row";
 import { ConfirmButton, Dialog } from "@/components/app/dialog";
-import { CopyRow, useOrigin } from "@/components/forms/form-link";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
@@ -68,12 +68,12 @@ export function ShiftActions({
 
 /** A public shift's page, in English and French, to share. */
 export function ShiftLinks({ shiftKey }: { shiftKey: string }) {
-  const t = useTranslations("App.forms.link");
+  const t = useTranslations("App.shifts");
   const origin = useOrigin();
   return (
     <div className="flex flex-col gap-3">
       {(["en", "fr"] as const).map((lang) => (
-        <CopyRow key={lang} label={t(lang)} value={origin ? shiftLink(origin, lang, shiftKey) : ""} />
+        <CopyRow key={lang} label={t(lang === "en" ? "linkEn" : "linkFr")} value={origin ? shiftLink(origin, lang, shiftKey) : ""} />
       ))}
     </div>
   );

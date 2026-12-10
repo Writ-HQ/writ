@@ -13,7 +13,7 @@ import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
 import { fullName } from "@/lib/people/people";
 import { orProblem } from "@/lib/people/server";
-import { isOver, placesLeft, shiftTimes, shiftTitle, skillName } from "@/lib/shifts/shifts";
+import { inLanguage, isOver, placesLeft, shiftTimes, shiftTitle, skillName } from "@/lib/shifts/shifts";
 import { hasShifts, loadSignups, loadSkills } from "@/lib/shifts/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
@@ -30,6 +30,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("metaTitle")} — Writ` };
 }
 
+// Read outside the component: the time is taken once per request, and lint
+// keeps impure calls such as new Date() out of the render itself.
 const rightNow = () => new Date();
 
 // One shift: when and where, the skills it wants, its page's links when
@@ -64,7 +66,7 @@ export default async function ShiftPage({ params, searchParams }: Props) {
   ]);
   const format = await getFormatter();
   const zone = ws.current.timeZone;
-  const description = locale === "fr" ? shift.description_fr || shift.description_en : shift.description_en || shift.description_fr;
+  const description = inLanguage({ en: shift.description_en || null, fr: shift.description_fr || null }, locale);
   const wanted = (skills ?? []).filter((s) => shift.skill_ids.includes(s.id)).map((s) => skillName(s, locale));
 
   return (

@@ -853,6 +853,7 @@
     "placesLeftLabel": "Places restantes",
     "placesLeft": "{count, plural, =0 {Plus aucune place} one {Une place restante} other {# places restantes}}",
     "full": "Toutes les places sont prises. Merci de votre offre.",
+    "started": "Ce quart a commencé : sa page ne prend plus de demandes. Merci de votre offre.",
     "firstName": "Prénom",
     "lastName": "Nom",
     "optional": "Facultatif",
@@ -869,7 +870,8 @@
       "started": "Ce quart a commencé. Vos renseignements n’ont pas été envoyés.",
       "closed": "La page de ce quart est fermée. Vos renseignements n’ont pas été envoyés.",
       "busy": "Trop de demandes depuis cette connexion. Réessayez plus tard.",
-      "failed": "Votre demande n’a pas pu être envoyée. Réessayez dans quelques minutes."
+      "failed": "Votre demande n’a pas pu être envoyée. Réessayez dans quelques minutes.",
+      "unavailable": "Cette page ne peut pas envoyer de courriel pour l’instant : votre place n’a pas pu être réservée. Réessayez plus tard."
     }
   },
   "ShiftConfirm": {
@@ -889,7 +891,7 @@
     },
     "missing": {
       "title": "Ce lien ne fonctionne pas",
-      "body": "Il a peut-être expiré : les liens fonctionnent 24 heures, jusqu’au début du quart. Demandez une place de nouveau sur la page du quart."
+      "body": "Il a peut-être expiré : les liens fonctionnent 24 heures, jusqu’à la fin du quart. Demandez une place de nouveau sur la page du quart."
     },
     "failed": {
       "title": "Un problème est survenu",
@@ -929,7 +931,10 @@
   "App": {
     "common": {
       "close": "Fermer",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "copy": "Copier",
+      "copied": "Copié",
+      "open": "Ouvrir"
     },
     "errors": {
       "failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
@@ -1905,9 +1910,6 @@
       "link": {
         "en": "Page en anglais",
         "fr": "Page en français",
-        "copy": "Copier",
-        "copied": "Copié",
-        "open": "Ouvrir",
         "embed": "L’ajouter à votre site Web",
         "embedHint": "Collez ce code dans une page de votre propre site pour y afficher le formulaire. Il montre l’image, le texte et le formulaire, et fonctionne comme la page."
       },
@@ -3951,6 +3953,8 @@
       "pageClosed": "Fermée : seule l’équipe inscrit des gens.",
       "links": "Liens vers sa page",
       "linksHint": "Partagez l’un de ces liens. Une place demandée sur la page est réservée 24 heures, jusqu’à ce que la personne suive le lien reçu par courriel.",
+      "linkEn": "Page en anglais",
+      "linkFr": "Page en français",
       "length": "{h, plural, =0 {{m} min} other {{m, plural, =0 {{h} h} other {{h} h {m}}}}}",
       "status": {
         "confirmed": "Inscrit",
@@ -4023,6 +4027,7 @@
         "byTeam": "Inscrit par {name}, {date}",
         "cannot": "Impossible pour l’instant. Rechargez la page pour voir où en est le quart.",
         "fullNow": "Toutes les places sont prises : impossible de réinscrire cette personne.",
+        "changeHours": "Modifier les heures",
         "chosen": "Inscrire {name}?",
         "notThem": "Quelqu’un d’autre",
         "add": "Inscrire",
@@ -4087,7 +4092,11 @@
         "hours": "Heures données",
         "log": "Inscrire des heures",
         "noHours": "Aucune heure pour l’instant.",
-        "more": "Seules les 20 dernières sont affichées.",
+        "allHours": "Voir toutes ses heures",
+        "hoursTitle": "Heures données",
+        "hoursDescription": "Toutes les heures données par {name}, les plus récentes d’abord.",
+        "hoursError": "Les heures n’ont pas pu être chargées.",
+        "hoursErrorBody": "Réessayez dans quelques minutes.",
         "profileTitle": "Compétences et disponibilités",
         "profileHint": "Ce que la personne sait faire, et quand elle est habituellement libre.",
         "logTitle": "Inscrire des heures",

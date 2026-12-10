@@ -14,7 +14,8 @@ import { actionWorkspace } from "@/lib/workspace/server";
 // Volunteer shifts (decision 0063): skills and deleting shifts are owners'
 // and admins' (shift.manage); owners, admins and staff make shifts, sign
 // people up, mark their places and log hours (shift.write). The API checks
-// both again.
+// both again. Every change refreshes the page it was made from, except
+// making and deleting a shift, after which the page moves on.
 
 async function workspaceFor(locale: string, permission: Permission) {
   const ctx = await actionWorkspace(locale);
@@ -98,7 +99,9 @@ export async function updateShift(locale: string, shiftId: string, input: unknow
   const got = await callApi(() =>
     ctx.api.PUT("/v1/tenants/{tenant_id}/shifts/{shift_id}", { params: { path: { tenant_id: ctx.current.id, shift_id: shiftId } }, body: b.data }),
   );
-  return settle(got, ctx.session, ctx.locale, () => null);
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
 }
 
 /** Deletes a shift; hours given on it stay the volunteers'. */
@@ -121,7 +124,9 @@ export async function signUp(locale: string, shiftId: string, personId: string):
       body: { person_id: personId },
     }),
   );
-  return settle(got, ctx.session, ctx.locale, () => null);
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
 }
 
 const status = z.enum(["confirmed", "cancelled", "attended", "no_show"]);

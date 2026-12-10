@@ -536,7 +536,7 @@ admins and staff; .manage (skills, deleting shifts) owners and admins.
 Merging keeps the place further along; erase and retention purge places
 and hours (holds that ran out, shifts deleted 90 days ago). Web:
 /app/shifts (list, new, [id] with places, skills), a Volunteering card
-on the person page, and the public /[locale]/volunteer/[key] and
+on the person page with /app/contacts/[id]/volunteer-hours, and the public /[locale]/volunteer/[key] and
 /volunteer/confirm pages (not framed). See /docs/decisions/0063.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors

@@ -8,20 +8,12 @@ import { Link, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
 import { fullName } from "@/lib/people/people";
-import { hoursAndMinutes, nextStatuses, type Shift, type Signup, type SignupStatus } from "@/lib/shifts/shifts";
+import { nextStatuses, type Shift, type Signup, type SignupStatus } from "@/lib/shifts/shifts";
 
+import { useLength } from "./hooks";
 import { SignupPill } from "./shifts-table";
 
 type SetStatus = (locale: string, shiftId: string, signupId: string, to: unknown) => Promise<ActionResult>;
-
-/** A length in minutes as the reader says it: "2 h 30 min". */
-export function useLength() {
-  const t = useTranslations("App.shifts");
-  return (minutes: number) => {
-    const { h, m } = hoursAndMinutes(minutes);
-    return t("length", { h, m });
-  };
-}
 
 /**
  * Everyone on a shift, cancelled places too, in the order they signed up,
@@ -51,6 +43,11 @@ export function Signups({ shift, signups, now, canWrite, setStatus }: { shift: S
               )}
               <SignupPill status={s.status} />
               {s.minutes !== null && <span className="text-[12.5px] text-muted">{length(s.minutes)}</span>}
+              {s.hours_id && canWrite && !s.person.deleted && (
+                <Link href={`/app/contacts/${s.person.id}/volunteer-hours`} className="text-[12.5px] text-muted underline-offset-2 hover:text-ink hover:underline">
+                  {t("changeHours")}
+                </Link>
+              )}
             </p>
             <p className="text-[12.5px] text-muted">
               {s.source === "public"

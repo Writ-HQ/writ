@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/app/button";
 import { ConfirmButton, Dialog } from "@/components/app/dialog";
@@ -9,11 +9,10 @@ import { Field, Input, Textarea } from "@/components/app/field";
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
-import { dayText } from "@/lib/memberships/memberships";
 import { checkHours, days, lengthText, NOTE_MAX, parts, shiftTitle, skillName, type Hours, type HoursProblem, type Skill, type Slot, type Volunteering } from "@/lib/shifts/shifts";
+import { dayText } from "@/lib/workspace/time-zone";
 
-import { useShiftTimes } from "./shifts-table";
-import { useLength } from "./signups";
+import { useLength, useShiftTimes } from "./hooks";
 
 type Actions = {
   setVolunteering: (locale: string, personId: string, input: unknown) => Promise<ActionResult>;
@@ -53,7 +52,6 @@ export function VolunteeringCard({
   const length = useLength();
   const times = useShiftTimes(timeZone);
   const [profile, setProfile] = useState(false);
-  const [logging, setLogging] = useState<Hours | "new" | null>(null);
   const names = new Map(skills.map((s) => [s.id, skillName(s, locale)]));
   const theirSkills = volunteering.skill_ids.map((id) => names.get(id)).filter((n): n is string => !!n);
 
@@ -93,36 +91,76 @@ export function VolunteeringCard({
         )}
       </section>
 
-      <section>
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-[13px] font-medium text-ink/80">{t("hours")}</h3>
-          {canWrite && (
-            <Button size="sm" onClick={() => setLogging("new")}>
-              {t("log")}
-            </Button>
-          )}
-        </div>
-        {hours.length === 0 ? (
-          <p className="mt-1 text-muted">{t("noHours")}</p>
-        ) : (
-          <ul role="list" className="mt-1.5 flex flex-col divide-y divide-line">
-            {hours.map((h) => (
-              <HoursRow key={h.id} hours={h} canWrite={canWrite} onChange={() => setLogging(h)} remove={actions.deleteHours} />
-            ))}
-          </ul>
-        )}
-        {more && <p className="mt-2 text-[12.5px] text-muted">{t("more")}</p>}
-      </section>
+      <HoursList
+        personId={personId}
+        hours={hours}
+        today={today}
+        canWrite={canWrite}
+        actions={actions}
+        footer={
+          more && (
+            <Link href={`/app/contacts/${personId}/volunteer-hours`} className="mt-2 inline-block text-[13px] text-muted underline-offset-2 hover:text-ink hover:underline">
+              {t("allHours")}
+            </Link>
+          )
+        }
+      />
 
       <Dialog open={profile} onOpenChange={setProfile} title={t("profileTitle")} description={t("profileHint")} className="max-h-[90dvh] max-w-xl overflow-y-auto">
         <ProfileForm personId={personId} volunteering={volunteering} skills={skills} save={actions.setVolunteering} onDone={() => setProfile(false)} />
       </Dialog>
+    </div>
+  );
+}
+
+/**
+ * A person's hours, latest first, with logging hours by hand, changing
+ * any hours and deleting those logged by hand. On the person page it is
+ * their latest 20; their hours page pages through them all.
+ */
+export function HoursList({
+  personId,
+  hours,
+  today,
+  canWrite,
+  actions,
+  footer,
+}: {
+  personId: string;
+  hours: Hours[];
+  today: string;
+  canWrite: boolean;
+  actions: Pick<Actions, "logHours" | "changeHours" | "deleteHours">;
+  footer?: ReactNode;
+}) {
+  const t = useTranslations("App.shifts.volunteering");
+  const [logging, setLogging] = useState<Hours | "new" | null>(null);
+  return (
+    <section className="text-[13.5px]">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-[13px] font-medium text-ink/80">{t("hours")}</h3>
+        {canWrite && (
+          <Button size="sm" onClick={() => setLogging("new")}>
+            {t("log")}
+          </Button>
+        )}
+      </div>
+      {hours.length === 0 ? (
+        <p className="mt-1 text-muted">{t("noHours")}</p>
+      ) : (
+        <ul role="list" className="mt-1.5 flex flex-col divide-y divide-line">
+          {hours.map((h) => (
+            <HoursRow key={h.id} hours={h} canWrite={canWrite} onChange={() => setLogging(h)} remove={actions.deleteHours} />
+          ))}
+        </ul>
+      )}
+      {footer}
       <Dialog open={logging !== null} onOpenChange={(o) => !o && setLogging(null)} title={logging === "new" ? t("logTitle") : t("changeTitle")} description={logging === "new" ? t("logHint") : undefined} className="max-w-lg">
         {logging !== null && (
           <HoursForm personId={personId} hours={logging === "new" ? null : logging} today={today} log={actions.logHours} change={actions.changeHours} onDone={() => setLogging(null)} />
         )}
       </Dialog>
-    </div>
+    </section>
   );
 }
 

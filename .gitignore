@@ -16,6 +16,8 @@ bin/
 web/.next/
 web/out/
 web/next-env.d.ts
+# Written by `next dev` for coding agents; not part of the app.
+web/AGENTS.md
 *.tsbuildinfo
 
 # Terraform. Variable and backend files can name accounts and addresses;
