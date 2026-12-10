@@ -17,11 +17,15 @@ ON CONFLICT (account_id) DO UPDATE SET instant_on = EXCLUDED.instant_on, instant
 RETURNING *;
 
 -- AddAutoReply queues an auto-reply in a conversation: written by no one
--- on the team.
+-- on the team. It is timed after every message already in the
+-- conversation: the message it answers carries the time Meta gave it, by
+-- Meta's clock, which may be ahead of this transaction's now(), and a
+-- reply listed before what it answers would read backwards.
 -- name: AddAutoReply :one
 INSERT INTO social_messages (tenant_id, thread_id, account_id, direction, text, status, auto_reply, occurred_at)
 VALUES (current_tenant_id(), sqlc.arg(thread_id), sqlc.arg(account_id), 'out', sqlc.arg(text), 'queued',
-	sqlc.arg(auto_reply), now())
+	sqlc.arg(auto_reply), GREATEST(now(), (
+		SELECT max(m.occurred_at) + interval '1 millisecond' FROM social_messages m WHERE m.thread_id = sqlc.arg(thread_id))))
 RETURNING *;
 
 -- NoteAutoReplied records an auto-reply in its conversation. Unlike a
