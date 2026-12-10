@@ -3,7 +3,6 @@ package e2e
 import (
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -33,7 +32,7 @@ func TestToday(t *testing.T) {
 	staff, admin := tm.people["staff"], tm.people["admin"]
 	tenant := tm.tenant.Id
 	alex := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex"})
-	yesterday := time.Now().UTC().AddDate(0, 0, -1).Format(time.DateOnly)
+	yesterday := officeDay(t, -1)
 
 	// A new office has nothing to do.
 	empty := getToday(t, api, staff, tenant)
