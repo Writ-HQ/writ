@@ -65,6 +65,7 @@ export default async function AppLayout({ children, params }: Props) {
           packs: current?.packs ?? [],
           sections: current?.sections ?? null,
           canCreate: me.data.can_create_workspace,
+          reviews: me.data.platform_admin,
         }}
         switchWorkspace={switchWorkspace}
         counts={unread ? { inbox: unread } : {}}

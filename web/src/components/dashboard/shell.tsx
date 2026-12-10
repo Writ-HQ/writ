@@ -310,6 +310,8 @@ export type ShellWorkspace = {
   sections?: readonly ChosenSection[] | null;
   /** Whether the user may create workspaces. */
   canCreate?: boolean;
+  /** Whether the user is a platform admin, who reviews trials' large mailings (decision 0067). */
+  reviews?: boolean;
 };
 
 /**
@@ -323,12 +325,14 @@ function WorkspaceMenu({
   current,
   onSwitch,
   canCreate,
+  reviews = false,
   pending = false,
 }: {
   list: { id: string; name: string }[];
   current: string;
   onSwitch: (id: string) => void;
   canCreate: boolean;
+  reviews?: boolean;
   pending?: boolean;
 }) {
   const t = useTranslations("Dashboard.shell");
@@ -385,17 +389,30 @@ function WorkspaceMenu({
               {w.id === current && <Glyph className="size-3.5 shrink-0 text-ink" d="M3.5 8.5l3 3 6-7" />}
             </button>
           ))}
-          {canCreate && (
+          {(canCreate || reviews) && (
             <div className="mt-1 border-t border-line/70 pt-1">
-              <Link
-                href="/app/new-workspace"
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
-              >
-                <Glyph className="size-3.5 shrink-0" d="M8 3.5v9M3.5 8h9" />
-                {t("createWorkspace")}
-              </Link>
+              {canCreate && (
+                <Link
+                  href="/app/new-workspace"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+                >
+                  <Glyph className="size-3.5 shrink-0" d="M8 3.5v9M3.5 8h9" />
+                  {t("createWorkspace")}
+                </Link>
+              )}
+              {reviews && (
+                <Link
+                  href="/app/reviews"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+                >
+                  <Glyph className="size-3.5 shrink-0" d="M2.5 4.5h11v7h-11zM2.5 4.5l5.5 4 5.5-4" />
+                  {t("mailingReviews")}
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -416,7 +433,7 @@ function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace;
       // On success the action redirects, so only a refusal comes back.
       if (!result.ok) toast.error(errorText(te, result.error));
     });
-  return <WorkspaceMenu list={workspace.list} current={workspace.current ?? ""} onSwitch={change} canCreate={workspace.canCreate ?? false} pending={pending} />;
+  return <WorkspaceMenu list={workspace.list} current={workspace.current ?? ""} onSwitch={change} canCreate={workspace.canCreate ?? false} reviews={workspace.reviews ?? false} pending={pending} />;
 }
 
 /** The preview's fictional offices: switching changes nothing but the name. */

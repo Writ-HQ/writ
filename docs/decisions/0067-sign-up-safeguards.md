@@ -59,6 +59,9 @@ limits that let anyone sign up without being checked first.
     `app.review_scan` setting, as the trial scan does (decision 0064).
     The decision is recorded in the workspace's own audit log
     (`mailing.review_approved`, `mailing.review_refused`).
+  - The web app's **Mailing reviews** page (`/app/reviews`, in the
+    workspace menu for platform admins only; issue #167) lists them,
+    with approve and refuse (and an optional note).
   - **Approving** schedules it for now, as whoever sent it (so the
     usual checks run again when it goes), and marks the workspace's
     mail settings `large_send_approved_at`: later mailings don't wait.
@@ -80,8 +83,6 @@ limits that let anyone sign up without being checked first.
 
 ## Not done
 
-- No reviewing screen in the web app: a platform admin uses the API
-  (before-launch.md).
 - No rate limit on registering itself beyond Zitadel's and the
   firewall's: Writ only sees a person after they sign in.
 

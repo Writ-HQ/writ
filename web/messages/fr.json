@@ -553,7 +553,8 @@
       },
       "workspaces": "Vos espaces de travail",
       "workspaceMenu": "Espace de travail : {name}. Changer ou créer un espace de travail",
-      "createWorkspace": "Créer un espace de travail"
+      "createWorkspace": "Créer un espace de travail",
+      "mailingReviews": "Examen des envois"
     },
     "about": {
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
@@ -4363,6 +4364,38 @@
         "saveHours": "Enregistrer",
         "logSave": "Inscrire les heures"
       }
+    },
+    "reviews": {
+      "title": "Examen des envois",
+      "description": "Le premier envoi à plus de 500 personnes de chaque espace de travail en essai gratuit est vérifié ici avant de partir. Vous voyez son contenu et combien de personnes il joindrait, jamais lesquelles.",
+      "notAllowedTitle": "Seule l’équipe de Writ examine les envois",
+      "notAllowedBody": "Cette page est réservée aux administrateurs de la plateforme.",
+      "loadError": "Impossible de charger les envois en attente d’examen",
+      "loadErrorBody": "Rechargez la page pour réessayer.",
+      "emptyTitle": "Rien en attente",
+      "emptyBody": "Aucun envoi n’attend d’examen.",
+      "requested": "envoyé pour examen le {date}",
+      "audience": "Joindrait",
+      "people": "{count, plural, one {# personne} other {# personnes}}",
+      "from": "De",
+      "replyTo": "Réponses à",
+      "lang": {
+        "en": "Anglais",
+        "fr": "Français"
+      },
+      "approve": "Approuver et envoyer",
+      "approveTitle": "Approuver l’envoi de {name}?",
+      "approveBody": "Il part aussitôt, et les envois suivants de cet espace de travail n’attendront pas d’examen. Son expéditeur reçoit un courriel.",
+      "approved": "Approuvé. L’envoi part.",
+      "refuse": "Refuser",
+      "refuseTitle": "Refuser l’envoi de {name}?",
+      "refuseBody": "Il retourne à l’espace de travail comme brouillon. Son expéditeur reçoit un courriel et voit votre note sur le brouillon.",
+      "note": "Note pour l’expéditeur (facultative)",
+      "noteHint": "Dites quoi changer. Au plus {max} caractères.",
+      "noteTooLong": "Utilisez au plus {max} caractères.",
+      "cancel": "Annuler",
+      "refused": "Refusé. C’est de nouveau un brouillon.",
+      "gone": "Il n’est plus en attente : quelqu’un d’autre a décidé, ou son expéditeur l’a repris."
     }
   },
   "About": {
