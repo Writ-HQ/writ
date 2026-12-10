@@ -46,9 +46,13 @@ func TestSelfServiceLimits(t *testing.T) {
 		if first.Billing.Status != oapi.BillingStatusTrial {
 			t.Errorf("first workspace's billing = %s, want trial", first.Billing.Status)
 		}
-		if second.Billing.Status != oapi.BillingStatusComped {
-			t.Errorf("second workspace's billing = %s, want comped", second.Billing.Status)
+		// A later one is never comped: its trial is already over, so it is
+		// read-only until paid for.
+		if second.Billing.Status != oapi.BillingStatusTrial || !second.Billing.ReadOnly {
+			t.Errorf("second workspace's billing = %+v, want a trial already ended", second.Billing)
 		}
+		rec := call(t, api, anyone, http.MethodPost, "/v1/tenants/"+second.Id.String()+"/tags", map[string]any{"name": "Example"})
+		requireError(t, rec, http.StatusForbidden, apierror.WorkspaceReadOnly)
 	})
 
 	createTenantOfKind(t, api, anyone, "Example Charity", oapi.TenantKindCharity)

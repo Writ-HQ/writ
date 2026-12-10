@@ -402,11 +402,19 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 		)
 		err = database.WithTenant(ctx, s.db, id, user.ID, func(tx pgx.Tx) error {
 			q := tenantsdb.New(tx)
-			trials, err := s.selfServeLimits(ctx, q, user)
+			trials, spent, err := s.selfServeLimits(ctx, q, user)
 			if err != nil {
 				return err
 			}
-			billing := newBilling(trials, kind, time.Now())
+			now := time.Now()
+			billing := newBilling(trials, kind, now)
+			if spent && billing.Status == BillingTrial {
+				// Only a person's first workspace gets a trial (decision
+				// 0067): a later one starts with it over, read-only until
+				// paid for, never comped.
+				ended := now.UTC().Truncate(time.Microsecond)
+				billing.TrialEndsAt = &ended
+			}
 			created, err = q.CreateTenant(ctx, tenantsdb.CreateTenantParams{
 				ID: id, Name: name, Slug: s.opts.NewSlug(name), Kind: string(kind), DefaultLocale: defaultLocale,
 				TimeZone: timeZone, BillingStatus: string(billing.Status), TrialEndsAt: billing.TrialEndsAt,
@@ -416,7 +424,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 				return err
 			}
 			if err := q.RecordWorkspaceCreation(ctx, tenantsdb.RecordWorkspaceCreationParams{
-				TenantID: id, Trial: billing.Status == BillingTrial,
+				TenantID: id, Trial: billing.Status == BillingTrial && !spent,
 			}); err != nil {
 				return err
 			}
@@ -452,27 +460,28 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 // selfServeLimits applies the limits on self-service inside the creating
 // transaction (decision 0067): someone who is not a platform administrator
 // creates at most MaxCreationsPerDay workspaces in a day, and only their
-// first gets a trial. It answers whether this one may start on a trial.
+// first gets a trial. It answers whether trials are on, and whether this
+// person has had theirs already.
 // Concurrent creations by one person wait for each other.
-func (s *Service) selfServeLimits(ctx context.Context, q *tenantsdb.Queries, user auth.User) (trial bool, err error) {
+func (s *Service) selfServeLimits(ctx context.Context, q *tenantsdb.Queries, user auth.User) (trials, spent bool, err error) {
 	if user.PlatformAdmin {
-		return s.opts.Trials, nil
+		return s.opts.Trials, false, nil
 	}
 	if err := q.LockWorkspaceCreations(ctx); err != nil {
-		return false, err
+		return false, false, err
 	}
 	made, err := q.CountWorkspaceCreationsSince(ctx, time.Now().Add(-CreationWindow))
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	if made >= MaxCreationsPerDay {
-		return false, ErrWorkspaceLimit
+		return false, false, ErrWorkspaceLimit
 	}
 	if !s.opts.Trials {
-		return false, nil
+		return false, false, nil
 	}
 	had, err := q.HadTrial(ctx)
-	return !had, err
+	return true, had, err
 }
 
 func isSlugCollision(err error) bool {
