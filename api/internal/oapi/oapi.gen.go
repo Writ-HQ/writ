@@ -867,6 +867,27 @@ func (e ExportStatus) Valid() bool {
 	}
 }
 
+// Defines values for GovernmentLevel.
+const (
+	Federal    GovernmentLevel = "federal"
+	Municipal  GovernmentLevel = "municipal"
+	Provincial GovernmentLevel = "provincial"
+)
+
+// Valid indicates whether the value is a known member of the GovernmentLevel enum.
+func (e GovernmentLevel) Valid() bool {
+	switch e {
+	case Federal:
+		return true
+	case Municipal:
+		return true
+	case Provincial:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatusChecks.
 const (
 	HealthStatusChecksFailed HealthStatusChecks = "failed"
@@ -1419,6 +1440,57 @@ func (e PhoneKind) Valid() bool {
 	}
 }
 
+// Defines values for Province.
+const (
+	AB Province = "AB"
+	BC Province = "BC"
+	MB Province = "MB"
+	NB Province = "NB"
+	NL Province = "NL"
+	NS Province = "NS"
+	NT Province = "NT"
+	NU Province = "NU"
+	ON Province = "ON"
+	PE Province = "PE"
+	QC Province = "QC"
+	SK Province = "SK"
+	YT Province = "YT"
+)
+
+// Valid indicates whether the value is a known member of the Province enum.
+func (e Province) Valid() bool {
+	switch e {
+	case AB:
+		return true
+	case BC:
+		return true
+	case MB:
+		return true
+	case NB:
+		return true
+	case NL:
+		return true
+	case NS:
+		return true
+	case NT:
+		return true
+	case NU:
+		return true
+	case ON:
+		return true
+	case PE:
+		return true
+	case QC:
+		return true
+	case SK:
+		return true
+	case YT:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReceivedMailingLanguage.
 const (
 	ReceivedMailingLanguageBoth ReceivedMailingLanguage = "both"
@@ -1554,6 +1626,81 @@ func (e Role) Valid() bool {
 	case RoleStaff:
 		return true
 	case RoleVolunteer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Section.
+const (
+	SectionCasework    Section = "casework"
+	SectionEmail       Section = "email"
+	SectionForms       Section = "forms"
+	SectionInbox       Section = "inbox"
+	SectionMemberships Section = "memberships"
+	SectionPayments    Section = "payments"
+	SectionPosts       Section = "posts"
+	SectionReplies     Section = "replies"
+	SectionShifts      Section = "shifts"
+	SectionTasks       Section = "tasks"
+	SectionVolunteers  Section = "volunteers"
+)
+
+// Valid indicates whether the value is a known member of the Section enum.
+func (e Section) Valid() bool {
+	switch e {
+	case SectionCasework:
+		return true
+	case SectionEmail:
+		return true
+	case SectionForms:
+		return true
+	case SectionInbox:
+		return true
+	case SectionMemberships:
+		return true
+	case SectionPayments:
+		return true
+	case SectionPosts:
+		return true
+	case SectionReplies:
+		return true
+	case SectionShifts:
+		return true
+	case SectionTasks:
+		return true
+	case SectionVolunteers:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetupGoal.
+const (
+	SetupGoalNewsletters SetupGoal = "newsletters"
+	SetupGoalPayments    SetupGoal = "payments"
+	SetupGoalRequests    SetupGoal = "requests"
+	SetupGoalSignups     SetupGoal = "signups"
+	SetupGoalSocial      SetupGoal = "social"
+	SetupGoalVolunteers  SetupGoal = "volunteers"
+)
+
+// Valid indicates whether the value is a known member of the SetupGoal enum.
+func (e SetupGoal) Valid() bool {
+	switch e {
+	case SetupGoalNewsletters:
+		return true
+	case SetupGoalPayments:
+		return true
+	case SetupGoalRequests:
+		return true
+	case SetupGoalSignups:
+		return true
+	case SetupGoalSocial:
+		return true
+	case SetupGoalVolunteers:
 		return true
 	default:
 		return false
@@ -1980,6 +2127,30 @@ func (e SocialThreadStatus) Valid() bool {
 	case SocialThreadStatusDone:
 		return true
 	case SocialThreadStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StarterItemType.
+const (
+	StarterItemTypeCaseTopic    StarterItemType = "case_topic"
+	StarterItemTypeMailTemplate StarterItemType = "mail_template"
+	StarterItemTypeSignupForm   StarterItemType = "signup_form"
+	StarterItemTypeTag          StarterItemType = "tag"
+)
+
+// Valid indicates whether the value is a known member of the StarterItemType enum.
+func (e StarterItemType) Valid() bool {
+	switch e {
+	case StarterItemTypeCaseTopic:
+		return true
+	case StarterItemTypeMailTemplate:
+		return true
+	case StarterItemTypeSignupForm:
+		return true
+	case StarterItemTypeTag:
 		return true
 	default:
 		return false
@@ -3308,11 +3479,20 @@ type CreateTenantRequest struct {
 	// DefaultLocale A language the interface supports.
 	DefaultLocale *Locale `json:"default_locale,omitempty"`
 
+	// GovernmentLevel An office's or campaign's level of government. Only for those two kinds.
+	GovernmentLevel *GovernmentLevel `json:"government_level,omitempty"`
+
 	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
 	Kind TenantKind `json:"kind"`
 
 	// Name 1 to 200 characters after trimming spaces.
 	Name string `json:"name"`
+
+	// Province A Canadian province or territory, as its two-letter code.
+	Province *Province `json:"province,omitempty"`
+
+	// Setup A new workspace's answers (decision 0066).
+	Setup *WorkspaceSetup `json:"setup,omitempty"`
 
 	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
 	TimeZone *TimeZone `json:"time_zone,omitempty"`
@@ -3388,6 +3568,9 @@ type CreatedWebhookStatus string
 
 // CurrentUser The signed-in user's own account.
 type CurrentUser struct {
+	// CanCreateWorkspace Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service.
+	CanCreateWorkspace bool `json:"can_create_workspace"`
+
 	// DisplayName May be empty.
 	DisplayName string `json:"display_name"`
 
@@ -3530,6 +3713,9 @@ type FieldValuesInput map[string]interface{}
 type FileCaseEmailRequest struct {
 	CaseNumber int64 `json:"case_number"`
 }
+
+// GovernmentLevel An office's or campaign's level of government. Only for those two kinds.
+type GovernmentLevel string
 
 // HealthStatus defines model for HealthStatus.
 type HealthStatus struct {
@@ -4492,6 +4678,9 @@ type PhoneInput struct {
 // PhoneKind defines model for PhoneKind.
 type PhoneKind string
 
+// Province A Canadian province or territory, as its two-letter code.
+type Province string
+
 // PublicShift What a shift's page shows.
 type PublicShift struct {
 	DescriptionEn string    `json:"description_en"`
@@ -4690,6 +4879,9 @@ type SearchPeopleRequest struct {
 	TagId *openapi_types.UUID `json:"tag_id,omitempty"`
 }
 
+// Section A sidebar section a tenant may choose to show (decision 0066). Overview, Contacts and Settings are always shown.
+type Section string
+
 // SetAutoRepliesRequest defines model for SetAutoRepliesRequest.
 type SetAutoRepliesRequest struct {
 	// Away An auto-reply in English, French or both; an empty string is not written.
@@ -4712,6 +4904,9 @@ type SetListAssigneesRequest struct {
 	// Version The list's `assignees_version` these assignees were chosen from. Required: a missing version, or one below 1, is `422 validation_failed`.
 	Version int32 `json:"version"`
 }
+
+// SetupGoal What a new workspace wants to do first: answer people's requests, send newsletters, manage social media, collect sign-ups, organise volunteers, or take payments. Each chooses sections and starter items.
+type SetupGoal string
 
 // Shift A volunteer shift (decision 0063).
 type Shift struct {
@@ -5251,6 +5446,18 @@ type SocialThreadPage struct {
 // SocialThreadStatus defines model for SocialThreadStatus.
 type SocialThreadStatus string
 
+// StarterItem Something a new workspace starts with. A tag or a case topic is named in the workspace's default language; a form or a template has its text in each of the workspace's languages.
+type StarterItem struct {
+	// Id Stable, such as `tag.volunteer`.
+	Id     string          `json:"id"`
+	NameEn string          `json:"name_en"`
+	NameFr string          `json:"name_fr"`
+	Type   StarterItemType `json:"type"`
+}
+
+// StarterItemType defines model for StarterItem.Type.
+type StarterItemType string
+
 // StripeWebhook An event, as Stripe sends it: see Stripe's documentation for events on connected accounts.
 type StripeWebhook map[string]interface{}
 
@@ -5352,18 +5559,23 @@ type Tenant struct {
 	CreatedAt       time.Time `json:"created_at"`
 
 	// DefaultLocale A language the interface supports.
-	DefaultLocale Locale             `json:"default_locale"`
-	Id            openapi_types.UUID `json:"id"`
+	DefaultLocale   Locale             `json:"default_locale"`
+	GovernmentLevel *GovernmentLevel   `json:"government_level"`
+	Id              openapi_types.UUID `json:"id"`
 
 	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
 	Kind TenantKind `json:"kind"`
 	Name string     `json:"name"`
 
 	// Packs The tenant's packs, which follow from its kind. Empty for an office.
-	Packs []Pack `json:"packs"`
+	Packs    []Pack    `json:"packs"`
+	Province *Province `json:"province"`
 
 	// Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
 	Role Role `json:"role"`
+
+	// Sections The sidebar sections the tenant chose to show, besides Overview, Contacts and Settings, which are always shown. `null` is every section. Showing is not permission: a hidden section's pages still work for whoever may use them.
+	Sections *[]Section `json:"sections"`
 
 	// Slug A short, unique, URL-safe identifier generated from the name when the tenant was created. It does not change when the name does.
 	Slug string `json:"slug"`
@@ -5757,8 +5969,17 @@ type UpdateTenantRequest struct {
 	// DefaultLocale A language the interface supports.
 	DefaultLocale *Locale `json:"default_locale,omitempty"`
 
+	// GovernmentLevel An office's or campaign's level of government. Only for those two kinds.
+	GovernmentLevel *GovernmentLevel `json:"government_level,omitempty"`
+
 	// Name 1 to 200 characters after trimming spaces.
 	Name *string `json:"name,omitempty"`
+
+	// Province A Canadian province or territory, as its two-letter code.
+	Province *Province `json:"province,omitempty"`
+
+	// Sections The sections to show, replacing those shown; any order, without repeats.
+	Sections *[]Section `json:"sections,omitempty"`
 
 	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
 	TimeZone *TimeZone `json:"time_zone,omitempty"`
@@ -5962,6 +6183,40 @@ type WebhookPayload struct {
 type WebhookSecret struct {
 	// Secret The new signing secret. Shown this once.
 	Secret string `json:"secret"`
+}
+
+// WorkspaceSetup A new workspace's answers (decision 0066).
+type WorkspaceSetup struct {
+	// Goals At least one, without repeats.
+	Goals []SetupGoal `json:"goals"`
+
+	// Items The ids of the starter items to make, from the preview for the same kind, goals and languages; may be empty.
+	Items []string `json:"items"`
+
+	// Languages The languages the workspace works in; one or both, without repeats.
+	Languages []Locale `json:"languages"`
+}
+
+// WorkspaceSetupPreview defines model for WorkspaceSetupPreview.
+type WorkspaceSetupPreview struct {
+	// Goals The goals this kind of workspace is offered: taking payments only for kinds that may.
+	Goals []SetupGoal   `json:"goals"`
+	Items []StarterItem `json:"items"`
+
+	// Sections The sections the goals choose, within the kind's packs.
+	Sections []Section `json:"sections"`
+}
+
+// WorkspaceSetupPreviewRequest defines model for WorkspaceSetupPreviewRequest.
+type WorkspaceSetupPreviewRequest struct {
+	// Goals May be empty, to learn the goals offered before choosing; the sections and items are then the kind's own.
+	Goals []SetupGoal `json:"goals"`
+
+	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
+	Kind TenantKind `json:"kind"`
+
+	// Languages One or both, without repeats.
+	Languages []Locale `json:"languages"`
 }
 
 // ActivityId defines model for ActivityId.
@@ -6915,6 +7170,9 @@ type ReceiveStripeWebhookJSONRequestBody = StripeWebhook
 // ReceiveStripeBillingWebhookJSONRequestBody defines body for ReceiveStripeBillingWebhook for application/json ContentType.
 type ReceiveStripeBillingWebhookJSONRequestBody = StripeWebhook
 
+// PreviewWorkspaceSetupJSONRequestBody defines body for PreviewWorkspaceSetup for application/json ContentType.
+type PreviewWorkspaceSetupJSONRequestBody = WorkspaceSetupPreviewRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetHealthz Liveness probe
@@ -7598,6 +7856,9 @@ type ServerInterface interface {
 	// ReceiveStripeBillingWebhook Events from Stripe about subscriptions to Writ
 	// (POST /v1/webhooks/stripe-billing)
 	ReceiveStripeBillingWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeBillingWebhookParams)
+	// PreviewWorkspaceSetup What setting a workspace up would make
+	// (POST /v1/workspace-setup/preview)
+	PreviewWorkspaceSetup(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -8963,6 +9224,12 @@ func (_ Unimplemented) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Reque
 // ReceiveStripeBillingWebhook Events from Stripe about subscriptions to Writ
 // (POST /v1/webhooks/stripe-billing)
 func (_ Unimplemented) ReceiveStripeBillingWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeBillingWebhookParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PreviewWorkspaceSetup What setting a workspace up would make
+// (POST /v1/workspace-setup/preview)
+func (_ Unimplemented) PreviewWorkspaceSetup(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -17718,6 +17985,20 @@ func (siw *ServerInterfaceWrapper) ReceiveStripeBillingWebhook(w http.ResponseWr
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewWorkspaceSetup operation middleware
+func (siw *ServerInterfaceWrapper) PreviewWorkspaceSetup(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewWorkspaceSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -17836,6 +18117,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants", wrapper.CreateTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/workspace-setup/preview", wrapper.PreviewWorkspaceSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}", wrapper.GetTenant)
@@ -43723,6 +44007,98 @@ func (response ReceiveStripeBillingWebhook503JSONResponse) VisitReceiveStripeBil
 	return err
 }
 
+type PreviewWorkspaceSetupRequestObject struct {
+	Body *PreviewWorkspaceSetupJSONRequestBody
+}
+
+type PreviewWorkspaceSetupResponseObject interface {
+	VisitPreviewWorkspaceSetupResponse(w http.ResponseWriter) error
+}
+
+type PreviewWorkspaceSetup200JSONResponse WorkspaceSetupPreview
+
+func (response PreviewWorkspaceSetup200JSONResponse) VisitPreviewWorkspaceSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewWorkspaceSetup400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PreviewWorkspaceSetup400JSONResponse) VisitPreviewWorkspaceSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewWorkspaceSetup401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PreviewWorkspaceSetup401JSONResponse) VisitPreviewWorkspaceSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewWorkspaceSetup403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PreviewWorkspaceSetup403JSONResponse) VisitPreviewWorkspaceSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewWorkspaceSetup422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response PreviewWorkspaceSetup422JSONResponse) VisitPreviewWorkspaceSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewWorkspaceSetup500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PreviewWorkspaceSetup500JSONResponse) VisitPreviewWorkspaceSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealthz Liveness probe
@@ -44406,6 +44782,9 @@ type StrictServerInterface interface {
 	// ReceiveStripeBillingWebhook Events from Stripe about subscriptions to Writ
 	// (POST /v1/webhooks/stripe-billing)
 	ReceiveStripeBillingWebhook(ctx context.Context, request ReceiveStripeBillingWebhookRequestObject) (ReceiveStripeBillingWebhookResponseObject, error)
+	// PreviewWorkspaceSetup What setting a workspace up would make
+	// (POST /v1/workspace-setup/preview)
+	PreviewWorkspaceSetup(ctx context.Context, request PreviewWorkspaceSetupRequestObject) (PreviewWorkspaceSetupResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -51113,6 +51492,37 @@ func (sh *strictHandler) ReceiveStripeBillingWebhook(w http.ResponseWriter, r *h
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReceiveStripeBillingWebhookResponseObject); ok {
 		if err := validResponse.VisitReceiveStripeBillingWebhookResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewWorkspaceSetup operation middleware
+func (sh *strictHandler) PreviewWorkspaceSetup(w http.ResponseWriter, r *http.Request) {
+	var request PreviewWorkspaceSetupRequestObject
+
+	var body PreviewWorkspaceSetupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PreviewWorkspaceSetup(ctx, request.(PreviewWorkspaceSetupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewWorkspaceSetup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewWorkspaceSetupResponseObject); ok {
+		if err := validResponse.VisitPreviewWorkspaceSetupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

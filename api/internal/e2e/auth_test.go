@@ -45,6 +45,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/starter"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/timeline"
@@ -153,7 +154,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	if tenantOpts.EmailInvitations && tenantOpts.Inserter == nil {
 		tenantOpts.Inserter = inserter(t)
 	}
-	tenantService := tenants.NewService(db.App, tenantOpts)
+	tenantService := tenants.NewService(db.App, tenantOpts).WithSetup(starter.Applier{})
 	// Webhooks reach the test's own servers, on 127.0.0.1 (decision 0059).
 	webhookService := webhooks.NewService(db.App, inserter(t), testWebhookSealer(t), true)
 	caseService := cases.NewServiceWithClock(db.App, api.CaseNow).WithEvents(webhookService)
@@ -185,7 +186,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	memberService := memberships.NewService(db.App, paymentService, webhookService).WithClock(api.CaseNow)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
-		Account:  auth.NewHandler(auth.NewAccounts(db.App)),
+		Account:  auth.NewHandler(auth.NewAccounts(db.App)).WithWorkspaceCreation(tenantService.CanCreate),
+		Starter:  starter.NewHandler(tenantService.CanCreate),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),

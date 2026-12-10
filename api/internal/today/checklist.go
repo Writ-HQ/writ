@@ -2,6 +2,7 @@ package today
 
 import (
 	"context"
+	"slices"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
@@ -71,21 +72,33 @@ func (h *Handler) WithSetup(s Setup) *Handler {
 	return h
 }
 
-// item is one item, who may do it, and how to tell it is done.
+// item is one item, who may do it, the sections it belongs to (none for
+// those every workspace has), and how to tell it is done.
 type item struct {
-	item Item
-	may  tenants.Permission
-	done func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error)
+	item     Item
+	may      tenants.Permission
+	sections []tenants.Section
+	done     func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error)
+}
+
+// shown reports whether the tenant shows a section the item belongs to
+// (decision 0066): a workspace that chose no social media is not asked to
+// connect it.
+func (it item) shown(t tenants.Tenant) bool {
+	if len(it.sections) == 0 {
+		return true
+	}
+	return slices.ContainsFunc(it.sections, t.Shows)
 }
 
 func (h *Handler) items() []item {
 	s := h.setup
 	return []item{
-		{AddPeople, tenants.ImportManage, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
+		{AddPeople, tenants.ImportManage, nil, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
 			people, _, err := s.People.ListPeople(ctx, user, m, contacts.Filter{}, "", 1)
 			return len(people) > 0, err
 		}},
-		{InviteTeam, tenants.MemberManage, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
+		{InviteTeam, tenants.MemberManage, nil, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
 			members, _, err := s.Team.ListMembers(ctx, user, m, "", 2)
 			if err != nil || len(members) > 1 {
 				return len(members) > 1, err
@@ -93,21 +106,21 @@ func (h *Handler) items() []item {
 			pending, _, err := s.Team.ListInvitations(ctx, user, m, "", 1)
 			return len(pending) > 0, err
 		}},
-		{ConnectSocial, tenants.SocialManage, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
+		{ConnectSocial, tenants.SocialManage, []tenants.Section{tenants.SectionInbox, tenants.SectionPosts}, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
 			accounts, _, err := s.Social.ListAccounts(ctx, user, m, "", 1)
 			return len(accounts) > 0, err
 		}},
-		{OpenSignupForm, tenants.FormManage, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
+		{OpenSignupForm, tenants.FormManage, []tenants.Section{tenants.SectionForms}, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
 			return s.Forms.HasOpenForm(ctx, user, m)
 		}},
-		{SendMailing, tenants.MailingSend, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
+		{SendMailing, tenants.MailingSend, []tenants.Section{tenants.SectionEmail}, func(ctx context.Context, user auth.User, m tenants.Membership) (bool, error) {
 			return s.Mailings.HasSentMailing(ctx, user, m)
 		}},
 	}
 }
 
 // checklist returns the caller's checklist: the items their role may do,
-// in order. It is nil when the checklist is off, when an owner or admin
+// in the sections the workspace shows, in order. It is nil when the checklist is off, when an owner or admin
 // hid it, when the caller may do none of the items, or once every item is
 // done. Nothing is asked of the modules when it is hidden or off.
 func (h *Handler) checklist(ctx context.Context, user auth.User, m tenants.Membership) ([]Step, error) {
@@ -117,7 +130,7 @@ func (h *Handler) checklist(ctx context.Context, user auth.User, m tenants.Membe
 	var steps []Step
 	left := false
 	for _, it := range h.items() {
-		if !m.Role.Can(it.may) {
+		if !m.Role.Can(it.may) || !it.shown(m.Tenant) {
 			continue
 		}
 		done, err := it.done(ctx, user, m)

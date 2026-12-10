@@ -6,10 +6,15 @@
 -- id, chosen by the caller, as the tenant. Otherwise the new row is not
 -- visible to RETURNING and the first membership cannot be added. The kind
 -- is set here and never changes (migration 00011); so is the trial, which
--- only set_tenant_billing changes afterwards (migration 00070).
+-- only set_tenant_billing changes afterwards (migration 00070). Sections,
+-- province and level of government are the setup's answers (migration
+-- 00073); NULL sections are every section.
 -- name: CreateTenant :one
-INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone, billing_status, trial_ends_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone, billing_status, trial_ends_at,
+	sections, province, government_level)
+VALUES (sqlc.arg(id), sqlc.arg(name), sqlc.arg(slug), sqlc.arg(kind), sqlc.arg(default_locale), sqlc.arg(time_zone),
+	sqlc.arg(billing_status), sqlc.narg(trial_ends_at), sqlc.narg(sections)::text[], sqlc.narg(province),
+	sqlc.narg(government_level))
 RETURNING *;
 
 -- name: GetTenant :one
@@ -60,6 +65,9 @@ UPDATE tenants
 SET name           = COALESCE(sqlc.narg(name), name),
     default_locale = COALESCE(sqlc.narg(default_locale), default_locale),
     time_zone      = COALESCE(sqlc.narg(time_zone), time_zone),
+    sections       = COALESCE(sqlc.narg(sections)::text[], sections),
+    province       = COALESCE(sqlc.narg(province), province),
+    government_level = COALESCE(sqlc.narg(government_level), government_level),
     -- Hiding keeps the first time it was hidden; showing again clears it.
     checklist_hidden_at = CASE
         WHEN sqlc.narg(checklist_hidden)::boolean IS NULL THEN checklist_hidden_at

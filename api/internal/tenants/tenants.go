@@ -73,9 +73,17 @@ type Tenant struct {
 	ChecklistHidden bool
 	// Billing is whether the tenant is comped or on a trial (decision
 	// 0064).
-	Billing   Billing
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Billing Billing
+	// Sections are the sidebar sections it chose; nil is every section
+	// (decision 0066, Shows).
+	Sections []Section
+	// Province is the two-letter code of its province or territory, and
+	// GovernmentLevel an office's or campaign's level of government:
+	// details the owner gave, empty if not.
+	Province        string
+	GovernmentLevel string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
 // DefaultTimeZone is a tenant's clock until an owner or admin changes it.
@@ -192,6 +200,8 @@ type Service struct {
 	opts Options
 	// removedHooks run when a member leaves or is removed.
 	removedHooks []MemberRemovedHook
+	// setup applies a new tenant's starter set; nil takes no Setup.
+	setup SetupApplier
 }
 
 // MemberRemovedHook runs inside the transaction that takes a member off
@@ -233,21 +243,52 @@ func (s *Service) CanCreate(user auth.User) bool {
 	return s.opts.SelfServe || user.PlatformAdmin
 }
 
+// NewTenant is a tenant to create. Kind is required and can never be
+// changed afterwards. DefaultLocale may be empty: the setup's one language
+// if it has one, else English. TimeZone may be empty: the province's, else
+// DefaultTimeZone. Province and GovernmentLevel may be empty. Setup, if
+// set, applies a starter set (decision 0066).
+type NewTenant struct {
+	Name            string
+	Kind            Kind
+	DefaultLocale   string
+	TimeZone        string
+	Province        string
+	GovernmentLevel string
+	Setup           *Setup
+}
+
 // Create makes a tenant with the user as its owner. The tenant, the
-// owner's membership and the audit event are written in one transaction.
-//
-// kind is required and can never be changed afterwards. defaultLocale may
-// be empty, meaning English, and timeZone empty, meaning DefaultTimeZone.
-func (s *Service) Create(ctx context.Context, user auth.User, name string, kind Kind, defaultLocale, timeZone string) (Membership, error) {
+// owner's membership, the starter set and the audit events are written in
+// one transaction.
+func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Membership, error) {
 	if !s.CanCreate(user) {
 		return Membership{}, ErrForbidden
 	}
-	name, err := validName(name)
+	name, err := validName(n.Name)
 	if err != nil {
 		return Membership{}, err
 	}
+	kind := n.Kind
 	if err := validKind(kind); err != nil {
 		return Membership{}, err
+	}
+	var sections []Section
+	if n.Setup != nil {
+		if s.setup == nil {
+			return Membership{}, &InvalidError{Field: "setup", Message: "setup is not available on this server."}
+		}
+		planned, err := s.setup.Plan(kind, *n.Setup)
+		if err != nil {
+			return Membership{}, err
+		}
+		if sections, err = validSections(planned); err != nil {
+			return Membership{}, fmt.Errorf("tenants: the setup chose sections that do not exist: %w", err)
+		}
+	}
+	defaultLocale := n.DefaultLocale
+	if defaultLocale == "" && n.Setup != nil && len(n.Setup.Languages) == 1 {
+		defaultLocale = n.Setup.Languages[0]
 	}
 	if defaultLocale == "" {
 		defaultLocale = "en"
@@ -255,8 +296,25 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 	if err := validLocale(defaultLocale); err != nil {
 		return Membership{}, err
 	}
+	var province, level *string
+	if n.Province != "" {
+		if err := validProvince(n.Province); err != nil {
+			return Membership{}, err
+		}
+		province = &n.Province
+	}
+	if n.GovernmentLevel != "" {
+		if err := validGovernmentLevel(kind, n.GovernmentLevel); err != nil {
+			return Membership{}, err
+		}
+		level = &n.GovernmentLevel
+	}
+	timeZone := n.TimeZone
 	if timeZone == "" {
 		timeZone = DefaultTimeZone
+		if zone, ok := ZoneOfProvince(n.Province); ok {
+			timeZone = zone
+		}
 	}
 	if err := validTimeZone(timeZone); err != nil {
 		return Membership{}, err
@@ -281,6 +339,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 			created, err = q.CreateTenant(ctx, tenantsdb.CreateTenantParams{
 				ID: id, Name: name, Slug: s.opts.NewSlug(name), Kind: string(kind), DefaultLocale: defaultLocale,
 				TimeZone: timeZone, BillingStatus: string(billing.Status), TrialEndsAt: billing.TrialEndsAt,
+				Sections: sectionStrings(sections), Province: province, GovernmentLevel: level,
 			})
 			if err != nil {
 				return err
@@ -291,12 +350,16 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 			if err != nil {
 				return err
 			}
-			return audit.Record(ctx, tx, audit.Event{
+			err = audit.Record(ctx, tx, audit.Event{
 				TenantID: id, ActorUserID: user.ID,
 				Action: "tenant.created", EntityType: "tenant", EntityID: id,
 				// Settings, not personal data: the kind and the clock.
 				Metadata: map[string]any{"kind": kind, "time_zone": timeZone},
 			})
+			if err != nil || n.Setup == nil {
+				return err
+			}
+			return s.setup.Apply(ctx, tx, user, fromRow(created), *n.Setup)
 		})
 		if isSlugCollision(err) {
 			// Never reported to the caller: try another suffix.
@@ -375,17 +438,27 @@ func (s *Service) List(ctx context.Context, user auth.User, cursor string, limit
 	return out, next, nil
 }
 
-// Update changes the tenant's name, default locale and time zone; a nil
-// argument leaves that field alone. m is the caller's resolved membership
-// and must hold TenantUpdate. The change and its audit event are written
-// in one transaction.
-func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name, defaultLocale, timeZone *string, checklistHidden *bool) (Membership, error) {
+// TenantPatch changes a tenant; nil fields stay as they are.
+type TenantPatch struct {
+	Name, DefaultLocale, TimeZone *string
+	ChecklistHidden               *bool
+	// Sections replaces the sections the tenant shows (decision 0066).
+	Sections                  *[]Section
+	Province, GovernmentLevel *string
+}
+
+// Update changes the tenant. m is the caller's resolved membership and
+// must hold TenantUpdate. The change and its audit event, which names the
+// fields but not their values, are written in one transaction.
+func (s *Service) Update(ctx context.Context, user auth.User, m Membership, p TenantPatch) (Membership, error) {
 	if !m.Role.Can(TenantUpdate) {
 		return Membership{}, ErrForbidden
 	}
-	if name == nil && defaultLocale == nil && timeZone == nil && checklistHidden == nil {
-		return Membership{}, &InvalidError{Field: "name", Required: true, Message: "Send name, default_locale, time_zone or checklist_hidden."}
+	if p == (TenantPatch{}) {
+		return Membership{}, &InvalidError{Field: "name", Required: true,
+			Message: "Send name, default_locale, time_zone, checklist_hidden, sections, province or government_level."}
 	}
+	name, defaultLocale, timeZone, checklistHidden := p.Name, p.DefaultLocale, p.TimeZone, p.ChecklistHidden
 	var changed []string
 	if name != nil {
 		clean, err := validName(*name)
@@ -410,12 +483,35 @@ func (s *Service) Update(ctx context.Context, user auth.User, m Membership, name
 	if checklistHidden != nil {
 		changed = append(changed, "checklist_hidden")
 	}
+	var sections []string
+	if p.Sections != nil {
+		chosen, err := validSections(*p.Sections)
+		if err != nil {
+			return Membership{}, err
+		}
+		// Never NULL: NULL leaves the column as it is.
+		sections = append([]string{}, sectionStrings(chosen)...)
+		changed = append(changed, "sections")
+	}
+	if p.Province != nil {
+		if err := validProvince(*p.Province); err != nil {
+			return Membership{}, err
+		}
+		changed = append(changed, "province")
+	}
+	if p.GovernmentLevel != nil {
+		if err := validGovernmentLevel(m.Tenant.Kind, *p.GovernmentLevel); err != nil {
+			return Membership{}, err
+		}
+		changed = append(changed, "government_level")
+	}
 
 	var updated tenantsdb.Tenant
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		var err error
 		updated, err = tenantsdb.New(tx).UpdateTenant(ctx, tenantsdb.UpdateTenantParams{
 			Name: name, DefaultLocale: defaultLocale, TimeZone: timeZone, ChecklistHidden: optionalBool(checklistHidden),
+			Sections: sections, Province: p.Province, GovernmentLevel: p.GovernmentLevel,
 		})
 		if err != nil {
 			return err
@@ -474,7 +570,15 @@ func fromRow(t tenantsdb.Tenant) Tenant {
 	return Tenant{
 		ID: t.ID, Name: t.Name, Slug: t.Slug, Kind: Kind(t.Kind), DefaultLocale: t.DefaultLocale,
 		TimeZone: t.TimeZone, ChecklistHidden: t.ChecklistHiddenAt != nil,
-		Billing:   billingFromRow(t.BillingStatus, t.TrialEndsAt, t.GraceEndsAt),
+		Billing:  billingFromRow(t.BillingStatus, t.TrialEndsAt, t.GraceEndsAt),
+		Sections: sectionsFromRow(t.Sections), Province: deref(t.Province), GovernmentLevel: deref(t.GovernmentLevel),
 		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
 	}
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

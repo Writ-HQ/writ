@@ -19,9 +19,29 @@ export interface paths {
         put?: never;
         /**
          * Create a tenant
-         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards. The time zone is optional (`America/Toronto` without one) and an owner or admin can change it later.
+         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards. The time zone is optional (the province's without one, else `America/Toronto`) and an owner or admin can change it later. With `setup` (decision 0066), the starter items it names are made in the same transaction, the sections follow from its goals, and the default language from its languages when there is one; a setup that names an item the preview would not offer is `422`.
          */
         post: operations["createTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspace-setup/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What setting a workspace up would make
+         * @description The starting point a new workspace of the kind gets from its goals and languages: the sidebar sections it shows and the starter items (tags, case topics, a signup form, email templates), each with an id to send back in `setup.items` on `POST /v1/tenants`, which makes only the items sent. Nothing is created here. For whoever may create a workspace (`can_create_workspace` on `GET /v1/me`); anyone else gets `403`. See decision 0066.
+         */
+        post: operations["previewWorkspaceSetup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3879,6 +3899,8 @@ export interface components {
         CurrentUser: {
             /** Format: uuid */
             id: string;
+            /** @description Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service. */
+            can_create_workspace: boolean;
             /** @description Whether the user may create tenants when the deployment does not allow self-service. It gives no access to any tenant: that still takes a membership. */
             platform_admin: boolean;
             /** @description `null` until the identity provider has supplied an address. */
@@ -4988,6 +5010,58 @@ export interface components {
          */
         TenantKind: "office" | "campaign" | "advocacy" | "charity" | "business";
         /**
+         * @description A sidebar section a tenant may choose to show (decision 0066). Overview, Contacts and Settings are always shown.
+         * @enum {string}
+         */
+        Section: "casework" | "tasks" | "inbox" | "replies" | "posts" | "email" | "forms" | "payments" | "memberships" | "shifts" | "volunteers";
+        /**
+         * @description A Canadian province or territory, as its two-letter code.
+         * @enum {string}
+         */
+        Province: "AB" | "BC" | "MB" | "NB" | "NL" | "NS" | "NT" | "NU" | "ON" | "PE" | "QC" | "SK" | "YT";
+        /**
+         * @description An office's or campaign's level of government. Only for those two kinds.
+         * @enum {string}
+         */
+        GovernmentLevel: "federal" | "provincial" | "municipal";
+        /**
+         * @description What a new workspace wants to do first: answer people's requests, send newsletters, manage social media, collect sign-ups, organise volunteers, or take payments. Each chooses sections and starter items.
+         * @enum {string}
+         */
+        SetupGoal: "requests" | "newsletters" | "social" | "signups" | "volunteers" | "payments";
+        /** @description A new workspace's answers (decision 0066). */
+        WorkspaceSetup: {
+            /** @description At least one, without repeats. */
+            goals: components["schemas"]["SetupGoal"][];
+            /** @description The languages the workspace works in; one or both, without repeats. */
+            languages: components["schemas"]["Locale"][];
+            /** @description The ids of the starter items to make, from the preview for the same kind, goals and languages; may be empty. */
+            items: string[];
+        };
+        WorkspaceSetupPreviewRequest: {
+            kind: components["schemas"]["TenantKind"];
+            /** @description May be empty, to learn the goals offered before choosing; the sections and items are then the kind's own. */
+            goals: components["schemas"]["SetupGoal"][];
+            /** @description One or both, without repeats. */
+            languages: components["schemas"]["Locale"][];
+        };
+        WorkspaceSetupPreview: {
+            /** @description The goals this kind of workspace is offered: taking payments only for kinds that may. */
+            goals: components["schemas"]["SetupGoal"][];
+            /** @description The sections the goals choose, within the kind's packs. */
+            sections: components["schemas"]["Section"][];
+            items: components["schemas"]["StarterItem"][];
+        };
+        /** @description Something a new workspace starts with. A tag or a case topic is named in the workspace's default language; a form or a template has its text in each of the workspace's languages. */
+        StarterItem: {
+            /** @description Stable, such as `tag.volunteer`. */
+            id: string;
+            /** @enum {string} */
+            type: "tag" | "case_topic" | "signup_form" | "mail_template";
+            name_en: string;
+            name_fr: string;
+        };
+        /**
          * @description A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Stripe) for advocacy groups, charities and businesses. An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
          * @enum {string}
          */
@@ -5015,6 +5089,9 @@ export interface components {
          *         "trial_ends_at": null,
          *         "read_only": false
          *       },
+         *       "sections": null,
+         *       "province": "NS",
+         *       "government_level": "provincial",
          *       "role": "owner",
          *       "created_at": "2026-11-13T15:04:05Z",
          *       "updated_at": "2026-11-13T15:04:05Z"
@@ -5034,6 +5111,10 @@ export interface components {
             /** @description Whether an owner or admin hid the getting-started checklist on Today, for everyone in the tenant. */
             checklist_hidden: boolean;
             billing: components["schemas"]["TenantBilling"];
+            /** @description The sidebar sections the tenant chose to show, besides Overview, Contacts and Settings, which are always shown. `null` is every section. Showing is not permission: a hidden section's pages still work for whoever may use them. */
+            sections: components["schemas"]["Section"][] | null;
+            province: components["schemas"]["Province"] | null;
+            government_level: components["schemas"]["GovernmentLevel"] | null;
             role: components["schemas"]["Role"];
             /** Format: date-time */
             created_at: string;
@@ -5115,6 +5196,9 @@ export interface components {
             kind: components["schemas"]["TenantKind"];
             default_locale?: components["schemas"]["Locale"];
             time_zone?: components["schemas"]["TimeZone"];
+            province?: components["schemas"]["Province"];
+            government_level?: components["schemas"]["GovernmentLevel"];
+            setup?: components["schemas"]["WorkspaceSetup"];
         };
         /** @description At least one field is required. */
         UpdateTenantRequest: {
@@ -5124,6 +5208,10 @@ export interface components {
             time_zone?: components["schemas"]["TimeZone"];
             /** @description Hide (true) or show again (false) the getting-started checklist on Today. */
             checklist_hidden?: boolean;
+            /** @description The sections to show, replacing those shown; any order, without repeats. */
+            sections?: components["schemas"]["Section"][];
+            province?: components["schemas"]["Province"];
+            government_level?: components["schemas"]["GovernmentLevel"];
         };
         /**
          * @description One person on a tenant's team.
@@ -7365,6 +7453,48 @@ export interface operations {
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    previewWorkspaceSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "kind": "office",
+                 *       "goals": [
+                 *         "requests",
+                 *         "newsletters"
+                 *       ],
+                 *       "languages": [
+                 *         "en",
+                 *         "fr"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["WorkspaceSetupPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The sections and the starter items. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSetupPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     getTenant: {

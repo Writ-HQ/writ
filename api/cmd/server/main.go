@@ -39,6 +39,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/starter"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/timeline"
@@ -107,7 +108,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// With MAIL_FROM, invitations are emailed by the worker.
 	tenantService := tenants.NewService(pool, tenants.Options{
 		SelfServe: cfg.TenantSelfServe, Trials: cfg.TenantTrials, EmailInvitations: cfg.MailFrom != "", Inserter: inserter,
-	})
+	}).WithSetup(starter.Applier{})
 	// Imports and restores are checked against the people erased on
 	// request, with fingerprints keyed by ERASURE_KEY (decision 0021).
 	erasureKey, err := contacts.NewErasureKey(cfg.ErasureKey)
@@ -225,7 +226,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	memberService := memberships.NewService(pool, paymentService, webhookService)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
-		Account:  auth.NewHandler(auth.NewAccounts(pool)),
+		Account:  auth.NewHandler(auth.NewAccounts(pool)).WithWorkspaceCreation(tenantService.CanCreate),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
@@ -247,6 +248,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		APIKeys:  apikeys.NewHandler(apiKeyService),
 		Webhooks: webhooks.NewHandler(webhookService),
 		Shifts:   shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
+		Starter:  starter.NewHandler(tenantService.CanCreate),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

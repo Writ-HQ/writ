@@ -78,17 +78,31 @@ func (h *Handler) CreateTenant(ctx context.Context, req oapi.CreateTenantRequest
 		return oapi.CreateTenant422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(
 			validationFailed(ctx, &InvalidError{Field: "name", Required: true, Message: "name is required."}))}, nil
 	}
-	locale := ""
-	if req.Body.DefaultLocale != nil {
-		locale = string(*req.Body.DefaultLocale)
+	b := req.Body
+	n := NewTenant{Name: b.Name, Kind: Kind(b.Kind)}
+	if b.DefaultLocale != nil {
+		n.DefaultLocale = string(*b.DefaultLocale)
+	}
+	if b.TimeZone != nil {
+		n.TimeZone = string(*b.TimeZone)
+	}
+	if b.Province != nil {
+		n.Province = string(*b.Province)
+	}
+	if b.GovernmentLevel != nil {
+		n.GovernmentLevel = string(*b.GovernmentLevel)
+	}
+	if b.Setup != nil {
+		n.Setup = &Setup{Items: b.Setup.Items}
+		for _, g := range b.Setup.Goals {
+			n.Setup.Goals = append(n.Setup.Goals, string(g))
+		}
+		for _, l := range b.Setup.Languages {
+			n.Setup.Languages = append(n.Setup.Languages, string(l))
+		}
 	}
 
-	zone := ""
-	if req.Body.TimeZone != nil {
-		zone = string(*req.Body.TimeZone)
-	}
-
-	m, err := h.service.Create(ctx, user, req.Body.Name, Kind(req.Body.Kind), locale, zone)
+	m, err := h.service.Create(ctx, user, n)
 	var invalid *InvalidError
 	switch {
 	case errors.As(err, &invalid):
@@ -131,22 +145,23 @@ func (h *Handler) UpdateTenant(ctx context.Context, req oapi.UpdateTenantRequest
 		return oapi.UpdateTenant403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(forbidden(ctx))}, nil
 	}
 
-	var name, locale, zone *string
-	var hidden *bool
-	if req.Body != nil {
-		name = req.Body.Name
-		hidden = req.Body.ChecklistHidden
-		if req.Body.DefaultLocale != nil {
-			v := string(*req.Body.DefaultLocale)
-			locale = &v
-		}
-		if req.Body.TimeZone != nil {
-			v := string(*req.Body.TimeZone)
-			zone = &v
+	var p TenantPatch
+	if b := req.Body; b != nil {
+		p.Name, p.ChecklistHidden = b.Name, b.ChecklistHidden
+		p.DefaultLocale = stringOf(b.DefaultLocale)
+		p.TimeZone = stringOf(b.TimeZone)
+		p.Province = stringOf(b.Province)
+		p.GovernmentLevel = stringOf(b.GovernmentLevel)
+		if b.Sections != nil {
+			sections := make([]Section, len(*b.Sections))
+			for i, sec := range *b.Sections {
+				sections[i] = Section(sec)
+			}
+			p.Sections = &sections
 		}
 	}
 
-	updated, err := h.service.Update(ctx, user, m, name, locale, zone, hidden)
+	updated, err := h.service.Update(ctx, user, m, p)
 	var invalid *InvalidError
 	switch {
 	case errors.As(err, &invalid):
@@ -161,8 +176,38 @@ func (h *Handler) UpdateTenant(ctx context.Context, req oapi.UpdateTenantRequest
 	return oapi.UpdateTenant200JSONResponse(toAPI(updated)), nil
 }
 
+// stringOf is a string enum's value, or nil.
+func stringOf[T ~string](v *T) *string {
+	if v == nil {
+		return nil
+	}
+	s := string(*v)
+	return &s
+}
+
 func toAPI(m Membership) oapi.Tenant {
+	var sections *[]oapi.Section
+	if m.Tenant.Sections != nil {
+		out := make([]oapi.Section, len(m.Tenant.Sections))
+		for i, s := range m.Tenant.Sections {
+			out[i] = oapi.Section(s)
+		}
+		sections = &out
+	}
+	var province *oapi.Province
+	if m.Tenant.Province != "" {
+		p := oapi.Province(m.Tenant.Province)
+		province = &p
+	}
+	var level *oapi.GovernmentLevel
+	if m.Tenant.GovernmentLevel != "" {
+		l := oapi.GovernmentLevel(m.Tenant.GovernmentLevel)
+		level = &l
+	}
 	return oapi.Tenant{
+		Sections:        sections,
+		Province:        province,
+		GovernmentLevel: level,
 		Id:              openapi_types.UUID(m.Tenant.ID),
 		Name:            m.Tenant.Name,
 		Slug:            m.Tenant.Slug,

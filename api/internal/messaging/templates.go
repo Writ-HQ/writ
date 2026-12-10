@@ -260,3 +260,23 @@ func toTemplate(row messagingdb.MailTemplate) Template {
 	}
 	return out
 }
+
+// CreateTemplateTx saves a template inside tx, a transaction acting as a
+// tenant, as userID, and returns its id: for a new workspace's starter set
+// (decision 0066), made in the transaction that creates the workspace. The
+// caller has checked who may.
+func CreateTemplateTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, name string, en, fr *Content) (uuid.UUID, error) {
+	name = strings.TrimSpace(name)
+	if err := validTemplate(name, en, fr); err != nil {
+		return uuid.Nil, err
+	}
+	enS, enB := contentArgs(en)
+	frS, frB := contentArgs(fr)
+	row, err := messagingdb.New(tx).CreateTemplate(ctx, messagingdb.CreateTemplateParams{
+		Name: name, SubjectEn: enS, BodyEn: enB, SubjectFr: frS, BodyFr: frB, CreatedBy: userID,
+	})
+	if err != nil {
+		return uuid.Nil, wrap("saving a starter template", err)
+	}
+	return row.ID, nil
+}

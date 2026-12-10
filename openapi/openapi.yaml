@@ -203,8 +203,12 @@ paths:
         this; anyone else gets `403`. The slug is generated and always
         unique, so this request never reports a conflict with another
         tenant. The kind is required and can never be changed afterwards.
-        The time zone is optional (`America/Toronto` without one) and an
-        owner or admin can change it later.
+        The time zone is optional (the province's without one, else
+        `America/Toronto`) and an owner or admin can change it later. With
+        `setup` (decision 0066), the starter items it names are made in
+        the same transaction, the sections follow from its goals, and the
+        default language from its languages when there is one; a setup
+        that names an item the preview would not offer is `422`.
       tags: [tenants]
       requestBody:
         required: true
@@ -236,6 +240,46 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/workspace-setup/preview:
+    post:
+      operationId: previewWorkspaceSetup
+      summary: What setting a workspace up would make
+      description: >-
+        The starting point a new workspace of the kind gets from its goals
+        and languages: the sidebar sections it shows and the starter items
+        (tags, case topics, a signup form, email templates), each with an
+        id to send back in `setup.items` on `POST /v1/tenants`, which makes
+        only the items sent. Nothing is created here. For whoever may
+        create a workspace (`can_create_workspace` on `GET /v1/me`);
+        anyone else gets `403`. See decision 0066.
+      tags: [tenants]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceSetupPreviewRequest"
+            example:
+              kind: office
+              goals: [requests, newsletters]
+              languages: [en, fr]
+      responses:
+        "200":
+          description: The sections and the starter items.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceSetupPreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v1/tenants/{tenant_id}:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -8724,11 +8768,17 @@ components:
     CurrentUser:
       type: object
       description: The signed-in user's own account.
-      required: [id, email, display_name, locale, platform_admin]
+      required: [id, email, display_name, locale, platform_admin, can_create_workspace]
       properties:
         id:
           type: string
           format: uuid
+        can_create_workspace:
+          type: boolean
+          description: >-
+            Whether the user may create a workspace now (`POST /v1/tenants`):
+            a platform administrator, or anyone where the deployment allows
+            self-service.
         platform_admin:
           type: boolean
           description: >-
@@ -10705,6 +10755,106 @@ components:
         `business` is any business. Data never moves from an `office` tenant
         to a `campaign` tenant. The kind decides the tenant's packs.
       enum: [office, campaign, advocacy, charity, business]
+    Section:
+      type: string
+      description: >-
+        A sidebar section a tenant may choose to show (decision 0066).
+        Overview, Contacts and Settings are always shown.
+      enum: [casework, tasks, inbox, replies, posts, email, forms, payments, memberships, shifts, volunteers]
+    Province:
+      type: string
+      description: A Canadian province or territory, as its two-letter code.
+      enum: [AB, BC, MB, NB, NL, NS, NT, NU, ON, PE, QC, SK, YT]
+    GovernmentLevel:
+      type: string
+      description: An office's or campaign's level of government. Only for those two kinds.
+      enum: [federal, provincial, municipal]
+    SetupGoal:
+      type: string
+      description: >-
+        What a new workspace wants to do first: answer people's requests,
+        send newsletters, manage social media, collect sign-ups, organise
+        volunteers, or take payments. Each chooses sections and starter
+        items.
+      enum: [requests, newsletters, social, signups, volunteers, payments]
+    WorkspaceSetup:
+      type: object
+      description: A new workspace's answers (decision 0066).
+      required: [goals, languages, items]
+      properties:
+        goals:
+          type: array
+          description: At least one, without repeats.
+          items:
+            $ref: "#/components/schemas/SetupGoal"
+        languages:
+          type: array
+          description: The languages the workspace works in; one or both, without repeats.
+          items:
+            $ref: "#/components/schemas/Locale"
+        items:
+          type: array
+          description: >-
+            The ids of the starter items to make, from the preview for the
+            same kind, goals and languages; may be empty.
+          items:
+            type: string
+    WorkspaceSetupPreviewRequest:
+      type: object
+      required: [kind, goals, languages]
+      properties:
+        kind:
+          $ref: "#/components/schemas/TenantKind"
+        goals:
+          type: array
+          description: >-
+            May be empty, to learn the goals offered before choosing; the
+            sections and items are then the kind's own.
+          items:
+            $ref: "#/components/schemas/SetupGoal"
+        languages:
+          type: array
+          description: One or both, without repeats.
+          items:
+            $ref: "#/components/schemas/Locale"
+    WorkspaceSetupPreview:
+      type: object
+      required: [goals, sections, items]
+      properties:
+        goals:
+          type: array
+          description: >-
+            The goals this kind of workspace is offered: taking payments
+            only for kinds that may.
+          items:
+            $ref: "#/components/schemas/SetupGoal"
+        sections:
+          type: array
+          description: The sections the goals choose, within the kind's packs.
+          items:
+            $ref: "#/components/schemas/Section"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StarterItem"
+    StarterItem:
+      type: object
+      description: >-
+        Something a new workspace starts with. A tag or a case topic is
+        named in the workspace's default language; a form or a template
+        has its text in each of the workspace's languages.
+      required: [id, type, name_en, name_fr]
+      properties:
+        id:
+          type: string
+          description: Stable, such as `tag.volunteer`.
+        type:
+          type: string
+          enum: [tag, case_topic, signup_form, mail_template]
+        name_en:
+          type: string
+        name_fr:
+          type: string
     Pack:
       type: string
       description: >-
@@ -10747,8 +10897,8 @@ components:
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, kind, packs, default_locale, time_zone, checklist_hidden, billing, role, created_at,
-        updated_at]
+      required: [id, name, slug, kind, packs, default_locale, time_zone, checklist_hidden, billing, sections, province,
+        government_level, role, created_at, updated_at]
       properties:
         id:
           type: string
@@ -10778,6 +10928,23 @@ components:
             Today, for everyone in the tenant.
         billing:
           $ref: "#/components/schemas/TenantBilling"
+        sections:
+          type: [array, "null"]
+          description: >-
+            The sidebar sections the tenant chose to show, besides Overview,
+            Contacts and Settings, which are always shown. `null` is every
+            section. Showing is not permission: a hidden section's pages
+            still work for whoever may use them.
+          items:
+            $ref: "#/components/schemas/Section"
+        province:
+          oneOf:
+            - $ref: "#/components/schemas/Province"
+            - type: "null"
+        government_level:
+          oneOf:
+            - $ref: "#/components/schemas/GovernmentLevel"
+            - type: "null"
         role:
           $ref: "#/components/schemas/Role"
         created_at:
@@ -10799,6 +10966,9 @@ components:
           status: comped
           trial_ends_at: null
           read_only: false
+        sections: null
+        province: NS
+        government_level: provincial
         role: owner
         created_at: "2026-11-13T15:04:05Z"
         updated_at: "2026-11-13T15:04:05Z"
@@ -10937,6 +11107,12 @@ components:
           $ref: "#/components/schemas/Locale"
         time_zone:
           $ref: "#/components/schemas/TimeZone"
+        province:
+          $ref: "#/components/schemas/Province"
+        government_level:
+          $ref: "#/components/schemas/GovernmentLevel"
+        setup:
+          $ref: "#/components/schemas/WorkspaceSetup"
     UpdateTenantRequest:
       type: object
       description: At least one field is required.
@@ -10951,6 +11127,15 @@ components:
         checklist_hidden:
           type: boolean
           description: Hide (true) or show again (false) the getting-started checklist on Today.
+        sections:
+          type: array
+          description: The sections to show, replacing those shown; any order, without repeats.
+          items:
+            $ref: "#/components/schemas/Section"
+        province:
+          $ref: "#/components/schemas/Province"
+        government_level:
+          $ref: "#/components/schemas/GovernmentLevel"
     Member:
       type: object
       description: One person on a tenant's team.
