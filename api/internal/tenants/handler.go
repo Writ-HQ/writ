@@ -110,6 +110,9 @@ func (h *Handler) CreateTenant(ctx context.Context, req oapi.CreateTenantRequest
 		return oapi.CreateTenant422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(validationFailed(ctx, invalid))}, nil
 	case errors.Is(err, ErrForbidden):
 		return oapi.CreateTenant403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(forbidden(ctx))}, nil
+	case errors.Is(err, ErrEmailNotVerified):
+		return oapi.CreateTenant403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(apierror.New(ctx, apierror.EmailNotVerified,
+			"Creating a workspace needs a verified email address. Verify yours with the identity provider, then sign in again."))}, nil
 	case errors.Is(err, ErrWorkspaceLimit):
 		// Retry-After: when the oldest of the day's creations leaves the
 		// window is not worth a query; a day is never wrong.

@@ -25,8 +25,19 @@ func currentUser(t *testing.T, api http.Handler, p person) oapi.CurrentUser {
 
 func TestSelfServiceLimits(t *testing.T) {
 	api := newAPIWith(t, auth.Options{}, tenants.Options{SelfServe: true, Trials: true})
-	anyone := newPerson(t, api)
 	selfServe := []oapi.TenantKind{oapi.TenantKindOffice, oapi.TenantKindAdvocacy, oapi.TenantKindCharity, oapi.TenantKindBusiness}
+
+	t.Run("needs a verified email", func(t *testing.T) {
+		unverified := newPerson(t, api)
+		me := currentUser(t, api, unverified)
+		if me.CanCreateWorkspace || !slices.Equal(me.WorkspaceKinds, selfServe) {
+			t.Errorf("me = %v %v, want not allowed, with the kinds it could make", me.CanCreateWorkspace, me.WorkspaceKinds)
+		}
+		rec := call(t, api, unverified, http.MethodPost, "/v1/tenants", map[string]any{"name": "Example Group", "kind": "advocacy"})
+		requireError(t, rec, http.StatusForbidden, apierror.EmailNotVerified)
+	})
+
+	anyone := newPersonWithEmail(t, api, "sam.example@example.test")
 
 	me := currentUser(t, api, anyone)
 	if !me.CanCreateWorkspace || !slices.Equal(me.WorkspaceKinds, selfServe) {

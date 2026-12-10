@@ -23,6 +23,12 @@ limits that let anyone sign up without being checked first.
   - **Campaigns are not self-service** (decision 0047 waits on the
     election lawyer). Only platform admins create them; anyone else
     gets 403.
+  - **A verified email address is needed**: without one, creation is
+    `403 email_not_verified`, as trial notices and review decisions go
+    to the owner by email. Writ keeps an address only once Zitadel says
+    it is verified (decision 0004), and a profile without one is asked
+    for again after 5 minutes instead of a day, so verifying shows up
+    quickly.
   - Platform admins have no limits.
   - `GET /v1/me` has `workspace_kinds` (what the caller may create) and
     `can_create_workspace` turns false once the day's limit is reached.

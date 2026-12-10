@@ -975,7 +975,8 @@
       "workspace_read_only": "This workspace is read-only until it’s paid for, so it can be read and exported but not changed.",
       "already_subscribed": "The workspace is already subscribed. Change the plan in Stripe.",
       "billing_not_needed": "This workspace doesn’t pay for Writ.",
-      "no_billing_customer": "The workspace hasn’t subscribed yet."
+      "no_billing_customer": "The workspace hasn’t subscribed yet.",
+      "email_not_verified": "Verify your email address before creating a workspace."
     },
     "pager": {
       "label": "Pages",
@@ -1015,6 +1016,8 @@
       "zoneInvalid": "Choose one of the time zones listed.",
       "create": "Create workspace",
       "back": "Back",
+      "unverifiedTitle": "Verify your email address first",
+      "unverifiedBody": "Creating a workspace needs a verified email address, so Writ can tell you about your trial. Open the link in the email you got when you signed up, then come back to this page in a few minutes.",
       "limitTitle": "That’s enough new workspaces for today",
       "limitBody": "You can create up to 3 workspaces a day. Try again tomorrow, or get in touch through the contact page if you need more.",
       "notAllowedTitle": "You can’t create workspaces",

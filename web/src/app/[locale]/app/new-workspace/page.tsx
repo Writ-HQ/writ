@@ -26,8 +26,9 @@ export async function generateMetadata(): Promise<Metadata> {
 // who set workspaces up for others, get one short form (decision 0005);
 // anyone else the API lets create one is taken through the setup one
 // question at a time (decision 0066), offered only the kinds the API
-// lets them create; someone who has made as many as a day allows is told
-// to come back tomorrow (decision 0067); anyone else is told it is not
+// lets them create; someone without a verified email is told to verify
+// it, and someone who has made as many as a day allows to come back
+// tomorrow (decision 0067); anyone else is told it is not
 // theirs to do, and the API refuses them too. On success the action
 // opens the new workspace.
 export default async function NewWorkspacePage({ params }: Props) {
@@ -52,6 +53,8 @@ export default async function NewWorkspacePage({ params }: Props) {
           <CreateWorkspace create={createWorkspace} />
         ) : me.data.can_create_workspace ? (
           <WorkspaceSetup kinds={me.data.workspace_kinds} preview={previewSetup} create={setUpWorkspace} />
+        ) : me.data.workspace_kinds.length > 0 && me.data.email === null ? (
+          <NoAccess title={t("unverifiedTitle")} body={t("unverifiedBody")} />
         ) : me.data.workspace_kinds.length > 0 ? (
           <NoAccess title={t("limitTitle")} body={t("limitBody")} />
         ) : (

@@ -55,9 +55,9 @@ func TestWhoMayCreateAWorkspace(t *testing.T) {
 		map[string]any{"kind": "office", "goals": []string{}, "languages": []string{"en"}}), http.StatusForbidden, apierror.PermissionDenied)
 
 	open := newAPIWith(t, auth.Options{}, tenants.Options{SelfServe: true})
-	anyone := newPerson(t, open)
+	anyone := newPersonWithEmail(t, open, "sam.example@example.test")
 	if !me(t, open, anyone.token).CanCreateWorkspace {
-		t.Error("with self-service, anyone signed in may")
+		t.Error("with self-service, anyone signed in with a verified email may")
 	}
 	previewSetup(t, open, anyone, map[string]any{"kind": "office", "goals": []string{}, "languages": []string{"en"}})
 }

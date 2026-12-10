@@ -89,6 +89,10 @@ type Options struct {
 const (
 	// A stored profile older than this is refreshed from the provider.
 	profileMaxAge = 24 * time.Hour
+	// A stored profile without a verified email address is refreshed
+	// sooner, so that verifying it shows up within minutes: creating a
+	// workspace through self-service needs one (decision 0067).
+	unverifiedProfileMaxAge = 5 * time.Minute
 	// After a sync attempt, successful or not, the same user is not
 	// synced again by this process for this long.
 	profileSyncInterval = time.Minute
@@ -219,7 +223,11 @@ func (s *Service) recordMFARequired(ctx context.Context, userID uuid.UUID) {
 }
 
 func (s *Service) profileIsStale(row authdb.User) bool {
-	return row.ProfileSyncedAt == nil || s.opts.Now().Sub(*row.ProfileSyncedAt) > profileMaxAge
+	maxAge := profileMaxAge
+	if row.Email == nil {
+		maxAge = unverifiedProfileMaxAge
+	}
+	return row.ProfileSyncedAt == nil || s.opts.Now().Sub(*row.ProfileSyncedAt) > maxAge
 }
 
 // syncProfile copies the user's profile from the identity provider and
