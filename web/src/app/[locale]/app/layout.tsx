@@ -27,8 +27,8 @@ export const dynamic = "force-dynamic";
 // workspaces, and the sections their role in the current one can use,
 // with the number of unread open conversations beside Inbox (none if it
 // cannot be read: the badge is never worth an error). Someone in no
-// workspace yet is told how to join one on the app's home (and a platform
-// admin may create one at /app/new-workspace); pages that need a
+// workspace yet is told how to join one on the app's home (and someone
+// the API lets create one may, at /app/new-workspace); pages that need a
 // workspace send them there (requireWorkspace). Times are shown on the
 // workspace's clock. A banner says when the workspace's trial ends within
 // a week, or has ended and left it read-only (decision 0064).
@@ -63,7 +63,8 @@ export default async function AppLayout({ children, params }: Props) {
           current: current?.id ?? null,
           role: current?.role ?? null,
           packs: current?.packs ?? [],
-          canCreate: me.data.platform_admin,
+          sections: current?.sections ?? null,
+          canCreate: me.data.can_create_workspace,
         }}
         switchWorkspace={switchWorkspace}
         counts={unread ? { inbox: unread } : {}}

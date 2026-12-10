@@ -54,4 +54,7 @@ type Tenant struct {
 	BillingStatus     string
 	TrialEndsAt       *time.Time
 	GraceEndsAt       *time.Time
+	Sections          []string
+	Province          *string
+	GovernmentLevel   *string
 }

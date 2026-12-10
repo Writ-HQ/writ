@@ -15,20 +15,26 @@ import (
 
 const createTenant = `-- name: CreateTenant :one
 
-INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone, billing_status, trial_ends_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at
+INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone, billing_status, trial_ends_at,
+	sections, province, government_level)
+VALUES ($1, $2, $3, $4, $5, $6,
+	$7, $8, $9::text[], $10,
+	$11)
+RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level
 `
 
 type CreateTenantParams struct {
-	ID            uuid.UUID
-	Name          string
-	Slug          string
-	Kind          string
-	DefaultLocale string
-	TimeZone      string
-	BillingStatus string
-	TrialEndsAt   *time.Time
+	ID              uuid.UUID
+	Name            string
+	Slug            string
+	Kind            string
+	DefaultLocale   string
+	TimeZone        string
+	BillingStatus   string
+	TrialEndsAt     *time.Time
+	Sections        []string
+	Province        *string
+	GovernmentLevel *string
 }
 
 // tenants is under row-level security: a transaction sees the current
@@ -38,7 +44,9 @@ type CreateTenantParams struct {
 // id, chosen by the caller, as the tenant. Otherwise the new row is not
 // visible to RETURNING and the first membership cannot be added. The kind
 // is set here and never changes (migration 00011); so is the trial, which
-// only set_tenant_billing changes afterwards (migration 00070).
+// only set_tenant_billing changes afterwards (migration 00070). Sections,
+// province and level of government are the setup's answers (migration
+// 00073); NULL sections are every section.
 func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Tenant, error) {
 	row := q.db.QueryRow(ctx, createTenant,
 		arg.ID,
@@ -49,6 +57,9 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		arg.TimeZone,
 		arg.BillingStatus,
 		arg.TrialEndsAt,
+		arg.Sections,
+		arg.Province,
+		arg.GovernmentLevel,
 	)
 	var i Tenant
 	err := row.Scan(
@@ -65,6 +76,9 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.BillingStatus,
 		&i.TrialEndsAt,
 		&i.GraceEndsAt,
+		&i.Sections,
+		&i.Province,
+		&i.GovernmentLevel,
 	)
 	return i, err
 }
@@ -124,7 +138,7 @@ func (q *Queries) CurrentTenantTimeZone(ctx context.Context) (string, error) {
 }
 
 const getTenant = `-- name: GetTenant :one
-SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at FROM tenants
+SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level FROM tenants
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -145,12 +159,15 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 		&i.BillingStatus,
 		&i.TrialEndsAt,
 		&i.GraceEndsAt,
+		&i.Sections,
+		&i.Province,
+		&i.GovernmentLevel,
 	)
 	return i, err
 }
 
 const listTenantsForCurrentUser = `-- name: ListTenantsForCurrentUser :many
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, m.id AS member_id, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, t.sections, t.province, t.government_level, m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE m.user_id = current_user_id()
@@ -199,6 +216,9 @@ func (q *Queries) ListTenantsForCurrentUser(ctx context.Context, arg ListTenants
 			&i.Tenant.BillingStatus,
 			&i.Tenant.TrialEndsAt,
 			&i.Tenant.GraceEndsAt,
+			&i.Tenant.Sections,
+			&i.Tenant.Province,
+			&i.Tenant.GovernmentLevel,
 			&i.MemberID,
 			&i.Role,
 		); err != nil {
@@ -239,7 +259,7 @@ func (q *Queries) LockCurrentTenant(ctx context.Context) (uuid.UUID, error) {
 }
 
 const resolveTenantForCurrentUser = `-- name: ResolveTenantForCurrentUser :one
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, m.id AS member_id, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, t.sections, t.province, t.government_level, m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE t.id = $1
@@ -284,6 +304,9 @@ func (q *Queries) ResolveTenantForCurrentUser(ctx context.Context, id uuid.UUID)
 		&i.Tenant.BillingStatus,
 		&i.Tenant.TrialEndsAt,
 		&i.Tenant.GraceEndsAt,
+		&i.Tenant.Sections,
+		&i.Tenant.Province,
+		&i.Tenant.GovernmentLevel,
 		&i.MemberID,
 		&i.Role,
 	)
@@ -357,20 +380,26 @@ UPDATE tenants
 SET name           = COALESCE($1, name),
     default_locale = COALESCE($2, default_locale),
     time_zone      = COALESCE($3, time_zone),
+    sections       = COALESCE($4::text[], sections),
+    province       = COALESCE($5, province),
+    government_level = COALESCE($6, government_level),
     -- Hiding keeps the first time it was hidden; showing again clears it.
     checklist_hidden_at = CASE
-        WHEN $4::boolean IS NULL THEN checklist_hidden_at
-        WHEN $4::boolean THEN COALESCE(checklist_hidden_at, now())
+        WHEN $7::boolean IS NULL THEN checklist_hidden_at
+        WHEN $7::boolean THEN COALESCE(checklist_hidden_at, now())
         ELSE NULL
     END
 WHERE id = current_tenant_id() AND deleted_at IS NULL
-RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at
+RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level
 `
 
 type UpdateTenantParams struct {
 	Name            *string
 	DefaultLocale   *string
 	TimeZone        *string
+	Sections        []string
+	Province        *string
+	GovernmentLevel *string
 	ChecklistHidden pgtype.Bool
 }
 
@@ -381,6 +410,9 @@ func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Ten
 		arg.Name,
 		arg.DefaultLocale,
 		arg.TimeZone,
+		arg.Sections,
+		arg.Province,
+		arg.GovernmentLevel,
 		arg.ChecklistHidden,
 	)
 	var i Tenant
@@ -398,6 +430,9 @@ func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Ten
 		&i.BillingStatus,
 		&i.TrialEndsAt,
 		&i.GraceEndsAt,
+		&i.Sections,
+		&i.Province,
+		&i.GovernmentLevel,
 	)
 	return i, err
 }

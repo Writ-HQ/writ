@@ -112,6 +112,24 @@ func TestChecklist(t *testing.T) {
 		}
 	})
 
+	t.Run("only the items of the sections the workspace shows", func(t *testing.T) {
+		f := &fakeSetup{members: 1}
+		chose := tenants.Membership{Role: tenants.RoleOwner, Tenant: tenants.Tenant{Sections: []tenants.Section{tenants.SectionEmail, tenants.SectionPosts}}}
+		steps, err := withSetup(f).checklist(ctx, user, chose)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []Step{{AddPeople, false}, {InviteTeam, false}, {ConnectSocial, false}, {SendMailing, false}}
+		if !slices.Equal(steps, want) || slices.Contains(f.asked, "forms") {
+			t.Errorf("steps = %+v, want %+v; asked %v", steps, want, f.asked)
+		}
+		none := tenants.Membership{Role: tenants.RoleOwner, Tenant: tenants.Tenant{Sections: []tenants.Section{}}}
+		steps, err = withSetup(&fakeSetup{members: 1}).checklist(ctx, user, none)
+		if err != nil || !slices.Equal(steps, []Step{{AddPeople, false}, {InviteTeam, false}}) {
+			t.Errorf("no sections: steps = %+v, err %v", steps, err)
+		}
+	})
+
 	t.Run("off without setup", func(t *testing.T) {
 		steps, err := NewHandler(&fakeCases{}, &fakeTasks{}).checklist(ctx, user, owner)
 		if err != nil || steps != nil {

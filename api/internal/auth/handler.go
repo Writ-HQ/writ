@@ -15,11 +15,22 @@ import (
 // platform administrators.
 type Handler struct {
 	accounts *Accounts
+	// mayCreate says whether a user may create a workspace; nil is only
+	// platform administrators. The tenants module decides (it imports this
+	// one, so it is passed in).
+	mayCreate func(User) bool
 }
 
 // NewHandler returns a Handler. accounts may be nil where no test calls
 // the platform operations.
 func NewHandler(accounts *Accounts) *Handler { return &Handler{accounts: accounts} }
+
+// WithWorkspaceCreation sets who GetMe says may create a workspace:
+// tenants.Service.CanCreate.
+func (h *Handler) WithWorkspaceCreation(mayCreate func(User) bool) *Handler {
+	h.mayCreate = mayCreate
+	return h
+}
 
 // GetMe returns the authenticated user's own account.
 func (h *Handler) GetMe(ctx context.Context, _ oapi.GetMeRequestObject) (oapi.GetMeResponseObject, error) {
@@ -30,11 +41,12 @@ func (h *Handler) GetMe(ctx context.Context, _ oapi.GetMeRequestObject) (oapi.Ge
 		return nil, errors.New("auth: GetMe reached without an authenticated user")
 	}
 	return oapi.GetMe200JSONResponse{
-		Id:            openapi_types.UUID(user.ID),
-		Email:         user.Email,
-		DisplayName:   user.DisplayName,
-		Locale:        oapi.CurrentUserLocale(user.Locale),
-		PlatformAdmin: user.PlatformAdmin,
+		Id:                 openapi_types.UUID(user.ID),
+		Email:              user.Email,
+		DisplayName:        user.DisplayName,
+		Locale:             oapi.CurrentUserLocale(user.Locale),
+		PlatformAdmin:      user.PlatformAdmin,
+		CanCreateWorkspace: user.PlatformAdmin || (h.mayCreate != nil && h.mayCreate(user)),
 	}, nil
 }
 

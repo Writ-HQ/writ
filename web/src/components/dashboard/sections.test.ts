@@ -86,3 +86,18 @@ describe("sections", () => {
     expect(existsSync(join(app, rest, "page.tsx"))).toBe(true);
   });
 });
+
+describe("chosen sections", () => {
+  it("hides the sections a workspace chose not to show, never the core three", () => {
+    const shown = visibleSections("owner", ["nonprofit"], ["email"]).map((s) => s.key);
+    expect(shown).toEqual(["overview", "contacts", "email", "settings"]);
+  });
+
+  it("shows every section a role may use when the workspace chose none", () => {
+    expect(visibleSections("owner", [], null).map((s) => s.key)).toEqual(keys("owner"));
+  });
+
+  it("never shows a section the role may not use, even when chosen", () => {
+    expect(visibleSections("volunteer", [], ["casework"]).map((s) => s.key)).not.toContain("casework");
+  });
+});

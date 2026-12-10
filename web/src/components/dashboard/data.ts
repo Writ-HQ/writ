@@ -31,6 +31,7 @@ export const workspace: Workspace = {
   timeZone: "America/Toronto",
   checklistHidden: false,
   billing: COMPED,
+  sections: null,
 };
 
 /** Today's tasks, as GET .../today gives them. */

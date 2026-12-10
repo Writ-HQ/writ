@@ -37,7 +37,7 @@ export default async function OverviewPage({ params }: Props) {
   if (!context.current) {
     const me = await getMe(context.session);
     if (!me.ok) redirectForProblem(me.problem, context.session, locale);
-    return <NoWorkspace email={me.data.email ?? null} canCreate={me.data.platform_admin} />;
+    return <NoWorkspace email={me.data.email ?? null} canCreate={me.data.can_create_workspace} />;
   }
   const ws = context as InWorkspace;
   const ctx = { ...ws, locale };

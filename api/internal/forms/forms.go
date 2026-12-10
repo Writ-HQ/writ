@@ -193,39 +193,62 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 	}
 	var out Form
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		if err := checkTags(ctx, tx, d.TagIDs); err != nil {
-			return err
-		}
-		if err := needSettings(ctx, tx, d.Status); err != nil {
-			return err
-		}
-		q := formsdb.New(tx)
-		var row formsdb.SignupForm
-		// A new key on the rare clash with another form's.
-		for attempt := 0; ; attempt++ {
-			key, err := newKey()
-			if err != nil {
-				return err
-			}
-			row, err = createForm(ctx, tx, q, formsdb.CreateFormParams{
-				PublicKey: key, Name: d.Name, Status: string(d.Status), TitleEn: d.EN.Title, IntroEn: d.EN.Intro,
-				TitleFr: d.FR.Title, IntroFr: d.FR.Intro, AskPhone: d.AskPhone, TagIds: d.TagIDs, CreatedBy: user.ID,
-				ThanksEn: d.EN.Thanks, ThanksFr: d.FR.Thanks, PictureAltEn: d.EN.PictureAlt, PictureAltFr: d.FR.PictureAlt,
-			})
-			if err == nil || !errors.Is(err, errKeyTaken) || attempt == 2 {
-				if err != nil {
-					return err
-				}
-				break
-			}
-		}
-		out = toForm(row, Stats{})
-		return audit.Record(ctx, tx, audit.Event{
-			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "signup_form.created", EntityType: "signup_form",
-			EntityID: row.ID, Metadata: map[string]any{"status": row.Status},
-		})
+		var err error
+		out, err = createTx(ctx, tx, user.ID, m.Tenant.ID, d)
+		return err
 	})
 	return out, wrap("creating a form", err)
+}
+
+// CreateTx makes a closed form inside tx, a transaction acting as the
+// tenant, as userID: for a new workspace's starter set (decision 0066),
+// made in the transaction that creates the workspace. The caller has
+// checked who may. Its tags must be the tenant's.
+func CreateTx(ctx context.Context, tx pgx.Tx, userID, tenantID uuid.UUID, d Draft) (uuid.UUID, error) {
+	d.Status = StatusClosed
+	d, err := validDraft(d)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	f, err := createTx(ctx, tx, userID, tenantID, d)
+	if err != nil {
+		return uuid.Nil, wrap("creating a starter form", err)
+	}
+	return f.ID, nil
+}
+
+// createTx makes a checked draft inside tx and records it.
+func createTx(ctx context.Context, tx pgx.Tx, userID, tenantID uuid.UUID, d Draft) (Form, error) {
+	if err := checkTags(ctx, tx, d.TagIDs); err != nil {
+		return Form{}, err
+	}
+	if err := needSettings(ctx, tx, d.Status); err != nil {
+		return Form{}, err
+	}
+	q := formsdb.New(tx)
+	var row formsdb.SignupForm
+	// A new key on the rare clash with another form's.
+	for attempt := 0; ; attempt++ {
+		key, err := newKey()
+		if err != nil {
+			return Form{}, err
+		}
+		row, err = createForm(ctx, tx, q, formsdb.CreateFormParams{
+			PublicKey: key, Name: d.Name, Status: string(d.Status), TitleEn: d.EN.Title, IntroEn: d.EN.Intro,
+			TitleFr: d.FR.Title, IntroFr: d.FR.Intro, AskPhone: d.AskPhone, TagIds: d.TagIDs, CreatedBy: userID,
+			ThanksEn: d.EN.Thanks, ThanksFr: d.FR.Thanks, PictureAltEn: d.EN.PictureAlt, PictureAltFr: d.FR.PictureAlt,
+		})
+		if err == nil || !errors.Is(err, errKeyTaken) || attempt == 2 {
+			if err != nil {
+				return Form{}, err
+			}
+			break
+		}
+	}
+	return toForm(row, Stats{}), audit.Record(ctx, tx, audit.Event{
+		TenantID: tenantID, ActorUserID: userID, Action: "signup_form.created", EntityType: "signup_form",
+		EntityID: row.ID, Metadata: map[string]any{"status": row.Status},
+	})
 }
 
 var errKeyTaken = errors.New("forms: the key is taken")

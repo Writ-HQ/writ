@@ -574,6 +574,20 @@ trial. Stripe's webhook code (signature, event, raw body) for both
 billing and payments is package stripehook. The API checks the prices
 are CAD and match their plans at start-up. Off in deployed environments
 until #123. See /docs/decisions/0065.
+Setting up a workspace is in (package starter; POST
+/v1/workspace-setup/preview; `setup` on POST /v1/tenants; web
+/app/new-workspace): GET /v1/me's can_create_workspace (platform admins,
+or anyone with TENANT_SELF_SERVE) decides who may. The kind, level of
+government (offices and campaigns) and province, languages, goals and
+team are asked one per screen; the starter table (pinned by a test)
+turns goals into sections and starter items (tags, case topics, a closed
+signup form, mail templates), each made by its own module's ...Tx
+function in the creation transaction through tenants.SetupApplier and
+audited as tenant.setup_applied. tenants.sections (null for every one)
+hides sidebar sections and their checklist items, never access; owners
+and admins change it in Settings -> Sections. Platform admins keep the
+short form. The starter content is a placeholder until the pilot office
+reviews it. See /docs/decisions/0066.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

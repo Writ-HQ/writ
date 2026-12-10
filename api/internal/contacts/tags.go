@@ -202,3 +202,19 @@ func setTags(ctx context.Context, q *contactsdb.Queries, personID uuid.UUID, wan
 func toTag(row contactsdb.Tag) Tag {
 	return Tag{ID: row.ID, Name: row.Name, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}
 }
+
+// CreateTagTx makes a tag inside tx, a transaction acting as a tenant, and
+// returns its id: for a new workspace's starter set (decision 0066), made
+// in the transaction that creates the workspace. The caller has checked
+// who may.
+func CreateTagTx(ctx context.Context, tx pgx.Tx, name string) (uuid.UUID, error) {
+	name, err := validTagName(name)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	row, err := contactsdb.New(tx).CreateTag(ctx, name)
+	if err != nil {
+		return uuid.Nil, wrap("making a starter tag", err)
+	}
+	return row.ID, nil
+}

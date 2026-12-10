@@ -1013,6 +1013,108 @@
       "notAllowedTitle": "You can’t create workspaces",
       "notAllowedBody": "Workspaces are set up by Writ for now. To join one, ask an owner or admin to invite you."
     },
+    "setup": {
+      "stepOf": "Step {n} of {total}",
+      "back": "Back",
+      "continue": "Continue",
+      "skip": "Skip for now",
+      "start": "Start",
+      "kind": {
+        "title": "What are you setting up?",
+        "body": "This decides what your workspace can do, and keeps its data apart from every other workspace.",
+        "choices": {
+          "office": "An elected member’s office",
+          "campaign": "A campaign or riding association",
+          "group": "An advocacy group, nonprofit or charity",
+          "business": "A business"
+        },
+        "hints": {
+          "office": "Casework, constituents and newsletters.",
+          "campaign": "Supporters, volunteers and outreach.",
+          "group": "Members, volunteers, supporters and donations.",
+          "business": "Customers, leads and mailings."
+        },
+        "charityQuestion": "Is it a charity registered with the Canada Revenue Agency?",
+        "charityYes": "Yes, it’s a registered charity",
+        "charityNo": "No",
+        "levelQuestion": "Which level of government?",
+        "levels": {
+          "federal": "Federal",
+          "provincial": "Provincial or territorial",
+          "municipal": "Municipal"
+        }
+      },
+      "confirm": {
+        "title": "Is this right?",
+        "body": "Check the kind of workspace before you go on.",
+        "fixed": "A workspace’s kind can’t be changed later. If it’s wrong, go back now.",
+        "officeApart": "An office’s data never moves to a campaign, even one run by the same person."
+      },
+      "details": {
+        "title": "Name and province",
+        "body": "You can change the name later in Settings.",
+        "name": "Workspace name",
+        "nameHint": "What your team will see, such as the office’s or group’s name.",
+        "nameTooLong": "Use {max} characters or fewer.",
+        "nameInvalid": "Check the name and try again.",
+        "province": "Province or territory",
+        "provinceHint": "Sets the workspace’s time zone, which you can change in Settings.",
+        "provinceChoose": "Choose…"
+      },
+      "languages": {
+        "title": "Which languages do you work in?",
+        "body": "Starter forms and email templates are written in each language you choose.",
+        "en": "English",
+        "fr": "French"
+      },
+      "goals": {
+        "title": "What do you want to do first?",
+        "body": "Choose one or more. They decide the sections in your sidebar, which you can change later in Settings.",
+        "names": {
+          "requests": "Handle requests and cases",
+          "newsletters": "Send newsletters",
+          "social": "Manage social media",
+          "signups": "Collect sign-ups",
+          "volunteers": "Organise volunteers",
+          "payments": "Take payments and memberships"
+        },
+        "hints": {
+          "requests": "Track each person’s request from start to finish, with tasks.",
+          "newsletters": "Email the people who agreed to hear from you.",
+          "social": "Answer Facebook and Instagram messages and schedule posts.",
+          "signups": "Put a form on your website for people to join your list.",
+          "volunteers": "Keep track of volunteers, their shifts and their hours.",
+          "payments": "Take donations, fees and memberships online."
+        }
+      },
+      "team": {
+        "title": "Invite your team",
+        "body": "Each person gets an email with a link to join. You can invite more people later in Settings.",
+        "email": "Email address {n}",
+        "role": "Role {n}",
+        "add": "Add someone",
+        "remove": "Remove",
+        "max": "You can invite up to {max} people here, and more from Settings."
+      },
+      "summary": {
+        "title": "Here’s what we’ll set up",
+        "body": "Check it over, then start. Everything here can be changed later.",
+        "workspace": "Workspace",
+        "sections": "Sections",
+        "sectionsHint": "Overview, Contacts and Settings are always there.",
+        "items": "To start with",
+        "itemsHint": "Switch off anything you don’t want. Forms start closed, so nothing is public until you open them.",
+        "none": "Nothing to add for these choices.",
+        "types": {
+          "tag": "Tags",
+          "case_topic": "Case topics",
+          "signup_form": "Signup forms",
+          "mail_template": "Email templates"
+        },
+        "team": "Team",
+        "invites": "{count, plural, =0 {No one invited yet} one {# person to invite} other {# people to invite}}"
+      }
+    },
     "noWorkspace": {
       "title": "Welcome to Writ",
       "description": "You’re signed in, but you’re not part of a workspace yet.",
@@ -3096,12 +3198,20 @@
         "label": "On this page",
         "plan": "Plan",
         "timeZone": "Time zone",
+        "sections": "Sections",
         "checklist": "Getting-started checklist",
         "team": "Team",
         "fields": "Custom fields",
         "tags": "Tags",
         "topics": "Case topics",
         "payments": "Payments"
+      },
+      "sections": {
+        "title": "Sections",
+        "body": "The sections your team sees in the sidebar. Hiding one only tidies the sidebar: no one loses access, and its data stays.",
+        "always": "Overview, Contacts and Settings are always shown.",
+        "save": "Save sections",
+        "saved": "Sections saved."
       },
       "rename": "Rename",
       "renameLabel": "New name for “{name}”",
@@ -3375,6 +3485,7 @@
         "task__deleted": "deleted a task",
         "tenant__billing_changed": "changed the workspace’s plan",
         "tenant__created": "created the workspace",
+        "tenant__setup_applied": "set up the workspace’s starting tags, topics, forms and templates",
         "tenant__updated": "changed the workspace’s settings",
         "topic__deleted": "deleted a case topic",
         "topic__renamed": "renamed a case topic",

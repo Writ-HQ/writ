@@ -105,6 +105,7 @@ export const knownActions = [
   "task.deleted",
   "tenant.billing_changed",
   "tenant.created",
+  "tenant.setup_applied",
   "tenant.updated",
   "topic.deleted",
   "topic.renamed",

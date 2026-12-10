@@ -10,7 +10,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { errorText } from "@/lib/actions/errors";
 import type { ActionResult } from "@/lib/actions/result";
 import type { Role } from "@/lib/workspace/roles";
-import type { Pack } from "@/lib/workspace/workspace";
+import type { ChosenSection, Pack } from "@/lib/workspace/workspace";
 
 import type { Account } from "./account";
 import { offices, previewCounts } from "./data";
@@ -131,7 +131,7 @@ export function DashboardShell({
   const t = useTranslations("Dashboard");
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
-  const shown = workspace ? visibleSections(workspace.role, workspace.packs) : visibleSections(undefined);
+  const shown = workspace ? visibleSections(workspace.role, workspace.packs, workspace.sections ?? null) : visibleSections(undefined);
   const badges: Partial<Record<SectionKey, number>> = counts ?? (workspace ? {} : previewCounts);
   const [sidebar, setSidebar] = useStored("writ-sidebar");
   const slim = sidebar === "slim";
@@ -306,7 +306,9 @@ export type ShellWorkspace = {
   role: Role | null;
   /** The current workspace's packs, which decide the sections in one; none for none. */
   packs?: readonly Pack[];
-  /** Whether the user may create workspaces (a platform admin). */
+  /** The sections the current workspace chose to show; null or left out for every one. */
+  sections?: readonly ChosenSection[] | null;
+  /** Whether the user may create workspaces. */
   canCreate?: boolean;
 };
 

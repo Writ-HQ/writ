@@ -4,13 +4,14 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { CreateWorkspace } from "@/components/app/create-workspace";
+import { WorkspaceSetup } from "@/components/app/workspace-setup";
 import { NoAccess } from "@/components/app/states";
 import { Glyph, PageTitle } from "@/components/dashboard/kit";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
-import { createWorkspace } from "@/lib/workspace/actions";
+import { createWorkspace, previewSetup, setUpWorkspace } from "@/lib/workspace/actions";
 import { workspaceContext } from "@/lib/workspace/server";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -21,10 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Creating a workspace, on a page of its own: reached from the app's home
-// when the user has none, and from the workspace menu. For platform
-// admins only (decision 0005); anyone else is told it is not theirs to
-// do, and the API refuses them too. On success the action opens the new
-// workspace.
+// when the user has none, and from the workspace menu. Platform admins,
+// who set workspaces up for others, get one short form (decision 0005);
+// anyone else the API lets create one is taken through the setup one
+// question at a time (decision 0066); anyone else is told it is not
+// theirs to do, and the API refuses them too. On success the action
+// opens the new workspace.
 export default async function NewWorkspacePage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -43,7 +46,13 @@ export default async function NewWorkspacePage({ params }: Props) {
         <PageTitle title={t("title")} description={t("body")} />
       </div>
       <div className="mt-8">
-        {me.data.platform_admin ? <CreateWorkspace create={createWorkspace} /> : <NoAccess title={t("notAllowedTitle")} body={t("notAllowedBody")} />}
+        {me.data.platform_admin ? (
+          <CreateWorkspace create={createWorkspace} />
+        ) : me.data.can_create_workspace ? (
+          <WorkspaceSetup preview={previewSetup} create={setUpWorkspace} />
+        ) : (
+          <NoAccess title={t("notAllowedTitle")} body={t("notAllowedBody")} />
+        )}
       </div>
     </div>
   );

@@ -145,3 +145,19 @@ func (s *Service) DeleteTopic(ctx context.Context, user auth.User, m tenants.Mem
 func toTopic(row casesdb.CaseTopic) Topic {
 	return Topic{ID: row.ID, Name: row.Name, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}
 }
+
+// CreateTopicTx makes a topic inside tx, a transaction acting as a tenant,
+// and returns its id: for a new workspace's starter set (decision 0066),
+// made in the transaction that creates the workspace. The caller has
+// checked who may.
+func CreateTopicTx(ctx context.Context, tx pgx.Tx, name string) (uuid.UUID, error) {
+	name, err := cleanText("name", name, 1, maxTopicRunes, false)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	row, err := casesdb.New(tx).CreateTopic(ctx, name)
+	if err != nil {
+		return uuid.Nil, wrap("making a starter topic", err)
+	}
+	return row.ID, nil
+}

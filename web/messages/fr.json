@@ -1013,6 +1013,108 @@
       "notAllowedTitle": "Vous ne pouvez pas créer d’espace de travail",
       "notAllowedBody": "Pour l’instant, les espaces de travail sont créés par Writ. Pour en rejoindre un, demandez à un propriétaire ou à un administrateur de vous inviter."
     },
+    "setup": {
+      "stepOf": "Étape {n} sur {total}",
+      "back": "Retour",
+      "continue": "Continuer",
+      "skip": "Passer pour l’instant",
+      "start": "Commencer",
+      "kind": {
+        "title": "Que mettez-vous en place?",
+        "body": "Ce choix détermine ce que votre espace de travail peut faire, et garde ses données à l’écart de tout autre espace de travail.",
+        "choices": {
+          "office": "Le bureau d’un élu",
+          "campaign": "Une campagne ou une association de circonscription",
+          "group": "Un groupe de défense des droits, un organisme sans but lucratif ou un organisme de bienfaisance",
+          "business": "Une entreprise"
+        },
+        "hints": {
+          "office": "Dossiers, citoyens et infolettres.",
+          "campaign": "Sympathisants, bénévoles et sensibilisation.",
+          "group": "Membres, bénévoles, sympathisants et dons.",
+          "business": "Clients, prospects et envois."
+        },
+        "charityQuestion": "Est-ce un organisme de bienfaisance enregistré auprès de l’Agence du revenu du Canada?",
+        "charityYes": "Oui, c’est un organisme de bienfaisance enregistré",
+        "charityNo": "Non",
+        "levelQuestion": "Quel ordre de gouvernement?",
+        "levels": {
+          "federal": "Fédéral",
+          "provincial": "Provincial ou territorial",
+          "municipal": "Municipal (ville ou municipalité)"
+        }
+      },
+      "confirm": {
+        "title": "Est-ce bien cela?",
+        "body": "Vérifiez le type d’espace de travail avant de poursuivre.",
+        "fixed": "Le type d’un espace de travail ne peut pas être modifié plus tard. S’il est erroné, revenez en arrière maintenant.",
+        "officeApart": "Les données d’un bureau ne passent jamais à une campagne, même dirigée par la même personne."
+      },
+      "details": {
+        "title": "Nom et province",
+        "body": "Vous pourrez modifier le nom plus tard dans les paramètres.",
+        "name": "Nom de l’espace de travail",
+        "nameHint": "Ce que verra votre équipe, comme le nom du bureau ou du groupe.",
+        "nameTooLong": "Utilisez au plus {max} caractères.",
+        "nameInvalid": "Vérifiez le nom et réessayez.",
+        "province": "Province ou territoire",
+        "provinceHint": "Détermine le fuseau horaire de l’espace de travail, que vous pourrez modifier dans les paramètres.",
+        "provinceChoose": "Choisir…"
+      },
+      "languages": {
+        "title": "Dans quelles langues travaillez-vous?",
+        "body": "Les formulaires et modèles de courriel de départ sont rédigés dans chaque langue choisie.",
+        "en": "Anglais",
+        "fr": "Français"
+      },
+      "goals": {
+        "title": "Que voulez-vous faire en premier?",
+        "body": "Choisissez-en un ou plusieurs. Ils déterminent les sections de votre menu latéral, que vous pourrez modifier plus tard dans les paramètres.",
+        "names": {
+          "requests": "Traiter les demandes et les dossiers",
+          "newsletters": "Envoyer des infolettres",
+          "social": "Gérer les médias sociaux",
+          "signups": "Recueillir des inscriptions",
+          "volunteers": "Organiser les bénévoles",
+          "payments": "Recevoir des paiements et des adhésions"
+        },
+        "hints": {
+          "requests": "Suivez la demande de chaque personne du début à la fin, avec des tâches.",
+          "newsletters": "Écrivez aux personnes qui ont accepté d’avoir de vos nouvelles.",
+          "social": "Répondez aux messages Facebook et Instagram et planifiez des publications.",
+          "signups": "Ajoutez un formulaire à votre site Web pour que les gens s’inscrivent à votre liste.",
+          "volunteers": "Suivez les bénévoles, leurs quarts et leurs heures.",
+          "payments": "Recevez des dons, des frais et des adhésions en ligne."
+        }
+      },
+      "team": {
+        "title": "Invitez votre équipe",
+        "body": "Chaque personne reçoit un courriel avec un lien pour se joindre à vous. Vous pourrez inviter d’autres personnes plus tard dans les paramètres.",
+        "email": "Adresse courriel {n}",
+        "role": "Rôle {n}",
+        "add": "Ajouter une personne",
+        "remove": "Retirer",
+        "max": "Vous pouvez inviter jusqu’à {max} personnes ici, et d’autres depuis les paramètres."
+      },
+      "summary": {
+        "title": "Voici ce que nous allons mettre en place",
+        "body": "Vérifiez le tout, puis commencez. Tout peut être modifié plus tard.",
+        "workspace": "Espace de travail",
+        "sections": "Sections du menu",
+        "sectionsHint": "Aperçu, Contacts et Paramètres sont toujours présents.",
+        "items": "Pour commencer",
+        "itemsHint": "Désactivez ce que vous ne voulez pas. Les formulaires commencent fermés : rien n’est public tant que vous ne les ouvrez pas.",
+        "none": "Rien à ajouter pour ces choix.",
+        "types": {
+          "tag": "Étiquettes",
+          "case_topic": "Sujets de dossiers",
+          "signup_form": "Formulaires d’inscription",
+          "mail_template": "Modèles de courriel"
+        },
+        "team": "Équipe",
+        "invites": "{count, plural, =0 {Personne à inviter pour l’instant} one {# personne à inviter} other {# personnes à inviter}}"
+      }
+    },
     "noWorkspace": {
       "title": "Bienvenue dans Writ",
       "description": "Vous êtes connecté, mais vous ne faites encore partie d’aucun espace de travail.",
@@ -3096,12 +3198,20 @@
         "label": "Sur cette page",
         "plan": "Forfait",
         "timeZone": "Fuseau horaire",
+        "sections": "Sections du menu",
         "checklist": "Liste pour bien démarrer",
         "team": "Équipe",
         "fields": "Champs personnalisés",
         "tags": "Étiquettes",
         "topics": "Sujets de dossiers",
         "payments": "Paiements"
+      },
+      "sections": {
+        "title": "Sections du menu",
+        "body": "Les sections que votre équipe voit dans le menu latéral. Masquer une section ne fait que l’alléger : personne ne perd son accès, et ses données restent.",
+        "always": "Aperçu, Contacts et Paramètres sont toujours affichés.",
+        "save": "Enregistrer les sections",
+        "saved": "Sections enregistrées."
       },
       "rename": "Renommer",
       "renameLabel": "Nouveau nom pour « {name} »",
@@ -3375,6 +3485,7 @@
         "task__deleted": "a supprimé une tâche",
         "tenant__billing_changed": "a modifié le forfait de l’espace de travail",
         "tenant__created": "a créé l’espace de travail",
+        "tenant__setup_applied": "a mis en place les étiquettes, sujets, formulaires et modèles de départ de l’espace de travail",
         "tenant__updated": "a modifié les paramètres de l’espace de travail",
         "topic__deleted": "a supprimé un sujet de dossier",
         "topic__renamed": "a renommé un sujet de dossier",
