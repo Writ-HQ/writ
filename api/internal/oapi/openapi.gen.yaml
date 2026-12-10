@@ -208,7 +208,11 @@ paths:
         `setup` (decision 0066), the starter items it names are made in
         the same transaction, the sections follow from its goals, and the
         default language from its languages when there is one; a setup
-        that names an item the preview would not offer is `422`.
+        that names an item the preview would not offer is `422`. Through
+        self-service (decision 0067), a campaign is `403`, a person may
+        create three workspaces in any 24 hours (`429` with code
+        `workspace_limit` after that), and only their first starts on a
+        trial; platform administrators have none of these limits.
       tags: [tenants]
       requestBody:
         required: true
@@ -236,6 +240,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -6106,7 +6112,11 @@ paths:
         when it has a subject test and fewer than 1,000 people would get
         it, or `conflict` if it is not a draft or scheduled (a scheduled
         one is sent now instead). With a subject test, only its two groups
-        are sent now, and the mailing is `testing`. `503 provider_not_configured` when this server cannot send email. Recorded
+        are sent now, and the mailing is `testing`. During the workspace's
+        trial, its first mailing to more than 500 people is `in_review`
+        instead, and is sent as the person who sent it once Writ approves
+        it (decision 0067); during a trial at most 200 emails go out a day.
+        `503 provider_not_configured` when this server cannot send email. Recorded
         in the audit log.
       tags: [mailings]
       responses:
@@ -6338,8 +6348,9 @@ paths:
       operationId: unscheduleMailing
       summary: Unschedule a mailing
       description: >-
-        Owners and admins only. Returns a scheduled mailing to draft.
-        `409` unless it is scheduled. Recorded in the audit log.
+        Owners and admins only. Returns a scheduled mailing, or one waiting
+        for review, to draft. `409` unless it is scheduled or `in_review`.
+        Recorded in the audit log.
       tags: [mailings]
       responses:
         "200":
@@ -8249,6 +8260,102 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/mailing-reviews:
+    get:
+      operationId: listMailingReviews
+      summary: List mailings waiting for review
+      description: >-
+        Platform administrators only, whose own account is not locked.
+        Every mailing waiting for review (decision 0067), oldest first: a
+        workspace's first mailing to more than 500 people during its
+        trial. Each shows who it is from, its text and how many people it
+        would go to, never who they are. Reading it needs no membership
+        of the workspace and grants none.
+      tags: [platform]
+      responses:
+        "200":
+          description: The mailings waiting.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailingReviewList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/mailing-reviews/approve:
+    post:
+      operationId: approveMailingReview
+      summary: Approve a mailing waiting for review
+      description: >-
+        Platform administrators only. Sends the mailing now, as the person
+        who sent it: it is checked again as a scheduled mailing is, and
+        returns to draft saying why if it can no longer go. The workspace's
+        later mailings do not wait for review. Recorded in the workspace's
+        activity log, and the person who sent it is emailed. `404` unless
+        the mailing is waiting for review.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MailingReviewDecision"
+      responses:
+        "204":
+          description: Approved; it is being sent.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/mailing-reviews/refuse:
+    post:
+      operationId: refuseMailingReview
+      summary: Refuse a mailing waiting for review
+      description: >-
+        Platform administrators only. Returns the mailing to draft with
+        the note, which the workspace's team sees. Recorded in the
+        workspace's activity log, and the person who sent it is emailed.
+        `404` unless the mailing is waiting for review; `422` without a
+        note.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MailingReviewDecision"
+      responses:
+        "204":
+          description: Refused; the mailing is a draft again.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /healthz:
     get:
       operationId: getHealthz
@@ -8768,7 +8875,7 @@ components:
     CurrentUser:
       type: object
       description: The signed-in user's own account.
-      required: [id, email, display_name, locale, platform_admin, can_create_workspace]
+      required: [id, email, display_name, locale, platform_admin, can_create_workspace, workspace_kinds]
       properties:
         id:
           type: string
@@ -8778,7 +8885,16 @@ components:
           description: >-
             Whether the user may create a workspace now (`POST /v1/tenants`):
             a platform administrator, or anyone where the deployment allows
-            self-service.
+            self-service who has created fewer than three in the last 24
+            hours (decision 0067).
+        workspace_kinds:
+          type: array
+          description: >-
+            The kinds the user may choose when creating a workspace; empty
+            for someone who may not create one. A campaign only for a
+            platform administrator (decision 0067).
+          items:
+            $ref: "#/components/schemas/TenantKind"
         platform_admin:
           type: boolean
           description: >-
@@ -8892,10 +9008,12 @@ components:
       type: string
       description: >-
         `draft`, `scheduled` (waiting to be sent at `scheduled_at`),
+        `in_review` (a workspace's first mailing to more than 500 people
+        during its trial, waiting for Writ's review: decision 0067),
         `testing` (a subject test: its two groups are sent, and the rest
         waits for a winner), `sending` (going out in the background),
         `sent`, or `cancelled` (stopped while sending or testing).
-      enum: [draft, scheduled, testing, sending, sent, cancelled]
+      enum: [draft, scheduled, in_review, testing, sending, sent, cancelled]
     MailingPictureAlt:
       type: object
       additionalProperties: false
@@ -9025,6 +9143,64 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AutomaticMessage"
+    MailingReviewList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/MailingReview"
+    MailingReview:
+      type: object
+      description: A mailing waiting for review, as a reviewer sees it.
+      required: [tenant_id, tenant_name, tenant_kind, mailing_id, from_name, reply_to, en, fr, recipient_count, requested_at]
+      properties:
+        tenant_id:
+          type: string
+          format: uuid
+        tenant_name:
+          type: string
+        tenant_kind:
+          $ref: "#/components/schemas/TenantKind"
+        mailing_id:
+          type: string
+          format: uuid
+        from_name:
+          type: string
+        reply_to:
+          type: string
+        en:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        fr:
+          oneOf:
+            - $ref: "#/components/schemas/MailingContent"
+            - type: "null"
+        recipient_count:
+          type: integer
+          format: int32
+          description: How many people it would have gone to when it was sent.
+        requested_at:
+          type: string
+          format: date-time
+    MailingReviewDecision:
+      type: object
+      required: [tenant_id, mailing_id]
+      properties:
+        tenant_id:
+          type: string
+          format: uuid
+        mailing_id:
+          type: string
+          format: uuid
+        note:
+          type: string
+          maxLength: 500
+          description: >-
+            Required to refuse: why, for the workspace's team, 1 to 500
+            characters. Not used to approve.
     MailingContent:
       type: object
       description: One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
@@ -9193,7 +9369,7 @@ components:
       type: object
       required: [id, name, status, en, fr, list_id, require_opt_in, picture, ab_test, recipient_count, stats,
         stats_by_variant, test_ends_at, winner, created_by, sent_by, started_at, finished_at, scheduled_at,
-        scheduled_by, schedule_failure, created_at, updated_at]
+        scheduled_by, schedule_failure, review_requested_at, review_refusal, held_until, created_at, updated_at]
       properties:
         id:
           type: string
@@ -9284,6 +9460,25 @@ components:
           oneOf:
             - $ref: "#/components/schemas/MailingScheduleFailure"
             - type: "null"
+        review_requested_at:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When it began waiting for Writ's review, while `in_review`
+            (decision 0067); kept once approved.
+        review_refusal:
+          type: [string, "null"]
+          description: >-
+            Writ's note when it refused the mailing at review and returned
+            it to draft; cleared when it is changed or sent.
+        held_until:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            While sending during the workspace's trial, when the trial's
+            limit of 200 emails a day has been reached: when sending
+            carries on (the start of the next day on the workspace's
+            clock). Null otherwise.
         created_at:
           type: string
           format: date-time
@@ -10724,6 +10919,7 @@ components:
         - already_subscribed
         - billing_not_needed
         - no_billing_customer
+        - workspace_limit
     ErrorDetailCode:
       type: string
       description: >-

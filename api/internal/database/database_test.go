@@ -466,6 +466,7 @@ var allTables = []string{
 	"person_tags", "security_events", "shift_signups", "shifts", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
 	"social_posts", "social_threads", "tags", "tasks", "tenants", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
+	"workspace_creations",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -746,7 +747,8 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0,
 			"billing_customers": 0, "billing_subscriptions": 0, "billing_events": 0,
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
-			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0}
+			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
+			"workspace_creations": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1527,7 +1529,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_payment_account", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "provision_user",
+		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_payment_account", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "mailings_in_review", "provision_user", "review_mailing",
 			"set_account_disabled", "set_tenant_billing", "set_tenant_subscription", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
@@ -1721,6 +1723,64 @@ func TestSecurityEventsBelongToOneUserAndAreAppendOnly(t *testing.T) {
 	}
 	_, err = db.Superuser.Exec(ctx, "TRUNCATE security_events")
 	requireSQLState(t, err, insufficientPrivilege)
+}
+
+func TestWorkspaceCreationsBelongToOneUserAndAreAppendOnly(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+
+	// User A records creating their own tenant, inside it, as the tenants
+	// module does.
+	var id uuid.UUID
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "INSERT INTO workspace_creations (user_id, tenant_id, trial) VALUES ($1, $2, true) RETURNING id",
+			f.a.user.ID, f.a.tenant.ID).Scan(&id)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("another user cannot read it, even in the same tenant", func(t *testing.T) {
+		addMembership(t, f.a, f.b.user.ID, "active")
+		err := inUserAndTenant(t, f.a.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+			var n int
+			if err := tx.QueryRow(ctx, "SELECT count(*) FROM workspace_creations").Scan(&n); err != nil {
+				return err
+			}
+			if n != 0 {
+				t.Errorf("user B sees %d of user A's workspace creations", n)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("another user cannot record one for them", func(t *testing.T) {
+		err := inUserAndTenant(t, f.b.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "INSERT INTO workspace_creations (user_id, tenant_id, trial) VALUES ($1, $2, false)", f.a.user.ID, f.b.tenant.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	for name, sql := range map[string]string{
+		"update": "UPDATE workspace_creations SET trial = false WHERE id = $1",
+		"delete": "DELETE FROM workspace_creations WHERE id = $1",
+	} {
+		t.Run("the user cannot "+name+" their own", func(t *testing.T) {
+			err := inUser(t, f.a.user.ID, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, sql, id)
+				return err
+			})
+			requireSQLState(t, err, insufficientPrivilege)
+		})
+		t.Run("a superuser cannot "+name, func(t *testing.T) {
+			_, err := db.Superuser.Exec(ctx, sql, id)
+			requireSQLState(t, err, insufficientPrivilege)
+		})
+	}
 }
 
 func TestDisablingAnAccount(t *testing.T) {

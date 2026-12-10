@@ -13,7 +13,7 @@ import (
 
 const getMailSettings = `-- name: GetMailSettings :one
 
-SELECT id, tenant_id, from_name, reply_to, postal_address, updated_by, created_at, updated_at FROM mail_settings WHERE tenant_id = current_tenant_id()
+SELECT id, tenant_id, from_name, reply_to, postal_address, updated_by, created_at, updated_at, large_send_approved_at FROM mail_settings WHERE tenant_id = current_tenant_id()
 `
 
 // The messaging module's tables are under row-level security with the
@@ -31,6 +31,7 @@ func (q *Queries) GetMailSettings(ctx context.Context) (MailSetting, error) {
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LargeSendApprovedAt,
 	)
 	return i, err
 }
@@ -41,7 +42,7 @@ VALUES (current_tenant_id(), $1, $2, $3, $4)
 ON CONFLICT (tenant_id) DO UPDATE SET
 	from_name = EXCLUDED.from_name, reply_to = EXCLUDED.reply_to,
 	postal_address = EXCLUDED.postal_address, updated_by = EXCLUDED.updated_by
-RETURNING id, tenant_id, from_name, reply_to, postal_address, updated_by, created_at, updated_at
+RETURNING id, tenant_id, from_name, reply_to, postal_address, updated_by, created_at, updated_at, large_send_approved_at
 `
 
 type PutMailSettingsParams struct {
@@ -68,6 +69,7 @@ func (q *Queries) PutMailSettings(ctx context.Context, arg PutMailSettingsParams
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LargeSendApprovedAt,
 	)
 	return i, err
 }

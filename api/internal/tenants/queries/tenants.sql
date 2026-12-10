@@ -136,3 +136,20 @@ SELECT set_tenant_billing(sqlc.arg(tenant_id)::uuid, sqlc.arg(status)::text, sql
 -- for the billing module's subscription events (migration 00071).
 -- name: SetTenantSubscription :one
 SELECT set_tenant_subscription(sqlc.arg(status)::text, sqlc.narg(grace_ends_at)::timestamptz);
+
+-- Workspace creations (decision 0067): the caller's own, through
+-- row-level security on app.user_id.
+
+-- LockWorkspaceCreations makes one person's creations wait for each
+-- other, so two at once cannot both pass the day's limit.
+-- name: LockWorkspaceCreations :exec
+SELECT pg_advisory_xact_lock(hashtextextended('workspace_creations:' || current_user_id()::text, 0));
+
+-- name: CountWorkspaceCreationsSince :one
+SELECT count(*)::integer FROM workspace_creations WHERE user_id = current_user_id() AND created_at > sqlc.arg(since);
+
+-- name: HadTrial :one
+SELECT EXISTS (SELECT 1 FROM workspace_creations WHERE user_id = current_user_id() AND trial);
+
+-- name: RecordWorkspaceCreation :exec
+INSERT INTO workspace_creations (user_id, tenant_id, trial) VALUES (current_user_id(), sqlc.arg(tenant_id), sqlc.arg(trial));

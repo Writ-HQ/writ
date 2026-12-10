@@ -233,7 +233,7 @@ func TestTenantCreationIsRestrictedToPlatformAdmins(t *testing.T) {
 	t.Run("with self-service on, anyone signed in may create one", func(t *testing.T) {
 		open := newAPIWith(t, auth.Options{}, tenants.Options{SelfServe: true})
 		anyone := newPerson(t, open)
-		if tenant := createTenant(t, open, anyone, "Example Advocacy Group"); tenant.Role != "owner" {
+		if tenant := createTenantOfKind(t, open, anyone, "Example Advocacy Group", oapi.TenantKindAdvocacy); tenant.Role != "owner" {
 			t.Errorf("role = %q, want owner", tenant.Role)
 		}
 	})

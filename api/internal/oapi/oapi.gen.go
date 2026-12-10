@@ -728,6 +728,7 @@ const (
 	ErrorCodeTooManyWebhooks        ErrorCode = "too_many_webhooks"
 	ErrorCodeUnauthenticated        ErrorCode = "unauthenticated"
 	ErrorCodeValidationFailed       ErrorCode = "validation_failed"
+	ErrorCodeWorkspaceLimit         ErrorCode = "workspace_limit"
 	ErrorCodeWorkspaceReadOnly      ErrorCode = "workspace_read_only"
 )
 
@@ -793,6 +794,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeUnauthenticated:
 		return true
 	case ErrorCodeValidationFailed:
+		return true
+	case ErrorCodeWorkspaceLimit:
 		return true
 	case ErrorCodeWorkspaceReadOnly:
 		return true
@@ -1138,6 +1141,7 @@ func (e MailingScheduleFailure) Valid() bool {
 const (
 	MailingStatusCancelled MailingStatus = "cancelled"
 	MailingStatusDraft     MailingStatus = "draft"
+	MailingStatusInReview  MailingStatus = "in_review"
 	MailingStatusScheduled MailingStatus = "scheduled"
 	MailingStatusSending   MailingStatus = "sending"
 	MailingStatusSent      MailingStatus = "sent"
@@ -1150,6 +1154,8 @@ func (e MailingStatus) Valid() bool {
 	case MailingStatusCancelled:
 		return true
 	case MailingStatusDraft:
+		return true
+	case MailingStatusInReview:
 		return true
 	case MailingStatusScheduled:
 		return true
@@ -3568,7 +3574,7 @@ type CreatedWebhookStatus string
 
 // CurrentUser The signed-in user's own account.
 type CurrentUser struct {
-	// CanCreateWorkspace Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service.
+	// CanCreateWorkspace Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has created fewer than three in the last 24 hours (decision 0067).
 	CanCreateWorkspace bool `json:"can_create_workspace"`
 
 	// DisplayName May be empty.
@@ -3583,6 +3589,9 @@ type CurrentUser struct {
 
 	// PlatformAdmin Whether the user may create tenants when the deployment does not allow self-service. It gives no access to any tenant: that still takes a membership.
 	PlatformAdmin bool `json:"platform_admin"`
+
+	// WorkspaceKinds The kinds the user may choose when creating a workspace; empty for someone who may not create one. A campaign only for a platform administrator (decision 0067).
+	WorkspaceKinds []TenantKind `json:"workspace_kinds"`
 }
 
 // CurrentUserLocale The language the user prefers for the interface.
@@ -4084,7 +4093,10 @@ type Mailing struct {
 	En         *MailingContent     `json:"en"`
 	FinishedAt *time.Time          `json:"finished_at"`
 	Fr         *MailingContent     `json:"fr"`
-	Id         openapi_types.UUID  `json:"id"`
+
+	// HeldUntil While sending during the workspace's trial, when the trial's limit of 200 emails a day has been reached: when sending carries on (the start of the next day on the workspace's clock). Null otherwise.
+	HeldUntil *time.Time         `json:"held_until"`
+	Id        openapi_types.UUID `json:"id"`
 
 	// ListId The list it goes to, or null for everyone.
 	ListId *openapi_types.UUID `json:"list_id"`
@@ -4101,6 +4113,12 @@ type Mailing struct {
 	// RequireOptIn Only people who opted in to email get it. When false, everyone who has not opted out does: use that only for messages the anti-spam law does not cover.
 	RequireOptIn bool `json:"require_opt_in"`
 
+	// ReviewRefusal Writ's note when it refused the mailing at review and returned it to draft; cleared when it is changed or sent.
+	ReviewRefusal *string `json:"review_refusal"`
+
+	// ReviewRequestedAt When it began waiting for Writ's review, while `in_review` (decision 0067); kept once approved.
+	ReviewRequestedAt *time.Time `json:"review_requested_at"`
+
 	// ScheduleFailure Set when a scheduled mailing could not be sent and returned to draft; cleared when it is changed, scheduled again or sent.
 	ScheduleFailure *MailingScheduleFailure `json:"schedule_failure"`
 
@@ -4116,7 +4134,7 @@ type Mailing struct {
 	// StatsByVariant With a subject test, once sent, what happened in each group; otherwise null.
 	StatsByVariant *MailingVariantStats `json:"stats_by_variant"`
 
-	// Status `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
+	// Status `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `in_review` (a workspace's first mailing to more than 500 people during its trial, waiting for Writ's review: decision 0067), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
 	Status MailingStatus `json:"status"`
 
 	// TestEndsAt With a subject test, once sent, when its wait ends. Until a winner is chosen, the rest of the audience waits; when clicks are not counted, an owner or admin chooses, and subject A goes 24 hours after this if no one has.
@@ -4181,6 +4199,38 @@ type MailingPictureAlt struct {
 	Fr *string `json:"fr,omitempty"`
 }
 
+// MailingReview A mailing waiting for review, as a reviewer sees it.
+type MailingReview struct {
+	En        *MailingContent    `json:"en"`
+	Fr        *MailingContent    `json:"fr"`
+	FromName  string             `json:"from_name"`
+	MailingId openapi_types.UUID `json:"mailing_id"`
+
+	// RecipientCount How many people it would have gone to when it was sent.
+	RecipientCount int32              `json:"recipient_count"`
+	ReplyTo        string             `json:"reply_to"`
+	RequestedAt    time.Time          `json:"requested_at"`
+	TenantId       openapi_types.UUID `json:"tenant_id"`
+
+	// TenantKind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
+	TenantKind TenantKind `json:"tenant_kind"`
+	TenantName string     `json:"tenant_name"`
+}
+
+// MailingReviewDecision defines model for MailingReviewDecision.
+type MailingReviewDecision struct {
+	MailingId openapi_types.UUID `json:"mailing_id"`
+
+	// Note Required to refuse: why, for the workspace's team, 1 to 500 characters. Not used to approve.
+	Note     *string            `json:"note,omitempty"`
+	TenantId openapi_types.UUID `json:"tenant_id"`
+}
+
+// MailingReviewList defines model for MailingReviewList.
+type MailingReviewList struct {
+	Data []MailingReview `json:"data"`
+}
+
 // MailingScheduleFailure Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it), `audience_too_small` (it has a subject test, and fewer than 1,000 people would get it), `read_only` (the workspace's trial had ended).
 type MailingScheduleFailure string
 
@@ -4203,7 +4253,7 @@ type MailingStats struct {
 	Waiting      int32 `json:"waiting"`
 }
 
-// MailingStatus `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
+// MailingStatus `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `in_review` (a workspace's first mailing to more than 500 people during its trial, waiting for Writ's review: decision 0067), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
 type MailingStatus string
 
 // MailingSubjectTest A test of a second subject line, B, against the mailing's own, A (decision 0061). When the mailing is sent, two random groups of `share` percent of its audience each get A and B; after `wait_hours`, the rest get the winner. Subject B is written in each language the mailing is written in, and in no other (null for a language it does not have), and differs from subject A.
@@ -6918,6 +6968,12 @@ type LockAccountJSONRequestBody = AccountLockRequest
 // UnlockAccountJSONRequestBody defines body for UnlockAccount for application/json ContentType.
 type UnlockAccountJSONRequestBody = AccountLockRequest
 
+// ApproveMailingReviewJSONRequestBody defines body for ApproveMailingReview for application/json ContentType.
+type ApproveMailingReviewJSONRequestBody = MailingReviewDecision
+
+// RefuseMailingReviewJSONRequestBody defines body for RefuseMailingReview for application/json ContentType.
+type RefuseMailingReviewJSONRequestBody = MailingReviewDecision
+
 // SetTenantBillingJSONRequestBody defines body for SetTenantBilling for application/json ContentType.
 type SetTenantBillingJSONRequestBody = TenantBillingRequest
 
@@ -7187,6 +7243,15 @@ type ServerInterface interface {
 	// UnlockAccount Unlock an account
 	// (POST /v1/admin/accounts/unlock)
 	UnlockAccount(w http.ResponseWriter, r *http.Request)
+	// ListMailingReviews List mailings waiting for review
+	// (GET /v1/admin/mailing-reviews)
+	ListMailingReviews(w http.ResponseWriter, r *http.Request)
+	// ApproveMailingReview Approve a mailing waiting for review
+	// (POST /v1/admin/mailing-reviews/approve)
+	ApproveMailingReview(w http.ResponseWriter, r *http.Request)
+	// RefuseMailingReview Refuse a mailing waiting for review
+	// (POST /v1/admin/mailing-reviews/refuse)
+	RefuseMailingReview(w http.ResponseWriter, r *http.Request)
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(w http.ResponseWriter, r *http.Request)
@@ -7886,6 +7951,24 @@ func (_ Unimplemented) LockAccount(w http.ResponseWriter, r *http.Request) {
 // UnlockAccount Unlock an account
 // (POST /v1/admin/accounts/unlock)
 func (_ Unimplemented) UnlockAccount(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMailingReviews List mailings waiting for review
+// (GET /v1/admin/mailing-reviews)
+func (_ Unimplemented) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApproveMailingReview Approve a mailing waiting for review
+// (POST /v1/admin/mailing-reviews/approve)
+func (_ Unimplemented) ApproveMailingReview(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RefuseMailingReview Refuse a mailing waiting for review
+// (POST /v1/admin/mailing-reviews/refuse)
+func (_ Unimplemented) RefuseMailingReview(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -9289,6 +9372,48 @@ func (siw *ServerInterfaceWrapper) UnlockAccount(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnlockAccount(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMailingReviews operation middleware
+func (siw *ServerInterfaceWrapper) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMailingReviews(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveMailingReview operation middleware
+func (siw *ServerInterfaceWrapper) ApproveMailingReview(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveMailingReview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefuseMailingReview operation middleware
+func (siw *ServerInterfaceWrapper) RefuseMailingReview(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefuseMailingReview(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18791,6 +18916,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/admin/workspace-billing", wrapper.SetTenantBilling)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/mailing-reviews", wrapper.ListMailingReviews)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/mailing-reviews/approve", wrapper.ApproveMailingReview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/mailing-reviews/refuse", wrapper.RefuseMailingReview)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
 	r.Group(func(r chi.Router) {
@@ -19138,6 +19272,311 @@ func (response UnlockAccount500JSONResponse) VisitUnlockAccountResponse(w http.R
 type UnlockAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UnlockAccount503JSONResponse) VisitUnlockAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailingReviewsRequestObject struct {
+}
+
+type ListMailingReviewsResponseObject interface {
+	VisitListMailingReviewsResponse(w http.ResponseWriter) error
+}
+
+type ListMailingReviews200JSONResponse MailingReviewList
+
+func (response ListMailingReviews200JSONResponse) VisitListMailingReviewsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailingReviews401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListMailingReviews401JSONResponse) VisitListMailingReviewsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailingReviews403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListMailingReviews403JSONResponse) VisitListMailingReviewsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailingReviews500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListMailingReviews500JSONResponse) VisitListMailingReviewsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMailingReviews503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListMailingReviews503JSONResponse) VisitListMailingReviewsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveMailingReviewRequestObject struct {
+	Body *ApproveMailingReviewJSONRequestBody
+}
+
+type ApproveMailingReviewResponseObject interface {
+	VisitApproveMailingReviewResponse(w http.ResponseWriter) error
+}
+
+type ApproveMailingReview204Response struct {
+}
+
+func (response ApproveMailingReview204Response) VisitApproveMailingReviewResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ApproveMailingReview400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ApproveMailingReview400JSONResponse) VisitApproveMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveMailingReview401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ApproveMailingReview401JSONResponse) VisitApproveMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveMailingReview403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ApproveMailingReview403JSONResponse) VisitApproveMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveMailingReview404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ApproveMailingReview404JSONResponse) VisitApproveMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveMailingReview422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ApproveMailingReview422JSONResponse) VisitApproveMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveMailingReview500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ApproveMailingReview500JSONResponse) VisitApproveMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveMailingReview503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ApproveMailingReview503JSONResponse) VisitApproveMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefuseMailingReviewRequestObject struct {
+	Body *RefuseMailingReviewJSONRequestBody
+}
+
+type RefuseMailingReviewResponseObject interface {
+	VisitRefuseMailingReviewResponse(w http.ResponseWriter) error
+}
+
+type RefuseMailingReview204Response struct {
+}
+
+func (response RefuseMailingReview204Response) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RefuseMailingReview400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RefuseMailingReview400JSONResponse) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefuseMailingReview401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RefuseMailingReview401JSONResponse) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefuseMailingReview403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RefuseMailingReview403JSONResponse) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefuseMailingReview404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RefuseMailingReview404JSONResponse) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefuseMailingReview422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response RefuseMailingReview422JSONResponse) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefuseMailingReview500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RefuseMailingReview500JSONResponse) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefuseMailingReview503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RefuseMailingReview503JSONResponse) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -20284,6 +20723,23 @@ func (response CreateTenant422JSONResponse) VisitCreateTenantResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTenant429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response CreateTenant429JSONResponse) VisitCreateTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44113,6 +44569,15 @@ type StrictServerInterface interface {
 	// UnlockAccount Unlock an account
 	// (POST /v1/admin/accounts/unlock)
 	UnlockAccount(ctx context.Context, request UnlockAccountRequestObject) (UnlockAccountResponseObject, error)
+	// ListMailingReviews List mailings waiting for review
+	// (GET /v1/admin/mailing-reviews)
+	ListMailingReviews(ctx context.Context, request ListMailingReviewsRequestObject) (ListMailingReviewsResponseObject, error)
+	// ApproveMailingReview Approve a mailing waiting for review
+	// (POST /v1/admin/mailing-reviews/approve)
+	ApproveMailingReview(ctx context.Context, request ApproveMailingReviewRequestObject) (ApproveMailingReviewResponseObject, error)
+	// RefuseMailingReview Refuse a mailing waiting for review
+	// (POST /v1/admin/mailing-reviews/refuse)
+	RefuseMailingReview(ctx context.Context, request RefuseMailingReviewRequestObject) (RefuseMailingReviewResponseObject, error)
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(ctx context.Context, request SetTenantBillingRequestObject) (SetTenantBillingResponseObject, error)
@@ -44929,6 +45394,92 @@ func (sh *strictHandler) UnlockAccount(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnlockAccountResponseObject); ok {
 		if err := validResponse.VisitUnlockAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMailingReviews operation middleware
+func (sh *strictHandler) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
+	var request ListMailingReviewsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMailingReviews(ctx, request.(ListMailingReviewsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMailingReviews")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMailingReviewsResponseObject); ok {
+		if err := validResponse.VisitListMailingReviewsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApproveMailingReview operation middleware
+func (sh *strictHandler) ApproveMailingReview(w http.ResponseWriter, r *http.Request) {
+	var request ApproveMailingReviewRequestObject
+
+	var body ApproveMailingReviewJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ApproveMailingReview(ctx, request.(ApproveMailingReviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApproveMailingReview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApproveMailingReviewResponseObject); ok {
+		if err := validResponse.VisitApproveMailingReviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefuseMailingReview operation middleware
+func (sh *strictHandler) RefuseMailingReview(w http.ResponseWriter, r *http.Request) {
+	var request RefuseMailingReviewRequestObject
+
+	var body RefuseMailingReviewJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RefuseMailingReview(ctx, request.(RefuseMailingReviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefuseMailingReview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefuseMailingReviewResponseObject); ok {
+		if err := validResponse.VisitRefuseMailingReviewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -102,6 +102,15 @@ type SendWorker struct {
 	// Files holds mailings' pictures (decision 0052). A mailing with a
 	// picture is not sent by a worker without it.
 	Files files.Store
+	// Now is the clock for the trial's daily limit; nil is time.Now.
+	Now func() time.Time
+}
+
+func (w *SendWorker) now() time.Time {
+	if w.Now != nil {
+		return w.Now()
+	}
+	return time.Now()
 }
 
 // Timeout allows for a large mailing; a mailing not finished in time
@@ -146,6 +155,10 @@ func (w *SendWorker) work(ctx context.Context, args SendArgs) error {
 		b, done, err := w.claim(ctx, args)
 		if err != nil || done {
 			return err
+		}
+		if b.heldUntil != nil {
+			// Not an attempt: River tries again then without counting it.
+			return river.JobSnooze(max(time.Until(*b.heldUntil), time.Second))
 		}
 		if b.inline, err = pictures.inline(ctx, b.picture); err != nil {
 			// The recipients taken go back in the queue, as when the
@@ -203,7 +216,10 @@ var errNoPictureFiles = errors.New("messaging: this worker keeps no files, and t
 
 // batch is a set of recipients taken for sending, with what they need.
 type batch struct {
-	settings Settings
+	// heldUntil, with no recipients, is when the trial's daily limit lets
+	// sending carry on.
+	heldUntil *time.Time
+	settings  Settings
 	// versions are what each variant reads ("a", "b"); winner is the one
 	// the rest read, "" until chosen.
 	versions   map[string]map[string]Content
@@ -255,7 +271,24 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 			done = true
 			return stop(ctx, tx, a, "not_allowed")
 		}
-		ids, err := q.NextQueued(ctx, messagingdb.NextQueuedParams{MailingID: a.MailingID, Batch: sendBatch, TestOnly: a.Test})
+		// During a trial, at most DailyTrialLimit a day (decision 0067):
+		// once the day's are sent, the job waits for the next day.
+		size := sendBatch
+		room, dayEnds, limited, err := dailyRoom(ctx, tx, w.now())
+		if err != nil {
+			return err
+		}
+		if limited && room == 0 {
+			b.heldUntil = &dayEnds
+			return q.SetHeldUntil(ctx, messagingdb.SetHeldUntilParams{ID: a.MailingID, HeldUntil: &dayEnds})
+		}
+		if limited {
+			size = min(size, room)
+		}
+		if err := q.SetHeldUntil(ctx, messagingdb.SetHeldUntilParams{ID: a.MailingID}); err != nil {
+			return err
+		}
+		ids, err := q.NextQueued(ctx, messagingdb.NextQueuedParams{MailingID: a.MailingID, Batch: int32(size), TestOnly: a.Test}) //nolint:gosec // at most sendBatch
 		if err != nil {
 			return err
 		}

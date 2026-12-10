@@ -31,7 +31,7 @@ UPDATE mailings SET name = sqlc.arg(name), subject_en = sqlc.narg(subject_en), b
 	require_opt_in = sqlc.arg(require_opt_in), picture_alt_en = sqlc.arg(picture_alt_en), picture_alt_fr = sqlc.arg(picture_alt_fr),
 	test_subject_en = sqlc.narg(test_subject_en), test_subject_fr = sqlc.narg(test_subject_fr),
 	test_share = sqlc.narg(test_share), test_wait_hours = sqlc.narg(test_wait_hours),
-	status = 'draft', scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL
+	status = 'draft', scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL, review_refusal = NULL
 WHERE id = sqlc.arg(id) AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
 RETURNING *;
 
@@ -46,15 +46,15 @@ WHERE id = $1 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL;
 -- when it has a subject test (decision 0061).
 -- name: StartSending :one
 UPDATE mailings SET status = sqlc.arg(status), sent_by = sqlc.arg(sent_by), started_at = now(),
-	recipient_count = sqlc.arg(recipient_count), schedule_failure = NULL, test_ends_at = sqlc.narg(test_ends_at)
+	recipient_count = sqlc.arg(recipient_count), schedule_failure = NULL, review_refusal = NULL, test_ends_at = sqlc.narg(test_ends_at)
 WHERE id = sqlc.arg(id) AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
 RETURNING *;
 
 -- name: FinishSending :execrows
-UPDATE mailings SET status = 'sent', finished_at = now() WHERE id = $1 AND status = 'sending';
+UPDATE mailings SET status = 'sent', finished_at = now(), held_until = NULL WHERE id = $1 AND status = 'sending';
 
 -- name: CancelSending :one
-UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status IN ('testing', 'sending')
+UPDATE mailings SET status = 'cancelled', finished_at = now(), held_until = NULL WHERE id = $1 AND status IN ('testing', 'sending')
 RETURNING *;
 
 -- MailingStats counts what happened to each mailing's recipients.
@@ -123,3 +123,44 @@ UPDATE mailings SET status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
 	schedule_failure = sqlc.narg(failure)
 WHERE id = sqlc.arg(id) AND status = 'scheduled' AND deleted_at IS NULL
 RETURNING *;
+
+-- Review and the daily limit during a trial (decision 0067).
+
+-- WithdrawReview returns a mailing waiting for review to draft.
+-- name: WithdrawReview :one
+UPDATE mailings SET status = 'draft', review_requested_at = NULL, review_requested_by = NULL
+WHERE id = sqlc.arg(id) AND status = 'in_review' AND deleted_at IS NULL
+RETURNING *;
+
+-- HoldForReview makes a draft or scheduled mailing wait for review, with
+-- the size its audience had.
+-- name: HoldForReview :one
+UPDATE mailings SET status = 'in_review', review_requested_at = now(), review_requested_by = sqlc.arg(requested_by),
+	recipient_count = sqlc.arg(recipient_count), scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL,
+	review_refusal = NULL
+WHERE id = sqlc.arg(id) AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING *;
+
+-- SentSince counts what the tenant's mailings sent since a time, and what
+-- is being sent now.
+-- name: SentSince :one
+SELECT count(*)::integer FROM mailing_recipients
+WHERE tenant_id = current_tenant_id() AND ((status = 'sent' AND sent_at >= sqlc.arg(since)::timestamptz) OR status = 'sending');
+
+-- name: SetHeldUntil :exec
+UPDATE mailings SET held_until = sqlc.narg(held_until) WHERE id = sqlc.arg(id) AND held_until IS DISTINCT FROM sqlc.narg(held_until);
+
+-- name: MailingsInReview :many
+SELECT tenant_id::uuid AS tenant_id, tenant_name::text AS tenant_name, tenant_kind::text AS tenant_kind,
+	mailing_id::uuid AS mailing_id, from_name::text AS from_name, reply_to::text AS reply_to,
+	coalesce(subject_en, '')::text AS subject_en, coalesce(body_en, '')::text AS body_en,
+	coalesce(subject_fr, '')::text AS subject_fr, coalesce(body_fr, '')::text AS body_fr,
+	recipient_count::integer AS recipient_count, requested_at::timestamptz AS requested_at
+FROM mailings_in_review();
+
+-- ReviewMailing runs inside database.WithUser as a platform administrator;
+-- the function checks that and records the decision (migration 00075).
+-- name: ReviewMailing :many
+-- scheduled_at is only meaningful when approving.
+SELECT requested_by::uuid AS requested_by, coalesce(scheduled_at, now())::timestamptz AS scheduled_at
+FROM review_mailing(sqlc.arg(tenant_id)::uuid, sqlc.arg(mailing_id)::uuid, sqlc.arg(approve)::boolean, sqlc.arg(note)::text);

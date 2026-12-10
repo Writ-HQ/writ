@@ -548,6 +548,10 @@ func toAPIMailing(ml Mailing) oapi.Mailing {
 		f := oapi.MailingScheduleFailure(ml.ScheduleFailure)
 		out.ScheduleFailure = &f
 	}
+	out.ReviewRequestedAt, out.HeldUntil = utc(ml.ReviewRequestedAt), utc(ml.HeldUntil)
+	if ml.ReviewRefusal != "" {
+		out.ReviewRefusal = &ml.ReviewRefusal
+	}
 	if ml.RecipientCount != nil {
 		n := int32(*ml.RecipientCount) //nolint:gosec // bounded by the tenant's people
 		out.RecipientCount = &n

@@ -3,6 +3,7 @@ package starter
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -12,13 +13,15 @@ import (
 
 // Handler implements previewWorkspaceSetup.
 type Handler struct {
-	// mayCreate is tenants.Service.CanCreate: only someone who may create a
-	// workspace previews one.
-	mayCreate func(auth.User) bool
+	// mayCreate is tenants.Service.MayCreateKind: only someone who may
+	// create a workspace of the kind previews one.
+	mayCreate func(auth.User, tenants.Kind) bool
 }
 
 // NewHandler returns a Handler.
-func NewHandler(mayCreate func(auth.User) bool) *Handler { return &Handler{mayCreate: mayCreate} }
+func NewHandler(mayCreate func(auth.User, tenants.Kind) bool) *Handler {
+	return &Handler{mayCreate: mayCreate}
+}
 
 // PreviewWorkspaceSetup returns what a setup would make. Nothing is made.
 func (h *Handler) PreviewWorkspaceSetup(ctx context.Context, req oapi.PreviewWorkspaceSetupRequestObject) (oapi.PreviewWorkspaceSetupResponseObject, error) {
@@ -26,13 +29,16 @@ func (h *Handler) PreviewWorkspaceSetup(ctx context.Context, req oapi.PreviewWor
 	if !ok {
 		return nil, errors.New("starter: reached without an authenticated user")
 	}
-	if !h.mayCreate(user) {
-		return oapi.PreviewWorkspaceSetup403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(
-			apierror.New(ctx, apierror.PermissionDenied, "The caller is not allowed to perform this action."))}, nil
-	}
 	if req.Body == nil {
 		return oapi.PreviewWorkspaceSetup400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
 			apierror.New(ctx, apierror.BadRequest, "The request body is missing."))}, nil
+	}
+	// An unknown kind is the validation's to report; a known one the
+	// caller may not create is refused.
+	kind := tenants.Kind(req.Body.Kind)
+	if !h.mayCreate(user, kind) && (slices.Contains(tenants.Kinds, kind) || !h.mayCreate(user, tenants.KindOffice)) {
+		return oapi.PreviewWorkspaceSetup403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(
+			apierror.New(ctx, apierror.PermissionDenied, "The caller is not allowed to perform this action."))}, nil
 	}
 	goals := make([]Goal, len(req.Body.Goals))
 	for i, g := range req.Body.Goals {
@@ -42,7 +48,7 @@ func (h *Handler) PreviewWorkspaceSetup(ctx context.Context, req oapi.PreviewWor
 	for i, l := range req.Body.Languages {
 		languages[i] = string(l)
 	}
-	p, err := PreviewOf(tenants.Kind(req.Body.Kind), goals, languages)
+	p, err := PreviewOf(kind, goals, languages)
 	var invalid *tenants.InvalidError
 	switch {
 	case errors.As(err, &invalid):

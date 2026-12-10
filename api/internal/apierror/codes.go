@@ -98,6 +98,9 @@ const (
 	// NoBillingCustomer: the workspace has never subscribed, so Stripe's
 	// portal has nothing to show (409, decision 0065).
 	NoBillingCustomer Code = oapi.ErrorCodeNoBillingCustomer
+	// WorkspaceLimit: the caller has created as many workspaces as a
+	// person may in 24 hours (429, decision 0067).
+	WorkspaceLimit Code = oapi.ErrorCodeWorkspaceLimit
 )
 
 // Codes lists every error code.
@@ -133,6 +136,7 @@ var Codes = []Code{
 	AlreadySubscribed,
 	BillingNotNeeded,
 	NoBillingCustomer,
+	WorkspaceLimit,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

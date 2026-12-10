@@ -3,6 +3,7 @@ package tenants
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -109,6 +110,15 @@ func (h *Handler) CreateTenant(ctx context.Context, req oapi.CreateTenantRequest
 		return oapi.CreateTenant422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(validationFailed(ctx, invalid))}, nil
 	case errors.Is(err, ErrForbidden):
 		return oapi.CreateTenant403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(forbidden(ctx))}, nil
+	case errors.Is(err, ErrWorkspaceLimit):
+		// Retry-After: when the oldest of the day's creations leaves the
+		// window is not worth a query; a day is never wrong.
+		retry := int32(CreationWindow / time.Second)
+		return oapi.CreateTenant429JSONResponse{TooManyRequestsJSONResponse: oapi.TooManyRequestsJSONResponse{
+			Body: oapi.Error(apierror.New(ctx, apierror.WorkspaceLimit,
+				fmt.Sprintf("A person may create %d workspaces in 24 hours. Try again later.", MaxCreationsPerDay))),
+			Headers: oapi.TooManyRequestsResponseHeaders{RetryAfter: &retry},
+		}}, nil
 	case err != nil:
 		return nil, err
 	}
