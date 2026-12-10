@@ -27,6 +27,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
 	"github.com/Writ-HQ/writ/api/internal/auth/authtest"
+	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
@@ -63,6 +64,9 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	if testFiles, err = files.NewDir(dir); err != nil {
+		panic(err)
+	}
+	if testBilling, err = billing.NewStandIn(filepath.Join(dir, "billing")); err != nil {
 		panic(err)
 	}
 	if testPayments, err = payments.NewStandIn(filepath.Join(dir, "payments")); err != nil {
@@ -195,6 +199,9 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Forms:    forms.NewHandler(formService),
 		Social:   social.NewHandler(socialService),
 		Payments: payments.NewHandler(paymentService),
+		Billing: billing.NewHandler(billing.NewService(db.App, inserter(t), billing.Options{
+			Provider: testBilling, Prices: testBillingPrices, WebhookSecret: testBillingSecret, WebURL: "https://app.example.test",
+		})),
 		Activity: activities.NewHandler(activities.NewService(db.App)),
 		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
 		Tasks:    tasks.NewHandler(taskService),

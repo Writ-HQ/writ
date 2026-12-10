@@ -21,6 +21,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
@@ -407,6 +408,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		if _, err = payments.PurgeWorkedEvents(ctx, tx, now.Add(-payments.EventsKept)); err != nil {
+			return err
+		}
+		if _, err = billing.PurgeWorkedEvents(ctx, tx, now.Add(-billing.EventsKept)); err != nil {
 			return err
 		}
 		deletedThreads, err := social.PurgeDeletedThreads(ctx, tx, now)

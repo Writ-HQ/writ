@@ -15,6 +15,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 )
 
 // testPayments stands in for Stripe (decision 0057); testStripeSecret
@@ -51,7 +52,7 @@ func stripeEventAt(t *testing.T, api http.Handler, event map[string]any, signatu
 
 func stripeEvent(t *testing.T, api http.Handler, event map[string]any) {
 	t.Helper()
-	rec := stripeEventAt(t, api, event, func(b []byte) string { return payments.Sign(b, testStripeSecret, time.Now()) })
+	rec := stripeEventAt(t, api, event, func(b []byte) string { return stripehook.Sign(b, testStripeSecret, time.Now()) })
 	requireStatus(t, rec, http.StatusOK)
 }
 
@@ -204,9 +205,9 @@ func TestPayments(t *testing.T) {
 		"customer_details": map[string]any{"email": "sam.other@example.test", "name": "Sam Lee"},
 	})
 	requireError(t, stripeEventAt(t, api, completed, nil), http.StatusForbidden, apierror.PermissionDenied)
-	requireError(t, stripeEventAt(t, api, completed, func(b []byte) string { return payments.Sign(b, "whsec_wrong", time.Now()) }),
+	requireError(t, stripeEventAt(t, api, completed, func(b []byte) string { return stripehook.Sign(b, "whsec_wrong", time.Now()) }),
 		http.StatusForbidden, apierror.PermissionDenied)
-	requireError(t, stripeEventAt(t, api, completed, func(b []byte) string { return payments.Sign(b, testStripeSecret, time.Now().Add(-6*time.Minute)) }),
+	requireError(t, stripeEventAt(t, api, completed, func(b []byte) string { return stripehook.Sign(b, testStripeSecret, time.Now().Add(-6*time.Minute)) }),
 		http.StatusForbidden, apierror.PermissionDenied)
 	// Paid: the named person's, with what the payer told Stripe. Sent
 	// twice, it counts once.
@@ -286,7 +287,7 @@ func TestPayments(t *testing.T) {
 	stripeEvent(t, api, newEvent("acct_nobody1", "checkout.session.completed", map[string]any{"id": "cs_nobody1"}))
 	stripeEvent(t, api, newEvent(stripeAccount, "payout.paid", map[string]any{"id": "po_1"}))
 	requireError(t, stripeEventAt(t, api, map[string]any{"type": "account.updated"}, func(b []byte) string {
-		return payments.Sign(b, testStripeSecret, time.Now())
+		return stripehook.Sign(b, testStripeSecret, time.Now())
 	}), http.StatusBadRequest, apierror.BadRequest)
 
 	// The list, newest first, a page at a time.

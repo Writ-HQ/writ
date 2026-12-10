@@ -967,7 +967,10 @@
       "too_many_api_keys": "This workspace has 25 API keys in use. Revoke one first.",
       "too_many_webhooks": "This workspace has 10 webhook endpoints. Remove one first.",
       "payment_account_required": "Connect a Stripe account that can take payments first.",
-      "workspace_read_only": "This workspace’s free trial has ended, so it can be read and exported but not changed."
+      "workspace_read_only": "This workspace is read-only until it’s paid for, so it can be read and exported but not changed.",
+      "already_subscribed": "The workspace is already subscribed. Change the plan in Stripe.",
+      "billing_not_needed": "This workspace doesn’t pay for Writ.",
+      "no_billing_customer": "The workspace hasn’t subscribed yet."
     },
     "pager": {
       "label": "Pages",
@@ -3182,16 +3185,69 @@
     },
     "trial": {
       "readOnlyTitle": "This workspace is read-only: its free trial has ended.",
-      "readOnlyBody": "Once a trial ends, your team can still read and export everything here, but can’t add or change anything, and Writ sends no mailings, posts or automatic messages for it. Public signup pages and unsubscribe links keep working.",
+      "readOnlyBody": "While it’s read-only, your team can still read and export everything here, but can’t add or change anything, and Writ sends no mailings, posts or automatic messages for it. Public signup pages and unsubscribe links keep working.",
+      "readOnlyEndedTitle": "This workspace is read-only: its subscription has ended.",
+      "readOnlyPastDueTitle": "This workspace is read-only: its payment is overdue.",
+      "pastDueTitle": "A payment for Writ didn’t go through. Update the card by {date} to keep this workspace working.",
+      "pastDueBody": "Stripe will try the card again in the meantime.",
+      "askOwner": "An owner of the workspace can take care of it.",
+      "choosePlan": "Choose a plan",
+      "fixPayment": "Update the card",
       "endsSoonTitle": "{days, plural, one {The free trial ends tomorrow,} other {The free trial ends in # days,}} on {date}.",
       "endsSoonBody": "After that the workspace is read-only until it’s on a plan.",
-      "contact": "Contact us",
       "daysLeft": "Free trial: {days, plural, one {# day} other {# days}} left.",
       "planLink": "See the plan",
       "planTitle": "Plan",
       "planComped": "This workspace doesn’t pay for Writ.",
       "planTrial": "On a free trial until {date}: {days, plural, one {# day} other {# days}} left.",
-      "planEnded": "The free trial ended on {date}. The workspace is read-only."
+      "planEnded": "The free trial ended on {date}. The workspace is read-only.",
+      "planActive": "Subscribed to Writ.",
+      "planPastDue": "A payment didn’t go through. The workspace keeps working until {date} while the card is updated.",
+      "planPastDueReadOnly": "A payment is overdue. The workspace is read-only until it’s paid.",
+      "planSubscriptionEnded": "The subscription has ended. The workspace is read-only until it’s on a plan again.",
+      "billingLink": "Billing"
+    },
+    "billing": {
+      "title": "Billing",
+      "description": "Paying for Writ: the workspace’s plan, card and invoices.",
+      "hint": "Owners only",
+      "loadError": "Billing couldn’t be loaded.",
+      "loadErrorBody": "Try again in a moment.",
+      "toSettings": "Back to settings",
+      "confirming": "Thank you. Stripe is confirming the subscription; this page shows it within a minute or so.",
+      "cancelled": "Nothing was charged. Choose a plan whenever you’re ready.",
+      "status": {
+        "comped": "Doesn’t pay",
+        "trial": "Free trial",
+        "active": "Subscribed",
+        "past_due": "Payment overdue",
+        "ended": "Subscription ended"
+      },
+      "explain": {
+        "comped": "This workspace doesn’t pay for Writ.",
+        "trial": "On a free trial until {date}. Subscribe now and the first charge waits until the trial ends.",
+        "trialEnded": "The free trial has ended, and the workspace is read-only until it’s on a plan.",
+        "active": "Thank you for paying for Writ.",
+        "pastDue": "A payment didn’t go through. Update the card by {date}, or the workspace becomes read-only.",
+        "pastDueReadOnly": "A payment is overdue, and the workspace is read-only until it’s paid. Update the card in Stripe.",
+        "ended": "The subscription has ended, and the workspace is read-only until it’s on a plan again."
+      },
+      "plan": "Plan",
+      "plans": {
+        "monthly": "Monthly",
+        "yearly": "Yearly"
+      },
+      "planOther": "Another plan",
+      "renewsOn": "Renews on",
+      "endsOn": "Ends on",
+      "notOffered": "Subscribing isn’t available here yet.",
+      "contact": "Contact us",
+      "subscribe": {
+        "monthly": "Pay monthly",
+        "yearly": "Pay yearly"
+      },
+      "manage": "Manage billing in Stripe",
+      "stripe": "Payments go through Stripe, in Canadian dollars, with GST, HST or QST added. Stripe keeps the card; Writ never sees it. Change the card or the plan, get invoices and receipts, or cancel in Stripe."
     },
     "profile": {
       "title": "Profile",
@@ -3246,6 +3302,9 @@
       "actions": {
         "automatic_message__sent": "sent an automatic message",
         "automatic_message__updated": "changed an automatic message",
+        "billing__checkout_started": "went to subscribe to Writ",
+        "billing__customer_created": "set the workspace up in Stripe to pay for Writ",
+        "billing__status_changed": "recorded a change to the subscription",
         "case__deleted": "deleted a case",
         "case__restored": "restored a deleted case",
         "case_document__deleted": "deleted a document from a case",

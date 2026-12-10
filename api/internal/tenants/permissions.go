@@ -135,6 +135,9 @@ const (
 	ShiftWrite Permission = "shift.write"
 	// ShiftManage: the workspace's list of skills, and deleting shifts.
 	ShiftManage Permission = "shift.manage"
+	// BillingManage: subscribe the workspace to Writ, and manage the
+	// subscription in Stripe's portal (decision 0065). Owners only.
+	BillingManage Permission = "billing.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -148,7 +151,7 @@ var rolePermissions = map[Role][]Permission{
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
 		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage,
-		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage},
+		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage, BillingManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,

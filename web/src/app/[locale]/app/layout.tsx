@@ -68,7 +68,7 @@ export default async function AppLayout({ children, params }: Props) {
         switchWorkspace={switchWorkspace}
         counts={unread ? { inbox: unread } : {}}
       >
-        {current && <TrialBanner billing={current.billing} timeZone={current.timeZone} />}
+        {current && <TrialBanner billing={current.billing} timeZone={current.timeZone} canPay={can(current.role, "billing.manage")} />}
         {children}
         <Toaster />
       </DashboardShell>

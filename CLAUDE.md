@@ -556,6 +556,24 @@ and 2 days before and at the end, as automatic sends of kind trial.
 Web: days left on Today, a banner in the app layout in the last week or
 once read-only, and a Plan section in Settings. See
 /docs/decisions/0064.
+Paying for Writ is in (module billing, apart from payments;
+/v1/tenants/{tenant_id}/billing, /billing/checkout and /billing/portal;
+public POST /v1/webhooks/stripe-billing; web /app/settings/billing):
+Stripe Billing on Writ's own account (BILLING_STRIPE_KEY, or
+BILLING_DIR for the stand-in; BILLING_PRICES names the monthly and
+yearly prices; BILLING_WEBHOOK_SECRET; WEB_URL). Owners only
+(billing.manage) subscribe through Checkout (Stripe Tax, CAD; during a
+trial the first charge waits for its end) and manage the card, plan,
+invoices and cancelling in Stripe's portal; both work in a read-only
+workspace. Subscription events, stored once (billing_events) and
+applied by a River job, set billing_status active, past_due (14 days'
+grace, tenants.grace_ends_at, then read-only) or ended (read-only)
+through set_tenant_subscription, which never touches a comped
+workspace; ending before a trial's end returns the workspace to its
+trial. Stripe's webhook code (signature, event, raw body) for both
+billing and payments is package stripehook. The API checks the prices
+are CAD and match their plans at start-up. Off in deployed environments
+until #123. See /docs/decisions/0065.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

@@ -42,3 +42,5 @@ infra/modules/**/.terraform.lock.hcl
 
 # The stand-in for Stripe (PAYMENTS_DIR, decision 0057)
 .payments/
+# The stand-in for Stripe Billing (BILLING_DIR, decision 0065)
+.billing/

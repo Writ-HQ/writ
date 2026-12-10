@@ -12,6 +12,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/errreport"
@@ -52,6 +53,7 @@ type Handlers struct {
 	Tasks    *tasks.Handler
 	Members  *memberships.Handler
 	Payments *payments.Handler
+	Billing  *billing.Handler
 	APIKeys  *apikeys.Handler
 	Webhooks *webhooks.Handler
 	Shifts   *shifts.Handler
@@ -80,6 +82,7 @@ type api struct {
 	*apiKeysHandler
 	*webhooksHandler
 	*shiftsHandler
+	*billingHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
@@ -97,6 +100,7 @@ type (
 	formsHandler       = forms.Handler
 	socialHandler      = social.Handler
 	paymentsHandler    = payments.Handler
+	billingHandler     = billing.Handler
 	activitiesHandler  = activities.Handler
 	timelineHandler    = timeline.Handler
 	tasksHandler       = tasks.Handler
@@ -179,6 +183,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		apiKeysHandler:  h.APIKeys,
 		webhooksHandler: h.Webhooks,
 		shiftsHandler:   h.Shifts,
+		billingHandler:  h.Billing,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger, reporter),

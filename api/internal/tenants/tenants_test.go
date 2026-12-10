@@ -42,7 +42,7 @@ func TestPermissionTable(t *testing.T) {
 			PostWrite: true, PostApprove: true, AuditRead: true,
 			PaymentRead: true, PaymentRequest: true, PaymentManage: true, APIKeyManage: true, WebhookManage: true,
 			MembershipRead: true, MembershipWrite: true, MembershipManage: true,
-			ShiftRead: true, ShiftWrite: true, ShiftManage: true},
+			ShiftRead: true, ShiftWrite: true, ShiftManage: true, BillingManage: true},
 		RoleAdmin: {TenantRead: true, TenantUpdate: true, MemberRead: true, MemberManage: true,
 			PersonRead: true, PersonWrite: true, PersonDelete: true, ActivityManage: true, TagManage: true, FieldManage: true,
 			CaseRead: true, CaseWrite: true, CaseDelete: true, TopicManage: true, ListRead: true, ListManage: true,
@@ -51,7 +51,7 @@ func TestPermissionTable(t *testing.T) {
 			PostWrite: true, PostApprove: true, AuditRead: false,
 			PaymentRead: true, PaymentRequest: true, PaymentManage: false, APIKeyManage: true, WebhookManage: true,
 			MembershipRead: true, MembershipWrite: true, MembershipManage: true,
-			ShiftRead: true, ShiftWrite: true, ShiftManage: true},
+			ShiftRead: true, ShiftWrite: true, ShiftManage: true, BillingManage: false},
 		RoleStaff: {TenantRead: true, TenantUpdate: false, MemberRead: true, MemberManage: false,
 			PersonRead: true, PersonWrite: true, PersonDelete: true, ActivityManage: false, TagManage: false, FieldManage: false,
 			CaseRead: true, CaseWrite: true, CaseDelete: false, TopicManage: false, ListRead: true, ListManage: true,
@@ -60,7 +60,7 @@ func TestPermissionTable(t *testing.T) {
 			PostWrite: true, PostApprove: false, AuditRead: false,
 			PaymentRead: true, PaymentRequest: true, PaymentManage: false, APIKeyManage: false, WebhookManage: false,
 			MembershipRead: true, MembershipWrite: true, MembershipManage: false,
-			ShiftRead: true, ShiftWrite: true, ShiftManage: false},
+			ShiftRead: true, ShiftWrite: true, ShiftManage: false, BillingManage: false},
 		RoleVolunteer: {TenantRead: true, TenantUpdate: false, MemberRead: false, MemberManage: false,
 			PersonRead: false, PersonWrite: false, PersonDelete: false, ActivityManage: false, TagManage: false, FieldManage: false,
 			CaseRead: false, CaseWrite: false, CaseDelete: false, TopicManage: false, ListRead: true, ListManage: false,
@@ -69,7 +69,7 @@ func TestPermissionTable(t *testing.T) {
 			PostWrite: false, PostApprove: false, AuditRead: false,
 			PaymentRead: false, PaymentRequest: false, PaymentManage: false, APIKeyManage: false, WebhookManage: false,
 			MembershipRead: false, MembershipWrite: false, MembershipManage: false,
-			ShiftRead: false, ShiftWrite: false, ShiftManage: false},
+			ShiftRead: false, ShiftWrite: false, ShiftManage: false, BillingManage: false},
 	}
 	if len(rolePermissions) != len(want) {
 		t.Errorf("the table has %d roles, want %d", len(rolePermissions), len(want))

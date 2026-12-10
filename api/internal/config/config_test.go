@@ -414,3 +414,59 @@ func TestClicksCounted(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadBilling(t *testing.T) {
+	cfg, err := Load(required(nil))
+	if err != nil || cfg.BillingStripeKey != "" || cfg.BillingDir != "" || cfg.BillingPrices != nil {
+		t.Fatalf("billing is on by default: %+v, %v", cfg, err)
+	}
+	stripe := map[string]string{ //nolint:gosec // fictional values
+		"BILLING_STRIPE_KEY":     "rk_test_notARealKey000",
+		"BILLING_WEBHOOK_SECRET": "whsec_notARealSecret",
+		"BILLING_PRICES":         "monthly=price_month1, yearly=price_year1",
+		"WEB_URL":                "https://app.example.ca",
+	}
+	cfg, err = Load(required(stripe))
+	if err != nil || cfg.BillingStripeKey != "rk_test_notARealKey000" || cfg.BillingPrices["monthly"] != "price_month1" ||
+		cfg.BillingPrices["yearly"] != "price_year1" {
+		t.Errorf("Stripe: %+v, %v", cfg.BillingPrices, err)
+	}
+	// Billing is apart from payments: it does not turn them on.
+	if cfg.StripeSecretKey != "" {
+		t.Error("billing turned payments on")
+	}
+	standIn := map[string]string{ //nolint:gosec // fictional values
+		"BILLING_DIR": "/tmp/billing", "BILLING_WEBHOOK_SECRET": "whsec_notARealSecret", "BILLING_PRICES": "yearly=price_year1",
+		"WEB_URL": "https://app.example.ca",
+	}
+	if cfg, err = Load(required(standIn)); err != nil || cfg.BillingDir != "/tmp/billing" || len(cfg.BillingPrices) != 1 {
+		t.Errorf("stand-in: %v", err)
+	}
+
+	for name, changes := range map[string]map[string]string{
+		"BILLING_STRIPE_KEY and BILLING_DIR":  {"BILLING_DIR": "/tmp/billing"},
+		"BILLING_STRIPE_KEY: is not":          {"BILLING_STRIPE_KEY": "pk_test_notARealKey000"},
+		"BILLING_WEBHOOK_SECRET: is required": {"BILLING_WEBHOOK_SECRET": ""},
+		"BILLING_WEBHOOK_SECRET: is not":      {"BILLING_WEBHOOK_SECRET": "notARealSecret"},
+		"BILLING_PRICES: is required":         {"BILLING_PRICES": ""},
+		"BILLING_PRICES: must be":             {"BILLING_PRICES": "weekly=price_x"},
+		"BILLING_PRICES: must be monthly":     {"BILLING_PRICES": "monthly=price_a,monthly=price_b"},
+		"BILLING_PRICES: needs":               {"BILLING_STRIPE_KEY": ""},
+		"WEB_URL: is required":                {"WEB_URL": ""},
+	} {
+		env := map[string]string{}
+		for k, v := range stripe {
+			env[k] = v
+		}
+		for k, v := range changes {
+			env[k] = v
+		}
+		_, err := Load(required(env))
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("Load(%v) error = %v, want one about %s", changes, err, name)
+		}
+		if err != nil && (strings.Contains(err.Error(), "notARealKey") || strings.Contains(err.Error(), "notARealSecret")) {
+			t.Errorf("the error echoes a secret: %v", err)
+		}
+	}
+}

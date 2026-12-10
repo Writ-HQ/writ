@@ -14,6 +14,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/forms"
@@ -74,6 +75,7 @@ func startMailWorker(t *testing.T) *outbox {
 	// As the worker: a paid membership link adds a term (decision 0062).
 	members := memberships.NewService(db.App, nil, webhooks.NewService(db.App, inserter(t), testWebhookSealer(t), true))
 	river.AddWorker(workers, &payments.EventWorker{DB: db.App, OnPaid: members.OnPaid})
+	river.AddWorker(workers, &billing.EventWorker{DB: db.App, Prices: testBillingPrices})
 	river.AddWorker(workers, &social.ReplyWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.ProfileWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})
 	river.AddWorker(workers, &social.CommentReplyWorker{DB: db.App, Meta: testMeta, Sealer: testSealer(t)})

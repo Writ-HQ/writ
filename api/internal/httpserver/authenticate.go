@@ -44,6 +44,7 @@ var publicOperations = []string{
 	"GET /v1/webhooks/meta",
 	"POST /v1/webhooks/meta",
 	"POST /v1/webhooks/stripe",
+	"POST /v1/webhooks/stripe-billing",
 	"GET /v1/volunteer-shift",
 	"POST /v1/volunteer-shift/signup",
 	"GET /v1/volunteer-shift/confirm",
