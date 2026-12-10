@@ -2,8 +2,9 @@
 
 Date: 2026-12-10
 
-Part three of issue #129, the nonprofit pack. This part covers the API,
-the database and the job. The web screens are part four.
+Part three of issue #129, the nonprofit pack, covered the API, the
+database and the job. Part four added the web screens (see "Web
+screens" below).
 
 ## What changed
 
@@ -150,6 +151,43 @@ the database and the job. The web screens are part four.
   - A hold is not linked to anyone, so `erase` cannot find it. It keeps
     what was typed until it runs out, then the next daily retention
     deletes it.
+
+## Web screens
+
+- **Shifts** is a sidebar section in the nonprofit pack (`/app/shifts`)
+  for owners, admins and staff: shifts coming up, soonest first, or
+  those over, latest first (`?when=past`), with a page of 25.
+- **A new shift** (`/app/shifts/new`) and its edit dialog take a day, a
+  start and an end on the workspace's clock. An end no later than the
+  start is on the next day, so a night shift needs no second date.
+- **A shift's page** (`/app/shifts/[id]`) shows its details, the links
+  to its public page in English and French when it is open, and
+  everyone on it:
+  - Staff find a person by search and confirm before signing them up
+    (`?add=<person>` names them; nothing happens until the button).
+  - Each place offers only what the API allows at that moment: cancel;
+    came or didn't come once the shift has started; sign up again while
+    it is not over; or clear the mark.
+  - Deleting a shift is for owners and admins.
+- **Skills** (`/app/shifts/skills`) are owners' and admins': named in
+  English, French or both, archived rather than deleted.
+- **The person page** has a Volunteering card: hours in all, skills,
+  when they are usually free (a week of mornings, afternoons and
+  evenings), the shifts they are on next, and their latest 20 hours.
+  Staff log hours by hand (typed as 2, 1.5 or 1:30), and change any
+  hours. They delete only hours logged by hand; hours from a shift go
+  when the place is no longer marked as came.
+- **The public pages** call the API from the browser, as signup forms
+  do (decision 0023):
+  - `/[locale]/volunteer/[key]` shows the shift on the workspace's
+    clock and how many places are left, and asks for a name and email.
+    "Keep me informed" is unticked by default, and the honeypot field
+    is hidden.
+  - `/[locale]/volunteer/confirm` reads the link without changing
+    anything. The place is taken only when the button is pressed, since
+    mail scanners open links too.
+  - Neither page may be framed, and search engines are asked to leave
+    both out.
 
 ## How nothing is deleted
 

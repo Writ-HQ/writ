@@ -534,7 +534,8 @@
       "settings": "Paramètres",
       "replies": "Réponses automatiques",
       "payments": "Paiements",
-      "memberships": "Adhésions"
+      "memberships": "Adhésions",
+      "shifts": "Quarts"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -565,7 +566,8 @@
       "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
       "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais.",
       "payments": "Demandez un paiement, unique ou mensuel, par votre propre compte Stripe, et voyez ce qui a été payé.",
-      "memberships": "Qui est membre, de quel type d’adhésion, et quelles adhésions prennent fin ou sont échues."
+      "memberships": "Qui est membre, de quel type d’adhésion, et quelles adhésions prennent fin ou sont échues.",
+      "shifts": "Les quarts de bénévolat : qui est inscrit, qui est venu et les heures données."
     },
     "preview": {
       "posts": {
@@ -830,6 +832,71 @@
       "title": "Un problème est survenu",
       "body": "Votre lien n’a pas pu être vérifié. Réessayez dans quelques minutes."
     }
+  },
+  "ShiftSignup": {
+    "metaTitle": "Bénévolat",
+    "loading": "Chargement du quart…",
+    "missing": {
+      "title": "Ce quart n’est pas disponible",
+      "body": "Le lien est peut-être erroné, ou le quart est fermé ou terminé."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "Le quart n’a pas pu être chargé. Réessayez dans quelques minutes."
+    },
+    "done": {
+      "title": "Vérifiez vos courriels",
+      "body": "Nous avons envoyé un lien à {email}. Suivez-le dans les 24 heures pour prendre votre place à « {title} ». D’ici là, la place vous est réservée."
+    },
+    "when": "Quand",
+    "where": "Lieu",
+    "placesLeftLabel": "Places restantes",
+    "placesLeft": "{count, plural, =0 {Plus aucune place} one {Une place restante} other {# places restantes}}",
+    "full": "Toutes les places sont prises. Merci de votre offre.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "optional": "Facultatif",
+    "email": "Courriel",
+    "keepInformed": "Envoyez-moi aussi des courriels de {organisation}. Je peux me désabonner en tout temps.",
+    "sending": "Envoi…",
+    "submit": "Demander une place",
+    "privacy": "{organisation} reçoit votre nom et votre adresse courriel pour organiser le quart.",
+    "errors": {
+      "required": "Veuillez remplir ce champ.",
+      "invalid": "Vérifiez ce champ.",
+      "email": "Entrez une adresse courriel, comme nom@exemple.ca.",
+      "full": "La dernière place vient d’être prise. Vos renseignements n’ont pas été envoyés.",
+      "started": "Ce quart a commencé. Vos renseignements n’ont pas été envoyés.",
+      "closed": "La page de ce quart est fermée. Vos renseignements n’ont pas été envoyés.",
+      "busy": "Trop de demandes depuis cette connexion. Réessayez plus tard.",
+      "failed": "Votre demande n’a pas pu être envoyée. Réessayez dans quelques minutes."
+    }
+  },
+  "ShiftConfirm": {
+    "metaTitle": "Confirmez votre place",
+    "loading": "Vérification de votre lien…",
+    "title": "Confirmez votre place",
+    "body": "Confirmez que vous serez bénévole pour {organisation} à « {title} ».",
+    "button": "Confirmer ma place",
+    "working": "Confirmation…",
+    "done": {
+      "title": "Vous êtes inscrit",
+      "body": "Votre place à « {title} » est confirmée. Merci de votre bénévolat auprès de {organisation}."
+    },
+    "already": {
+      "title": "Vous êtes déjà inscrit",
+      "body": "Vous l’avez déjà confirmé. Votre place à « {title} » vous est réservée."
+    },
+    "missing": {
+      "title": "Ce lien ne fonctionne pas",
+      "body": "Il a peut-être expiré : les liens fonctionnent 24 heures, jusqu’au début du quart. Demandez une place de nouveau sur la page du quart."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "Votre lien n’a pas pu être vérifié. Réessayez dans quelques minutes."
+    },
+    "when": "Quand",
+    "where": "Lieu"
   },
   "Unsubscribe": {
     "metaTitle": "Désabonnement",
@@ -1271,7 +1338,9 @@
       "requestPayment": "Demander un paiement à cette personne",
       "memberships": "Adhésions",
       "membershipsError": "Ses adhésions n’ont pas pu être chargées. Rechargez la page pour réessayer.",
-      "addMembership": "Ajouter une adhésion"
+      "addMembership": "Ajouter une adhésion",
+      "volunteering": "Bénévolat",
+      "volunteeringError": "Le bénévolat n’a pas pu être chargé."
     },
     "cases": {
       "status": {
@@ -3854,6 +3923,215 @@
           "price": "Entrez un prix en dollars, par exemple 25 ou 25,50.",
           "priceRange": "Entrez un prix de 1 $ à 100 000 $."
         }
+      }
+    },
+    "shifts": {
+      "add": "Ajouter un quart",
+      "back": "Quarts",
+      "metaTitle": "Quart",
+      "newTitle": "Nouveau quart",
+      "newDescription": "Ce qu’il y a à faire, quand et où, et combien de personnes il faut.",
+      "loadError": "Les quarts n’ont pas pu être chargés.",
+      "loadErrorBody": "Réessayez dans quelques minutes.",
+      "whenLabel": "Quels quarts",
+      "when": {
+        "upcoming": "À venir",
+        "past": "Terminés"
+      },
+      "noneUpcoming": "Aucun quart à venir.",
+      "nonePast": "Aucun quart n’est encore terminé.",
+      "details": "Détails",
+      "place": "Lieu",
+      "noPlace": "Non précisé",
+      "places": "Places",
+      "skillsWanted": "Compétences recherchées",
+      "noSkills": "Aucune",
+      "page": "Sa page",
+      "pageOpen": "Ouverte : toute personne ayant le lien peut demander une place.",
+      "pageClosed": "Fermée : seule l’équipe inscrit des gens.",
+      "links": "Liens vers sa page",
+      "linksHint": "Partagez l’un de ces liens. Une place demandée sur la page est réservée 24 heures, jusqu’à ce que la personne suive le lien reçu par courriel.",
+      "length": "{h, plural, =0 {{m} min} other {{m, plural, =0 {{h} h} other {{h} h {m}}}}}",
+      "status": {
+        "confirmed": "Inscrit",
+        "cancelled": "Annulé",
+        "attended": "Venu",
+        "no_show": "Absent"
+      },
+      "table": {
+        "label": "Quarts",
+        "shift": "Quart",
+        "when": "Quand",
+        "place": "Lieu",
+        "places": "Places",
+        "public": "Page ouverte",
+        "taken": "{taken} sur {spots} prises",
+        "full": "Complet"
+      },
+      "form": {
+        "titleEn": "Titre en anglais",
+        "titleFr": "Titre en français",
+        "date": "Jour",
+        "start": "Début",
+        "end": "Fin",
+        "nextDay": "Se termine le lendemain.",
+        "place": "Lieu",
+        "placeHint": "Une adresse ou une salle. Facultatif.",
+        "spots": "Personnes nécessaires",
+        "spotsHint": "De 1 à 1 000.",
+        "descriptionEn": "Description en anglais",
+        "descriptionFr": "Description en français",
+        "skills": "Compétences recherchées",
+        "skillsHint": "Facultatif. Aide à trouver les personnes qui les ont.",
+        "public": "Ouvrir sa page au public",
+        "publicHint": "Toute personne ayant le lien peut demander une place. Elle la confirme depuis son courriel.",
+        "timeZone": "Les heures suivent l’horloge de l’espace de travail : {zone}.",
+        "save": "Enregistrer",
+        "add": "Ajouter le quart",
+        "saved": "Quart enregistré.",
+        "added": "Quart ajouté.",
+        "cannotChange": "Impossible de faire ce changement : plus de places sont prises, ou des personnes ont été marquées comme venues.",
+        "problems": {
+          "title": "Donnez un titre en anglais, en français ou les deux, d’au plus 200 caractères.",
+          "time": "Entrez un vrai jour et de vraies heures.",
+          "length": "Un quart dure au plus 24 heures.",
+          "spots": "Entrez un nombre de 1 à 1 000.",
+          "place": "Une ligne d’au plus 300 caractères.",
+          "description": "Au plus 4 000 caractères.",
+          "skills": "Choisissez au plus 20 compétences."
+        }
+      },
+      "edit": {
+        "open": "Modifier",
+        "title": "Modifier le quart"
+      },
+      "delete": {
+        "open": "Supprimer",
+        "title": "Supprimer ce quart?",
+        "body": "Sa page ferme et il quitte les listes. Les heures données restent aux bénévoles.",
+        "confirm": "Supprimer le quart",
+        "done": "Quart supprimé."
+      },
+      "signups": {
+        "title": "Personnes inscrites",
+        "hint": "Une fois le quart commencé, indiquez qui est venu : cela enregistre ses heures.",
+        "none": "Personne n’est encore inscrit.",
+        "deletedPerson": "Personne supprimée",
+        "unnamed": "Sans nom",
+        "formerMember": "un ancien membre",
+        "fromPage": "Demandé sur sa page, {date}",
+        "byTeam": "Inscrit par {name}, {date}",
+        "cannot": "Impossible pour l’instant. Rechargez la page pour voir où en est le quart.",
+        "fullNow": "Toutes les places sont prises : impossible de réinscrire cette personne.",
+        "chosen": "Inscrire {name}?",
+        "notThem": "Quelqu’un d’autre",
+        "add": "Inscrire",
+        "added": "{name} est inscrit.",
+        "cannotAdd": "Cette personne est déjà inscrite, ou le quart est terminé.",
+        "find": "Inscrire quelqu’un",
+        "personGone": "Cette personne est introuvable. Cherchez de nouveau.",
+        "full": "Toutes les places sont prises.",
+        "loadError": "Les personnes inscrites n’ont pas pu être chargées.",
+        "to": {
+          "confirmed": "Réinscrire",
+          "cancelled": "Annuler",
+          "attended": "Venu",
+          "no_show": "Absent",
+          "unmark": "Retirer la marque"
+        },
+        "toLabel": {
+          "confirmed": "Réinscrire {name}",
+          "cancelled": "Annuler la place de {name}",
+          "attended": "Indiquer que {name} est venu",
+          "no_show": "Indiquer que {name} était absent",
+          "unmark": "Retirer la marque sur la place de {name}"
+        },
+        "toDone": {
+          "confirmed": "Réinscrit.",
+          "cancelled": "Place annulée.",
+          "attended": "Marqué comme venu; ses heures sont enregistrées.",
+          "no_show": "Marqué comme absent.",
+          "unmark": "Marque retirée; les heures de ce quart sont retirées."
+        }
+      },
+      "skills": {
+        "title": "Compétences",
+        "description": "Les compétences que les quarts peuvent demander et que les bénévoles peuvent avoir, comme Premiers soins ou Conduite.",
+        "none": "Aucune compétence pour l’instant.",
+        "archived": "Archivée",
+        "edit": "Modifier",
+        "editLabel": "Modifier {name}",
+        "add": "Ajouter une compétence",
+        "addTitle": "Ajouter une compétence",
+        "editTitle": "Modifier la compétence",
+        "saved": "Compétence enregistrée.",
+        "added": "Compétence ajoutée.",
+        "tooMany": "Un espace de travail a au plus 50 compétences non archivées.",
+        "nameEn": "Nom en anglais",
+        "nameFr": "Nom en français",
+        "problem": "Donnez un nom en anglais, en français ou les deux, d’au plus 100 caractères.",
+        "archive": "Archivée",
+        "archiveHint": "Elle n’est plus proposée pour les nouveaux quarts ni les nouvelles personnes. Ceux qui l’ont la gardent.",
+        "save": "Enregistrer",
+        "addSave": "Ajouter la compétence"
+      },
+      "volunteering": {
+        "total": "Heures en tout",
+        "skills": "Compétences",
+        "noSkills": "Aucune inscrite",
+        "availability": "Habituellement libre",
+        "noAvailability": "Non indiqué",
+        "change": "Modifier les compétences et disponibilités",
+        "upcoming": "Quarts à venir",
+        "noUpcoming": "Aucun.",
+        "hours": "Heures données",
+        "log": "Inscrire des heures",
+        "noHours": "Aucune heure pour l’instant.",
+        "more": "Seules les 20 dernières sont affichées.",
+        "profileTitle": "Compétences et disponibilités",
+        "profileHint": "Ce que la personne sait faire, et quand elle est habituellement libre.",
+        "logTitle": "Inscrire des heures",
+        "changeTitle": "Modifier les heures",
+        "logHint": "Les heures données en dehors des quarts. Celles d’un quart s’inscrivent quand la personne est marquée comme venue.",
+        "days": {
+          "mon": "Lundi",
+          "tue": "Mardi",
+          "wed": "Mercredi",
+          "thu": "Jeudi",
+          "fri": "Vendredi",
+          "sat": "Samedi",
+          "sun": "Dimanche"
+        },
+        "parts": {
+          "morning": "Matin",
+          "afternoon": "Après-midi",
+          "evening": "Soir"
+        },
+        "slotLabel": "{day}, {part}",
+        "deletedShift": "Un quart supprimé",
+        "byHand": "Inscrit à la main",
+        "changeHours": "Modifier",
+        "deleteTitle": "Supprimer ces heures?",
+        "deleteBody": "Elles sont retirées des heures en tout de cette personne.",
+        "deleteConfirm": "Supprimer les heures",
+        "delete": "Supprimer",
+        "deleted": "Heures supprimées.",
+        "noWorkspaceSkills": "L’espace de travail n’a pas encore de compétences. Les propriétaires et administrateurs les ajoutent sous Quarts.",
+        "save": "Enregistrer",
+        "saved": "Enregistré.",
+        "date": "Jour",
+        "length": "Durée",
+        "lengthHint": "En heures, comme 2, 1,5 ou 1:30.",
+        "note": "Note",
+        "problems": {
+          "date": "Entrez un jour qui n’est pas après aujourd’hui.",
+          "length": "Entrez de 1 minute à 24 heures.",
+          "note": "Au plus 500 caractères."
+        },
+        "hoursSaved": "Heures enregistrées.",
+        "hoursLogged": "Heures inscrites.",
+        "saveHours": "Enregistrer",
+        "logSave": "Inscrire les heures"
       }
     }
   },

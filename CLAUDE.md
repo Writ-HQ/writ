@@ -534,8 +534,10 @@ keep_informed (contacts.Signup.WithoutConsent). Tokens in emailed links
 (signup forms, shifts, unsubscribe) come from package linktoken. shift.read and .write are owners,
 admins and staff; .manage (skills, deleting shifts) owners and admins.
 Merging keeps the place further along; erase and retention purge places
-and hours (holds that ran out, shifts deleted 90 days ago). See
-/docs/decisions/0063.
+and hours (holds that ran out, shifts deleted 90 days ago). Web:
+/app/shifts (list, new, [id] with places, skills), a Volunteering card
+on the person page, and the public /[locale]/volunteer/[key] and
+/volunteer/confirm pages (not framed). See /docs/decisions/0063.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

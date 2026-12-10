@@ -9,12 +9,21 @@ import { type LinkInfo, LinkAction } from "./link-action";
 import { Notice, PublicPage } from "./public-page";
 
 type SignupConfirmation = components["schemas"]["SignupConfirmation"];
+type ShiftSignupConfirmation = components["schemas"]["ShiftSignupConfirmation"];
 type Unsubscription = components["schemas"]["Unsubscription"];
 
 const noApi = { status: 0 };
 
 const fromConfirmation = (c?: SignupConfirmation): LinkInfo | undefined =>
   c && { organisation: c.organisation_name, title: c.title, thanks: c.thanks, done: c.confirmed };
+
+const fromShiftConfirmation = (c?: ShiftSignupConfirmation): LinkInfo | undefined =>
+  c && {
+    organisation: c.organisation_name,
+    title: c.title,
+    shift: { starts_at: c.starts_at, ends_at: c.ends_at, time_zone: c.time_zone, place: c.place },
+    done: c.confirmed,
+  };
 
 const fromUnsubscription = (u?: Unsubscription): LinkInfo | undefined =>
   u && { organisation: u.from_name, done: u.unsubscribed };
@@ -31,6 +40,20 @@ async function confirm(token: string) {
   if (!api) return noApi;
   const { data, response } = await api.POST("/v1/signup/confirm", { params: { query: { token } } });
   return { status: response.status, info: fromConfirmation(data) };
+}
+
+async function readShiftConfirmation(token: string) {
+  const api = publicApi();
+  if (!api) return noApi;
+  const { data, response } = await api.GET("/v1/volunteer-shift/confirm", { params: { query: { token } } });
+  return { status: response.status, info: fromShiftConfirmation(data) };
+}
+
+async function confirmShift(token: string) {
+  const api = publicApi();
+  if (!api) return noApi;
+  const { data, response } = await api.POST("/v1/volunteer-shift/confirm", { params: { query: { token } } });
+  return { status: response.status, info: fromShiftConfirmation(data) };
 }
 
 async function readUnsubscribe(token: string) {
@@ -50,6 +73,12 @@ async function unsubscribe(token: string) {
 // The page behind the link in a signup form's confirmation email.
 export function ConfirmSignup({ token }: { token: string }) {
   return <LinkAction namespace="SignupConfirm" token={token} read={readConfirmation} act={confirm} />;
+}
+
+// The page behind the link in a volunteer shift's email (decision 0063):
+// following it makes the held place the person's.
+export function ConfirmShift({ token }: { token: string }) {
+  return <LinkAction namespace="ShiftConfirm" token={token} read={readShiftConfirmation} act={confirmShift} />;
 }
 
 // The page behind the unsubscribe link in a mailing's footer. A test

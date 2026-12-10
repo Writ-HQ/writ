@@ -10,7 +10,7 @@ import { embedSnippet, formLink } from "@/lib/forms/forms";
 const noop = () => () => {};
 
 /** This web app's origin, once in the browser (the server does not know it). */
-function useOrigin(): string | null {
+export function useOrigin(): string | null {
   return useSyncExternalStore(
     noop,
     () => window.location.origin,
@@ -43,7 +43,7 @@ export function FormLinks({ formKey, titles }: { formKey: string; titles: { en: 
   );
 }
 
-function CopyRow({ label, value, openable = true }: { label: string; value: string; openable?: boolean }) {
+export function CopyRow({ label, value, openable = true }: { label: string; value: string; openable?: boolean }) {
   const t = useTranslations("App.forms.link");
   const [copied, setCopied] = useState(false);
   const copy = async () => {
