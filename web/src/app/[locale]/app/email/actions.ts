@@ -7,7 +7,7 @@ import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
 import { callApi } from "@/lib/api/call";
 import { AUTO_BODY_MAX, AUTO_SUBJECT_MAX, automaticKinds } from "@/lib/email/automatic";
-import { BODY_MAX, NAME_MAX, PICTURE_ALT_MAX, SUBJECT_MAX, type MailingAudience } from "@/lib/email/email";
+import { BODY_MAX, NAME_MAX, PICTURE_ALT_MAX, SUBJECT_MAX, TEST_SHARES, type MailingAudience } from "@/lib/email/email";
 import { MAX_PICTURE_BYTES, pictureKind } from "@/lib/posts/pictures";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
@@ -18,13 +18,27 @@ import { actionWorkspace } from "@/lib/workspace/server";
 // so on).
 
 const id = z.uuid();
-const content = z.object({ subject: z.string().trim().min(1).max(SUBJECT_MAX), body: z.string().trim().min(1).max(BODY_MAX) }).strict();
+const content = z
+  .object({
+    subject: z.string().trim().min(1).max(SUBJECT_MAX),
+    body: z.string().trim().min(1).max(BODY_MAX),
+  })
+  .strict();
+const subjectB = z.string().trim().min(1).max(SUBJECT_MAX).nullable();
 const fields = {
   name: z.string().trim().min(1).max(NAME_MAX),
   en: content,
   fr: content,
   list_id: id,
   require_opt_in: z.boolean(),
+  ab_test: z
+    .object({
+      subject_en: subjectB,
+      subject_fr: subjectB,
+      share: z.union(TEST_SHARES.map((n) => z.literal(n))),
+      wait_hours: z.number().int().min(1).max(24),
+    })
+    .strict(),
 };
 const create = z.object(fields).partial().required({ name: true, require_opt_in: true }).strict();
 const templateFields = { name: fields.name, en: content, fr: content };
@@ -36,7 +50,7 @@ const updateTemplateBody = z
 const update = z
   .object({
     ...fields,
-    clear: z.array(z.enum(["en", "fr", "list_id"])).max(3),
+    clear: z.array(z.enum(["en", "fr", "list_id", "ab_test"])).max(4),
     picture_alt: z
       .object({ en: z.string().trim().max(PICTURE_ALT_MAX), fr: z.string().trim().max(PICTURE_ALT_MAX) })
       .partial()
@@ -59,7 +73,6 @@ async function withRole(locale: string, permission: Permission) {
   return ctx;
 }
 const denied = { ok: false, error: "permission_denied" } as const;
-
 
 export async function createMailing(locale: string, body: unknown): Promise<ActionResult<{ id: string }>> {
   const b = create.safeParse(body);
@@ -143,7 +156,27 @@ export async function cancelMailing(locale: string, mailingId: string): Promise<
   if (!ctx) return badInput;
   if (ctx === "denied") return denied;
   const got = await callApi(() =>
-    ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel", { params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } } }),
+    ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel", {
+      params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Sends the rest of a testing mailing the chosen subject (decision 0061). Owners and admins. */
+export async function chooseWinner(locale: string, mailingId: string, variant: unknown): Promise<ActionResult> {
+  const v = z.enum(["a", "b"]).safeParse(variant);
+  if (!id.safeParse(mailingId).success || !v.success) return badInput;
+  const ctx = await withRole(locale, "mailing.send");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/winner", {
+      params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } },
+      body: { variant: v.data },
+    }),
   );
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();

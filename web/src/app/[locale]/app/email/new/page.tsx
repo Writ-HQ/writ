@@ -9,6 +9,7 @@ import { MailingEditor } from "@/components/email/mailing-editor";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { emptyMailing } from "@/lib/email/email";
+import { loadMailSettings } from "@/lib/email/server";
 import { loadLists } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
@@ -33,7 +34,7 @@ export default async function NewMailingPage({ params }: Props) {
     const tx = await getTranslations("App.noAccess");
     return <NoAccess title={tx("title")} body={tx("body")} />;
   }
-  const lists = await loadLists({ ...ws, locale });
+  const [lists, settings] = await Promise.all([loadLists({ ...ws, locale }), loadMailSettings({ ...ws, locale })]);
 
   return (
     <div>
@@ -55,6 +56,7 @@ export default async function NewMailingPage({ params }: Props) {
           lists={lists}
           canSend={false}
           configured={false}
+          clicksCounted={settings?.clicks_counted ?? false}
           scheduling={{ timeZone: ws.current.timeZone, zoneLabel: "", at: null, failure: null }}
           actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing, saveAsTemplate }}
         />

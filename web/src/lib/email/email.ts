@@ -12,6 +12,9 @@ export type MailingContent = S["MailingContent"];
 export type MailSettings = S["MailSettings"];
 export type MailingAudience = S["MailingAudience"];
 export type ScheduleFailure = S["MailingScheduleFailure"];
+export type SubjectTest = S["MailingSubjectTest"];
+export type Variant = S["MailingVariant"];
+export type MailingWinner = S["MailingWinner"];
 export type Lang = "en" | "fr";
 
 export const langs: readonly Lang[] = ["en", "fr"];
@@ -42,9 +45,20 @@ export function isUnsent(status: MailingStatus): boolean {
   return status === "draft" || status === "scheduled";
 }
 
-/** Whether the page should keep reloading: messages are still going out. */
-export function isSending(status: MailingStatus): boolean {
-  return status === "sending";
+/** Whether a mailing is going out: being sent, or its subject test's groups are (decision 0061). */
+export function isGoing(status: MailingStatus): boolean {
+  return status === "sending" || status === "testing";
+}
+
+/**
+ * How often the mailing page reloads, or null for not at all: every few
+ * seconds while messages are going out, and every minute while a subject
+ * test waits, so its results and the winner show up without a reload.
+ */
+export function refreshEvery(m: Pick<Mailing, "status" | "stats_by_variant">): number | null {
+  if (m.status === "sending") return 4000;
+  if (m.status === "testing") return groupsBusy(m) ? 4000 : 60_000;
+  return null;
 }
 
 /** Who a mailing goes to: everyone, a list the page knows, or a list since deleted. */
@@ -109,6 +123,51 @@ export function resultLines(s: Pick<MailingStats, "sent" | "delivered" | "bounce
 
 export const reportedCounts = ["delivered", "clicked", "unsubscribed", "bounced", "complained"] as const satisfies readonly (keyof MailingStats)[];
 
+// ---- Subject tests (decision 0061) ----
+
+/** The percentages of the audience each test group can be, and the hours a test can wait. */
+export const TEST_SHARES = [10, 15, 20, 25] as const;
+export const TEST_WAITS = Array.from({ length: 24 }, (_, i) => i + 1);
+/** The smallest audience a subject test is sent to. */
+export const TEST_MIN_AUDIENCE = 1000;
+/** How long after a test ends subject A goes when clicks aren't counted and no one chose. */
+export const FALLBACK_HOURS = 24;
+
+/** Whether a test's groups still have people waiting or being sent: no winner can be chosen yet. */
+export function groupsBusy(m: Pick<Mailing, "stats_by_variant">): boolean {
+  const g = m.stats_by_variant;
+  return g !== null && g.a.waiting + g.b.waiting > 0;
+}
+
+/** Everyone in one test group: whatever happened to them. */
+function groupSize(s: MailingStats): number {
+  return s.waiting + s.sent + s.failed + s.cancelled;
+}
+
+/** A test's groups together, and the rest of the audience, who wait for the winner. */
+export function testSplit(m: Pick<Mailing, "stats_by_variant" | "recipient_count">): { groups: number; done: number; rest: number } | null {
+  const g = m.stats_by_variant;
+  if (!g) return null;
+  const groups = groupSize(g.a) + groupSize(g.b);
+  const done = groups - g.a.waiting - g.b.waiting;
+  return { groups, done, rest: Math.max(0, (m.recipient_count ?? 0) - groups) };
+}
+
+/** The share of a group sent the mailing who clicked a link, 0 to 100 with one decimal, or null before any were sent. */
+export function clickRate(s: Pick<MailingStats, "sent" | "clicked">): number | null {
+  return s.sent === 0 ? null : Math.round((s.clicked / s.sent) * 1000) / 10;
+}
+
+/** When subject A goes, if clicks aren't counted and no one chooses. */
+export function fallbackAt(testEndsAt: string): string {
+  return new Date(Date.parse(testEndsAt) + FALLBACK_HOURS * 3_600_000).toISOString();
+}
+
+/** Whether a winner can be chosen now: testing, no winner yet, and the groups all sent. */
+export function canChoose(m: Pick<Mailing, "status" | "winner" | "stats_by_variant">): boolean {
+  return m.status === "testing" && m.winner === null && !groupsBusy(m);
+}
+
 // ---- The draft form ----
 
 /** What the draft form holds: every value as typed; "" for empty, and "" for everyone. */
@@ -120,6 +179,12 @@ export type MailingFormValues = {
   fr_body: string;
   list_id: string;
   require_opt_in: boolean;
+  /** Its subject test: on or off, subject B in each language, and the share and wait as typed. */
+  test_on: boolean;
+  en_subject_b: string;
+  fr_subject_b: string;
+  test_share: string;
+  test_wait: string;
 };
 
 export const emptyMailing: MailingFormValues = {
@@ -130,6 +195,11 @@ export const emptyMailing: MailingFormValues = {
   fr_body: "",
   list_id: "",
   require_opt_in: true,
+  test_on: false,
+  en_subject_b: "",
+  fr_subject_b: "",
+  test_share: "20",
+  test_wait: "4",
 };
 
 export function mailingToForm(m: Mailing): MailingFormValues {
@@ -141,6 +211,11 @@ export function mailingToForm(m: Mailing): MailingFormValues {
     fr_body: m.fr?.body ?? "",
     list_id: m.list_id ?? "",
     require_opt_in: m.require_opt_in,
+    test_on: m.ab_test !== null,
+    en_subject_b: m.ab_test?.subject_en ?? "",
+    fr_subject_b: m.ab_test?.subject_fr ?? "",
+    test_share: String(m.ab_test?.share ?? emptyMailing.test_share),
+    test_wait: String(m.ab_test?.wait_hours ?? emptyMailing.test_wait),
   };
 }
 
@@ -169,8 +244,67 @@ export function versionProblems(v: VersionFields): Partial<Record<keyof VersionF
   return out;
 }
 
-export type MailingCreateBody = { name: string; en?: MailingContent; fr?: MailingContent; list_id?: string; require_opt_in: boolean };
-export type MailingUpdateBody = Partial<Omit<MailingCreateBody, "require_opt_in">> & { require_opt_in?: boolean; clear?: ("en" | "fr" | "list_id")[] };
+/**
+ * The form's subject test as the API takes it, or null when it is off.
+ * Subject B is sent only for the languages the mailing is written in.
+ */
+export function testOf(v: MailingFormValues): SubjectTest | null {
+  if (!v.test_on) return null;
+  const b = (l: Lang) => (versionOf(v, l) ? v[`${l}_subject_b`].trim() : null);
+  return {
+    subject_en: b("en"),
+    subject_fr: b("fr"),
+    share: Number(v.test_share) as SubjectTest["share"],
+    wait_hours: Number(v.test_wait),
+  };
+}
+
+/**
+ * What is wrong with the form's subject test, keyed by form field: B is
+ * needed in each language written and differs from A, and the mailing
+ * must be written first.
+ */
+export type TestProblem = "requiredB" | "sameAsA" | "writeFirst";
+export function testProblems(v: MailingFormValues): Partial<Record<"test_on" | "en_subject_b" | "fr_subject_b", TestProblem>> {
+  if (!v.test_on) return {};
+  const out: Partial<Record<"test_on" | "en_subject_b" | "fr_subject_b", TestProblem>> = {};
+  let written = 0;
+  for (const l of langs) {
+    const c = versionOf(v, l);
+    if (!c) continue;
+    written++;
+    const b = v[`${l}_subject_b`].trim();
+    if (!b) out[`${l}_subject_b`] = "requiredB";
+    else if (b === c.subject) out[`${l}_subject_b`] = "sameAsA";
+  }
+  if (written === 0) out.test_on = "writeFirst";
+  return out;
+}
+
+/** The form field an API field problem belongs on (`ab_test.subject_en` is `en_subject_b`). */
+export function formFieldOf(apiField: string): string {
+  const test: Record<string, string> = {
+    ab_test: "test_on",
+    "ab_test.subject_en": "en_subject_b",
+    "ab_test.subject_fr": "fr_subject_b",
+    "ab_test.share": "test_share",
+    "ab_test.wait_hours": "test_wait",
+  };
+  return test[apiField] ?? apiField.replace(".", "_");
+}
+
+export type MailingCreateBody = {
+  name: string;
+  en?: MailingContent;
+  fr?: MailingContent;
+  list_id?: string;
+  require_opt_in: boolean;
+  ab_test?: SubjectTest;
+};
+export type MailingUpdateBody = Partial<Omit<MailingCreateBody, "require_opt_in">> & {
+  require_opt_in?: boolean;
+  clear?: ("en" | "fr" | "list_id" | "ab_test")[];
+};
 
 /** A new draft's body: what was typed, leaving out what is empty. */
 export function createBody(v: MailingFormValues): MailingCreateBody {
@@ -180,6 +314,8 @@ export function createBody(v: MailingFormValues): MailingCreateBody {
     if (c) body[l] = c;
   }
   if (v.list_id) body.list_id = v.list_id;
+  const test = testOf(v);
+  if (test) body.ab_test = test;
   return body;
 }
 
@@ -200,6 +336,13 @@ export function updateBody(v: MailingFormValues, before: MailingFormValues): Mai
     else clear.push("list_id");
   }
   if (v.require_opt_in !== before.require_opt_in) body.require_opt_in = v.require_opt_in;
+  // The test is sent whole whenever it changes, including when a language
+  // is added or removed: the API needs subject B in each language written.
+  const test = testOf(v);
+  if (JSON.stringify(test) !== JSON.stringify(testOf(before))) {
+    if (test) body.ab_test = test;
+    else if (before.test_on) clear.push("ab_test");
+  }
   if (clear.length) body.clear = clear;
   return body;
 }
@@ -225,7 +368,7 @@ export function settingsBody(v: MailSettingsFormValues): MailSettingsFormValues 
 // ---- Errors ----
 
 /** What the screen was doing when an action failed: the same code means different things. */
-export type MailStep = "save" | "test" | "send" | "cancel" | "delete" | "settings" | "schedule" | "unschedule" | "template";
+export type MailStep = "save" | "test" | "send" | "cancel" | "delete" | "settings" | "schedule" | "unschedule" | "template" | "winner";
 
 /** Messages the Email screen words itself, under App.email.errors. */
 export type MailProblem =
@@ -240,7 +383,9 @@ export type MailProblem =
   | "badTime"
   | "notScheduled"
   | "tooManyTemplates"
-  | "templateGone";
+  | "templateGone"
+  | "tooSmall"
+  | "cannotChoose";
 
 /**
  * The Email screen's own wording for an action's failure, or null to use
@@ -251,6 +396,8 @@ export function mailProblem(step: MailStep, error: ActionError, fields?: Record<
   if (error === "provider_not_configured") return "notConfigured";
   if (error === "mail_settings_required") return "settingsRequired";
   if (error === "no_recipients") return "noRecipients";
+  if (error === "audience_too_small") return "tooSmall";
+  if (step === "winner") return error === "conflict" ? "cannotChoose" : null;
   if (error === "validation_failed" && step === "schedule" && fields && "send_at" in fields) return "badTime";
   if (error === "validation_failed" && fields && "template_id" in fields) return "templateGone";
   if (step === "template") {
@@ -292,7 +439,8 @@ export function writtenIn(saved: MailingFormValues): Lang[] {
  * panel counts again only when this changes, not on every save.
  */
 export function audienceKey(saved: MailingFormValues): string {
-  return JSON.stringify([saved.list_id, saved.require_opt_in, writtenIn(saved)]);
+  // The test's share decides the size of its groups, which come with the count.
+  return JSON.stringify([saved.list_id, saved.require_opt_in, writtenIn(saved), saved.test_on ? saved.test_share : null]);
 }
 
 /** The count as the send panel has it: being counted, counted, or not to be had. */
@@ -304,7 +452,7 @@ export type TestBlocker = "settings" | "unsaved" | "noVersion";
  * Why the draft can't be sent yet. "counting" and "countFailed" are shown
  * where the count goes, not as a notice.
  */
-export type SendBlocker = TestBlocker | "listGone" | "counting" | "countFailed" | "nobodyOptedIn" | "nobodyNotOptedOut";
+export type SendBlocker = TestBlocker | "listGone" | "counting" | "countFailed" | "nobodyOptedIn" | "nobodyNotOptedOut" | "tooSmall";
 
 type Draft = { configured: boolean; dirty: boolean; written: number };
 
@@ -317,13 +465,21 @@ export function testBlocker(d: Draft): TestBlocker | null {
  * known and above zero. At zero, the reason worded depends on whether
  * the draft needs opt-in, since that changes who could be missing.
  */
-export function sendBlocker(d: Draft & { listMissing: boolean; requireOptIn: boolean; reach: Reach }): SendBlocker | null {
+export function sendBlocker(
+  d: Draft & {
+    listMissing: boolean;
+    requireOptIn: boolean;
+    reach: Reach;
+    testOn?: boolean;
+  },
+): SendBlocker | null {
   const first = testBlocker(d);
   if (first) return first;
   if (d.listMissing) return "listGone";
   if (d.reach.state === "counting") return "counting";
   if (d.reach.state === "failed") return "countFailed";
   if (d.reach.audience.count === 0) return d.requireOptIn ? "nobodyOptedIn" : "nobodyNotOptedOut";
+  if (d.testOn && d.reach.audience.count < TEST_MIN_AUDIENCE) return "tooSmall";
   return null;
 }
 
@@ -331,10 +487,14 @@ export function sendBlocker(d: Draft & { listMissing: boolean; requireOptIn: boo
 
 /**
  * Why the draft can't be scheduled yet: as for a test, or its list was
- * deleted. Who it reaches is checked when it goes out, not now.
+ * deleted, or it has a subject test and its audience is known to be under
+ * 1,000 now. Who it reaches is checked again when it goes out.
  */
-export function scheduleBlocker(d: Draft & { listMissing: boolean }): TestBlocker | "listGone" | null {
-  return testBlocker(d) ?? (d.listMissing ? "listGone" : null);
+export function scheduleBlocker(d: Draft & { listMissing: boolean; testOn?: boolean; reach?: Reach }): TestBlocker | "listGone" | "tooSmall" | null {
+  const first = testBlocker(d) ?? (d.listMissing ? "listGone" : null);
+  if (first) return first;
+  if (d.testOn && d.reach?.state === "known" && d.reach.audience.count < TEST_MIN_AUDIENCE) return "tooSmall";
+  return null;
 }
 
 /** A mailing is scheduled at least a minute and at most 365 days ahead, as the API requires. */

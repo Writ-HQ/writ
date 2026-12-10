@@ -16,7 +16,9 @@ chose to follow a link.
   contract does not break.)
 - **Clicks are counted only when turned on**, per environment:
   `MAIL_TRACK_CLICKS=true` on the worker, from Terraform's
-  `mail.track_clicks` (default `false`). SES rewrites the links when the
+  `mail.track_clicks` (default `false`). The API reads the same value
+  only to report it (`clicks_counted` on the mail settings, decision
+  0061). SES rewrites the links when the
   configuration set's event destination includes **Click**; the worker
   marks every link `ses:no-track` unless tracking is on, so a
   configuration set changed by hand cannot start tracking alone.

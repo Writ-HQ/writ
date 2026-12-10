@@ -17,8 +17,12 @@ locals {
     MAIL_TRACK_CLICKS     = tostring(var.mail.track_clicks)
   } : {}
 
-  # The API only needs to know that sending is on.
-  api_mail_environment = local.mail_on ? { MAIL_FROM = var.mail.from } : {}
+  # The API only needs to know that sending is on, and whether clicks
+  # are counted, which it reports to the web app (decision 0061).
+  api_mail_environment = local.mail_on ? {
+    MAIL_FROM         = var.mail.from
+    MAIL_TRACK_CLICKS = tostring(var.mail.track_clicks)
+  } : {}
 }
 
 # Send from the platform's address only, through the identity and the

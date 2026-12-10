@@ -328,7 +328,10 @@ rest and makes it `testing`; when the wait ends, the job
 mailing.test_decide picks the higher click rate if MAIL_TRACK_CLICKS is
 on (a tie goes to A). Otherwise an owner or admin chooses (POST
 .../mailings/{id}/winner), or A goes 24 hours later. The rest then get
-the winner. See /docs/decisions/0061. Signup forms are in (module forms;
+the winner. The web app sets a test up on the draft and shows each
+group's results, with buttons to choose; mail settings carry
+clicks_counted (MAIL_TRACK_CLICKS, read by the API too). See
+/docs/decisions/0061. Signup forms are in (module forms;
 /v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
 /v1/signup, GET and POST /v1/signup/confirm): double opt-in, where
 confirming adds the person or finds the earliest with that address

@@ -19,13 +19,18 @@ import {
   audienceParts,
   BODY_MAX,
   createBody,
+  formFieldOf,
   langs,
   NAME_MAX,
   scheduleBlocker,
   sendBlocker,
   SUBJECT_MAX,
+  TEST_SHARES,
+  TEST_WAITS,
   testBlocker,
+  testProblems,
   updateBody,
+  versionOf,
   versionProblems,
   writtenIn,
   type MailingAudience,
@@ -48,11 +53,29 @@ const schema = z
     fr_body: z.string().max(BODY_MAX, "tooLong"),
     list_id: z.string(),
     require_opt_in: z.boolean(),
+    test_on: z.boolean(),
+    en_subject_b: z
+      .string()
+      .max(SUBJECT_MAX, "tooLong")
+      .refine((s) => !/[\r\n]/.test(s), "oneLine"),
+    fr_subject_b: z
+      .string()
+      .max(SUBJECT_MAX, "tooLong")
+      .refine((s) => !/[\r\n]/.test(s), "oneLine"),
+    test_share: z.string(),
+    test_wait: z.string(),
   })
   .strict()
   .superRefine((v, ctx) => {
-    for (const [path, code] of Object.entries(versionProblems(v))) ctx.addIssue({ code: "custom", path: [path], message: code });
+    for (const [path, code] of Object.entries({
+      ...versionProblems(v),
+      ...testProblems(v),
+    }))
+      ctx.addIssue({ code: "custom", path: [path], message: code });
   });
+
+const formMessages = ["required", "tooLong", "oneLine", "requiredB", "sameAsA", "writeFirst"] as const;
+const isFormMessage = (m: string): m is (typeof formMessages)[number] => (formMessages as readonly string[]).includes(m);
 
 type List = { id: string; name: string };
 
@@ -93,6 +116,7 @@ export function MailingEditor({
   lists,
   canSend,
   configured,
+  clicksCounted,
   scheduling,
   actions,
 }: {
@@ -102,6 +126,8 @@ export function MailingEditor({
   canSend: boolean;
   /** Whether the mail settings are set: nothing can be tested or sent until they are. */
   configured: boolean;
+  /** Whether this server counts clicks: then a subject test's winner is chosen by them (decision 0061). */
+  clicksCounted: boolean;
   scheduling: Scheduling;
   actions: Actions;
 }) {
@@ -116,9 +142,18 @@ export function MailingEditor({
   );
   const form = useForm<MailingFormValues>({ resolver: zodResolver(schema), defaultValues: initial });
   const optIn = useWatch({ control: form.control, name: "require_opt_in" });
+  const testOn = useWatch({ control: form.control, name: "test_on" });
+  const [enSubject, enBody, frSubject, frBody] = useWatch({
+    control: form.control,
+    name: ["en_subject", "en_body", "fr_subject", "fr_body"],
+  });
+  // Subject B is asked for in each language being written, as typed now.
+  // Decided as the form's checks decide it (versionOf), so a field with an error is always shown.
+  const typed = { en_subject: enSubject, en_body: enBody, fr_subject: frSubject, fr_body: frBody };
+  const testLangs = langs.filter((l) => versionOf(typed, l) !== null);
   const errors = form.formState.errors;
   const dirty = form.formState.isDirty;
-  const msg = (m: string | undefined) => (m ? t(m === "required" || m === "tooLong" || m === "oneLine" ? `errors.${m}` : "errors.invalid") : undefined);
+  const msg = (m: string | undefined) => (m ? t(isFormMessage(m) ? `errors.${m}` : "errors.invalid") : undefined);
 
   const submit = form.handleSubmit(async (values) => {
     const body = editing ? updateBody(values, initial) : createBody(values);
@@ -126,7 +161,7 @@ export function MailingEditor({
     const result = await save.run([locale, body], editing ? t("saved") : t("created"));
     if (!result.ok) {
       for (const [name, problem] of Object.entries(result.fields ?? {})) {
-        const field = name.replace(".", "_");
+        const field = formFieldOf(name);
         if (field in values) form.setError(field as Path<MailingFormValues>, { message: problem });
       }
       return;
@@ -185,6 +220,61 @@ export function MailingEditor({
             </p>
           )}
         </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-1 text-[13px] font-semibold">{t("abTest.title")}</legend>
+        <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+          <input type="checkbox" className="mt-0.5 accent-ink" {...form.register("test_on")} />
+          <span>
+            <span className="font-medium">{t("abTest.on")}</span>
+            <span className="mt-0.5 block text-[12.5px] leading-[1.5] text-muted">{t("abTest.onHint")}</span>
+          </span>
+        </label>
+        {errors.test_on?.message && (
+          <p role="alert" className="text-[12.5px] text-bad">
+            {msg(errors.test_on.message)}
+          </p>
+        )}
+        {testOn && (
+          <>
+            {testLangs.map((l) => (
+              <Field key={l} label={t(`abTest.subjectB.${l}`)} error={msg(errors[`${l}_subject_b`]?.message)}>
+                {(ids) => <Input maxLength={SUBJECT_MAX} autoComplete="off" lang={l} {...ids} {...form.register(`${l}_subject_b`)} />}
+              </Field>
+            ))}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("abTest.share")} hint={t("abTest.shareHint")} error={msg(errors.test_share?.message)}>
+                {(ids) => (
+                  <Select {...ids} {...form.register("test_share")}>
+                    {TEST_SHARES.map((n) => (
+                      <option key={n} value={String(n)}>
+                        {t("abTest.shareOption", {
+                          percent: n,
+                          rest: 100 - 2 * n,
+                        })}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <Field label={t("abTest.wait")} error={msg(errors.test_wait?.message)}>
+                {(ids) => (
+                  <Select {...ids} {...form.register("test_wait")}>
+                    {TEST_WAITS.map((n) => (
+                      <option key={n} value={String(n)}>
+                        {t("abTest.waitOption", { hours: n })}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </div>
+            <p className="rounded-xl bg-panel px-3.5 py-3 text-[13px] leading-[1.55] text-ink/80">
+              {clicksCounted ? t("abTest.howClicks") : t("abTest.howChosen")}
+            </p>
+          </>
+        )}
       </fieldset>
 
       {scheduling.at && dirty && (
@@ -261,8 +351,14 @@ function SendPanel({
   const reach = useReach(actions.count, locale, mailingId, audienceKey(saved), !listMissing);
   const draft = { configured, dirty, written: writtenIn(saved).length };
   const blocker = testBlocker(draft);
-  const scheduleBlocked = scheduleBlocker({ ...draft, listMissing });
-  const sendBlocked = sendBlocker({ ...draft, listMissing, requireOptIn: saved.require_opt_in, reach: reach.reach });
+  const scheduleBlocked = scheduleBlocker({ ...draft, listMissing, testOn: saved.test_on, reach: reach.reach });
+  const sendBlocked = sendBlocker({
+    ...draft,
+    listMissing,
+    requireOptIn: saved.require_opt_in,
+    reach: reach.reach,
+    testOn: saved.test_on,
+  });
   const notice = sendBlocked === "counting" || sendBlocked === "countFailed" ? null : sendBlocked;
   const known = reach.reach.state === "known" ? reach.reach.audience : null;
 
@@ -294,6 +390,14 @@ function SendPanel({
               )}
             </p>
           )}
+          {!listMissing && !dirty && saved.test_on && known && known.test_group !== null && known.count > 0 && (
+            <p className="text-[13px] leading-[1.55] text-muted">
+              {t("testGroups", {
+                group: known.test_group,
+                rest: Math.max(0, known.count - 2 * known.test_group),
+              })}
+            </p>
+          )}
           <div className="flex flex-col gap-1.5">
             <Button pending={test.pending} disabled={blocker !== null} onClick={() => void test.run([locale, mailingId], t("testSent"))}>
               {t("test")}
@@ -307,7 +411,15 @@ function SendPanel({
                 variant="primary"
                 disabled={sendBlocked !== null}
                 title={t("confirmTitle", { name: saved.name })}
-                description={known ? t("confirmBodyCount", { count: known.count, who, consent }) : t("confirmBody", { who, consent })}
+                description={
+                  (known
+                    ? t("confirmBodyCount", {
+                        count: known.count,
+                        who,
+                        consent,
+                      })
+                    : t("confirmBody", { who, consent })) + (saved.test_on ? ` ${t("confirmTest", { hours: Number(saved.test_wait) })}` : "")
+                }
                 confirmLabel={t("confirm")}
                 onConfirm={async () => {
                   const result = await send.run([locale, mailingId], t("started"));

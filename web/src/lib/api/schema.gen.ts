@@ -3277,6 +3277,8 @@ export interface components {
         MailSettings: {
             /** @description False until the settings are set; the other fields are then null. */
             configured: boolean;
+            /** @description Whether this server counts clicks on mailings' links (MAIL_TRACK_CLICKS, decision 0044), the same for every tenant. When true, a subject test's winner is chosen by clicks when its wait ends (decision 0061); otherwise an owner or admin chooses. */
+            clicks_counted: boolean;
             /** @description The name recipients see the email from, such as the office's name. */
             from_name: string | null;
             /** @description Where replies go. */

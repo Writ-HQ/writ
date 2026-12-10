@@ -55,6 +55,7 @@ func TestLoadOverrides(t *testing.T) {
 		"REDIS_URL":          "redis://localhost:6379/0",
 		"TRUSTED_PROXY_HOPS": "1",
 		"MAIL_FROM":          "mail@example.org",
+		"MAIL_TRACK_CLICKS":  "true",
 		"WEB_URL":            "https://App.example.org/",
 	}))
 	if err != nil {
@@ -62,7 +63,7 @@ func TestLoadOverrides(t *testing.T) {
 	}
 	if cfg.Port != 9090 || cfg.LogLevel != slog.LevelDebug || cfg.ShutdownTimeout != 30*time.Second ||
 		cfg.RedisURL != "redis://localhost:6379/0" || cfg.TrustedProxyHops != 1 || cfg.MailFrom != "mail@example.org" ||
-		cfg.WebOrigin != "https://app.example.org" {
+		!cfg.MailTrackClicks || cfg.WebOrigin != "https://app.example.org" {
 		t.Errorf("unexpected config: %+v", cfg)
 	}
 }
@@ -75,13 +76,14 @@ func TestLoadReportsAllInvalidValues(t *testing.T) {
 		"REDIS_URL":          "http://:secret@localhost:6379",
 		"TRUSTED_PROXY_HOPS": "-1",
 		"MAIL_FROM":          "Writ <mail@example.org>",
+		"MAIL_TRACK_CLICKS":  "sometimes",
 		"WEB_URL":            "https://app.example.org/en",
 	}))
 	if err == nil {
 		t.Fatal("Load() error = nil, want error")
 	}
 	for _, name := range []string{"DATABASE_URL", "OIDC_ISSUER", "OIDC_AUDIENCE", "PORT", "LOG_LEVEL", "SHUTDOWN_TIMEOUT",
-		"REDIS_URL", "TRUSTED_PROXY_HOPS", "MAIL_FROM", "WEB_URL", "ERASURE_KEY"} {
+		"REDIS_URL", "TRUSTED_PROXY_HOPS", "MAIL_FROM", "MAIL_TRACK_CLICKS", "WEB_URL", "ERASURE_KEY"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error %q does not mention %s", err, name)
 		}
@@ -379,6 +381,20 @@ func TestLoadStripe(t *testing.T) {
 		}
 		if err != nil && (strings.Contains(err.Error(), "notARealKey") || strings.Contains(err.Error(), "notARealSecret")) {
 			t.Errorf("the error echoes a secret: %v", err)
+		}
+	}
+}
+
+// Clicks are counted only where the worker sends email and is told to
+// count them (decision 0061).
+func TestClicksCounted(t *testing.T) {
+	for _, c := range []struct {
+		from   string
+		clicks bool
+		want   bool
+	}{{"mail@example.org", true, true}, {"mail@example.org", false, false}, {"", true, false}, {"", false, false}} {
+		if got := (Config{MailFrom: c.from, MailTrackClicks: c.clicks}).ClicksCounted(); got != c.want {
+			t.Errorf("MailFrom %q, MailTrackClicks %v: ClicksCounted() = %v, want %v", c.from, c.clicks, got, c.want)
 		}
 	}
 }

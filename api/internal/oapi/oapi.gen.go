@@ -3350,6 +3350,9 @@ type Locale string
 
 // MailSettings defines model for MailSettings.
 type MailSettings struct {
+	// ClicksCounted Whether this server counts clicks on mailings' links (MAIL_TRACK_CLICKS, decision 0044), the same for every tenant. When true, a subject test's winner is chosen by clicks when its wait ends (decision 0061); otherwise an owner or admin chooses.
+	ClicksCounted bool `json:"clicks_counted"`
+
 	// Configured False until the settings are set; the other fields are then null.
 	Configured bool `json:"configured"`
 

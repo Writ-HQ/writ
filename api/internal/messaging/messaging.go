@@ -200,7 +200,22 @@ type Service struct {
 	mailOn   bool
 	events   events.Publisher
 	files    files.Store
+	// clicks says whether the worker counts clicks (MAIL_TRACK_CLICKS),
+	// so the mail settings can say whether a subject test's winner is
+	// chosen by clicks (decision 0061). Only reported; nothing here
+	// decides by it.
+	clicks bool
 }
+
+// WithClicks records whether this deployment counts clicks on links
+// (MAIL_TRACK_CLICKS, decision 0044).
+func (s *Service) WithClicks(on bool) *Service {
+	s.clicks = on
+	return s
+}
+
+// ClicksCounted says whether this deployment counts clicks on links.
+func (s *Service) ClicksCounted() bool { return s.clicks }
 
 // NewService returns a Service. db is the application pool; inserter
 // enqueues the sending jobs. mailOn says whether this deployment can send

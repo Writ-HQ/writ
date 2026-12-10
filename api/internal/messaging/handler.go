@@ -108,7 +108,7 @@ func (h *Handler) GetMailSettings(ctx context.Context, _ oapi.GetMailSettingsReq
 			return nil, err
 		}
 	}
-	return oapi.GetMailSettings200JSONResponse(toAPISettings(s)), nil
+	return oapi.GetMailSettings200JSONResponse(toAPISettings(s, h.service.ClicksCounted())), nil
 }
 
 // PutMailSettings sets the tenant's mail settings.
@@ -137,7 +137,7 @@ func (h *Handler) PutMailSettings(ctx context.Context, req oapi.PutMailSettingsR
 			return nil, err
 		}
 	}
-	return oapi.PutMailSettings200JSONResponse(toAPISettings(&s)), nil
+	return oapi.PutMailSettings200JSONResponse(toAPISettings(&s, h.service.ClicksCounted())), nil
 }
 
 // ListMailings lists the tenant's mailings.
@@ -496,13 +496,14 @@ func (h *Handler) Unsubscribe(ctx context.Context, req oapi.UnsubscribeRequestOb
 	return oapi.Unsubscribe200JSONResponse(toAPIUnsubscription(u)), nil
 }
 
-func toAPISettings(s *Settings) oapi.MailSettings {
+func toAPISettings(s *Settings, clicks bool) oapi.MailSettings {
 	if s == nil {
-		return oapi.MailSettings{}
+		return oapi.MailSettings{ClicksCounted: clicks}
 	}
 	updated := s.UpdatedAt.UTC()
 	return oapi.MailSettings{
 		Configured: true, FromName: &s.FromName, ReplyTo: &s.ReplyTo, PostalAddress: &s.PostalAddress, UpdatedAt: &updated,
+		ClicksCounted: clicks,
 	}
 }
 
