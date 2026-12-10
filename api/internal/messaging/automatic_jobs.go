@@ -17,6 +17,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/linktoken"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -318,7 +319,7 @@ func (m Mailer) sendToPeople(ctx context.Context, db DB, tenantID uuid.UUID, kin
 			if len(suppressed) > 0 {
 				continue
 			}
-			token, hash, err := newToken()
+			token, hash, err := linktoken.New()
 			if err != nil {
 				return err
 			}

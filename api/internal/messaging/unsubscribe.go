@@ -11,6 +11,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/events"
+	"github.com/Writ-HQ/writ/api/internal/linktoken"
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
 )
 
@@ -37,7 +38,7 @@ func (s *Service) Unsubscribe(ctx context.Context, token string) (Unsubscription
 }
 
 func (s *Service) unsubscribe(ctx context.Context, token string, apply bool) (Unsubscription, error) {
-	hash := tokenHash(token)
+	hash := linktoken.Hash(token)
 	if hash == nil {
 		return Unsubscription{}, ErrNotFound
 	}

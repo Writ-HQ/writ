@@ -138,6 +138,81 @@ func (e AutomaticKind) Valid() bool {
 	}
 }
 
+// Defines values for AvailabilitySlot.
+const (
+	FriAfternoon AvailabilitySlot = "fri_afternoon"
+	FriEvening   AvailabilitySlot = "fri_evening"
+	FriMorning   AvailabilitySlot = "fri_morning"
+	MonAfternoon AvailabilitySlot = "mon_afternoon"
+	MonEvening   AvailabilitySlot = "mon_evening"
+	MonMorning   AvailabilitySlot = "mon_morning"
+	SatAfternoon AvailabilitySlot = "sat_afternoon"
+	SatEvening   AvailabilitySlot = "sat_evening"
+	SatMorning   AvailabilitySlot = "sat_morning"
+	SunAfternoon AvailabilitySlot = "sun_afternoon"
+	SunEvening   AvailabilitySlot = "sun_evening"
+	SunMorning   AvailabilitySlot = "sun_morning"
+	ThuAfternoon AvailabilitySlot = "thu_afternoon"
+	ThuEvening   AvailabilitySlot = "thu_evening"
+	ThuMorning   AvailabilitySlot = "thu_morning"
+	TueAfternoon AvailabilitySlot = "tue_afternoon"
+	TueEvening   AvailabilitySlot = "tue_evening"
+	TueMorning   AvailabilitySlot = "tue_morning"
+	WedAfternoon AvailabilitySlot = "wed_afternoon"
+	WedEvening   AvailabilitySlot = "wed_evening"
+	WedMorning   AvailabilitySlot = "wed_morning"
+)
+
+// Valid indicates whether the value is a known member of the AvailabilitySlot enum.
+func (e AvailabilitySlot) Valid() bool {
+	switch e {
+	case FriAfternoon:
+		return true
+	case FriEvening:
+		return true
+	case FriMorning:
+		return true
+	case MonAfternoon:
+		return true
+	case MonEvening:
+		return true
+	case MonMorning:
+		return true
+	case SatAfternoon:
+		return true
+	case SatEvening:
+		return true
+	case SatMorning:
+		return true
+	case SunAfternoon:
+		return true
+	case SunEvening:
+		return true
+	case SunMorning:
+		return true
+	case ThuAfternoon:
+		return true
+	case ThuEvening:
+		return true
+	case ThuMorning:
+		return true
+	case TueAfternoon:
+		return true
+	case TueEvening:
+		return true
+	case TueMorning:
+		return true
+	case WedAfternoon:
+		return true
+	case WedEvening:
+		return true
+	case WedMorning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -338,6 +413,7 @@ const (
 	ConsentSourceSignupForm      ConsentSource = "signup_form"
 	ConsentSourceSpamComplaint   ConsentSource = "spam_complaint"
 	ConsentSourceUnsubscribeLink ConsentSource = "unsubscribe_link"
+	ConsentSourceVolunteerShift  ConsentSource = "volunteer_shift"
 )
 
 // Valid indicates whether the value is a known member of the ConsentSource enum.
@@ -360,6 +436,8 @@ func (e ConsentSource) Valid() bool {
 	case ConsentSourceSpamComplaint:
 		return true
 	case ConsentSourceUnsubscribeLink:
+		return true
+	case ConsentSourceVolunteerShift:
 		return true
 	default:
 		return false
@@ -572,6 +650,7 @@ const (
 	ErrorCodeRateLimited            ErrorCode = "rate_limited"
 	ErrorCodeReplyWindowClosed      ErrorCode = "reply_window_closed"
 	ErrorCodeServiceUnavailable     ErrorCode = "service_unavailable"
+	ErrorCodeShiftFull              ErrorCode = "shift_full"
 	ErrorCodeTooManyApiKeys         ErrorCode = "too_many_api_keys"
 	ErrorCodeTooManyInvitations     ErrorCode = "too_many_invitations"
 	ErrorCodeTooManyWebhooks        ErrorCode = "too_many_webhooks"
@@ -623,6 +702,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeReplyWindowClosed:
 		return true
 	case ErrorCodeServiceUnavailable:
+		return true
+	case ErrorCodeShiftFull:
 		return true
 	case ErrorCodeTooManyApiKeys:
 		return true
@@ -1389,6 +1470,84 @@ func (e Role) Valid() bool {
 	case RoleStaff:
 		return true
 	case RoleVolunteer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShiftSignupSource.
+const (
+	Public ShiftSignupSource = "public"
+	Team   ShiftSignupSource = "team"
+)
+
+// Valid indicates whether the value is a known member of the ShiftSignupSource enum.
+func (e ShiftSignupSource) Valid() bool {
+	switch e {
+	case Public:
+		return true
+	case Team:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShiftSignupConfirmationLanguage.
+const (
+	ShiftSignupConfirmationLanguageEn ShiftSignupConfirmationLanguage = "en"
+	ShiftSignupConfirmationLanguageFr ShiftSignupConfirmationLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the ShiftSignupConfirmationLanguage enum.
+func (e ShiftSignupConfirmationLanguage) Valid() bool {
+	switch e {
+	case ShiftSignupConfirmationLanguageEn:
+		return true
+	case ShiftSignupConfirmationLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShiftSignupRequestLanguage.
+const (
+	ShiftSignupRequestLanguageEn ShiftSignupRequestLanguage = "en"
+	ShiftSignupRequestLanguageFr ShiftSignupRequestLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the ShiftSignupRequestLanguage enum.
+func (e ShiftSignupRequestLanguage) Valid() bool {
+	switch e {
+	case ShiftSignupRequestLanguageEn:
+		return true
+	case ShiftSignupRequestLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShiftSignupStatus.
+const (
+	ShiftSignupStatusAttended  ShiftSignupStatus = "attended"
+	ShiftSignupStatusCancelled ShiftSignupStatus = "cancelled"
+	ShiftSignupStatusConfirmed ShiftSignupStatus = "confirmed"
+	ShiftSignupStatusNoShow    ShiftSignupStatus = "no_show"
+)
+
+// Valid indicates whether the value is a known member of the ShiftSignupStatus enum.
+func (e ShiftSignupStatus) Valid() bool {
+	switch e {
+	case ShiftSignupStatusAttended:
+		return true
+	case ShiftSignupStatusCancelled:
+		return true
+	case ShiftSignupStatusConfirmed:
+		return true
+	case ShiftSignupStatusNoShow:
 		return true
 	default:
 		return false
@@ -2166,6 +2325,24 @@ func (e WebhookEventType) Valid() bool {
 	}
 }
 
+// Defines values for ListShiftsParamsWhen.
+const (
+	Past     ListShiftsParamsWhen = "past"
+	Upcoming ListShiftsParamsWhen = "upcoming"
+)
+
+// Valid indicates whether the value is a known member of the ListShiftsParamsWhen enum.
+func (e ListShiftsParamsWhen) Valid() bool {
+	switch e {
+	case Past:
+		return true
+	case Upcoming:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListTasksParamsDue.
 const (
 	ListTasksParamsDueOverdue ListTasksParamsDue = "overdue"
@@ -2420,6 +2597,9 @@ type AutomaticMessageInput struct {
 type AutomaticMessageList struct {
 	Data []AutomaticMessage `json:"data"`
 }
+
+// AvailabilitySlot A part of a day of the week a volunteer is usually free.
+type AvailabilitySlot string
 
 // Case A case. Everything here is personal data.
 type Case struct {
@@ -2718,7 +2898,7 @@ type ConsentChange struct {
 	// RecordedBy Who recorded it, or `null` when the person did it themselves.
 	RecordedBy *Recorder `json:"recorded_by"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -2736,7 +2916,7 @@ type ConsentChangeList struct {
 // ConsentChannel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 type ConsentChannel string
 
-// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
 type ConsentSource string
 
 // ConsentStatus `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -4163,6 +4343,25 @@ type PhoneInput struct {
 // PhoneKind defines model for PhoneKind.
 type PhoneKind string
 
+// PublicShift What a shift's page shows.
+type PublicShift struct {
+	DescriptionEn string    `json:"description_en"`
+	DescriptionFr string    `json:"description_fr"`
+	EndsAt        time.Time `json:"ends_at"`
+	Key           string    `json:"key"`
+
+	// Organisation Who is asking for consent.
+	Organisation SignupOrganisation `json:"organisation"`
+	Place        string             `json:"place"`
+	PlacesLeft   int                `json:"places_left"`
+	StartsAt     time.Time          `json:"starts_at"`
+
+	// TimeZone The workspace's time zone, to show the times in.
+	TimeZone string  `json:"time_zone"`
+	TitleEn  *string `json:"title_en"`
+	TitleFr  *string `json:"title_fr"`
+}
+
 // PublicSignupForm defines model for PublicSignupForm.
 type PublicSignupForm struct {
 	AskPhone bool `json:"ask_phone"`
@@ -4231,7 +4430,7 @@ type RecordConsentRequest struct {
 	// OccurredAt When the person gave or withdrew consent. Now when left out; never in the future.
 	OccurredAt *time.Time `json:"occurred_at,omitempty"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -4363,6 +4562,140 @@ type SetListAssigneesRequest struct {
 
 	// Version The list's `assignees_version` these assignees were chosen from. Required: a missing version, or one below 1, is `422 validation_failed`.
 	Version int32 `json:"version"`
+}
+
+// Shift A volunteer shift (decision 0063).
+type Shift struct {
+	CreatedAt     time.Time          `json:"created_at"`
+	DescriptionEn string             `json:"description_en"`
+	DescriptionFr string             `json:"description_fr"`
+	EndsAt        time.Time          `json:"ends_at"`
+	Id            openapi_types.UUID `json:"id"`
+	Place         string             `json:"place"`
+
+	// Public Whether the public may ask for a place on its page.
+	Public bool `json:"public"`
+
+	// PublicKey The key in its page's link, `/volunteer/{public_key}`.
+	PublicKey string               `json:"public_key"`
+	SkillIds  []openapi_types.UUID `json:"skill_ids"`
+
+	// Spots How many people it needs.
+	Spots    int       `json:"spots"`
+	StartsAt time.Time `json:"starts_at"`
+
+	// Taken Places taken: everyone signed up and not cancelled, and requests from its page waiting up to 24 hours to be confirmed.
+	Taken     int       `json:"taken"`
+	TitleEn   *string   `json:"title_en"`
+	TitleFr   *string   `json:"title_fr"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ShiftInput A title in English, French or both (at most 200 characters each).
+type ShiftInput struct {
+	DescriptionEn *string `json:"description_en,omitempty"`
+	DescriptionFr *string `json:"description_fr,omitempty"`
+
+	// EndsAt After `starts_at`, and at most 24 hours after it.
+	EndsAt   time.Time             `json:"ends_at"`
+	Place    *string               `json:"place,omitempty"`
+	Public   *bool                 `json:"public,omitempty"`
+	SkillIds *[]openapi_types.UUID `json:"skill_ids,omitempty"`
+	Spots    int                   `json:"spots"`
+	StartsAt time.Time             `json:"starts_at"`
+	TitleEn  *string               `json:"title_en,omitempty"`
+	TitleFr  *string               `json:"title_fr,omitempty"`
+}
+
+// ShiftPage defines model for ShiftPage.
+type ShiftPage struct {
+	Data []Shift `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// ShiftSignup defines model for ShiftSignup.
+type ShiftSignup struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// HoursId The hours recorded for it, once attended.
+	HoursId *openapi_types.UUID `json:"hours_id"`
+	Id      openapi_types.UUID  `json:"id"`
+
+	// Minutes How long those hours are.
+	Minutes *int `json:"minutes"`
+
+	// Person The volunteer. A deleted person has no names.
+	Person     VolunteerPerson    `json:"person"`
+	ShiftId    openapi_types.UUID `json:"shift_id"`
+	SignedUpBy *Teammate          `json:"signed_up_by"`
+
+	// Source Signed up by the team, or by themselves on the shift's page.
+	Source ShiftSignupSource `json:"source"`
+
+	// Status `confirmed` (on the shift), `cancelled`, `attended` (their hours are recorded) or `no_show`.
+	Status          ShiftSignupStatus `json:"status"`
+	StatusChangedAt *time.Time        `json:"status_changed_at"`
+	StatusChangedBy *Teammate         `json:"status_changed_by"`
+}
+
+// ShiftSignupSource Signed up by the team, or by themselves on the shift's page.
+type ShiftSignupSource string
+
+// ShiftSignupConfirmation defines model for ShiftSignupConfirmation.
+type ShiftSignupConfirmation struct {
+	Confirmed        bool                            `json:"confirmed"`
+	EndsAt           time.Time                       `json:"ends_at"`
+	Language         ShiftSignupConfirmationLanguage `json:"language"`
+	OrganisationName string                          `json:"organisation_name"`
+	Place            string                          `json:"place"`
+	StartsAt         time.Time                       `json:"starts_at"`
+	TimeZone         string                          `json:"time_zone"`
+
+	// Title The shift's title, in the person's language.
+	Title string `json:"title"`
+}
+
+// ShiftSignupConfirmationLanguage defines model for ShiftSignupConfirmation.Language.
+type ShiftSignupConfirmationLanguage string
+
+// ShiftSignupCreate defines model for ShiftSignupCreate.
+type ShiftSignupCreate struct {
+	PersonId openapi_types.UUID `json:"person_id"`
+}
+
+// ShiftSignupList defines model for ShiftSignupList.
+type ShiftSignupList struct {
+	Data []ShiftSignup `json:"data"`
+}
+
+// ShiftSignupRequest defines model for ShiftSignupRequest.
+type ShiftSignupRequest struct {
+	Email     string `json:"email"`
+	FirstName string `json:"first_name"`
+
+	// KeepInformed The person ticked the box agreeing to get the workspace's email.
+	KeepInformed *bool `json:"keep_informed,omitempty"`
+
+	// Language The language of the page, used for the link and for the person.
+	Language ShiftSignupRequestLanguage `json:"language"`
+	LastName *string                    `json:"last_name,omitempty"`
+
+	// Website Leave empty. A page a program fills in fills it in, and is then quietly ignored.
+	Website *string `json:"website,omitempty"`
+}
+
+// ShiftSignupRequestLanguage The language of the page, used for the link and for the person.
+type ShiftSignupRequestLanguage string
+
+// ShiftSignupStatus `confirmed` (on the shift), `cancelled`, `attended` (their hours are recorded) or `no_show`.
+type ShiftSignupStatus string
+
+// ShiftSignupUpdate defines model for ShiftSignupUpdate.
+type ShiftSignupUpdate struct {
+	// Status `confirmed` (on the shift), `cancelled`, `attended` (their hours are recorded) or `no_show`.
+	Status ShiftSignupStatus `json:"status"`
 }
 
 // SignupConfirmation defines model for SignupConfirmation.
@@ -4914,7 +5247,7 @@ type TimelineConsent struct {
 	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 	Channel ConsentChannel `json:"channel"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -5044,6 +5377,16 @@ type Unsubscription struct {
 
 // UnsubscriptionLanguage The language of the email, for the page.
 type UnsubscriptionLanguage string
+
+// UpcomingShift defines model for UpcomingShift.
+type UpcomingShift struct {
+	EndsAt   time.Time          `json:"ends_at"`
+	ShiftId  openapi_types.UUID `json:"shift_id"`
+	SignupId openapi_types.UUID `json:"signup_id"`
+	StartsAt time.Time          `json:"starts_at"`
+	TitleEn  *string            `json:"title_en"`
+	TitleFr  *string            `json:"title_fr"`
+}
 
 // UpdateActivityRequest defines model for UpdateActivityRequest.
 type UpdateActivityRequest struct {
@@ -5252,6 +5595,106 @@ type UpdateWebhookRequest struct {
 	Url                 *string             `json:"url,omitempty"`
 }
 
+// VolunteerHours defines model for VolunteerHours.
+type VolunteerHours struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Minutes   int                `json:"minutes"`
+	Note      string             `json:"note"`
+	PersonId  openapi_types.UUID `json:"person_id"`
+
+	// RecordedBy Who recorded them.
+	RecordedBy *Teammate `json:"recorded_by"`
+
+	// ShiftId The shift they were given on; null for hours logged by hand.
+	ShiftId      *openapi_types.UUID `json:"shift_id"`
+	ShiftTitleEn *string             `json:"shift_title_en"`
+	ShiftTitleFr *string             `json:"shift_title_fr"`
+	SignupId     *openapi_types.UUID `json:"signup_id"`
+	UpdatedAt    time.Time           `json:"updated_at"`
+	WorkedOn     openapi_types.Date  `json:"worked_on"`
+}
+
+// VolunteerHoursInput defines model for VolunteerHoursInput.
+type VolunteerHoursInput struct {
+	Minutes  int                `json:"minutes"`
+	Note     *string            `json:"note,omitempty"`
+	PersonId openapi_types.UUID `json:"person_id"`
+
+	// WorkedOn Not after today on the workspace's clock.
+	WorkedOn openapi_types.Date `json:"worked_on"`
+}
+
+// VolunteerHoursPage defines model for VolunteerHoursPage.
+type VolunteerHoursPage struct {
+	Data []VolunteerHours `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// VolunteerHoursUpdate defines model for VolunteerHoursUpdate.
+type VolunteerHoursUpdate struct {
+	Minutes  int                `json:"minutes"`
+	Note     *string            `json:"note,omitempty"`
+	WorkedOn openapi_types.Date `json:"worked_on"`
+}
+
+// VolunteerPerson The volunteer. A deleted person has no names.
+type VolunteerPerson struct {
+	Deleted   bool               `json:"deleted"`
+	FirstName string             `json:"first_name"`
+	Id        openapi_types.UUID `json:"id"`
+	LastName  string             `json:"last_name"`
+}
+
+// VolunteerSkill A skill a shift may want, such as First aid (decision 0063).
+type VolunteerSkill struct {
+	Archived  bool               `json:"archived"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	NameEn    *string            `json:"name_en"`
+	NameFr    *string            `json:"name_fr"`
+	UpdatedAt time.Time          `json:"updated_at"`
+}
+
+// VolunteerSkillInput A name in English, French or both, each at most 100 characters.
+type VolunteerSkillInput struct {
+	NameEn *string `json:"name_en,omitempty"`
+	NameFr *string `json:"name_fr,omitempty"`
+}
+
+// VolunteerSkillList defines model for VolunteerSkillList.
+type VolunteerSkillList struct {
+	Data []VolunteerSkill `json:"data"`
+}
+
+// VolunteerSkillUpdate defines model for VolunteerSkillUpdate.
+type VolunteerSkillUpdate struct {
+	Archived bool    `json:"archived"`
+	NameEn   *string `json:"name_en,omitempty"`
+	NameFr   *string `json:"name_fr,omitempty"`
+}
+
+// Volunteering A person as a volunteer (decision 0063).
+type Volunteering struct {
+	Availability []AvailabilitySlot `json:"availability"`
+
+	// Minutes Their hours in all, in minutes.
+	Minutes  int64                `json:"minutes"`
+	PersonId openapi_types.UUID   `json:"person_id"`
+	SkillIds []openapi_types.UUID `json:"skill_ids"`
+
+	// Upcoming The shifts they are on that are not over, soonest first; at most 50.
+	Upcoming []UpcomingShift `json:"upcoming"`
+}
+
+// VolunteeringInput defines model for VolunteeringInput.
+type VolunteeringInput struct {
+	Availability []AvailabilitySlot   `json:"availability"`
+	SkillIds     []openapi_types.UUID `json:"skill_ids"`
+}
+
 // Webhook defines model for Webhook.
 type Webhook struct {
 	CreatedAt   time.Time          `json:"created_at"`
@@ -5409,6 +5852,18 @@ type PersonId = openapi_types.UUID
 // RelationshipId defines model for RelationshipId.
 type RelationshipId = openapi_types.UUID
 
+// ShiftId defines model for ShiftId.
+type ShiftId = openapi_types.UUID
+
+// ShiftKey defines model for ShiftKey.
+type ShiftKey = string
+
+// ShiftSignupId defines model for ShiftSignupId.
+type ShiftSignupId = openapi_types.UUID
+
+// ShiftSignupToken defines model for ShiftSignupToken.
+type ShiftSignupToken = string
+
 // SignupFormId defines model for SignupFormId.
 type SignupFormId = openapi_types.UUID
 
@@ -5447,6 +5902,12 @@ type TopicId = openapi_types.UUID
 
 // UnsubscribeToken defines model for UnsubscribeToken.
 type UnsubscribeToken = string
+
+// VolunteerHoursId defines model for VolunteerHoursId.
+type VolunteerHoursId = openapi_types.UUID
+
+// VolunteerSkillId defines model for VolunteerSkillId.
+type VolunteerSkillId = openapi_types.UUID
 
 // WebhookId defines model for WebhookId.
 type WebhookId = openapi_types.UUID
@@ -5802,6 +6263,29 @@ type GetPersonTimelineParams struct {
 	Show *[]TimelineSource `form:"show,omitempty" json:"show,omitempty"`
 }
 
+// ListVolunteerHoursParams defines parameters for ListVolunteerHours.
+type ListVolunteerHoursParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListShiftsParams defines parameters for ListShifts.
+type ListShiftsParams struct {
+	When *ListShiftsParamsWhen `form:"when,omitempty" json:"when,omitempty"`
+
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListShiftsParamsWhen defines parameters for ListShifts.
+type ListShiftsParamsWhen string
+
 // ListSignupFormsParams defines parameters for ListSignupForms.
 type ListSignupFormsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -5947,6 +6431,30 @@ type GetUnsubscribeParams struct {
 type UnsubscribeParams struct {
 	// Token The token from an unsubscribe link.
 	Token UnsubscribeToken `form:"token" json:"token"`
+}
+
+// GetPublicShiftParams defines parameters for GetPublicShift.
+type GetPublicShiftParams struct {
+	// Key The shift's public key, from its link.
+	Key ShiftKey `form:"key" json:"key"`
+}
+
+// GetShiftSignupConfirmationParams defines parameters for GetShiftSignupConfirmation.
+type GetShiftSignupConfirmationParams struct {
+	// Token The token from a shift's confirmation link.
+	Token ShiftSignupToken `form:"token" json:"token"`
+}
+
+// ConfirmShiftSignupParams defines parameters for ConfirmShiftSignup.
+type ConfirmShiftSignupParams struct {
+	// Token The token from a shift's confirmation link.
+	Token ShiftSignupToken `form:"token" json:"token"`
+}
+
+// SignUpForShiftParams defines parameters for SignUpForShift.
+type SignUpForShiftParams struct {
+	// Key The shift's public key, from its link.
+	Key ShiftKey `form:"key" json:"key"`
 }
 
 // VerifyMetaWebhookParams defines parameters for VerifyMetaWebhook.
@@ -6125,6 +6633,21 @@ type UpdatePersonOrganisationJSONRequestBody = UpdateLinkRequest
 // AddRelationshipJSONRequestBody defines body for AddRelationship for application/json ContentType.
 type AddRelationshipJSONRequestBody = AddRelationshipRequest
 
+// SetVolunteeringJSONRequestBody defines body for SetVolunteering for application/json ContentType.
+type SetVolunteeringJSONRequestBody = VolunteeringInput
+
+// CreateShiftJSONRequestBody defines body for CreateShift for application/json ContentType.
+type CreateShiftJSONRequestBody = ShiftInput
+
+// UpdateShiftJSONRequestBody defines body for UpdateShift for application/json ContentType.
+type UpdateShiftJSONRequestBody = ShiftInput
+
+// CreateShiftSignupJSONRequestBody defines body for CreateShiftSignup for application/json ContentType.
+type CreateShiftSignupJSONRequestBody = ShiftSignupCreate
+
+// UpdateShiftSignupJSONRequestBody defines body for UpdateShiftSignup for application/json ContentType.
+type UpdateShiftSignupJSONRequestBody = ShiftSignupUpdate
+
 // CreateSignupFormJSONRequestBody defines body for CreateSignupForm for application/json ContentType.
 type CreateSignupFormJSONRequestBody = CreateSignupFormRequest
 
@@ -6170,11 +6693,26 @@ type CreateTaskJSONRequestBody = CreateTaskRequest
 // UpdateTaskJSONRequestBody defines body for UpdateTask for application/json ContentType.
 type UpdateTaskJSONRequestBody = UpdateTaskRequest
 
+// CreateVolunteerHoursJSONRequestBody defines body for CreateVolunteerHours for application/json ContentType.
+type CreateVolunteerHoursJSONRequestBody = VolunteerHoursInput
+
+// UpdateVolunteerHoursJSONRequestBody defines body for UpdateVolunteerHours for application/json ContentType.
+type UpdateVolunteerHoursJSONRequestBody = VolunteerHoursUpdate
+
+// CreateVolunteerSkillJSONRequestBody defines body for CreateVolunteerSkill for application/json ContentType.
+type CreateVolunteerSkillJSONRequestBody = VolunteerSkillInput
+
+// UpdateVolunteerSkillJSONRequestBody defines body for UpdateVolunteerSkill for application/json ContentType.
+type UpdateVolunteerSkillJSONRequestBody = VolunteerSkillUpdate
+
 // CreateWebhookJSONRequestBody defines body for CreateWebhook for application/json ContentType.
 type CreateWebhookJSONRequestBody = CreateWebhookRequest
 
 // UpdateWebhookJSONRequestBody defines body for UpdateWebhook for application/json ContentType.
 type UpdateWebhookJSONRequestBody = UpdateWebhookRequest
+
+// SignUpForShiftJSONRequestBody defines body for SignUpForShift for application/json ContentType.
+type SignUpForShiftJSONRequestBody = ShiftSignupRequest
 
 // ReceiveMetaWebhookJSONRequestBody defines body for ReceiveMetaWebhook for application/json ContentType.
 type ReceiveMetaWebhookJSONRequestBody = MetaWebhook
@@ -6625,6 +7163,39 @@ type ServerInterface interface {
 	// GetPersonTimeline Everything that happened with a person
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/timeline)
 	GetPersonTimeline(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params GetPersonTimelineParams)
+	// ListVolunteerHours A person's hours
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours)
+	ListVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListVolunteerHoursParams)
+	// GetVolunteering A person as a volunteer
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/volunteering)
+	GetVolunteering(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// SetVolunteering Set a person's skills and availability
+	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/volunteering)
+	SetVolunteering(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListShifts The workspace's shifts
+	// (GET /v1/tenants/{tenant_id}/shifts)
+	ListShifts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListShiftsParams)
+	// CreateShift Add a shift
+	// (POST /v1/tenants/{tenant_id}/shifts)
+	CreateShift(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteShift Delete a shift
+	// (DELETE /v1/tenants/{tenant_id}/shifts/{shift_id})
+	DeleteShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId)
+	// GetShift One shift
+	// (GET /v1/tenants/{tenant_id}/shifts/{shift_id})
+	GetShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId)
+	// UpdateShift Change a shift
+	// (PUT /v1/tenants/{tenant_id}/shifts/{shift_id})
+	UpdateShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId)
+	// ListShiftSignups Who is on a shift
+	// (GET /v1/tenants/{tenant_id}/shifts/{shift_id}/signups)
+	ListShiftSignups(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId)
+	// CreateShiftSignup Sign someone up
+	// (POST /v1/tenants/{tenant_id}/shifts/{shift_id}/signups)
+	CreateShiftSignup(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId)
+	// UpdateShiftSignup Cancel, or mark attended or no-show
+	// (PATCH /v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id})
+	UpdateShiftSignup(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId, signupId ShiftSignupId)
 	// ListSignupForms The tenant's signup forms
 	// (GET /v1/tenants/{tenant_id}/signup-forms)
 	ListSignupForms(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSignupFormsParams)
@@ -6748,6 +7319,24 @@ type ServerInterface interface {
 	// GetToday The caller's Today screen
 	// (GET /v1/tenants/{tenant_id}/today)
 	GetToday(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// CreateVolunteerHours Log hours by hand
+	// (POST /v1/tenants/{tenant_id}/volunteer-hours)
+	CreateVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteVolunteerHours Delete hours
+	// (DELETE /v1/tenants/{tenant_id}/volunteer-hours/{hours_id})
+	DeleteVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, hoursId VolunteerHoursId)
+	// UpdateVolunteerHours Change hours
+	// (PATCH /v1/tenants/{tenant_id}/volunteer-hours/{hours_id})
+	UpdateVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, hoursId VolunteerHoursId)
+	// ListVolunteerSkills The skills the workspace asks volunteers for
+	// (GET /v1/tenants/{tenant_id}/volunteer-skills)
+	ListVolunteerSkills(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// CreateVolunteerSkill Add a skill
+	// (POST /v1/tenants/{tenant_id}/volunteer-skills)
+	CreateVolunteerSkill(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// UpdateVolunteerSkill Change a skill
+	// (PUT /v1/tenants/{tenant_id}/volunteer-skills/{skill_id})
+	UpdateVolunteerSkill(w http.ResponseWriter, r *http.Request, tenantId TenantId, skillId VolunteerSkillId)
 	// ListWebhooks The workspace's webhook endpoints
 	// (GET /v1/tenants/{tenant_id}/webhooks)
 	ListWebhooks(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListWebhooksParams)
@@ -6778,6 +7367,18 @@ type ServerInterface interface {
 	// Unsubscribe Unsubscribe
 	// (POST /v1/unsubscribe)
 	Unsubscribe(w http.ResponseWriter, r *http.Request, params UnsubscribeParams)
+	// GetPublicShift A shift's page
+	// (GET /v1/volunteer-shift)
+	GetPublicShift(w http.ResponseWriter, r *http.Request, params GetPublicShiftParams)
+	// GetShiftSignupConfirmation What a shift's confirmation link is for
+	// (GET /v1/volunteer-shift/confirm)
+	GetShiftSignupConfirmation(w http.ResponseWriter, r *http.Request, params GetShiftSignupConfirmationParams)
+	// ConfirmShiftSignup Confirm a place on a shift
+	// (POST /v1/volunteer-shift/confirm)
+	ConfirmShiftSignup(w http.ResponseWriter, r *http.Request, params ConfirmShiftSignupParams)
+	// SignUpForShift Ask for a place on a shift
+	// (POST /v1/volunteer-shift/signup)
+	SignUpForShift(w http.ResponseWriter, r *http.Request, params SignUpForShiftParams)
 	// VerifyMetaWebhook Meta's webhook check
 	// (GET /v1/webhooks/meta)
 	VerifyMetaWebhook(w http.ResponseWriter, r *http.Request, params VerifyMetaWebhookParams)
@@ -7675,6 +8276,72 @@ func (_ Unimplemented) GetPersonTimeline(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListVolunteerHours A person's hours
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours)
+func (_ Unimplemented) ListVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListVolunteerHoursParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVolunteering A person as a volunteer
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/volunteering)
+func (_ Unimplemented) GetVolunteering(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetVolunteering Set a person's skills and availability
+// (PUT /v1/tenants/{tenant_id}/people/{person_id}/volunteering)
+func (_ Unimplemented) SetVolunteering(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListShifts The workspace's shifts
+// (GET /v1/tenants/{tenant_id}/shifts)
+func (_ Unimplemented) ListShifts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListShiftsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateShift Add a shift
+// (POST /v1/tenants/{tenant_id}/shifts)
+func (_ Unimplemented) CreateShift(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteShift Delete a shift
+// (DELETE /v1/tenants/{tenant_id}/shifts/{shift_id})
+func (_ Unimplemented) DeleteShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetShift One shift
+// (GET /v1/tenants/{tenant_id}/shifts/{shift_id})
+func (_ Unimplemented) GetShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateShift Change a shift
+// (PUT /v1/tenants/{tenant_id}/shifts/{shift_id})
+func (_ Unimplemented) UpdateShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListShiftSignups Who is on a shift
+// (GET /v1/tenants/{tenant_id}/shifts/{shift_id}/signups)
+func (_ Unimplemented) ListShiftSignups(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateShiftSignup Sign someone up
+// (POST /v1/tenants/{tenant_id}/shifts/{shift_id}/signups)
+func (_ Unimplemented) CreateShiftSignup(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateShiftSignup Cancel, or mark attended or no-show
+// (PATCH /v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id})
+func (_ Unimplemented) UpdateShiftSignup(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId, signupId ShiftSignupId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListSignupForms The tenant's signup forms
 // (GET /v1/tenants/{tenant_id}/signup-forms)
 func (_ Unimplemented) ListSignupForms(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSignupFormsParams) {
@@ -7921,6 +8588,42 @@ func (_ Unimplemented) GetToday(w http.ResponseWriter, r *http.Request, tenantId
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CreateVolunteerHours Log hours by hand
+// (POST /v1/tenants/{tenant_id}/volunteer-hours)
+func (_ Unimplemented) CreateVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteVolunteerHours Delete hours
+// (DELETE /v1/tenants/{tenant_id}/volunteer-hours/{hours_id})
+func (_ Unimplemented) DeleteVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, hoursId VolunteerHoursId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateVolunteerHours Change hours
+// (PATCH /v1/tenants/{tenant_id}/volunteer-hours/{hours_id})
+func (_ Unimplemented) UpdateVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, hoursId VolunteerHoursId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListVolunteerSkills The skills the workspace asks volunteers for
+// (GET /v1/tenants/{tenant_id}/volunteer-skills)
+func (_ Unimplemented) ListVolunteerSkills(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateVolunteerSkill Add a skill
+// (POST /v1/tenants/{tenant_id}/volunteer-skills)
+func (_ Unimplemented) CreateVolunteerSkill(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateVolunteerSkill Change a skill
+// (PUT /v1/tenants/{tenant_id}/volunteer-skills/{skill_id})
+func (_ Unimplemented) UpdateVolunteerSkill(w http.ResponseWriter, r *http.Request, tenantId TenantId, skillId VolunteerSkillId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListWebhooks The workspace's webhook endpoints
 // (GET /v1/tenants/{tenant_id}/webhooks)
 func (_ Unimplemented) ListWebhooks(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListWebhooksParams) {
@@ -7978,6 +8681,30 @@ func (_ Unimplemented) GetUnsubscribe(w http.ResponseWriter, r *http.Request, pa
 // Unsubscribe Unsubscribe
 // (POST /v1/unsubscribe)
 func (_ Unimplemented) Unsubscribe(w http.ResponseWriter, r *http.Request, params UnsubscribeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPublicShift A shift's page
+// (GET /v1/volunteer-shift)
+func (_ Unimplemented) GetPublicShift(w http.ResponseWriter, r *http.Request, params GetPublicShiftParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetShiftSignupConfirmation What a shift's confirmation link is for
+// (GET /v1/volunteer-shift/confirm)
+func (_ Unimplemented) GetShiftSignupConfirmation(w http.ResponseWriter, r *http.Request, params GetShiftSignupConfirmationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfirmShiftSignup Confirm a place on a shift
+// (POST /v1/volunteer-shift/confirm)
+func (_ Unimplemented) ConfirmShiftSignup(w http.ResponseWriter, r *http.Request, params ConfirmShiftSignupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignUpForShift Ask for a place on a shift
+// (POST /v1/volunteer-shift/signup)
+func (_ Unimplemented) SignUpForShift(w http.ResponseWriter, r *http.Request, params SignUpForShiftParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13588,6 +14315,453 @@ func (siw *ServerInterfaceWrapper) GetPersonTimeline(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListVolunteerHours operation middleware
+func (siw *ServerInterfaceWrapper) ListVolunteerHours(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListVolunteerHoursParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListVolunteerHours(w, r, tenantId, personId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVolunteering operation middleware
+func (siw *ServerInterfaceWrapper) GetVolunteering(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVolunteering(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetVolunteering operation middleware
+func (siw *ServerInterfaceWrapper) SetVolunteering(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetVolunteering(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListShifts operation middleware
+func (siw *ServerInterfaceWrapper) ListShifts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListShiftsParams
+
+	// ------------- Optional query parameter "when" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "when", r.URL.Query(), &params.When, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "when"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "when", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListShifts(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateShift operation middleware
+func (siw *ServerInterfaceWrapper) CreateShift(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateShift(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteShift operation middleware
+func (siw *ServerInterfaceWrapper) DeleteShift(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "shift_id" -------------
+	var shiftId ShiftId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift_id", chi.URLParam(r, "shift_id"), &shiftId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteShift(w, r, tenantId, shiftId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetShift operation middleware
+func (siw *ServerInterfaceWrapper) GetShift(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "shift_id" -------------
+	var shiftId ShiftId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift_id", chi.URLParam(r, "shift_id"), &shiftId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetShift(w, r, tenantId, shiftId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateShift operation middleware
+func (siw *ServerInterfaceWrapper) UpdateShift(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "shift_id" -------------
+	var shiftId ShiftId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift_id", chi.URLParam(r, "shift_id"), &shiftId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateShift(w, r, tenantId, shiftId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListShiftSignups operation middleware
+func (siw *ServerInterfaceWrapper) ListShiftSignups(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "shift_id" -------------
+	var shiftId ShiftId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift_id", chi.URLParam(r, "shift_id"), &shiftId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListShiftSignups(w, r, tenantId, shiftId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateShiftSignup operation middleware
+func (siw *ServerInterfaceWrapper) CreateShiftSignup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "shift_id" -------------
+	var shiftId ShiftId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift_id", chi.URLParam(r, "shift_id"), &shiftId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateShiftSignup(w, r, tenantId, shiftId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateShiftSignup operation middleware
+func (siw *ServerInterfaceWrapper) UpdateShiftSignup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "shift_id" -------------
+	var shiftId ShiftId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "shift_id", chi.URLParam(r, "shift_id"), &shiftId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shift_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "signup_id" -------------
+	var signupId ShiftSignupId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "signup_id", chi.URLParam(r, "signup_id"), &signupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "signup_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateShiftSignup(w, r, tenantId, shiftId, signupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSignupForms operation middleware
 func (siw *ServerInterfaceWrapper) ListSignupForms(w http.ResponseWriter, r *http.Request) {
 
@@ -15329,6 +16503,189 @@ func (siw *ServerInterfaceWrapper) GetToday(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// CreateVolunteerHours operation middleware
+func (siw *ServerInterfaceWrapper) CreateVolunteerHours(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateVolunteerHours(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteVolunteerHours operation middleware
+func (siw *ServerInterfaceWrapper) DeleteVolunteerHours(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "hours_id" -------------
+	var hoursId VolunteerHoursId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "hours_id", chi.URLParam(r, "hours_id"), &hoursId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hours_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteVolunteerHours(w, r, tenantId, hoursId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateVolunteerHours operation middleware
+func (siw *ServerInterfaceWrapper) UpdateVolunteerHours(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "hours_id" -------------
+	var hoursId VolunteerHoursId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "hours_id", chi.URLParam(r, "hours_id"), &hoursId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hours_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateVolunteerHours(w, r, tenantId, hoursId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListVolunteerSkills operation middleware
+func (siw *ServerInterfaceWrapper) ListVolunteerSkills(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListVolunteerSkills(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateVolunteerSkill operation middleware
+func (siw *ServerInterfaceWrapper) CreateVolunteerSkill(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateVolunteerSkill(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateVolunteerSkill operation middleware
+func (siw *ServerInterfaceWrapper) UpdateVolunteerSkill(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "skill_id" -------------
+	var skillId VolunteerSkillId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "skill_id", chi.URLParam(r, "skill_id"), &skillId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "skill_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateVolunteerSkill(w, r, tenantId, skillId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListWebhooks operation middleware
 func (siw *ServerInterfaceWrapper) ListWebhooks(w http.ResponseWriter, r *http.Request) {
 
@@ -15706,6 +17063,138 @@ func (siw *ServerInterfaceWrapper) Unsubscribe(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Unsubscribe(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicShift operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicShift(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPublicShiftParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicShift(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetShiftSignupConfirmation operation middleware
+func (siw *ServerInterfaceWrapper) GetShiftSignupConfirmation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetShiftSignupConfirmationParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetShiftSignupConfirmation(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmShiftSignup operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmShiftSignup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmShiftSignupParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmShiftSignup(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignUpForShift operation middleware
+func (siw *ServerInterfaceWrapper) SignUpForShift(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SignUpForShiftParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignUpForShift(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16177,6 +17666,57 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/tasks/{task_id}", wrapper.UpdateTask)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/volunteer-skills", wrapper.ListVolunteerSkills)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/volunteer-skills", wrapper.CreateVolunteerSkill)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/volunteer-skills/{skill_id}", wrapper.UpdateVolunteerSkill)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/shifts", wrapper.ListShifts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/shifts", wrapper.CreateShift)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/shifts/{shift_id}", wrapper.DeleteShift)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/shifts/{shift_id}", wrapper.GetShift)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/shifts/{shift_id}", wrapper.UpdateShift)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/shifts/{shift_id}/signups", wrapper.ListShiftSignups)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/shifts/{shift_id}/signups", wrapper.CreateShiftSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id}", wrapper.UpdateShiftSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/volunteering", wrapper.GetVolunteering)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/volunteering", wrapper.SetVolunteering)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours", wrapper.ListVolunteerHours)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/volunteer-hours", wrapper.CreateVolunteerHours)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/volunteer-hours/{hours_id}", wrapper.DeleteVolunteerHours)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/volunteer-hours/{hours_id}", wrapper.UpdateVolunteerHours)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/membership-types", wrapper.ListMembershipTypes)
 	})
 	r.Group(func(r chi.Router) {
@@ -16475,6 +18015,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/signup/confirm", wrapper.ConfirmSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/volunteer-shift", wrapper.GetPublicShift)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/volunteer-shift/signup", wrapper.SignUpForShift)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/volunteer-shift/confirm", wrapper.GetShiftSignupConfirmation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/volunteer-shift/confirm", wrapper.ConfirmShiftSignup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts", wrapper.ListSocialAccounts)
@@ -32968,6 +34520,1239 @@ func (response GetPersonTimeline503JSONResponse) VisitGetPersonTimelineResponse(
 	return err
 }
 
+type ListVolunteerHoursRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Params   ListVolunteerHoursParams
+}
+
+type ListVolunteerHoursResponseObject interface {
+	VisitListVolunteerHoursResponse(w http.ResponseWriter) error
+}
+
+type ListVolunteerHours200JSONResponse VolunteerHoursPage
+
+func (response ListVolunteerHours200JSONResponse) VisitListVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerHours400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListVolunteerHours400JSONResponse) VisitListVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerHours401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListVolunteerHours401JSONResponse) VisitListVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerHours403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListVolunteerHours403JSONResponse) VisitListVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerHours404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListVolunteerHours404JSONResponse) VisitListVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerHours500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListVolunteerHours500JSONResponse) VisitListVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerHours503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListVolunteerHours503JSONResponse) VisitListVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolunteeringRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+}
+
+type GetVolunteeringResponseObject interface {
+	VisitGetVolunteeringResponse(w http.ResponseWriter) error
+}
+
+type GetVolunteering200JSONResponse Volunteering
+
+func (response GetVolunteering200JSONResponse) VisitGetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolunteering401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetVolunteering401JSONResponse) VisitGetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolunteering403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetVolunteering403JSONResponse) VisitGetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolunteering404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetVolunteering404JSONResponse) VisitGetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolunteering500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetVolunteering500JSONResponse) VisitGetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolunteering503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetVolunteering503JSONResponse) VisitGetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolunteeringRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Body     *SetVolunteeringJSONRequestBody
+}
+
+type SetVolunteeringResponseObject interface {
+	VisitSetVolunteeringResponse(w http.ResponseWriter) error
+}
+
+type SetVolunteering200JSONResponse Volunteering
+
+func (response SetVolunteering200JSONResponse) VisitSetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolunteering400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetVolunteering400JSONResponse) VisitSetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolunteering401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SetVolunteering401JSONResponse) VisitSetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolunteering403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetVolunteering403JSONResponse) VisitSetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolunteering404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SetVolunteering404JSONResponse) VisitSetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolunteering422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SetVolunteering422JSONResponse) VisitSetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolunteering500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SetVolunteering500JSONResponse) VisitSetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolunteering503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SetVolunteering503JSONResponse) VisitSetVolunteeringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShiftsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListShiftsParams
+}
+
+type ListShiftsResponseObject interface {
+	VisitListShiftsResponse(w http.ResponseWriter) error
+}
+
+type ListShifts200JSONResponse ShiftPage
+
+func (response ListShifts200JSONResponse) VisitListShiftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShifts400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListShifts400JSONResponse) VisitListShiftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShifts401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListShifts401JSONResponse) VisitListShiftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShifts403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListShifts403JSONResponse) VisitListShiftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShifts404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListShifts404JSONResponse) VisitListShiftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShifts500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListShifts500JSONResponse) VisitListShiftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShifts503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListShifts503JSONResponse) VisitListShiftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateShiftJSONRequestBody
+}
+
+type CreateShiftResponseObject interface {
+	VisitCreateShiftResponse(w http.ResponseWriter) error
+}
+
+type CreateShift201JSONResponse Shift
+
+func (response CreateShift201JSONResponse) VisitCreateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShift400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateShift400JSONResponse) VisitCreateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShift401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateShift401JSONResponse) VisitCreateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShift403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateShift403JSONResponse) VisitCreateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShift404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateShift404JSONResponse) VisitCreateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShift422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateShift422JSONResponse) VisitCreateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShift500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateShift500JSONResponse) VisitCreateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShift503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateShift503JSONResponse) VisitCreateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteShiftRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	ShiftId  ShiftId  `json:"shift_id"`
+}
+
+type DeleteShiftResponseObject interface {
+	VisitDeleteShiftResponse(w http.ResponseWriter) error
+}
+
+type DeleteShift204Response struct {
+}
+
+func (response DeleteShift204Response) VisitDeleteShiftResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteShift401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteShift401JSONResponse) VisitDeleteShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteShift403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteShift403JSONResponse) VisitDeleteShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteShift404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteShift404JSONResponse) VisitDeleteShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteShift500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteShift500JSONResponse) VisitDeleteShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteShift503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteShift503JSONResponse) VisitDeleteShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	ShiftId  ShiftId  `json:"shift_id"`
+}
+
+type GetShiftResponseObject interface {
+	VisitGetShiftResponse(w http.ResponseWriter) error
+}
+
+type GetShift200JSONResponse Shift
+
+func (response GetShift200JSONResponse) VisitGetShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShift401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetShift401JSONResponse) VisitGetShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShift403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetShift403JSONResponse) VisitGetShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShift404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetShift404JSONResponse) VisitGetShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShift500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetShift500JSONResponse) VisitGetShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShift503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetShift503JSONResponse) VisitGetShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	ShiftId  ShiftId  `json:"shift_id"`
+	Body     *UpdateShiftJSONRequestBody
+}
+
+type UpdateShiftResponseObject interface {
+	VisitUpdateShiftResponse(w http.ResponseWriter) error
+}
+
+type UpdateShift200JSONResponse Shift
+
+func (response UpdateShift200JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShift400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateShift400JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShift401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateShift401JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShift403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateShift403JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShift404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateShift404JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShift409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateShift409JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShift422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateShift422JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShift500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateShift500JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShift503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateShift503JSONResponse) VisitUpdateShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShiftSignupsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	ShiftId  ShiftId  `json:"shift_id"`
+}
+
+type ListShiftSignupsResponseObject interface {
+	VisitListShiftSignupsResponse(w http.ResponseWriter) error
+}
+
+type ListShiftSignups200JSONResponse ShiftSignupList
+
+func (response ListShiftSignups200JSONResponse) VisitListShiftSignupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShiftSignups401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListShiftSignups401JSONResponse) VisitListShiftSignupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShiftSignups403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListShiftSignups403JSONResponse) VisitListShiftSignupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShiftSignups404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListShiftSignups404JSONResponse) VisitListShiftSignupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShiftSignups500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListShiftSignups500JSONResponse) VisitListShiftSignupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShiftSignups503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListShiftSignups503JSONResponse) VisitListShiftSignupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignupRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	ShiftId  ShiftId  `json:"shift_id"`
+	Body     *CreateShiftSignupJSONRequestBody
+}
+
+type CreateShiftSignupResponseObject interface {
+	VisitCreateShiftSignupResponse(w http.ResponseWriter) error
+}
+
+type CreateShiftSignup201JSONResponse ShiftSignup
+
+func (response CreateShiftSignup201JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignup400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateShiftSignup400JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignup401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateShiftSignup401JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignup403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateShiftSignup403JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignup404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateShiftSignup404JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignup409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateShiftSignup409JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignup422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateShiftSignup422JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignup500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateShiftSignup500JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateShiftSignup503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateShiftSignup503JSONResponse) VisitCreateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignupRequestObject struct {
+	TenantId TenantId      `json:"tenant_id"`
+	ShiftId  ShiftId       `json:"shift_id"`
+	SignupId ShiftSignupId `json:"signup_id"`
+	Body     *UpdateShiftSignupJSONRequestBody
+}
+
+type UpdateShiftSignupResponseObject interface {
+	VisitUpdateShiftSignupResponse(w http.ResponseWriter) error
+}
+
+type UpdateShiftSignup200JSONResponse ShiftSignup
+
+func (response UpdateShiftSignup200JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignup400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateShiftSignup400JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignup401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateShiftSignup401JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignup403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateShiftSignup403JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignup404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateShiftSignup404JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignup409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateShiftSignup409JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignup422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateShiftSignup422JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignup500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateShiftSignup500JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateShiftSignup503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateShiftSignup503JSONResponse) VisitUpdateShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSignupFormsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListSignupFormsParams
@@ -37614,6 +40399,699 @@ func (response GetToday503JSONResponse) VisitGetTodayResponse(w http.ResponseWri
 	return err
 }
 
+type CreateVolunteerHoursRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateVolunteerHoursJSONRequestBody
+}
+
+type CreateVolunteerHoursResponseObject interface {
+	VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error
+}
+
+type CreateVolunteerHours201JSONResponse VolunteerHours
+
+func (response CreateVolunteerHours201JSONResponse) VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerHours400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateVolunteerHours400JSONResponse) VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerHours401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateVolunteerHours401JSONResponse) VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerHours403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateVolunteerHours403JSONResponse) VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerHours404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateVolunteerHours404JSONResponse) VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerHours422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateVolunteerHours422JSONResponse) VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerHours500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateVolunteerHours500JSONResponse) VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerHours503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateVolunteerHours503JSONResponse) VisitCreateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVolunteerHoursRequestObject struct {
+	TenantId TenantId         `json:"tenant_id"`
+	HoursId  VolunteerHoursId `json:"hours_id"`
+}
+
+type DeleteVolunteerHoursResponseObject interface {
+	VisitDeleteVolunteerHoursResponse(w http.ResponseWriter) error
+}
+
+type DeleteVolunteerHours204Response struct {
+}
+
+func (response DeleteVolunteerHours204Response) VisitDeleteVolunteerHoursResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteVolunteerHours401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteVolunteerHours401JSONResponse) VisitDeleteVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVolunteerHours403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteVolunteerHours403JSONResponse) VisitDeleteVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVolunteerHours404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteVolunteerHours404JSONResponse) VisitDeleteVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVolunteerHours500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteVolunteerHours500JSONResponse) VisitDeleteVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVolunteerHours503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteVolunteerHours503JSONResponse) VisitDeleteVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerHoursRequestObject struct {
+	TenantId TenantId         `json:"tenant_id"`
+	HoursId  VolunteerHoursId `json:"hours_id"`
+	Body     *UpdateVolunteerHoursJSONRequestBody
+}
+
+type UpdateVolunteerHoursResponseObject interface {
+	VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error
+}
+
+type UpdateVolunteerHours200JSONResponse VolunteerHours
+
+func (response UpdateVolunteerHours200JSONResponse) VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerHours400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateVolunteerHours400JSONResponse) VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerHours401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateVolunteerHours401JSONResponse) VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerHours403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateVolunteerHours403JSONResponse) VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerHours404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateVolunteerHours404JSONResponse) VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerHours422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateVolunteerHours422JSONResponse) VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerHours500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateVolunteerHours500JSONResponse) VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerHours503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateVolunteerHours503JSONResponse) VisitUpdateVolunteerHoursResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerSkillsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type ListVolunteerSkillsResponseObject interface {
+	VisitListVolunteerSkillsResponse(w http.ResponseWriter) error
+}
+
+type ListVolunteerSkills200JSONResponse VolunteerSkillList
+
+func (response ListVolunteerSkills200JSONResponse) VisitListVolunteerSkillsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerSkills401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListVolunteerSkills401JSONResponse) VisitListVolunteerSkillsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerSkills403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListVolunteerSkills403JSONResponse) VisitListVolunteerSkillsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerSkills404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListVolunteerSkills404JSONResponse) VisitListVolunteerSkillsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerSkills500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListVolunteerSkills500JSONResponse) VisitListVolunteerSkillsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolunteerSkills503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListVolunteerSkills503JSONResponse) VisitListVolunteerSkillsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkillRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateVolunteerSkillJSONRequestBody
+}
+
+type CreateVolunteerSkillResponseObject interface {
+	VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error
+}
+
+type CreateVolunteerSkill201JSONResponse VolunteerSkill
+
+func (response CreateVolunteerSkill201JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkill400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateVolunteerSkill400JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkill401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateVolunteerSkill401JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkill403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateVolunteerSkill403JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkill404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateVolunteerSkill404JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkill409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateVolunteerSkill409JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkill422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateVolunteerSkill422JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkill500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateVolunteerSkill500JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolunteerSkill503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateVolunteerSkill503JSONResponse) VisitCreateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkillRequestObject struct {
+	TenantId TenantId         `json:"tenant_id"`
+	SkillId  VolunteerSkillId `json:"skill_id"`
+	Body     *UpdateVolunteerSkillJSONRequestBody
+}
+
+type UpdateVolunteerSkillResponseObject interface {
+	VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error
+}
+
+type UpdateVolunteerSkill200JSONResponse VolunteerSkill
+
+func (response UpdateVolunteerSkill200JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkill400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateVolunteerSkill400JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkill401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateVolunteerSkill401JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkill403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateVolunteerSkill403JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkill404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateVolunteerSkill404JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkill409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateVolunteerSkill409JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkill422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateVolunteerSkill422JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkill500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateVolunteerSkill500JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVolunteerSkill503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateVolunteerSkill503JSONResponse) VisitUpdateVolunteerSkillResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListWebhooksRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListWebhooksParams
@@ -38698,6 +42176,409 @@ func (response Unsubscribe503JSONResponse) VisitUnsubscribeResponse(w http.Respo
 	return err
 }
 
+type GetPublicShiftRequestObject struct {
+	Params GetPublicShiftParams
+}
+
+type GetPublicShiftResponseObject interface {
+	VisitGetPublicShiftResponse(w http.ResponseWriter) error
+}
+
+type GetPublicShift200JSONResponse PublicShift
+
+func (response GetPublicShift200JSONResponse) VisitGetPublicShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicShift400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPublicShift400JSONResponse) VisitGetPublicShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicShift404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPublicShift404JSONResponse) VisitGetPublicShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicShift429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPublicShift429JSONResponse) VisitGetPublicShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicShift500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPublicShift500JSONResponse) VisitGetPublicShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicShift503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetPublicShift503JSONResponse) VisitGetPublicShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftSignupConfirmationRequestObject struct {
+	Params GetShiftSignupConfirmationParams
+}
+
+type GetShiftSignupConfirmationResponseObject interface {
+	VisitGetShiftSignupConfirmationResponse(w http.ResponseWriter) error
+}
+
+type GetShiftSignupConfirmation200JSONResponse ShiftSignupConfirmation
+
+func (response GetShiftSignupConfirmation200JSONResponse) VisitGetShiftSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftSignupConfirmation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetShiftSignupConfirmation400JSONResponse) VisitGetShiftSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftSignupConfirmation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetShiftSignupConfirmation404JSONResponse) VisitGetShiftSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftSignupConfirmation429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetShiftSignupConfirmation429JSONResponse) VisitGetShiftSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftSignupConfirmation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetShiftSignupConfirmation500JSONResponse) VisitGetShiftSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetShiftSignupConfirmation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetShiftSignupConfirmation503JSONResponse) VisitGetShiftSignupConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmShiftSignupRequestObject struct {
+	Params ConfirmShiftSignupParams
+}
+
+type ConfirmShiftSignupResponseObject interface {
+	VisitConfirmShiftSignupResponse(w http.ResponseWriter) error
+}
+
+type ConfirmShiftSignup200JSONResponse ShiftSignupConfirmation
+
+func (response ConfirmShiftSignup200JSONResponse) VisitConfirmShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmShiftSignup400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ConfirmShiftSignup400JSONResponse) VisitConfirmShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmShiftSignup404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ConfirmShiftSignup404JSONResponse) VisitConfirmShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmShiftSignup429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ConfirmShiftSignup429JSONResponse) VisitConfirmShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmShiftSignup500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ConfirmShiftSignup500JSONResponse) VisitConfirmShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmShiftSignup503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ConfirmShiftSignup503JSONResponse) VisitConfirmShiftSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUpForShiftRequestObject struct {
+	Params SignUpForShiftParams
+	Body   *SignUpForShiftJSONRequestBody
+}
+
+type SignUpForShiftResponseObject interface {
+	VisitSignUpForShiftResponse(w http.ResponseWriter) error
+}
+
+type SignUpForShift202Response struct {
+}
+
+func (response SignUpForShift202Response) VisitSignUpForShiftResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type SignUpForShift400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SignUpForShift400JSONResponse) VisitSignUpForShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUpForShift404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SignUpForShift404JSONResponse) VisitSignUpForShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUpForShift409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SignUpForShift409JSONResponse) VisitSignUpForShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUpForShift422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SignUpForShift422JSONResponse) VisitSignUpForShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUpForShift429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response SignUpForShift429JSONResponse) VisitSignUpForShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUpForShift500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SignUpForShift500JSONResponse) VisitSignUpForShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignUpForShift503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SignUpForShift503JSONResponse) VisitSignUpForShiftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type VerifyMetaWebhookRequestObject struct {
 	Params VerifyMetaWebhookParams
 }
@@ -39362,6 +43243,39 @@ type StrictServerInterface interface {
 	// GetPersonTimeline Everything that happened with a person
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/timeline)
 	GetPersonTimeline(ctx context.Context, request GetPersonTimelineRequestObject) (GetPersonTimelineResponseObject, error)
+	// ListVolunteerHours A person's hours
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours)
+	ListVolunteerHours(ctx context.Context, request ListVolunteerHoursRequestObject) (ListVolunteerHoursResponseObject, error)
+	// GetVolunteering A person as a volunteer
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/volunteering)
+	GetVolunteering(ctx context.Context, request GetVolunteeringRequestObject) (GetVolunteeringResponseObject, error)
+	// SetVolunteering Set a person's skills and availability
+	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/volunteering)
+	SetVolunteering(ctx context.Context, request SetVolunteeringRequestObject) (SetVolunteeringResponseObject, error)
+	// ListShifts The workspace's shifts
+	// (GET /v1/tenants/{tenant_id}/shifts)
+	ListShifts(ctx context.Context, request ListShiftsRequestObject) (ListShiftsResponseObject, error)
+	// CreateShift Add a shift
+	// (POST /v1/tenants/{tenant_id}/shifts)
+	CreateShift(ctx context.Context, request CreateShiftRequestObject) (CreateShiftResponseObject, error)
+	// DeleteShift Delete a shift
+	// (DELETE /v1/tenants/{tenant_id}/shifts/{shift_id})
+	DeleteShift(ctx context.Context, request DeleteShiftRequestObject) (DeleteShiftResponseObject, error)
+	// GetShift One shift
+	// (GET /v1/tenants/{tenant_id}/shifts/{shift_id})
+	GetShift(ctx context.Context, request GetShiftRequestObject) (GetShiftResponseObject, error)
+	// UpdateShift Change a shift
+	// (PUT /v1/tenants/{tenant_id}/shifts/{shift_id})
+	UpdateShift(ctx context.Context, request UpdateShiftRequestObject) (UpdateShiftResponseObject, error)
+	// ListShiftSignups Who is on a shift
+	// (GET /v1/tenants/{tenant_id}/shifts/{shift_id}/signups)
+	ListShiftSignups(ctx context.Context, request ListShiftSignupsRequestObject) (ListShiftSignupsResponseObject, error)
+	// CreateShiftSignup Sign someone up
+	// (POST /v1/tenants/{tenant_id}/shifts/{shift_id}/signups)
+	CreateShiftSignup(ctx context.Context, request CreateShiftSignupRequestObject) (CreateShiftSignupResponseObject, error)
+	// UpdateShiftSignup Cancel, or mark attended or no-show
+	// (PATCH /v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id})
+	UpdateShiftSignup(ctx context.Context, request UpdateShiftSignupRequestObject) (UpdateShiftSignupResponseObject, error)
 	// ListSignupForms The tenant's signup forms
 	// (GET /v1/tenants/{tenant_id}/signup-forms)
 	ListSignupForms(ctx context.Context, request ListSignupFormsRequestObject) (ListSignupFormsResponseObject, error)
@@ -39485,6 +43399,24 @@ type StrictServerInterface interface {
 	// GetToday The caller's Today screen
 	// (GET /v1/tenants/{tenant_id}/today)
 	GetToday(ctx context.Context, request GetTodayRequestObject) (GetTodayResponseObject, error)
+	// CreateVolunteerHours Log hours by hand
+	// (POST /v1/tenants/{tenant_id}/volunteer-hours)
+	CreateVolunteerHours(ctx context.Context, request CreateVolunteerHoursRequestObject) (CreateVolunteerHoursResponseObject, error)
+	// DeleteVolunteerHours Delete hours
+	// (DELETE /v1/tenants/{tenant_id}/volunteer-hours/{hours_id})
+	DeleteVolunteerHours(ctx context.Context, request DeleteVolunteerHoursRequestObject) (DeleteVolunteerHoursResponseObject, error)
+	// UpdateVolunteerHours Change hours
+	// (PATCH /v1/tenants/{tenant_id}/volunteer-hours/{hours_id})
+	UpdateVolunteerHours(ctx context.Context, request UpdateVolunteerHoursRequestObject) (UpdateVolunteerHoursResponseObject, error)
+	// ListVolunteerSkills The skills the workspace asks volunteers for
+	// (GET /v1/tenants/{tenant_id}/volunteer-skills)
+	ListVolunteerSkills(ctx context.Context, request ListVolunteerSkillsRequestObject) (ListVolunteerSkillsResponseObject, error)
+	// CreateVolunteerSkill Add a skill
+	// (POST /v1/tenants/{tenant_id}/volunteer-skills)
+	CreateVolunteerSkill(ctx context.Context, request CreateVolunteerSkillRequestObject) (CreateVolunteerSkillResponseObject, error)
+	// UpdateVolunteerSkill Change a skill
+	// (PUT /v1/tenants/{tenant_id}/volunteer-skills/{skill_id})
+	UpdateVolunteerSkill(ctx context.Context, request UpdateVolunteerSkillRequestObject) (UpdateVolunteerSkillResponseObject, error)
 	// ListWebhooks The workspace's webhook endpoints
 	// (GET /v1/tenants/{tenant_id}/webhooks)
 	ListWebhooks(ctx context.Context, request ListWebhooksRequestObject) (ListWebhooksResponseObject, error)
@@ -39515,6 +43447,18 @@ type StrictServerInterface interface {
 	// Unsubscribe Unsubscribe
 	// (POST /v1/unsubscribe)
 	Unsubscribe(ctx context.Context, request UnsubscribeRequestObject) (UnsubscribeResponseObject, error)
+	// GetPublicShift A shift's page
+	// (GET /v1/volunteer-shift)
+	GetPublicShift(ctx context.Context, request GetPublicShiftRequestObject) (GetPublicShiftResponseObject, error)
+	// GetShiftSignupConfirmation What a shift's confirmation link is for
+	// (GET /v1/volunteer-shift/confirm)
+	GetShiftSignupConfirmation(ctx context.Context, request GetShiftSignupConfirmationRequestObject) (GetShiftSignupConfirmationResponseObject, error)
+	// ConfirmShiftSignup Confirm a place on a shift
+	// (POST /v1/volunteer-shift/confirm)
+	ConfirmShiftSignup(ctx context.Context, request ConfirmShiftSignupRequestObject) (ConfirmShiftSignupResponseObject, error)
+	// SignUpForShift Ask for a place on a shift
+	// (POST /v1/volunteer-shift/signup)
+	SignUpForShift(ctx context.Context, request SignUpForShiftRequestObject) (SignUpForShiftResponseObject, error)
 	// VerifyMetaWebhook Meta's webhook check
 	// (GET /v1/webhooks/meta)
 	VerifyMetaWebhook(ctx context.Context, request VerifyMetaWebhookRequestObject) (VerifyMetaWebhookResponseObject, error)
@@ -43865,6 +47809,339 @@ func (sh *strictHandler) GetPersonTimeline(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListVolunteerHours operation middleware
+func (sh *strictHandler) ListVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListVolunteerHoursParams) {
+	var request ListVolunteerHoursRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListVolunteerHours(ctx, request.(ListVolunteerHoursRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListVolunteerHours")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListVolunteerHoursResponseObject); ok {
+		if err := validResponse.VisitListVolunteerHoursResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVolunteering operation middleware
+func (sh *strictHandler) GetVolunteering(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request GetVolunteeringRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetVolunteering(ctx, request.(GetVolunteeringRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVolunteering")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVolunteeringResponseObject); ok {
+		if err := validResponse.VisitGetVolunteeringResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetVolunteering operation middleware
+func (sh *strictHandler) SetVolunteering(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request SetVolunteeringRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	var body SetVolunteeringJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetVolunteering(ctx, request.(SetVolunteeringRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetVolunteering")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetVolunteeringResponseObject); ok {
+		if err := validResponse.VisitSetVolunteeringResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListShifts operation middleware
+func (sh *strictHandler) ListShifts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListShiftsParams) {
+	var request ListShiftsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListShifts(ctx, request.(ListShiftsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListShifts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListShiftsResponseObject); ok {
+		if err := validResponse.VisitListShiftsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateShift operation middleware
+func (sh *strictHandler) CreateShift(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateShiftRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateShiftJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateShift(ctx, request.(CreateShiftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateShift")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateShiftResponseObject); ok {
+		if err := validResponse.VisitCreateShiftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteShift operation middleware
+func (sh *strictHandler) DeleteShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	var request DeleteShiftRequestObject
+
+	request.TenantId = tenantId
+	request.ShiftId = shiftId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteShift(ctx, request.(DeleteShiftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteShift")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteShiftResponseObject); ok {
+		if err := validResponse.VisitDeleteShiftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetShift operation middleware
+func (sh *strictHandler) GetShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	var request GetShiftRequestObject
+
+	request.TenantId = tenantId
+	request.ShiftId = shiftId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetShift(ctx, request.(GetShiftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetShift")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetShiftResponseObject); ok {
+		if err := validResponse.VisitGetShiftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateShift operation middleware
+func (sh *strictHandler) UpdateShift(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	var request UpdateShiftRequestObject
+
+	request.TenantId = tenantId
+	request.ShiftId = shiftId
+
+	var body UpdateShiftJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateShift(ctx, request.(UpdateShiftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateShift")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateShiftResponseObject); ok {
+		if err := validResponse.VisitUpdateShiftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListShiftSignups operation middleware
+func (sh *strictHandler) ListShiftSignups(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	var request ListShiftSignupsRequestObject
+
+	request.TenantId = tenantId
+	request.ShiftId = shiftId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListShiftSignups(ctx, request.(ListShiftSignupsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListShiftSignups")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListShiftSignupsResponseObject); ok {
+		if err := validResponse.VisitListShiftSignupsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateShiftSignup operation middleware
+func (sh *strictHandler) CreateShiftSignup(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId) {
+	var request CreateShiftSignupRequestObject
+
+	request.TenantId = tenantId
+	request.ShiftId = shiftId
+
+	var body CreateShiftSignupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateShiftSignup(ctx, request.(CreateShiftSignupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateShiftSignup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateShiftSignupResponseObject); ok {
+		if err := validResponse.VisitCreateShiftSignupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateShiftSignup operation middleware
+func (sh *strictHandler) UpdateShiftSignup(w http.ResponseWriter, r *http.Request, tenantId TenantId, shiftId ShiftId, signupId ShiftSignupId) {
+	var request UpdateShiftSignupRequestObject
+
+	request.TenantId = tenantId
+	request.ShiftId = shiftId
+	request.SignupId = signupId
+
+	var body UpdateShiftSignupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateShiftSignup(ctx, request.(UpdateShiftSignupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateShiftSignup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateShiftSignupResponseObject); ok {
+		if err := validResponse.VisitUpdateShiftSignupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListSignupForms operation middleware
 func (sh *strictHandler) ListSignupForms(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSignupFormsParams) {
 	var request ListSignupFormsRequestObject
@@ -45077,6 +49354,193 @@ func (sh *strictHandler) GetToday(w http.ResponseWriter, r *http.Request, tenant
 	}
 }
 
+// CreateVolunteerHours operation middleware
+func (sh *strictHandler) CreateVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateVolunteerHoursRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateVolunteerHoursJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateVolunteerHours(ctx, request.(CreateVolunteerHoursRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateVolunteerHours")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateVolunteerHoursResponseObject); ok {
+		if err := validResponse.VisitCreateVolunteerHoursResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteVolunteerHours operation middleware
+func (sh *strictHandler) DeleteVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, hoursId VolunteerHoursId) {
+	var request DeleteVolunteerHoursRequestObject
+
+	request.TenantId = tenantId
+	request.HoursId = hoursId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteVolunteerHours(ctx, request.(DeleteVolunteerHoursRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteVolunteerHours")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteVolunteerHoursResponseObject); ok {
+		if err := validResponse.VisitDeleteVolunteerHoursResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateVolunteerHours operation middleware
+func (sh *strictHandler) UpdateVolunteerHours(w http.ResponseWriter, r *http.Request, tenantId TenantId, hoursId VolunteerHoursId) {
+	var request UpdateVolunteerHoursRequestObject
+
+	request.TenantId = tenantId
+	request.HoursId = hoursId
+
+	var body UpdateVolunteerHoursJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateVolunteerHours(ctx, request.(UpdateVolunteerHoursRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateVolunteerHours")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateVolunteerHoursResponseObject); ok {
+		if err := validResponse.VisitUpdateVolunteerHoursResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListVolunteerSkills operation middleware
+func (sh *strictHandler) ListVolunteerSkills(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListVolunteerSkillsRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListVolunteerSkills(ctx, request.(ListVolunteerSkillsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListVolunteerSkills")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListVolunteerSkillsResponseObject); ok {
+		if err := validResponse.VisitListVolunteerSkillsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateVolunteerSkill operation middleware
+func (sh *strictHandler) CreateVolunteerSkill(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateVolunteerSkillRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateVolunteerSkillJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateVolunteerSkill(ctx, request.(CreateVolunteerSkillRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateVolunteerSkill")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateVolunteerSkillResponseObject); ok {
+		if err := validResponse.VisitCreateVolunteerSkillResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateVolunteerSkill operation middleware
+func (sh *strictHandler) UpdateVolunteerSkill(w http.ResponseWriter, r *http.Request, tenantId TenantId, skillId VolunteerSkillId) {
+	var request UpdateVolunteerSkillRequestObject
+
+	request.TenantId = tenantId
+	request.SkillId = skillId
+
+	var body UpdateVolunteerSkillJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateVolunteerSkill(ctx, request.(UpdateVolunteerSkillRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateVolunteerSkill")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateVolunteerSkillResponseObject); ok {
+		if err := validResponse.VisitUpdateVolunteerSkillResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListWebhooks operation middleware
 func (sh *strictHandler) ListWebhooks(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListWebhooksParams) {
 	var request ListWebhooksRequestObject
@@ -45352,6 +49816,117 @@ func (sh *strictHandler) Unsubscribe(w http.ResponseWriter, r *http.Request, par
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnsubscribeResponseObject); ok {
 		if err := validResponse.VisitUnsubscribeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicShift operation middleware
+func (sh *strictHandler) GetPublicShift(w http.ResponseWriter, r *http.Request, params GetPublicShiftParams) {
+	var request GetPublicShiftRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicShift(ctx, request.(GetPublicShiftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicShift")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicShiftResponseObject); ok {
+		if err := validResponse.VisitGetPublicShiftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetShiftSignupConfirmation operation middleware
+func (sh *strictHandler) GetShiftSignupConfirmation(w http.ResponseWriter, r *http.Request, params GetShiftSignupConfirmationParams) {
+	var request GetShiftSignupConfirmationRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetShiftSignupConfirmation(ctx, request.(GetShiftSignupConfirmationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetShiftSignupConfirmation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetShiftSignupConfirmationResponseObject); ok {
+		if err := validResponse.VisitGetShiftSignupConfirmationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmShiftSignup operation middleware
+func (sh *strictHandler) ConfirmShiftSignup(w http.ResponseWriter, r *http.Request, params ConfirmShiftSignupParams) {
+	var request ConfirmShiftSignupRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmShiftSignup(ctx, request.(ConfirmShiftSignupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmShiftSignup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmShiftSignupResponseObject); ok {
+		if err := validResponse.VisitConfirmShiftSignupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SignUpForShift operation middleware
+func (sh *strictHandler) SignUpForShift(w http.ResponseWriter, r *http.Request, params SignUpForShiftParams) {
+	var request SignUpForShiftRequestObject
+
+	request.Params = params
+
+	var body SignUpForShiftJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SignUpForShift(ctx, request.(SignUpForShiftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SignUpForShift")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SignUpForShiftResponseObject); ok {
+		if err := validResponse.VisitSignUpForShiftResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

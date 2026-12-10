@@ -884,6 +884,7 @@
       "mail_settings_required": "Configurez d’abord les paramètres courriel de l’espace de travail.",
       "no_recipients": "Personne ne recevrait ce message.",
       "audience_too_small": "Un test d’objet demande un public d’au moins 1 000 personnes.",
+      "shift_full": "Il ne reste plus de place à ce quart.",
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
       "person_erased": "Cette fiche contient une adresse courriel ou un numéro de téléphone d’une personne qui a demandé à être effacée. Elle ne peut donc pas être rétablie.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
@@ -1300,6 +1301,7 @@
         "import": "Importation",
         "unsubscribe_link": "Lien de désabonnement",
         "spam_complaint": "Signalé comme pourriel",
+        "volunteer_shift": "Page d’un quart de bénévolat",
         "other": "Autre"
       },
       "record": "Consigner un changement",
@@ -3250,7 +3252,19 @@
         "person_membership__started": "a commencé une adhésion",
         "person_membership__renewed": "a renouvelé une adhésion",
         "person_membership__cancelled": "a annulé une adhésion",
-        "person_membership__deleted": "a supprimé une adhésion"
+        "person_membership__deleted": "a supprimé une adhésion",
+        "shift__created": "a ajouté un quart de bénévolat",
+        "shift__updated": "a modifié un quart de bénévolat",
+        "shift__deleted": "a supprimé un quart de bénévolat",
+        "shift_signup__created": "a inscrit une personne à un quart",
+        "shift_signup__status_changed": "a modifié la place d’une personne à un quart",
+        "shift_signup__confirmed": "a enregistré une place à un quart confirmée depuis sa page",
+        "volunteer_skill__created": "a ajouté une compétence bénévole",
+        "volunteer_skill__updated": "a modifié une compétence bénévole",
+        "volunteer_profile__updated": "a modifié les compétences ou disponibilités bénévoles d’une personne",
+        "volunteer_hours__recorded": "a consigné des heures de bénévolat",
+        "volunteer_hours__updated": "a modifié des heures de bénévolat",
+        "volunteer_hours__deleted": "a supprimé des heures de bénévolat"
       }
     },
     "tasks": {

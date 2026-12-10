@@ -168,6 +168,9 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	}
 	// Their membership and its term; the type stays (decision 0062).
 	seedMembership(t, f.a.tenant.ID, f.a.person.ID, nil)
+	// Their place on a shift, the hours they gave and their skills; the
+	// shift, the skill and a stranger's hold on it stay (decision 0063).
+	seedShifts(t, f.a.tenant.ID, f.a.person.ID)
 	// An automatic welcome they were sent, and a reminder to a member,
 	// which stays (decision 0051).
 	if _, err := db.Superuser.Exec(ctx, `INSERT INTO automatic_sends (tenant_id, kind, occasion, person_id, email, language, unsubscribe_token_hash)
@@ -197,7 +200,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		t.Fatal(err)
 	}
 	if erased.People != 1 || erased.Cases != 1 || erased.Imports != 1 || erased.Conversations != 1 || erased.Fingerprints != 2 || erased.Activities != 2 || erased.Tasks != 1 ||
-		erased.Memberships != 1 {
+		erased.Memberships != 1 || erased.Volunteering != 2 {
 		t.Errorf("erased = %+v", erased)
 	}
 	after := visibleRows(t, db.Superuser)
@@ -218,6 +221,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_events": 0,
 		"tasks":              1,
 		"person_memberships": 1, "membership_terms": 1, "membership_cancellations": 1, "membership_types": 0,
+		"shift_signups": 1, "volunteer_hours": 1, "volunteer_profiles": 1, "shifts": 0, "volunteer_skills": 0,
 	} {
 		if before[table]-after[table] != gone {
 			t.Errorf("%s: %d rows removed, want %d", table, before[table]-after[table], gone)
@@ -609,9 +613,62 @@ func TestRetentionRemovesOnlyWhatIsOld(t *testing.T) {
 		membershipAges[seedMembership(t, ms.tenant, ms.person, deletedAt)] = ms.deleted
 	}
 
+	// Shifts (decision 0063): tenant a's person's place and hours go with
+	// them. In tenant b, a shift deleted 91 days ago goes with its place,
+	// and the hours given on it stay, without it; one deleted 89 days ago
+	// stays; hours deleted 91 days ago go; a hold that ran out goes and
+	// one still held stays.
+	seedShifts(t, f.a.tenant.ID, f.a.person.ID)
+	old, recent := seedShifts(t, f.b.tenant.ID, f.b.person.ID), seedShifts(t, f.b.tenant.ID, f.b.person.ID)
+	var deletedHours uuid.UUID
+	for _, step := range []struct {
+		sql  string
+		args []any
+	}{
+		{"UPDATE shifts SET deleted_at = $2 WHERE id = $1", []any{old.shiftID, now.Add(-91 * 24 * time.Hour)}},
+		{"UPDATE shifts SET deleted_at = $2 WHERE id = $1", []any{recent.shiftID, now.Add(-89 * 24 * time.Hour)}},
+		{"UPDATE shift_signups SET held_until = $2 WHERE id = $1", []any{old.holdID, now.Add(-time.Minute)}},
+	} {
+		if _, err := db.Superuser.Exec(ctx, step.sql, step.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Superuser.QueryRow(ctx, `INSERT INTO volunteer_hours (tenant_id, person_id, worked_on, minutes, deleted_at)
+		VALUES ($1, $2, current_date, 60, $3) RETURNING id`, f.b.tenant.ID, f.b.person.ID, now.Add(-91*24*time.Hour)).Scan(&deletedHours); err != nil {
+		t.Fatal(err)
+	}
+
 	purged, err := purge.Retention(ctx, db.Owner, store, now, purge.DefaultPeriods)
 	if err != nil {
 		t.Fatal(err)
+	}
+	// a's place and hours; b's old shift, its place and expired hold, and
+	// the deleted hours.
+	if purged.Volunteering != 6 {
+		t.Errorf("volunteering purged = %d, want 6", purged.Volunteering)
+	}
+	for _, c := range []struct {
+		what string
+		sql  string
+		id   uuid.UUID
+		want int
+	}{
+		{"shift deleted 91 days ago", "SELECT count(*) FROM shifts WHERE id = $1", old.shiftID, 0},
+		{"its place", "SELECT count(*) FROM shift_signups WHERE id = $1", old.signupID, 0},
+		{"its hold", "SELECT count(*) FROM shift_signups WHERE id = $1", old.holdID, 0},
+		{"the hours given on it, without it", "SELECT count(*) FROM volunteer_hours WHERE id = $1 AND shift_id IS NULL AND signup_id IS NULL", old.hoursID, 1},
+		{"shift deleted 89 days ago", "SELECT count(*) FROM shifts WHERE id = $1", recent.shiftID, 1},
+		{"its place", "SELECT count(*) FROM shift_signups WHERE id = $1", recent.signupID, 1},
+		{"its hold, still held", "SELECT count(*) FROM shift_signups WHERE id = $1", recent.holdID, 1},
+		{"hours deleted 91 days ago", "SELECT count(*) FROM volunteer_hours WHERE id = $1", deletedHours, 0},
+	} {
+		var n int
+		if err := db.Superuser.QueryRow(ctx, c.sql, c.id).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n != c.want {
+			t.Errorf("%s: %d left, want %d", c.what, n, c.want)
+		}
 	}
 	if purged.Memberships != 2 {
 		t.Errorf("memberships purged = %d, want 2", purged.Memberships)

@@ -42,6 +42,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -165,6 +166,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService.OnMerge(tasks.MovePersonTasks)
 	contactService.OnMerge(payments.MovePersonPayments)
 	contactService.OnMerge(memberships.MovePersonMemberships)
+	contactService.OnMerge(shifts.MovePersonShifts)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	tenantService.OnMemberRemoved(tasks.UnassignMember)
 	for _, hook := range removed {
@@ -199,6 +201,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Members:  memberships.NewHandler(memberService),
 		APIKeys:  apikeys.NewHandler(apiKeyService),
 		Webhooks: webhooks.NewHandler(webhookService),
+		Shifts:   shifts.NewHandler(shifts.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }

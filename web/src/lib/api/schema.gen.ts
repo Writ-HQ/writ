@@ -1173,6 +1173,280 @@ export interface paths {
         patch: operations["updateTask"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/volunteer-skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The skills the workspace asks volunteers for
+         * @description Every skill, archived ones last (decision 0063). At most 50 not archived. Owners, admins and staff.
+         */
+        get: operations["listVolunteerSkills"];
+        put?: never;
+        /**
+         * Add a skill
+         * @description Owners and admins. `409 conflict` when the workspace has 50 skills not archived. Recorded in the audit log.
+         */
+        post: operations["createVolunteerSkill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/volunteer-skills/{skill_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a volunteer skill. */
+                skill_id: components["parameters"]["VolunteerSkillId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a skill
+         * @description Replaces its names. `archived` true stops it being chosen for shifts and people; those that have it keep it. Owners and admins. Recorded in the audit log.
+         */
+        put: operations["updateVolunteerSkill"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's shifts
+         * @description `when=upcoming` (the default): shifts not yet over, soonest first. `when=past`: shifts over, latest first. Owners, admins and staff.
+         */
+        get: operations["listShifts"];
+        put?: never;
+        /**
+         * Add a shift
+         * @description Owners, admins and staff. A shift lasts at most 24 hours. Recorded in the audit log.
+         */
+        post: operations["createShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/shifts/{shift_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One shift
+         * @description Owners, admins and staff.
+         */
+        get: operations["getShift"];
+        /**
+         * Change a shift
+         * @description Replaces everything about it but its link. `409 conflict` when `spots` is fewer than the places taken, or when it would start later than now and someone on it has been marked attended or a no-show. Hours from its attended places that are as they were logged follow its new times; hours changed since stay. Owners, admins and staff. Recorded in the audit log.
+         */
+        put: operations["updateShift"];
+        post?: never;
+        /**
+         * Delete a shift
+         * @description Its page closes and it leaves the lists; hours given on it stay the volunteers'. Owners and admins. Recorded in the audit log.
+         */
+        delete: operations["deleteShift"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/shifts/{shift_id}/signups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Who is on a shift
+         * @description Everyone signed up, cancelled ones too, in the order they signed up. Requests from the shift's page still waiting for their link to be followed are not listed; the shift's `taken` counts them. Owners, admins and staff.
+         */
+        get: operations["listShiftSignups"];
+        put?: never;
+        /**
+         * Sign someone up
+         * @description Puts one of the workspace's people on the shift, confirmed. `409 shift_full` when no place is left; `409 conflict` when they are already on it or the shift is over. Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["createShiftSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+                /** @description The `id` of a sign-up for a shift. */
+                signup_id: components["parameters"]["ShiftSignupId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cancel, or mark attended or no-show
+         * @description `attended` records the shift's hours for the person (change them with `PATCH .../volunteer-hours/{hours_id}`); marking it anything else takes those hours away. `attended` and `no_show` only once the shift has started (`409 conflict`). A cancelled place taken up again, whatever its new status, needs the person not to be on the shift since (`409 conflict`) and a free place (`409 shift_full`). Owners, admins and staff. Recorded in the audit log.
+         */
+        patch: operations["updateShiftSignup"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/volunteering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A person as a volunteer
+         * @description Their skills, when they are free, their hours in all and the shifts they are on next. Owners, admins and staff.
+         */
+        get: operations["getVolunteering"];
+        /**
+         * Set a person's skills and availability
+         * @description Skills must be the workspace's, not archived (those the person already has may stay). Owners, admins and staff. Recorded in the audit log.
+         */
+        put: operations["setVolunteering"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A person's hours
+         * @description Latest day first. Owners, admins and staff.
+         */
+        get: operations["listVolunteerHours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/volunteer-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log hours by hand
+         * @description Hours a person gave outside the shifts. Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["createVolunteerHours"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/volunteer-hours/{hours_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of hours a volunteer gave. */
+                hours_id: components["parameters"]["VolunteerHoursId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete hours
+         * @description Owners, admins and staff. Recorded in the audit log.
+         */
+        delete: operations["deleteVolunteerHours"];
+        options?: never;
+        head?: never;
+        /**
+         * Change hours
+         * @description Their day, length and note, for hours from a shift too. Owners, admins and staff. Recorded in the audit log.
+         */
+        patch: operations["updateVolunteerHours"];
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/membership-types": {
         parameters: {
             query?: never;
@@ -2853,6 +3127,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/volunteer-shift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shift's page
+         * @description Public. A shift open to the public and not yet over, with the places left and who is asking (decision 0063). `404` otherwise, or when the workspace has no mail settings.
+         */
+        get: operations["getPublicShift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/volunteer-shift/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a place on a shift
+         * @description Public. Holds a place for 24 hours and sends a link to the address given; the place is theirs once it is followed (`POST /v1/volunteer-shift/confirm`). The answer is the same whether or not the address is known, and asking again within a day sends nothing more. `409 shift_full` when no place is left, `409 conflict` once the shift has started. Limited per caller address.
+         */
+        post: operations["signUpForShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/volunteer-shift/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a shift's confirmation link is for
+         * @description Public. Which shift and whether the place is confirmed, for the page the link opens. Changes nothing: mail programs open links. `404` for a link that is unknown, whose 24 hours are over, or whose shift is deleted or over, unless the place was confirmed.
+         */
+        get: operations["getShiftSignupConfirmation"];
+        put?: never;
+        /**
+         * Confirm a place on a shift
+         * @description Public. Finds the person by email address, or adds them, and puts them on the shift. Their consent to email is recorded only if they ticked `keep_informed` (source `volunteer_shift`). Doing it again changes nothing. `404` as for reading the link.
+         */
+        post: operations["confirmShiftSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/social-accounts": {
         parameters: {
             query?: never;
@@ -4506,7 +4844,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -5005,10 +5343,10 @@ export interface components {
          */
         ConsentStatus: "opted_in" | "opted_out" | "not_asked";
         /**
-         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link` and `spam_complaint` (the person reported an email as spam to their mail provider) are recorded by Writ itself, never sent by a client.
+         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
          * @enum {string}
          */
-        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "other";
+        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "volunteer_shift" | "other";
         /** @description A person's consent now, on every channel. */
         Consent: {
             email: components["schemas"]["ConsentStatus"];
@@ -6189,6 +6527,255 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @description A skill a shift may want, such as First aid (decision 0063). */
+        VolunteerSkill: {
+            /** Format: uuid */
+            id: string;
+            name_en: string | null;
+            name_fr: string | null;
+            archived: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        VolunteerSkillList: {
+            data: components["schemas"]["VolunteerSkill"][];
+        };
+        /** @description A name in English, French or both, each at most 100 characters. */
+        VolunteerSkillInput: {
+            name_en?: string | null;
+            name_fr?: string | null;
+        };
+        VolunteerSkillUpdate: {
+            name_en?: string | null;
+            name_fr?: string | null;
+            archived: boolean;
+        };
+        /** @description A volunteer shift (decision 0063). */
+        Shift: {
+            /** Format: uuid */
+            id: string;
+            title_en: string | null;
+            title_fr: string | null;
+            description_en: string;
+            description_fr: string;
+            place: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @description How many people it needs. */
+            spots: number;
+            /** @description Places taken: everyone signed up and not cancelled, and requests from its page waiting up to 24 hours to be confirmed. */
+            taken: number;
+            skill_ids: string[];
+            /** @description Whether the public may ask for a place on its page. */
+            public: boolean;
+            /** @description The key in its page's link, `/volunteer/{public_key}`. */
+            public_key: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ShiftPage: {
+            data: components["schemas"]["Shift"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @description A title in English, French or both (at most 200 characters each). */
+        ShiftInput: {
+            title_en?: string | null;
+            title_fr?: string | null;
+            description_en?: string;
+            description_fr?: string;
+            place?: string;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description After `starts_at`, and at most 24 hours after it.
+             */
+            ends_at: string;
+            spots: number;
+            skill_ids?: string[];
+            public?: boolean;
+        };
+        /**
+         * @description `confirmed` (on the shift), `cancelled`, `attended` (their hours are recorded) or `no_show`.
+         * @enum {string}
+         */
+        ShiftSignupStatus: "confirmed" | "cancelled" | "attended" | "no_show";
+        /** @description The volunteer. A deleted person has no names. */
+        VolunteerPerson: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            deleted: boolean;
+        };
+        ShiftSignup: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shift_id: string;
+            person: components["schemas"]["VolunteerPerson"];
+            status: components["schemas"]["ShiftSignupStatus"];
+            /**
+             * @description Signed up by the team, or by themselves on the shift's page.
+             * @enum {string}
+             */
+            source: "team" | "public";
+            signed_up_by: components["schemas"]["Teammate"] | null;
+            status_changed_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            status_changed_at: string | null;
+            /**
+             * Format: uuid
+             * @description The hours recorded for it, once attended.
+             */
+            hours_id: string | null;
+            /** @description How long those hours are. */
+            minutes: number | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ShiftSignupList: {
+            data: components["schemas"]["ShiftSignup"][];
+        };
+        ShiftSignupCreate: {
+            /** Format: uuid */
+            person_id: string;
+        };
+        ShiftSignupUpdate: {
+            status: components["schemas"]["ShiftSignupStatus"];
+        };
+        /**
+         * @description A part of a day of the week a volunteer is usually free.
+         * @enum {string}
+         */
+        AvailabilitySlot: "mon_morning" | "mon_afternoon" | "mon_evening" | "tue_morning" | "tue_afternoon" | "tue_evening" | "wed_morning" | "wed_afternoon" | "wed_evening" | "thu_morning" | "thu_afternoon" | "thu_evening" | "fri_morning" | "fri_afternoon" | "fri_evening" | "sat_morning" | "sat_afternoon" | "sat_evening" | "sun_morning" | "sun_afternoon" | "sun_evening";
+        UpcomingShift: {
+            /** Format: uuid */
+            signup_id: string;
+            /** Format: uuid */
+            shift_id: string;
+            title_en: string | null;
+            title_fr: string | null;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+        };
+        /** @description A person as a volunteer (decision 0063). */
+        Volunteering: {
+            /** Format: uuid */
+            person_id: string;
+            skill_ids: string[];
+            availability: components["schemas"]["AvailabilitySlot"][];
+            /**
+             * Format: int64
+             * @description Their hours in all, in minutes.
+             */
+            minutes: number;
+            /** @description The shifts they are on that are not over, soonest first; at most 50. */
+            upcoming: components["schemas"]["UpcomingShift"][];
+        };
+        VolunteeringInput: {
+            skill_ids: string[];
+            availability: components["schemas"]["AvailabilitySlot"][];
+        };
+        VolunteerHours: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            person_id: string;
+            /**
+             * Format: uuid
+             * @description The shift they were given on; null for hours logged by hand.
+             */
+            shift_id: string | null;
+            shift_title_en: string | null;
+            shift_title_fr: string | null;
+            /** Format: uuid */
+            signup_id: string | null;
+            /** Format: date */
+            worked_on: string;
+            minutes: number;
+            note: string;
+            /** @description Who recorded them. */
+            recorded_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        VolunteerHoursPage: {
+            data: components["schemas"]["VolunteerHours"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        VolunteerHoursInput: {
+            /** Format: uuid */
+            person_id: string;
+            /**
+             * Format: date
+             * @description Not after today on the workspace's clock.
+             */
+            worked_on: string;
+            minutes: number;
+            note?: string;
+        };
+        VolunteerHoursUpdate: {
+            /** Format: date */
+            worked_on: string;
+            minutes: number;
+            note?: string;
+        };
+        /** @description What a shift's page shows. */
+        PublicShift: {
+            key: string;
+            title_en: string | null;
+            title_fr: string | null;
+            description_en: string;
+            description_fr: string;
+            place: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @description The workspace's time zone, to show the times in. */
+            time_zone: string;
+            places_left: number;
+            organisation: components["schemas"]["SignupOrganisation"];
+        };
+        ShiftSignupRequest: {
+            first_name: string;
+            last_name?: string;
+            email: string;
+            /**
+             * @description The language of the page, used for the link and for the person.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /** @description The person ticked the box agreeing to get the workspace's email. */
+            keep_informed?: boolean;
+            /** @description Leave empty. A page a program fills in fills it in, and is then quietly ignored. */
+            website?: string;
+        };
+        ShiftSignupConfirmation: {
+            organisation_name: string;
+            /** @description The shift's title, in the person's language. */
+            title: string;
+            place: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            time_zone: string;
+            /** @enum {string} */
+            language: "en" | "fr";
+            confirmed: boolean;
+        };
         /** @description The member. A deleted person has no names. */
         MembershipPerson: {
             /** Format: uuid */
@@ -6475,6 +7062,18 @@ export interface components {
         ActivityId: string;
         /** @description The `id` of a task. */
         TaskId: string;
+        /** @description The `id` of a shift. */
+        ShiftId: string;
+        /** @description The `id` of a sign-up for a shift. */
+        ShiftSignupId: string;
+        /** @description The `id` of a volunteer skill. */
+        VolunteerSkillId: string;
+        /** @description The `id` of hours a volunteer gave. */
+        VolunteerHoursId: string;
+        /** @description The shift's public key, from its link. */
+        ShiftKey: string;
+        /** @description The token from a shift's confirmation link. */
+        ShiftSignupToken: string;
         /** @description The `id` of a membership. */
         MembershipId: string;
         /** @description The `id` of a membership type. */
@@ -8982,6 +9581,576 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listVolunteerSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The skills. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolunteerSkillList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createVolunteerSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolunteerSkillInput"];
+            };
+        };
+        responses: {
+            /** @description The skill. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolunteerSkill"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateVolunteerSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a volunteer skill. */
+                skill_id: components["parameters"]["VolunteerSkillId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolunteerSkillUpdate"];
+            };
+        };
+        responses: {
+            /** @description The skill. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolunteerSkill"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listShifts: {
+        parameters: {
+            query?: {
+                when?: "upcoming" | "past";
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of shifts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftInput"];
+            };
+        };
+        responses: {
+            /** @description The shift. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shift. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftInput"];
+            };
+        };
+        responses: {
+            /** @description The shift. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listShiftSignups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sign-ups. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftSignupList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createShiftSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftSignupCreate"];
+            };
+        };
+        responses: {
+            /** @description The sign-up. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftSignup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateShiftSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a shift. */
+                shift_id: components["parameters"]["ShiftId"];
+                /** @description The `id` of a sign-up for a shift. */
+                signup_id: components["parameters"]["ShiftSignupId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftSignupUpdate"];
+            };
+        };
+        responses: {
+            /** @description The sign-up. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftSignup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getVolunteering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The person as a volunteer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Volunteering"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setVolunteering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolunteeringInput"];
+            };
+        };
+        responses: {
+            /** @description The person as a volunteer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Volunteering"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listVolunteerHours: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of hours. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolunteerHoursPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createVolunteerHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolunteerHoursInput"];
+            };
+        };
+        responses: {
+            /** @description The hours. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolunteerHours"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteVolunteerHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of hours a volunteer gave. */
+                hours_id: components["parameters"]["VolunteerHoursId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateVolunteerHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of hours a volunteer gave. */
+                hours_id: components["parameters"]["VolunteerHoursId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolunteerHoursUpdate"];
+            };
+        };
+        responses: {
+            /** @description The hours. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolunteerHours"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -12368,6 +13537,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignupConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPublicShift: {
+        parameters: {
+            query: {
+                /** @description The shift's public key, from its link. */
+                key: components["parameters"]["ShiftKey"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shift. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicShift"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    signUpForShift: {
+        parameters: {
+            query: {
+                /** @description The shift's public key, from its link. */
+                key: components["parameters"]["ShiftKey"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftSignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Received; a link is on its way. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getShiftSignupConfirmation: {
+        parameters: {
+            query: {
+                /** @description The token from a shift's confirmation link. */
+                token: components["parameters"]["ShiftSignupToken"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the link is for. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftSignupConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    confirmShiftSignup: {
+        parameters: {
+            query: {
+                /** @description The token from a shift's confirmation link. */
+                token: components["parameters"]["ShiftSignupToken"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftSignupConfirmation"];
                 };
             };
             400: components["responses"]["BadRequest"];

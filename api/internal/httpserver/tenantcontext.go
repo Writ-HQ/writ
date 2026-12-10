@@ -43,6 +43,23 @@ var packOperations = map[string]tenants.Pack{
 	"POST /v1/tenants/{tenant_id}/memberships/{membership_id}/renew":        tenants.PackNonprofit,
 	"POST /v1/tenants/{tenant_id}/memberships/{membership_id}/cancel":       tenants.PackNonprofit,
 	"POST /v1/tenants/{tenant_id}/memberships/{membership_id}/payment-link": tenants.PackNonprofit,
+	"GET /v1/tenants/{tenant_id}/volunteer-skills":                          tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/volunteer-skills":                         tenants.PackNonprofit,
+	"PUT /v1/tenants/{tenant_id}/volunteer-skills/{skill_id}":               tenants.PackNonprofit,
+	"GET /v1/tenants/{tenant_id}/shifts":                                    tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/shifts":                                   tenants.PackNonprofit,
+	"GET /v1/tenants/{tenant_id}/shifts/{shift_id}":                         tenants.PackNonprofit,
+	"PUT /v1/tenants/{tenant_id}/shifts/{shift_id}":                         tenants.PackNonprofit,
+	"DELETE /v1/tenants/{tenant_id}/shifts/{shift_id}":                      tenants.PackNonprofit,
+	"GET /v1/tenants/{tenant_id}/shifts/{shift_id}/signups":                 tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/shifts/{shift_id}/signups":                tenants.PackNonprofit,
+	"PATCH /v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id}":   tenants.PackNonprofit,
+	"GET /v1/tenants/{tenant_id}/people/{person_id}/volunteering":           tenants.PackNonprofit,
+	"PUT /v1/tenants/{tenant_id}/people/{person_id}/volunteering":           tenants.PackNonprofit,
+	"GET /v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours":        tenants.PackNonprofit,
+	"POST /v1/tenants/{tenant_id}/volunteer-hours":                          tenants.PackNonprofit,
+	"PATCH /v1/tenants/{tenant_id}/volunteer-hours/{hours_id}":              tenants.PackNonprofit,
+	"DELETE /v1/tenants/{tenant_id}/volunteer-hours/{hours_id}":             tenants.PackNonprofit,
 }
 
 // apiKeyOperations are the operations a workspace API key may call

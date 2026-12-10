@@ -90,26 +90,6 @@ func TestNewKey(t *testing.T) {
 	}
 }
 
-func TestTokens(t *testing.T) {
-	token, hash, err := newToken()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(hash) != 32 || string(tokenHash(token)) != string(hash) {
-		t.Errorf("tokenHash(token) does not match the hash kept")
-	}
-	for _, bad := range []string{"", "not a token", token[:20], token + "A", strings.ReplaceAll(token, token[:1], "+")} {
-		if bad != token && tokenHash(bad) != nil && string(tokenHash(bad)) == string(hash) {
-			t.Errorf("tokenHash(%q) matches", bad)
-		}
-	}
-	for _, bad := range []string{"", "!!!", token[:20]} {
-		if tokenHash(bad) != nil {
-			t.Errorf("tokenHash(%q) = non-nil", bad)
-		}
-	}
-}
-
 func TestFill(t *testing.T) {
 	// One pass: a value holding %s is not filled in again.
 	if got := fill("%s, through “%s”.", "Bureau %s", "Newsletter"); got != "Bureau %s, through “Newsletter”." {
