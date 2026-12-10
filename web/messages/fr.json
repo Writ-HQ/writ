@@ -2179,7 +2179,8 @@
           "won": {
             "clicks": "L’objet {variant} a gagné aux clics ({date}) et a été envoyé à tous les autres.",
             "chosen": "L’objet {variant} a été choisi ({date}) et a été envoyé à tous les autres.",
-            "fallback": "Personne n’a choisi de gagnant à temps : l’objet {variant} a donc été envoyé à tous les autres ({date})."
+            "fallback": "Personne n’a choisi de gagnant à temps : l’objet {variant} a donc été envoyé à tous les autres ({date}).",
+            "stopped": "L’objet {variant} a gagné ({date}), mais son envoi à tous les autres a été arrêté : tous ne l’ont donc pas reçu."
           },
           "ends": "Le test se termine le {date}.",
           "ended": "Le test s’est terminé le {date}.",

@@ -76,7 +76,8 @@ out of #126).
 - **The web app** (/app/email/[id]): a draft has a "Subject test"
   section (subject B in each language being written, the size of each
   group, the wait), and the send panel gives the size of the groups and
-  refuses an audience under 1,000. While testing, the results show the
+  refuses an audience under 1,000 (scheduling too, when the count is
+  known; it is checked again at the time). While testing, the results show the
   test groups going out, then each group's subject and results side by
   side (click rates when clicks are counted), when the test ends and
   what happens then, and, for owners and admins once both groups are
@@ -85,8 +86,11 @@ out of #126).
   test waits. Once chosen, the winner and how it was chosen are shown.
 - **Whether clicks are counted** is `clicks_counted` on the mail
   settings, so the web app can say how the winner will be chosen. The
-  API reads `MAIL_TRACK_CLICKS` for it, as the worker does; Terraform
-  passes both the same value. Only the worker decides by it.
+  API reads `MAIL_TRACK_CLICKS` for it, as the worker does, and reports
+  true only with `MAIL_FROM` set too, as the worker counts clicks only
+  when it sends. The API and the worker must be given the same value;
+  Terraform passes both, and locally it is up to whoever runs them. Only
+  the worker decides by it.
 
 ## Not now
 

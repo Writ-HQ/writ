@@ -74,7 +74,8 @@ type Config struct {
 	// MailTrackClicks says whether the worker counts clicks on mailings'
 	// links (MAIL_TRACK_CLICKS, true or false, default false; decision
 	// 0044). The API only reports it, so the web app can say how a
-	// subject test's winner is chosen (decision 0061).
+	// subject test's winner is chosen (decision 0061). The API and the
+	// worker must be given the same value; Terraform passes both.
 	MailTrackClicks bool
 	// WebOrigin is the web app's origin (WEB_URL, such as
 	// https://app.example.org), the one site whose pages may call the
@@ -381,4 +382,11 @@ func webOrigin(v string) (string, error) {
 		return "", fmt.Errorf("%q is not a web address with nothing after the host, such as https://app.example.org", v)
 	}
 	return u.Scheme + "://" + strings.ToLower(u.Host), nil
+}
+
+// ClicksCounted says whether clicks on mailings' links are counted: the
+// worker counts them only when it sends email (MAIL_FROM) and
+// MAIL_TRACK_CLICKS is true.
+func (c Config) ClicksCounted() bool {
+	return c.MailFrom != "" && c.MailTrackClicks
 }

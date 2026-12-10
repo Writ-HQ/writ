@@ -19,6 +19,7 @@ import {
   groupsBusy,
   isGoing,
   refreshEvery,
+  TEST_WAITS,
   testOf,
   testProblems,
   testSplit,
@@ -707,6 +708,20 @@ describe("subject tests", () => {
     expect(sendBlocker({ ...d, reach: known(999), testOn: true })).toBe("tooSmall");
     expect(sendBlocker({ ...d, reach: known(1000), testOn: true })).toBeNull();
     expect(sendBlocker({ ...d, reach: known(999) })).toBeNull();
+  });
+
+  it("refuses to schedule a test once its audience is known to be under 1,000", () => {
+    const known = (count: number): Reach => ({ state: "known", audience: { count, en: count, fr: 0, both: 0, test_group: 100 } });
+    const d = { configured: true, dirty: false, written: 1, listMissing: false };
+    expect(scheduleBlocker({ ...d, testOn: true, reach: known(300) })).toBe("tooSmall");
+    expect(scheduleBlocker({ ...d, testOn: true, reach: known(1000) })).toBeNull();
+    expect(scheduleBlocker({ ...d, testOn: true, reach: { state: "counting" } })).toBeNull();
+    expect(scheduleBlocker({ ...d, reach: known(300) })).toBeNull();
+    expect(scheduleBlocker({ ...d, listMissing: true, testOn: true, reach: known(300) })).toBe("listGone");
+  });
+
+  it("offers every wait the API accepts", () => {
+    expect(TEST_WAITS).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
   });
 
   it("counts again when the test's share changes", () => {

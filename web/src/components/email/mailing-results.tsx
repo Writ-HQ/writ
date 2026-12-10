@@ -186,7 +186,9 @@ function SubjectTestResults({
   const choosable = canChoose(mailing);
 
   let status: string | null = null;
-  if (winner) {
+  if (winner && mailing.status === "cancelled") {
+    status = t("won.stopped", { variant: winner.variant.toUpperCase(), date: when(winner.chosen_at) });
+  } else if (winner) {
     status = t(`won.${winner.how}`, {
       variant: winner.variant.toUpperCase(),
       date: when(winner.chosen_at),

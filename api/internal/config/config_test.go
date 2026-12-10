@@ -384,3 +384,17 @@ func TestLoadStripe(t *testing.T) {
 		}
 	}
 }
+
+// Clicks are counted only where the worker sends email and is told to
+// count them (decision 0061).
+func TestClicksCounted(t *testing.T) {
+	for _, c := range []struct {
+		from   string
+		clicks bool
+		want   bool
+	}{{"mail@example.org", true, true}, {"mail@example.org", false, false}, {"", true, false}, {"", false, false}} {
+		if got := (Config{MailFrom: c.from, MailTrackClicks: c.clicks}).ClicksCounted(); got != c.want {
+			t.Errorf("MailFrom %q, MailTrackClicks %v: ClicksCounted() = %v, want %v", c.from, c.clicks, got, c.want)
+		}
+	}
+}

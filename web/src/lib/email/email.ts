@@ -127,7 +127,7 @@ export const reportedCounts = ["delivered", "clicked", "unsubscribed", "bounced"
 
 /** The percentages of the audience each test group can be, and the hours a test can wait. */
 export const TEST_SHARES = [10, 15, 20, 25] as const;
-export const TEST_WAITS = [1, 2, 3, 4, 6, 8, 12, 24] as const;
+export const TEST_WAITS = Array.from({ length: 24 }, (_, i) => i + 1);
 /** The smallest audience a subject test is sent to. */
 export const TEST_MIN_AUDIENCE = 1000;
 /** How long after a test ends subject A goes when clicks aren't counted and no one chose. */
@@ -487,10 +487,14 @@ export function sendBlocker(
 
 /**
  * Why the draft can't be scheduled yet: as for a test, or its list was
- * deleted. Who it reaches is checked when it goes out, not now.
+ * deleted, or it has a subject test and its audience is known to be under
+ * 1,000 now. Who it reaches is checked again when it goes out.
  */
-export function scheduleBlocker(d: Draft & { listMissing: boolean }): TestBlocker | "listGone" | null {
-  return testBlocker(d) ?? (d.listMissing ? "listGone" : null);
+export function scheduleBlocker(d: Draft & { listMissing: boolean; testOn?: boolean; reach?: Reach }): TestBlocker | "listGone" | "tooSmall" | null {
+  const first = testBlocker(d) ?? (d.listMissing ? "listGone" : null);
+  if (first) return first;
+  if (d.testOn && d.reach?.state === "known" && d.reach.audience.count < TEST_MIN_AUDIENCE) return "tooSmall";
+  return null;
 }
 
 /** A mailing is scheduled at least a minute and at most 365 days ahead, as the API requires. */

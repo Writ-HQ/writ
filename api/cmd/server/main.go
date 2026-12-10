@@ -181,7 +181,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	caseService.WithInbound(inbound.Domain)
-	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService).WithClicks(cfg.MailTrackClicks)
+	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService).WithClicks(cfg.ClicksCounted())
 	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(pool, inserter, socialOpts)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{

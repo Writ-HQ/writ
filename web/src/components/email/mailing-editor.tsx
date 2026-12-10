@@ -30,6 +30,7 @@ import {
   testBlocker,
   testProblems,
   updateBody,
+  versionOf,
   versionProblems,
   writtenIn,
   type MailingAudience,
@@ -147,7 +148,9 @@ export function MailingEditor({
     name: ["en_subject", "en_body", "fr_subject", "fr_body"],
   });
   // Subject B is asked for in each language being written, as typed now.
-  const testLangs = langs.filter((l) => (l === "en" ? enSubject || enBody : frSubject || frBody).trim() !== "");
+  // Decided as the form's checks decide it (versionOf), so a field with an error is always shown.
+  const typed = { en_subject: enSubject, en_body: enBody, fr_subject: frSubject, fr_body: frBody };
+  const testLangs = langs.filter((l) => versionOf(typed, l) !== null);
   const errors = form.formState.errors;
   const dirty = form.formState.isDirty;
   const msg = (m: string | undefined) => (m ? t(isFormMessage(m) ? `errors.${m}` : "errors.invalid") : undefined);
@@ -348,7 +351,7 @@ function SendPanel({
   const reach = useReach(actions.count, locale, mailingId, audienceKey(saved), !listMissing);
   const draft = { configured, dirty, written: writtenIn(saved).length };
   const blocker = testBlocker(draft);
-  const scheduleBlocked = scheduleBlocker({ ...draft, listMissing });
+  const scheduleBlocked = scheduleBlocker({ ...draft, listMissing, testOn: saved.test_on, reach: reach.reach });
   const sendBlocked = sendBlocker({
     ...draft,
     listMissing,

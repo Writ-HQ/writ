@@ -2179,7 +2179,8 @@
           "won": {
             "clicks": "Subject {variant} won on clicks ({date}) and went to everyone else.",
             "chosen": "Subject {variant} was chosen ({date}) and went to everyone else.",
-            "fallback": "No one chose a winner in time, so subject {variant} went to everyone else ({date})."
+            "fallback": "No one chose a winner in time, so subject {variant} went to everyone else ({date}).",
+            "stopped": "Subject {variant} won ({date}), but sending it to everyone else was stopped, so not all of them got it."
           },
           "ends": "The test ends {date}.",
           "ended": "The test ended {date}.",
