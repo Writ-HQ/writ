@@ -210,7 +210,7 @@ func seedMailing(t *testing.T, d *tenantData) {
 		}); err != nil {
 			return fmt.Errorf("mailing: %w", err)
 		}
-		if d.mailing, err = q.StartSending(ctx, messagingdb.StartSendingParams{
+		if d.mailing, err = q.StartSending(ctx, messagingdb.StartSendingParams{Status: "sending",
 			ID: d.mailing.ID, SentBy: uuid.NullUUID{UUID: d.user.ID, Valid: true}, RecipientCount: pgtype.Int4{Int32: 1, Valid: true},
 		}); err != nil {
 			return fmt.Errorf("sending: %w", err)

@@ -65,6 +65,13 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 			"Set who the tenant's email is from, and its postal address, before sending.")
 	case errors.Is(err, ErrNoRecipients):
 		return http.StatusConflict, apierror.New(ctx, apierror.NoRecipients, "No one in the audience can be emailed.")
+	case errors.Is(err, ErrAudienceTooSmall):
+		return http.StatusConflict, apierror.New(ctx, apierror.AudienceTooSmall,
+			"A subject test needs an audience of at least 1,000 people.")
+	case errors.Is(err, ErrNotTesting):
+		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The mailing is not waiting for a winner.")
+	case errors.Is(err, ErrTestBusy):
+		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The test groups are still being sent.")
 	case errors.Is(err, ErrNotDraft):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The mailing has been sent, so it cannot change.")
 	case errors.Is(err, ErrNotScheduled):
@@ -190,7 +197,7 @@ func (h *Handler) CreateMailing(ctx context.Context, req oapi.CreateMailingReque
 	}
 	d := Draft{
 		Name: req.Body.Name, EN: fromAPIContent(req.Body.En), FR: fromAPIContent(req.Body.Fr), RequireOptIn: true,
-		TemplateID: fromAPITemplateID(req.Body.TemplateId),
+		TemplateID: fromAPITemplateID(req.Body.TemplateId), Test: fromAPITest(req.Body.AbTest),
 	}
 	if req.Body.ListId != nil {
 		d.ListID = *req.Body.ListId
@@ -246,7 +253,7 @@ func (h *Handler) UpdateMailing(ctx context.Context, req oapi.UpdateMailingReque
 		return oapi.UpdateMailing400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "body"))}, nil
 	}
 	b := req.Body
-	p := Patch{Name: b.Name, EN: fromAPIContent(b.En), FR: fromAPIContent(b.Fr), RequireOptIn: b.RequireOptIn}
+	p := Patch{Name: b.Name, EN: fromAPIContent(b.En), FR: fromAPIContent(b.Fr), RequireOptIn: b.RequireOptIn, Test: fromAPITest(b.AbTest)}
 	if b.PictureAlt != nil {
 		p.PictureAltEN, p.PictureAltFR = b.PictureAlt.En, b.PictureAlt.Fr
 	}
@@ -263,6 +270,8 @@ func (h *Handler) UpdateMailing(ctx context.Context, req oapi.UpdateMailingReque
 				p.ClearFR = true
 			case oapi.MailingClearableFieldListId:
 				p.ClearList = true
+			case oapi.MailingClearableFieldAbTest:
+				p.ClearTest = true
 			default:
 				_, body := problem(ctx, invalid("clear", "clear names a field that cannot be cleared."))
 				return oapi.UpdateMailing422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(body)}, nil
@@ -405,9 +414,13 @@ func (h *Handler) GetMailingAudience(ctx context.Context, req oapi.GetMailingAud
 			return nil, err
 		}
 	}
-	return oapi.GetMailingAudience200JSONResponse{
+	out := oapi.GetMailingAudience200JSONResponse{
 		Count: int32(a.Count), En: int32(a.EN), Fr: int32(a.FR), Both: int32(a.Both), //nolint:gosec // bounded by the tenant's people
-	}, nil
+	}
+	if a.TestGroup != nil {
+		out.TestGroup = ptr(int32(*a.TestGroup)) //nolint:gosec // bounded by the tenant's people
+	}
+	return out, nil
 }
 
 // CancelMailing stops a mailing being sent.
@@ -539,14 +552,77 @@ func toAPIMailing(ml Mailing) oapi.Mailing {
 		out.RecipientCount = &n
 	}
 	if st := ml.Stats; st != nil {
-		n := func(v int) int32 { return int32(v) } //nolint:gosec // counts of recipients
-		out.Stats = &oapi.MailingStats{
-			Waiting: n(st.Waiting), Sent: n(st.Sent), Failed: n(st.Failed), Cancelled: n(st.Cancelled),
-			Delivered: n(st.Delivered), Bounced: n(st.Bounced), Complained: n(st.Complained),
-			Opened: n(st.Opened), Clicked: n(st.Clicked), Unsubscribed: n(st.Unsubscribed),
+		out.Stats = ptr(toAPIStats(st))
+	}
+	if t := ml.Test; t != nil {
+		out.AbTest = &oapi.MailingSubjectTest{
+			SubjectEn: t.SubjectEN, SubjectFr: t.SubjectFR,
+			Share: oapi.MailingSubjectTestShare(t.Share), WaitHours: int32(t.WaitHours), //nolint:gosec // 10 to 25, 1 to 24
+		}
+	}
+	out.TestEndsAt = utc(ml.TestEndsAt)
+	if v := ml.VariantStats; v != nil && v[VariantA] != nil && v[VariantB] != nil {
+		out.StatsByVariant = &oapi.MailingVariantStats{A: toAPIStats(v[VariantA]), B: toAPIStats(v[VariantB])}
+	}
+	if w := ml.Winner; w != nil {
+		out.Winner = &oapi.MailingWinner{
+			Variant: oapi.MailingVariant(w.Variant), How: oapi.MailingWinnerHow(w.How), ChosenAt: w.ChosenAt.UTC(),
+		}
+		if w.ChosenBy != uuid.Nil {
+			id := openapi_types.UUID(w.ChosenBy)
+			out.Winner.ChosenBy = &id
 		}
 	}
 	return out
+}
+
+func toAPIStats(st *Stats) oapi.MailingStats {
+	n := func(v int) int32 { return int32(v) } //nolint:gosec // counts of recipients
+	return oapi.MailingStats{
+		Waiting: n(st.Waiting), Sent: n(st.Sent), Failed: n(st.Failed), Cancelled: n(st.Cancelled),
+		Delivered: n(st.Delivered), Bounced: n(st.Bounced), Complained: n(st.Complained),
+		Opened: n(st.Opened), Clicked: n(st.Clicked), Unsubscribed: n(st.Unsubscribed),
+	}
+}
+
+func fromAPITest(t *oapi.MailingSubjectTest) *SubjectTest {
+	if t == nil {
+		return nil
+	}
+	return &SubjectTest{SubjectEN: t.SubjectEn, SubjectFR: t.SubjectFr, Share: int(t.Share), WaitHours: int(t.WaitHours)}
+}
+
+// ChooseMailingWinner ends a mailing's subject test with the subject an
+// owner or admin chose.
+func (h *Handler) ChooseMailingWinner(ctx context.Context, req oapi.ChooseMailingWinnerRequestObject) (oapi.ChooseMailingWinnerResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !m.Role.Can(tenants.MailingSend) {
+		_, body := problem(ctx, ErrForbidden)
+		return oapi.ChooseMailingWinner403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+	}
+	if req.Body == nil {
+		return oapi.ChooseMailingWinner400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "body"))}, nil
+	}
+	ml, err := h.service.ChooseWinner(ctx, user, m, req.MailingId, string(req.Body.Variant))
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusForbidden:
+			return oapi.ChooseMailingWinner403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		case http.StatusNotFound:
+			return oapi.ChooseMailingWinner404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(body)}, nil
+		case http.StatusConflict:
+			return oapi.ChooseMailingWinner409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(body)}, nil
+		case http.StatusUnprocessableEntity:
+			// The spec's enum allows only a and b, so this is a malformed body.
+			return oapi.ChooseMailingWinner400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "variant"))}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.ChooseMailingWinner200JSONResponse(toAPIMailing(ml)), nil
 }
 
 func toAPIUnsubscription(u Unsubscription) oapi.Unsubscription {

@@ -36,6 +36,9 @@ const (
 	FailureListGone ScheduleFailure = "list_gone"
 	// FailureNoRecipients: no one in its audience can be emailed.
 	FailureNoRecipients ScheduleFailure = "no_recipients"
+	// FailureAudienceTooSmall: it has a subject test, and too few people
+	// would get it (decision 0061).
+	FailureAudienceTooSmall ScheduleFailure = "audience_too_small"
 )
 
 // A mailing is scheduled at least ScheduleMinLead and at most
@@ -192,13 +195,9 @@ func (w *ScheduledSendWorker) Work(ctx context.Context, job *river.Job[Scheduled
 		if role, ok := roles[a.UserID]; !ok || !role.Can(tenants.MailingSend) {
 			return scheduleFailed(ctx, tx, a, FailureNotAllowed)
 		}
-		inserter := w.Inserter
-		if inserter == nil {
-			client, err := river.ClientFromContextSafely[pgx.Tx](ctx)
-			if err != nil {
-				return fmt.Errorf("messaging: no job client to enqueue the mailing: %w", err)
-			}
-			inserter = client
+		inserter, err := jobInserter(ctx, w.Inserter)
+		if err != nil {
+			return err
 		}
 		_, err = startSending(ctx, tx, inserter, a.TenantID, a.UserID, row, true)
 		var invalidErr *InvalidError
@@ -207,6 +206,8 @@ func (w *ScheduledSendWorker) Work(ctx context.Context, job *river.Job[Scheduled
 			return scheduleFailed(ctx, tx, a, FailureNoSettings)
 		case errors.Is(err, ErrNoRecipients):
 			return scheduleFailed(ctx, tx, a, FailureNoRecipients)
+		case errors.Is(err, ErrAudienceTooSmall):
+			return scheduleFailed(ctx, tx, a, FailureAudienceTooSmall)
 		case errors.As(err, &invalidErr) && invalidErr.Field == "list_id":
 			return scheduleFailed(ctx, tx, a, FailureListGone)
 		}

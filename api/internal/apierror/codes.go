@@ -58,6 +58,9 @@ const (
 	MailSettingsRequired Code = oapi.ErrorCodeMailSettingsRequired
 	// NoRecipients: no one in a mailing's audience can be emailed (409).
 	NoRecipients Code = oapi.ErrorCodeNoRecipients
+	// AudienceTooSmall: a mailing with a subject test would go to fewer
+	// people than a test needs (409, decision 0061).
+	AudienceTooSmall Code = oapi.ErrorCodeAudienceTooSmall
 	// ReplyWindowClosed: Meta allows replies only within 24 hours of the
 	// person's last message (409).
 	ReplyWindowClosed Code = oapi.ErrorCodeReplyWindowClosed
@@ -102,6 +105,7 @@ var Codes = []Code{
 	ValidationFailed,
 	MailSettingsRequired,
 	NoRecipients,
+	AudienceTooSmall,
 	ReplyWindowClosed,
 	PersonErased,
 	CommentUnavailable,

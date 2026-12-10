@@ -2308,7 +2308,7 @@ export interface paths {
         put?: never;
         /**
          * Send a mailing
-         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, or `conflict` if it is not a draft or scheduled (a scheduled one is sent now instead). `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
+         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, `audience_too_small` when it has a subject test and fewer than 1,000 people would get it, or `conflict` if it is not a draft or scheduled (a scheduled one is sent now instead). With a subject test, only its two groups are sent now, and the mailing is `testing`. `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
          */
         post: operations["sendMailing"];
         delete?: never;
@@ -2333,7 +2333,7 @@ export interface paths {
         put?: never;
         /**
          * Stop sending a mailing
-         * @description Owners and admins only. No one not yet sent it will be; what was sent stays sent. `409` unless it is being sent. Recorded in the audit log.
+         * @description Owners and admins only. No one not yet sent it will be; what was sent stays sent. `409` unless it is being sent or testing. Recorded in the audit log.
          */
         post: operations["cancelMailing"];
         delete?: never;
@@ -2425,6 +2425,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/winner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose the winner of a subject test
+         * @description Owners and admins only. Sends the rest of a `testing` mailing's audience the chosen subject, at once, and the mailing is `sending` again. Allowed once both groups have been sent, before or after the test's wait ends. `409 conflict` when the mailing is not testing, a winner is already chosen, or the groups are still being sent. Recorded in the audit log.
+         */
+        post: operations["chooseMailingWinner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/mailings/{mailing_id}/test": {
         parameters: {
             query?: never;
@@ -2441,7 +2466,7 @@ export interface paths {
         put?: never;
         /**
          * Send a test to yourself
-         * @description Sends the mailing, once per language it is written in, to the caller's own verified address, marked as a test, in the background. Owners, admins and staff. `409` with code `mail_settings_required` until the mail settings are set, or `conflict` when the caller has no verified address.
+         * @description Sends the mailing, once per language it is written in (and once more with subject B, when it has a subject test), to the caller's own verified address, marked as a test, in the background. Owners, admins and staff. `409` with code `mail_settings_required` until the mail settings are set, or `conflict` when the caller has no verified address.
          */
         post: operations["testMailing"];
         delete?: never;
@@ -3267,10 +3292,10 @@ export interface components {
             postal_address: string;
         };
         /**
-         * @description `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+         * @description `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
          * @enum {string}
          */
-        MailingStatus: "draft" | "scheduled" | "sending" | "sent" | "cancelled";
+        MailingStatus: "draft" | "scheduled" | "testing" | "sending" | "sent" | "cancelled";
         /** @description What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is. */
         MailingPictureAlt: {
             en?: string;
@@ -3290,10 +3315,10 @@ export interface components {
             };
         };
         /**
-         * @description Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it).
+         * @description Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it), `audience_too_small` (it has a subject test, and fewer than 1,000 people would get it).
          * @enum {string}
          */
-        MailingScheduleFailure: "not_allowed" | "no_settings" | "list_gone" | "no_recipients";
+        MailingScheduleFailure: "not_allowed" | "no_settings" | "list_gone" | "no_recipients" | "audience_too_small";
         ScheduleMailingRequest: {
             /**
              * Format: date-time
@@ -3375,6 +3400,48 @@ export interface components {
             /** Format: int32 */
             unsubscribed: number;
         };
+        /** @description A test of a second subject line, B, against the mailing's own, A (decision 0061). When the mailing is sent, two random groups of `share` percent of its audience each get A and B; after `wait_hours`, the rest get the winner. Subject B is written in each language the mailing is written in, and in no other (null for a language it does not have), and differs from subject A. */
+        MailingSubjectTest: {
+            subject_en: string | null;
+            subject_fr: string | null;
+            /**
+             * Format: int32
+             * @description The percentage of the audience in each group.
+             * @enum {integer}
+             */
+            share: 10 | 15 | 20 | 25;
+            /**
+             * Format: int32
+             * @description How long the groups have before the winner is chosen.
+             */
+            wait_hours: number;
+        };
+        /** @description The subject the rest of the audience gets. `how` is `clicks` when it had the higher click rate at the end of the test (a tie goes to A), `chosen` when an owner or admin chose it, or `fallback` when clicks are not counted and no one chose within 24 hours of the end of the test, so A went. */
+        MailingWinner: {
+            variant: components["schemas"]["MailingVariant"];
+            /** @enum {string} */
+            how: "clicks" | "chosen" | "fallback";
+            /**
+             * Format: uuid
+             * @description Who chose it, when `how` is `chosen`.
+             */
+            chosen_by: string | null;
+            /** Format: date-time */
+            chosen_at: string;
+        };
+        /**
+         * @description `a`, the mailing's own subject, or `b`, the one tested against it.
+         * @enum {string}
+         */
+        MailingVariant: "a" | "b";
+        /** @description What happened in each test group; the mailing's `stats` count everyone. */
+        MailingVariantStats: {
+            a: components["schemas"]["MailingStats"];
+            b: components["schemas"]["MailingStats"];
+        };
+        ChooseMailingWinnerRequest: {
+            variant: components["schemas"]["MailingVariant"];
+        };
         /** @description How many people a draft would go to now, and in which language. Before either version is written, the languages are counted as if both were. */
         MailingAudience: {
             /**
@@ -3382,6 +3449,11 @@ export interface components {
              * @description Everyone it would go to.
              */
             count: number;
+            /**
+             * Format: int32
+             * @description With a subject test, how many people would be in each of its two groups; the rest are `count` less twice this. Null without one. Sending refuses a test with fewer than 1,000 people in all.
+             */
+            test_group: number | null;
             /**
              * Format: int32
              * @description Of those, how many would get the English version.
@@ -3415,12 +3487,23 @@ export interface components {
             picture: components["schemas"]["MailingPicture"] | null;
             /** @description Only people who opted in to email get it. When false, everyone who has not opted out does: use that only for messages the anti-spam law does not cover. */
             require_opt_in: boolean;
+            /** @description Its subject test, or null for none. */
+            ab_test: components["schemas"]["MailingSubjectTest"] | null;
             /**
              * Format: int32
              * @description How many people it was sent to, once sent.
              */
             recipient_count: number | null;
             stats: components["schemas"]["MailingStats"] | null;
+            /** @description With a subject test, once sent, what happened in each group; otherwise null. */
+            stats_by_variant: components["schemas"]["MailingVariantStats"] | null;
+            /**
+             * Format: date-time
+             * @description With a subject test, once sent, when its wait ends. Until a winner is chosen, the rest of the audience waits; when clicks are not counted, an owner or admin chooses, and subject A goes 24 hours after this if no one has.
+             */
+            test_ends_at: string | null;
+            /** @description With a subject test, the subject the rest got, once chosen. */
+            winner: components["schemas"]["MailingWinner"] | null;
             /** Format: uuid */
             created_by: string;
             /** Format: uuid */
@@ -3460,8 +3543,11 @@ export interface components {
             email: string;
             /** @enum {string} */
             language: "en" | "fr" | "both";
-            /** @enum {string} */
-            status: "queued" | "sending" | "sent" | "failed" | "cancelled";
+            /**
+             * @description `held`: waiting for the mailing's subject test to end.
+             * @enum {string}
+             */
+            status: "queued" | "held" | "sending" | "sent" | "failed" | "cancelled";
             /** Format: date-time */
             sent_at: string | null;
             /** Format: date-time */
@@ -3535,6 +3621,7 @@ export interface components {
              * @description Start from this template: its English and French versions are copied into the draft. Not with `en` or `fr`. `422` with `template_id` when it is not a live template of this tenant.
              */
             template_id?: string;
+            ab_test?: components["schemas"]["MailingSubjectTest"];
             /**
              * Format: uuid
              * @description Left out for everyone.
@@ -3544,7 +3631,7 @@ export interface components {
             require_opt_in: boolean;
         };
         /** @enum {string} */
-        MailingClearableField: "en" | "fr" | "list_id";
+        MailingClearableField: "en" | "fr" | "list_id" | "ab_test";
         UpdateMailingRequest: {
             name?: string;
             en?: components["schemas"]["MailingContent"];
@@ -3553,7 +3640,8 @@ export interface components {
             list_id?: string;
             require_opt_in?: boolean;
             picture_alt?: components["schemas"]["MailingPictureAlt"];
-            /** @description Fields to empty; `list_id` means everyone. A field may not be both set and cleared. */
+            ab_test?: components["schemas"]["MailingSubjectTest"];
+            /** @description Fields to empty; `list_id` means everyone, and `ab_test` takes the subject test away. A field may not be both set and cleared. */
             clear?: components["schemas"]["MailingClearableField"][];
         };
         Unsubscription: {
@@ -4228,7 +4316,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -11058,6 +11146,42 @@ export interface operations {
                     "application/json": components["schemas"]["Mailing"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    chooseMailingWinner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A mailing's `id`. `404` unless it is a mailing of this tenant. */
+                mailing_id: components["parameters"]["MailingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseMailingWinnerRequest"];
+            };
+        };
+        responses: {
+            /** @description The mailing, sending the winner to the rest. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mailing"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

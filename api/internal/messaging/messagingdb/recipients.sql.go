@@ -49,8 +49,34 @@ func (q *Queries) AnyQueued(ctx context.Context, mailingID uuid.UUID) (bool, err
 	return queued, err
 }
 
+const assignTestGroups = `-- name: AssignTestGroups :exec
+WITH drawn AS (
+	SELECT t.id, row_number() OVER (ORDER BY random()) AS n
+	FROM mailing_recipients t WHERE t.mailing_id = $2::uuid
+)
+UPDATE mailing_recipients r SET
+	variant = CASE WHEN d.n <= $1::integer THEN 'a'
+		WHEN d.n <= 2 * $1::integer THEN 'b' END,
+	status = CASE WHEN d.n <= 2 * $1::integer THEN 'queued' ELSE 'held' END
+FROM drawn d
+WHERE r.id = d.id
+`
+
+type AssignTestGroupsParams struct {
+	GroupSize int32
+	MailingID uuid.UUID
+}
+
+// AssignTestGroups puts group_size random recipients of a mailing in
+// each of its subject test's groups, a and b, and holds the rest until a
+// winner is chosen (decision 0061).
+func (q *Queries) AssignTestGroups(ctx context.Context, arg AssignTestGroupsParams) error {
+	_, err := q.db.Exec(ctx, assignTestGroups, arg.GroupSize, arg.MailingID)
+	return err
+}
+
 const cancelQueued = `-- name: CancelQueued :execrows
-UPDATE mailing_recipients SET status = 'cancelled' WHERE mailing_id = $1 AND status = 'queued'
+UPDATE mailing_recipients SET status = 'cancelled' WHERE mailing_id = $1 AND status IN ('queued', 'held')
 `
 
 func (q *Queries) CancelQueued(ctx context.Context, mailingID uuid.UUID) (int64, error) {
@@ -65,7 +91,7 @@ const claim = `-- name: Claim :many
 UPDATE mailing_recipients r SET status = 'sending', unsubscribe_token_hash = c.hash
 FROM (SELECT unnest($1::uuid[]) AS id, unnest($2::bytea[]) AS hash) AS c
 WHERE r.id = c.id AND r.status = 'queued'
-RETURNING r.id, r.tenant_id, r.mailing_id, r.person_id, r.email, r.language, r.status, r.provider_id, r.unsubscribe_token_hash, r.sent_at, r.delivered_at, r.bounced_at, r.complained_at, r.opened_at, r.clicked_at, r.unsubscribed_at, r.created_at, r.updated_at
+RETURNING r.id, r.tenant_id, r.mailing_id, r.person_id, r.email, r.language, r.status, r.provider_id, r.unsubscribe_token_hash, r.sent_at, r.delivered_at, r.bounced_at, r.complained_at, r.opened_at, r.clicked_at, r.unsubscribed_at, r.created_at, r.updated_at, r.variant
 `
 
 type ClaimParams struct {
@@ -103,6 +129,7 @@ func (q *Queries) Claim(ctx context.Context, arg ClaimParams) ([]MailingRecipien
 			&i.UnsubscribedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Variant,
 		); err != nil {
 			return nil, err
 		}
@@ -149,7 +176,7 @@ func (q *Queries) FindUnsubscribe(ctx context.Context, tokenHash []byte) (FindUn
 }
 
 const getRecipient = `-- name: GetRecipient :one
-SELECT id, tenant_id, mailing_id, person_id, email, language, status, provider_id, unsubscribe_token_hash, sent_at, delivered_at, bounced_at, complained_at, opened_at, clicked_at, unsubscribed_at, created_at, updated_at FROM mailing_recipients WHERE id = $1
+SELECT id, tenant_id, mailing_id, person_id, email, language, status, provider_id, unsubscribe_token_hash, sent_at, delivered_at, bounced_at, complained_at, opened_at, clicked_at, unsubscribed_at, created_at, updated_at, variant FROM mailing_recipients WHERE id = $1
 `
 
 func (q *Queries) GetRecipient(ctx context.Context, id uuid.UUID) (MailingRecipient, error) {
@@ -174,12 +201,13 @@ func (q *Queries) GetRecipient(ctx context.Context, id uuid.UUID) (MailingRecipi
 		&i.UnsubscribedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Variant,
 	)
 	return i, err
 }
 
 const getRecipientForUpdate = `-- name: GetRecipientForUpdate :one
-SELECT id, tenant_id, mailing_id, person_id, email, language, status, provider_id, unsubscribe_token_hash, sent_at, delivered_at, bounced_at, complained_at, opened_at, clicked_at, unsubscribed_at, created_at, updated_at FROM mailing_recipients WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, mailing_id, person_id, email, language, status, provider_id, unsubscribe_token_hash, sent_at, delivered_at, bounced_at, complained_at, opened_at, clicked_at, unsubscribed_at, created_at, updated_at, variant FROM mailing_recipients WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetRecipientForUpdate(ctx context.Context, id uuid.UUID) (MailingRecipient, error) {
@@ -204,12 +232,17 @@ func (q *Queries) GetRecipientForUpdate(ctx context.Context, id uuid.UUID) (Mail
 		&i.UnsubscribedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Variant,
 	)
 	return i, err
 }
 
 const listSentTo = `-- name: ListSentTo :many
-SELECT r.id, r.mailing_id, m.name, m.subject_en, m.subject_fr, r.email, r.language, r.status, r.sent_at,
+SELECT r.id, r.mailing_id, m.name, m.subject_en, m.subject_fr,
+	-- The subject they got, or will, is B in group b, or in the rest when
+	-- B won (decision 0061).
+	m.test_subject_en, m.test_subject_fr, r.variant, m.winner,
+	r.email, r.language, r.status, r.sent_at,
 	r.delivered_at, r.bounced_at, r.complained_at, r.opened_at, r.clicked_at, r.unsubscribed_at
 FROM mailing_recipients r
 JOIN mailings m ON m.tenant_id = r.tenant_id AND m.id = r.mailing_id
@@ -231,6 +264,10 @@ type ListSentToRow struct {
 	Name           string
 	SubjectEn      *string
 	SubjectFr      *string
+	TestSubjectEn  *string
+	TestSubjectFr  *string
+	Variant        *string
+	Winner         *string
 	Email          string
 	Language       string
 	Status         string
@@ -261,6 +298,10 @@ func (q *Queries) ListSentTo(ctx context.Context, arg ListSentToParams) ([]ListS
 			&i.Name,
 			&i.SubjectEn,
 			&i.SubjectFr,
+			&i.TestSubjectEn,
+			&i.TestSubjectFr,
+			&i.Variant,
+			&i.Winner,
 			&i.Email,
 			&i.Language,
 			&i.Status,
@@ -309,20 +350,22 @@ func (q *Queries) MarkSent(ctx context.Context, arg MarkSentParams) error {
 const nextQueued = `-- name: NextQueued :many
 SELECT id FROM mailing_recipients
 WHERE mailing_id = $1 AND status = 'queued'
+	AND (NOT $2::boolean OR variant IS NOT NULL)
 ORDER BY id
-LIMIT $2
+LIMIT $3
 FOR UPDATE SKIP LOCKED
 `
 
 type NextQueuedParams struct {
 	MailingID uuid.UUID
+	TestOnly  bool
 	Batch     int32
 }
 
-// NextQueued takes the next recipients to send to. Another worker skips
-// the ones taken.
+// NextQueued takes the next recipients to send to; with test_only, only
+// those in a subject test's groups. Another worker skips the ones taken.
 func (q *Queries) NextQueued(ctx context.Context, arg NextQueuedParams) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, nextQueued, arg.MailingID, arg.Batch)
+	rows, err := q.db.Query(ctx, nextQueued, arg.MailingID, arg.TestOnly, arg.Batch)
 	if err != nil {
 		return nil, err
 	}
@@ -350,7 +393,7 @@ UPDATE mailing_recipients SET
 	clicked_at = CASE WHEN $1::text = 'clicked' THEN coalesce(clicked_at, $2::timestamptz) ELSE clicked_at END,
 	unsubscribed_at = CASE WHEN $1::text = 'unsubscribed' THEN coalesce(unsubscribed_at, $2::timestamptz) ELSE unsubscribed_at END
 WHERE id = $3
-RETURNING id, tenant_id, mailing_id, person_id, email, language, status, provider_id, unsubscribe_token_hash, sent_at, delivered_at, bounced_at, complained_at, opened_at, clicked_at, unsubscribed_at, created_at, updated_at
+RETURNING id, tenant_id, mailing_id, person_id, email, language, status, provider_id, unsubscribe_token_hash, sent_at, delivered_at, bounced_at, complained_at, opened_at, clicked_at, unsubscribed_at, created_at, updated_at, variant
 `
 
 type RecordEventParams struct {
@@ -383,8 +426,22 @@ func (q *Queries) RecordEvent(ctx context.Context, arg RecordEventParams) (Maili
 		&i.UnsubscribedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Variant,
 	)
 	return i, err
+}
+
+const releaseHeld = `-- name: ReleaseHeld :execrows
+UPDATE mailing_recipients SET status = 'queued' WHERE mailing_id = $1 AND status = 'held'
+`
+
+// ReleaseHeld queues the rest of a mailing once its test has a winner.
+func (q *Queries) ReleaseHeld(ctx context.Context, mailingID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, releaseHeld, mailingID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const requeue = `-- name: Requeue :exec
@@ -397,4 +454,19 @@ WHERE id = $1 AND status = 'sending'
 func (q *Queries) Requeue(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, requeue, id)
 	return err
+}
+
+const testGroupsBusy = `-- name: TestGroupsBusy :one
+SELECT EXISTS (
+	SELECT 1 FROM mailing_recipients
+	WHERE mailing_id = $1 AND variant IS NOT NULL AND status IN ('queued', 'sending'))::boolean AS busy
+`
+
+// TestGroupsBusy says whether some of a mailing's test groups are still
+// to be sent, or being sent.
+func (q *Queries) TestGroupsBusy(ctx context.Context, mailingID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, testGroupsBusy, mailingID)
+	var busy bool
+	err := row.Scan(&busy)
+	return busy, err
 }

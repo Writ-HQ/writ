@@ -59,7 +59,11 @@ const mailing: Mailing = {
   require_opt_in: true,
   recipient_count: null,
   picture: null,
+  ab_test: null,
   stats: null,
+  stats_by_variant: null,
+  test_ends_at: null,
+  winner: null,
   created_by: "u1",
   sent_by: null,
   started_at: null,
@@ -341,14 +345,14 @@ describe("mailProblem", () => {
 
 describe("audienceParts", () => {
   it("lists the versions someone would get, in order", () => {
-    expect(audienceParts({ count: 15, en: 12, fr: 3, both: 0 })).toEqual([
+    expect(audienceParts({ count: 15, en: 12, fr: 3, both: 0, test_group: null })).toEqual([
       { version: "en", count: 12 },
       { version: "fr", count: 3 },
     ]);
-    expect(audienceParts({ count: 2, en: 0, fr: 0, both: 2 })).toEqual([
+    expect(audienceParts({ count: 2, en: 0, fr: 0, both: 2, test_group: null })).toEqual([
       { version: "both", count: 2 },
     ]);
-    expect(audienceParts({ count: 0, en: 0, fr: 0, both: 0 })).toEqual([]);
+    expect(audienceParts({ count: 0, en: 0, fr: 0, both: 0, test_group: null })).toEqual([]);
   });
 });
 
@@ -394,7 +398,7 @@ describe("send blockers", () => {
   };
   const known = (count: number): Reach => ({
     state: "known",
-    audience: { count, en: count, fr: 0, both: 0 },
+    audience: { count, en: count, fr: 0, both: 0, test_group: null },
   });
 
   it("blocks a test only on the draft itself", () => {

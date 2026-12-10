@@ -4961,8 +4961,11 @@ paths:
         messages go out in the background, each person in their language,
         or both languages when theirs is not known. `409` with code
         `mail_settings_required` until the tenant's mail settings are set,
-        `no_recipients` when no one can be emailed, or `conflict` if it
-        is not a draft or scheduled (a scheduled one is sent now instead). `503 provider_not_configured` when this server cannot send email. Recorded
+        `no_recipients` when no one can be emailed, `audience_too_small`
+        when it has a subject test and fewer than 1,000 people would get
+        it, or `conflict` if it is not a draft or scheduled (a scheduled
+        one is sent now instead). With a subject test, only its two groups
+        are sent now, and the mailing is `testing`. `503 provider_not_configured` when this server cannot send email. Recorded
         in the audit log.
       tags: [mailings]
       responses:
@@ -4995,8 +4998,8 @@ paths:
       summary: Stop sending a mailing
       description: >-
         Owners and admins only. No one not yet sent it will be; what was
-        sent stays sent. `409` unless it is being sent. Recorded in the
-        audit log.
+        sent stays sent. `409` unless it is being sent or testing.
+        Recorded in the audit log.
       tags: [mailings]
       responses:
         "200":
@@ -5216,6 +5219,48 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/MailingId"
+    post:
+      operationId: chooseMailingWinner
+      summary: Choose the winner of a subject test
+      description: >-
+        Owners and admins only. Sends the rest of a `testing` mailing's
+        audience the chosen subject, at once, and the mailing is `sending`
+        again. Allowed once both groups have been sent, before or after the
+        test's wait ends. `409 conflict` when the mailing is not testing, a
+        winner is already chosen, or the groups are still being sent.
+        Recorded in the audit log.
+      tags: [mailings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChooseMailingWinnerRequest"
+      responses:
+        "200":
+          description: The mailing, sending the winner to the rest.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/mailings/{mailing_id}/test:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -5224,9 +5269,9 @@ paths:
       operationId: testMailing
       summary: Send a test to yourself
       description: >-
-        Sends the mailing, once per language it is written in, to the
-        caller's own verified address, marked as a test, in the
-        background. Owners, admins and staff. `409` with code
+        Sends the mailing, once per language it is written in (and once
+        more with subject B, when it has a subject test), to the caller's
+        own verified address, marked as a test, in the background. Owners, admins and staff. `409` with code
         `mail_settings_required` until the mail settings are set, or
         `conflict` when the caller has no verified address.
       tags: [mailings]
@@ -7403,9 +7448,10 @@ components:
       type: string
       description: >-
         `draft`, `scheduled` (waiting to be sent at `scheduled_at`),
-        `sending` (going out in the background), `sent`, or `cancelled`
-        (stopped while sending).
-      enum: [draft, scheduled, sending, sent, cancelled]
+        `testing` (a subject test: its two groups are sent, and the rest
+        waits for a winner), `sending` (going out in the background),
+        `sent`, or `cancelled` (stopped while sending or testing).
+      enum: [draft, scheduled, testing, sending, sent, cancelled]
     MailingPictureAlt:
       type: object
       additionalProperties: false
@@ -7447,8 +7493,9 @@ components:
         `not_allowed` (the person who scheduled it is no longer an owner
         or admin), `no_settings` (the mail settings are not set),
         `list_gone` (its list was deleted), `no_recipients` (no one would
-        get it).
-      enum: [not_allowed, no_settings, list_gone, no_recipients]
+        get it), `audience_too_small` (it has a subject test, and fewer
+        than 1,000 people would get it).
+      enum: [not_allowed, no_settings, list_gone, no_recipients, audience_too_small]
     ScheduleMailingRequest:
       type: object
       additionalProperties: false
@@ -7586,18 +7633,101 @@ components:
         unsubscribed:
           type: integer
           format: int32
+    MailingSubjectTest:
+      type: object
+      additionalProperties: false
+      description: >-
+        A test of a second subject line, B, against the mailing's own, A
+        (decision 0061). When the mailing is sent, two random groups of
+        `share` percent of its audience each get A and B; after
+        `wait_hours`, the rest get the winner. Subject B is written in
+        each language the mailing is written in, and in no other (null
+        for a language it does not have), and differs from subject A.
+      required: [subject_en, subject_fr, share, wait_hours]
+      properties:
+        subject_en:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 200
+        subject_fr:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 200
+        share:
+          type: integer
+          format: int32
+          enum: [10, 15, 20, 25]
+          description: The percentage of the audience in each group.
+        wait_hours:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 24
+          description: How long the groups have before the winner is chosen.
+    MailingWinner:
+      type: object
+      description: >-
+        The subject the rest of the audience gets. `how` is `clicks` when
+        it had the higher click rate at the end of the test (a tie goes to
+        A), `chosen` when an owner or admin chose it, or `fallback` when
+        clicks are not counted and no one chose within 24 hours of the end
+        of the test, so A went.
+      required: [variant, how, chosen_by, chosen_at]
+      properties:
+        variant:
+          $ref: "#/components/schemas/MailingVariant"
+        how:
+          type: string
+          enum: [clicks, chosen, fallback]
+          x-enum-varnames: [MailingWinnerHowClicks, MailingWinnerHowChosen, MailingWinnerHowFallback]
+        chosen_by:
+          type: [string, "null"]
+          format: uuid
+          description: Who chose it, when `how` is `chosen`.
+        chosen_at:
+          type: string
+          format: date-time
+    MailingVariant:
+      type: string
+      description: "`a`, the mailing's own subject, or `b`, the one tested against it."
+      enum: [a, b]
+      x-enum-varnames: [MailingVariantA, MailingVariantB]
+    MailingVariantStats:
+      type: object
+      description: What happened in each test group; the mailing's `stats` count everyone.
+      required: [a, b]
+      properties:
+        a:
+          $ref: "#/components/schemas/MailingStats"
+        b:
+          $ref: "#/components/schemas/MailingStats"
+    ChooseMailingWinnerRequest:
+      type: object
+      additionalProperties: false
+      required: [variant]
+      properties:
+        variant:
+          $ref: "#/components/schemas/MailingVariant"
     MailingAudience:
       type: object
       description: >-
         How many people a draft would go to now, and in which language.
         Before either version is written, the languages are counted as if
         both were.
-      required: [count, en, fr, both]
+      required: [count, en, fr, both, test_group]
       properties:
         count:
           type: integer
           format: int32
           description: Everyone it would go to.
+        test_group:
+          type: [integer, "null"]
+          format: int32
+          description: >-
+            With a subject test, how many people would be in each of its
+            two groups; the rest are `count` less twice this. Null without
+            one. Sending refuses a test with fewer than 1,000 people in
+            all.
         en:
           type: integer
           format: int32
@@ -7612,8 +7742,9 @@ components:
           description: How many would get both, their language not being known.
     Mailing:
       type: object
-      required: [id, name, status, en, fr, list_id, require_opt_in, picture, recipient_count, stats, created_by,
-        sent_by, started_at, finished_at, scheduled_at, scheduled_by, schedule_failure, created_at, updated_at]
+      required: [id, name, status, en, fr, list_id, require_opt_in, picture, ab_test, recipient_count, stats,
+        stats_by_variant, test_ends_at, winner, created_by, sent_by, started_at, finished_at, scheduled_at,
+        scheduled_by, schedule_failure, created_at, updated_at]
       properties:
         id:
           type: string
@@ -7646,6 +7777,11 @@ components:
             Only people who opted in to email get it. When false, everyone
             who has not opted out does: use that only for messages the
             anti-spam law does not cover.
+        ab_test:
+          description: Its subject test, or null for none.
+          oneOf:
+            - $ref: "#/components/schemas/MailingSubjectTest"
+            - type: "null"
         recipient_count:
           type: [integer, "null"]
           format: int32
@@ -7653,6 +7789,24 @@ components:
         stats:
           oneOf:
             - $ref: "#/components/schemas/MailingStats"
+            - type: "null"
+        stats_by_variant:
+          description: With a subject test, once sent, what happened in each group; otherwise null.
+          oneOf:
+            - $ref: "#/components/schemas/MailingVariantStats"
+            - type: "null"
+        test_ends_at:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            With a subject test, once sent, when its wait ends. Until a
+            winner is chosen, the rest of the audience waits; when clicks
+            are not counted, an owner or admin chooses, and subject A goes
+            24 hours after this if no one has.
+        winner:
+          description: With a subject test, the subject the rest got, once chosen.
+          oneOf:
+            - $ref: "#/components/schemas/MailingWinner"
             - type: "null"
         created_by:
           type: string
@@ -7714,7 +7868,8 @@ components:
           enum: [en, fr, both]
         status:
           type: string
-          enum: [queued, sending, sent, failed, cancelled]
+          description: "`held`: waiting for the mailing's subject test to end."
+          enum: [queued, held, sending, sent, failed, cancelled]
         sent_at:
           type: [string, "null"]
           format: date-time
@@ -7855,6 +8010,8 @@ components:
             Start from this template: its English and French versions are
             copied into the draft. Not with `en` or `fr`. `422` with
             `template_id` when it is not a live template of this tenant.
+        ab_test:
+          $ref: "#/components/schemas/MailingSubjectTest"
         list_id:
           type: string
           format: uuid
@@ -7864,7 +8021,7 @@ components:
           default: true
     MailingClearableField:
       type: string
-      enum: [en, fr, list_id]
+      enum: [en, fr, list_id, ab_test]
     UpdateMailingRequest:
       type: object
       properties:
@@ -7883,9 +8040,14 @@ components:
           type: boolean
         picture_alt:
           $ref: "#/components/schemas/MailingPictureAlt"
+        ab_test:
+          $ref: "#/components/schemas/MailingSubjectTest"
         clear:
           type: array
-          description: Fields to empty; `list_id` means everyone. A field may not be both set and cleared.
+          description: >-
+            Fields to empty; `list_id` means everyone, and `ab_test` takes
+            the subject test away. A field may not be both set and
+            cleared.
           items:
             $ref: "#/components/schemas/MailingClearableField"
     Unsubscription:
@@ -9091,6 +9253,7 @@ components:
         - validation_failed
         - mail_settings_required
         - no_recipients
+        - audience_too_small
         - reply_window_closed
         - person_erased
         - comment_unavailable

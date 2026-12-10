@@ -320,7 +320,15 @@ See /docs/decisions/0022. Owners and admins schedule a mailing (POST
 .../mailings/{id}/schedule and /unschedule; status scheduled): a River
 job checks it again at the time and sends it as whoever scheduled it, or
 returns it to draft with schedule_failure; changing it returns it to
-draft. See /docs/decisions/0058. Signup forms are in (module forms;
+draft. See /docs/decisions/0058. A draft may test a second subject
+(ab_test: subject B in each of its languages, 10-25% per group, a wait
+of 1-24 hours; audiences of 1,000 or more, else 409 audience_too_small):
+sending draws groups A and B (mailing_recipients.variant), holds the
+rest and makes it `testing`; when the wait ends, the job
+mailing.test_decide picks the higher click rate if MAIL_TRACK_CLICKS is
+on (a tie goes to A). Otherwise an owner or admin chooses (POST
+.../mailings/{id}/winner), or A goes 24 hours later. The rest then get
+the winner. See /docs/decisions/0061. Signup forms are in (module forms;
 /v1/tenants/{tenant_id}/signup-forms; public GET /v1/signup-form, POST
 /v1/signup, GET and POST /v1/signup/confirm): double opt-in, where
 confirming adds the person or finds the earliest with that address

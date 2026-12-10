@@ -881,6 +881,7 @@
       "validation_failed": "Some details need fixing.",
       "mail_settings_required": "Set up the workspace’s email settings first.",
       "no_recipients": "No one would receive this.",
+      "audience_too_small": "A subject test needs an audience of at least 1,000 people.",
       "reply_window_closed": "Meta only allows replies within 24 hours of the person’s last message.",
       "person_erased": "This record has an email address or phone number of someone who asked to be erased, so it can’t be brought back.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
@@ -1993,7 +1994,8 @@
         "sending": "Sending",
         "sent": "Sent",
         "cancelled": "Stopped",
-        "scheduled": "Scheduled"
+        "scheduled": "Scheduled",
+        "testing": "Testing subjects"
       },
       "notReady": {
         "title": "Nothing can be sent yet",
@@ -2062,7 +2064,8 @@
           "not_allowed": "The person who scheduled it is no longer an owner or admin. It’s a draft again: an owner or admin can schedule or send it.",
           "no_settings": "The sender details were removed. It’s a draft again: set them on the Email page, then schedule it again.",
           "list_gone": "The list it was going to was deleted. It’s a draft again: choose another list, then schedule it again.",
-          "no_recipients": "No one in its audience could be emailed when the time came. It’s a draft again."
+          "no_recipients": "No one in its audience could be emailed when the time came. It’s a draft again.",
+          "audience_too_small": "It has a subject test, and fewer than 1,000 people could be emailed when the time came. A test needs at least 1,000. It’s a draft again: take the test away or choose a bigger audience."
         }
       },
       "send": {
@@ -3158,6 +3161,7 @@
         "mailing__scheduled": "scheduled a mailing",
         "mailing__unscheduled": "unscheduled a mailing",
         "mailing__schedule_failed": "couldn’t send a scheduled mailing",
+        "mailing__winner_chosen": "chose the winning subject of a mailing",
         "payment__received": "recorded a payment",
         "payment__refunded": "recorded a refund",
         "payment__requested": "made a payment link",
