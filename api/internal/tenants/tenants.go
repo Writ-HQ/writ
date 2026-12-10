@@ -50,6 +50,11 @@ var (
 	// ErrWorkspaceLimit means the caller has created as many workspaces as
 	// a person may in a day (MaxCreationsPerDay, decision 0067).
 	ErrWorkspaceLimit = errors.New("tenants: too many workspaces created today")
+	// ErrEmailNotVerified means someone who is not a platform
+	// administrator has no verified email address, which creating a
+	// workspace through self-service needs (decision 0067): trial notices
+	// and review decisions are emailed to the owner.
+	ErrEmailNotVerified = errors.New("tenants: no verified email address")
 )
 
 // Self-service limits (decision 0067). Platform administrators, who set
@@ -295,6 +300,9 @@ func (s *Service) Creation(ctx context.Context, user auth.User) (auth.WorkspaceC
 		out.Allowed = true
 		return out, nil
 	}
+	if user.Email == nil {
+		return out, nil
+	}
 	var made int32
 	err := database.WithUser(ctx, s.db, user.ID, func(tx pgx.Tx) error {
 		var err error
@@ -329,6 +337,9 @@ type NewTenant struct {
 func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Membership, error) {
 	if !s.CanCreate(user) {
 		return Membership{}, ErrForbidden
+	}
+	if !user.PlatformAdmin && user.Email == nil {
+		return Membership{}, ErrEmailNotVerified
 	}
 	name, err := validName(n.Name)
 	if err != nil {

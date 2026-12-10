@@ -347,6 +347,37 @@ func TestProfileIsRefreshedAfter24Hours(t *testing.T) {
 	}
 }
 
+// Until the provider says the email is verified, it asks again after a
+// few minutes rather than a day, so verifying shows up quickly (decision
+// 0067: self-service needs a verified email).
+func TestAnUnverifiedEmailIsCheckedAgainSooner(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	subject := newSubject()
+	api.idp.SetProfile(subject, authtest.Profile{Email: "sam.example@example.test", Name: "Sam Example"})
+	token := func() string {
+		return api.idp.Sign(t, authtest.Token{Subject: subject, Expiry: time.Now().Add(100 * time.Hour)})
+	}
+	if got := me(t, api, token()); got.Email != nil {
+		t.Fatalf("email = %q before it is verified, want none", *got.Email)
+	}
+
+	api.idp.SetProfile(subject, authtest.Profile{Email: "sam.example@example.test", EmailVerified: true, Name: "Sam Example"})
+	api.Advance(4 * time.Minute)
+	if got := me(t, api, token()); got.Email != nil || api.idp.UserinfoCalls() != 1 {
+		t.Errorf("after 4 minutes: email %v and %d userinfo calls, want the stored profile and 1 call", got.Email, api.idp.UserinfoCalls())
+	}
+	api.Advance(2 * time.Minute)
+	if got := me(t, api, token()); got.Email == nil || *got.Email != "sam.example@example.test" {
+		t.Errorf("after 6 minutes: email %v, want the verified address", got.Email)
+	}
+	// Verified, it is back to once a day.
+	api.Advance(time.Hour)
+	me(t, api, token())
+	if calls := api.idp.UserinfoCalls(); calls != 2 {
+		t.Errorf("userinfo was called %d times, want 2", calls)
+	}
+}
+
 func TestOnlyAVerifiedEmailIsStored(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 

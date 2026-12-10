@@ -101,6 +101,10 @@ const (
 	// WorkspaceLimit: the caller has created as many workspaces as a
 	// person may in 24 hours (429, decision 0067).
 	WorkspaceLimit Code = oapi.ErrorCodeWorkspaceLimit
+	// EmailNotVerified: creating a workspace through self-service needs
+	// an email address the identity provider has verified (403, decision
+	// 0067).
+	EmailNotVerified Code = oapi.ErrorCodeEmailNotVerified
 )
 
 // Codes lists every error code.
@@ -137,6 +141,7 @@ var Codes = []Code{
 	BillingNotNeeded,
 	NoBillingCustomer,
 	WorkspaceLimit,
+	EmailNotVerified,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

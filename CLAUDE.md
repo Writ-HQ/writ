@@ -88,7 +88,7 @@ and handlers read it with auth.UserFromContext. GET /v1/me is the first
 authenticated endpoint. Tests use the fake identity provider in
 /api/internal/auth/authtest; end-to-end tests are in /api/internal/e2e.
 Profile data (email only if verified, name, locale) comes from the
-provider's userinfo endpoint, on first sight and when older than 24 hours,
+provider's userinfo endpoint, on first sight and when older than 24 hours (5 minutes without a verified email),
 never from access token claims. OIDC_REQUIRE_MFA adds an optional check of
 the authentication-method claim (error code mfa_required); its accepted
 values (OIDC_MFA_METHODS) have no default and must be read from a real
@@ -590,7 +590,9 @@ short form. The starter content is a placeholder until the pilot office
 reviews it. See /docs/decisions/0066.
 Sign-up safeguards are in: outside platform admins, a person creates at
 most 3 workspaces a day (table workspace_creations, user-scoped and
-append-only; 429 workspace_limit), only their first gets a trial (later
+append-only; 429 workspace_limit), needs a verified email (403
+email_not_verified; a profile without one is refreshed after 5
+minutes), only their first gets a trial (later
 ones start with it over, never comped), and campaigns are not
 self-service (GET /v1/me's workspace_kinds). During a trial a workspace
 sends at most 200 mailing emails a day on its clock (the send job sets

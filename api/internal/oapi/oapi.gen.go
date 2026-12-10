@@ -706,6 +706,7 @@ const (
 	ErrorCodeBillingNotNeeded       ErrorCode = "billing_not_needed"
 	ErrorCodeCommentUnavailable     ErrorCode = "comment_unavailable"
 	ErrorCodeConflict               ErrorCode = "conflict"
+	ErrorCodeEmailNotVerified       ErrorCode = "email_not_verified"
 	ErrorCodeInternalError          ErrorCode = "internal_error"
 	ErrorCodeInvalidCursor          ErrorCode = "invalid_cursor"
 	ErrorCodeLastOwner              ErrorCode = "last_owner"
@@ -750,6 +751,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeCommentUnavailable:
 		return true
 	case ErrorCodeConflict:
+		return true
+	case ErrorCodeEmailNotVerified:
 		return true
 	case ErrorCodeInternalError:
 		return true
@@ -3574,7 +3577,7 @@ type CreatedWebhookStatus string
 
 // CurrentUser The signed-in user's own account.
 type CurrentUser struct {
-	// CanCreateWorkspace Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has created fewer than three in the last 24 hours (decision 0067).
+	// CanCreateWorkspace Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has a verified email address (`email` is not null) and has created fewer than three in the last 24 hours (decision 0067).
 	CanCreateWorkspace bool `json:"can_create_workspace"`
 
 	// DisplayName May be empty.

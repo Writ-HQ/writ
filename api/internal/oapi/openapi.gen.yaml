@@ -211,8 +211,10 @@ paths:
         that names an item the preview would not offer is `422`. Through
         self-service (decision 0067), a campaign is `403`, a person may
         create three workspaces in any 24 hours (`429` with code
-        `workspace_limit` after that), and only their first starts on a
-        trial; platform administrators have none of these limits.
+        `workspace_limit` after that), only their first starts on a
+        trial, and a caller without an email address the identity
+        provider has verified is `403` with code `email_not_verified`;
+        platform administrators have none of these limits.
       tags: [tenants]
       requestBody:
         required: true
@@ -8885,8 +8887,9 @@ components:
           description: >-
             Whether the user may create a workspace now (`POST /v1/tenants`):
             a platform administrator, or anyone where the deployment allows
-            self-service who has created fewer than three in the last 24
-            hours (decision 0067).
+            self-service who has a verified email address (`email` is not
+            null) and has created fewer than three in the last 24 hours
+            (decision 0067).
         workspace_kinds:
           type: array
           description: >-
@@ -10920,6 +10923,7 @@ components:
         - billing_not_needed
         - no_billing_customer
         - workspace_limit
+        - email_not_verified
     ErrorDetailCode:
       type: string
       description: >-

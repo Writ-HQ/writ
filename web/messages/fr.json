@@ -975,7 +975,8 @@
       "workspace_read_only": "Cet espace de travail est en lecture seule jusqu’à son paiement : on peut le consulter et l’exporter, mais pas le modifier.",
       "already_subscribed": "L’espace de travail est déjà abonné. Changez de forfait dans Stripe.",
       "billing_not_needed": "Cet espace de travail ne paie pas Writ.",
-      "no_billing_customer": "L’espace de travail ne s’est pas encore abonné."
+      "no_billing_customer": "L’espace de travail ne s’est pas encore abonné.",
+      "email_not_verified": "Confirmez votre adresse courriel avant de créer un espace de travail."
     },
     "pager": {
       "label": "Pagination",
@@ -1015,6 +1016,8 @@
       "zoneInvalid": "Choisissez l’un des fuseaux horaires proposés.",
       "create": "Créer l’espace de travail",
       "back": "Retour",
+      "unverifiedTitle": "Confirmez d’abord votre adresse courriel",
+      "unverifiedBody": "Pour créer un espace de travail, il faut une adresse courriel confirmée, afin que Writ puisse vous tenir au courant de votre essai. Ouvrez le lien du courriel reçu à l’inscription, puis revenez sur cette page dans quelques minutes.",
       "limitTitle": "Assez de nouveaux espaces de travail pour aujourd’hui",
       "limitBody": "Vous pouvez créer jusqu’à 3 espaces de travail par jour. Réessayez demain, ou écrivez-nous depuis la page de contact s’il vous en faut plus.",
       "notAllowedTitle": "Vous ne pouvez pas créer d’espace de travail",
