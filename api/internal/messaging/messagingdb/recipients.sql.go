@@ -237,6 +237,23 @@ func (q *Queries) GetRecipientForUpdate(ctx context.Context, id uuid.UUID) (Mail
 	return i, err
 }
 
+const giveUpGroups = `-- name: GiveUpGroups :execrows
+UPDATE mailing_recipients SET status = CASE WHEN status = 'queued' THEN 'cancelled' ELSE 'failed' END
+WHERE mailing_id = $1 AND variant IS NOT NULL AND status IN ('queued', 'sending')
+`
+
+// GiveUpGroups ends the sending of a mailing's test groups when their job
+// has given up (decision 0061): whoever was never tried is cancelled, as
+// when a mailing is stopped, and whoever was being sent may have been, so
+// is marked failed.
+func (q *Queries) GiveUpGroups(ctx context.Context, mailingID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, giveUpGroups, mailingID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listSentTo = `-- name: ListSentTo :many
 SELECT r.id, r.mailing_id, m.name, m.subject_en, m.subject_fr,
 	-- The subject they got, or will, is B in group b, or in the rest when

@@ -22,6 +22,14 @@ WHERE r.id = d.id;
 -- name: ReleaseHeld :execrows
 UPDATE mailing_recipients SET status = 'queued' WHERE mailing_id = $1 AND status = 'held';
 
+-- GiveUpGroups ends the sending of a mailing's test groups when their job
+-- has given up (decision 0061): whoever was never tried is cancelled, as
+-- when a mailing is stopped, and whoever was being sent may have been, so
+-- is marked failed.
+-- name: GiveUpGroups :execrows
+UPDATE mailing_recipients SET status = CASE WHEN status = 'queued' THEN 'cancelled' ELSE 'failed' END
+WHERE mailing_id = $1 AND variant IS NOT NULL AND status IN ('queued', 'sending');
+
 -- TestGroupsBusy says whether some of a mailing's test groups are still
 -- to be sent, or being sent.
 -- name: TestGroupsBusy :one

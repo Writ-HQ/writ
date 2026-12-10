@@ -37,6 +37,7 @@ export const knownActions = [
   "mailing.schedule_failed",
   "mailing.scheduled",
   "mailing.sent",
+  "mailing.test_groups_failed",
   "mailing.unscheduled",
   "mailing.winner_chosen",
   "member.invited",

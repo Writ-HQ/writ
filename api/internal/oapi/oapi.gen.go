@@ -4794,7 +4794,7 @@ type UpdateMailingRequest struct {
 	// AbTest A test of a second subject line, B, against the mailing's own, A (decision 0061). When the mailing is sent, two random groups of `share` percent of its audience each get A and B; after `wait_hours`, the rest get the winner. Subject B is written in each language the mailing is written in, and in no other (null for a language it does not have), and differs from subject A.
 	AbTest *MailingSubjectTest `json:"ab_test,omitempty"`
 
-	// Clear Fields to empty; `list_id` means everyone, and `ab_test` takes the subject test away. A field may not be both set and cleared.
+	// Clear Fields to empty; `list_id` means everyone, and `ab_test` takes the subject test away. Clearing `en` or `fr` also removes subject B in that language, and the test when it has no subject left; adding a language to a mailing with a test needs `ab_test` with subject B in it. A field may not be both set and cleared.
 	Clear *[]MailingClearableField `json:"clear,omitempty"`
 
 	// En One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.

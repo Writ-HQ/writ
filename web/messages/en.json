@@ -3161,6 +3161,7 @@
         "mailing__scheduled": "scheduled a mailing",
         "mailing__unscheduled": "unscheduled a mailing",
         "mailing__schedule_failed": "couldn’t send a scheduled mailing",
+        "mailing__test_groups_failed": "couldn’t send some of a subject test’s groups",
         "mailing__winner_chosen": "chose the winning subject of a mailing",
         "payment__received": "recorded a payment",
         "payment__refunded": "recorded a refund",

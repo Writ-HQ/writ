@@ -1,15 +1,18 @@
 package e2e
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -139,11 +142,23 @@ func TestMailingSubjectTest(t *testing.T) {
 	}
 	requireBadField(t, call(t, api, staff, http.MethodPatch, path, test(subjectBEN, nil)), "ab_test.subject_fr")
 	requireBadField(t, call(t, api, staff, http.MethodPatch, path, test("Town hall", subjectBFR)), "ab_test.subject_en")
-	requireBadField(t, call(t, api, staff, http.MethodPatch, path, map[string]any{"clear": []string{"fr"}}), "ab_test.subject_fr")
+	// Removing a language removes subject B in it; adding one needs
+	// subject B in it.
+	rec := call(t, api, staff, http.MethodPatch, path, map[string]any{"clear": []string{"fr"}})
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.Mailing](t, rec); got.AbTest == nil || got.AbTest.SubjectFr != nil || *got.AbTest.SubjectEn != subjectBEN {
+		t.Errorf("after removing French = %+v", got.AbTest)
+	}
+	requireBadField(t, call(t, api, staff, http.MethodPatch, path, map[string]any{"fr": townHall["fr"]}), "ab_test.subject_fr")
+	rec = call(t, api, staff, http.MethodPatch, path, map[string]any{"fr": townHall["fr"], "ab_test": test(subjectBEN, subjectBFR)["ab_test"]})
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.Mailing](t, rec); got.AbTest == nil || got.AbTest.SubjectFr == nil || *got.AbTest.SubjectFr != subjectBFR {
+		t.Errorf("after adding French back = %+v", got.AbTest)
+	}
 	requireBadField(t, call(t, api, staff, http.MethodPatch, path,
 		map[string]any{"ab_test": map[string]any{"subject_en": subjectBEN, "subject_fr": subjectBFR, "share": 10, "wait_hours": 30}}),
 		"ab_test.wait_hours")
-	rec := call(t, api, staff, http.MethodPatch, path, map[string]any{"clear": []string{"ab_test"}})
+	rec = call(t, api, staff, http.MethodPatch, path, map[string]any{"clear": []string{"ab_test"}})
 	requireStatus(t, rec, http.StatusOK)
 	if got := decode[oapi.Mailing](t, rec); got.AbTest != nil {
 		t.Errorf("after clearing = %+v", got.AbTest)
@@ -351,6 +366,47 @@ func TestMailingSubjectTestWinners(t *testing.T) {
 	for _, id := range []uuid.UUID{tie.Id, chosen.Id} {
 		requireStatus(t, call(t, api, owner, http.MethodPost, mailingPath(tenant, id)+"/cancel", nil), http.StatusOK)
 	}
+
+	// The provider is down for longer than the groups' job keeps trying:
+	// until its last attempt the test waits for it; at the last, whoever
+	// in the groups was not sent never will be, and the test can end.
+	outage := createMailing(t, api, staff, tenant, testedMailing("Outage"))
+	outage = sendMailing(t, api, admin, tenant, outage.Id)
+	down := &outbox{failAfter: 50}
+	sendJob := func(attempt int) error {
+		w := &messaging.SendWorker{DB: db.App, Mailer: down.mailer(), Files: testFiles}
+		return w.Work(t.Context(), &river.Job[messaging.SendArgs]{
+			JobRow: &rivertype.JobRow{Attempt: attempt, MaxAttempts: 25},
+			Args:   messaging.SendArgs{TenantID: tenant, MailingID: outage.Id, UserID: admin.id, Test: true},
+		})
+	}
+	if err := sendJob(1); err == nil {
+		t.Fatal("no error from a provider that is down")
+	}
+	decider := &messaging.TestDecideWorker{DB: db.App, TrackClicks: true, Inserter: inserter(t)}
+	decide := func() error {
+		return decider.Work(t.Context(), &river.Job[messaging.TestDecideArgs]{
+			Args: messaging.TestDecideArgs{TenantID: tenant, MailingID: outage.Id, UserID: admin.id},
+		})
+	}
+	var snoozed *river.JobSnoozeError
+	if err := decide(); !errors.As(err, &snoozed) {
+		t.Errorf("deciding while the groups wait = %v, want a snooze", err)
+	}
+	if err := sendJob(25); err == nil || !strings.HasPrefix(err.Error(), "messaging: sending: the provider is down") || strings.Contains(err.Error(), "ERROR") {
+		t.Fatal("no error from a provider that is down")
+	}
+	if got := recipientStatuses(t, tenant, admin, outage.Id); got["sent"] != 50 || got["cancelled"] != 150 || got["held"] != 800 {
+		t.Errorf("after the last attempt = %v", got)
+	}
+	requireAudit(t, tenant, owner, "mailing.test_groups_failed", `"not_sent": 150`)
+	if err := decide(); err != nil {
+		t.Fatal(err)
+	}
+	if got := getMailing(t, api, staff, tenant, outage.Id); got.Status != oapi.MailingStatusSending || got.Winner == nil {
+		t.Errorf("after the outage = %+v", got)
+	}
+	requireStatus(t, call(t, api, owner, http.MethodPost, mailingPath(tenant, outage.Id)+"/cancel", nil), http.StatusOK)
 
 	// Scheduled, it starts its test at its time; cancelled while testing,
 	// the rest are never sent and there is nothing to decide.

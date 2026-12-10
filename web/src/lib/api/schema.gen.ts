@@ -3641,7 +3641,7 @@ export interface components {
             require_opt_in?: boolean;
             picture_alt?: components["schemas"]["MailingPictureAlt"];
             ab_test?: components["schemas"]["MailingSubjectTest"];
-            /** @description Fields to empty; `list_id` means everyone, and `ab_test` takes the subject test away. A field may not be both set and cleared. */
+            /** @description Fields to empty; `list_id` means everyone, and `ab_test` takes the subject test away. Clearing `en` or `fr` also removes subject B in that language, and the test when it has no subject left; adding a language to a mailing with a test needs `ab_test` with subject B in it. A field may not be both set and cleared. */
             clear?: components["schemas"]["MailingClearableField"][];
         };
         Unsubscription: {

@@ -17,6 +17,8 @@ out of #126).
 
   Staff may set it up, like the rest of a draft. Only the subject is
   tested; the body, picture and audience are the same for everyone.
+  Removing a language from the draft removes subject B in it (and the
+  test, if no subject is left); adding a language needs subject B in it.
 - **At least 1,000 people.** Sending or a scheduled send refuses a
   mailing with a test whose audience is smaller: `409
   audience_too_small`, or `schedule_failure: audience_too_small`.
@@ -53,6 +55,13 @@ out of #126).
   - A winner can be chosen only once no one in the groups is waiting or
     being sent. A deciding job that finds them still going waits ten
     minutes and tries again.
+  - If the groups' job gives up, on its last attempt (a provider down
+    for longer than its retries), whoever in the groups was never tried
+    is cancelled and whoever was mid-send is marked failed, so the test
+    can still end and the rest can still be sent. This is recorded as
+    `mailing.test_groups_failed`. A deciding job still waiting 48 hours
+    after the end fails, and its failure is reported, since by then
+    something else is wrong.
 
   A send job marks as failed anyone left "being sent" when it finds no
   one left to send to. Without this rule, a job finishing could fail

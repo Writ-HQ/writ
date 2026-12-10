@@ -114,21 +114,47 @@ func (w *SendWorker) Timeout(*river.Job[SendArgs]) time.Duration { return 30 * t
 // sent. Each recipient is sent at most once: one taken but not known to
 // have been sent when a worker stops is marked failed, not sent again.
 func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
+	err := w.work(ctx, job.Args)
+	if err != nil && job.Args.Test && job.JobRow != nil && job.Attempt >= job.MaxAttempts {
+		// The last attempt at a subject test's groups: whoever in them is
+		// still unsent will not be, so the test can end (decision 0061).
+		err = errors.Join(err, w.giveUpGroups(ctx, job.Args))
+	}
+	return err
+}
+
+// giveUpGroups ends the sending of a mailing's test groups when their
+// job will not be tried again: whoever is unsent will not be.
+func (w *SendWorker) giveUpGroups(ctx context.Context, a SendArgs) error {
+	bg := context.WithoutCancel(ctx)
+	return database.WithTenant(bg, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
+		n, err := messagingdb.New(tx).GiveUpGroups(bg, a.MailingID)
+		if err != nil || n == 0 {
+			return err
+		}
+		return audit.Record(bg, tx, audit.Event{
+			TenantID: a.TenantID, Action: "mailing.test_groups_failed", EntityType: "mailing", EntityID: a.MailingID,
+			Metadata: map[string]any{"not_sent": n},
+		})
+	})
+}
+
+func (w *SendWorker) work(ctx context.Context, args SendArgs) error {
 	if w.Mailer.Sender == nil {
 		return errNoMailer
 	}
 	pictures := pictureCache{files: w.Files}
 	for {
-		b, done, err := w.claim(ctx, job.Args)
+		b, done, err := w.claim(ctx, args)
 		if err != nil || done {
 			return err
 		}
 		if b.inline, err = pictures.inline(ctx, b.picture); err != nil {
 			// The recipients taken go back in the queue, as when the
 			// provider is down.
-			return errors.Join(err, w.requeue(ctx, job.Args, b.recipients))
+			return errors.Join(err, w.requeue(ctx, args, b.recipients))
 		}
-		if err := w.deliver(ctx, job.Args, b); err != nil {
+		if err := w.deliver(ctx, args, b); err != nil {
 			return err
 		}
 	}

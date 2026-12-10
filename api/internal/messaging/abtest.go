@@ -61,8 +61,12 @@ const (
 	// when clicks are not counted and no one has chosen.
 	FallbackAfter = 24 * time.Hour
 	// testBusySnooze is how long the deciding job waits for groups still
-	// being sent.
+	// being sent, and testBusyLimit how long after the end of the test it
+	// keeps waiting. The groups' job gives up well before (marking whoever
+	// it could not send failed), so past the limit something is wrong: the
+	// job fails, and its last failure is reported.
 	testBusySnooze = 10 * time.Minute
+	testBusyLimit  = 2 * FallbackAfter
 )
 
 // TestShares are the shares of the audience a test group may have, in
@@ -287,6 +291,7 @@ func (w *TestDecideWorker) Work(ctx context.Context, job *river.Job[TestDecideAr
 	if err != nil {
 		return err
 	}
+	var ends time.Time
 	err = database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
 		q := messagingdb.New(tx)
 		row, err := q.GetMailingForUpdate(ctx, a.MailingID)
@@ -299,6 +304,7 @@ func (w *TestDecideWorker) Work(ctx context.Context, job *river.Job[TestDecideAr
 		if Status(row.Status) != StatusTesting || row.Winner != nil || row.TestEndsAt == nil {
 			return nil
 		}
+		ends = *row.TestEndsAt
 		if a.Fallback {
 			_, err := chooseWinner(ctx, tx, inserter, a.TenantID, row, VariantA, WonByFallback, uuid.Nil)
 			return err
@@ -321,10 +327,17 @@ func (w *TestDecideWorker) Work(ctx context.Context, job *river.Job[TestDecideAr
 		return err
 	})
 	if errors.Is(err, ErrTestBusy) {
+		if time.Since(ends) > testBusyLimit {
+			return errTestStuck
+		}
 		return river.JobSnooze(testBusySnooze)
 	}
 	return err
 }
+
+// errTestStuck is the deciding job's error when a test's groups are still
+// unsent testBusyLimit after its end.
+var errTestStuck = errors.New("messaging: a subject test's groups are still unsent long after the test's end")
 
 func testBusy(busy bool) error {
 	if busy {

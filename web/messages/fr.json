@@ -3161,6 +3161,7 @@
         "mailing__scheduled": "a programmé un envoi",
         "mailing__unscheduled": "a déprogrammé un envoi",
         "mailing__schedule_failed": "n’a pas pu faire partir un envoi programmé",
+        "mailing__test_groups_failed": "n’a pas pu envoyer une partie des groupes d’un test d’objet",
         "mailing__winner_chosen": "a choisi l’objet gagnant d’un envoi",
         "payment__received": "a enregistré un paiement",
         "payment__refunded": "a enregistré un remboursement",

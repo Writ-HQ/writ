@@ -435,6 +435,21 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 			test = p.Test
 		case p.ClearTest:
 			test = nil
+		case test != nil:
+			// Removing a language removes subject B in it, and a test
+			// left with no subject goes (decision 0061). Adding one needs
+			// subject B in it, sent with it.
+			kept := *test
+			if en == nil {
+				kept.SubjectEN = nil
+			}
+			if fr == nil {
+				kept.SubjectFR = nil
+			}
+			test = &kept
+			if kept.SubjectEN == nil && kept.SubjectFR == nil {
+				test = nil
+			}
 		}
 		altEN, altFR := cur.PictureAlt["en"], cur.PictureAlt["fr"]
 		for _, a := range []struct {
