@@ -14,8 +14,8 @@ import (
 )
 
 const cancelSending = `-- name: CancelSending :one
-UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status IN ('testing', 'sending')
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+UPDATE mailings SET status = 'cancelled', finished_at = now(), held_until = NULL WHERE id = $1 AND status IN ('testing', 'sending')
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
 func (q *Queries) CancelSending(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -58,6 +58,10 @@ func (q *Queries) CancelSending(ctx context.Context, id uuid.UUID) (Mailing, err
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
@@ -66,7 +70,7 @@ const chooseWinner = `-- name: ChooseWinner :one
 UPDATE mailings SET status = 'sending', winner = $1, winner_how = $2,
 	winner_chosen_by = $3, winner_chosen_at = now()
 WHERE id = $4 AND status = 'testing' AND winner IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
 type ChooseWinnerParams struct {
@@ -123,6 +127,10 @@ func (q *Queries) ChooseWinner(ctx context.Context, arg ChooseWinnerParams) (Mai
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
@@ -133,7 +141,7 @@ INSERT INTO mailings (tenant_id, name, subject_en, body_en, subject_fr, body_fr,
 VALUES (current_tenant_id(), $1, $2, $3, $4,
 	$5, $6, $7, $8,
 	$9, $10, $11, $12)
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
 type CreateMailingParams struct {
@@ -204,6 +212,10 @@ func (q *Queries) CreateMailing(ctx context.Context, arg CreateMailingParams) (M
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
@@ -225,7 +237,7 @@ func (q *Queries) DeleteDraft(ctx context.Context, id uuid.UUID) (int64, error) 
 }
 
 const finishSending = `-- name: FinishSending :execrows
-UPDATE mailings SET status = 'sent', finished_at = now() WHERE id = $1 AND status = 'sending'
+UPDATE mailings SET status = 'sent', finished_at = now(), held_until = NULL WHERE id = $1 AND status = 'sending'
 `
 
 func (q *Queries) FinishSending(ctx context.Context, id uuid.UUID) (int64, error) {
@@ -237,7 +249,7 @@ func (q *Queries) FinishSending(ctx context.Context, id uuid.UUID) (int64, error
 }
 
 const getMailing = `-- name: GetMailing :one
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at FROM mailings WHERE id = $1 AND deleted_at IS NULL
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until FROM mailings WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetMailing(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -280,12 +292,16 @@ func (q *Queries) GetMailing(ctx context.Context, id uuid.UUID) (Mailing, error)
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
 
 const getMailingForUpdate = `-- name: GetMailingForUpdate :one
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at FROM mailings WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until FROM mailings WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -328,6 +344,10 @@ func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailin
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
@@ -345,8 +365,72 @@ func (q *Queries) HasSentMailing(ctx context.Context) (bool, error) {
 	return exists, err
 }
 
+const holdForReview = `-- name: HoldForReview :one
+UPDATE mailings SET status = 'in_review', review_requested_at = now(), review_requested_by = $1,
+	recipient_count = $2, scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL,
+	review_refusal = NULL
+WHERE id = $3 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
+`
+
+type HoldForReviewParams struct {
+	RequestedBy    uuid.NullUUID
+	RecipientCount pgtype.Int4
+	ID             uuid.UUID
+}
+
+// HoldForReview makes a draft or scheduled mailing wait for review, with
+// the size its audience had.
+func (q *Queries) HoldForReview(ctx context.Context, arg HoldForReviewParams) (Mailing, error) {
+	row := q.db.QueryRow(ctx, holdForReview, arg.RequestedBy, arg.RecipientCount, arg.ID)
+	var i Mailing
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.Name,
+		&i.SubjectEn,
+		&i.BodyEn,
+		&i.SubjectFr,
+		&i.BodyFr,
+		&i.ListID,
+		&i.RequireOptIn,
+		&i.RecipientCount,
+		&i.CreatedBy,
+		&i.SentBy,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
+	)
+	return i, err
+}
+
 const listMailings = `-- name: ListMailings :many
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at FROM mailings
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until FROM mailings
 WHERE deleted_at IS NULL
 	AND ($1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id < $1::uuid)
 ORDER BY id DESC
@@ -405,6 +489,10 @@ func (q *Queries) ListMailings(ctx context.Context, arg ListMailingsParams) ([]M
 			&i.WinnerHow,
 			&i.WinnerChosenBy,
 			&i.WinnerChosenAt,
+			&i.ReviewRequestedAt,
+			&i.ReviewRequestedBy,
+			&i.ReviewRefusal,
+			&i.HeldUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -480,12 +568,114 @@ func (q *Queries) MailingStats(ctx context.Context, mailingIds []uuid.UUID) ([]M
 	return items, nil
 }
 
+const mailingsInReview = `-- name: MailingsInReview :many
+SELECT tenant_id::uuid AS tenant_id, tenant_name::text AS tenant_name, tenant_kind::text AS tenant_kind,
+	mailing_id::uuid AS mailing_id, from_name::text AS from_name, reply_to::text AS reply_to,
+	coalesce(subject_en, '')::text AS subject_en, coalesce(body_en, '')::text AS body_en,
+	coalesce(subject_fr, '')::text AS subject_fr, coalesce(body_fr, '')::text AS body_fr,
+	recipient_count::integer AS recipient_count, requested_at::timestamptz AS requested_at
+FROM mailings_in_review()
+`
+
+type MailingsInReviewRow struct {
+	TenantID       uuid.UUID
+	TenantName     string
+	TenantKind     string
+	MailingID      uuid.UUID
+	FromName       string
+	ReplyTo        string
+	SubjectEn      string
+	BodyEn         string
+	SubjectFr      string
+	BodyFr         string
+	RecipientCount int32
+	RequestedAt    time.Time
+}
+
+func (q *Queries) MailingsInReview(ctx context.Context) ([]MailingsInReviewRow, error) {
+	rows, err := q.db.Query(ctx, mailingsInReview)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MailingsInReviewRow{}
+	for rows.Next() {
+		var i MailingsInReviewRow
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.TenantName,
+			&i.TenantKind,
+			&i.MailingID,
+			&i.FromName,
+			&i.ReplyTo,
+			&i.SubjectEn,
+			&i.BodyEn,
+			&i.SubjectFr,
+			&i.BodyFr,
+			&i.RecipientCount,
+			&i.RequestedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reviewMailing = `-- name: ReviewMailing :many
+SELECT requested_by::uuid AS requested_by, coalesce(scheduled_at, now())::timestamptz AS scheduled_at
+FROM review_mailing($1::uuid, $2::uuid, $3::boolean, $4::text)
+`
+
+type ReviewMailingParams struct {
+	TenantID  uuid.UUID
+	MailingID uuid.UUID
+	Approve   bool
+	Note      string
+}
+
+type ReviewMailingRow struct {
+	RequestedBy uuid.UUID
+	ScheduledAt time.Time
+}
+
+// ReviewMailing runs inside database.WithUser as a platform administrator;
+// the function checks that and records the decision (migration 00075).
+// scheduled_at is only meaningful when approving.
+func (q *Queries) ReviewMailing(ctx context.Context, arg ReviewMailingParams) ([]ReviewMailingRow, error) {
+	rows, err := q.db.Query(ctx, reviewMailing,
+		arg.TenantID,
+		arg.MailingID,
+		arg.Approve,
+		arg.Note,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReviewMailingRow{}
+	for rows.Next() {
+		var i ReviewMailingRow
+		if err := rows.Scan(&i.RequestedBy, &i.ScheduledAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const scheduleMailing = `-- name: ScheduleMailing :one
 
 UPDATE mailings SET status = 'scheduled', scheduled_at = $1, scheduled_by = $2,
 	schedule_failure = NULL
 WHERE id = $3 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
 type ScheduleMailingParams struct {
@@ -535,15 +725,47 @@ func (q *Queries) ScheduleMailing(ctx context.Context, arg ScheduleMailingParams
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
+}
+
+const sentSince = `-- name: SentSince :one
+SELECT count(*)::integer FROM mailing_recipients
+WHERE tenant_id = current_tenant_id() AND ((status = 'sent' AND sent_at >= $1::timestamptz) OR status = 'sending')
+`
+
+// SentSince counts what the tenant's mailings sent since a time, and what
+// is being sent now.
+func (q *Queries) SentSince(ctx context.Context, since time.Time) (int32, error) {
+	row := q.db.QueryRow(ctx, sentSince, since)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const setHeldUntil = `-- name: SetHeldUntil :exec
+UPDATE mailings SET held_until = $1 WHERE id = $2 AND held_until IS DISTINCT FROM $1
+`
+
+type SetHeldUntilParams struct {
+	HeldUntil *time.Time
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetHeldUntil(ctx context.Context, arg SetHeldUntilParams) error {
+	_, err := q.db.Exec(ctx, setHeldUntil, arg.HeldUntil, arg.ID)
+	return err
 }
 
 const setMailingPicture = `-- name: SetMailingPicture :one
 UPDATE mailings SET picture_id = $1, picture_key = $2,
 	picture_width = $3, picture_height = $4
 WHERE id = $5 AND status = 'draft' AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
 type SetMailingPictureParams struct {
@@ -602,15 +824,19 @@ func (q *Queries) SetMailingPicture(ctx context.Context, arg SetMailingPicturePa
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
 
 const startSending = `-- name: StartSending :one
 UPDATE mailings SET status = $1, sent_by = $2, started_at = now(),
-	recipient_count = $3, schedule_failure = NULL, test_ends_at = $4
+	recipient_count = $3, schedule_failure = NULL, review_refusal = NULL, test_ends_at = $4
 WHERE id = $5 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
 type StartSendingParams struct {
@@ -669,6 +895,10 @@ func (q *Queries) StartSending(ctx context.Context, arg StartSendingParams) (Mai
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
@@ -677,7 +907,7 @@ const unscheduleMailing = `-- name: UnscheduleMailing :one
 UPDATE mailings SET status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
 	schedule_failure = $1
 WHERE id = $2 AND status = 'scheduled' AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
 type UnscheduleMailingParams struct {
@@ -727,6 +957,10 @@ func (q *Queries) UnscheduleMailing(ctx context.Context, arg UnscheduleMailingPa
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
@@ -737,9 +971,9 @@ UPDATE mailings SET name = $1, subject_en = $2, body_en = $3,
 	require_opt_in = $7, picture_alt_en = $8, picture_alt_fr = $9,
 	test_subject_en = $10, test_subject_fr = $11,
 	test_share = $12, test_wait_hours = $13,
-	status = 'draft', scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL
+	status = 'draft', scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL, review_refusal = NULL
 WHERE id = $14 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
 `
 
 type UpdateDraftParams struct {
@@ -814,6 +1048,10 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) (Maili
 		&i.WinnerHow,
 		&i.WinnerChosenBy,
 		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
 	)
 	return i, err
 }
@@ -883,4 +1121,61 @@ func (q *Queries) VariantStats(ctx context.Context, mailingIds []uuid.UUID) ([]V
 		return nil, err
 	}
 	return items, nil
+}
+
+const withdrawReview = `-- name: WithdrawReview :one
+
+UPDATE mailings SET status = 'draft', review_requested_at = NULL, review_requested_by = NULL
+WHERE id = $1 AND status = 'in_review' AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at, review_requested_at, review_requested_by, review_refusal, held_until
+`
+
+// Review and the daily limit during a trial (decision 0067).
+// WithdrawReview returns a mailing waiting for review to draft.
+func (q *Queries) WithdrawReview(ctx context.Context, id uuid.UUID) (Mailing, error) {
+	row := q.db.QueryRow(ctx, withdrawReview, id)
+	var i Mailing
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.Name,
+		&i.SubjectEn,
+		&i.BodyEn,
+		&i.SubjectFr,
+		&i.BodyFr,
+		&i.ListID,
+		&i.RequireOptIn,
+		&i.RecipientCount,
+		&i.CreatedBy,
+		&i.SentBy,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
+		&i.ReviewRequestedAt,
+		&i.ReviewRequestedBy,
+		&i.ReviewRefusal,
+		&i.HeldUntil,
+	)
+	return i, err
 }

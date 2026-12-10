@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { Pill } from "@/components/ui/pill";
 
 import { Container, SectionTitle } from "./container";
+import { useStart } from "./start";
 
 type Key = "candidates" | "ridings" | "offices" | "advocacy";
 
@@ -16,6 +17,7 @@ type Key = "candidates" | "ridings" | "offices" | "advocacy";
 // quotes: there are no customers yet, and no quote is invented.
 export function BuiltFor() {
   const t = useTranslations("Landing.builtFor");
+  const start = useStart(t("cta"));
   const cards: { key: Key; sky: string }[] = [
     { key: "candidates", sky: "bg-sky" },
     { key: "ridings", sky: "bg-dawn" },
@@ -32,8 +34,8 @@ export function BuiltFor() {
             <br />
             {t("title2")}
           </SectionTitle>
-          <Pill variant="outline" size="feature" href="/waitlist">
-            {t("cta")}
+          <Pill variant="outline" size="feature" href={start.href}>
+            {start.label}
           </Pill>
         </div>
 

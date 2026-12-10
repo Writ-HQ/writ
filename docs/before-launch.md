@@ -18,6 +18,20 @@ and verified, with the date.
 
 ## Before launch
 
+- [ ] **Self-service sign-up stays closed until these are done**
+      (decision 0067). `TENANT_SELF_SERVE`, `TENANT_TRIALS` and the web
+      app's `SIGNUP_OPEN` stay off in every deployed environment, and
+      Zitadel's Register allowed off, until: billing is on (#123), so a
+      trial has something to end in; runbooks/zitadel-web-app.md,
+      "Opening sign-up", is done (Google, Microsoft, passkeys checked
+      against Force MFA, Zitadel's limits noted); `ABUSE_EMAIL` names an
+      address someone reads; and someone at Writ is named to review
+      large first mailings each working day.
+- [ ] **A screen for reviewing mailings.** Platform admins approve or
+      refuse a trial's large first mailing through the API only
+      (`/v1/admin/mailing-reviews`); build a page in the web app before
+      sign-up opens, so a reviewer never needs a token. See
+      decisions/0067.
 - [ ] **Payments stay off until #123 answers data residency.** Stripe
       stores payment data outside Canada. Set `STRIPE_SECRET_KEY` in no
       deployed environment until #123 says it is acceptable, and for

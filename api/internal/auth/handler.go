@@ -15,20 +15,27 @@ import (
 // platform administrators.
 type Handler struct {
 	accounts *Accounts
-	// mayCreate says whether a user may create a workspace; nil is only
-	// platform administrators. The tenants module decides (it imports this
-	// one, so it is passed in).
-	mayCreate func(User) bool
+	// creation says whether a user may create a workspace now, and of
+	// which kinds; nil is only platform administrators, of any kind. The
+	// tenants module decides (it imports this one, so it is passed in).
+	creation func(context.Context, User) (WorkspaceCreation, error)
+}
+
+// WorkspaceCreation is whether a user may create a workspace now, and the
+// kinds they may choose (decision 0067).
+type WorkspaceCreation struct {
+	Allowed bool
+	Kinds   []string
 }
 
 // NewHandler returns a Handler. accounts may be nil where no test calls
 // the platform operations.
 func NewHandler(accounts *Accounts) *Handler { return &Handler{accounts: accounts} }
 
-// WithWorkspaceCreation sets who GetMe says may create a workspace:
-// tenants.Service.CanCreate.
-func (h *Handler) WithWorkspaceCreation(mayCreate func(User) bool) *Handler {
-	h.mayCreate = mayCreate
+// WithWorkspaceCreation sets what GetMe says about creating a workspace:
+// tenants.Service.Creation.
+func (h *Handler) WithWorkspaceCreation(creation func(context.Context, User) (WorkspaceCreation, error)) *Handler {
+	h.creation = creation
 	return h
 }
 
@@ -40,13 +47,28 @@ func (h *Handler) GetMe(ctx context.Context, _ oapi.GetMeRequestObject) (oapi.Ge
 		// is not public, so this is a wiring mistake, not a client error.
 		return nil, errors.New("auth: GetMe reached without an authenticated user")
 	}
+	creation := WorkspaceCreation{Allowed: user.PlatformAdmin}
+	if user.PlatformAdmin {
+		creation.Kinds = []string{"office", "campaign", "advocacy", "charity", "business"}
+	}
+	if h.creation != nil {
+		var err error
+		if creation, err = h.creation(ctx, user); err != nil {
+			return nil, err
+		}
+	}
+	kinds := make([]oapi.TenantKind, len(creation.Kinds))
+	for i, k := range creation.Kinds {
+		kinds[i] = oapi.TenantKind(k)
+	}
 	return oapi.GetMe200JSONResponse{
 		Id:                 openapi_types.UUID(user.ID),
 		Email:              user.Email,
 		DisplayName:        user.DisplayName,
 		Locale:             oapi.CurrentUserLocale(user.Locale),
 		PlatformAdmin:      user.PlatformAdmin,
-		CanCreateWorkspace: user.PlatformAdmin || (h.mayCreate != nil && h.mayCreate(user)),
+		CanCreateWorkspace: creation.Allowed,
+		WorkspaceKinds:     kinds,
 	}, nil
 }
 

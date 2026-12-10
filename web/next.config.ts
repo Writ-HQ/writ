@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
   // (src/lib/flags.ts). Changing it takes a new build.
   env: {
     AUTH_PAGES_ENABLED: process.env.AUTH_PAGES_ENABLED === "true" ? "true" : "false",
+    SIGNUP_OPEN: process.env.SIGNUP_OPEN === "true" ? "true" : "false",
+    ABUSE_EMAIL: process.env.ABUSE_EMAIL ?? "",
     NEXT_PUBLIC_SENTRY_RELEASE: release(),
     // The root error page has no translations loaded: its words, from
     // both message files, are written into the build instead of shipping

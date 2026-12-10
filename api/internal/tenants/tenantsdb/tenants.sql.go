@@ -13,6 +13,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countWorkspaceCreationsSince = `-- name: CountWorkspaceCreationsSince :one
+SELECT count(*)::integer FROM workspace_creations WHERE user_id = current_user_id() AND created_at > $1
+`
+
+func (q *Queries) CountWorkspaceCreationsSince(ctx context.Context, since time.Time) (int32, error) {
+	row := q.db.QueryRow(ctx, countWorkspaceCreationsSince, since)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createTenant = `-- name: CreateTenant :one
 
 INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone, billing_status, trial_ends_at,
@@ -166,6 +177,17 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 	return i, err
 }
 
+const hadTrial = `-- name: HadTrial :one
+SELECT EXISTS (SELECT 1 FROM workspace_creations WHERE user_id = current_user_id() AND trial)
+`
+
+func (q *Queries) HadTrial(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hadTrial)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listTenantsForCurrentUser = `-- name: ListTenantsForCurrentUser :many
 SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, t.sections, t.province, t.government_level, m.id AS member_id, m.role
 FROM tenants t
@@ -256,6 +278,34 @@ func (q *Queries) LockCurrentTenant(ctx context.Context) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const lockWorkspaceCreations = `-- name: LockWorkspaceCreations :exec
+
+SELECT pg_advisory_xact_lock(hashtextextended('workspace_creations:' || current_user_id()::text, 0))
+`
+
+// Workspace creations (decision 0067): the caller's own, through
+// row-level security on app.user_id.
+// LockWorkspaceCreations makes one person's creations wait for each
+// other, so two at once cannot both pass the day's limit.
+func (q *Queries) LockWorkspaceCreations(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockWorkspaceCreations)
+	return err
+}
+
+const recordWorkspaceCreation = `-- name: RecordWorkspaceCreation :exec
+INSERT INTO workspace_creations (user_id, tenant_id, trial) VALUES (current_user_id(), $1, $2)
+`
+
+type RecordWorkspaceCreationParams struct {
+	TenantID uuid.UUID
+	Trial    bool
+}
+
+func (q *Queries) RecordWorkspaceCreation(ctx context.Context, arg RecordWorkspaceCreationParams) error {
+	_, err := q.db.Exec(ctx, recordWorkspaceCreation, arg.TenantID, arg.Trial)
+	return err
 }
 
 const resolveTenantForCurrentUser = `-- name: ResolveTenantForCurrentUser :one

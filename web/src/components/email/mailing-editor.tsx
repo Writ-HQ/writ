@@ -83,7 +83,8 @@ type Actions = {
   create: (locale: string, body: unknown) => Promise<ActionResult<{ id: string }>>;
   update: (locale: string, id: string, body: unknown) => Promise<ActionResult>;
   test: (locale: string, id: string) => Promise<ActionResult>;
-  send: (locale: string, id: string) => Promise<ActionResult>;
+  /** True when the mailing went for review instead of out (decision 0067). */
+  send: (locale: string, id: string) => Promise<ActionResult<boolean>>;
   remove: (locale: string, id: string) => Promise<ActionResult>;
   /** Who the saved draft would go to now (decision 0031). */
   count: (locale: string, id: string) => Promise<ActionResult<MailingAudience>>;
@@ -102,6 +103,8 @@ export type Scheduling = {
   /** Its time while scheduled, else null. */
   at: string | null;
   failure: ScheduleFailure | null;
+  /** The note Writ's reviewer left when refusing it, on a draft (decision 0067). */
+  refusal: string | null;
 };
 
 /**
@@ -295,6 +298,14 @@ export function MailingEditor({
 
   return (
     <div className="flex flex-col gap-5">
+      {scheduling.refusal && (
+        <div role="note" className="rounded-[20px] bg-warning/10 px-5 py-4 text-[13.5px] leading-[1.55]">
+          <p className="font-semibold">{t("refused.title")}</p>
+          <p className="mt-0.5 text-ink/80">{t("refused.body")}</p>
+          <p className="mt-1 whitespace-pre-line text-ink/80">{scheduling.refusal}</p>
+          <p className="mt-1 text-ink/80">{t("refused.after")}</p>
+        </div>
+      )}
       {scheduling.failure && (
         <div role="note" className="rounded-[20px] bg-warning/10 px-5 py-4 text-[13.5px] leading-[1.55]">
           <p className="font-semibold">{t("failed.title")}</p>
@@ -422,7 +433,8 @@ function SendPanel({
                 }
                 confirmLabel={t("confirm")}
                 onConfirm={async () => {
-                  const result = await send.run([locale, mailingId], t("started"));
+                  const result = await send.run([locale, mailingId]);
+                  if (result.ok) toast.success(result.data ? t("inReview") : t("started"));
                   return result.ok;
                 }}
               >

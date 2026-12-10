@@ -45,6 +45,10 @@ export function isUnsent(status: MailingStatus): boolean {
   return status === "draft" || status === "scheduled";
 }
 
+/** The safeguards on a workspace's free trial, as the API has them (decision 0067, messaging/review.go). */
+export const reviewThreshold = 500;
+export const dailyTrialLimit = 200;
+
 /** Whether a mailing is going out: being sent, or its subject test's groups are (decision 0061). */
 export function isGoing(status: MailingStatus): boolean {
   return status === "sending" || status === "testing";

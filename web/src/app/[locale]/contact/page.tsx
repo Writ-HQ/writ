@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import type { ComponentType, SVGProps } from "react";
 
+import { AbuseContact } from "@/components/abuse-contact";
 import { ContactForm } from "@/components/contact/contact-form";
 import { Container } from "@/components/landing/container";
 import { Footer } from "@/components/landing/footer";
@@ -93,6 +94,7 @@ function ContactBody({ topic }: { topic?: Topic }) {
                   ),
                 })}
               </p>
+              <AbuseContact className="mt-3 text-[13px] leading-5 text-muted" linkClassName="text-ink" />
             </div>
           </div>
         </div>

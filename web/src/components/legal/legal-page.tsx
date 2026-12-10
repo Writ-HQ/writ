@@ -1,6 +1,7 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { AbuseContact } from "@/components/abuse-contact";
 import { Container } from "@/components/landing/container";
 import { ChevronDown } from "@/components/ui/icons";
 import { facts } from "@/content/legal/facts";
@@ -159,6 +160,7 @@ export function LegalPage({
               </div>
             </section>
           ))}
+          <AbuseContact className="mt-16 rounded-[20px] bg-panel px-8 py-6 text-[16px] leading-[26px] text-ink/80 ring-1 ring-line" linkClassName="text-ink" />
         </article>
       </div>
     </Container>

@@ -47,14 +47,15 @@ type AutomaticSend struct {
 }
 
 type MailSetting struct {
-	ID            uuid.UUID
-	TenantID      uuid.UUID
-	FromName      string
-	ReplyTo       string
-	PostalAddress string
-	UpdatedBy     uuid.UUID
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	FromName            string
+	ReplyTo             string
+	PostalAddress       string
+	UpdatedBy           uuid.UUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	LargeSendApprovedAt *time.Time
 }
 
 type MailTemplate struct {
@@ -73,42 +74,46 @@ type MailTemplate struct {
 }
 
 type Mailing struct {
-	ID              uuid.UUID
-	TenantID        uuid.UUID
-	Status          string
-	Name            string
-	SubjectEn       *string
-	BodyEn          *string
-	SubjectFr       *string
-	BodyFr          *string
-	ListID          uuid.NullUUID
-	RequireOptIn    bool
-	RecipientCount  pgtype.Int4
-	CreatedBy       uuid.UUID
-	SentBy          uuid.NullUUID
-	StartedAt       *time.Time
-	FinishedAt      *time.Time
-	DeletedAt       *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	ScheduledAt     *time.Time
-	ScheduledBy     uuid.NullUUID
-	ScheduleFailure *string
-	PictureID       uuid.NullUUID
-	PictureKey      *string
-	PictureWidth    pgtype.Int4
-	PictureHeight   pgtype.Int4
-	PictureAltEn    string
-	PictureAltFr    string
-	TestSubjectEn   *string
-	TestSubjectFr   *string
-	TestShare       pgtype.Int2
-	TestWaitHours   pgtype.Int2
-	TestEndsAt      *time.Time
-	Winner          *string
-	WinnerHow       *string
-	WinnerChosenBy  uuid.NullUUID
-	WinnerChosenAt  *time.Time
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	Status            string
+	Name              string
+	SubjectEn         *string
+	BodyEn            *string
+	SubjectFr         *string
+	BodyFr            *string
+	ListID            uuid.NullUUID
+	RequireOptIn      bool
+	RecipientCount    pgtype.Int4
+	CreatedBy         uuid.UUID
+	SentBy            uuid.NullUUID
+	StartedAt         *time.Time
+	FinishedAt        *time.Time
+	DeletedAt         *time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	ScheduledAt       *time.Time
+	ScheduledBy       uuid.NullUUID
+	ScheduleFailure   *string
+	PictureID         uuid.NullUUID
+	PictureKey        *string
+	PictureWidth      pgtype.Int4
+	PictureHeight     pgtype.Int4
+	PictureAltEn      string
+	PictureAltFr      string
+	TestSubjectEn     *string
+	TestSubjectFr     *string
+	TestShare         pgtype.Int2
+	TestWaitHours     pgtype.Int2
+	TestEndsAt        *time.Time
+	Winner            *string
+	WinnerHow         *string
+	WinnerChosenBy    uuid.NullUUID
+	WinnerChosenAt    *time.Time
+	ReviewRequestedAt *time.Time
+	ReviewRequestedBy uuid.NullUUID
+	ReviewRefusal     *string
+	HeldUntil         *time.Time
 }
 
 type MailingRecipient struct {

@@ -24,6 +24,7 @@ import { Link } from "@/i18n/navigation";
 import { authPagesEnabled } from "@/lib/flags";
 
 import { Glide } from "./glide";
+import { useStart } from "./start";
 
 type MenuItem = {
   label: string;
@@ -221,6 +222,7 @@ function ProgressiveBlur() {
 
 export function Navbar() {
   const t = useTranslations("Landing.nav");
+  const start = useStart(t("start"));
   const menus = useMenus();
 
   // Transparent and borderless: the hero's sky runs up behind it, and the
@@ -249,8 +251,8 @@ export function Navbar() {
           <Pill variant="outline" size="sm" href="/contact?topic=demo" className="hidden md:inline-flex">
             {t("demo")}
           </Pill>
-          <Pill size="sm" href="/waitlist">
-            {t("start")}
+          <Pill size="sm" href={start.href}>
+            {start.label}
           </Pill>
 
           {/* Small screens: the same links in a disclosure. */}

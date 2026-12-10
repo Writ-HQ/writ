@@ -47,6 +47,19 @@ var (
 	// ErrInvalidCursor means the pagination cursor was not one this
 	// service issued.
 	ErrInvalidCursor = errors.New("tenants: invalid cursor")
+	// ErrWorkspaceLimit means the caller has created as many workspaces as
+	// a person may in a day (MaxCreationsPerDay, decision 0067).
+	ErrWorkspaceLimit = errors.New("tenants: too many workspaces created today")
+)
+
+// Self-service limits (decision 0067). Platform administrators, who set
+// workspaces up for others, have neither.
+const (
+	// MaxCreationsPerDay is how many workspaces one person may create in
+	// any 24 hours.
+	MaxCreationsPerDay = 3
+	// CreationWindow is the period MaxCreationsPerDay counts over.
+	CreationWindow = 24 * time.Hour
 )
 
 // InvalidError reports input that failed validation. Field is the name of
@@ -238,9 +251,61 @@ const (
 	slugConstraint  = "tenants_slug_key"
 )
 
-// CanCreate reports whether the user may create a tenant.
+// CanCreate reports whether the user may create a tenant at all, before
+// the day's limit (MayCreateNow) and the kinds they may choose.
 func (s *Service) CanCreate(user auth.User) bool {
 	return s.opts.SelfServe || user.PlatformAdmin
+}
+
+// CreatableKinds are the kinds the user may create, in Kinds' order; none
+// if they may create no tenant. A campaign only by a platform
+// administrator: self-service offers none until the election lawyer agrees
+// (decisions 0047 and 0067).
+func (s *Service) CreatableKinds(user auth.User) []Kind {
+	if !s.CanCreate(user) {
+		return nil
+	}
+	out := make([]Kind, 0, len(Kinds))
+	for _, k := range Kinds {
+		if k != KindCampaign || user.PlatformAdmin {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// MayCreateKind reports whether the user may create a tenant of kind.
+func (s *Service) MayCreateKind(user auth.User, kind Kind) bool {
+	return slices.Contains(s.CreatableKinds(user), kind)
+}
+
+// Creation is what GET /v1/me says about creating workspaces: whether
+// the user may create one now, within the day's limit, and of which
+// kinds.
+func (s *Service) Creation(ctx context.Context, user auth.User) (auth.WorkspaceCreation, error) {
+	kinds := s.CreatableKinds(user)
+	out := auth.WorkspaceCreation{Kinds: make([]string, len(kinds))}
+	for i, k := range kinds {
+		out.Kinds[i] = string(k)
+	}
+	if len(kinds) == 0 {
+		return out, nil
+	}
+	if user.PlatformAdmin {
+		out.Allowed = true
+		return out, nil
+	}
+	var made int32
+	err := database.WithUser(ctx, s.db, user.ID, func(tx pgx.Tx) error {
+		var err error
+		made, err = tenantsdb.New(tx).CountWorkspaceCreationsSince(ctx, time.Now().Add(-CreationWindow))
+		return err
+	})
+	if err != nil {
+		return out, fmt.Errorf("tenants: counting the workspaces created today: %w", err)
+	}
+	out.Allowed = made < MaxCreationsPerDay
+	return out, nil
 }
 
 // NewTenant is a tenant to create. Kind is required and can never be
@@ -272,6 +337,9 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 	kind := n.Kind
 	if err := validKind(kind); err != nil {
 		return Membership{}, err
+	}
+	if !s.MayCreateKind(user, kind) {
+		return Membership{}, ErrForbidden
 	}
 	var sections []Section
 	if n.Setup != nil {
@@ -320,7 +388,6 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 		return Membership{}, err
 	}
 
-	billing := newBilling(s.opts.Trials, kind, time.Now())
 	for range slugAttempts {
 		// The caller chooses the id so that the transaction can act as
 		// the new tenant while creating it: that is what lets the insert
@@ -335,13 +402,30 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 		)
 		err = database.WithTenant(ctx, s.db, id, user.ID, func(tx pgx.Tx) error {
 			q := tenantsdb.New(tx)
-			var err error
+			trials, spent, err := s.selfServeLimits(ctx, q, user)
+			if err != nil {
+				return err
+			}
+			now := time.Now()
+			billing := newBilling(trials, kind, now)
+			if spent && billing.Status == BillingTrial {
+				// Only a person's first workspace gets a trial (decision
+				// 0067): a later one starts with it over, read-only until
+				// paid for, never comped.
+				ended := now.UTC().Truncate(time.Microsecond)
+				billing.TrialEndsAt = &ended
+			}
 			created, err = q.CreateTenant(ctx, tenantsdb.CreateTenantParams{
 				ID: id, Name: name, Slug: s.opts.NewSlug(name), Kind: string(kind), DefaultLocale: defaultLocale,
 				TimeZone: timeZone, BillingStatus: string(billing.Status), TrialEndsAt: billing.TrialEndsAt,
 				Sections: sectionStrings(sections), Province: province, GovernmentLevel: level,
 			})
 			if err != nil {
+				return err
+			}
+			if err := q.RecordWorkspaceCreation(ctx, tenantsdb.RecordWorkspaceCreationParams{
+				TenantID: id, Trial: billing.Status == BillingTrial && !spent,
+			}); err != nil {
 				return err
 			}
 			owner, err = q.CreateMembership(ctx, tenantsdb.CreateMembershipParams{
@@ -371,6 +455,33 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 		return Membership{Tenant: fromRow(created), MemberID: owner.ID, Role: RoleOwner}, nil
 	}
 	return Membership{}, errors.New("tenants: could not generate a unique slug")
+}
+
+// selfServeLimits applies the limits on self-service inside the creating
+// transaction (decision 0067): someone who is not a platform administrator
+// creates at most MaxCreationsPerDay workspaces in a day, and only their
+// first gets a trial. It answers whether trials are on, and whether this
+// person has had theirs already.
+// Concurrent creations by one person wait for each other.
+func (s *Service) selfServeLimits(ctx context.Context, q *tenantsdb.Queries, user auth.User) (trials, spent bool, err error) {
+	if user.PlatformAdmin {
+		return s.opts.Trials, false, nil
+	}
+	if err := q.LockWorkspaceCreations(ctx); err != nil {
+		return false, false, err
+	}
+	made, err := q.CountWorkspaceCreationsSince(ctx, time.Now().Add(-CreationWindow))
+	if err != nil {
+		return false, false, err
+	}
+	if made >= MaxCreationsPerDay {
+		return false, false, ErrWorkspaceLimit
+	}
+	if !s.opts.Trials {
+		return false, false, nil
+	}
+	had, err := q.HadTrial(ctx)
+	return true, had, err
 }
 
 func isSlugCollision(err error) bool {

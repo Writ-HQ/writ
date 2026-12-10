@@ -17,3 +17,27 @@
  * (docs/runbooks/zitadel-web-app.md).
  */
 export const authPagesEnabled = process.env.AUTH_PAGES_ENABLED === "true";
+
+/**
+ * Whether anyone may start a free trial: the landing page's "Join the
+ * waitlist" buttons become "Start free trial" and go to /signup (decision
+ * 0067). Needs the auth pages, as /signup is one of them, and on the API
+ * TENANT_SELF_SERVE and TENANT_TRIALS, and Zitadel's "Register allowed"
+ * (docs/runbooks/zitadel-web-app.md). Read at build time, like
+ * AUTH_PAGES_ENABLED.
+ */
+export const signupOpen = authPagesEnabled && process.env.SIGNUP_OPEN === "true";
+
+/**
+ * Where to report abuse of Writ (spam sent through it, a workspace
+ * impersonating someone), or null for nowhere yet: the contact page, the
+ * legal pages and the footer show it only when set (decision 0067).
+ * ABUSE_EMAIL, read at build time like the flags above.
+ */
+export const abuseEmail = parseAbuseEmail(process.env.ABUSE_EMAIL);
+
+/** An address as ABUSE_EMAIL gives it, or null if it is empty or not one. */
+export function parseAbuseEmail(value: string | undefined): string | null {
+  const v = value?.trim() ?? "";
+  return /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(v) ? v : null;
+}

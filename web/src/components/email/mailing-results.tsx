@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import {
   canChoose,
   clickRate,
+  dailyTrialLimit,
   fallbackAt,
   groupsBusy,
   isGoing,
@@ -91,6 +92,15 @@ export function MailingResults({
           <div className={cn("h-full rounded-full", mailing.status === "cancelled" ? "bg-warning" : "bg-accent")} style={{ width: `${bar.percent}%` }} />
         </div>
       </div>
+
+      {mailing.held_until && isGoing(mailing.status) && (
+        <p role="note" className="rounded-xl bg-warning/10 px-3.5 py-3 text-[13px] leading-[1.55] text-ink/85">
+          {t("held", {
+            limit: n(dailyTrialLimit),
+            date: format.dateTime(new Date(mailing.held_until), { dateStyle: "medium", timeStyle: "short", timeZone }),
+          })}
+        </p>
+      )}
 
       {mailing.ab_test && mailing.stats_by_variant && (
         <SubjectTestResults mailing={mailing} clicksCounted={clicksCounted} timeZone={timeZone} canChoose={canCancel} choose={choose} />

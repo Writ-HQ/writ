@@ -19,7 +19,7 @@ export interface paths {
         put?: never;
         /**
          * Create a tenant
-         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards. The time zone is optional (the province's without one, else `America/Toronto`) and an owner or admin can change it later. With `setup` (decision 0066), the starter items it names are made in the same transaction, the sections follow from its goals, and the default language from its languages when there is one; a setup that names an item the preview would not offer is `422`.
+         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards. The time zone is optional (the province's without one, else `America/Toronto`) and an owner or admin can change it later. With `setup` (decision 0066), the starter items it names are made in the same transaction, the sections follow from its goals, and the default language from its languages when there is one; a setup that names an item the preview would not offer is `422`. Through self-service (decision 0067), a campaign is `403`, a person may create three workspaces in any 24 hours (`429` with code `workspace_limit` after that), and only their first starts on a trial; platform administrators have none of these limits.
          */
         post: operations["createTenant"];
         delete?: never;
@@ -2854,7 +2854,7 @@ export interface paths {
         put?: never;
         /**
          * Send a mailing
-         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, `audience_too_small` when it has a subject test and fewer than 1,000 people would get it, or `conflict` if it is not a draft or scheduled (a scheduled one is sent now instead). With a subject test, only its two groups are sent now, and the mailing is `testing`. `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
+         * @description Owners and admins only. Sends the draft to everyone on its list, or in the tenant, who has an email address and has not opted out of email (and has opted in, when `require_opt_in`), and whose address has not bounced or complained. The audience is fixed now; the messages go out in the background, each person in their language, or both languages when theirs is not known. `409` with code `mail_settings_required` until the tenant's mail settings are set, `no_recipients` when no one can be emailed, `audience_too_small` when it has a subject test and fewer than 1,000 people would get it, or `conflict` if it is not a draft or scheduled (a scheduled one is sent now instead). With a subject test, only its two groups are sent now, and the mailing is `testing`. During the workspace's trial, its first mailing to more than 500 people is `in_review` instead, and is sent as the person who sent it once Writ approves it (decision 0067); during a trial at most 200 emails go out a day. `503 provider_not_configured` when this server cannot send email. Recorded in the audit log.
          */
         post: operations["sendMailing"];
         delete?: never;
@@ -2962,7 +2962,7 @@ export interface paths {
         put?: never;
         /**
          * Unschedule a mailing
-         * @description Owners and admins only. Returns a scheduled mailing to draft. `409` unless it is scheduled. Recorded in the audit log.
+         * @description Owners and admins only. Returns a scheduled mailing, or one waiting for review, to draft. `409` unless it is scheduled or `in_review`. Recorded in the audit log.
          */
         post: operations["unscheduleMailing"];
         delete?: never;
@@ -3851,6 +3851,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/mailing-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List mailings waiting for review
+         * @description Platform administrators only, whose own account is not locked. Every mailing waiting for review (decision 0067), oldest first: a workspace's first mailing to more than 500 people during its trial. Each shows who it is from, its text and how many people it would go to, never who they are. Reading it needs no membership of the workspace and grants none.
+         */
+        get: operations["listMailingReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/mailing-reviews/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a mailing waiting for review
+         * @description Platform administrators only. Sends the mailing now, as the person who sent it: it is checked again as a scheduled mailing is, and returns to draft saying why if it can no longer go. The workspace's later mailings do not wait for review. Recorded in the workspace's activity log, and the person who sent it is emailed. `404` unless the mailing is waiting for review.
+         */
+        post: operations["approveMailingReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/mailing-reviews/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuse a mailing waiting for review
+         * @description Platform administrators only. Returns the mailing to draft with the note, which the workspace's team sees. Recorded in the workspace's activity log, and the person who sent it is emailed. `404` unless the mailing is waiting for review; `422` without a note.
+         */
+        post: operations["refuseMailingReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -3899,8 +3959,10 @@ export interface components {
         CurrentUser: {
             /** Format: uuid */
             id: string;
-            /** @description Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service. */
+            /** @description Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has created fewer than three in the last 24 hours (decision 0067). */
             can_create_workspace: boolean;
+            /** @description The kinds the user may choose when creating a workspace; empty for someone who may not create one. A campaign only for a platform administrator (decision 0067). */
+            workspace_kinds: components["schemas"]["TenantKind"][];
             /** @description Whether the user may create tenants when the deployment does not allow self-service. It gives no access to any tenant: that still takes a membership. */
             platform_admin: boolean;
             /** @description `null` until the identity provider has supplied an address. */
@@ -3959,10 +4021,10 @@ export interface components {
             postal_address: string;
         };
         /**
-         * @description `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
+         * @description `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `in_review` (a workspace's first mailing to more than 500 people during its trial, waiting for Writ's review: decision 0067), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
          * @enum {string}
          */
-        MailingStatus: "draft" | "scheduled" | "testing" | "sending" | "sent" | "cancelled";
+        MailingStatus: "draft" | "scheduled" | "in_review" | "testing" | "sending" | "sent" | "cancelled";
         /** @description What the picture shows, in each language, for people who cannot see it. Empty marks it as decoration. A language left out stays as it is. */
         MailingPictureAlt: {
             en?: string;
@@ -4031,6 +4093,37 @@ export interface components {
         };
         AutomaticMessageList: {
             data: components["schemas"]["AutomaticMessage"][];
+        };
+        MailingReviewList: {
+            data: components["schemas"]["MailingReview"][];
+        };
+        /** @description A mailing waiting for review, as a reviewer sees it. */
+        MailingReview: {
+            /** Format: uuid */
+            tenant_id: string;
+            tenant_name: string;
+            tenant_kind: components["schemas"]["TenantKind"];
+            /** Format: uuid */
+            mailing_id: string;
+            from_name: string;
+            reply_to: string;
+            en: components["schemas"]["MailingContent"] | null;
+            fr: components["schemas"]["MailingContent"] | null;
+            /**
+             * Format: int32
+             * @description How many people it would have gone to when it was sent.
+             */
+            recipient_count: number;
+            /** Format: date-time */
+            requested_at: string;
+        };
+        MailingReviewDecision: {
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            mailing_id: string;
+            /** @description Required to refuse: why, for the workspace's team, 1 to 500 characters. Not used to approve. */
+            note?: string;
         };
         /** @description One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links. */
         MailingContent: {
@@ -4191,6 +4284,18 @@ export interface components {
             scheduled_by: string | null;
             /** @description Set when a scheduled mailing could not be sent and returned to draft; cleared when it is changed, scheduled again or sent. */
             schedule_failure: components["schemas"]["MailingScheduleFailure"] | null;
+            /**
+             * Format: date-time
+             * @description When it began waiting for Writ's review, while `in_review` (decision 0067); kept once approved.
+             */
+            review_requested_at: string | null;
+            /** @description Writ's note when it refused the mailing at review and returned it to draft; cleared when it is changed or sent. */
+            review_refusal: string | null;
+            /**
+             * Format: date-time
+             * @description While sending during the workspace's trial, when the trial's limit of 200 emails a day has been reached: when sending carries on (the start of the next day on the workspace's clock). Null otherwise.
+             */
+            held_until: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -4988,7 +5093,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -7451,6 +7556,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -15165,6 +15271,88 @@ export interface operations {
         };
         responses: {
             /** @description The workspace's billing is changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMailingReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mailings waiting. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailingReviewList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    approveMailingReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailingReviewDecision"];
+            };
+        };
+        responses: {
+            /** @description Approved; it is being sent. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    refuseMailingReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailingReviewDecision"];
+            };
+        };
+        responses: {
+            /** @description Refused; the mailing is a draft again. */
             204: {
                 headers: {
                     [name: string]: unknown;

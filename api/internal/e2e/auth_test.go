@@ -186,8 +186,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	memberService := memberships.NewService(db.App, paymentService, webhookService).WithClock(api.CaseNow)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
-		Account:  auth.NewHandler(auth.NewAccounts(db.App)).WithWorkspaceCreation(tenantService.CanCreate),
-		Starter:  starter.NewHandler(tenantService.CanCreate),
+		Account:  auth.NewHandler(auth.NewAccounts(db.App)).WithWorkspaceCreation(tenantService.Creation),
+		Starter:  starter.NewHandler(tenantService.MayCreateKind),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),

@@ -9,6 +9,7 @@ import { Card } from "@/components/dashboard/kit";
 import { MailingEditor } from "@/components/email/mailing-editor";
 import { MailingPicture } from "@/components/email/mailing-picture";
 import { MailingContentView, MailingResults } from "@/components/email/mailing-results";
+import { MailingReviewCard } from "@/components/email/review-card";
 import { MailingStatusBadge } from "@/components/email/status";
 import { SaveAsTemplateButton } from "@/components/email/template-actions";
 import { Link } from "@/i18n/navigation";
@@ -103,6 +104,7 @@ export default async function MailingPage({ params }: Props) {
               zoneLabel: tc(`zones.${zoneName(ws.current.timeZone)}`),
               at: mailing.status === "scheduled" ? mailing.scheduled_at : null,
               failure: mailing.schedule_failure,
+              refusal: mailing.status === "draft" ? mailing.review_refusal : null,
             }}
             actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing, saveAsTemplate }}
           />
@@ -113,16 +115,28 @@ export default async function MailingPage({ params }: Props) {
           </div>
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <Card title={t("results.title")}>
-              <MailingResults
-                mailing={mailing}
-                canCancel={can(role, "mailing.send")}
-                cancel={cancelMailing}
-                clicksCounted={settings?.clicks_counted ?? false}
-                timeZone={ws.current.timeZone}
-                choose={chooseWinner}
-              />
-            </Card>
+            {mailing.status === "in_review" ? (
+              <Card title={t("review.title")}>
+                <MailingReviewCard
+                  mailingId={mailing.id}
+                  requestedAt={mailing.review_requested_at}
+                  timeZone={ws.current.timeZone}
+                  canWithdraw={can(role, "mailing.send")}
+                  withdraw={unscheduleMailing}
+                />
+              </Card>
+            ) : (
+              <Card title={t("results.title")}>
+                <MailingResults
+                  mailing={mailing}
+                  canCancel={can(role, "mailing.send")}
+                  cancel={cancelMailing}
+                  clicksCounted={settings?.clicks_counted ?? false}
+                  timeZone={ws.current.timeZone}
+                  choose={chooseWinner}
+                />
+              </Card>
+            )}
             <div className="flex flex-col gap-5">
               <Card title={t("details")}>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13.5px]">

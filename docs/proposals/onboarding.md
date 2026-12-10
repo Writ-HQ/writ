@@ -1,7 +1,9 @@
 # Proposal: Sign-up and setting up a workspace
 
-Status: proposal, 2026-12-09. The questions, starter sets and sections
-are built (decision 0066); sign-up and its safeguards are not.
+Status: proposal, 2026-12-09. Built: the questions, starter sets and
+sections (decision 0066), and sign-up's safeguards (decision 0067).
+Sign-up itself waits on the steps in before-launch.md. Campaigns are
+not self-service until the election lawyer agrees (decision 0047).
 
 Decided (decision 0047): anyone can sign up and create a workspace on
 their own, of every kind, and every new workspace gets a 14-day free

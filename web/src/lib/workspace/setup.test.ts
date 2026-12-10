@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { chosenSections, governmentLevels, kindOf, MAX_SETUP_INVITES, parseSetup, provinces, setupGoals, setupLocales, type SetupValues } from "./setup";
+import { choicesFor, chosenSections, governmentLevels, kindOf, MAX_SETUP_INVITES, parseSetup, provinces, setupGoals, setupLocales, type SetupValues } from "./setup";
 
 const spec = readFileSync(fileURLToPath(new URL("../../../../openapi/openapi.yaml", import.meta.url)), "utf8").split("\n");
 
@@ -23,6 +23,19 @@ describe("the lists", () => {
     expect([...setupGoals]).toEqual(contractEnum("SetupGoal"));
     expect([...chosenSections]).toEqual(contractEnum("Section"));
     expect([...setupLocales].sort()).toEqual(contractEnum("Locale").sort());
+  });
+});
+
+describe("choicesFor", () => {
+  it("offers every choice when every kind is allowed", () => {
+    expect(choicesFor(["office", "campaign", "advocacy", "charity", "business"])).toEqual(["office", "campaign", "group", "business"]);
+  });
+  it("leaves campaigns out for anyone but a platform admin", () => {
+    expect(choicesFor(["office", "advocacy", "charity", "business"])).toEqual(["office", "group", "business"]);
+  });
+  it("offers a group only when its answer can make either kind", () => {
+    expect(choicesFor(["office", "advocacy"])).toEqual(["office"]);
+    expect(choicesFor([])).toEqual([]);
   });
 });
 

@@ -30,6 +30,7 @@ import { CountUp } from "./count-up";
 import { MockReveal } from "./mock-reveal";
 import { AccessMap, CaseJourney, ConsentLedger, EmailBurst } from "./illustrations";
 import { ContactsPanel, SocialPanel } from "./live-mocks";
+import { useStart } from "./start";
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -354,6 +355,7 @@ export function Faq() {
 
 export function Closing() {
   const t = useTranslations("Landing.closing");
+  const start = useStart(t("start"));
   return (
     <section className="bg-sky-band">
       <Container className="flex flex-col gap-10 py-24 lg:flex-row lg:items-center lg:justify-between lg:py-28">
@@ -363,8 +365,8 @@ export function Closing() {
           {t("title2")}
         </SectionTitle>
         <div className="flex flex-wrap gap-3 lg:mr-[12%]">
-          <Pill variant="slate" size="lg" href="/waitlist">
-            {t("start")}
+          <Pill variant="slate" size="lg" href={start.href}>
+            {start.label}
           </Pill>
           <Pill variant="outline-light" size="lg" href="/contact?topic=demo" className="bg-white/30">
             {t("demo")}

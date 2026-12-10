@@ -226,7 +226,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	memberService := memberships.NewService(pool, paymentService, webhookService)
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
-		Account:  auth.NewHandler(auth.NewAccounts(pool)).WithWorkspaceCreation(tenantService.CanCreate),
+		Account:  auth.NewHandler(auth.NewAccounts(pool)).WithWorkspaceCreation(tenantService.Creation),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),
@@ -248,7 +248,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		APIKeys:  apikeys.NewHandler(apiKeyService),
 		Webhooks: webhooks.NewHandler(webhookService),
 		Shifts:   shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
-		Starter:  starter.NewHandler(tenantService.CanCreate),
+		Starter:  starter.NewHandler(tenantService.MayCreateKind),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

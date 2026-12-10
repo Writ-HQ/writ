@@ -137,7 +137,8 @@ export async function testMailing(locale: string, mailingId: string): Promise<Ac
   return settle(got, ctx.session, ctx.locale, () => null);
 }
 
-export async function sendMailing(locale: string, mailingId: string): Promise<ActionResult> {
+/** Sends a draft now; true when a trial workspace's large first mailing went for review instead (decision 0067). */
+export async function sendMailing(locale: string, mailingId: string): Promise<ActionResult<boolean>> {
   if (!id.safeParse(mailingId).success) return badInput;
   const ctx = await withRole(locale, "mailing.send");
   if (!ctx) return badInput;
@@ -145,7 +146,7 @@ export async function sendMailing(locale: string, mailingId: string): Promise<Ac
   const got = await callApi(() =>
     ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/send", { params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } } }),
   );
-  const result = settle(got, ctx.session, ctx.locale, () => null);
+  const result = settle(got, ctx.session, ctx.locale, (m) => m.status === "in_review");
   if (result.ok) refresh();
   return result;
 }

@@ -103,6 +103,9 @@ type Status string
 const (
 	StatusDraft     Status = "draft"
 	StatusScheduled Status = "scheduled"
+	// StatusInReview is a trial workspace's first large mailing, waiting
+	// for Writ's review (decision 0067).
+	StatusInReview  Status = "in_review"
 	StatusSending   Status = "sending"
 	StatusSent      Status = "sent"
 	StatusCancelled Status = "cancelled"
@@ -155,8 +158,17 @@ type Mailing struct {
 	ScheduledBy uuid.UUID
 	// ScheduleFailure says why a scheduled mailing returned to draft.
 	ScheduleFailure ScheduleFailure
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	// ReviewRequestedAt is when it began waiting for Writ's review, while
+	// in review (decision 0067); kept once approved.
+	ReviewRequestedAt *time.Time
+	// ReviewRefusal is Writ's note when it refused the mailing at review,
+	// until it is changed or sent.
+	ReviewRefusal string
+	// HeldUntil is when sending carries on, while the trial's daily limit
+	// holds it.
+	HeldUntil *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // Draft is a new mailing. With TemplateID, its text is copied from that
@@ -583,7 +595,8 @@ func (s *Service) Send(ctx context.Context, user auth.User, m tenants.Membership
 // schedule both use it.
 func startSending(ctx context.Context, tx pgx.Tx, inserter jobs.Inserter, tenantID, userID uuid.UUID, row messagingdb.Mailing, scheduled bool) (messagingdb.Mailing, error) {
 	q := messagingdb.New(tx)
-	if _, err := q.GetMailSettings(ctx); err != nil {
+	settings, err := q.GetMailSettings(ctx)
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return row, ErrNoSettings
 		}
@@ -613,6 +626,19 @@ func startSending(ctx context.Context, tx pgx.Tx, inserter jobs.Inserter, tenant
 	}
 	if mailing.Test != nil && count < MinTestAudience {
 		return row, ErrAudienceTooSmall
+	}
+	review, err := needsReview(ctx, tx, settings, count)
+	if err != nil {
+		return row, err
+	}
+	if review {
+		// The audience is fixed again when it is approved: the savepoint
+		// is rolled back first, leaving no recipients, so that the hold
+		// is not inside it.
+		if err := audience.Rollback(ctx); err != nil {
+			return row, err
+		}
+		return holdForReview(ctx, tx, tenantID, userID, row, count)
 	}
 	if err := audience.Commit(ctx); err != nil {
 		return row, err
@@ -1046,6 +1072,10 @@ func toMailing(row messagingdb.Mailing, stats *Stats) Mailing {
 	}
 	if row.ScheduleFailure != nil {
 		out.ScheduleFailure = ScheduleFailure(*row.ScheduleFailure)
+	}
+	out.ReviewRequestedAt, out.HeldUntil = row.ReviewRequestedAt, row.HeldUntil
+	if row.ReviewRefusal != nil {
+		out.ReviewRefusal = *row.ReviewRefusal
 	}
 	if row.SubjectEn != nil && row.BodyEn != nil {
 		out.EN = &Content{Subject: *row.SubjectEn, Body: *row.BodyEn}

@@ -123,14 +123,26 @@ func (s *Service) Unschedule(ctx context.Context, user auth.User, m tenants.Memb
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		if Status(row.Status) != StatusScheduled {
+		switch Status(row.Status) {
+		case StatusScheduled:
+			if row, err = q.UnscheduleMailing(ctx, messagingdb.UnscheduleMailingParams{ID: id}); err != nil {
+				return err
+			}
+			if err := recordUnscheduled(ctx, tx, m.Tenant.ID, user.ID, id, "unscheduled"); err != nil {
+				return err
+			}
+		case StatusInReview:
+			// Taken back before Writ reviewed it (decision 0067).
+			if row, err = q.WithdrawReview(ctx, id); err != nil {
+				return err
+			}
+			if err := audit.Record(ctx, tx, audit.Event{
+				TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "mailing.review_withdrawn", EntityType: "mailing", EntityID: id,
+			}); err != nil {
+				return err
+			}
+		default:
 			return ErrNotScheduled
-		}
-		if row, err = q.UnscheduleMailing(ctx, messagingdb.UnscheduleMailingParams{ID: id}); err != nil {
-			return err
-		}
-		if err := recordUnscheduled(ctx, tx, m.Tenant.ID, user.ID, id, "unscheduled"); err != nil {
-			return err
 		}
 		out = toMailing(row, nil)
 		return nil
