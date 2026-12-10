@@ -12,6 +12,7 @@ const tenant: Tenant = {
   default_locale: "en",
   time_zone: "America/Regina",
   checklist_hidden: false,
+  billing: { status: "comped", trial_ends_at: null, read_only: false },
   role: "staff",
   created_at: "2026-12-01T15:00:00Z",
   updated_at: "2026-12-01T15:00:00Z",

@@ -966,7 +966,8 @@
       "comment_unavailable": "This comment was removed, or is hidden on Instagram, which doesn’t allow replies to hidden comments.",
       "too_many_api_keys": "This workspace has 25 API keys in use. Revoke one first.",
       "too_many_webhooks": "This workspace has 10 webhook endpoints. Remove one first.",
-      "payment_account_required": "Connect a Stripe account that can take payments first."
+      "payment_account_required": "Connect a Stripe account that can take payments first.",
+      "workspace_read_only": "This workspace’s free trial has ended, so it can be read and exported but not changed."
     },
     "pager": {
       "label": "Pages",
@@ -2156,7 +2157,8 @@
           "no_settings": "The sender details were removed. It’s a draft again: set them on the Email page, then schedule it again.",
           "list_gone": "The list it was going to was deleted. It’s a draft again: choose another list, then schedule it again.",
           "no_recipients": "No one in its audience could be emailed when the time came. It’s a draft again.",
-          "audience_too_small": "It has a subject test, and fewer than 1,000 people could be emailed when the time came. A test needs at least 1,000. It’s a draft again: take the test away or choose a bigger audience."
+          "audience_too_small": "It has a subject test, and fewer than 1,000 people could be emailed when the time came. A test needs at least 1,000. It’s a draft again: take the test away or choose a bigger audience.",
+          "read_only": "The workspace’s free trial had ended when the time came, so nothing was sent. It’s a draft again."
         },
         "abTest": {
           "title": "Subject test",
@@ -2483,7 +2485,8 @@
       "failure": {
         "rejected": "Facebook or Instagram refused it",
         "disconnected": "The Page was disconnected before it went out",
-        "unknown": "Writ can’t tell whether it went out"
+        "unknown": "Writ can’t tell whether it went out",
+        "read_only": "The free trial had ended"
       },
       "state": {
         "draft": "Draft",
@@ -2545,7 +2548,8 @@
         "failed": {
           "rejected": "Facebook or Instagram refused this post, so it wasn’t published. Change it and have it approved again to try once more.",
           "disconnected": "The Page was disconnected before this post went out, so it wasn’t published. Connect the Page again, then change the post and have it approved again.",
-          "unknown": "Writ can’t tell whether this post went out. Check the Page or account on Facebook or Instagram before trying again, so it isn’t posted twice."
+          "unknown": "Writ can’t tell whether this post went out. Check the Page or account on Facebook or Instagram before trying again, so it isn’t posted twice.",
+          "read_only": "The workspace’s free trial had ended when this post was due, so it wasn’t published."
         }
       },
       "blocked": {
@@ -3087,6 +3091,7 @@
     "settings": {
       "index": {
         "label": "On this page",
+        "plan": "Plan",
         "timeZone": "Time zone",
         "checklist": "Getting-started checklist",
         "team": "Team",
@@ -3174,6 +3179,17 @@
         "body": "Connect the workspace’s own Stripe account to take payments. The money goes straight to it.",
         "open": "Stripe account"
       }
+    },
+    "trial": {
+      "readOnlyTitle": "This workspace is read-only: its free trial has ended.",
+      "readOnlyBody": "Once a trial ends, your team can still read and export everything here, but can’t add or change anything, and Writ sends nothing for the workspace. Public signup pages keep working.",
+      "endsSoonTitle": "{days, plural, one {The free trial ends tomorrow,} other {The free trial ends in # days,}} on {date}.",
+      "endsSoonBody": "After that the workspace is read-only until it’s on a plan.",
+      "contact": "Contact us",
+      "planTitle": "Plan",
+      "planComped": "This workspace doesn’t pay for Writ.",
+      "planTrial": "On a free trial until {date}: {days, plural, one {# day} other {# days}} left.",
+      "planEnded": "The free trial ended on {date}. The workspace is read-only."
     },
     "profile": {
       "title": "Profile",

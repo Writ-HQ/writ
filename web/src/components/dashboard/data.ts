@@ -1,4 +1,5 @@
 import type { CaseFigures, InboxFigures, Task } from "@/lib/today/today";
+import { COMPED } from "@/lib/workspace/billing";
 import type { Workspace } from "@/lib/workspace/workspace";
 
 // Fictional data for the public preview (/[locale]/preview), which the
@@ -29,6 +30,7 @@ export const workspace: Workspace = {
   role: "owner",
   timeZone: "America/Toronto",
   checklistHidden: false,
+  billing: COMPED,
 };
 
 /** Today's tasks, as GET .../today gives them. */

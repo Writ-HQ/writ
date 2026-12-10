@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Toaster } from "@/components/app/toaster";
+import { TrialBanner } from "@/components/app/trial-banner";
 import { accountFrom } from "@/components/dashboard/account";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { routing } from "@/i18n/routing";
@@ -29,7 +30,8 @@ export const dynamic = "force-dynamic";
 // workspace yet is told how to join one on the app's home (and a platform
 // admin may create one at /app/new-workspace); pages that need a
 // workspace send them there (requireWorkspace). Times are shown on the
-// workspace's clock.
+// workspace's clock. A banner says when the workspace's trial ends within
+// a week, or has ended and left it read-only (decision 0064).
 //
 // Layouts do not render again on navigation between sections, so pages
 // that read data must check the session and workspace themselves
@@ -66,6 +68,7 @@ export default async function AppLayout({ children, params }: Props) {
         switchWorkspace={switchWorkspace}
         counts={unread ? { inbox: unread } : {}}
       >
+        {current && <TrialBanner billing={current.billing} timeZone={current.timeZone} />}
         {children}
         <Toaster />
       </DashboardShell>

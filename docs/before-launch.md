@@ -391,14 +391,20 @@ and verified, with the date.
 - [ ] **An election lawyer has said whether campaigns may have the
       14-day free trial** (decision 0047). A service given free can count
       as a political contribution (product plan, Guardrails, 6). Until
-      then, campaign workspaces get no trial.
+      then, campaign workspaces get no trial: they start comped
+      (decision 0064). Once the lawyer answers, change newBilling in
+      api/internal/tenants/billing.go.
 - [ ] **Self-service sign-up has its safeguards before it opens**
       (decision 0047, docs/proposals/onboarding.md): verified email,
       limits on creating workspaces, the trial's sending limit, an abuse
       report address, and Zitadel's Register allowed turned on.
 - [ ] **Billing exists before the first trial ends** (decision 0047).
 - [ ] **How long an expired trial's data is kept** before it is erased
-      is confirmed by a lawyer.
+      is confirmed by a lawyer. Until then a read-only workspace is kept
+      as it is, and nothing erases it (decision 0064).
+- [ ] **Trial notices have a way to keep going.** Until billing (#130,
+      part two), the trial emails and the banner point to the contact
+      page.
 - [ ] **An election lawyer has said which tenant kinds may share data.**
       Decision 0008 blocks office to campaign only; ask whether office to
       advocacy, or advocacy to campaign, need limits too.

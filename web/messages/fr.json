@@ -966,7 +966,8 @@
       "comment_unavailable": "Ce commentaire a été retiré, ou il est masqué sur Instagram, qui ne permet pas de répondre aux commentaires masqués.",
       "too_many_api_keys": "Cet espace de travail a 25 clés d’API en service. Révoquez-en d’abord une.",
       "too_many_webhooks": "Cet espace de travail a 10 points de terminaison de webhook. Retirez-en d’abord un.",
-      "payment_account_required": "Connectez d’abord un compte Stripe qui peut recevoir des paiements."
+      "payment_account_required": "Connectez d’abord un compte Stripe qui peut recevoir des paiements.",
+      "workspace_read_only": "L’essai gratuit de cet espace de travail est terminé : on peut le consulter et l’exporter, mais pas le modifier."
     },
     "pager": {
       "label": "Pagination",
@@ -2156,7 +2157,8 @@
           "no_settings": "Les renseignements sur l’expéditeur ont été retirés. C’est de nouveau un brouillon : remplissez-les sur la page Courriel, puis programmez-le de nouveau.",
           "list_gone": "La liste à laquelle il devait partir a été supprimée. C’est de nouveau un brouillon : choisissez une autre liste, puis programmez-le de nouveau.",
           "no_recipients": "Au moment prévu, personne dans ces destinataires ne pouvait recevoir de courriel. C’est de nouveau un brouillon.",
-          "audience_too_small": "Il comporte un test d’objet, et moins de 1 000 personnes pouvaient recevoir un courriel au moment de l’envoi. Un test en demande au moins 1 000. C’est de nouveau un brouillon : retirez le test ou choisissez un public plus grand."
+          "audience_too_small": "Il comporte un test d’objet, et moins de 1 000 personnes pouvaient recevoir un courriel au moment de l’envoi. Un test en demande au moins 1 000. C’est de nouveau un brouillon : retirez le test ou choisissez un public plus grand.",
+          "read_only": "L’essai gratuit de l’espace de travail était terminé à l’heure prévue, donc rien n’a été envoyé. C’est de nouveau un brouillon."
         },
         "abTest": {
           "title": "Test d’objet",
@@ -2483,7 +2485,8 @@
       "failure": {
         "rejected": "Facebook ou Instagram l’a refusée",
         "disconnected": "La page a été déconnectée avant la publication",
-        "unknown": "Writ ne peut pas savoir si elle a été publiée"
+        "unknown": "Writ ne peut pas savoir si elle a été publiée",
+        "read_only": "L’essai gratuit était terminé"
       },
       "state": {
         "draft": "Brouillon",
@@ -2545,7 +2548,8 @@
         "failed": {
           "rejected": "Facebook ou Instagram a refusé cette publication; elle n’a pas été publiée. Modifiez-la et faites-la approuver de nouveau pour réessayer.",
           "disconnected": "La page a été déconnectée avant la publication; elle n’a pas été publiée. Reconnectez la page, puis modifiez la publication et faites-la approuver de nouveau.",
-          "unknown": "Writ ne peut pas savoir si cette publication a été diffusée. Vérifiez la page ou le compte sur Facebook ou Instagram avant de réessayer, pour éviter de la publier deux fois."
+          "unknown": "Writ ne peut pas savoir si cette publication a été diffusée. Vérifiez la page ou le compte sur Facebook ou Instagram avant de réessayer, pour éviter de la publier deux fois.",
+          "read_only": "L’essai gratuit de l’espace de travail était terminé à l’heure prévue, donc cette publication n’a pas été publiée."
         }
       },
       "blocked": {
@@ -3087,6 +3091,7 @@
     "settings": {
       "index": {
         "label": "Sur cette page",
+        "plan": "Forfait",
         "timeZone": "Fuseau horaire",
         "checklist": "Liste pour bien démarrer",
         "team": "Équipe",
@@ -3174,6 +3179,17 @@
         "body": "Connectez le compte Stripe de l’espace de travail pour recevoir des paiements. L’argent y est versé directement.",
         "open": "Compte Stripe"
       }
+    },
+    "trial": {
+      "readOnlyTitle": "Cet espace de travail est en lecture seule : son essai gratuit est terminé.",
+      "readOnlyBody": "Une fois l’essai terminé, votre équipe peut encore consulter et exporter tout ce qui s’y trouve, mais ne peut rien ajouter ni modifier, et Writ n’envoie plus rien pour l’espace de travail. Les pages d’inscription publiques continuent de fonctionner.",
+      "endsSoonTitle": "{days, plural, one {L’essai gratuit se termine demain,} other {L’essai gratuit se termine dans # jours,}} le {date}.",
+      "endsSoonBody": "Ensuite, l’espace de travail sera en lecture seule jusqu’à ce qu’il ait un forfait.",
+      "contact": "Nous écrire",
+      "planTitle": "Forfait",
+      "planComped": "Cet espace de travail ne paie pas Writ.",
+      "planTrial": "Essai gratuit jusqu’au {date} : {days, plural, one {# jour restant} other {# jours restants}}.",
+      "planEnded": "L’essai gratuit s’est terminé le {date}. L’espace de travail est en lecture seule."
     },
     "profile": {
       "title": "Profil",
