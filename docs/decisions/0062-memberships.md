@@ -118,18 +118,48 @@ database and the jobs. The web screens come next, then volunteer shifts
     have the same type, the kept membership takes the other's terms: it
     starts on the earlier first day and ends on the later last day
     (never, if either is for life). It is cancelled only if both were.
-    The other is deleted, and payment links asked for it now pay for the
-    kept one.
-  - `purge erase` deletes the person's memberships and terms.
+    The other is deleted; its cancellations move with its terms, and
+    payment links asked for it now pay for the kept one.
+  - `purge erase` deletes the person's memberships, terms and
+    cancellations.
   - `purge retention` deletes those of the people it purges, and
-    memberships deleted more than 90 days ago, with their terms.
+    memberships deleted more than 90 days ago, with their terms and
+    cancellations.
+
+- **Timeline and exports** (added with the web screens).
+  - A person's timeline (decision 0054) has a `memberships` source, for
+    roles with `membership.read` in workspaces with the pack: each term
+    recorded (`membership_started` for the first recorded,
+    `membership_renewed` after, so a term a merge brings in renews even
+    when it began earlier) and each cancellation
+    (`membership_cancelled`), with the type's names, the term's days and
+    how it was paid.
+  - Cancellations are kept in their own table,
+    `membership_cancellations` (append-only, like terms), because a
+    renewal clears `person_memberships.cancelled_at`: the timeline shows
+    every cancellation, even one taken back. Migration 00068 copies the
+    memberships cancelled before it.
+  - An export (decision 0020) from a workspace with the pack has a
+    Memberships column after Organisations: each live membership as
+    "Annual (Active, last day 2031-06-14)", status on the workspace's
+    clock (`tenants.TodayOf`), in the export's language.
+  - A person's access report (decision 0042) has a Memberships part:
+    each membership, where it stands, and its terms with how they were
+    paid and their notes.
+- **Web screens.** Memberships is a sidebar section in the pack
+  (`/app/memberships`): the list filtered by status and type in the URL,
+  adding a membership (person found by search, or from their page),
+  one membership's page with its terms and the renew, payment link,
+  cancel and delete actions, and kinds of membership for owners and
+  admins (`/app/memberships/types`). The person page has a Memberships
+  card, Today words the two new kinds and links them to the list, and a
+  cancelled membership that Stripe still takes monthly payments for says
+  to cancel them in Stripe too.
 
 ## Not now
 
 - Family or household memberships.
 - Filtering lists by membership.
-- Showing memberships on the person's timeline and in exports: with the
-  web screens.
 
 ## Why
 

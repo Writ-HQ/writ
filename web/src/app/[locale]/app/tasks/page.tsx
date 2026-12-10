@@ -3,16 +3,15 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { FilterChip } from "@/components/app/filter-chip";
 import { Pager } from "@/components/app/pager";
 import { LoadError, NoAccess } from "@/components/app/states";
 import { Card, PageTitle } from "@/components/dashboard/kit";
 import { TaskList } from "@/components/tasks/task-list";
-import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
-import { cn } from "@/lib/cn";
 import { orProblem } from "@/lib/people/server";
 import { loadTaskTeam } from "@/lib/tasks/server";
 import { dues, filtersFrom, listQuery, views, type TaskFilters } from "@/lib/tasks/tasks";
@@ -79,20 +78,20 @@ export default async function TasksPage({ params, searchParams }: Props) {
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <nav aria-label={t("viewLabel")} className="flex flex-wrap gap-1.5">
           {views.map((v) => (
-            <Chip key={v} on={filters.view === v} href={hrefWith(filters, { view: v })}>
+            <FilterChip key={v} on={filters.view === v} href={hrefWith(filters, { view: v })}>
               {t(`views.${v}`)}
-            </Chip>
+            </FilterChip>
           ))}
         </nav>
         {filters.view !== "done" && (
           <nav aria-label={t("dueLabel")} className="flex flex-wrap gap-1.5">
-            <Chip on={filters.due === null} href={hrefWith(filters, { due: null })}>
+            <FilterChip on={filters.due === null} href={hrefWith(filters, { due: null })}>
               {t("dues.any")}
-            </Chip>
+            </FilterChip>
             {dues.map((d) => (
-              <Chip key={d} on={filters.due === d} href={hrefWith(filters, { due: d })}>
+              <FilterChip key={d} on={filters.due === d} href={hrefWith(filters, { due: d })}>
                 {t(`dues.${d}`)}
-              </Chip>
+              </FilterChip>
             ))}
           </nav>
         )}
@@ -114,17 +113,5 @@ export default async function TasksPage({ params, searchParams }: Props) {
       </Card>
       {page && <Pager className="mt-4" path={`/${locale}/app/tasks`} params={kept} nextCursor={page.page.next_cursor} />}
     </div>
-  );
-}
-
-function Chip({ on, href, children }: { on: boolean; href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={on ? "page" : undefined}
-      className={cn("flex h-7 items-center rounded-full px-3 text-[12.5px] font-medium ring-1 ring-line", on ? "bg-ink text-white ring-ink" : "text-ink/75 hover:bg-panel")}
-    >
-      {children}
-    </Link>
   );
 }

@@ -7,9 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 )
 
 // errTooLarge means the file would be larger than MaxFileBytes.
@@ -24,6 +28,10 @@ type words struct {
 	country, tags, organisations                string
 	consent                                     map[contacts.Channel]string
 	yes, no, english, french                    string
+	// memberships heads the column of a workspace with the nonprofit
+	// pack; status words each membership's, and lastDay its last day.
+	memberships, lastDay string
+	status               map[memberships.Status]string
 }
 
 var vocabulary = map[string]words{
@@ -36,6 +44,11 @@ var vocabulary = map[string]words{
 			contacts.ChannelPhone: "Phone consent", contacts.ChannelMail: "Mail consent",
 		},
 		yes: "Yes", no: "No", english: "English", french: "French",
+		memberships: "Memberships", lastDay: "last day",
+		status: map[memberships.Status]string{
+			memberships.Pending: "Pending", memberships.Active: "Active", memberships.Ending: "Ending soon",
+			memberships.Lapsed: "Lapsed", memberships.Cancelled: "Cancelled",
+		},
 	},
 	"fr": {
 		firstName: "Prénom", lastName: "Nom", email: "Courriel", phone: "Téléphone", language: "Langue",
@@ -46,6 +59,11 @@ var vocabulary = map[string]words{
 			contacts.ChannelPhone: "Consentement téléphone", contacts.ChannelMail: "Consentement courrier",
 		},
 		yes: "Oui", no: "Non", english: "Anglais", french: "Français",
+		memberships: "Adhésions", lastDay: "dernier jour",
+		status: map[memberships.Status]string{
+			memberships.Pending: "En attente", memberships.Active: "Active", memberships.Ending: "Prend fin bientôt",
+			memberships.Lapsed: "Échue", memberships.Cancelled: "Annulée",
+		},
 	},
 }
 
@@ -58,9 +76,13 @@ var vocabulary = map[string]words{
 // moved by a zone. A column with a time, if one is ever added, is written
 // on the tenant's clock (tenants.Tenant.Location; decision 0030).
 type sheet struct {
-	w      words
-	fields []contacts.FieldDef
-	rows   []sheetRow
+	w        words
+	language string
+	fields   []contacts.FieldDef
+	// held, when set, gives a batch's memberships, written in a column of
+	// their own (decision 0062); nil for a workspace without them.
+	held func([]uuid.UUID) (map[uuid.UUID][]memberships.Exported, error)
+	rows []sheetRow
 	// size is roughly how many bytes the file will take.
 	size      int
 	maxEmails int
@@ -78,12 +100,23 @@ type sheetRow struct {
 }
 
 func newSheet(language string, fields []contacts.FieldDef, limit int) *sheet {
-	return &sheet{w: vocabulary[language], fields: fields, maxEmails: 1, maxPhones: 1, limit: limit}
+	return &sheet{w: vocabulary[language], language: language, fields: fields, maxEmails: 1, maxPhones: 1, limit: limit}
 }
 
 // add takes a batch of people. It fails with errTooLarge once the file
 // would pass the sheet's limit.
 func (s *sheet) add(people []contacts.Person) error {
+	var held map[uuid.UUID][]memberships.Exported
+	if s.held != nil {
+		ids := make([]uuid.UUID, len(people))
+		for i, p := range people {
+			ids[i] = p.ID
+		}
+		var err error
+		if held, err = s.held(ids); err != nil {
+			return err
+		}
+	}
 	for _, p := range people {
 		r := sheetRow{names: []string{p.FirstName, p.LastName}, emails: p.Emails}
 		for _, phone := range p.Phones {
@@ -106,6 +139,9 @@ func (s *sheet) add(people []contacts.Person) error {
 		}
 		r.rest = []string{s.languageText(p.Language), a.Line1, a.Line2, a.City, a.Region, a.PostalCode, a.Country,
 			strings.Join(tags, "; "), strings.Join(orgs, "; ")}
+		if s.held != nil {
+			r.rest = append(r.rest, s.membershipsText(held[p.ID]))
+		}
 		for _, c := range contacts.Channels {
 			r.rest = append(r.rest, s.consentText(p.Consent[c]))
 		}
@@ -170,6 +206,9 @@ func (s *sheet) header() []string {
 	h = append(h, numbered(w.email, s.maxEmails)...)
 	h = append(h, numbered(w.phone, s.maxPhones)...)
 	h = append(h, w.language, w.line1, w.line2, w.city, w.region, w.postalCode, w.country, w.tags, w.organisations)
+	if s.held != nil {
+		h = append(h, w.memberships)
+	}
 	for _, c := range contacts.Channels {
 		h = append(h, w.consent[c])
 	}
@@ -191,6 +230,20 @@ func (s *sheet) languageText(l contacts.Language) string {
 	default:
 		return ""
 	}
+}
+
+// membershipsText is a person's memberships: the type's name, its status
+// and its last day, as "Annual (Active, last day 2031-06-14)".
+func (s *sheet) membershipsText(held []memberships.Exported) string {
+	out := make([]string, len(held))
+	for i, m := range held {
+		out[i] = m.Name(s.language) + " (" + s.w.status[m.Status]
+		if m.EndsOn != nil {
+			out[i] += ", " + s.w.lastDay + " " + m.EndsOn.Format(time.DateOnly)
+		}
+		out[i] += ")"
+	}
+	return strings.Join(out, "; ")
 }
 
 // consentText is yes for opted in, no for opted out, and nothing for not

@@ -533,7 +533,8 @@
       "volunteers": "Volunteers",
       "settings": "Settings",
       "replies": "Auto-replies",
-      "payments": "Payments"
+      "payments": "Payments",
+      "memberships": "Memberships"
     },
     "shell": {
       "home": "Writ home",
@@ -563,7 +564,8 @@
       "volunteers": "The people who help out, and what they are signed up for.",
       "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
       "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
-      "payments": "Ask for a payment, once or monthly, through your own Stripe account, and see what was paid."
+      "payments": "Ask for a payment, once or monthly, through your own Stripe account, and see what was paid.",
+      "memberships": "Who is a member, of which kind of membership, and whose membership is ending or has lapsed."
     },
     "preview": {
       "posts": {
@@ -898,6 +900,14 @@
       "first": "First page",
       "next": "Next page"
     },
+    "personPicker": {
+      "searchPlaceholder": "Name, email or phone",
+      "searchLabel": "Find a person",
+      "search": "Search",
+      "noMatches": "No one matches.",
+      "addPerson": "Add them first",
+      "unnamed": "No name"
+    },
     "noAccess": {
       "title": "Not available with your role",
       "body": "Ask an owner or admin of this workspace if you need it."
@@ -1187,7 +1197,8 @@
           "cases": "Cases",
           "mailings": "Email",
           "consent": "Consent",
-          "conversations": "Conversations"
+          "conversations": "Conversations",
+          "memberships": "Memberships"
         },
         "loadError": "The timeline couldn’t be loaded. Reload the page to try again.",
         "none": "Nothing yet. Log a call, meeting or note to start their timeline.",
@@ -1232,7 +1243,10 @@
           "case_reopened": "Case #{number} reopened",
           "mailing_sent": "Sent an email",
           "consent_changed": "Consent changed",
-          "conversation": "Conversation on {platform}"
+          "conversation": "Conversation on {platform}",
+          "membership_started": "Membership started",
+          "membership_renewed": "Membership renewed",
+          "membership_cancelled": "Membership cancelled"
         },
         "outcomes": {
           "sent": "sent",
@@ -1245,14 +1259,18 @@
         "platforms": {
           "facebook": "Facebook",
           "instagram": "Instagram"
-        }
+        },
+        "membershipUntil": "until {date}"
       },
       "tasks": "Tasks",
       "allTasks": "All tasks",
       "noTasks": "No open tasks about this person.",
       "tasksError": "Tasks couldn’t be loaded. Reload the page in a moment.",
       "payments": "Payments",
-      "requestPayment": "Ask this person for a payment"
+      "requestPayment": "Ask this person for a payment",
+      "memberships": "Memberships",
+      "membershipsError": "Their memberships couldn’t be loaded. Reload the page to try again.",
+      "addMembership": "Add a membership"
     },
     "cases": {
       "status": {
@@ -1706,11 +1724,6 @@
       "whoFor": "Who is it for?",
       "whoForHint": "Find the person by name, email or phone.",
       "personGone": "That person couldn’t be found. Search again.",
-      "searchPlaceholder": "Name, email or phone",
-      "searchLabel": "Find a person",
-      "search": "Search",
-      "noMatches": "No one matches.",
-      "addPerson": "Add them first",
       "summary": "What they need",
       "summaryHint": "One line, such as “Passport renewal is late”.",
       "status": "Status",
@@ -1763,7 +1776,9 @@
         "my_tasks_overdue": "{count, plural, one {# of your tasks is} other {# of your tasks are}} past the due date",
         "my_tasks_due_today": "{count, plural, one {# of your tasks is} other {# of your tasks are}} due today",
         "my_cases_quiet": "{count, plural, one {# of your cases has} other {# of your cases have}} had nothing done for two weeks",
-        "unassigned_cases": "{count, plural, one {# case needs} other {# cases need}} someone to take it on"
+        "unassigned_cases": "{count, plural, one {# case needs} other {# cases need}} someone to take it on",
+        "memberships_lapsed": "{count, plural, one {# membership has} other {# memberships have}} lapsed in the last 30 days",
+        "memberships_ending": "{count, plural, one {# membership ends} other {# memberships end}} in the next 30 days"
       },
       "figuresTitle": "How you’re doing",
       "figuresHint": "Cases in the last {days} days, against the {days} before.",
@@ -3367,6 +3382,7 @@
       "mailings": "Emails sent",
       "notSent": "Not sent",
       "unsubscribed": "unsubscribed {date}",
+      "memberships": "Memberships",
       "partFailed": "This part could not be loaded. Try again before sending the report.",
       "incomplete": "This part is longer than the report can show. Contact support before sending the report.",
       "footer": "Sign-in records and the audit log are kept about the team, not about this person, and are not part of this report.",
@@ -3664,6 +3680,166 @@
         "disconnected": "Stripe account disconnected",
         "askOwner": "Only an owner of the workspace can connect or disconnect the Stripe account.",
         "stripe": "Refunds, payouts and receipts are handled in your Stripe Dashboard."
+      }
+    },
+    "memberships": {
+      "add": "Add a membership",
+      "back": "Memberships",
+      "newTitle": "Add a membership",
+      "newDescription": "Make someone a member and record how they paid, or send them a payment link to start it.",
+      "metaTitle": "Membership",
+      "membership": "Membership",
+      "statusLabel": "Status",
+      "typeLabel": "Kind of membership",
+      "allStatuses": "All",
+      "allTypes": "Every kind",
+      "loadError": "Memberships couldn’t be loaded",
+      "loadErrorBody": "Reload the page to try again.",
+      "noTypes": "There are no kinds of membership yet. An owner or admin can add them.",
+      "noTypesManager": "Add a kind of membership first, with its length and price, under Kinds of membership.",
+      "details": "Details",
+      "joined": "Member since",
+      "ends": "Last day",
+      "term": "Length",
+      "price": "Price",
+      "free": "Free",
+      "cancelledOn": "Cancelled",
+      "by": "By {name}",
+      "formerMember": "someone no longer on the team",
+      "notYet": "Not yet: waiting for a payment",
+      "termsTitle": "Terms",
+      "termsHint": "Each period paid for, latest first.",
+      "noTerms": "None yet. A paid link or a renewal recorded here starts the membership.",
+      "termDays": "{from} to {to}",
+      "termForLife": "From {from}, for life",
+      "recordedBy": "recorded by {name} on {date}",
+      "recordedOn": "recorded on {date}",
+      "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "ending": "Ending soon",
+        "lapsed": "Lapsed",
+        "cancelled": "Cancelled"
+      },
+      "paidBy": {
+        "payment": "Payment link",
+        "cash": "Cash",
+        "cheque": "Cheque",
+        "etransfer": "E-transfer",
+        "other": "Other",
+        "free": "Free"
+      },
+      "terms": {
+        "life": "For life",
+        "months": "{count, plural, one {# month} other {# months}}"
+      },
+      "monthly": {
+        "active": "Paid each month through Stripe: each payment adds a month.",
+        "cancelled": "Stripe is still taking monthly payments for this cancelled membership. Cancel them in your Stripe Dashboard too."
+      },
+      "table": {
+        "label": "Memberships",
+        "empty": "No memberships here yet.",
+        "person": "Member",
+        "type": "Kind",
+        "status": "Status",
+        "joined": "Member since",
+        "ends": "Last day",
+        "deletedPerson": "Deleted person",
+        "unnamed": "No name",
+        "membership": "Membership",
+        "forLife": "For life"
+      },
+      "form": {
+        "person": "Member",
+        "changePerson": "Choose someone else",
+        "details": "Membership",
+        "whoFor": "Who is joining?",
+        "whoForHint": "Find them among your contacts.",
+        "personGone": "That person can’t be found. They may have been deleted.",
+        "type": "Kind of membership",
+        "startsOn": "Starts on",
+        "startsOnHint": "Earlier days are for members who joined before Writ.",
+        "paidBy": "Paid by",
+        "later": "Not yet: I’ll send a payment link",
+        "laterHint": "The membership waits until its payment link is paid, or a renewal is recorded.",
+        "amount": "Amount ($ CAD)",
+        "amountHint": "Optional.",
+        "note": "Note",
+        "noteHint": "Optional, such as a cheque number. Anyone who sees memberships can read it.",
+        "make": "Add the membership",
+        "made": "Membership added.",
+        "already": "This person already has a membership of this kind.",
+        "noTypes": "There is no kind of membership to choose from. An owner or admin can add one.",
+        "problems": {
+          "amount": "Enter an amount in dollars, such as 25 or 25.50.",
+          "amountRange": "Enter an amount up to $100,000.",
+          "startsOn": "Choose a day no more than 30 days ahead."
+        }
+      },
+      "renew": {
+        "open": "Record a renewal",
+        "title": "Record a renewal",
+        "hint": "A new term starts the day after this one ends, or today if it has lapsed. It takes back a cancellation.",
+        "save": "Record it",
+        "done": "Renewal recorded.",
+        "forLife": "A membership for life takes no renewal."
+      },
+      "payment": {
+        "open": "Ask for payment",
+        "title": "Ask for this membership’s payment",
+        "hint": "A link to your Stripe page for the price of this kind of membership: monthly for a one-month kind, once otherwise. When it’s paid, a term is added.",
+        "language": "Language of the page",
+        "languageHint": "The language of Stripe’s page.",
+        "make": "Create the link",
+        "made": "Payment link created",
+        "notReady": "The Stripe account can’t take payments.",
+        "cannot": "This membership can’t be paid by a link: its kind is free, or it is for life and already paid."
+      },
+      "cancel": {
+        "open": "Cancel membership",
+        "title": "Cancel this membership?",
+        "body": "Its terms stay on record, and a renewal can take it back. Monthly payments through Stripe go on until you cancel them in Stripe.",
+        "confirm": "Cancel it",
+        "done": "Membership cancelled."
+      },
+      "delete": {
+        "open": "Delete",
+        "title": "Delete this membership?",
+        "body": "Only for a membership recorded by mistake: it goes, with its terms, for everyone. To stop a membership, cancel it.",
+        "confirm": "Delete it",
+        "done": "Membership deleted."
+      },
+      "types": {
+        "title": "Kinds of membership",
+        "description": "Each kind has a name, a length and an optional price. Archive a kind to stop new members joining it; its members keep it.",
+        "none": "No kinds of membership yet.",
+        "archived": "Archived",
+        "members": "{count, plural, =0 {no members} one {# member} other {# members}}",
+        "edit": "Edit",
+        "editLabel": "Edit {name}",
+        "add": "Add a kind",
+        "addTitle": "Add a kind of membership",
+        "editTitle": "Change this kind of membership",
+        "nameEn": "Name in English",
+        "nameFr": "Name in French",
+        "term": "Length of each term",
+        "termHint": "The length can’t change once anyone has been a member. Add a new kind instead.",
+        "price": "Price per term ($ CAD)",
+        "priceHint": "Leave empty for a free membership.",
+        "archive": "Archived",
+        "archiveHint": "Takes no new members. Those it has keep their membership.",
+        "save": "Save",
+        "addSave": "Add it",
+        "saved": "Saved.",
+        "added": "Kind of membership added.",
+        "termLocked": "The length can’t change once anyone has been a member. Add a new kind instead.",
+        "tooMany": "A workspace has at most 50 kinds of membership.",
+        "problems": {
+          "name": "Give it a name in English or French, of 100 characters or fewer.",
+          "price": "Enter a price in dollars, such as 25 or 25.50.",
+          "priceRange": "Enter a price from $1 to $100,000."
+        }
       }
     }
   },

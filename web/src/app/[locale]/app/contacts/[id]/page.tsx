@@ -15,6 +15,7 @@ import { RelationshipsPanel } from "@/components/contacts/relationships-panel";
 import { TimelinePanel } from "@/components/contacts/timeline-panel";
 import { TaskList } from "@/components/tasks/task-list";
 import { Card } from "@/components/dashboard/kit";
+import { MembershipsTable } from "@/components/memberships/memberships-table";
 import { PaymentsTable } from "@/components/payments/payments-table";
 import { RequestPayment } from "@/components/payments/request-payment";
 import { Link } from "@/i18n/navigation";
@@ -24,6 +25,7 @@ import { callApi } from "@/lib/api/call";
 import { displayPhone, fieldToText, fullName, initialsOf } from "@/lib/people/people";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
+import { loadMemberships, loadTypes, readsMemberships } from "@/lib/memberships/server";
 import { loadPaymentAccount, loadPayments } from "@/lib/payments/server";
 import { loadFields, orProblem } from "@/lib/people/server";
 import { loadTaskTeam } from "@/lib/tasks/server";
@@ -68,7 +70,7 @@ export default async function PersonPage({ params }: Props) {
 
   const me = await getMe(ws.session);
   if (!me.ok) redirectForProblem(me.problem, ws.session, locale);
-  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team] = await Promise.all([
+  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team, memberships, membershipTypes] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
@@ -85,6 +87,8 @@ export default async function PersonPage({ params }: Props) {
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/timeline", { params: { path, query: { limit: 25 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/tasks", { params: { path: { tenant_id: ws.current.id }, query: { person_id: id, limit: 50 } } })),
     loadTaskTeam(ctx),
+    loadMemberships(ctx, { personId: id, limit: 50 }),
+    loadTypes(ctx),
   ]);
   const format = await getFormatter();
   const write = can(role, "person.write");
@@ -205,6 +209,25 @@ export default async function PersonPage({ params }: Props) {
           </Section>
         )}
 
+        {readsMemberships(ws) && (
+          <Section title={t("memberships")}>
+            <div className="flex flex-col gap-4">
+              {memberships && membershipTypes ? (
+                <MembershipsTable memberships={memberships.data} types={membershipTypes} showPerson={false} />
+              ) : (
+                <p className="text-[13.5px] text-muted">{t("membershipsError")}</p>
+              )}
+              {can(role, "membership.write") && (
+                <div>
+                  <Link href={`/app/memberships/new?person=${id}`} className={buttonStyles({ size: "sm" })}>
+                    {t("addMembership")}
+                  </Link>
+                </div>
+              )}
+            </div>
+          </Section>
+        )}
+
         <Section title={t("consent")}>
           <ConsentPanel personId={id} consent={person.consent} history={history.ok ? history.data.data : null} canWrite={write} record={recordConsent} />
         </Section>
@@ -276,7 +299,7 @@ export default async function PersonPage({ params }: Props) {
           <TimelinePanel
             personId={id}
             initial={timeline.ok ? timeline.data : null}
-            sources={visibleSources(role)}
+            sources={visibleSources(role, ws.current.packs)}
             canWrite={write}
             timeZone={ws.current.timeZone}
             actions={{ log: logActivity, change: changeActivity, remove: deleteActivity, load: loadTimeline }}

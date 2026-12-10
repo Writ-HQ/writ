@@ -1073,7 +1073,7 @@ export interface paths {
         };
         /**
          * Everything that happened with a person
-         * @description Activities, cases opened, closed and reopened, mailings sent, consent changes and social conversations, newest first. Each kind is there only for a role that may see it elsewhere: cases need case access, mailings email access, conversations inbox access. `show` keeps only some kinds. Owners, admins and staff (decision 0054).
+         * @description Activities, cases opened, closed and reopened, mailings sent, consent changes, social conversations, and memberships started, renewed and cancelled, newest first. Each kind is there only for a role that may see it elsewhere: cases need case access, mailings email access, conversations inbox access, memberships membership access in a workspace with the nonprofit pack. `show` keeps only some kinds. Owners, admins and staff (decision 0054).
          */
         get: operations["getPersonTimeline"];
         put?: never;
@@ -5957,12 +5957,12 @@ export interface components {
          * @description A kind of thing the timeline shows.
          * @enum {string}
          */
-        TimelineSource: "activities" | "cases" | "mailings" | "consent" | "conversations";
+        TimelineSource: "activities" | "cases" | "mailings" | "consent" | "conversations" | "memberships";
         /**
-         * @description What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`.
+         * @description What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`.
          * @enum {string}
          */
-        TimelineItemKind: "activity" | "case_opened" | "case_closed" | "case_reopened" | "mailing_sent" | "consent_changed" | "conversation";
+        TimelineItemKind: "activity" | "case_opened" | "case_closed" | "case_reopened" | "mailing_sent" | "consent_changed" | "conversation" | "membership_started" | "membership_renewed" | "membership_cancelled";
         TimelineCase: {
             /** Format: uuid */
             id: string;
@@ -6001,10 +6001,36 @@ export interface components {
             /** @enum {string} */
             status: "open" | "done";
         };
+        /** @description A membership's term recorded (started or renewed: the term's days and how it was paid) or the membership cancelled (no term). */
+        TimelineMembership: {
+            /**
+             * Format: uuid
+             * @description The membership's ID.
+             */
+            id: string;
+            /** Format: uuid */
+            type_id: string;
+            /** @description The type's English name; null when it has none. */
+            name_en: string | null;
+            /** @description The type's French name; null when it has none. */
+            name_fr: string | null;
+            /**
+             * Format: date
+             * @description The term's first day; null for a cancellation.
+             */
+            starts_on: string | null;
+            /**
+             * Format: date
+             * @description The term's last day; null for life or a cancellation.
+             */
+            ends_on: string | null;
+            /** @description How the term was paid; null for a cancellation. */
+            paid_by: components["schemas"]["MembershipPaidBy"] | null;
+        };
         TimelineItem: {
             /**
              * Format: uuid
-             * @description The ID of the activity, case event, recipient, consent change or conversation.
+             * @description The ID of the activity, case event, recipient, consent change, conversation, membership term or (when cancelled) membership.
              */
             id: string;
             kind: components["schemas"]["TimelineItemKind"];
@@ -6020,6 +6046,7 @@ export interface components {
             mailing?: components["schemas"]["TimelineMailing"];
             consent?: components["schemas"]["TimelineConsent"];
             conversation?: components["schemas"]["TimelineConversation"];
+            membership?: components["schemas"]["TimelineMembership"];
         };
         TimelinePage: {
             data: components["schemas"]["TimelineItem"][];

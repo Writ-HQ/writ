@@ -27,6 +27,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -402,6 +403,15 @@ func prepare(ctx context.Context, tx pgx.Tx, store files.Store, a PrepareArgs, n
 		return err
 	}
 	sheet := newSheet(row.Language, fields, MaxFileBytes)
+	if kind.Has(tenants.PackNonprofit) {
+		today, err := tenants.TodayOf(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		sheet.held = func(ids []uuid.UUID) (map[uuid.UUID][]memberships.Exported, error) {
+			return memberships.ExportedOf(ctx, tx, ids, today)
+		}
+	}
 	err = contacts.EachPerson(ctx, tx, row.ListID.UUID, batchSize, sheet.add)
 	switch {
 	case errors.Is(err, contacts.ErrNotFound):

@@ -257,7 +257,8 @@ opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document
 names, filed email), conversations and the mailings they were sent (GET
-.../people/{id}/mailings) into one page to print or save as a PDF. See
+.../people/{id}/mailings), and memberships with their terms in the
+nonprofit pack, into one page to print or save as a PDF. See
 /docs/decisions/0042. Activities are in (module activities;
 POST .../people/{id}/activities, PATCH and DELETE .../activities/{id}):
 calls, meetings, visits, emails, letters and notes on a person, with a
@@ -498,8 +499,9 @@ STRIPE_WEBHOOK_SECRET and WEB_URL; off in deployed environments until
 #123 (before-launch.md). See /docs/decisions/0057.
 Memberships are in (module memberships, nonprofit pack;
 /v1/tenants/{tenant_id}/membership-types and /memberships; tables
-membership_types, person_memberships and membership_terms, as
-`memberships` is the team's): types with a term of 1-24 months or for
+membership_types, person_memberships, membership_terms and
+membership_cancellations (every cancellation, kept for the timeline),
+as `memberships` is the team's): types with a term of 1-24 months or for
 life and an optional price; one live membership per person and type;
 status (pending, active, ending, lapsed, cancelled) worked out on the
 tenant's clock, never stored (a one-month type is never ending). A
@@ -510,7 +512,11 @@ membership.read and .write are owners, admins and staff; .manage
 (types, deleting) owners and admins. The membership_ending switch
 reminds members 30 days before and on the last day; Today counts
 memberships_ending and memberships_lapsed; webhooks
-membership.started, .renewed and .cancelled. See /docs/decisions/0062.
+membership.started, .renewed and .cancelled. Memberships show on the
+person's timeline (source memberships; every cancellation, even one a
+renewal took back) and as an export column; web
+/app/memberships (list, new, [id], types) and a card on the person
+page. See /docs/decisions/0062.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

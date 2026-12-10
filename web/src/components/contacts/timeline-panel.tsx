@@ -23,6 +23,7 @@ import {
   type TimelineSource,
 } from "@/lib/activities/activities";
 import { cn } from "@/lib/cn";
+import { dayText, typeName } from "@/lib/memberships/memberships";
 import { fromWallClock, toWallClock } from "@/lib/posts/time";
 
 type Actions = {
@@ -35,7 +36,7 @@ type Actions = {
 /**
  * Everything that happened with a person, newest first (decision 0054):
  * the calls, meetings and notes logged on their record, with their cases,
- * mailings, consent changes and conversations. Grouped by day on the
+ * mailings, consent changes, conversations and memberships. Grouped by day on the
  * workspace's clock, and filtered to some kinds.
  */
 export function TimelinePanel({
@@ -185,6 +186,7 @@ function Row({
 }) {
   const t = useTranslations("App.person.timeline");
   const tc = useTranslations("App.consent");
+  const tm = useTranslations("App.memberships");
   const format = useFormatter();
   const locale = useLocale();
   const del = useAction(remove);
@@ -213,6 +215,20 @@ function Row({
       label = t("items.consent_changed");
       text = `${tc(`channels.${item.consent!.channel}`)}: ${tc(`statuses.${item.consent!.status}`)} · ${tc(`sources.${item.consent!.source}`)}`;
       break;
+    case "membership_started":
+    case "membership_renewed":
+    case "membership_cancelled": {
+      const m = item.membership!;
+      label = t(`items.${item.kind}`);
+      text = [
+        typeName(m, locale),
+        m.ends_on && t("membershipUntil", { date: dayText(format, m.ends_on) }),
+        m.paid_by && tm(`paidBy.${m.paid_by}`),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      break;
+    }
     default:
       label = t("items.conversation", { platform: t(`platforms.${item.conversation!.platform}`) });
       text = item.conversation!.account_name;

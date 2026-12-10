@@ -98,6 +98,12 @@ UPDATE person_memberships SET cancelled_at = now(), cancelled_by = sqlc.arg(canc
 WHERE id = sqlc.arg(id) AND deleted_at IS NULL AND cancelled_at IS NULL
 RETURNING *;
 
+-- name: RecordCancellation :exec
+-- Kept for the person's timeline: a renewal takes back the cancellation
+-- on person_memberships, never this.
+INSERT INTO membership_cancellations (tenant_id, membership_id, cancelled_at, cancelled_by)
+VALUES (current_tenant_id(), sqlc.arg(membership_id), sqlc.arg(cancelled_at), sqlc.narg(cancelled_by));
+
 -- name: DeleteMembership :one
 UPDATE person_memberships SET deleted_at = now() WHERE id = sqlc.arg(id) AND deleted_at IS NULL
 RETURNING *;
@@ -124,6 +130,9 @@ UPDATE person_memberships SET person_id = sqlc.arg(to_person) WHERE person_id = 
 
 -- name: MoveTerms :exec
 UPDATE membership_terms SET membership_id = sqlc.arg(to_membership) WHERE membership_id = sqlc.arg(from_membership);
+
+-- name: MoveCancellations :exec
+UPDATE membership_cancellations SET membership_id = sqlc.arg(to_membership) WHERE membership_id = sqlc.arg(from_membership);
 
 -- name: SetMergedMembership :exec
 -- The membership kept when two people with one of the same type are merged.

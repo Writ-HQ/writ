@@ -130,7 +130,7 @@ func paidMembership(ctx context.Context, q *membershipsdb.Queries, id uuid.UUID)
 // MovePersonMemberships moves the memberships of one person to another,
 // inside tx, when the contacts module merges the two (a
 // contacts.MergeHook). Where both have a membership of the same type,
-// the kept one takes the other's terms and payment links: it began on the earlier day,
+// the kept one takes the other's terms, cancellations and payment links: it began on the earlier day,
 // ends on the later (never, if either is for life), and is cancelled
 // only if both were. The other is deleted.
 func MovePersonMemberships(ctx context.Context, tx pgx.Tx, _, from, to uuid.UUID) error {
@@ -156,6 +156,9 @@ func MovePersonMemberships(ctx context.Context, tx pgx.Tx, _, from, to uuid.UUID
 			continue
 		}
 		if err := q.MoveTerms(ctx, membershipsdb.MoveTermsParams{ToMembership: k.ID, FromMembership: m.ID}); err != nil {
+			return err
+		}
+		if err := q.MoveCancellations(ctx, membershipsdb.MoveCancellationsParams{ToMembership: k.ID, FromMembership: m.ID}); err != nil {
 			return err
 		}
 		if err := q.SetMergedMembership(ctx, mergedDays(k, m)); err != nil {
@@ -197,13 +200,16 @@ func mergedDays(k, m membershipsdb.PersonMembership) membershipsdb.SetMergedMemb
 }
 
 // PurgeMembershipsOf deletes for good the memberships of the people and
-// their terms. Only the purge tool calls it, inside database.WithPurge,
-// before the people go.
+// their terms and cancellations. Only the purge tool calls it, inside
+// database.WithPurge, before the people go.
 func PurgeMembershipsOf(ctx context.Context, tx pgx.Tx, personIDs []uuid.UUID) (int64, error) {
 	if len(personIDs) == 0 {
 		return 0, nil
 	}
 	q := membershipsdb.New(tx)
+	if _, err := q.PurgeCancellationsOfPeople(ctx, personIDs); err != nil {
+		return 0, err
+	}
 	if _, err := q.PurgeTermsOfPeople(ctx, personIDs); err != nil {
 		return 0, err
 	}
@@ -211,10 +217,13 @@ func PurgeMembershipsOf(ctx context.Context, tx pgx.Tx, personIDs []uuid.UUID) (
 }
 
 // PurgeDeletedMemberships deletes for good the memberships deleted before
-// a time, and their terms. Only the purge tool calls it, inside
+// a time, and their terms and cancellations. Only the purge tool calls it, inside
 // database.WithPurge.
 func PurgeDeletedMemberships(ctx context.Context, tx pgx.Tx, before time.Time) (int64, error) {
 	q := membershipsdb.New(tx)
+	if _, err := q.PurgeCancellationsDeletedBefore(ctx, &before); err != nil {
+		return 0, err
+	}
 	if _, err := q.PurgeTermsDeletedBefore(ctx, &before); err != nil {
 		return 0, err
 	}

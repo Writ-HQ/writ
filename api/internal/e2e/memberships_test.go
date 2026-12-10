@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -467,3 +468,110 @@ func TestMembershipReminders(t *testing.T) {
 }
 
 var monthsEN = [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
+
+func TestMembershipTimelineAndExport(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	startMailWorker(t)
+	tm := newTeamOfKind(t, api, "Example Food Bank", oapi.TenantKindCharity)
+	owner, staff := tm.people["owner"], tm.people["staff"]
+	tenant := tm.tenant.Id
+
+	annual := addMembershipType(t, api, owner, tenant, map[string]any{"name_en": "Annual", "name_fr": "Annuelle", "term_months": 12})
+	alex := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex"})
+	addPerson(t, api, staff, tenant, map[string]any{"first_name": "Bea"})
+	ms := addMembership(t, api, staff, tenant, map[string]any{"person_id": alex.Id, "type_id": annual.Id, "paid_by": "cash"})
+	// Cancelled, taken back by a renewal, and cancelled again.
+	for _, paidBy := range []string{"cheque", "cash"} {
+		requireStatus(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, ms.Id)+"/renew", map[string]any{"paid_by": paidBy}), http.StatusOK)
+		requireStatus(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, ms.Id)+"/cancel", nil), http.StatusOK)
+	}
+	ms = getMembership(t, api, staff, tenant, ms.Id)
+
+	// The timeline, newest first, one page at a time: both cancellations
+	// stay, though the renewal took the first back.
+	items := membershipTimeline(t, api, staff, tenant, alex.Id)
+	kinds := []oapi.TimelineItemKind{
+		oapi.TimelineItemKindMembershipCancelled, oapi.TimelineItemKindMembershipRenewed,
+		oapi.TimelineItemKindMembershipCancelled, oapi.TimelineItemKindMembershipRenewed, oapi.TimelineItemKindMembershipStarted,
+	}
+	if len(items) != len(kinds) {
+		t.Fatalf("timeline = %+v", items)
+	}
+	for i, it := range items {
+		m := it.Membership
+		if it.Kind != kinds[i] || m == nil || m.Id != ms.Id || m.NameEn == nil || *m.NameEn != "Annual" || it.By == nil || it.By.Id != staff.id {
+			t.Errorf("item %d = %+v (%+v)", i, it, m)
+		}
+	}
+	for _, i := range []int{0, 2} {
+		if c := items[i].Membership; c.StartsOn != nil || c.PaidBy != nil || items[i].Id == ms.Id {
+			t.Errorf("cancelled %d = %+v (%s)", i, c, items[i].Id)
+		}
+	}
+	if items[0].Id == items[2].Id {
+		t.Errorf("one cancellation twice: %s", items[0].Id)
+	}
+	if r := items[1].Membership; r.PaidBy == nil || *r.PaidBy != oapi.MembershipPaidByCash || day(r.EndsOn) != day(ms.EndsOn) {
+		t.Errorf("renewed = %+v", r)
+	}
+
+	// After a merge, the term recorded first started the membership, even
+	// when the other person's term began earlier.
+	dee := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Dee"})
+	eli := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Eli"})
+	addMembership(t, api, staff, tenant, map[string]any{"person_id": dee.Id, "type_id": annual.Id, "paid_by": "cash"})
+	addMembership(t, api, staff, tenant, map[string]any{"person_id": eli.Id, "type_id": annual.Id, "paid_by": "cash", "starts_on": "2020-01-01"})
+	requireStatus(t, call(t, api, staff, http.MethodPost, personPath(tenant, dee.Id)+"/merge", map[string]any{"duplicate_id": eli.Id}), http.StatusOK)
+	merged := membershipTimeline(t, api, staff, tenant, dee.Id)
+	if len(merged) != 2 || merged[0].Kind != oapi.TimelineItemKindMembershipRenewed || day(merged[0].Membership.StartsOn) != "2020-01-01" ||
+		merged[1].Kind != oapi.TimelineItemKindMembershipStarted {
+		t.Errorf("merged timeline = %+v", merged)
+	}
+	// An office has no memberships to show.
+	office := newTeam(t, api)
+	jo := addPerson(t, api, office.people["staff"], office.tenant.Id, map[string]any{"first_name": "Jo"})
+	rec := call(t, api, office.people["staff"], http.MethodGet, personPath(office.tenant.Id, jo.Id)+"/timeline?show=memberships", nil)
+	requireStatus(t, rec, http.StatusOK)
+	if got := decode[oapi.TimelinePage](t, rec).Data; len(got) != 0 {
+		t.Errorf("an office's timeline = %+v", got)
+	}
+
+	// The export has a Memberships column.
+	e := askForExport(t, api, owner, tenant, map[string]any{"language": "en"})
+	if e = waitForExport(t, api, owner, tenant, e.Id); e.Status != oapi.ExportStatusReady {
+		t.Fatalf("export = %+v", e)
+	}
+	rows := records(t, download(t, api, owner, tenant, e.Id).Bytes())
+	col := slices.Index(rows[0], "Memberships")
+	if col < 0 {
+		t.Fatalf("headings = %v", rows[0])
+	}
+	cells := map[string]string{}
+	for _, r := range rows[1:] {
+		cells[r[0]] = r[col]
+	}
+	if cells["Alex"] != "Annual (Cancelled, last day "+day(ms.EndsOn)+")" || cells["Bea"] != "" || cells["Dee"] == "" {
+		t.Errorf("memberships = %q", cells)
+	}
+}
+
+// membershipTimeline reads a person's membership timeline one item a page.
+func membershipTimeline(t *testing.T, api http.Handler, as person, tenant, personID uuid.UUID) []oapi.TimelineItem {
+	t.Helper()
+	var items []oapi.TimelineItem
+	cursor := ""
+	for {
+		q := "?show=memberships&limit=1"
+		if cursor != "" {
+			q += "&cursor=" + cursor
+		}
+		rec := call(t, api, as, http.MethodGet, personPath(tenant, personID)+"/timeline"+q, nil)
+		requireStatus(t, rec, http.StatusOK)
+		page := decode[oapi.TimelinePage](t, rec)
+		items = append(items, page.Data...)
+		if page.Page.NextCursor == nil {
+			return items
+		}
+		cursor = *page.Page.NextCursor
+	}
+}

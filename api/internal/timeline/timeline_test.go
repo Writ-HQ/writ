@@ -49,14 +49,20 @@ func TestCursor(t *testing.T) {
 }
 
 func TestVisibleFollowsTheRole(t *testing.T) {
+	charity := tenants.Tenant{Kind: tenants.KindCharity}
 	for role, want := range map[tenants.Role][]Source{
 		tenants.RoleOwner:     Sources,
 		tenants.RoleStaff:     Sources,
 		tenants.RoleVolunteer: nil,
 	} {
-		if got := Visible(tenants.Membership{Role: role}, nil); !slices.Equal(got, want) {
+		if got := Visible(tenants.Membership{Role: role, Tenant: charity}, nil); !slices.Equal(got, want) {
 			t.Errorf("%s sees %v, want %v", role, got, want)
 		}
+	}
+	// Memberships only in a workspace with the nonprofit pack.
+	office := Visible(tenants.Membership{Role: tenants.RoleOwner, Tenant: tenants.Tenant{Kind: tenants.KindOffice}}, nil)
+	if !slices.Equal(office, []Source{Activities, Cases, Mailings, Consent, Conversations}) {
+		t.Errorf("an office sees %v", office)
 	}
 	if got := Visible(tenants.Membership{Role: tenants.RoleStaff}, []Source{Consent, Activities}); !slices.Equal(got, []Source{Activities, Consent}) {
 		t.Errorf("asked for two = %v", got)

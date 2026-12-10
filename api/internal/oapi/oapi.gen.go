@@ -1868,13 +1868,16 @@ func (e TimelineConversationStatus) Valid() bool {
 
 // Defines values for TimelineItemKind.
 const (
-	TimelineItemKindActivity       TimelineItemKind = "activity"
-	TimelineItemKindCaseClosed     TimelineItemKind = "case_closed"
-	TimelineItemKindCaseOpened     TimelineItemKind = "case_opened"
-	TimelineItemKindCaseReopened   TimelineItemKind = "case_reopened"
-	TimelineItemKindConsentChanged TimelineItemKind = "consent_changed"
-	TimelineItemKindConversation   TimelineItemKind = "conversation"
-	TimelineItemKindMailingSent    TimelineItemKind = "mailing_sent"
+	TimelineItemKindActivity            TimelineItemKind = "activity"
+	TimelineItemKindCaseClosed          TimelineItemKind = "case_closed"
+	TimelineItemKindCaseOpened          TimelineItemKind = "case_opened"
+	TimelineItemKindCaseReopened        TimelineItemKind = "case_reopened"
+	TimelineItemKindConsentChanged      TimelineItemKind = "consent_changed"
+	TimelineItemKindConversation        TimelineItemKind = "conversation"
+	TimelineItemKindMailingSent         TimelineItemKind = "mailing_sent"
+	TimelineItemKindMembershipCancelled TimelineItemKind = "membership_cancelled"
+	TimelineItemKindMembershipRenewed   TimelineItemKind = "membership_renewed"
+	TimelineItemKindMembershipStarted   TimelineItemKind = "membership_started"
 )
 
 // Valid indicates whether the value is a known member of the TimelineItemKind enum.
@@ -1894,6 +1897,12 @@ func (e TimelineItemKind) Valid() bool {
 		return true
 	case TimelineItemKindMailingSent:
 		return true
+	case TimelineItemKindMembershipCancelled:
+		return true
+	case TimelineItemKindMembershipRenewed:
+		return true
+	case TimelineItemKindMembershipStarted:
+		return true
 	default:
 		return false
 	}
@@ -1906,6 +1915,7 @@ const (
 	TimelineSourceConsent       TimelineSource = "consent"
 	TimelineSourceConversations TimelineSource = "conversations"
 	TimelineSourceMailings      TimelineSource = "mailings"
+	TimelineSourceMemberships   TimelineSource = "memberships"
 )
 
 // Valid indicates whether the value is a known member of the TimelineSource enum.
@@ -1920,6 +1930,8 @@ func (e TimelineSource) Valid() bool {
 	case TimelineSourceConversations:
 		return true
 	case TimelineSourceMailings:
+		return true
+	case TimelineSourceMemberships:
 		return true
 	default:
 		return false
@@ -4937,17 +4949,20 @@ type TimelineItem struct {
 	Consent      *TimelineConsent      `json:"consent,omitempty"`
 	Conversation *TimelineConversation `json:"conversation,omitempty"`
 
-	// Id The ID of the activity, case event, recipient, consent change or conversation.
+	// Id The ID of the activity, case event, recipient, consent change, conversation, membership term or (when cancelled) membership.
 	Id openapi_types.UUID `json:"id"`
 
-	// Kind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`.
+	// Kind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`.
 	Kind TimelineItemKind `json:"kind"`
 
 	// Mailing A mailing the person was sent, and what the mail provider reported.
 	Mailing *TimelineMailing `json:"mailing,omitempty"`
+
+	// Membership A membership's term recorded (started or renewed: the term's days and how it was paid) or the membership cancelled (no term).
+	Membership *TimelineMembership `json:"membership,omitempty"`
 }
 
-// TimelineItemKind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`.
+// TimelineItemKind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`.
 type TimelineItemKind string
 
 // TimelineMailing A mailing the person was sent, and what the mail provider reported.
@@ -4961,6 +4976,28 @@ type TimelineMailing struct {
 	Id           openapi_types.UUID `json:"id"`
 	Name         string             `json:"name"`
 	Unsubscribed bool               `json:"unsubscribed"`
+}
+
+// TimelineMembership A membership's term recorded (started or renewed: the term's days and how it was paid) or the membership cancelled (no term).
+type TimelineMembership struct {
+	// EndsOn The term's last day; null for life or a cancellation.
+	EndsOn *openapi_types.Date `json:"ends_on"`
+
+	// Id The membership's ID.
+	Id openapi_types.UUID `json:"id"`
+
+	// NameEn The type's English name; null when it has none.
+	NameEn *string `json:"name_en"`
+
+	// NameFr The type's French name; null when it has none.
+	NameFr *string `json:"name_fr"`
+
+	// PaidBy How the term was paid; null for a cancellation.
+	PaidBy *MembershipPaidBy `json:"paid_by"`
+
+	// StartsOn The term's first day; null for a cancellation.
+	StartsOn *openapi_types.Date `json:"starts_on"`
+	TypeId   openapi_types.UUID  `json:"type_id"`
 }
 
 // TimelinePage defines model for TimelinePage.

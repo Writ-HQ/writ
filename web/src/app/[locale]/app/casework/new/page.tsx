@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import { NoAccess } from "@/components/app/states";
 import { CaseForm } from "@/components/cases/case-form";
-import { PersonPicker } from "@/components/cases/person-picker";
+import { PersonPicker } from "@/components/app/person-picker";
 import { Card, PageTitle } from "@/components/dashboard/kit";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -72,7 +72,7 @@ export default async function NewCasePage({ params, searchParams }: Props) {
         ) : (
           <Card title={t("whoFor")} hint={t("whoForHint")}>
             {person && <p className="mb-3 text-[13px] text-bad">{t("personGone")}</p>}
-            <PersonPicker search={searchPeople} />
+            <PersonPicker search={searchPeople} hrefPrefix="/app/casework/new?person=" />
           </Card>
         )}
       </div>

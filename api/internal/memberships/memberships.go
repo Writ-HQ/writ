@@ -621,7 +621,8 @@ func (s *Service) Renew(ctx context.Context, user auth.User, m tenants.Membershi
 	return out, wrap("renewing a membership", err)
 }
 
-// Cancel stops a membership; its terms stay.
+// Cancel stops a membership; its terms stay, and the cancellation is
+// kept for the person's timeline even if a renewal takes it back.
 func (s *Service) Cancel(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Membership, error) {
 	if err := allowed(m, tenants.MembershipWrite); err != nil {
 		return Membership{}, err
@@ -637,6 +638,11 @@ func (s *Service) Cancel(ctx context.Context, user auth.User, m tenants.Membersh
 			return conflict("The membership is already cancelled.")
 		}
 		if err != nil {
+			return err
+		}
+		if err := q.RecordCancellation(ctx, membershipsdb.RecordCancellationParams{
+			MembershipID: id, CancelledAt: *row.CancelledAt, CancelledBy: row.CancelledBy,
+		}); err != nil {
 			return err
 		}
 		if err := audit.Record(ctx, tx, audit.Event{

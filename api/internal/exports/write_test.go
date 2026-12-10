@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 )
 
@@ -130,6 +132,58 @@ func TestDatesAreNotMovedByAZone(t *testing.T) {
 		if got := records[i+1][len(records[i+1])-1]; got != d {
 			t.Errorf("date %s written as %q", d, got)
 		}
+	}
+}
+
+// A workspace with memberships gets a column of them after
+// Organisations: each type's name, status and last day.
+func TestMembershipsColumn(t *testing.T) {
+	alex, bea := uuid.New(), uuid.New()
+	annual, gold := "Annual", "Or"
+	end := time.Date(2031, 6, 14, 0, 0, 0, 0, time.UTC)
+	for language, want := range map[string][]string{
+		"en": {"Memberships", "Annual (Active, last day 2031-06-14); Or (Ending soon)", ""},
+		"fr": {"Adhésions", "Annual (Active, dernier jour 2031-06-14); Or (Prend fin bientôt)", ""},
+	} {
+		s := newSheet(language, nil, MaxFileBytes)
+		var asked []uuid.UUID
+		s.held = func(ids []uuid.UUID) (map[uuid.UUID][]memberships.Exported, error) {
+			asked = ids
+			return map[uuid.UUID][]memberships.Exported{alex: {
+				{NameEN: &annual, Status: memberships.Active, EndsOn: &end},
+				{NameFR: &gold, Status: memberships.Ending},
+			}}, nil
+		}
+		if err := s.add([]contacts.Person{{ID: alex, FirstName: "Alex"}, {ID: bea, FirstName: "Bea"}}); err != nil {
+			t.Fatal(err)
+		}
+		if len(asked) != 2 || asked[0] != alex || asked[1] != bea {
+			t.Errorf("asked for %v", asked)
+		}
+		file, err := s.bytes(false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		records := read(t, file)
+		col := slices.Index(records[0], want[0])
+		if col < 0 || records[0][col-1] != vocabulary[language].organisations {
+			t.Fatalf("%s headings = %v", language, records[0])
+		}
+		if records[1][col] != want[1] || records[2][col] != want[2] {
+			t.Errorf("%s: %q and %q", language, records[1][col], records[2][col])
+		}
+	}
+	// Without memberships, no column.
+	s := newSheet("en", nil, MaxFileBytes)
+	if err := s.add([]contacts.Person{{FirstName: "Alex"}}); err != nil {
+		t.Fatal(err)
+	}
+	file, err := s.bytes(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(read(t, file)[0], "Memberships") {
+		t.Error("a workspace without memberships has the column")
 	}
 }
 

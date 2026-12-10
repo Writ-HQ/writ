@@ -1,8 +1,17 @@
 // The workspace's Today (GET /v1/tenants/{tenant_id}/today, decision
 // 0016): tasks come as kinds and counts, which the overview words and
-// links to the cases or team tasks (decision 0055) they mean.
+// links to the cases, team tasks (decision 0055) or memberships (decision
+// 0062) they mean.
 
-export const taskKinds = ["my_cases_overdue", "my_tasks_overdue", "my_tasks_due_today", "my_cases_quiet", "unassigned_cases"] as const;
+export const taskKinds = [
+  "my_cases_overdue",
+  "my_tasks_overdue",
+  "my_tasks_due_today",
+  "my_cases_quiet",
+  "unassigned_cases",
+  "memberships_lapsed",
+  "memberships_ending",
+] as const;
 export type TaskKind = (typeof taskKinds)[number];
 export type Task = { kind: TaskKind; count: number };
 
@@ -16,7 +25,7 @@ export function knownTasks(tasks: readonly { kind: string; count: number }[]): T
   return tasks.filter((t): t is Task => isKind(t.kind) && t.count > 0);
 }
 
-/** Where a task leads: the cases or tasks list, filtered to what it counts. */
+/** Where a task leads: the cases, tasks or memberships list, filtered to what it counts. */
 export function taskHref(kind: TaskKind): string {
   switch (kind) {
     case "my_tasks_overdue":
@@ -28,6 +37,10 @@ export function taskHref(kind: TaskKind): string {
       return "/app/casework?assignee=me&attention=1";
     case "unassigned_cases":
       return "/app/casework?assignee=none";
+    case "memberships_lapsed":
+      return "/app/memberships?status=lapsed";
+    case "memberships_ending":
+      return "/app/memberships?status=ending";
   }
 }
 
