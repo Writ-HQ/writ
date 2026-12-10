@@ -140,6 +140,7 @@ func seedTenant(t *testing.T) tenantData {
 			Slug:          "example-" + suffix,
 			Kind:          "campaign",
 			DefaultLocale: "en",
+			BillingStatus: "comped",
 			TimeZone:      "America/Toronto",
 		})
 		if err != nil {
@@ -704,7 +705,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		requireSQLState(t, err, insufficientPrivilege)
 
 		_, err = tenantsdb.New(db.App).CreateTenant(ctx, tenantsdb.CreateTenantParams{
-			ID: uuid.New(), Name: "Example Campaign", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "en", TimeZone: "America/Toronto",
+			ID: uuid.New(), Name: "Example Campaign", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "en", TimeZone: "America/Toronto", BillingStatus: "comped",
 		})
 		requireSQLState(t, err, insufficientPrivilege)
 
@@ -1052,7 +1053,7 @@ func TestCreateTenantWithFirstOwnerInOneTransaction(t *testing.T) {
 	user := provisionUser(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	params := tenantsdb.CreateTenantParams{
-		ID: tenantID, Name: "Example Riding Association", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "fr", TimeZone: "America/Halifax",
+		ID: tenantID, Name: "Example Riding Association", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "fr", TimeZone: "America/Halifax", BillingStatus: "comped",
 	}
 
 	err := inUserAndTenant(t, tenantID, user.ID, func(tx pgx.Tx) error {
@@ -1510,7 +1511,9 @@ func TestProvisionUser(t *testing.T) {
 		// find_payment_account
 		// (TestTenantCannotReadOrWriteAnotherTenantsPayments); shifts'
 		// find_volunteer_shift and find_shift_signup
-		// (TestShiftLookupsAreLockedDown).
+		// (TestShiftLookupsAreLockedDown); and the trial's
+		// set_tenant_billing and tenants_on_trial
+		// (TestTenantBillingIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1520,7 +1523,7 @@ func TestProvisionUser(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_case_mailbox", "find_payment_account", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "provision_user",
-			"set_account_disabled", "social_account_held_elsewhere", "social_page_in_use"}
+			"set_account_disabled", "set_tenant_billing", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}

@@ -246,6 +246,11 @@ func (s *Service) autoReply(ctx context.Context, tx pgx.Tx, account socialdb.Fin
 	if !settings.InstantOn && !settings.AwayOn {
 		return nil
 	}
+	// Messages still arrive in a read-only workspace, but Writ answers
+	// none for it (decision 0064).
+	if readOnly, err := tenants.ReadOnlyNow(ctx, tx, time.Now()); err != nil || readOnly {
+		return err
+	}
 	thread, err := q.GetThreadForUpdate(ctx, threadID)
 	if err != nil {
 		return err

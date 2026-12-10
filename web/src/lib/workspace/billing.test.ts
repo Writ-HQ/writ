@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+
+import { COMPED, toBilling, trialBanner, trialDaysLeft, trialDaysOnToday, type Billing } from "./billing";
+
+const now = new Date("2026-12-10T15:00:00Z");
+const trial = (endsAt: string): Billing => ({ status: "trial", trialEndsAt: endsAt, readOnly: false });
+
+describe("toBilling", () => {
+  it("is comped when an older API sends no billing", () => {
+    expect(toBilling(undefined)).toEqual(COMPED);
+  });
+
+  it("is comped for a status this app does not know", () => {
+    expect(toBilling({ status: "paid" as never, trial_ends_at: null, read_only: false })).toEqual(COMPED);
+  });
+
+  it("takes a trial as the API sends it", () => {
+    expect(toBilling({ status: "trial", trial_ends_at: "2026-12-24T15:00:00Z", read_only: false })).toEqual(trial("2026-12-24T15:00:00Z"));
+  });
+});
+
+describe("trialDaysLeft", () => {
+  it("counts part of a day as a day", () => {
+    expect(trialDaysLeft("2026-12-17T15:00:00Z", now)).toBe(7);
+    expect(trialDaysLeft("2026-12-17T15:00:01Z", now)).toBe(8);
+    expect(trialDaysLeft("2026-12-10T15:00:01Z", now)).toBe(1);
+  });
+
+  it("is 0 once it has ended", () => {
+    expect(trialDaysLeft("2026-12-10T15:00:00Z", now)).toBe(0);
+    expect(trialDaysLeft("2026-11-01T00:00:00Z", now)).toBe(0);
+  });
+});
+
+describe("trialBanner", () => {
+  it("says nothing for a comped workspace", () => {
+    expect(trialBanner(COMPED, now)).toBeNull();
+  });
+
+  it("says nothing early in a trial", () => {
+    expect(trialBanner(trial("2026-12-24T15:00:00Z"), now)).toBeNull();
+  });
+
+  it("counts down the last week", () => {
+    expect(trialBanner(trial("2026-12-17T15:00:00Z"), now)).toEqual({ kind: "endsSoon", days: 7, endsAt: "2026-12-17T15:00:00Z" });
+    expect(trialBanner(trial("2026-12-11T09:00:00Z"), now)).toEqual({ kind: "endsSoon", days: 1, endsAt: "2026-12-11T09:00:00Z" });
+  });
+
+  it("says read-only when the API does", () => {
+    expect(trialBanner({ ...trial("2026-12-09T15:00:00Z"), readOnly: true }, now)).toEqual({ kind: "readOnly" });
+  });
+
+  it("decides nothing itself once the end has passed", () => {
+    expect(trialBanner(trial("2026-12-10T14:00:00Z"), now)).toBeNull();
+  });
+});
+
+describe("trialDaysOnToday", () => {
+  it("shows the days left until the banner takes over", () => {
+    expect(trialDaysOnToday(trial("2026-12-24T15:00:00Z"), now)).toBe(14);
+    expect(trialDaysOnToday(trial("2026-12-17T15:00:01Z"), now)).toBe(8);
+    expect(trialDaysOnToday(trial("2026-12-17T15:00:00Z"), now)).toBeNull();
+  });
+
+  it("shows nothing when comped or read-only", () => {
+    expect(trialDaysOnToday(COMPED, now)).toBeNull();
+    expect(trialDaysOnToday({ ...trial("2026-12-24T15:00:00Z"), readOnly: true }, now)).toBeNull();
+  });
+});

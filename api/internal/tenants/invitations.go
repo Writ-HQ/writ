@@ -25,6 +25,9 @@ var (
 	// ErrAlreadyMember means the person invited, or accepting, is already
 	// on the team.
 	ErrAlreadyMember = errors.New("tenants: already a member")
+	// ErrReadOnly means the workspace's trial has ended, so it takes no
+	// one new (decision 0064).
+	ErrReadOnly = errors.New("tenants: the workspace is read-only")
 	// ErrTooManyInvitations means the tenant has MaxPendingInvitations
 	// pending already.
 	ErrTooManyInvitations = errors.New("tenants: too many pending invitations")
@@ -305,6 +308,12 @@ func (s *Service) AcceptInvitation(ctx context.Context, user auth.User, token st
 			return notFoundIfNoRows(err)
 		}
 		role := Role(inv.Role)
+		if readOnly, err := ReadOnlyNow(ctx, tx, time.Now()); err != nil || readOnly {
+			if err == nil {
+				err = ErrReadOnly
+			}
+			return err
+		}
 
 		var member tenantsdb.Membership
 		rejoined := false

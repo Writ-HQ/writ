@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { firstName, accountFrom } from "@/components/dashboard/account";
 import { NoWorkspace } from "@/components/app/no-workspace";
+import { TrialDaysLeft } from "@/components/app/trial-banner";
 import { WorkspaceOverview } from "@/components/overview/workspace-overview";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
@@ -25,7 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // The workspace's overview, from Today (decision 0016), the inbox's unread
-// count, the next scheduled posts and the user's saved lists. Someone in
+// count, the next scheduled posts and the user's saved lists, with the days
+// a free trial has left (the banner says so in its last week). Someone in
 // no workspace is told how to join one instead, and a platform admin is
 // offered to create one.
 export default async function OverviewPage({ params }: Props) {
@@ -61,7 +63,9 @@ export default async function OverviewPage({ params }: Props) {
   const posts = scheduled && orProblem(scheduled, ctx);
 
   return (
-    <WorkspaceOverview
+    <>
+      <TrialDaysLeft billing={ws.current.billing} />
+      <WorkspaceOverview
       name={firstName(accountFrom(me.data))}
       workspace={ws.current}
       role={ws.current.role}
@@ -71,6 +75,7 @@ export default async function OverviewPage({ params }: Props) {
       posts={readsPosts ? posts && upcomingPosts(posts.data, accounts ?? []) : undefined}
       checklist={today && knownChecklist(today.checklist)}
       hideChecklist={setChecklistHidden}
-    />
+      />
+    </>
   );
 }

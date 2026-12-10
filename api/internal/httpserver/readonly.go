@@ -1,0 +1,43 @@
+package httpserver
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
+)
+
+// readOnlyAllowed are the tenant-scoped operations other than GET that a
+// read-only workspace (its trial has ended; decision 0064) may still call,
+// keyed like packOperations. They read, export, or take access away; none
+// adds or changes the workspace's data or sends anything for it. A test
+// checks that each is an operation in the spec.
+var readOnlyAllowed = map[string]bool{
+	// Reads that send their criteria in a body, and exports: a workspace
+	// that stops paying can still take its data with it.
+	"POST /v1/tenants/{tenant_id}/people/search":                    true,
+	"POST /v1/tenants/{tenant_id}/organisations/search":             true,
+	"POST /v1/tenants/{tenant_id}/exports":                          true,
+	"POST /v1/tenants/{tenant_id}/people/{person_id}/access-report": true,
+	// Taking access away: leaving, removing someone who left, and
+	// cutting off keys, webhooks and social accounts.
+	"DELETE /v1/tenants/{tenant_id}/members/{member_id}":            true,
+	"DELETE /v1/tenants/{tenant_id}/invitations/{invitation_id}":    true,
+	"DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id}":          true,
+	"DELETE /v1/tenants/{tenant_id}/webhooks/{webhook_id}":          true,
+	"DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id}":   true,
+	"POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule": true,
+}
+
+// refusedReadOnly reports whether the operation must be refused because
+// the workspace is read-only at now, and if so answers 403
+// workspace_read_only.
+func refusedReadOnly(w http.ResponseWriter, r *http.Request, operation string, tenant tenants.Tenant, now time.Time) bool {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead || readOnlyAllowed[operation] || !tenant.Billing.ReadOnly(now) {
+		return false
+	}
+	WriteError(w, r, http.StatusForbidden, apierror.WorkspaceReadOnly,
+		"The workspace's trial has ended: it can be read and exported, but not changed.")
+	return true
+}

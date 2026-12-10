@@ -159,6 +159,9 @@ func (h *Handler) AcceptInvitation(ctx context.Context, req oapi.AcceptInvitatio
 		return oapi.AcceptInvitation404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(notFound(ctx))}, nil
 	case errors.Is(err, ErrAlreadyMember):
 		return oapi.AcceptInvitation409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(alreadyMember(ctx))}, nil
+	case errors.Is(err, ErrReadOnly):
+		return oapi.AcceptInvitation403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(
+			apierror.New(ctx, apierror.WorkspaceReadOnly, "The workspace's trial has ended: it takes no one new."))}, nil
 	case err != nil:
 		return nil, err
 	}

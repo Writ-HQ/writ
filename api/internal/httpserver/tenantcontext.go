@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -147,6 +148,9 @@ type TenantResolver interface {
 // An operation in a pack (packOperations) is also 404 for a tenant whose
 // kind does not have that pack, with the same body.
 //
+// In a read-only workspace (its trial has ended), any operation but GET is
+// 403 workspace_read_only unless readOnlyAllowed lists it.
+//
 // Because it keys on the parameter name, a new tenant-scoped operation is
 // covered by declaring its path under /v1/tenants/{tenant_id}; there is
 // nothing to remember to add.
@@ -184,8 +188,12 @@ func TenantContext(logger *slog.Logger, resolver TenantResolver, reporter errrep
 			membership, err := resolver.Resolve(r.Context(), user, tenantID)
 			switch {
 			case err == nil:
-				if pack, ok := packOperations[r.Method+" "+chi.RouteContext(r.Context()).RoutePattern()]; ok && !membership.Tenant.Kind.Has(pack) {
+				operation := r.Method + " " + chi.RouteContext(r.Context()).RoutePattern()
+				if pack, ok := packOperations[operation]; ok && !membership.Tenant.Kind.Has(pack) {
 					notFound(w, r)
+					return
+				}
+				if refusedReadOnly(w, r, operation, membership.Tenant, time.Now()) {
 					return
 				}
 				if withKey {

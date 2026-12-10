@@ -8,6 +8,7 @@ import { Team, type TeamInvitation, type TeamMember } from "@/components/app/tea
 import { WorkspaceClock } from "@/components/app/workspace-clock";
 import { Card, PageTitle } from "@/components/dashboard/kit";
 import { ChecklistSetting } from "@/components/settings/checklist-setting";
+import { PlanSetting } from "@/components/settings/plan-setting";
 import { CustomFieldSettings } from "@/components/settings/custom-fields";
 import { TagSettings, TopicSettings } from "@/components/settings/tags-and-topics";
 import { buttonStyles } from "@/components/app/button";
@@ -34,7 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("settings")} — Writ` };
 }
 
-// Settings for the current workspace: its time zone; its team (who is in
+// Settings for the current workspace: its plan (comped, or a trial and
+// when it ends); its time zone; its team (who is in
 // it and with what role, the invitations still open, and inviting
 // someone); and, for owners and admins, what its records are organised
 // by: custom fields on people, tags, and case topics. Platform admins can
@@ -67,6 +69,7 @@ export default async function SettingsPage({ params }: Props) {
 
   // The page's sections, for the index at its top.
   const index = [
+    { id: "plan", label: ts("index.plan") },
     { id: "time-zone", label: ts("index.timeZone") },
     ...(can(current.role, "tenant.update") ? [{ id: "checklist", label: ts("index.checklist") }] : []),
     { id: "team", label: ts("index.team") },
@@ -104,7 +107,7 @@ export default async function SettingsPage({ params }: Props) {
           ) : undefined
         }
       />
-      {index.length > 2 && (
+      {index.length > 3 && (
         <nav aria-label={ts("index.label")} className="mt-6 flex flex-wrap gap-2">
           {index.map((s) => (
             <Link key={s.id} href={`#${s.id}`} className="rounded-full bg-white px-3 py-1.5 text-[13px] text-ink/75 ring-1 ring-line hover:bg-panel hover:text-ink">
@@ -113,6 +116,9 @@ export default async function SettingsPage({ params }: Props) {
           ))}
         </nav>
       )}
+      <section id="plan" aria-labelledby="plan-heading" className="mt-8 scroll-mt-20">
+        <PlanSetting headingId="plan-heading" billing={current.billing} timeZone={current.timeZone} />
+      </section>
       <section id="time-zone" aria-labelledby="clock-heading" className="mt-8 scroll-mt-20">
         <WorkspaceClock headingId="clock-heading" zone={current.timeZone} canChange={can(current.role, "tenant.update")} save={setTimeZone} />
       </section>

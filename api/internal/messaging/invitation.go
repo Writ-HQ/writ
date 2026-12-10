@@ -123,7 +123,7 @@ func (m Mailer) invitation(inv tenants.InvitationEmail, a tenants.InvitationEmai
 	}
 	var subjects []string
 	var text strings.Builder
-	var sections []invitationSection
+	var sections []writSection
 	for i, lang := range order {
 		words := invitationText[lang]
 		role := words.roles[inv.Role]
@@ -142,7 +142,7 @@ func (m Mailer) invitation(inv tenants.InvitationEmail, a tenants.InvitationEmai
 		}
 		text.WriteString(words.button + ": " + link + "\n\n" + words.ignore + "\n\n")
 		text.WriteString("-- \n" + sprintf(words.sentFor, inv.TenantName) + "\n")
-		sections = append(sections, invitationSection{
+		sections = append(sections, writSection{
 			Lang: lang, Paragraphs: []string{words.hello, invited, accept}, Link: link, Button: words.button,
 			After: words.ignore, SentFor: sprintf(words.sentFor, inv.TenantName),
 		})
@@ -151,7 +151,7 @@ func (m Mailer) invitation(inv tenants.InvitationEmail, a tenants.InvitationEmai
 	var html bytes.Buffer
 	// The template and its data are Writ's own; executing cannot fail
 	// except on a programming error, which the tests catch.
-	_ = invitationPage.Execute(&html, map[string]any{"Lang": order[0], "Subject": subject, "Sections": sections})
+	_ = writPage.Execute(&html, map[string]any{"Lang": order[0], "Subject": subject, "Sections": sections})
 	return Email{
 		From: m.From, FromName: "Writ", To: inv.To, Subject: subject, Text: text.String(), HTML: html.String(),
 		Tags: map[string]string{"tenant": a.TenantID.String(), "invitation": a.InvitationID.String()},
@@ -181,7 +181,10 @@ func expiryDate(lang string, at time.Time, loc *time.Location) string {
 	return monthsEN[d.Month()-1] + " " + strconv.Itoa(d.Day()) + ", " + strconv.Itoa(d.Year())
 }
 
-type invitationSection struct {
+// writSection is one language's part of an email Writ sends in its own
+// name (invitations, reminders about quiet cases, trial notices), which
+// writPage lays out one after the other.
+type writSection struct {
 	Lang       string
 	Paragraphs []string
 	Link       string
@@ -190,7 +193,7 @@ type invitationSection struct {
 	SentFor    string
 }
 
-var invitationPage = template.Must(template.New("invitation").Parse(`<!doctype html>
+var writPage = template.Must(template.New("writ").Parse(`<!doctype html>
 <html lang="{{.Lang}}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Subject}}</title></head>
 <body style="margin:0;padding:24px;background:#ffffff;color:#111111;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">

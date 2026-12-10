@@ -538,6 +538,24 @@ and hours (holds that ran out, shifts deleted 90 days ago). Web:
 /app/shifts (list, new, [id] with places, skills), a Volunteering card
 on the person page with /app/contacts/[id]/volunteer-hours, and the public /[locale]/volunteer/[key] and
 /volunteer/confirm pages (not framed). See /docs/decisions/0063.
+The free trial is in: every tenant has billing_status (comped or trial)
+and trial_ends_at. With TENANT_TRIALS (off until billing), new tenants
+get 14 days, except campaigns; otherwise, and for every tenant made
+before, comped. Only platform admins change it (POST
+/v1/admin/workspace-billing, through the set_tenant_billing database
+function, audited in the tenant; a trigger refuses the API role). Once a
+trial ends the tenant is read-only: TenantContext answers 403
+workspace_read_only to anything but GET and readOnlyAllowed
+(/api/internal/httpserver/readonly.go: searches, exports, access
+reports, taking access away), invitations cannot be accepted, scheduled
+mailings and posts fail with read_only, and automatic emails and
+auto-replies stop; a new job that sends or publishes for the team must
+check tenants.ReadOnlyNow. Public pages keep working. An hourly job
+(messaging.TrialScanWorker, through tenants_on_trial) emails owners 7
+and 2 days before and at the end, as automatic sends of kind trial.
+Web: days left on Today, a banner in the app layout in the last week or
+once read-only, and a Plan section in Settings. See
+/docs/decisions/0064.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

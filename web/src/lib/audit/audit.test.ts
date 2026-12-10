@@ -16,11 +16,19 @@ function goFiles(dir: string): string[] {
 }
 
 describe("the audit log's wording", () => {
-  it("knows every action the API records by name", () => {
+  it("knows every action the API and the database record by name", () => {
     const recorded = new Set<string>();
     for (const file of goFiles(join(__dirname, "../../../../api/internal"))) {
       for (const m of readFileSync(file, "utf8").matchAll(/Action:\s*"([a-z_]+\.[a-z_]+)"/g)) recorded.add(m[1]!);
     }
+    // And the actions database functions record themselves (an insert
+    // into audit_log, its action the third value).
+    const migrations = join(__dirname, "../../../../api/db/migrations");
+    for (const name of readdirSync(migrations).filter((n) => n.endsWith(".sql"))) {
+      const up = readFileSync(join(migrations, name), "utf8").split("-- +goose Down")[0]!;
+      for (const m of up.matchAll(/INSERT INTO (?:public\.)?audit_log\s*\([^)]*\)\s*VALUES\s*\([^,]+,[^,]+,\s*'([a-z_]+\.[a-z_]+)'/g)) recorded.add(m[1]!);
+    }
+    expect(recorded).toContain("tenant.billing_changed");
     expect(recorded.size).toBeGreaterThan(30);
     const missing = [...recorded].filter((a) => !(knownActions as readonly string[]).includes(a));
     expect(missing).toEqual([]);

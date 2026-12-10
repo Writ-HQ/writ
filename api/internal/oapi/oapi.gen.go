@@ -213,6 +213,24 @@ func (e AvailabilitySlot) Valid() bool {
 	}
 }
 
+// Defines values for BillingStatus.
+const (
+	BillingStatusComped BillingStatus = "comped"
+	BillingStatusTrial  BillingStatus = "trial"
+)
+
+// Valid indicates whether the value is a known member of the BillingStatus enum.
+func (e BillingStatus) Valid() bool {
+	switch e {
+	case BillingStatusComped:
+		return true
+	case BillingStatusTrial:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -656,6 +674,7 @@ const (
 	ErrorCodeTooManyWebhooks        ErrorCode = "too_many_webhooks"
 	ErrorCodeUnauthenticated        ErrorCode = "unauthenticated"
 	ErrorCodeValidationFailed       ErrorCode = "validation_failed"
+	ErrorCodeWorkspaceReadOnly      ErrorCode = "workspace_read_only"
 )
 
 // Valid indicates whether the value is a known member of the ErrorCode enum.
@@ -714,6 +733,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeUnauthenticated:
 		return true
 	case ErrorCodeValidationFailed:
+		return true
+	case ErrorCodeWorkspaceReadOnly:
 		return true
 	default:
 		return false
@@ -1009,6 +1030,7 @@ const (
 	MailingScheduleFailureNoRecipients     MailingScheduleFailure = "no_recipients"
 	MailingScheduleFailureNoSettings       MailingScheduleFailure = "no_settings"
 	MailingScheduleFailureNotAllowed       MailingScheduleFailure = "not_allowed"
+	MailingScheduleFailureReadOnly         MailingScheduleFailure = "read_only"
 )
 
 // Valid indicates whether the value is a known member of the MailingScheduleFailure enum.
@@ -1023,6 +1045,8 @@ func (e MailingScheduleFailure) Valid() bool {
 	case MailingScheduleFailureNoSettings:
 		return true
 	case MailingScheduleFailureNotAllowed:
+		return true
+	case MailingScheduleFailureReadOnly:
 		return true
 	default:
 		return false
@@ -1797,6 +1821,7 @@ func (e SocialPlatform) Valid() bool {
 // Defines values for SocialPostFailure.
 const (
 	SocialPostFailureDisconnected SocialPostFailure = "disconnected"
+	SocialPostFailureReadOnly     SocialPostFailure = "read_only"
 	SocialPostFailureRejected     SocialPostFailure = "rejected"
 	SocialPostFailureUnknown      SocialPostFailure = "unknown"
 )
@@ -1805,6 +1830,8 @@ const (
 func (e SocialPostFailure) Valid() bool {
 	switch e {
 	case SocialPostFailureDisconnected:
+		return true
+	case SocialPostFailureReadOnly:
 		return true
 	case SocialPostFailureRejected:
 		return true
@@ -2600,6 +2627,9 @@ type AutomaticMessageList struct {
 
 // AvailabilitySlot A part of a day of the week a volunteer is usually free.
 type AvailabilitySlot string
+
+// BillingStatus Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`. More statuses may be added.
+type BillingStatus string
 
 // Case A case. Everything here is personal data.
 type Case struct {
@@ -3846,7 +3876,7 @@ type MailingPictureAlt struct {
 	Fr *string `json:"fr,omitempty"`
 }
 
-// MailingScheduleFailure Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it), `audience_too_small` (it has a subject test, and fewer than 1,000 people would get it).
+// MailingScheduleFailure Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it), `audience_too_small` (it has a subject test, and fewer than 1,000 people would get it), `read_only` (the workspace's trial had ended).
 type MailingScheduleFailure string
 
 // MailingStats What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
@@ -5017,7 +5047,7 @@ type SocialPost struct {
 	UpdatedAt   time.Time        `json:"updated_at"`
 }
 
-// SocialPostFailure Why a post was not published: `rejected` (Meta refused it), `disconnected` (the Page was disconnected first), `unknown` (Writ cannot tell whether it went: check the Page before trying again).
+// SocialPostFailure Why a post was not published: `rejected` (Meta refused it), `disconnected` (the Page was disconnected first), `unknown` (Writ cannot tell whether it went: check the Page before trying again), `read_only` (the workspace's trial had ended).
 type SocialPostFailure string
 
 // SocialPostOrder The order of a list of posts.
@@ -5195,6 +5225,9 @@ type Teammate struct {
 
 // Tenant A tenant, as seen by one of its members.
 type Tenant struct {
+	// Billing A workspace's billing. When `read_only` is true its trial has ended: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working.
+	Billing TenantBilling `json:"billing"`
+
 	// ChecklistHidden Whether an owner or admin hid the getting-started checklist on Today, for everyone in the tenant.
 	ChecklistHidden bool      `json:"checklist_hidden"`
 	CreatedAt       time.Time `json:"created_at"`
@@ -5219,6 +5252,30 @@ type Tenant struct {
 	// TimeZone A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
 	TimeZone  TimeZone  `json:"time_zone"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// TenantBilling A workspace's billing. When `read_only` is true its trial has ended: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working.
+type TenantBilling struct {
+	ReadOnly bool `json:"read_only"`
+
+	// Status Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`. More statuses may be added.
+	Status BillingStatus `json:"status"`
+
+	// TrialEndsAt When the trial ends; null unless `status` is `trial`.
+	TrialEndsAt *time.Time `json:"trial_ends_at"`
+}
+
+// TenantBillingRequest Which workspace, its new billing, and why.
+type TenantBillingRequest struct {
+	// Reason Why, for the workspace's activity log, which its owners read: a ticket number or a short note. Never personal data.
+	Reason string `json:"reason"`
+
+	// Status Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`. More statuses may be added.
+	Status   BillingStatus      `json:"status"`
+	TenantId openapi_types.UUID `json:"tenant_id"`
+
+	// TrialEndsAt When the trial ends. Required for `trial`; left out for `comped`.
+	TrialEndsAt *time.Time `json:"trial_ends_at,omitempty"`
 }
 
 // TenantKind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
@@ -6480,6 +6537,9 @@ type LockAccountJSONRequestBody = AccountLockRequest
 // UnlockAccountJSONRequestBody defines body for UnlockAccount for application/json ContentType.
 type UnlockAccountJSONRequestBody = AccountLockRequest
 
+// SetTenantBillingJSONRequestBody defines body for SetTenantBilling for application/json ContentType.
+type SetTenantBillingJSONRequestBody = TenantBillingRequest
+
 // AcceptInvitationJSONRequestBody defines body for AcceptInvitation for application/json ContentType.
 type AcceptInvitationJSONRequestBody = InvitationToken
 
@@ -6734,6 +6794,9 @@ type ServerInterface interface {
 	// UnlockAccount Unlock an account
 	// (POST /v1/admin/accounts/unlock)
 	UnlockAccount(w http.ResponseWriter, r *http.Request)
+	// SetTenantBilling Comp a workspace or set its trial
+	// (POST /v1/admin/workspace-billing)
+	SetTenantBilling(w http.ResponseWriter, r *http.Request)
 	// AcceptInvitation Accept an invitation
 	// (POST /v1/invitations/accept)
 	AcceptInvitation(w http.ResponseWriter, r *http.Request)
@@ -7415,6 +7478,12 @@ func (_ Unimplemented) LockAccount(w http.ResponseWriter, r *http.Request) {
 // UnlockAccount Unlock an account
 // (POST /v1/admin/accounts/unlock)
 func (_ Unimplemented) UnlockAccount(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetTenantBilling Comp a workspace or set its trial
+// (POST /v1/admin/workspace-billing)
+func (_ Unimplemented) SetTenantBilling(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8782,6 +8851,20 @@ func (siw *ServerInterfaceWrapper) UnlockAccount(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnlockAccount(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetTenantBilling operation middleware
+func (siw *ServerInterfaceWrapper) SetTenantBilling(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetTenantBilling(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18119,6 +18202,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/admin/accounts/unlock", wrapper.UnlockAccount)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/workspace-billing", wrapper.SetTenantBilling)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
 	r.Group(func(r chi.Router) {
@@ -18477,6 +18563,120 @@ func (response UnlockAccount503JSONResponse) VisitUnlockAccountResponse(w http.R
 	return err
 }
 
+type SetTenantBillingRequestObject struct {
+	Body *SetTenantBillingJSONRequestBody
+}
+
+type SetTenantBillingResponseObject interface {
+	VisitSetTenantBillingResponse(w http.ResponseWriter) error
+}
+
+type SetTenantBilling204Response struct {
+}
+
+func (response SetTenantBilling204Response) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetTenantBilling400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetTenantBilling400JSONResponse) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTenantBilling401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SetTenantBilling401JSONResponse) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTenantBilling403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetTenantBilling403JSONResponse) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTenantBilling404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SetTenantBilling404JSONResponse) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTenantBilling422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SetTenantBilling422JSONResponse) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTenantBilling500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SetTenantBilling500JSONResponse) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTenantBilling503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SetTenantBilling503JSONResponse) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AcceptInvitationRequestObject struct {
 	Body *AcceptInvitationJSONRequestBody
 }
@@ -18523,6 +18723,20 @@ func (response AcceptInvitation401JSONResponse) VisitAcceptInvitationResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptInvitation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AcceptInvitation403JSONResponse) VisitAcceptInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42814,6 +43028,9 @@ type StrictServerInterface interface {
 	// UnlockAccount Unlock an account
 	// (POST /v1/admin/accounts/unlock)
 	UnlockAccount(ctx context.Context, request UnlockAccountRequestObject) (UnlockAccountResponseObject, error)
+	// SetTenantBilling Comp a workspace or set its trial
+	// (POST /v1/admin/workspace-billing)
+	SetTenantBilling(ctx context.Context, request SetTenantBillingRequestObject) (SetTenantBillingResponseObject, error)
 	// AcceptInvitation Accept an invitation
 	// (POST /v1/invitations/accept)
 	AcceptInvitation(ctx context.Context, request AcceptInvitationRequestObject) (AcceptInvitationResponseObject, error)
@@ -43612,6 +43829,37 @@ func (sh *strictHandler) UnlockAccount(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnlockAccountResponseObject); ok {
 		if err := validResponse.VisitUnlockAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetTenantBilling operation middleware
+func (sh *strictHandler) SetTenantBilling(w http.ResponseWriter, r *http.Request) {
+	var request SetTenantBillingRequestObject
+
+	var body SetTenantBillingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetTenantBilling(ctx, request.(SetTenantBillingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetTenantBilling")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetTenantBillingResponseObject); ok {
+		if err := validResponse.VisitSetTenantBillingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

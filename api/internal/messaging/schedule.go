@@ -39,6 +39,8 @@ const (
 	// FailureAudienceTooSmall: it has a subject test, and too few people
 	// would get it (decision 0061).
 	FailureAudienceTooSmall ScheduleFailure = "audience_too_small"
+	// FailureReadOnly: the workspace's trial had ended (decision 0064).
+	FailureReadOnly ScheduleFailure = "read_only"
 )
 
 // A mailing is scheduled at least ScheduleMinLead and at most
@@ -194,6 +196,13 @@ func (w *ScheduledSendWorker) Work(ctx context.Context, job *river.Job[Scheduled
 		}
 		if role, ok := roles[a.UserID]; !ok || !role.Can(tenants.MailingSend) {
 			return scheduleFailed(ctx, tx, a, FailureNotAllowed)
+		}
+		readOnly, err := tenants.ReadOnlyNow(ctx, tx, time.Now())
+		if err != nil {
+			return err
+		}
+		if readOnly {
+			return scheduleFailed(ctx, tx, a, FailureReadOnly)
 		}
 		inserter, err := jobInserter(ctx, w.Inserter)
 		if err != nil {

@@ -190,7 +190,7 @@ export interface paths {
         put?: never;
         /**
          * Accept an invitation
-         * @description Joins the caller to the tenant with the role the invitation offers, and uses the invitation up. The same rules as for the preview decide between this and `404`. Someone removed from the team earlier comes back with the new role. Someone already on it gets `409` with code `already_member`, and the invitation stays pending.
+         * @description Joins the caller to the tenant with the role the invitation offers, and uses the invitation up. The same rules as for the preview decide between this and `404`. Someone removed from the team earlier comes back with the new role. Someone already on it gets `409` with code `already_member`, and the invitation stays pending. A workspace whose trial has ended takes no one new: `403` with code `workspace_read_only`, and the invitation stays pending.
          */
         post: operations["acceptInvitation"];
         delete?: never;
@@ -3722,6 +3722,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/workspace-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comp a workspace or set its trial
+         * @description Makes a workspace comped (never read-only, no trial) or puts it on a trial that ends at `trial_ends_at`, to extend a trial or start one again. Only a platform administrator whose own account is not locked may do this. The change is recorded in the workspace's activity log, with who made it and the reason. It needs no membership of the workspace and grants none.
+         */
+        post: operations["setTenantBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -3789,6 +3809,19 @@ export interface components {
             /** @description Why, for the account's security events: a ticket number or a short note. Never personal data. */
             reason: string;
         };
+        /** @description Which workspace, its new billing, and why. */
+        TenantBillingRequest: {
+            /** Format: uuid */
+            tenant_id: string;
+            status: components["schemas"]["BillingStatus"];
+            /**
+             * Format: date-time
+             * @description When the trial ends. Required for `trial`; left out for `comped`.
+             */
+            trial_ends_at?: string;
+            /** @description Why, for the workspace's activity log, which its owners read: a ticket number or a short note. Never personal data. */
+            reason: string;
+        };
         /** @description The account that was changed, and whether it is now locked. */
         AccountLockResult: {
             /** Format: uuid */
@@ -3838,10 +3871,10 @@ export interface components {
             };
         };
         /**
-         * @description Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it), `audience_too_small` (it has a subject test, and fewer than 1,000 people would get it).
+         * @description Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it), `audience_too_small` (it has a subject test, and fewer than 1,000 people would get it), `read_only` (the workspace's trial had ended).
          * @enum {string}
          */
-        MailingScheduleFailure: "not_allowed" | "no_settings" | "list_gone" | "no_recipients" | "audience_too_small";
+        MailingScheduleFailure: "not_allowed" | "no_settings" | "list_gone" | "no_recipients" | "audience_too_small" | "read_only";
         ScheduleMailingRequest: {
             /**
              * Format: date-time
@@ -4588,10 +4621,10 @@ export interface components {
          */
         SocialPostStatus: "draft" | "pending" | "scheduled" | "publishing" | "published" | "failed";
         /**
-         * @description Why a post was not published: `rejected` (Meta refused it), `disconnected` (the Page was disconnected first), `unknown` (Writ cannot tell whether it went: check the Page before trying again).
+         * @description Why a post was not published: `rejected` (Meta refused it), `disconnected` (the Page was disconnected first), `unknown` (Writ cannot tell whether it went: check the Page before trying again), `read_only` (the workspace's trial had ended).
          * @enum {string}
          */
-        SocialPostFailure: "rejected" | "disconnected" | "unknown";
+        SocialPostFailure: "rejected" | "disconnected" | "unknown" | "read_only";
         /**
          * @description The order of a list of posts.
          * @enum {string}
@@ -4844,7 +4877,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -4888,6 +4921,11 @@ export interface components {
          *       "default_locale": "fr",
          *       "time_zone": "America/Halifax",
          *       "checklist_hidden": false,
+         *       "billing": {
+         *         "status": "comped",
+         *         "trial_ends_at": null,
+         *         "read_only": false
+         *       },
          *       "role": "owner",
          *       "created_at": "2026-11-13T15:04:05Z",
          *       "updated_at": "2026-11-13T15:04:05Z"
@@ -4906,11 +4944,27 @@ export interface components {
             time_zone: components["schemas"]["TimeZone"];
             /** @description Whether an owner or admin hid the getting-started checklist on Today, for everyone in the tenant. */
             checklist_hidden: boolean;
+            billing: components["schemas"]["TenantBilling"];
             role: components["schemas"]["Role"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * @description Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`. More statuses may be added.
+         * @enum {string}
+         */
+        BillingStatus: "comped" | "trial";
+        /** @description A workspace's billing. When `read_only` is true its trial has ended: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. */
+        TenantBilling: {
+            status: components["schemas"]["BillingStatus"];
+            /**
+             * Format: date-time
+             * @description When the trial ends; null unless `status` is `trial`.
+             */
+            trial_ends_at: string | null;
+            read_only: boolean;
         };
         TenantList: {
             data: components["schemas"]["Tenant"][];
@@ -7504,6 +7558,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
@@ -14690,6 +14745,43 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setTenantBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "tenant_id": "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f",
+                 *       "status": "trial",
+                 *       "trial_ends_at": "2026-12-31T05:00:00Z",
+                 *       "reason": "Ticket 1042"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TenantBillingRequest"];
+            };
+        };
+        responses: {
+            /** @description The workspace's billing is changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

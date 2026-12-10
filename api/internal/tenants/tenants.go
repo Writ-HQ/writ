@@ -71,8 +71,11 @@ type Tenant struct {
 	// ChecklistHidden is whether an owner or admin hid the getting-started
 	// checklist on Today, for everyone (decision 0053).
 	ChecklistHidden bool
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	// Billing is whether the tenant is comped or on a trial (decision
+	// 0064).
+	Billing   Billing
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // DefaultTimeZone is a tenant's clock until an owner or admin changes it.
@@ -168,6 +171,9 @@ type Options struct {
 	// SelfServe lets any signed-in user create a tenant. When false, only
 	// platform administrators may.
 	SelfServe bool
+	// Trials starts every new tenant but a campaign on the free trial
+	// (decision 0064); without it, new tenants are comped.
+	Trials bool
 	// NewSlug generates a slug from a tenant's name. Tests replace it to
 	// force collisions; leave it nil otherwise.
 	NewSlug func(name string) string
@@ -256,6 +262,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 		return Membership{}, err
 	}
 
+	billing := newBilling(s.opts.Trials, kind, time.Now())
 	for range slugAttempts {
 		// The caller chooses the id so that the transaction can act as
 		// the new tenant while creating it: that is what lets the insert
@@ -273,7 +280,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, name string, kind 
 			var err error
 			created, err = q.CreateTenant(ctx, tenantsdb.CreateTenantParams{
 				ID: id, Name: name, Slug: s.opts.NewSlug(name), Kind: string(kind), DefaultLocale: defaultLocale,
-				TimeZone: timeZone,
+				TimeZone: timeZone, BillingStatus: string(billing.Status), TrialEndsAt: billing.TrialEndsAt,
 			})
 			if err != nil {
 				return err
@@ -467,6 +474,7 @@ func fromRow(t tenantsdb.Tenant) Tenant {
 	return Tenant{
 		ID: t.ID, Name: t.Name, Slug: t.Slug, Kind: Kind(t.Kind), DefaultLocale: t.DefaultLocale,
 		TimeZone: t.TimeZone, ChecklistHidden: t.ChecklistHiddenAt != nil,
+		Billing:   billingFromRow(t.BillingStatus, t.TrialEndsAt),
 		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
 	}
 }

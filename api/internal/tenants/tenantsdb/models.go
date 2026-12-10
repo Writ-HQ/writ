@@ -51,4 +51,6 @@ type Tenant struct {
 	Kind              string
 	TimeZone          string
 	ChecklistHiddenAt *time.Time
+	BillingStatus     string
+	TrialEndsAt       *time.Time
 }

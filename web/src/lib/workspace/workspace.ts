@@ -1,4 +1,5 @@
 import type { components } from "../api/schema.gen";
+import { toBilling, type Billing } from "./billing";
 import type { Role } from "./roles";
 import { DEFAULT_TIME_ZONE, isTimeZone, type TimeZone } from "./time-zone";
 
@@ -21,6 +22,8 @@ export type Workspace = {
   timeZone: TimeZone;
   /** Whether an owner or admin hid the getting-started checklist on the overview, for everyone. */
   checklistHidden: boolean;
+  /** Comped or on a trial, and whether the trial has ended (decision 0064). */
+  billing: Billing;
 };
 
 /** Not secret: a tenant id, which the API checks on every request anyway. */
@@ -35,7 +38,8 @@ export const WORKSPACE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
  * workspace is then on the default, Eastern, as every tenant was before,
  * rather than on no zone at all, which would format times in UTC. One
  * older than packs sends none: the workspace then has none, so it sees
- * only the shared core.
+ * only the shared core. One older than billing sends none: the workspace
+ * is then comped, as every one was.
  */
 export function toWorkspace(t: Tenant): Workspace {
   const zone: unknown = t.time_zone;
@@ -48,6 +52,7 @@ export function toWorkspace(t: Tenant): Workspace {
     role: t.role,
     timeZone: isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE,
     checklistHidden: t.checklist_hidden === true,
+    billing: toBilling(t.billing),
   };
 }
 

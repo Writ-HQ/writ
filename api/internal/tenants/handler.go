@@ -3,6 +3,9 @@ package tenants
 import (
 	"context"
 	"errors"
+	"time"
+
+	"github.com/google/uuid"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -168,12 +171,53 @@ func toAPI(m Membership) oapi.Tenant {
 		DefaultLocale:   oapi.Locale(m.Tenant.DefaultLocale),
 		TimeZone:        oapi.TimeZone(m.Tenant.TimeZone),
 		ChecklistHidden: m.Tenant.ChecklistHidden,
+		Billing:         toAPIBilling(m.Tenant.Billing, time.Now()),
 		Role:            oapi.Role(m.Role),
 		// The contract says timestamps are in UTC; the database driver
 		// returns them in the server's zone.
 		CreatedAt: m.Tenant.CreatedAt.UTC(),
 		UpdatedAt: m.Tenant.UpdatedAt.UTC(),
 	}
+}
+
+func toAPIBilling(b Billing, now time.Time) oapi.TenantBilling {
+	out := oapi.TenantBilling{Status: oapi.BillingStatus(b.Status), ReadOnly: b.ReadOnly(now)}
+	if b.TrialEndsAt != nil {
+		end := b.TrialEndsAt.UTC()
+		out.TrialEndsAt = &end
+	}
+	return out
+}
+
+// SetTenantBilling comps a workspace or sets its trial, for a platform
+// administrator. It is not under /v1/tenants/{tenant_id}: the caller need
+// not be a member, so the membership check must not run.
+func (h *Handler) SetTenantBilling(ctx context.Context, req oapi.SetTenantBillingRequestObject) (oapi.SetTenantBillingResponseObject, error) {
+	user, ok := auth.UserFromContext(ctx)
+	if !ok {
+		return nil, errNoUser
+	}
+	// Permission before the body, as for accounts.
+	if !user.PlatformAdmin {
+		return oapi.SetTenantBilling403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(forbidden(ctx))}, nil
+	}
+	if req.Body == nil {
+		return oapi.SetTenantBilling400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
+			apierror.New(ctx, apierror.BadRequest, "A request body is required."))}, nil
+	}
+	err := h.service.SetBilling(ctx, user, uuid.UUID(req.Body.TenantId), BillingStatus(req.Body.Status), req.Body.TrialEndsAt, req.Body.Reason)
+	var invalid *InvalidError
+	switch {
+	case errors.As(err, &invalid):
+		return oapi.SetTenantBilling422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(validationFailed(ctx, invalid))}, nil
+	case errors.Is(err, ErrForbidden):
+		return oapi.SetTenantBilling403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(forbidden(ctx))}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.SetTenantBilling404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(notFound(ctx))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.SetTenantBilling204Response{}, nil
 }
 
 func toAPIPacks(packs []Pack) []oapi.Pack {

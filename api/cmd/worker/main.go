@@ -217,6 +217,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.AutomaticDailyWorker{
 		DB: pool, Mailer: mailer, QuietCases: quietCases, MembershipReminders: memberships.RemindersOn,
 	})
+	river.AddWorker(workers, &messaging.TrialScanWorker{DB: pool, Mailer: mailer})
 	// Events from Stripe (decision 0057): the worker records them, and
 	// never calls Stripe.
 	// A payment asked for a membership adds its term (decision 0062),
@@ -229,7 +230,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	memberService := memberships.NewService(pool, nil, webhookService)
 	river.AddWorker(workers, &payments.EventWorker{DB: pool, OnPaid: memberService.OnPaid})
 
-	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter, messaging.AutomaticScanJob())
+	periodic := []*river.PeriodicJob{messaging.AutomaticScanJob()}
+	if mailer.Sender != nil {
+		// Trial notices (decision 0064) only where email is set up: a
+		// notice is recorded as it goes, so none is lost meanwhile.
+		periodic = append(periodic, messaging.TrialScanJob())
+	}
+	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter, periodic...)
 	if err != nil {
 		return err
 	}

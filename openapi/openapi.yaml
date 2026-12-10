@@ -554,7 +554,9 @@ paths:
         and uses the invitation up. The same rules as for the preview decide
         between this and `404`. Someone removed from the team earlier comes
         back with the new role. Someone already on it gets `409` with code
-        `already_member`, and the invitation stays pending.
+        `already_member`, and the invitation stays pending. A workspace whose
+        trial has ended takes no one new: `403` with code
+        `workspace_read_only`, and the invitation stays pending.
       tags: [invitations]
       requestBody:
         required: true
@@ -573,6 +575,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -8007,6 +8011,46 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/workspace-billing:
+    post:
+      operationId: setTenantBilling
+      summary: Comp a workspace or set its trial
+      description: >-
+        Makes a workspace comped (never read-only, no trial) or puts it on a
+        trial that ends at `trial_ends_at`, to extend a trial or start one
+        again. Only a platform administrator whose own account is not
+        locked may do this. The change is recorded in the workspace's
+        activity log, with who made it and the reason. It needs no
+        membership of the workspace and grants none.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantBillingRequest"
+            example:
+              tenant_id: 0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f
+              status: trial
+              trial_ends_at: "2026-12-31T05:00:00Z"
+              reason: Ticket 1042
+      responses:
+        "204":
+          description: The workspace's billing is changed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /healthz:
     get:
       operationId: getHealthz
@@ -8567,6 +8611,28 @@ components:
           description: >-
             Why, for the account's security events: a ticket number or a
             short note. Never personal data.
+    TenantBillingRequest:
+      type: object
+      additionalProperties: false
+      description: Which workspace, its new billing, and why.
+      required: [tenant_id, status, reason]
+      properties:
+        tenant_id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/BillingStatus"
+        trial_ends_at:
+          type: string
+          format: date-time
+          description: When the trial ends. Required for `trial`; left out for `comped`.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: >-
+            Why, for the workspace's activity log, which its owners read: a
+            ticket number or a short note. Never personal data.
     AccountLockResult:
       type: object
       description: The account that was changed, and whether it is now locked.
@@ -8668,8 +8734,9 @@ components:
         or admin), `no_settings` (the mail settings are not set),
         `list_gone` (its list was deleted), `no_recipients` (no one would
         get it), `audience_too_small` (it has a subject test, and fewer
-        than 1,000 people would get it).
-      enum: [not_allowed, no_settings, list_gone, no_recipients, audience_too_small]
+        than 1,000 people would get it), `read_only` (the workspace's
+        trial had ended).
+      enum: [not_allowed, no_settings, list_gone, no_recipients, audience_too_small, read_only]
     ScheduleMailingRequest:
       type: object
       additionalProperties: false
@@ -9999,8 +10066,9 @@ components:
       description: >-
         Why a post was not published: `rejected` (Meta refused it),
         `disconnected` (the Page was disconnected first), `unknown` (Writ
-        cannot tell whether it went: check the Page before trying again).
-      enum: [rejected, disconnected, unknown]
+        cannot tell whether it went: check the Page before trying again),
+        `read_only` (the workspace's trial had ended).
+      enum: [rejected, disconnected, unknown, read_only]
     SocialPostOrder:
       type: string
       description: The order of a list of posts.
@@ -10448,6 +10516,7 @@ components:
         - service_unavailable
         - provider_not_configured
         - payment_account_required
+        - workspace_read_only
     ErrorDetailCode:
       type: string
       description: >-
@@ -10521,7 +10590,8 @@ components:
     Tenant:
       type: object
       description: A tenant, as seen by one of its members.
-      required: [id, name, slug, kind, packs, default_locale, time_zone, checklist_hidden, role, created_at, updated_at]
+      required: [id, name, slug, kind, packs, default_locale, time_zone, checklist_hidden, billing, role, created_at,
+        updated_at]
       properties:
         id:
           type: string
@@ -10549,6 +10619,8 @@ components:
           description: >-
             Whether an owner or admin hid the getting-started checklist on
             Today, for everyone in the tenant.
+        billing:
+          $ref: "#/components/schemas/TenantBilling"
         role:
           $ref: "#/components/schemas/Role"
         created_at:
@@ -10566,9 +10638,39 @@ components:
         default_locale: fr
         time_zone: America/Halifax
         checklist_hidden: false
+        billing:
+          status: comped
+          trial_ends_at: null
+          read_only: false
         role: owner
         created_at: "2026-11-13T15:04:05Z"
         updated_at: "2026-11-13T15:04:05Z"
+    BillingStatus:
+      type: string
+      description: >-
+        Where a workspace stands with paying for Writ. `comped`: it does not
+        pay and is never read-only. `trial`: on its free trial, until
+        `trial_ends_at`. More statuses may be added.
+      enum: [comped, trial]
+      x-enum-varnames: [BillingStatusComped, BillingStatusTrial]
+    TenantBilling:
+      type: object
+      description: >-
+        A workspace's billing. When `read_only` is true its trial has ended:
+        its team can still read and export its data, but changes are
+        refused with code `workspace_read_only` and nothing is sent on its
+        behalf. Public signup forms, shift pages and unsubscribe links keep
+        working.
+      required: [status, trial_ends_at, read_only]
+      properties:
+        status:
+          $ref: "#/components/schemas/BillingStatus"
+        trial_ends_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the trial ends; null unless `status` is `trial`.
+        read_only:
+          type: boolean
     TenantList:
       type: object
       required: [data, page]
