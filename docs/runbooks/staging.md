@@ -186,6 +186,51 @@ aws scheduler get-schedule --region ca-central-1 --group-name writ-staging \
 aws logs tail /writ/staging/purge --region ca-central-1 --since 1d
 ```
 
+## Turning on Meta and webhooks
+
+Both are off until set: Terraform's `meta` (the inbox and posts through
+Meta's Graph API, decisions 0024 and 0029) and `webhooks_enabled`
+(outgoing webhooks, decision 0059). Each creates empty secrets that a
+person fills **before** the services restart with them: an ECS task
+cannot start with a secret that has no value, and the API refuses half
+a Meta setup.
+
+1. In `terraform.tfvars`, set `meta = { app_id = "<the Meta app's id>" }`
+   and/or `webhooks_enabled = true`. Plan and apply with the services
+   stopped, so nothing starts before the secrets have values:
+
+   ```sh
+   terraform plan -var api_desired_count=0 -out staging.tfplan
+   terraform apply staging.tfplan
+   terraform output meta_secret_names
+   terraform output webhook_secret_key_secret_name
+   ```
+
+2. Fill each secret, keeping a copy in the operators' password manager:
+
+   | Setting | Value |
+   |---|---|
+   | `META_APP_SECRET` | the app's secret, from the Meta app dashboard (App settings → Basic) |
+   | `META_VERIFY_TOKEN` | `openssl rand -hex 32`; give Meta the same value when its webhook is set up |
+   | `SOCIAL_TOKEN_KEY` | `openssl rand -base64 32` |
+   | `WEBHOOK_SECRET_KEY` | `openssl rand -base64 32` |
+
+   ```sh
+   aws secretsmanager put-secret-value --region ca-central-1 \
+     --secret-id <name from the outputs> --secret-string "$value"
+   ```
+
+   `SOCIAL_TOKEN_KEY` and `WEBHOOK_SECRET_KEY` seal what the API stores
+   (Pages' tokens, endpoints' signing secrets). Never put a new value in
+   either afterwards: every account would have to be connected again,
+   and every endpoint made again.
+
+3. Plan and apply again without `-var api_desired_count=0`. The API and
+   the worker start with the settings. Meta's webhook is
+   `https://<staging host name>/v1/webhooks/meta`, with the verify token
+   from step 2. The web app needs the same `META_APP_ID` (Vercel's
+   settings, or the web service when `web_enabled`).
+
 ## Applying a change
 
 ```sh

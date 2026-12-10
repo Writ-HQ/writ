@@ -439,6 +439,64 @@ run "sentry_on" {
   }
 }
 
+run "meta_and_webhooks_off_by_default" {
+  command = plan
+
+  assert {
+    condition = (length(aws_secretsmanager_secret.meta) == 0 &&
+      length(aws_secretsmanager_secret.webhook_secret_key) == 0 &&
+      !contains(keys(local.api_environment), "META_APP_ID") &&
+      !contains(keys(local.api_secrets), "SOCIAL_TOKEN_KEY") &&
+    !contains(keys(local.api_secrets), "WEBHOOK_SECRET_KEY"))
+    error_message = "Without meta and webhooks_enabled there are no secrets to fill, and nothing turns them on."
+  }
+}
+
+run "meta_and_webhooks_on" {
+  command = plan
+
+  variables {
+    meta             = { app_id = "123456789012345", graph_version = "v27.0" }
+    webhooks_enabled = true
+    web_enabled      = true
+    worker_enabled   = true
+  }
+
+  assert {
+    condition = (aws_secretsmanager_secret.meta["app-secret"].name == "writ/staging/app/meta-app-secret" &&
+      aws_secretsmanager_secret.meta["social-token-key"].name == "writ/staging/app/meta-social-token-key" &&
+    aws_secretsmanager_secret.webhook_secret_key[0].name == "writ/staging/app/webhook-secret-key")
+    error_message = "Each setting has its own empty secret for a person to fill."
+  }
+  assert {
+    condition = alltrue([for k in ["META_APP_SECRET", "META_VERIFY_TOKEN", "SOCIAL_TOKEN_KEY", "WEBHOOK_SECRET_KEY"] :
+    contains(keys(local.api_secrets), k) && contains(keys(local.worker_secrets), k)])
+    error_message = "The API and the worker get the same Meta secrets and webhook key: the worker unseals what the API sealed."
+  }
+  assert {
+    condition = (local.api_environment.META_APP_ID == "123456789012345" &&
+      local.worker_environment.META_APP_ID == "123456789012345" &&
+      local.api_environment.META_GRAPH_VERSION == "v27.0" &&
+      local.web_meta_environment.META_APP_ID == "123456789012345" &&
+    !contains(keys(local.api_environment), "META_APP_SECRET"))
+    error_message = "The app id (the same for the web app's login) and version are plain settings; the secrets never are."
+  }
+  assert {
+    condition     = length(local.execution_secrets.app) == 7
+    error_message = "The app execution role can read the three Meta secrets and the webhook key, beside the database URL, the erasure key and Redis."
+  }
+}
+
+run "meta_app_id_is_a_number" {
+  command = plan
+
+  variables {
+    meta = { app_id = "not-an-id" }
+  }
+
+  expect_failures = [var.meta]
+}
+
 run "public_pages" {
   command = plan
 

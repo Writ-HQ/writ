@@ -37,3 +37,13 @@ oidc_audience = "123456789012345678"
 #   # Count clicks on mailing links (decision 0044); off unless set.
 #   track_clicks      = false
 # }
+
+# Meta's Graph API for the inbox and posts (decisions 0024, 0029), once
+# the app exists and its three secrets are set (docs/runbooks/pilot.md).
+# meta = {
+#   app_id        = "123456789012345"
+#   graph_version = "v27.0"   # optional
+# }
+
+# Outgoing webhooks (decision 0059), once WEBHOOK_SECRET_KEY is set.
+# webhooks_enabled = true

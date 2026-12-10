@@ -284,10 +284,9 @@ and verified, with the date.
       `pages_manage_engagement` and `instagram_manage_comments` for
       comments (decision 0035), and the Business Asset User Profile Access
       feature;
-      publish the app; put `META_APP_ID`, `META_APP_SECRET`,
-      `META_VERIFY_TOKEN` and `SOCIAL_TOKEN_KEY` in Secrets Manager for the
-      API and the worker (the ECS task definitions in /infra pass none of
-      them yet) and `META_APP_ID` in the web app, the same id in both; and
+      publish the app; set Terraform's `meta` and fill its three secrets
+      (runbooks/staging.md, "Turning on Meta and webhooks"), and put
+      `META_APP_ID` in the web app, the same id in both; and
       run a real Page and Instagram account end to end on staging,
       checking against real answers: the webhook payloads and signature,
       the error codes in decision 0029, that subscribing the Page brings
@@ -522,11 +521,11 @@ and verified, with the date.
 
 - **Webhooks: key and egress.** Before webhooks work in a deployed
   environment:
-  - Add `WEBHOOK_SECRET_KEY` to Terraform as an empty Secrets Manager
-    secret, like `ERASURE_KEY`, passed to the API and the worker. A
-    person sets its value once.
+  - Set Terraform's `webhooks_enabled` and fill `WEBHOOK_SECRET_KEY`
+    (runbooks/staging.md, "Turning on Meta and webhooks"; the secret and
+    its wiring are in Terraform since 2026-12-11, plan-tested only).
   - Check that the worker's tasks can reach the internet on 443 through
-    the NAT.
+    the NAT (the tasks' security group allows it; check it for real).
   - Decide whether an endpoint that fails for days should be paused
     automatically, and its owner emailed.
 
