@@ -85,6 +85,34 @@ Then, on each application's page:
       decides whether anyone can create an account: the web app's flag
       only hides the pages and the sign-up button.
 - [ ] **Force MFA** stays on (decision 0004, smoke test step 1).
+
+### Opening sign-up (decision 0067)
+
+Do these only when Writ opens self-service sign-up, in this order, and
+on the development instance first. Until then Register allowed stays
+off.
+
+- [ ] **Identity providers: Google and Microsoft.** Add each under
+      Settings → Identity Providers with its own OAuth client (made in
+      Google Cloud and Microsoft Entra, redirect URI as the console
+      shows it), allowed for registration and linking. Check that an
+      account made through either still has to enrol a second factor
+      (Force MFA), and that the email it brings is marked verified: the
+      API keeps only verified addresses (decision 0004).
+- [ ] **Passkeys.** Allow passwordless (passkey) sign-in. **Check, with a
+      real token and the smoke test, whether a passkey alone satisfies
+      Force MFA** or whether Zitadel still asks for a second factor;
+      write down what you saw: `__________`. Do not assume it from the
+      documentation.
+- [ ] **Sign-up limits.** Note what Zitadel offers against bulk
+      registration on this version (lockout, captcha, rate limits) and
+      what is turned on: `__________`. The firewall's `AuthRateLimit`
+      rule stays the other limit; Writ itself only sees someone once
+      they sign in.
+- [ ] **Register allowed: on.**
+- [ ] Then on the API `TENANT_SELF_SERVE=true` and `TENANT_TRIALS=true`,
+      and on the web app `SIGNUP_OPEN=true` (needs
+      `AUTH_PAGES_ENABLED=true`) and `ABUSE_EMAIL` set, and redeploy.
 - [ ] **Languages:** English and French allowed.
       **confirm** that the hosted login shows French when the web app
       sends `ui_locales=fr` (sign in from `/fr/app`).

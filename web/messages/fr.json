@@ -459,7 +459,8 @@
         "kept": "Chaque changement est conservé. Rien n’est écrasé.",
         "ago": "il y a {count} min"
       }
-    }
+    },
+    "startTrial": "Commencer l’essai gratuit"
   },
   "Auth": {
     "home": "Accueil de Writ",
@@ -646,6 +647,10 @@
       "province": "province",
       "siteHost": "hébergeur du site et emplacement",
       "waitlistHost": "hébergeur de la liste d’attente et emplacement"
+    },
+    "abuse": {
+      "body": "Pour signaler un usage abusif de Writ, comme des pourriels envoyés par son entremise ou un espace de travail qui se fait passer pour quelqu’un d’autre, écrivez à <email></email>.",
+      "link": "Signaler un abus"
     }
   },
   "Manifesto": {
@@ -1010,6 +1015,8 @@
       "zoneInvalid": "Choisissez l’un des fuseaux horaires proposés.",
       "create": "Créer l’espace de travail",
       "back": "Retour",
+      "limitTitle": "Assez de nouveaux espaces de travail pour aujourd’hui",
+      "limitBody": "Vous pouvez créer jusqu’à 3 espaces de travail par jour. Réessayez demain, ou écrivez-nous depuis la page de contact s’il vous en faut plus.",
       "notAllowedTitle": "Vous ne pouvez pas créer d’espace de travail",
       "notAllowedBody": "Pour l’instant, les espaces de travail sont créés par Writ. Pour en rejoindre un, demandez à un propriétaire ou à un administrateur de vous inviter."
     },
@@ -1042,7 +1049,8 @@
           "federal": "Fédéral",
           "provincial": "Provincial ou territorial",
           "municipal": "Municipal (ville ou municipalité)"
-        }
+        },
+        "campaignsByWrit": "Vous lancez une campagne ou une association de circonscription? Writ la met en place avec vous : écrivez-nous depuis la page de contact."
       },
       "confirm": {
         "title": "Est-ce bien cela?",
@@ -2189,7 +2197,8 @@
         "sent": "Envoyé",
         "cancelled": "Arrêté",
         "scheduled": "Programmé",
-        "testing": "Test des objets"
+        "testing": "Test des objets",
+        "in_review": "En examen"
       },
       "notReady": {
         "title": "Rien ne peut encore être envoyé",
@@ -2265,6 +2274,11 @@
           "audience_too_small": "Il comporte un test d’objet, et moins de 1 000 personnes pouvaient recevoir un courriel au moment de l’envoi. Un test en demande au moins 1 000. C’est de nouveau un brouillon : retirez le test ou choisissez un public plus grand.",
           "read_only": "L’essai gratuit de l’espace de travail était terminé à l’heure prévue, donc rien n’a été envoyé. C’est de nouveau un brouillon."
         },
+        "refused": {
+          "title": "L’examen de Writ n’a pas approuvé cet envoi",
+          "body": "La note de la personne responsable de l’examen :",
+          "after": "Modifiez-le si possible, puis renvoyez-le pour examen."
+        },
         "abTest": {
           "title": "Test d’objet",
           "on": "Tester un deuxième objet",
@@ -2310,6 +2324,7 @@
         "confirmBody": "Il ira {who} {consent}, une seule fois. Il ne pourra ensuite être ni modifié ni rappelé.",
         "confirm": "Envoyer maintenant",
         "started": "L’envoi a commencé.",
+        "inReview": "Envoyé pour examen. Vous recevrez un courriel une fois la décision prise.",
         "delete": "Supprimer le brouillon",
         "deleteTitle": "Supprimer le brouillon « {name} »?",
         "deleteBody": "Il n’a pas été envoyé, et il ne pourra pas être récupéré.",
@@ -2390,7 +2405,8 @@
           "busyHint": "Un gagnant pourra être choisi une fois les deux groupes servis.",
           "chooseHint": "Vous pouvez choisir maintenant, ou attendre d’autres résultats.",
           "askToChoose": "Seul un propriétaire ou un administrateur peut choisir le gagnant."
-        }
+        },
+        "held": "En pause pour aujourd’hui : un espace de travail en essai gratuit envoie au plus {limit} courriels par jour. L’envoi reprend le {date}."
       },
       "errors": {
         "notConfigured": "Le courriel n’est pas encore configuré sur ce serveur Writ : rien n’a été envoyé. Adressez-vous à la personne qui gère Writ pour votre organisation.",
@@ -2460,6 +2476,15 @@
           "past": "Choisissez une heure dans au moins une minute.",
           "tooFar": "Choisissez une heure dans moins d’un an."
         }
+      },
+      "review": {
+        "title": "En attente d’examen",
+        "body": "Pendant l’essai gratuit d’un espace de travail, son premier envoi à plus de {threshold} personnes est vérifié par Writ avant de partir. Vous recevrez un courriel s’il est approuvé ou refusé. Une fois approuvé, il part aussitôt, et les envois suivants n’attendent pas.",
+        "requested": "Envoyé pour examen le {date}.",
+        "withdraw": "Le reprendre",
+        "withdrawHint": "Il redevient un brouillon, que vous pouvez modifier.",
+        "withdrawn": "C’est de nouveau un brouillon.",
+        "askToWithdraw": "Seul un propriétaire ou un administrateur peut le reprendre."
       },
       "templates": {
         "title": "Modèles",
@@ -3498,6 +3523,10 @@
         "activity__deleted": "a supprimé une activité du dossier d’une personne",
         "mailing__scheduled": "a programmé un envoi",
         "mailing__unscheduled": "a déprogrammé un envoi",
+        "mailing__review_requested": "a envoyé un envoi à l’examen de Writ",
+        "mailing__review_withdrawn": "a repris un envoi en examen",
+        "mailing__review_approved": "a approuvé un envoi lors de l’examen de Writ",
+        "mailing__review_refused": "a refusé un envoi lors de l’examen de Writ",
         "mailing__schedule_failed": "n’a pas pu faire partir un envoi programmé",
         "mailing__test_groups_failed": "n’a pas pu envoyer une partie des groupes d’un test d’objet",
         "mailing__winner_chosen": "a choisi l’objet gagnant d’un envoi",

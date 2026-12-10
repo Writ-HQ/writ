@@ -459,7 +459,8 @@
         "kept": "Every change is kept. Nothing is overwritten.",
         "ago": "{count} min ago"
       }
-    }
+    },
+    "startTrial": "Start free trial"
   },
   "Auth": {
     "home": "Writ home",
@@ -646,6 +647,10 @@
       "province": "province",
       "siteHost": "website host and location",
       "waitlistHost": "waitlist database host and location"
+    },
+    "abuse": {
+      "body": "To report abuse of Writ, such as spam sent through it or a workspace pretending to be someone else, email <email></email>.",
+      "link": "Report abuse"
     }
   },
   "Manifesto": {
@@ -1010,6 +1015,8 @@
       "zoneInvalid": "Choose one of the time zones listed.",
       "create": "Create workspace",
       "back": "Back",
+      "limitTitle": "That’s enough new workspaces for today",
+      "limitBody": "You can create up to 3 workspaces a day. Try again tomorrow, or get in touch through the contact page if you need more.",
       "notAllowedTitle": "You can’t create workspaces",
       "notAllowedBody": "Workspaces are set up by Writ for now. To join one, ask an owner or admin to invite you."
     },
@@ -1042,7 +1049,8 @@
           "federal": "Federal",
           "provincial": "Provincial or territorial",
           "municipal": "Municipal"
-        }
+        },
+        "campaignsByWrit": "Setting up a campaign or riding association? Writ sets those up with you: get in touch through the contact page."
       },
       "confirm": {
         "title": "Is this right?",
@@ -2189,7 +2197,8 @@
         "sent": "Sent",
         "cancelled": "Stopped",
         "scheduled": "Scheduled",
-        "testing": "Testing subjects"
+        "testing": "Testing subjects",
+        "in_review": "In review"
       },
       "notReady": {
         "title": "Nothing can be sent yet",
@@ -2265,6 +2274,11 @@
           "audience_too_small": "It has a subject test, and fewer than 1,000 people could be emailed when the time came. A test needs at least 1,000. It’s a draft again: take the test away or choose a bigger audience.",
           "read_only": "The workspace’s free trial had ended when the time came, so nothing was sent. It’s a draft again."
         },
+        "refused": {
+          "title": "Writ’s review didn’t approve this mailing",
+          "body": "The reviewer’s note:",
+          "after": "Change it if you can, then send it again for review."
+        },
         "abTest": {
           "title": "Subject test",
           "on": "Test a second subject",
@@ -2310,6 +2324,7 @@
         "confirmBody": "It goes to {who} {consent}, once. After this it can’t be changed or called back.",
         "confirm": "Send now",
         "started": "Sending has started.",
+        "inReview": "Sent for review. You’ll get an email when it’s decided.",
         "delete": "Delete draft",
         "deleteTitle": "Delete the draft “{name}”?",
         "deleteBody": "It hasn’t been sent, and it can’t be brought back.",
@@ -2390,7 +2405,8 @@
           "busyHint": "A winner can be chosen once both groups have been sent.",
           "chooseHint": "You can choose now, or wait for more results.",
           "askToChoose": "Only an owner or admin can choose the winner."
-        }
+        },
+        "held": "Paused for today: a workspace on its free trial sends up to {limit} emails a day. Sending starts again {date}."
       },
       "errors": {
         "notConfigured": "Email isn’t set up on this Writ server yet, so nothing was sent. Ask whoever runs Writ for your organization.",
@@ -2460,6 +2476,15 @@
           "past": "Choose a time at least a minute from now.",
           "tooFar": "Choose a time less than a year away."
         }
+      },
+      "review": {
+        "title": "Waiting for review",
+        "body": "While a workspace is on its free trial, its first mailing to more than {threshold} people is checked by Writ before it goes out. You’ll get an email when it’s approved or refused. Once approved, it goes out at once, and later mailings don’t wait.",
+        "requested": "Sent for review {date}.",
+        "withdraw": "Take it back",
+        "withdrawHint": "It becomes a draft again, so you can change it.",
+        "withdrawn": "It’s a draft again.",
+        "askToWithdraw": "Only an owner or admin can take it back."
       },
       "templates": {
         "title": "Templates",
@@ -3498,6 +3523,10 @@
         "activity__deleted": "deleted an activity from someone’s record",
         "mailing__scheduled": "scheduled a mailing",
         "mailing__unscheduled": "unscheduled a mailing",
+        "mailing__review_requested": "sent a mailing for Writ’s review",
+        "mailing__review_withdrawn": "took a mailing back from review",
+        "mailing__review_approved": "approved a mailing in Writ’s review",
+        "mailing__review_refused": "refused a mailing in Writ’s review",
         "mailing__schedule_failed": "couldn’t send a scheduled mailing",
         "mailing__test_groups_failed": "couldn’t send some of a subject test’s groups",
         "mailing__winner_chosen": "chose the winning subject of a mailing",

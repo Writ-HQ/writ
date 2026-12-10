@@ -588,6 +588,23 @@ hides sidebar sections and their checklist items, never access; owners
 and admins change it in Settings -> Sections. Platform admins keep the
 short form. The starter content is a placeholder until the pilot office
 reviews it. See /docs/decisions/0066.
+Sign-up safeguards are in: outside platform admins, a person creates at
+most 3 workspaces a day (table workspace_creations, user-scoped and
+append-only; 429 workspace_limit), only their first gets a trial (later
+ones start with it over, never comped), and campaigns are not
+self-service (GET /v1/me's workspace_kinds). During a trial a workspace
+sends at most 200 mailing emails a day on its clock (the send job sets
+held_until and snoozes), and its first mailing to more than 500 people
+is in_review until a platform admin approves or refuses it (GET
+/v1/admin/mailing-reviews, POST .../approve and .../refuse, through the
+mailings_in_review and review_mailing database functions; audited in the
+workspace; the sender is emailed); after one approval
+(mail_settings.large_send_approved_at) nothing waits. The web app's
+SIGNUP_OPEN (build time, needs AUTH_PAGES_ENABLED) turns the landing
+page's waitlist buttons into "Start free trial", and ABUSE_EMAIL shows a
+report address on the contact and legal pages and the footer. Sign-up
+stays closed until before-launch.md's steps are done. See
+/docs/decisions/0067.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

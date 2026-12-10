@@ -52,6 +52,16 @@ export const chosenSections = [
 export const kindChoices = ["office", "campaign", "group", "business"] as const;
 export type KindChoice = (typeof kindChoices)[number];
 
+/**
+ * The first question's choices that make a kind the user may create (GET
+ * /v1/me's workspace_kinds; campaigns only for platform admins, decision
+ * 0067). A group needs both the charity and the advocacy kind, as its
+ * charity answer picks between them.
+ */
+export function choicesFor(kinds: readonly string[]): KindChoice[] {
+  return kindChoices.filter((c) => (c === "group" ? kinds.includes("charity") && kinds.includes("advocacy") : kinds.includes(c)));
+}
+
 /** Whether a kind is asked for its level of government. */
 export function hasLevel(kind: WorkspaceKind | null): boolean {
   return kind === "office" || kind === "campaign";

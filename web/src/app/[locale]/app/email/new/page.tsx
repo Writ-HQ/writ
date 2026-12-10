@@ -57,7 +57,7 @@ export default async function NewMailingPage({ params }: Props) {
           canSend={false}
           configured={false}
           clicksCounted={settings?.clicks_counted ?? false}
-          scheduling={{ timeZone: ws.current.timeZone, zoneLabel: "", at: null, failure: null }}
+          scheduling={{ timeZone: ws.current.timeZone, zoneLabel: "", at: null, failure: null, refusal: null }}
           actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing, saveAsTemplate }}
         />
       </div>

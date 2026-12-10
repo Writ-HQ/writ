@@ -170,7 +170,9 @@ settings) and note what you see:
 
 - [ ] **Login behaviour**: Force MFA on; Register allowed off (while Writ
       takes waitlist signups; the web app's `AUTH_PAGES_ENABLED` only
-      hides pages); external identity providers none.
+      hides pages); external identity providers none. Opening sign-up
+      (Google, Microsoft, passkeys, Register allowed on) follows
+      runbooks/zitadel-web-app.md, "Opening sign-up" (decision 0067).
 - [ ] **Languages**: English (default) and French only.
 - [ ] **OIDC token lifetimes**: access token 1 hour; refresh token
       expiration and idle expiration at least 12 hours (Zitadel's defaults,

@@ -9,7 +9,7 @@ import { MAX_WORKSPACE_NAME } from "@/lib/workspace/create";
 import {
   governmentLevels,
   hasLevel,
-  kindChoices,
+  choicesFor,
   kindOf,
   MAX_SETUP_INVITES,
   provinces,
@@ -44,9 +44,12 @@ const itemTypes = ["tag", "case_topic", "signup_form", "mail_template"] as const
  * every screen after the first keeps the answers.
  */
 export function WorkspaceSetup({
+  kinds,
   preview,
   create,
 }: {
+  /** The kinds the user may create (GET /v1/me's workspace_kinds). */
+  kinds: readonly string[];
   preview: (locale: string, values: PreviewInput) => Promise<ActionResult<SetupPreview>>;
   create: (locale: string, values: SetupValues) => Promise<ActionResult>;
 }) {
@@ -141,7 +144,7 @@ export function WorkspaceSetup({
             legend={t("kind.title")}
             hideLegend
             name="kind"
-            options={kindChoices.map((c) => ({ value: c, label: t(`kind.choices.${c}`), hint: t(`kind.hints.${c}`) }))}
+            options={choicesFor(kinds).map((c) => ({ value: c, label: t(`kind.choices.${c}`), hint: t(`kind.hints.${c}`) }))}
             value={choice}
             onChange={(c) => {
               setChoice(c);
@@ -149,6 +152,7 @@ export function WorkspaceSetup({
               if (c !== "office" && c !== "campaign") setLevel(null);
             }}
           />
+          {!kinds.includes("campaign") && <p className="text-[13px] leading-[1.55] text-muted">{t("kind.campaignsByWrit")}</p>}
           {choice === "group" && (
             <Choices
               legend={t("kind.charityQuestion")}

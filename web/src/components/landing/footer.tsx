@@ -1,12 +1,14 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { AbuseLink } from "@/components/abuse-contact";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Logo } from "@/components/ui/logo";
 import { Pill } from "@/components/ui/pill";
 import { Link } from "@/i18n/navigation";
 
 import { Container } from "./container";
+import { useStart } from "./start";
 
 // Measurements from the reference footer at 1470px wide: 46px of top
 // padding; the logo top-left and the copyright bottom-left; five 153px
@@ -41,6 +43,7 @@ function LinkColumn({ title, links }: { title: string; links: FooterLink[] }) {
 export function Footer() {
   const t = useTranslations("Landing");
   const f = useTranslations("Landing.footer");
+  const start = useStart(t("nav.start"));
   const year = new Date().getFullYear();
   const notes = ["n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "n10"] as const;
 
@@ -60,6 +63,7 @@ export function Footer() {
                 <Link href="/privacy" className="underline underline-offset-2 hover:text-white">
                   {f("privacy")}
                 </Link>
+                <AbuseLink className="underline underline-offset-2 hover:text-white" />
                 <span aria-hidden="true">·</span>
                 <LocaleSwitcher inverse className="text-xs" />
               </div>
@@ -113,8 +117,8 @@ export function Footer() {
               <div className="flex flex-col gap-4">
                 <h2 className="text-sm leading-[18px] font-medium text-white/60">{f("getStarted")}</h2>
                 <div className="flex flex-col items-start gap-2">
-                  <Pill variant="solid-inverse" size="sm" href="/waitlist">
-                    {t("nav.start")}
+                  <Pill variant="solid-inverse" size="sm" href={start.href}>
+                    {start.label}
                   </Pill>
                   <Pill variant="outline-inverse" size="sm" href="/contact?topic=demo">
                     {t("nav.demo")}

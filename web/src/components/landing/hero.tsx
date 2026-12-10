@@ -18,6 +18,7 @@ import { bandItems, type FeatureKey } from "@/lib/built-with";
 import { BrandLogo } from "./brand-logos";
 import { Container } from "./container";
 import { DashboardPreview } from "./dashboard-preview";
+import { useStart } from "./start";
 
 // Sizes follow the reference layout at 1470px wide: the text column is
 // 594px tall with a hairline underneath; the sky panel is half the width
@@ -25,6 +26,7 @@ import { DashboardPreview } from "./dashboard-preview";
 // bottom lines up with that hairline; a 50px band sits 64px below.
 export function Hero() {
   const t = useTranslations("Landing.hero");
+  const start = useStart(t("cta"));
 
   // Pulled up by the navbar's height (-mt-16), so the sky panel starts at
   // the very top, behind the transparent navbar.
@@ -48,8 +50,8 @@ export function Hero() {
           <HeroTitle />
           <p className="mt-6 max-w-[398px] text-base leading-[21px]">{t("subtitle")}</p>
           <div className="mt-11">
-            <Pill size="lg" href="/waitlist">
-              {t("cta")}
+            <Pill size="lg" href={start.href}>
+              {start.label}
             </Pill>
           </div>
         </div>

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callApi, FRESH_SIGN_IN_SECONDS, nextStep, RETRY_DELAYS_MS, type Attempt } from "./call";
 
 // Fictional values only.
-const user = { id: "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f", email: "sam.example@example.test", display_name: "Sam Example", locale: "en" as const, platform_admin: false, can_create_workspace: false };
+const user = { id: "0192f0c4-7d2a-7b1e-9c3f-5a6b7c8d9e0f", email: "sam.example@example.test", display_name: "Sam Example", locale: "en" as const, platform_admin: false, can_create_workspace: false, workspace_kinds: [] };
 
 const ok = () => ({ data: user, response: new Response(null, { status: 200 }) });
 const fail = (status: number, code?: string) => ({
