@@ -164,6 +164,9 @@ const (
 	FailRejected     Failure = "rejected"
 	FailDisconnected Failure = "disconnected"
 	FailUnknown      Failure = "unknown"
+	// FailReadOnly: a scheduled post fell due after the workspace's trial
+	// had ended (decision 0064). Posts only.
+	FailReadOnly Failure = "read_only"
 )
 
 // Account is a Facebook Page or Instagram account.

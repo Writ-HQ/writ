@@ -140,6 +140,7 @@ func seedTenant(t *testing.T) tenantData {
 			Slug:          "example-" + suffix,
 			Kind:          "campaign",
 			DefaultLocale: "en",
+			BillingStatus: "comped",
 			TimeZone:      "America/Toronto",
 		})
 		if err != nil {
@@ -464,7 +465,7 @@ var allTables = []string{
 	"person_organisations", "person_phones", "person_relationships",
 	"person_tags", "security_events", "shift_signups", "shifts", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
-	"social_posts", "social_threads", "tags", "tasks", "tenants", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
+	"social_posts", "social_threads", "tags", "tasks", "tenants", "trial_notices", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -704,7 +705,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		requireSQLState(t, err, insufficientPrivilege)
 
 		_, err = tenantsdb.New(db.App).CreateTenant(ctx, tenantsdb.CreateTenantParams{
-			ID: uuid.New(), Name: "Example Campaign", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "en", TimeZone: "America/Toronto",
+			ID: uuid.New(), Name: "Example Campaign", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "en", TimeZone: "America/Toronto", BillingStatus: "comped",
 		})
 		requireSQLState(t, err, insufficientPrivilege)
 
@@ -737,13 +738,13 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// conversation and the comment thread (seedSocial); and two
 		// emails, one filed and one not (seedCaseEmail).
 		// Organisations, relationships, automatic messages, payments,
-		// mail templates, activities, tasks, memberships, shifts, API keys and webhooks are not
+		// mail templates, activities, tasks, memberships, shifts, API keys, webhooks and trial notices are not
 		// in the shared fixture: their own isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
 			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
 			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0,
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
-			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0}
+			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0, "trial_notices": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1052,7 +1053,7 @@ func TestCreateTenantWithFirstOwnerInOneTransaction(t *testing.T) {
 	user := provisionUser(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	params := tenantsdb.CreateTenantParams{
-		ID: tenantID, Name: "Example Riding Association", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "fr", TimeZone: "America/Halifax",
+		ID: tenantID, Name: "Example Riding Association", Slug: "example-" + randomSuffix(), Kind: "campaign", DefaultLocale: "fr", TimeZone: "America/Halifax", BillingStatus: "comped",
 	}
 
 	err := inUserAndTenant(t, tenantID, user.ID, func(tx pgx.Tx) error {
@@ -1510,7 +1511,9 @@ func TestProvisionUser(t *testing.T) {
 		// find_payment_account
 		// (TestTenantCannotReadOrWriteAnotherTenantsPayments); shifts'
 		// find_volunteer_shift and find_shift_signup
-		// (TestShiftLookupsAreLockedDown).
+		// (TestShiftLookupsAreLockedDown); and the trial's
+		// set_tenant_billing and tenants_on_trial
+		// (TestTenantBillingIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1520,7 +1523,7 @@ func TestProvisionUser(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_case_mailbox", "find_payment_account", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "provision_user",
-			"set_account_disabled", "social_account_held_elsewhere", "social_page_in_use"}
+			"set_account_disabled", "set_tenant_billing", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}

@@ -14,6 +14,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/social/socialdb"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 // This file is the job that publishes an approved post (decisions 0025
@@ -175,6 +176,13 @@ func (w *PublishWorker) read(ctx context.Context, a PublishArgs) (publishing, ti
 			// Run early, by a clock that differs: try again on time.
 			early = time.Until(*post.ScheduledFor)
 			return nil
+		}
+		readOnly, err := tenants.ReadOnlyNow(ctx, tx, time.Now())
+		if err != nil {
+			return err
+		}
+		if readOnly {
+			return failPost(ctx, tx, a, p.approver, FailReadOnly)
 		}
 		account, err := q.GetAccount(ctx, post.AccountID)
 		if err != nil {

@@ -299,6 +299,11 @@ func (m Mailer) sendToPeople(ctx context.Context, db DB, tenantID uuid.UUID, kin
 		if !message.Enabled || (message.EN == nil && message.FR == nil) {
 			return nil
 		}
+		// Nothing goes out for a workspace whose trial has ended (decision
+		// 0064); the switch stays on for when it pays.
+		if readOnly, err := tenants.ReadOnlyNow(ctx, tx, time.Now()); err != nil || readOnly {
+			return err
+		}
 		s, err := SettingsFor(ctx, tx)
 		if err != nil || s == nil {
 			return err
@@ -467,6 +472,9 @@ func (w *AutomaticDailyWorker) remindQuietCases(ctx context.Context, tenantID uu
 			return nil
 		}
 		if err != nil || !row.Enabled {
+			return err
+		}
+		if readOnly, err := tenants.ReadOnlyNow(ctx, tx, now); err != nil || readOnly {
 			return err
 		}
 		if _, ok, err := sendingHours(ctx, tx, now); err != nil || !ok {

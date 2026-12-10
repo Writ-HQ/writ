@@ -5,10 +5,11 @@
 -- CreateTenant must run inside database.WithTenant with the new tenant's
 -- id, chosen by the caller, as the tenant. Otherwise the new row is not
 -- visible to RETURNING and the first membership cannot be added. The kind
--- is set here and never changes (migration 00011).
+-- is set here and never changes (migration 00011); so is the trial, which
+-- only set_tenant_billing changes afterwards (migration 00070).
 -- name: CreateTenant :one
-INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone, billing_status, trial_ends_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING *;
 
 -- name: GetTenant :one
@@ -113,3 +114,12 @@ SELECT time_zone FROM tenants WHERE id = current_tenant_id();
 -- CurrentTenantName is the name of the tenant of the transaction.
 -- name: CurrentTenantName :one
 SELECT name FROM tenants WHERE id = current_tenant_id();
+
+-- CurrentTenantBilling is the billing of the tenant of the transaction.
+-- name: CurrentTenantBilling :one
+SELECT billing_status, trial_ends_at FROM tenants WHERE id = current_tenant_id();
+
+-- SetTenantBilling runs inside database.WithUser as a platform
+-- administrator; the function checks that and records it (migration 00070).
+-- name: SetTenantBilling :one
+SELECT set_tenant_billing(sqlc.arg(tenant_id)::uuid, sqlc.arg(status)::text, sqlc.narg(trial_ends_at)::timestamptz, sqlc.arg(reason)::text);

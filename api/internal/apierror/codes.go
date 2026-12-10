@@ -86,6 +86,9 @@ const (
 	// PaymentAccountRequired: the workspace has no Stripe account that can
 	// take payments yet (409, decision 0057).
 	PaymentAccountRequired Code = oapi.ErrorCodePaymentAccountRequired
+	// WorkspaceReadOnly: the workspace's trial has ended, so it can be
+	// read and exported but not changed (403, decision 0064).
+	WorkspaceReadOnly Code = oapi.ErrorCodeWorkspaceReadOnly
 )
 
 // Codes lists every error code.
@@ -117,6 +120,7 @@ var Codes = []Code{
 	ServiceUnavailable,
 	ProviderNotConfigured,
 	PaymentAccountRequired,
+	WorkspaceReadOnly,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason
