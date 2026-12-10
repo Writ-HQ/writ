@@ -520,6 +520,7 @@ func (e DuplicateReason) Valid() bool {
 const (
 	ErrorCodeAccountDisabled        ErrorCode = "account_disabled"
 	ErrorCodeAlreadyMember          ErrorCode = "already_member"
+	ErrorCodeAudienceTooSmall       ErrorCode = "audience_too_small"
 	ErrorCodeBadRequest             ErrorCode = "bad_request"
 	ErrorCodeCommentUnavailable     ErrorCode = "comment_unavailable"
 	ErrorCodeConflict               ErrorCode = "conflict"
@@ -551,6 +552,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeAccountDisabled:
 		return true
 	case ErrorCodeAlreadyMember:
+		return true
+	case ErrorCodeAudienceTooSmall:
 		return true
 	case ErrorCodeBadRequest:
 		return true
@@ -863,6 +866,7 @@ func (e MailTemplateClearableField) Valid() bool {
 
 // Defines values for MailingClearableField.
 const (
+	MailingClearableFieldAbTest MailingClearableField = "ab_test"
 	MailingClearableFieldEn     MailingClearableField = "en"
 	MailingClearableFieldFr     MailingClearableField = "fr"
 	MailingClearableFieldListId MailingClearableField = "list_id"
@@ -871,6 +875,8 @@ const (
 // Valid indicates whether the value is a known member of the MailingClearableField enum.
 func (e MailingClearableField) Valid() bool {
 	switch e {
+	case MailingClearableFieldAbTest:
+		return true
 	case MailingClearableFieldEn:
 		return true
 	case MailingClearableFieldFr:
@@ -884,15 +890,18 @@ func (e MailingClearableField) Valid() bool {
 
 // Defines values for MailingScheduleFailure.
 const (
-	MailingScheduleFailureListGone     MailingScheduleFailure = "list_gone"
-	MailingScheduleFailureNoRecipients MailingScheduleFailure = "no_recipients"
-	MailingScheduleFailureNoSettings   MailingScheduleFailure = "no_settings"
-	MailingScheduleFailureNotAllowed   MailingScheduleFailure = "not_allowed"
+	MailingScheduleFailureAudienceTooSmall MailingScheduleFailure = "audience_too_small"
+	MailingScheduleFailureListGone         MailingScheduleFailure = "list_gone"
+	MailingScheduleFailureNoRecipients     MailingScheduleFailure = "no_recipients"
+	MailingScheduleFailureNoSettings       MailingScheduleFailure = "no_settings"
+	MailingScheduleFailureNotAllowed       MailingScheduleFailure = "not_allowed"
 )
 
 // Valid indicates whether the value is a known member of the MailingScheduleFailure enum.
 func (e MailingScheduleFailure) Valid() bool {
 	switch e {
+	case MailingScheduleFailureAudienceTooSmall:
+		return true
 	case MailingScheduleFailureListGone:
 		return true
 	case MailingScheduleFailureNoRecipients:
@@ -913,6 +922,7 @@ const (
 	MailingStatusScheduled MailingStatus = "scheduled"
 	MailingStatusSending   MailingStatus = "sending"
 	MailingStatusSent      MailingStatus = "sent"
+	MailingStatusTesting   MailingStatus = "testing"
 )
 
 // Valid indicates whether the value is a known member of the MailingStatus enum.
@@ -927,6 +937,71 @@ func (e MailingStatus) Valid() bool {
 	case MailingStatusSending:
 		return true
 	case MailingStatusSent:
+		return true
+	case MailingStatusTesting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailingSubjectTestShare.
+const (
+	N10 MailingSubjectTestShare = 10
+	N15 MailingSubjectTestShare = 15
+	N20 MailingSubjectTestShare = 20
+	N25 MailingSubjectTestShare = 25
+)
+
+// Valid indicates whether the value is a known member of the MailingSubjectTestShare enum.
+func (e MailingSubjectTestShare) Valid() bool {
+	switch e {
+	case N10:
+		return true
+	case N15:
+		return true
+	case N20:
+		return true
+	case N25:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailingVariant.
+const (
+	MailingVariantA MailingVariant = "a"
+	MailingVariantB MailingVariant = "b"
+)
+
+// Valid indicates whether the value is a known member of the MailingVariant enum.
+func (e MailingVariant) Valid() bool {
+	switch e {
+	case MailingVariantA:
+		return true
+	case MailingVariantB:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailingWinnerHow.
+const (
+	MailingWinnerHowChosen   MailingWinnerHow = "chosen"
+	MailingWinnerHowClicks   MailingWinnerHow = "clicks"
+	MailingWinnerHowFallback MailingWinnerHow = "fallback"
+)
+
+// Valid indicates whether the value is a known member of the MailingWinnerHow enum.
+func (e MailingWinnerHow) Valid() bool {
+	switch e {
+	case MailingWinnerHowChosen:
+		return true
+	case MailingWinnerHowClicks:
+		return true
+	case MailingWinnerHowFallback:
 		return true
 	default:
 		return false
@@ -1114,6 +1189,7 @@ func (e ReceivedMailingLanguage) Valid() bool {
 const (
 	ReceivedMailingStatusCancelled ReceivedMailingStatus = "cancelled"
 	ReceivedMailingStatusFailed    ReceivedMailingStatus = "failed"
+	ReceivedMailingStatusHeld      ReceivedMailingStatus = "held"
 	ReceivedMailingStatusQueued    ReceivedMailingStatus = "queued"
 	ReceivedMailingStatusSending   ReceivedMailingStatus = "sending"
 	ReceivedMailingStatusSent      ReceivedMailingStatus = "sent"
@@ -1125,6 +1201,8 @@ func (e ReceivedMailingStatus) Valid() bool {
 	case ReceivedMailingStatusCancelled:
 		return true
 	case ReceivedMailingStatusFailed:
+		return true
+	case ReceivedMailingStatusHeld:
 		return true
 	case ReceivedMailingStatusQueued:
 		return true
@@ -2444,6 +2522,12 @@ type ChecklistItem struct {
 // ChecklistItemKind `add_people`: done once the workspace holds a person. `invite_team`: done once anyone else is a member or has a pending invitation. `connect_social`: done once a Facebook Page or Instagram account is connected. `open_signup_form`: done once a signup form is open. `send_mailing`: done once a mailing has been sent. More items may come; clients must skip items they do not know.
 type ChecklistItemKind string
 
+// ChooseMailingWinnerRequest defines model for ChooseMailingWinnerRequest.
+type ChooseMailingWinnerRequest struct {
+	// Variant `a`, the mailing's own subject, or `b`, the one tested against it.
+	Variant MailingVariant `json:"variant"`
+}
+
 // ConnectSocialAccountsRequest defines model for ConnectSocialAccountsRequest.
 type ConnectSocialAccountsRequest struct {
 	// Code The code Meta gave the web app after signing in.
@@ -2625,6 +2709,9 @@ type CreateMailTemplateRequest struct {
 
 // CreateMailingRequest defines model for CreateMailingRequest.
 type CreateMailingRequest struct {
+	// AbTest A test of a second subject line, B, against the mailing's own, A (decision 0061). When the mailing is sent, two random groups of `share` percent of its audience each get A and B; after `wait_hours`, the rest get the winner. Subject B is written in each language the mailing is written in, and in no other (null for a language it does not have), and differs from subject A.
+	AbTest *MailingSubjectTest `json:"ab_test,omitempty"`
+
 	// En One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
 	En *MailingContent `json:"en,omitempty"`
 
@@ -3311,12 +3398,14 @@ type MailTemplatePage struct {
 
 // Mailing defines model for Mailing.
 type Mailing struct {
-	CreatedAt  time.Time          `json:"created_at"`
-	CreatedBy  openapi_types.UUID `json:"created_by"`
-	En         *MailingContent    `json:"en"`
-	FinishedAt *time.Time         `json:"finished_at"`
-	Fr         *MailingContent    `json:"fr"`
-	Id         openapi_types.UUID `json:"id"`
+	// AbTest Its subject test, or null for none.
+	AbTest     *MailingSubjectTest `json:"ab_test"`
+	CreatedAt  time.Time           `json:"created_at"`
+	CreatedBy  openapi_types.UUID  `json:"created_by"`
+	En         *MailingContent     `json:"en"`
+	FinishedAt *time.Time          `json:"finished_at"`
+	Fr         *MailingContent     `json:"fr"`
+	Id         openapi_types.UUID  `json:"id"`
 
 	// ListId The list it goes to, or null for everyone.
 	ListId *openapi_types.UUID `json:"list_id"`
@@ -3345,9 +3434,18 @@ type Mailing struct {
 	StartedAt   *time.Time          `json:"started_at"`
 	Stats       *MailingStats       `json:"stats"`
 
-	// Status `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
-	Status    MailingStatus `json:"status"`
-	UpdatedAt time.Time     `json:"updated_at"`
+	// StatsByVariant With a subject test, once sent, what happened in each group; otherwise null.
+	StatsByVariant *MailingVariantStats `json:"stats_by_variant"`
+
+	// Status `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
+	Status MailingStatus `json:"status"`
+
+	// TestEndsAt With a subject test, once sent, when its wait ends. Until a winner is chosen, the rest of the audience waits; when clicks are not counted, an owner or admin chooses, and subject A goes 24 hours after this if no one has.
+	TestEndsAt *time.Time `json:"test_ends_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+
+	// Winner With a subject test, the subject the rest got, once chosen.
+	Winner *MailingWinner `json:"winner"`
 }
 
 // MailingAudience How many people a draft would go to now, and in which language. Before either version is written, the languages are counted as if both were.
@@ -3363,6 +3461,9 @@ type MailingAudience struct {
 
 	// Fr How many would get the French version.
 	Fr int32 `json:"fr"`
+
+	// TestGroup With a subject test, how many people would be in each of its two groups; the rest are `count` less twice this. Null without one. Sending refuses a test with fewer than 1,000 people in all.
+	TestGroup *int32 `json:"test_group"`
 }
 
 // MailingClearableField defines model for MailingClearableField.
@@ -3401,7 +3502,7 @@ type MailingPictureAlt struct {
 	Fr *string `json:"fr,omitempty"`
 }
 
-// MailingScheduleFailure Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it).
+// MailingScheduleFailure Why a scheduled mailing was not sent and returned to draft: `not_allowed` (the person who scheduled it is no longer an owner or admin), `no_settings` (the mail settings are not set), `list_gone` (its list was deleted), `no_recipients` (no one would get it), `audience_too_small` (it has a subject test, and fewer than 1,000 people would get it).
 type MailingScheduleFailure string
 
 // MailingStats What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
@@ -3423,8 +3524,49 @@ type MailingStats struct {
 	Waiting      int32 `json:"waiting"`
 }
 
-// MailingStatus `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending).
+// MailingStatus `draft`, `scheduled` (waiting to be sent at `scheduled_at`), `testing` (a subject test: its two groups are sent, and the rest waits for a winner), `sending` (going out in the background), `sent`, or `cancelled` (stopped while sending or testing).
 type MailingStatus string
+
+// MailingSubjectTest A test of a second subject line, B, against the mailing's own, A (decision 0061). When the mailing is sent, two random groups of `share` percent of its audience each get A and B; after `wait_hours`, the rest get the winner. Subject B is written in each language the mailing is written in, and in no other (null for a language it does not have), and differs from subject A.
+type MailingSubjectTest struct {
+	// Share The percentage of the audience in each group.
+	Share     MailingSubjectTestShare `json:"share"`
+	SubjectEn *string                 `json:"subject_en"`
+	SubjectFr *string                 `json:"subject_fr"`
+
+	// WaitHours How long the groups have before the winner is chosen.
+	WaitHours int32 `json:"wait_hours"`
+}
+
+// MailingSubjectTestShare The percentage of the audience in each group.
+type MailingSubjectTestShare int32
+
+// MailingVariant `a`, the mailing's own subject, or `b`, the one tested against it.
+type MailingVariant string
+
+// MailingVariantStats What happened in each test group; the mailing's `stats` count everyone.
+type MailingVariantStats struct {
+	// A What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
+	A MailingStats `json:"a"`
+
+	// B What happened to the recipients. `waiting` are not sent yet; `failed` could not be sent; `cancelled` were not sent because the mailing was stopped. The rest count people, once each, as the mail provider reports them.
+	B MailingStats `json:"b"`
+}
+
+// MailingWinner The subject the rest of the audience gets. `how` is `clicks` when it had the higher click rate at the end of the test (a tie goes to A), `chosen` when an owner or admin chose it, or `fallback` when clicks are not counted and no one chose within 24 hours of the end of the test, so A went.
+type MailingWinner struct {
+	ChosenAt time.Time `json:"chosen_at"`
+
+	// ChosenBy Who chose it, when `how` is `chosen`.
+	ChosenBy *openapi_types.UUID `json:"chosen_by"`
+	How      MailingWinnerHow    `json:"how"`
+
+	// Variant `a`, the mailing's own subject, or `b`, the one tested against it.
+	Variant MailingVariant `json:"variant"`
+}
+
+// MailingWinnerHow defines model for MailingWinner.How.
+type MailingWinnerHow string
 
 // Member One person on a tenant's team.
 type Member struct {
@@ -3767,9 +3909,11 @@ type ReceivedMailing struct {
 	MailingId openapi_types.UUID      `json:"mailing_id"`
 
 	// Name The team's own name for the mailing.
-	Name           string                `json:"name"`
-	OpenedAt       *time.Time            `json:"opened_at"`
-	SentAt         *time.Time            `json:"sent_at"`
+	Name     string     `json:"name"`
+	OpenedAt *time.Time `json:"opened_at"`
+	SentAt   *time.Time `json:"sent_at"`
+
+	// Status `held`: waiting for the mailing's subject test to end.
 	Status         ReceivedMailingStatus `json:"status"`
 	SubjectEn      *string               `json:"subject_en"`
 	SubjectFr      *string               `json:"subject_fr"`
@@ -3779,7 +3923,7 @@ type ReceivedMailing struct {
 // ReceivedMailingLanguage defines model for ReceivedMailing.Language.
 type ReceivedMailingLanguage string
 
-// ReceivedMailingStatus defines model for ReceivedMailing.Status.
+// ReceivedMailingStatus `held`: waiting for the mailing's subject test to end.
 type ReceivedMailingStatus string
 
 // ReceivedMailingPage defines model for ReceivedMailingPage.
@@ -4647,7 +4791,10 @@ type UpdateMailTemplateRequest struct {
 
 // UpdateMailingRequest defines model for UpdateMailingRequest.
 type UpdateMailingRequest struct {
-	// Clear Fields to empty; `list_id` means everyone. A field may not be both set and cleared.
+	// AbTest A test of a second subject line, B, against the mailing's own, A (decision 0061). When the mailing is sent, two random groups of `share` percent of its audience each get A and B; after `wait_hours`, the rest get the winner. Subject B is written in each language the mailing is written in, and in no other (null for a language it does not have), and differs from subject A.
+	AbTest *MailingSubjectTest `json:"ab_test,omitempty"`
+
+	// Clear Fields to empty; `list_id` means everyone, and `ab_test` takes the subject test away. Clearing `en` or `fr` also removes subject B in that language, and the test when it has no subject left; adding a language to a mailing with a test needs `ab_test` with subject B in it. A field may not be both set and cleared.
 	Clear *[]MailingClearableField `json:"clear,omitempty"`
 
 	// En One language's version. The body is plain text; blank lines separate paragraphs, and web addresses become links.
@@ -5561,6 +5708,9 @@ type UpdateMailingJSONRequestBody = UpdateMailingRequest
 // ScheduleMailingJSONRequestBody defines body for ScheduleMailing for application/json ContentType.
 type ScheduleMailingJSONRequestBody = ScheduleMailingRequest
 
+// ChooseMailingWinnerJSONRequestBody defines body for ChooseMailingWinner for application/json ContentType.
+type ChooseMailingWinnerJSONRequestBody = ChooseMailingWinnerRequest
+
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMemberRequest
 
@@ -5956,6 +6106,9 @@ type ServerInterface interface {
 	// UnscheduleMailing Unschedule a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule)
 	UnscheduleMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// ChooseMailingWinner Choose the winner of a subject test
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner)
+	ChooseMailingWinner(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams)
@@ -6817,6 +6970,12 @@ func (_ Unimplemented) TestMailing(w http.ResponseWriter, r *http.Request, tenan
 // UnscheduleMailing Unschedule a mailing
 // (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule)
 func (_ Unimplemented) UnscheduleMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ChooseMailingWinner Choose the winner of a subject test
+// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner)
+func (_ Unimplemented) ChooseMailingWinner(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10953,6 +11112,41 @@ func (siw *ServerInterfaceWrapper) UnscheduleMailing(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnscheduleMailing(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChooseMailingWinner operation middleware
+func (siw *ServerInterfaceWrapper) ChooseMailingWinner(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId MailingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChooseMailingWinner(w, r, tenantId, mailingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15365,6 +15559,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule", wrapper.UnscheduleMailing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/winner", wrapper.ChooseMailingWinner)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/test", wrapper.TestMailing)
@@ -26183,6 +26380,128 @@ func (response UnscheduleMailing503JSONResponse) VisitUnscheduleMailingResponse(
 	return err
 }
 
+type ChooseMailingWinnerRequestObject struct {
+	TenantId  TenantId  `json:"tenant_id"`
+	MailingId MailingId `json:"mailing_id"`
+	Body      *ChooseMailingWinnerJSONRequestBody
+}
+
+type ChooseMailingWinnerResponseObject interface {
+	VisitChooseMailingWinnerResponse(w http.ResponseWriter) error
+}
+
+type ChooseMailingWinner200JSONResponse Mailing
+
+func (response ChooseMailingWinner200JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChooseMailingWinner400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ChooseMailingWinner400JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChooseMailingWinner401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ChooseMailingWinner401JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChooseMailingWinner403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ChooseMailingWinner403JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChooseMailingWinner404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ChooseMailingWinner404JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChooseMailingWinner409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ChooseMailingWinner409JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChooseMailingWinner500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ChooseMailingWinner500JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChooseMailingWinner503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ChooseMailingWinner503JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMembersRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListMembersParams
@@ -36858,6 +37177,9 @@ type StrictServerInterface interface {
 	// UnscheduleMailing Unschedule a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule)
 	UnscheduleMailing(ctx context.Context, request UnscheduleMailingRequestObject) (UnscheduleMailingResponseObject, error)
+	// ChooseMailingWinner Choose the winner of a subject test
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner)
+	ChooseMailingWinner(ctx context.Context, request ChooseMailingWinnerRequestObject) (ChooseMailingWinnerResponseObject, error)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -39945,6 +40267,40 @@ func (sh *strictHandler) UnscheduleMailing(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnscheduleMailingResponseObject); ok {
 		if err := validResponse.VisitUnscheduleMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChooseMailingWinner operation middleware
+func (sh *strictHandler) ChooseMailingWinner(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	var request ChooseMailingWinnerRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	var body ChooseMailingWinnerJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ChooseMailingWinner(ctx, request.(ChooseMailingWinnerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChooseMailingWinner")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChooseMailingWinnerResponseObject); ok {
+		if err := validResponse.VisitChooseMailingWinnerResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

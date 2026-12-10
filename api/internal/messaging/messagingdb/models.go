@@ -100,6 +100,15 @@ type Mailing struct {
 	PictureHeight   pgtype.Int4
 	PictureAltEn    string
 	PictureAltFr    string
+	TestSubjectEn   *string
+	TestSubjectFr   *string
+	TestShare       pgtype.Int2
+	TestWaitHours   pgtype.Int2
+	TestEndsAt      *time.Time
+	Winner          *string
+	WinnerHow       *string
+	WinnerChosenBy  uuid.NullUUID
+	WinnerChosenAt  *time.Time
 }
 
 type MailingRecipient struct {
@@ -121,4 +130,5 @@ type MailingRecipient struct {
 	UnsubscribedAt       *time.Time
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	Variant              *string
 }

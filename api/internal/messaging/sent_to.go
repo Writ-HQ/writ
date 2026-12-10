@@ -57,8 +57,14 @@ func (s *Service) SentTo(ctx context.Context, user auth.User, m tenants.Membersh
 		}
 		out = make([]Received, len(rows))
 		for i, r := range rows {
+			en, fr := r.SubjectEn, r.SubjectFr
+			// The subject they got, or will: B in group b, or in the rest
+			// when B won (decision 0061).
+			if variant := r.Variant; (variant != nil && *variant == VariantB) || (variant == nil && r.Winner != nil && *r.Winner == VariantB) {
+				en, fr = r.TestSubjectEn, r.TestSubjectFr
+			}
 			out[i] = Received{
-				ID: r.ID, MailingID: r.MailingID, Name: r.Name, SubjectEN: r.SubjectEn, SubjectFR: r.SubjectFr,
+				ID: r.ID, MailingID: r.MailingID, Name: r.Name, SubjectEN: en, SubjectFR: fr,
 				Email: r.Email, Language: r.Language, Status: r.Status, SentAt: r.SentAt, DeliveredAt: r.DeliveredAt,
 				BouncedAt: r.BouncedAt, ComplainedAt: r.ComplainedAt, OpenedAt: r.OpenedAt, ClickedAt: r.ClickedAt,
 				UnsubscribedAt: r.UnsubscribedAt,

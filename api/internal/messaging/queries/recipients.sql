@@ -3,11 +3,46 @@ INSERT INTO mailing_recipients (tenant_id, mailing_id, person_id, email, languag
 SELECT current_tenant_id(), sqlc.arg(mailing_id)::uuid, unnest(sqlc.arg(person_ids)::uuid[]),
 	unnest(sqlc.arg(emails)::text[]), unnest(sqlc.arg(languages)::text[]);
 
--- NextQueued takes the next recipients to send to. Another worker skips
--- the ones taken.
+-- AssignTestGroups puts group_size random recipients of a mailing in
+-- each of its subject test's groups, a and b, and holds the rest until a
+-- winner is chosen (decision 0061).
+-- name: AssignTestGroups :exec
+WITH drawn AS (
+	SELECT t.id, row_number() OVER (ORDER BY random()) AS n
+	FROM mailing_recipients t WHERE t.mailing_id = sqlc.arg(mailing_id)::uuid
+)
+UPDATE mailing_recipients r SET
+	variant = CASE WHEN d.n <= sqlc.arg(group_size)::integer THEN 'a'
+		WHEN d.n <= 2 * sqlc.arg(group_size)::integer THEN 'b' END,
+	status = CASE WHEN d.n <= 2 * sqlc.arg(group_size)::integer THEN 'queued' ELSE 'held' END
+FROM drawn d
+WHERE r.id = d.id;
+
+-- ReleaseHeld queues the rest of a mailing once its test has a winner.
+-- name: ReleaseHeld :execrows
+UPDATE mailing_recipients SET status = 'queued' WHERE mailing_id = $1 AND status = 'held';
+
+-- GiveUpGroups ends the sending of a mailing's test groups when their job
+-- has given up (decision 0061): whoever was never tried is cancelled, as
+-- when a mailing is stopped, and whoever was being sent may have been, so
+-- is marked failed.
+-- name: GiveUpGroups :execrows
+UPDATE mailing_recipients SET status = CASE WHEN status = 'queued' THEN 'cancelled' ELSE 'failed' END
+WHERE mailing_id = $1 AND variant IS NOT NULL AND status IN ('queued', 'sending');
+
+-- TestGroupsBusy says whether some of a mailing's test groups are still
+-- to be sent, or being sent.
+-- name: TestGroupsBusy :one
+SELECT EXISTS (
+	SELECT 1 FROM mailing_recipients
+	WHERE mailing_id = $1 AND variant IS NOT NULL AND status IN ('queued', 'sending'))::boolean AS busy;
+
+-- NextQueued takes the next recipients to send to; with test_only, only
+-- those in a subject test's groups. Another worker skips the ones taken.
 -- name: NextQueued :many
 SELECT id FROM mailing_recipients
 WHERE mailing_id = sqlc.arg(mailing_id) AND status = 'queued'
+	AND (NOT sqlc.arg(test_only)::boolean OR variant IS NOT NULL)
 ORDER BY id
 LIMIT sqlc.arg(batch)
 FOR UPDATE SKIP LOCKED;
@@ -34,7 +69,7 @@ UPDATE mailing_recipients SET status = 'failed' WHERE id = $1 AND status = 'send
 UPDATE mailing_recipients SET status = 'failed' WHERE mailing_id = $1 AND status = 'sending';
 
 -- name: CancelQueued :execrows
-UPDATE mailing_recipients SET status = 'cancelled' WHERE mailing_id = $1 AND status = 'queued';
+UPDATE mailing_recipients SET status = 'cancelled' WHERE mailing_id = $1 AND status IN ('queued', 'held');
 
 -- name: AnyQueued :one
 SELECT EXISTS (SELECT 1 FROM mailing_recipients WHERE mailing_id = $1 AND status = 'queued')::boolean AS queued;
@@ -74,7 +109,11 @@ WHERE id = $1 AND status = 'sending';
 -- newest first, for answering their request for access (decision 0042).
 -- A mailing deleted since is still listed: they got it.
 -- name: ListSentTo :many
-SELECT r.id, r.mailing_id, m.name, m.subject_en, m.subject_fr, r.email, r.language, r.status, r.sent_at,
+SELECT r.id, r.mailing_id, m.name, m.subject_en, m.subject_fr,
+	-- The subject they got, or will, is B in group b, or in the rest when
+	-- B won (decision 0061).
+	m.test_subject_en, m.test_subject_fr, r.variant, m.winner,
+	r.email, r.language, r.status, r.sent_at,
 	r.delivered_at, r.bounced_at, r.complained_at, r.opened_at, r.clicked_at, r.unsubscribed_at
 FROM mailing_recipients r
 JOIN mailings m ON m.tenant_id = r.tenant_id AND m.id = r.mailing_id

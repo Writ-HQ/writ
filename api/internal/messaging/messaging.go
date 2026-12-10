@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/riverqueue/river"
 
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -135,7 +136,15 @@ type Mailing struct {
 	PictureAlt     map[string]string
 	RecipientCount *int
 	// Stats is nil for a draft.
-	Stats      *Stats
+	Stats *Stats
+	// Test is its subject test, or nil (decision 0061). Once sent,
+	// TestEndsAt says when its wait ends, VariantStats count each group
+	// ("a", "b"), and Winner is the subject the rest got, once chosen.
+	Test         *SubjectTest
+	TestEndsAt   *time.Time
+	VariantStats map[string]*Stats
+	Winner       *Winner
+
 	CreatedBy  uuid.UUID
 	SentBy     uuid.UUID
 	StartedAt  *time.Time
@@ -158,6 +167,8 @@ type Draft struct {
 	ListID       uuid.UUID
 	RequireOptIn bool
 	TemplateID   uuid.UUID
+	// Test is a subject test, or nil.
+	Test *SubjectTest
 }
 
 // Patch changes a draft. Nil fields are left alone; the Clear fields
@@ -172,6 +183,9 @@ type Patch struct {
 	ClearEN                    bool
 	ClearFR                    bool
 	ClearList                  bool
+	// Test replaces the subject test; ClearTest takes it away.
+	Test      *SubjectTest
+	ClearTest bool
 }
 
 // DB is what the service needs from the database.
@@ -280,11 +294,16 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 				return err
 			}
 		}
+		if err := validTest(d.Test, d.EN, d.FR); err != nil {
+			return err
+		}
 		enS, enB := contentArgs(d.EN)
 		frS, frB := contentArgs(d.FR)
+		testEN, testFR, share, wait := testArgs(d.Test)
 		row, err := messagingdb.New(tx).CreateMailing(ctx, messagingdb.CreateMailingParams{
 			Name: d.Name, SubjectEn: enS, BodyEn: enB, SubjectFr: frS, BodyFr: frB,
 			ListID: nullUUID(d.ListID), RequireOptIn: d.RequireOptIn, CreatedBy: user.ID,
+			TestSubjectEn: testEN, TestSubjectFr: testFR, TestShare: share, TestWaitHours: wait,
 		})
 		if err != nil {
 			return err
@@ -368,7 +387,7 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 	if err := allowed(m, tenants.MailingWrite); err != nil {
 		return Mailing{}, err
 	}
-	if (p.EN != nil && p.ClearEN) || (p.FR != nil && p.ClearFR) || (p.ListID != nil && p.ClearList) {
+	if (p.EN != nil && p.ClearEN) || (p.FR != nil && p.ClearFR) || (p.ListID != nil && p.ClearList) || (p.Test != nil && p.ClearTest) {
 		return Mailing{}, invalid("clear", "clear names a field that is also being set.")
 	}
 	var out Mailing
@@ -383,7 +402,7 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 			return ErrNotDraft
 		}
 		cur := toMailing(row, nil)
-		name, en, fr, list, optIn := cur.Name, cur.EN, cur.FR, cur.ListID, cur.RequireOptIn
+		name, en, fr, list, optIn, test := cur.Name, cur.EN, cur.FR, cur.ListID, cur.RequireOptIn, cur.Test
 		if p.Name != nil {
 			name = strings.TrimSpace(*p.Name)
 		}
@@ -411,6 +430,27 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 		if p.RequireOptIn != nil {
 			optIn = *p.RequireOptIn
 		}
+		switch {
+		case p.Test != nil:
+			test = p.Test
+		case p.ClearTest:
+			test = nil
+		case test != nil:
+			// Removing a language removes subject B in it, and a test
+			// left with no subject goes (decision 0061). Adding one needs
+			// subject B in it, sent with it.
+			kept := *test
+			if en == nil {
+				kept.SubjectEN = nil
+			}
+			if fr == nil {
+				kept.SubjectFR = nil
+			}
+			test = &kept
+			if kept.SubjectEN == nil && kept.SubjectFR == nil {
+				test = nil
+			}
+		}
 		altEN, altFR := cur.PictureAlt["en"], cur.PictureAlt["fr"]
 		for _, a := range []struct {
 			field string
@@ -429,11 +469,16 @@ func (s *Service) Update(ctx context.Context, user auth.User, m tenants.Membersh
 		if err := validDraft(name, en, fr); err != nil {
 			return err
 		}
+		if err := validTest(test, en, fr); err != nil {
+			return err
+		}
 		enS, enB := contentArgs(en)
 		frS, frB := contentArgs(fr)
+		testEN, testFR, share, wait := testArgs(test)
 		row, err = q.UpdateDraft(ctx, messagingdb.UpdateDraftParams{
 			ID: id, Name: name, SubjectEn: enS, BodyEn: enB, SubjectFr: frS, BodyFr: frB,
 			ListID: nullUUID(list), RequireOptIn: optIn, PictureAltEn: altEN, PictureAltFr: altFR,
+			TestSubjectEn: testEN, TestSubjectFr: testFR, TestShare: share, TestWaitHours: wait,
 		})
 		if err != nil {
 			return err
@@ -536,20 +581,49 @@ func startSending(ctx context.Context, tx pgx.Tx, inserter jobs.Inserter, tenant
 	if err := liveList(ctx, tx, mailing.ListID); err != nil {
 		return row, err
 	}
-	count, err := addAudience(ctx, tx, tenantID, mailing)
+	// The audience is written in a savepoint, so that a scheduled
+	// mailing refused for it, whose job keeps its transaction to record
+	// why, leaves no recipients behind.
+	audience, err := tx.Begin(ctx)
+	if err != nil {
+		return row, err
+	}
+	defer func() { _ = audience.Rollback(ctx) }()
+	count, err := addAudience(ctx, audience, tenantID, mailing)
 	if err != nil {
 		return row, err
 	}
 	if count == 0 {
 		return row, ErrNoRecipients
 	}
+	if mailing.Test != nil && count < MinTestAudience {
+		return row, ErrAudienceTooSmall
+	}
+	if err := audience.Commit(ctx); err != nil {
+		return row, err
+	}
+	status, send := StatusSending, SendArgs{TenantID: tenantID, MailingID: mailing.ID, UserID: userID}
+	var testEnds *time.Time
+	if mailing.Test != nil {
+		ends, err := startTest(ctx, tx, mailing, count)
+		if err != nil {
+			return row, err
+		}
+		status, send.Test, testEnds = StatusTesting, true, &ends
+	}
 	row, err = q.StartSending(ctx, messagingdb.StartSendingParams{
-		ID: mailing.ID, SentBy: nullUUID(userID), RecipientCount: pgtype.Int4{Int32: int32(count), Valid: true}, //nolint:gosec // bounded by the tenant's people
+		ID: mailing.ID, Status: string(status), SentBy: nullUUID(userID), TestEndsAt: testEnds,
+		RecipientCount: pgtype.Int4{Int32: int32(count), Valid: true}, //nolint:gosec // bounded by the tenant's people
 	})
 	if err != nil {
 		return row, err
 	}
 	metadata := map[string]any{"recipients": count, "require_opt_in": mailing.RequireOptIn}
+	if t := mailing.Test; t != nil {
+		metadata["subject_test"] = map[string]any{
+			"share": t.Share, "wait_hours": t.WaitHours, "group": testGroupSize(count, t.Share),
+		}
+	}
 	if mailing.ListID != uuid.Nil {
 		metadata["list_id"] = mailing.ListID
 	}
@@ -562,8 +636,14 @@ func startSending(ctx context.Context, tx pgx.Tx, inserter jobs.Inserter, tenant
 	}); err != nil {
 		return row, err
 	}
-	if _, err := inserter.InsertTx(ctx, tx, SendArgs{TenantID: tenantID, MailingID: mailing.ID, UserID: userID}, nil); err != nil {
+	if _, err := inserter.InsertTx(ctx, tx, send, nil); err != nil {
 		return row, fmt.Errorf("enqueueing the mailing: %w", err)
+	}
+	if testEnds != nil {
+		decide := TestDecideArgs{TenantID: tenantID, MailingID: mailing.ID, UserID: userID}
+		if _, err := inserter.InsertTx(ctx, tx, decide, &river.InsertOpts{ScheduledAt: *testEnds}); err != nil {
+			return row, fmt.Errorf("enqueueing the end of the subject test: %w", err)
+		}
 	}
 	return row, nil
 }
@@ -661,6 +741,9 @@ func reachable(p contacts.Emailable, requireOptIn bool) bool {
 // language.
 type Audience struct {
 	Count, EN, FR, Both int
+	// TestGroup is how many would be in each group of its subject test,
+	// or nil without one.
+	TestGroup *int
 }
 
 // Audience counts the people a draft would be sent to now, by the rules
@@ -688,6 +771,11 @@ func (s *Service) Audience(caller context.Context, user auth.User, m tenants.Mem
 			// Placeholders: only whether a version exists matters here.
 			mailing.EN, mailing.FR = &Content{}, &Content{}
 		}
+		defer func() {
+			if mailing.Test != nil {
+				out.TestGroup = ptr(testGroupSize(out.Count, mailing.Test.Share))
+			}
+		}()
 		return eachRecipient(ctx, tx, m.Tenant.ID, mailing, func(batch recipients) error {
 			for _, lang := range batch.languages {
 				out.Count++
@@ -742,7 +830,7 @@ func (s *Service) Cancel(ctx context.Context, user auth.User, m tenants.Membersh
 		if err != nil {
 			return notFoundIfNoRows(err)
 		}
-		if Status(row.Status) != StatusSending {
+		if status := Status(row.Status); status != StatusSending && status != StatusTesting {
 			return ErrNotSending
 		}
 		n, err := q.CancelQueued(ctx, id)
@@ -882,6 +970,29 @@ func attachStats(ctx context.Context, tx pgx.Tx, rows []messagingdb.Mailing) ([]
 			}
 		}
 	}
+	var tested []uuid.UUID
+	for _, row := range rows {
+		if row.TestEndsAt != nil {
+			tested = append(tested, row.ID)
+		}
+	}
+	variants := map[uuid.UUID]map[string]*Stats{}
+	if len(tested) > 0 {
+		counted, err := messagingdb.New(tx).VariantStats(ctx, tested)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range counted {
+			if variants[c.MailingID] == nil {
+				variants[c.MailingID] = map[string]*Stats{}
+			}
+			variants[c.MailingID][c.Variant] = &Stats{
+				Waiting: int(c.Waiting), Sent: int(c.Sent), Failed: int(c.Failed), Cancelled: int(c.Cancelled),
+				Delivered: int(c.Delivered), Bounced: int(c.Bounced), Complained: int(c.Complained),
+				Opened: int(c.Opened), Clicked: int(c.Clicked), Unsubscribed: int(c.Unsubscribed),
+			}
+		}
+	}
 	out := make([]Mailing, len(rows))
 	for i, row := range rows {
 		st := stats[row.ID]
@@ -889,6 +1000,18 @@ func attachStats(ctx context.Context, tx pgx.Tx, rows []messagingdb.Mailing) ([]
 			st = &Stats{}
 		}
 		out[i] = toMailing(row, st)
+		if row.TestEndsAt != nil {
+			v := variants[row.ID]
+			for _, k := range []string{VariantA, VariantB} {
+				if v == nil {
+					v = map[string]*Stats{}
+				}
+				if v[k] == nil {
+					v[k] = &Stats{}
+				}
+			}
+			out[i].VariantStats = v
+		}
 	}
 	return out, nil
 }
@@ -904,6 +1027,7 @@ func toMailing(row messagingdb.Mailing, stats *Stats) Mailing {
 		RequireOptIn: row.RequireOptIn, Stats: stats, CreatedBy: row.CreatedBy, SentBy: row.SentBy.UUID,
 		StartedAt: row.StartedAt, FinishedAt: row.FinishedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		ScheduledAt: row.ScheduledAt, ScheduledBy: row.ScheduledBy.UUID,
+		Test: toSubjectTest(row), TestEndsAt: row.TestEndsAt, Winner: toWinner(row),
 	}
 	if row.ScheduleFailure != nil {
 		out.ScheduleFailure = ScheduleFailure(*row.ScheduleFailure)
@@ -952,7 +1076,8 @@ func wrap(what string, err error) error {
 		errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidCursor),
 		errors.Is(err, ErrMailOff), errors.Is(err, ErrNoSettings), errors.Is(err, ErrNotDraft),
 		errors.Is(err, ErrNotSending), errors.Is(err, ErrNoRecipients), errors.Is(err, ErrNoAddress),
-		errors.Is(err, ErrCountTooSlow), errors.Is(err, ErrNoFiles), errors.Is(err, ErrNotScheduled), errors.Is(err, ErrTooManyTemplates), errors.As(err, &invalidErr):
+		errors.Is(err, ErrCountTooSlow), errors.Is(err, ErrNoFiles), errors.Is(err, ErrNotScheduled), errors.Is(err, ErrTooManyTemplates), errors.As(err, &invalidErr),
+		errors.Is(err, ErrAudienceTooSmall), errors.Is(err, ErrNotTesting), errors.Is(err, ErrTestBusy):
 		return err
 	}
 	return fmt.Errorf("messaging: %s: %w", what, err)

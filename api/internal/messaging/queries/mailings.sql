@@ -1,7 +1,9 @@
 -- name: CreateMailing :one
-INSERT INTO mailings (tenant_id, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, created_by)
+INSERT INTO mailings (tenant_id, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, created_by,
+	test_subject_en, test_subject_fr, test_share, test_wait_hours)
 VALUES (current_tenant_id(), sqlc.arg(name), sqlc.narg(subject_en), sqlc.narg(body_en), sqlc.narg(subject_fr),
-	sqlc.narg(body_fr), sqlc.narg(list_id), sqlc.arg(require_opt_in), sqlc.arg(created_by))
+	sqlc.narg(body_fr), sqlc.narg(list_id), sqlc.arg(require_opt_in), sqlc.arg(created_by),
+	sqlc.narg(test_subject_en), sqlc.narg(test_subject_fr), sqlc.narg(test_share), sqlc.narg(test_wait_hours))
 RETURNING *;
 
 -- name: GetMailing :one
@@ -21,12 +23,14 @@ LIMIT sqlc.arg(page_size);
 -- HasSentMailing says whether the tenant has sent, or is sending, a
 -- mailing (Today's checklist, decision 0053).
 -- name: HasSentMailing :one
-SELECT EXISTS (SELECT 1 FROM mailings WHERE deleted_at IS NULL AND status IN ('sending', 'sent'));
+SELECT EXISTS (SELECT 1 FROM mailings WHERE deleted_at IS NULL AND status IN ('testing', 'sending', 'sent'));
 
 -- name: UpdateDraft :one
 UPDATE mailings SET name = sqlc.arg(name), subject_en = sqlc.narg(subject_en), body_en = sqlc.narg(body_en),
 	subject_fr = sqlc.narg(subject_fr), body_fr = sqlc.narg(body_fr), list_id = sqlc.narg(list_id),
 	require_opt_in = sqlc.arg(require_opt_in), picture_alt_en = sqlc.arg(picture_alt_en), picture_alt_fr = sqlc.arg(picture_alt_fr),
+	test_subject_en = sqlc.narg(test_subject_en), test_subject_fr = sqlc.narg(test_subject_fr),
+	test_share = sqlc.narg(test_share), test_wait_hours = sqlc.narg(test_wait_hours),
 	status = 'draft', scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL
 WHERE id = sqlc.arg(id) AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
 RETURNING *;
@@ -38,9 +42,11 @@ UPDATE mailings SET deleted_at = now(), status = 'draft', scheduled_at = NULL, s
 	picture_id = NULL, picture_key = NULL, picture_width = NULL, picture_height = NULL
 WHERE id = $1 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL;
 
+-- StartSending marks a mailing 'sending', or 'testing' until test_ends_at
+-- when it has a subject test (decision 0061).
 -- name: StartSending :one
-UPDATE mailings SET status = 'sending', sent_by = sqlc.arg(sent_by), started_at = now(),
-	recipient_count = sqlc.arg(recipient_count), schedule_failure = NULL
+UPDATE mailings SET status = sqlc.arg(status), sent_by = sqlc.arg(sent_by), started_at = now(),
+	recipient_count = sqlc.arg(recipient_count), schedule_failure = NULL, test_ends_at = sqlc.narg(test_ends_at)
 WHERE id = sqlc.arg(id) AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
 RETURNING *;
 
@@ -48,13 +54,13 @@ RETURNING *;
 UPDATE mailings SET status = 'sent', finished_at = now() WHERE id = $1 AND status = 'sending';
 
 -- name: CancelSending :one
-UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status = 'sending'
+UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status IN ('testing', 'sending')
 RETURNING *;
 
 -- MailingStats counts what happened to each mailing's recipients.
 -- name: MailingStats :many
 SELECT mailing_id,
-	count(*) FILTER (WHERE status IN ('queued', 'sending'))::integer AS waiting,
+	count(*) FILTER (WHERE status IN ('queued', 'held', 'sending'))::integer AS waiting,
 	count(*) FILTER (WHERE status = 'sent')::integer AS sent,
 	count(*) FILTER (WHERE status = 'failed')::integer AS failed,
 	count(*) FILTER (WHERE status = 'cancelled')::integer AS cancelled,
@@ -67,6 +73,32 @@ SELECT mailing_id,
 FROM mailing_recipients
 WHERE mailing_id = ANY(sqlc.arg(mailing_ids)::uuid[])
 GROUP BY mailing_id;
+
+-- VariantStats counts the same for each group of the mailings' subject
+-- tests (decision 0061).
+-- name: VariantStats :many
+SELECT mailing_id, variant::text AS variant,
+	count(*) FILTER (WHERE status IN ('queued', 'sending'))::integer AS waiting,
+	count(*) FILTER (WHERE status = 'sent')::integer AS sent,
+	count(*) FILTER (WHERE status = 'failed')::integer AS failed,
+	count(*) FILTER (WHERE status = 'cancelled')::integer AS cancelled,
+	count(delivered_at)::integer AS delivered,
+	count(bounced_at)::integer AS bounced,
+	count(complained_at)::integer AS complained,
+	count(opened_at)::integer AS opened,
+	count(clicked_at)::integer AS clicked,
+	count(unsubscribed_at)::integer AS unsubscribed
+FROM mailing_recipients
+WHERE mailing_id = ANY(sqlc.arg(mailing_ids)::uuid[]) AND variant IS NOT NULL
+GROUP BY mailing_id, variant;
+
+-- ChooseWinner ends a mailing's subject test: the rest get the winner, and
+-- it is sending again. chosen_by is NULL unless a person chose.
+-- name: ChooseWinner :one
+UPDATE mailings SET status = 'sending', winner = sqlc.arg(winner), winner_how = sqlc.arg(how),
+	winner_chosen_by = sqlc.narg(chosen_by), winner_chosen_at = now()
+WHERE id = sqlc.arg(id) AND status = 'testing' AND winner IS NULL
+RETURNING *;
 
 -- SetMailingPicture gives a draft its picture, or with NULLs takes it
 -- away (decision 0052). The descriptions stay for the next picture.

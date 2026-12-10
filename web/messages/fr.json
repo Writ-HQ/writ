@@ -881,6 +881,7 @@
       "validation_failed": "Certains renseignements doivent être corrigés.",
       "mail_settings_required": "Configurez d’abord les paramètres courriel de l’espace de travail.",
       "no_recipients": "Personne ne recevrait ce message.",
+      "audience_too_small": "Un test d’objet demande un public d’au moins 1 000 personnes.",
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
       "person_erased": "Cette fiche contient une adresse courriel ou un numéro de téléphone d’une personne qui a demandé à être effacée. Elle ne peut donc pas être rétablie.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
@@ -1993,7 +1994,8 @@
         "sending": "En cours d’envoi",
         "sent": "Envoyé",
         "cancelled": "Arrêté",
-        "scheduled": "Programmé"
+        "scheduled": "Programmé",
+        "testing": "Test des objets"
       },
       "notReady": {
         "title": "Rien ne peut encore être envoyé",
@@ -2062,7 +2064,8 @@
           "not_allowed": "La personne qui l’a programmé n’est plus propriétaire ni administratrice. C’est de nouveau un brouillon : un propriétaire ou un administrateur peut le programmer ou l’envoyer.",
           "no_settings": "Les renseignements sur l’expéditeur ont été retirés. C’est de nouveau un brouillon : remplissez-les sur la page Courriel, puis programmez-le de nouveau.",
           "list_gone": "La liste à laquelle il devait partir a été supprimée. C’est de nouveau un brouillon : choisissez une autre liste, puis programmez-le de nouveau.",
-          "no_recipients": "Au moment prévu, personne dans ces destinataires ne pouvait recevoir de courriel. C’est de nouveau un brouillon."
+          "no_recipients": "Au moment prévu, personne dans ces destinataires ne pouvait recevoir de courriel. C’est de nouveau un brouillon.",
+          "audience_too_small": "Il comporte un test d’objet, et moins de 1 000 personnes pouvaient recevoir un courriel au moment de l’envoi. Un test en demande au moins 1 000. C’est de nouveau un brouillon : retirez le test ou choisissez un public plus grand."
         }
       },
       "send": {
@@ -3158,6 +3161,8 @@
         "mailing__scheduled": "a programmé un envoi",
         "mailing__unscheduled": "a déprogrammé un envoi",
         "mailing__schedule_failed": "n’a pas pu faire partir un envoi programmé",
+        "mailing__test_groups_failed": "n’a pas pu envoyer une partie des groupes d’un test d’objet",
+        "mailing__winner_chosen": "a choisi l’objet gagnant d’un envoi",
         "payment__received": "a enregistré un paiement",
         "payment__refunded": "a enregistré un remboursement",
         "payment__requested": "a créé un lien de paiement",

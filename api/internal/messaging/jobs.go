@@ -81,6 +81,10 @@ type SendArgs struct {
 	TenantID  uuid.UUID `json:"tenant_id"`
 	MailingID uuid.UUID `json:"mailing_id"`
 	UserID    uuid.UUID `json:"user_id"`
+	// Test sends only a subject test's groups, while the mailing is
+	// testing, and leaves the rest and finishing to the job enqueued when
+	// the winner is chosen (decision 0061).
+	Test bool `json:"test,omitempty"`
 }
 
 // Kind is the job's name.
@@ -110,21 +114,47 @@ func (w *SendWorker) Timeout(*river.Job[SendArgs]) time.Duration { return 30 * t
 // sent. Each recipient is sent at most once: one taken but not known to
 // have been sent when a worker stops is marked failed, not sent again.
 func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
+	err := w.work(ctx, job.Args)
+	if err != nil && job.Args.Test && job.JobRow != nil && job.Attempt >= job.MaxAttempts {
+		// The last attempt at a subject test's groups: whoever in them is
+		// still unsent will not be, so the test can end (decision 0061).
+		err = errors.Join(err, w.giveUpGroups(ctx, job.Args))
+	}
+	return err
+}
+
+// giveUpGroups ends the sending of a mailing's test groups when their
+// job will not be tried again: whoever is unsent will not be.
+func (w *SendWorker) giveUpGroups(ctx context.Context, a SendArgs) error {
+	bg := context.WithoutCancel(ctx)
+	return database.WithTenant(bg, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
+		n, err := messagingdb.New(tx).GiveUpGroups(bg, a.MailingID)
+		if err != nil || n == 0 {
+			return err
+		}
+		return audit.Record(bg, tx, audit.Event{
+			TenantID: a.TenantID, Action: "mailing.test_groups_failed", EntityType: "mailing", EntityID: a.MailingID,
+			Metadata: map[string]any{"not_sent": n},
+		})
+	})
+}
+
+func (w *SendWorker) work(ctx context.Context, args SendArgs) error {
 	if w.Mailer.Sender == nil {
 		return errNoMailer
 	}
 	pictures := pictureCache{files: w.Files}
 	for {
-		b, done, err := w.claim(ctx, job.Args)
+		b, done, err := w.claim(ctx, args)
 		if err != nil || done {
 			return err
 		}
 		if b.inline, err = pictures.inline(ctx, b.picture); err != nil {
 			// The recipients taken go back in the queue, as when the
 			// provider is down.
-			return errors.Join(err, w.requeue(ctx, job.Args, b.recipients))
+			return errors.Join(err, w.requeue(ctx, args, b.recipients))
 		}
-		if err := w.deliver(ctx, job.Args, b); err != nil {
+		if err := w.deliver(ctx, args, b); err != nil {
 			return err
 		}
 	}
@@ -175,8 +205,11 @@ var errNoPictureFiles = errors.New("messaging: this worker keeps no files, and t
 
 // batch is a set of recipients taken for sending, with what they need.
 type batch struct {
-	settings   Settings
-	versions   map[string]Content
+	settings Settings
+	// versions are what each variant reads ("a", "b"); winner is the one
+	// the rest read, "" until chosen.
+	versions   map[string]map[string]Content
+	winner     string
 	picture    *Picture
 	shown      *shownPicture
 	inline     []Inline
@@ -200,7 +233,14 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 		if err != nil {
 			return err
 		}
-		if Status(row.Status) != StatusSending {
+		switch status := Status(row.Status); {
+		case a.Test && status == StatusTesting, !a.Test && status == StatusSending:
+		case a.Test && status == StatusSending, a.Test && status == StatusSent:
+			// A winner was chosen once the groups were all sent: the
+			// rest are another job's.
+			done = true
+			return nil
+		default:
 			// Cancelled: whoever an earlier attempt, stopped mid-send, left
 			// being sent to may have been sent it, and is marked failed.
 			done = true
@@ -217,7 +257,7 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 			done = true
 			return stop(ctx, tx, a, "not_allowed")
 		}
-		ids, err := q.NextQueued(ctx, messagingdb.NextQueuedParams{MailingID: a.MailingID, Batch: sendBatch})
+		ids, err := q.NextQueued(ctx, messagingdb.NextQueuedParams{MailingID: a.MailingID, Batch: sendBatch, TestOnly: a.Test})
 		if err != nil {
 			return err
 		}
@@ -225,6 +265,10 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 			done = true
 			if _, err := q.FailUnfinished(ctx, a.MailingID); err != nil {
 				return err
+			}
+			if a.Test {
+				// The groups are sent; the mailing waits for its winner.
+				return nil
 			}
 			_, err := q.FinishSending(ctx, a.MailingID)
 			return err
@@ -247,7 +291,10 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 		}
 		b.settings = toSettings(settings)
 		mailing := toMailing(row, nil)
-		b.versions = versionsOf(mailing)
+		b.versions = map[string]map[string]Content{VariantA: versionsFor(mailing, VariantA), VariantB: versionsFor(mailing, VariantB)}
+		if mailing.Winner != nil {
+			b.winner = mailing.Winner.Variant
+		}
 		b.picture, b.shown = mailing.Picture, pictureOf(mailing)
 		return nil
 	})
@@ -276,7 +323,15 @@ func stop(ctx context.Context, tx pgx.Tx, a SendArgs, why string) error {
 func (w *SendWorker) deliver(ctx context.Context, a SendArgs, b batch) error {
 	for i, r := range b.recipients {
 		l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, r.Language, b.tokens[r.ID])
-		msg := render(b.versions, r.Language, b.settings, l.Page, false, w.Mailer.TrackClicks, b.shown)
+		variant := b.winner
+		if r.Variant != nil {
+			variant = *r.Variant
+		}
+		versions, ok := b.versions[variant]
+		if !ok {
+			versions = b.versions[VariantA]
+		}
+		msg := render(versions, r.Language, b.settings, l.Page, false, w.Mailer.TrackClicks, b.shown)
 		providerID, err := w.Mailer.Sender.Send(ctx, Email{
 			From: w.Mailer.From, FromName: b.settings.FromName, ReplyTo: b.settings.ReplyTo, To: r.Email,
 			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Unsubscribe: l.OneClick, Inline: b.inline,
@@ -344,7 +399,6 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 	a := job.Args
 	var to string
 	var settings Settings
-	var versions map[string]Content
 	var mailing Mailing
 	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
 		q := messagingdb.New(tx)
@@ -364,7 +418,7 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 			to = *p.Email
 		}
 		mailing = toMailing(row, nil)
-		settings, versions = toSettings(s), versionsOf(mailing)
+		settings = toSettings(s)
 		return nil
 	})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && to == "") {
@@ -378,21 +432,29 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 	if err != nil {
 		return err
 	}
-	for _, lang := range []string{"en", "fr"} {
-		if _, ok := versions[lang]; !ok {
-			continue
-		}
-		// A test's unsubscribe link leads to a page that says it is not
-		// a real one.
-		l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, lang, "test")
-		msg := render(versions, lang, settings, l.Page, true, false, pictureOf(mailing))
-		_, err := w.Mailer.Sender.Send(ctx, Email{
-			From: w.Mailer.From, FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: to,
-			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Inline: inline,
-			Tags: map[string]string{"tenant": a.TenantID.String(), "mailing": a.MailingID.String()},
-		})
-		if err != nil && !errors.Is(err, ErrRejected) {
-			return err
+	variants := []string{VariantA}
+	if mailing.Test != nil {
+		// With a subject test, each subject is tried (decision 0061).
+		variants = append(variants, VariantB)
+	}
+	for _, variant := range variants {
+		versions := versionsFor(mailing, variant)
+		for _, lang := range []string{"en", "fr"} {
+			if _, ok := versions[lang]; !ok {
+				continue
+			}
+			// A test's unsubscribe link leads to a page that says it is not
+			// a real one.
+			l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, lang, "test")
+			msg := render(versions, lang, settings, l.Page, true, false, pictureOf(mailing))
+			_, err := w.Mailer.Sender.Send(ctx, Email{
+				From: w.Mailer.From, FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: to,
+				Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Inline: inline,
+				Tags: map[string]string{"tenant": a.TenantID.String(), "mailing": a.MailingID.String()},
+			})
+			if err != nil && !errors.Is(err, ErrRejected) {
+				return err
+			}
 		}
 	}
 	return nil

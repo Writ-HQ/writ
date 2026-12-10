@@ -14,8 +14,8 @@ import (
 )
 
 const cancelSending = `-- name: CancelSending :one
-UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status = 'sending'
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+UPDATE mailings SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status IN ('testing', 'sending')
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
 `
 
 func (q *Queries) CancelSending(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -49,38 +49,41 @@ func (q *Queries) CancelSending(ctx context.Context, id uuid.UUID) (Mailing, err
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
 }
 
-const createMailing = `-- name: CreateMailing :one
-INSERT INTO mailings (tenant_id, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, created_by)
-VALUES (current_tenant_id(), $1, $2, $3, $4,
-	$5, $6, $7, $8)
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+const chooseWinner = `-- name: ChooseWinner :one
+UPDATE mailings SET status = 'sending', winner = $1, winner_how = $2,
+	winner_chosen_by = $3, winner_chosen_at = now()
+WHERE id = $4 AND status = 'testing' AND winner IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
 `
 
-type CreateMailingParams struct {
-	Name         string
-	SubjectEn    *string
-	BodyEn       *string
-	SubjectFr    *string
-	BodyFr       *string
-	ListID       uuid.NullUUID
-	RequireOptIn bool
-	CreatedBy    uuid.UUID
+type ChooseWinnerParams struct {
+	Winner   *string
+	How      *string
+	ChosenBy uuid.NullUUID
+	ID       uuid.UUID
 }
 
-func (q *Queries) CreateMailing(ctx context.Context, arg CreateMailingParams) (Mailing, error) {
-	row := q.db.QueryRow(ctx, createMailing,
-		arg.Name,
-		arg.SubjectEn,
-		arg.BodyEn,
-		arg.SubjectFr,
-		arg.BodyFr,
-		arg.ListID,
-		arg.RequireOptIn,
-		arg.CreatedBy,
+// ChooseWinner ends a mailing's subject test: the rest get the winner, and
+// it is sending again. chosen_by is NULL unless a person chose.
+func (q *Queries) ChooseWinner(ctx context.Context, arg ChooseWinnerParams) (Mailing, error) {
+	row := q.db.QueryRow(ctx, chooseWinner,
+		arg.Winner,
+		arg.How,
+		arg.ChosenBy,
+		arg.ID,
 	)
 	var i Mailing
 	err := row.Scan(
@@ -111,6 +114,96 @@ func (q *Queries) CreateMailing(ctx context.Context, arg CreateMailingParams) (M
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
+	)
+	return i, err
+}
+
+const createMailing = `-- name: CreateMailing :one
+INSERT INTO mailings (tenant_id, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, created_by,
+	test_subject_en, test_subject_fr, test_share, test_wait_hours)
+VALUES (current_tenant_id(), $1, $2, $3, $4,
+	$5, $6, $7, $8,
+	$9, $10, $11, $12)
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
+`
+
+type CreateMailingParams struct {
+	Name          string
+	SubjectEn     *string
+	BodyEn        *string
+	SubjectFr     *string
+	BodyFr        *string
+	ListID        uuid.NullUUID
+	RequireOptIn  bool
+	CreatedBy     uuid.UUID
+	TestSubjectEn *string
+	TestSubjectFr *string
+	TestShare     pgtype.Int2
+	TestWaitHours pgtype.Int2
+}
+
+func (q *Queries) CreateMailing(ctx context.Context, arg CreateMailingParams) (Mailing, error) {
+	row := q.db.QueryRow(ctx, createMailing,
+		arg.Name,
+		arg.SubjectEn,
+		arg.BodyEn,
+		arg.SubjectFr,
+		arg.BodyFr,
+		arg.ListID,
+		arg.RequireOptIn,
+		arg.CreatedBy,
+		arg.TestSubjectEn,
+		arg.TestSubjectFr,
+		arg.TestShare,
+		arg.TestWaitHours,
+	)
+	var i Mailing
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.Name,
+		&i.SubjectEn,
+		&i.BodyEn,
+		&i.SubjectFr,
+		&i.BodyFr,
+		&i.ListID,
+		&i.RequireOptIn,
+		&i.RecipientCount,
+		&i.CreatedBy,
+		&i.SentBy,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ScheduledAt,
+		&i.ScheduledBy,
+		&i.ScheduleFailure,
+		&i.PictureID,
+		&i.PictureKey,
+		&i.PictureWidth,
+		&i.PictureHeight,
+		&i.PictureAltEn,
+		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
 }
@@ -144,7 +237,7 @@ func (q *Queries) FinishSending(ctx context.Context, id uuid.UUID) (int64, error
 }
 
 const getMailing = `-- name: GetMailing :one
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM mailings WHERE id = $1 AND deleted_at IS NULL
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at FROM mailings WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetMailing(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -178,12 +271,21 @@ func (q *Queries) GetMailing(ctx context.Context, id uuid.UUID) (Mailing, error)
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
 }
 
 const getMailingForUpdate = `-- name: GetMailingForUpdate :one
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM mailings WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at FROM mailings WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailing, error) {
@@ -217,12 +319,21 @@ func (q *Queries) GetMailingForUpdate(ctx context.Context, id uuid.UUID) (Mailin
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
 }
 
 const hasSentMailing = `-- name: HasSentMailing :one
-SELECT EXISTS (SELECT 1 FROM mailings WHERE deleted_at IS NULL AND status IN ('sending', 'sent'))
+SELECT EXISTS (SELECT 1 FROM mailings WHERE deleted_at IS NULL AND status IN ('testing', 'sending', 'sent'))
 `
 
 // HasSentMailing says whether the tenant has sent, or is sending, a
@@ -235,7 +346,7 @@ func (q *Queries) HasSentMailing(ctx context.Context) (bool, error) {
 }
 
 const listMailings = `-- name: ListMailings :many
-SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr FROM mailings
+SELECT id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at FROM mailings
 WHERE deleted_at IS NULL
 	AND ($1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id < $1::uuid)
 ORDER BY id DESC
@@ -285,6 +396,15 @@ func (q *Queries) ListMailings(ctx context.Context, arg ListMailingsParams) ([]M
 			&i.PictureHeight,
 			&i.PictureAltEn,
 			&i.PictureAltFr,
+			&i.TestSubjectEn,
+			&i.TestSubjectFr,
+			&i.TestShare,
+			&i.TestWaitHours,
+			&i.TestEndsAt,
+			&i.Winner,
+			&i.WinnerHow,
+			&i.WinnerChosenBy,
+			&i.WinnerChosenAt,
 		); err != nil {
 			return nil, err
 		}
@@ -298,7 +418,7 @@ func (q *Queries) ListMailings(ctx context.Context, arg ListMailingsParams) ([]M
 
 const mailingStats = `-- name: MailingStats :many
 SELECT mailing_id,
-	count(*) FILTER (WHERE status IN ('queued', 'sending'))::integer AS waiting,
+	count(*) FILTER (WHERE status IN ('queued', 'held', 'sending'))::integer AS waiting,
 	count(*) FILTER (WHERE status = 'sent')::integer AS sent,
 	count(*) FILTER (WHERE status = 'failed')::integer AS failed,
 	count(*) FILTER (WHERE status = 'cancelled')::integer AS cancelled,
@@ -365,7 +485,7 @@ const scheduleMailing = `-- name: ScheduleMailing :one
 UPDATE mailings SET status = 'scheduled', scheduled_at = $1, scheduled_by = $2,
 	schedule_failure = NULL
 WHERE id = $3 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
 `
 
 type ScheduleMailingParams struct {
@@ -406,6 +526,15 @@ func (q *Queries) ScheduleMailing(ctx context.Context, arg ScheduleMailingParams
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
 }
@@ -414,7 +543,7 @@ const setMailingPicture = `-- name: SetMailingPicture :one
 UPDATE mailings SET picture_id = $1, picture_key = $2,
 	picture_width = $3, picture_height = $4
 WHERE id = $5 AND status = 'draft' AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
 `
 
 type SetMailingPictureParams struct {
@@ -464,25 +593,44 @@ func (q *Queries) SetMailingPicture(ctx context.Context, arg SetMailingPicturePa
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
 }
 
 const startSending = `-- name: StartSending :one
-UPDATE mailings SET status = 'sending', sent_by = $1, started_at = now(),
-	recipient_count = $2, schedule_failure = NULL
-WHERE id = $3 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+UPDATE mailings SET status = $1, sent_by = $2, started_at = now(),
+	recipient_count = $3, schedule_failure = NULL, test_ends_at = $4
+WHERE id = $5 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
 `
 
 type StartSendingParams struct {
+	Status         string
 	SentBy         uuid.NullUUID
 	RecipientCount pgtype.Int4
+	TestEndsAt     *time.Time
 	ID             uuid.UUID
 }
 
+// StartSending marks a mailing 'sending', or 'testing' until test_ends_at
+// when it has a subject test (decision 0061).
 func (q *Queries) StartSending(ctx context.Context, arg StartSendingParams) (Mailing, error) {
-	row := q.db.QueryRow(ctx, startSending, arg.SentBy, arg.RecipientCount, arg.ID)
+	row := q.db.QueryRow(ctx, startSending,
+		arg.Status,
+		arg.SentBy,
+		arg.RecipientCount,
+		arg.TestEndsAt,
+		arg.ID,
+	)
 	var i Mailing
 	err := row.Scan(
 		&i.ID,
@@ -512,6 +660,15 @@ func (q *Queries) StartSending(ctx context.Context, arg StartSendingParams) (Mai
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
 }
@@ -520,7 +677,7 @@ const unscheduleMailing = `-- name: UnscheduleMailing :one
 UPDATE mailings SET status = 'draft', scheduled_at = NULL, scheduled_by = NULL,
 	schedule_failure = $1
 WHERE id = $2 AND status = 'scheduled' AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
 `
 
 type UnscheduleMailingParams struct {
@@ -561,6 +718,15 @@ func (q *Queries) UnscheduleMailing(ctx context.Context, arg UnscheduleMailingPa
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
 }
@@ -569,22 +735,28 @@ const updateDraft = `-- name: UpdateDraft :one
 UPDATE mailings SET name = $1, subject_en = $2, body_en = $3,
 	subject_fr = $4, body_fr = $5, list_id = $6,
 	require_opt_in = $7, picture_alt_en = $8, picture_alt_fr = $9,
+	test_subject_en = $10, test_subject_fr = $11,
+	test_share = $12, test_wait_hours = $13,
 	status = 'draft', scheduled_at = NULL, scheduled_by = NULL, schedule_failure = NULL
-WHERE id = $10 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
-RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr
+WHERE id = $14 AND status IN ('draft', 'scheduled') AND deleted_at IS NULL
+RETURNING id, tenant_id, status, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, recipient_count, created_by, sent_by, started_at, finished_at, deleted_at, created_at, updated_at, scheduled_at, scheduled_by, schedule_failure, picture_id, picture_key, picture_width, picture_height, picture_alt_en, picture_alt_fr, test_subject_en, test_subject_fr, test_share, test_wait_hours, test_ends_at, winner, winner_how, winner_chosen_by, winner_chosen_at
 `
 
 type UpdateDraftParams struct {
-	Name         string
-	SubjectEn    *string
-	BodyEn       *string
-	SubjectFr    *string
-	BodyFr       *string
-	ListID       uuid.NullUUID
-	RequireOptIn bool
-	PictureAltEn string
-	PictureAltFr string
-	ID           uuid.UUID
+	Name          string
+	SubjectEn     *string
+	BodyEn        *string
+	SubjectFr     *string
+	BodyFr        *string
+	ListID        uuid.NullUUID
+	RequireOptIn  bool
+	PictureAltEn  string
+	PictureAltFr  string
+	TestSubjectEn *string
+	TestSubjectFr *string
+	TestShare     pgtype.Int2
+	TestWaitHours pgtype.Int2
+	ID            uuid.UUID
 }
 
 func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) (Mailing, error) {
@@ -598,6 +770,10 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) (Maili
 		arg.RequireOptIn,
 		arg.PictureAltEn,
 		arg.PictureAltFr,
+		arg.TestSubjectEn,
+		arg.TestSubjectFr,
+		arg.TestShare,
+		arg.TestWaitHours,
 		arg.ID,
 	)
 	var i Mailing
@@ -629,6 +805,82 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) (Maili
 		&i.PictureHeight,
 		&i.PictureAltEn,
 		&i.PictureAltFr,
+		&i.TestSubjectEn,
+		&i.TestSubjectFr,
+		&i.TestShare,
+		&i.TestWaitHours,
+		&i.TestEndsAt,
+		&i.Winner,
+		&i.WinnerHow,
+		&i.WinnerChosenBy,
+		&i.WinnerChosenAt,
 	)
 	return i, err
+}
+
+const variantStats = `-- name: VariantStats :many
+SELECT mailing_id, variant::text AS variant,
+	count(*) FILTER (WHERE status IN ('queued', 'sending'))::integer AS waiting,
+	count(*) FILTER (WHERE status = 'sent')::integer AS sent,
+	count(*) FILTER (WHERE status = 'failed')::integer AS failed,
+	count(*) FILTER (WHERE status = 'cancelled')::integer AS cancelled,
+	count(delivered_at)::integer AS delivered,
+	count(bounced_at)::integer AS bounced,
+	count(complained_at)::integer AS complained,
+	count(opened_at)::integer AS opened,
+	count(clicked_at)::integer AS clicked,
+	count(unsubscribed_at)::integer AS unsubscribed
+FROM mailing_recipients
+WHERE mailing_id = ANY($1::uuid[]) AND variant IS NOT NULL
+GROUP BY mailing_id, variant
+`
+
+type VariantStatsRow struct {
+	MailingID    uuid.UUID
+	Variant      string
+	Waiting      int32
+	Sent         int32
+	Failed       int32
+	Cancelled    int32
+	Delivered    int32
+	Bounced      int32
+	Complained   int32
+	Opened       int32
+	Clicked      int32
+	Unsubscribed int32
+}
+
+// VariantStats counts the same for each group of the mailings' subject
+// tests (decision 0061).
+func (q *Queries) VariantStats(ctx context.Context, mailingIds []uuid.UUID) ([]VariantStatsRow, error) {
+	rows, err := q.db.Query(ctx, variantStats, mailingIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []VariantStatsRow{}
+	for rows.Next() {
+		var i VariantStatsRow
+		if err := rows.Scan(
+			&i.MailingID,
+			&i.Variant,
+			&i.Waiting,
+			&i.Sent,
+			&i.Failed,
+			&i.Cancelled,
+			&i.Delivered,
+			&i.Bounced,
+			&i.Complained,
+			&i.Opened,
+			&i.Clicked,
+			&i.Unsubscribed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
