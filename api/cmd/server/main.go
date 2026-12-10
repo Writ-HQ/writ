@@ -174,6 +174,19 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
+	// Prices that do not suit their plans stop start-up; Stripe not
+	// answering only warns, so an outage at Stripe cannot keep Writ down.
+	if billingProvider != nil {
+		checkCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		err := billingProvider.CheckPrices(checkCtx, cfg.BillingPrices)
+		cancel()
+		switch {
+		case errors.Is(err, billing.ErrPriceMismatch):
+			return err
+		case err != nil:
+			logger.Warn("billing prices not checked", "error", err)
+		}
+	}
 	// Import and export files (decision 0032) and pictures for posts
 	// (decision 0034): S3 with FILES_BUCKET, a folder with FILES_DIR.
 	// Without either the API does not start.
@@ -199,6 +212,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	paymentService := payments.NewService(pool, inserter, payments.Options{
 		Provider: paymentProvider, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
 	})
+	billingService := billing.NewService(pool, inserter, billing.Options{
+		Provider: billingProvider, Prices: cfg.BillingPrices, WebhookSecret: cfg.BillingWebhookSecret, WebURL: cfg.WebOrigin,
+	})
+	// In development the stand-in starts a subscription when an owner
+	// checks out, by sending the billing webhook's event itself.
+	if standIn, ok := billingProvider.(*billing.StandIn); ok && cfg.BillingWebhookSecret != "" {
+		standIn.Deliver, standIn.Secret = billingService.Receive, cfg.BillingWebhookSecret
+	}
 	// Memberships (decision 0062) ask the payments module for payment
 	// links; the worker adds a term when one is paid.
 	memberService := memberships.NewService(pool, paymentService, webhookService)
@@ -218,10 +239,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Forms:    forms.NewHandler(formService),
 		Social:   social.NewHandler(socialService),
 		Payments: payments.NewHandler(paymentService),
-		Billing: billing.NewHandler(billing.NewService(pool, inserter, billing.Options{
-			Provider: billingProvider, Prices: cfg.BillingPrices, WebhookSecret: cfg.BillingWebhookSecret,
-			WebURL: cfg.WebOrigin,
-		})),
+		Billing:  billing.NewHandler(billingService),
 		Activity: activities.NewHandler(activities.NewService(pool)),
 		Timeline: timeline.NewHandler(timeline.NewService(pool)),
 		Tasks:    tasks.NewHandler(taskService),

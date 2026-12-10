@@ -569,8 +569,11 @@ workspace. Subscription events, stored once (billing_events) and
 applied by a River job, set billing_status active, past_due (14 days'
 grace, tenants.grace_ends_at, then read-only) or ended (read-only)
 through set_tenant_subscription, which never touches a comped
-workspace. Off in deployed environments until #123. See
-/docs/decisions/0065.
+workspace; ending before a trial's end returns the workspace to its
+trial. Stripe's webhook code (signature, event, raw body) for both
+billing and payments is package stripehook. The API checks the prices
+are CAD and match their plans at start-up. Off in deployed environments
+until #123. See /docs/decisions/0065.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

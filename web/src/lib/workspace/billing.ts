@@ -50,6 +50,35 @@ export function trialDaysLeft(trialEndsAt: string, now: Date): number {
   return left <= 0 ? 0 : Math.ceil(left / DAY);
 }
 
+/**
+ * Where a workspace stands, as every view words it: the one place the
+ * status, its times and read-only (as the API says it) are read together.
+ * A trial or late payment is read-only once the API says so; `ended` is
+ * always read-only.
+ */
+export type BillingState =
+  | { kind: "comped" }
+  | { kind: "trial"; endsAt: string; days: number }
+  | { kind: "trialEnded"; endedAt: string | null }
+  | { kind: "active" }
+  | { kind: "pastDue"; graceEndsAt: string }
+  | { kind: "pastDueReadOnly" }
+  | { kind: "ended" };
+
+export function billingState(b: Billing, now: Date): BillingState {
+  switch (b.status) {
+    case "trial":
+      return b.readOnly || !b.trialEndsAt ? { kind: "trialEnded", endedAt: b.trialEndsAt } : { kind: "trial", endsAt: b.trialEndsAt, days: trialDaysLeft(b.trialEndsAt, now) };
+    case "past_due":
+      return b.readOnly || !b.graceEndsAt ? { kind: "pastDueReadOnly" } : { kind: "pastDue", graceEndsAt: b.graceEndsAt };
+    case "active":
+    case "ended":
+      return { kind: b.status };
+    default:
+      return { kind: "comped" };
+  }
+}
+
 /** Why a workspace is read-only: its trial ended, its subscription ended, or a payment is late past its grace. */
 export type ReadOnlyReason = "trial" | "ended" | "pastDue";
 
@@ -65,11 +94,22 @@ export type TrialBanner =
   | { kind: "endsSoon"; days: number; endsAt: string };
 
 export function trialBanner(b: Billing, now: Date): TrialBanner | null {
-  if (b.readOnly) return { kind: "readOnly", reason: b.status === "ended" ? "ended" : b.status === "past_due" ? "pastDue" : "trial" };
-  if (b.status === "past_due" && b.graceEndsAt) return { kind: "pastDue", graceEndsAt: b.graceEndsAt };
-  if (b.status !== "trial" || !b.trialEndsAt) return null;
-  const days = trialDaysLeft(b.trialEndsAt, now);
-  return days > 0 && days <= TRIAL_WARNING_DAYS ? { kind: "endsSoon", days, endsAt: b.trialEndsAt } : null;
+  const state = billingState(b, now);
+  switch (state.kind) {
+    case "trialEnded":
+      return { kind: "readOnly", reason: "trial" };
+    case "pastDueReadOnly":
+      return { kind: "readOnly", reason: "pastDue" };
+    case "ended":
+      return { kind: "readOnly", reason: "ended" };
+    case "pastDue":
+      return state;
+    case "trial":
+      return state.days > 0 && state.days <= TRIAL_WARNING_DAYS ? { kind: "endsSoon", days: state.days, endsAt: state.endsAt } : null;
+    default:
+      // A status this app does not know is comped here, read-only if the API says so.
+      return b.readOnly ? { kind: "readOnly", reason: "trial" } : null;
+  }
 }
 
 /**
@@ -77,7 +117,6 @@ export function trialBanner(b: Billing, now: Date): TrialBanner | null {
  * of a trial not yet in its last TRIAL_WARNING_DAYS. Null otherwise.
  */
 export function trialDaysOnToday(b: Billing, now: Date): number | null {
-  if (b.readOnly || b.status !== "trial" || !b.trialEndsAt) return null;
-  const days = trialDaysLeft(b.trialEndsAt, now);
-  return days > TRIAL_WARNING_DAYS ? days : null;
+  const state = billingState(b, now);
+  return state.kind === "trial" && state.days > TRIAL_WARNING_DAYS ? state.days : null;
 }

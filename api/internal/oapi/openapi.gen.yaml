@@ -5259,7 +5259,7 @@ paths:
         until the trial ends. Stripe sends the owner back to the web app's
         billing settings, and its events change the workspace's status.
         Allowed in a read-only workspace. `409 already_subscribed` while a
-        subscription is live (change it in Stripe's portal), `409
+        subscription is live or paused (change it in Stripe's portal), `409
         billing_not_needed` for a comped workspace, `503
         provider_not_configured` when this server takes no payments for
         Writ. Owners only. Recorded in the audit log.
@@ -10847,7 +10847,7 @@ components:
       x-enum-varnames: [BillingPlanMonthly, BillingPlanYearly]
     BillingAccount:
       type: object
-      required: [billing, subscription, plans, customer]
+      required: [billing, subscription, plans, customer, can_subscribe]
       properties:
         billing:
           $ref: "#/components/schemas/TenantBilling"
@@ -10864,6 +10864,12 @@ components:
         customer:
           type: boolean
           description: Whether the workspace has subscribed before, so Stripe's portal has something to show.
+        can_subscribe:
+          type: boolean
+          description: >-
+            Whether the owner can start a subscription now: plans are on
+            offer, the workspace is not comped, and no subscription is
+            active, past due or paused in Stripe.
     BillingSubscription:
       type: object
       required: [status, plan, current_period_end, cancel_at_period_end]

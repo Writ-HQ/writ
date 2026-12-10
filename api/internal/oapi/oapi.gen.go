@@ -2693,6 +2693,9 @@ type BillingAccount struct {
 	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working.
 	Billing TenantBilling `json:"billing"`
 
+	// CanSubscribe Whether the owner can start a subscription now: plans are on offer, the workspace is not comped, and no subscription is active, past due or paused in Stripe.
+	CanSubscribe bool `json:"can_subscribe"`
+
 	// Customer Whether the workspace has subscribed before, so Stripe's portal has something to show.
 	Customer bool `json:"customer"`
 

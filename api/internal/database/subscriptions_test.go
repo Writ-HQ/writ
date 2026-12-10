@@ -14,7 +14,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
 
-// subscriptionTables are the billing module's tables (migration 00071,
+// subscriptionTables are the billing module's tables (migration 00072,
 // decision 0065): subscriptions to Writ itself.
 var subscriptionTables = []string{"billing_customers", "billing_subscriptions", "billing_events"}
 
@@ -243,18 +243,6 @@ func TestSubscriptionStatusIsLockedDown(t *testing.T) {
 		requireSQLState(t, err, "23514")
 	})
 
-	t.Run("a tenant with no customer is not changed", func(t *testing.T) {
-		if changed, err := set(f.a.tenant.ID, "active", nil); err != nil || changed {
-			t.Errorf("changed = %v, err = %v", changed, err)
-		}
-		if status, _, _ := billingOf(f.a.tenant.ID); status != "trial" {
-			t.Errorf("status = %s", status)
-		}
-	})
-
-	seedSubscription(t, f.a.tenant.ID, f.a.user.ID, "statusa")
-	seedSubscription(t, f.b.tenant.ID, f.b.user.ID, "statusb")
-
 	t.Run("it never sets comped or a trial, and past due needs a grace", func(t *testing.T) {
 		for name, c := range map[string]struct {
 			status string
@@ -273,11 +261,11 @@ func TestSubscriptionStatusIsLockedDown(t *testing.T) {
 		}
 	})
 
-	t.Run("active ends the trial, for the tenant of the transaction only", func(t *testing.T) {
+	t.Run("active keeps the trial's end, for the tenant of the transaction only", func(t *testing.T) {
 		if changed, err := set(f.a.tenant.ID, "active", nil); err != nil || !changed {
 			t.Fatalf("changed = %v, err = %v", changed, err)
 		}
-		if status, trialEnd, graceEnd := billingOf(f.a.tenant.ID); status != "active" || trialEnd != nil || graceEnd != nil {
+		if status, trialEnd, graceEnd := billingOf(f.a.tenant.ID); status != "active" || trialEnd == nil || graceEnd != nil {
 			t.Errorf("billing = %s %v %v", status, trialEnd, graceEnd)
 		}
 		if status, _, _ := billingOf(f.b.tenant.ID); status != "trial" {
@@ -299,8 +287,26 @@ func TestSubscriptionStatusIsLockedDown(t *testing.T) {
 		if status, _, graceEnd := billingOf(f.a.tenant.ID); status != "past_due" || graceEnd == nil || !graceEnd.Equal(grace) {
 			t.Errorf("billing = %s, grace until %v, want %v", status, graceEnd, grace)
 		}
+	})
+
+	t.Run("ended before the trial's end is the trial again", func(t *testing.T) {
 		if changed, err := set(f.a.tenant.ID, "ended", nil); err != nil || !changed {
-			t.Fatalf("ended: changed = %v, err = %v", changed, err)
+			t.Fatalf("changed = %v, err = %v", changed, err)
+		}
+		if status, trialEnd, graceEnd := billingOf(f.a.tenant.ID); status != "trial" || trialEnd == nil || graceEnd != nil {
+			t.Errorf("billing = %s, trial until %v, grace until %v", status, trialEnd, graceEnd)
+		}
+	})
+
+	t.Run("ended after the trial's end is ended", func(t *testing.T) {
+		if changed, err := set(f.a.tenant.ID, "active", nil); err != nil || !changed {
+			t.Fatalf("active: changed = %v, err = %v", changed, err)
+		}
+		if _, err := db.Superuser.Exec(ctx, "UPDATE tenants SET trial_ends_at = now() - interval '1 day' WHERE id = $1", f.a.tenant.ID); err != nil {
+			t.Fatal(err)
+		}
+		if changed, err := set(f.a.tenant.ID, "ended", nil); err != nil || !changed {
+			t.Fatalf("changed = %v, err = %v", changed, err)
 		}
 		if status, _, graceEnd := billingOf(f.a.tenant.ID); status != "ended" || graceEnd != nil {
 			t.Errorf("billing = %s, grace until %v", status, graceEnd)

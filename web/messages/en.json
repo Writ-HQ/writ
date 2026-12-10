@@ -3303,6 +3303,7 @@
         "automatic_message__sent": "sent an automatic message",
         "automatic_message__updated": "changed an automatic message",
         "billing__checkout_started": "went to subscribe to Writ",
+        "billing__customer_created": "set the workspace up in Stripe to pay for Writ",
         "billing__status_changed": "recorded a change to the subscription",
         "case__deleted": "deleted a case",
         "case__restored": "restored a deleted case",

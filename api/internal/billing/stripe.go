@@ -117,3 +117,34 @@ func (s *Stripe) PortalLink(ctx context.Context, customerID, returnURL, language
 	}
 	return ps.URL, nil
 }
+
+// planInterval is how often each plan's price must recur.
+var planInterval = map[Plan]stripe.PriceRecurringInterval{
+	Monthly: stripe.PriceRecurringIntervalMonth,
+	Yearly:  stripe.PriceRecurringIntervalYear,
+}
+
+// CheckPrices reads each plan's price from Stripe (the key needs read
+// access to prices) and checks it is active, in Canadian dollars, and
+// recurs once a month or once a year as its plan says.
+func (s *Stripe) CheckPrices(ctx context.Context, prices Prices) error {
+	for _, plan := range prices.Plans() {
+		p, err := s.client.V1Prices.Retrieve(ctx, prices[plan], nil)
+		if err != nil {
+			var se *stripe.Error
+			if errors.As(err, &se) && se.HTTPStatusCode == http.StatusNotFound {
+				return fmt.Errorf("%w: the %s price is not in Stripe", ErrPriceMismatch, plan)
+			}
+			return providerError("reading the "+string(plan)+" price", err)
+		}
+		switch {
+		case !p.Active:
+			return fmt.Errorf("%w: the %s price is archived", ErrPriceMismatch, plan)
+		case p.Currency != stripe.CurrencyCAD:
+			return fmt.Errorf("%w: the %s price is in %q, not cad", ErrPriceMismatch, plan, p.Currency)
+		case p.Recurring == nil || p.Recurring.Interval != planInterval[plan] || p.Recurring.IntervalCount != 1:
+			return fmt.Errorf("%w: the %s price does not recur once a %s", ErrPriceMismatch, plan, planInterval[plan])
+		}
+	}
+	return nil
+}

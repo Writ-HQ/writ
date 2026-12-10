@@ -32,8 +32,11 @@ and verified, with the date.
       runbooks/stripe.md, "Billing": the prices, Stripe Tax, the
       customer portal and its emails, the billing webhook, and its check
       against Stripe's test mode. Nothing has run against real Stripe
-      Billing yet, only the stand-in and a fake API. See
-      decisions/0065.
+      Billing yet, only the stand-in and a fake API. Data residency:
+      subscribing sends Stripe the workspace's name and the owner's
+      email address, which Stripe stores outside Canada as it does
+      payment data (decision 0057); #123's answer on data residency
+      must cover billing too. See decisions/0065.
 - [ ] **Stripe Connect platform terms.** Read Stripe's Connect platform
       agreement and the controller-properties responsibilities (Stripe
       takes losses, accounts pay fees) with whoever answers #123.

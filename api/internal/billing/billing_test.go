@@ -52,6 +52,32 @@ func TestTenantStatus(t *testing.T) {
 	}
 }
 
+func TestRank(t *testing.T) {
+	if SubscriptionPending.rank() >= SubscriptionActive.rank() || SubscriptionActive.rank() != SubscriptionPastDue.rank() ||
+		SubscriptionPastDue.rank() >= SubscriptionEnded.rank() {
+		t.Error("ranks are not pending < active = past due < ended")
+	}
+}
+
+func TestHoldsPlace(t *testing.T) {
+	for name, c := range map[string]struct {
+		status, providerStatus string
+		want                   bool
+	}{
+		"active":    {"active", "active", true},
+		"in trial":  {"active", "trialing", true},
+		"past due":  {"past_due", "past_due", true},
+		"paused":    {"ended", "paused", true},
+		"cancelled": {"ended", "canceled", false},
+		"pending":   {"pending", "incomplete", false},
+	} {
+		r := billingdb.BillingSubscription{Status: c.status, ProviderStatus: c.providerStatus}
+		if got := holdsPlace(r); got != c.want {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
+		}
+	}
+}
+
 func TestParsePrices(t *testing.T) {
 	p, err := ParsePrices(" monthly=price_m1 , yearly=price_y1")
 	if err != nil || p[Monthly] != "price_m1" || p[Yearly] != "price_y1" {

@@ -1,6 +1,8 @@
 package billing
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -12,6 +14,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 )
 
 // fakeStripe answers the requests the billing provider makes, and keeps
@@ -47,6 +51,21 @@ func (f *fakeStripe) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"id":"cs_123","object":"checkout.session","url":"https://checkout.stripe.test/c/pay/cs_123"}`)
 	case "/v1/billing_portal/sessions":
 		_, _ = io.WriteString(w, `{"id":"bps_123","object":"billing_portal.session","url":"https://billing.stripe.test/p/session/abc"}`)
+	case "/v1/prices/price_month":
+		_, _ = io.WriteString(w, `{"id":"price_month","object":"price","active":true,"currency":"cad","recurring":{"interval":"month","interval_count":1}}`)
+	case "/v1/prices/price_year":
+		_, _ = io.WriteString(w, `{"id":"price_year","object":"price","active":true,"currency":"cad","recurring":{"interval":"year","interval_count":1}}`)
+	case "/v1/prices/price_usd":
+		_, _ = io.WriteString(w, `{"id":"price_usd","object":"price","active":true,"currency":"usd","recurring":{"interval":"month","interval_count":1}}`)
+	case "/v1/prices/price_quarter":
+		_, _ = io.WriteString(w, `{"id":"price_quarter","object":"price","active":true,"currency":"cad","recurring":{"interval":"month","interval_count":3}}`)
+	case "/v1/prices/price_once":
+		_, _ = io.WriteString(w, `{"id":"price_once","object":"price","active":true,"currency":"cad","recurring":null}`)
+	case "/v1/prices/price_archived":
+		_, _ = io.WriteString(w, `{"id":"price_archived","object":"price","active":false,"currency":"cad","recurring":{"interval":"month","interval_count":1}}`)
+	case "/v1/prices/price_gone":
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(w, `{"error":{"type":"invalid_request_error","code":"resource_missing","message":"No such price"}}`)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}
@@ -134,12 +153,77 @@ func TestStripe(t *testing.T) {
 	}
 }
 
+func TestCheckPrices(t *testing.T) {
+	server := httptest.NewServer(&fakeStripe{})
+	t.Cleanup(server.Close)
+	s := NewStripe("rk_test_0000000000", server.URL)
+	if err := s.CheckPrices(t.Context(), Prices{Monthly: "price_month", Yearly: "price_year"}); err != nil {
+		t.Errorf("good prices: %v", err)
+	}
+	for name, prices := range map[string]Prices{
+		"in US dollars":           {Monthly: "price_usd"},
+		"every three months":      {Monthly: "price_quarter"},
+		"a monthly price, yearly": {Yearly: "price_month"},
+		"a yearly price, monthly": {Monthly: "price_year"},
+		"once":                    {Monthly: "price_once"},
+		"archived":                {Monthly: "price_archived"},
+		"not in Stripe":           {Monthly: "price_gone"},
+	} {
+		if err := s.CheckPrices(t.Context(), prices); !errors.Is(err, ErrPriceMismatch) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	down := NewStripe("rk_test_0000000000", "http://127.0.0.1:1")
+	if err := down.CheckPrices(t.Context(), Prices{Monthly: "price_month"}); !errors.Is(err, ErrProviderUnavailable) {
+		t.Errorf("Stripe down: %v", err)
+	}
+}
+
+func TestStandInDelivers(t *testing.T) {
+	s, err := NewStandIn(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Unix(1_800_000_000, 0)
+	var got []stripehook.Event
+	s.Secret, s.Now = "whsec_dev", func() time.Time { return now }
+	s.Deliver = func(_ context.Context, body []byte, signature string) error {
+		e, err := stripehook.Read(body, signature, "whsec_dev", now)
+		got = append(got, e)
+		return err
+	}
+	trialEnd := now.Add(5 * 24 * time.Hour)
+	for _, end := range []*time.Time{nil, &trialEnd} {
+		if _, err := s.CreateCheckout(t.Context(), Checkout{CustomerID: "cus_standin1", PriceID: "price_month", TrialEnd: end}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(got) != 2 {
+		t.Fatalf("%d events delivered", len(got))
+	}
+	for i, want := range []struct {
+		status    string
+		periodEnd time.Time
+	}{{"active", now.AddDate(0, 1, 0)}, {"trialing", trialEnd}} {
+		e := got[i]
+		var sub subscriptionObject
+		if err := json.Unmarshal(e.Data.Object, &sub); err != nil {
+			t.Fatal(err)
+		}
+		if e.Type != "customer.subscription.created" || e.Created != now.Unix() || !subscriptionIDShape.MatchString(sub.ID) ||
+			sub.Customer != "cus_standin1" || sub.Status != want.status || len(sub.Items.Data) != 1 ||
+			sub.Items.Data[0].Price.ID != "price_month" || sub.Items.Data[0].CurrentPeriodEnd != want.periodEnd.Unix() {
+			t.Errorf("event %d: %+v, subscription %+v", i, e, sub)
+		}
+	}
+	if err := s.CheckPrices(t.Context(), Prices{Monthly: "anything"}); err != nil {
+		t.Errorf("stand-in CheckPrices: %v", err)
+	}
+}
+
 func TestSetup(t *testing.T) {
 	if p, err := Setup(Settings{}); p != nil || err != nil || Mode(p) != "off" {
 		t.Errorf("neither = %v, %v", p, err)
-	}
-	if _, err := Setup(Settings{Key: "rk_test_x", Dir: t.TempDir()}); err == nil {
-		t.Error("both were taken")
 	}
 	if p, err := Setup(Settings{Key: "rk_test_x"}); err != nil || Mode(p) != "stripe" {
 		t.Errorf("key = %v, %v", Mode(p), err)

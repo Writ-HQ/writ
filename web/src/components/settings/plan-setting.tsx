@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
-import { trialDaysLeft, type Billing } from "@/lib/workspace/billing";
+import { billingState, type Billing } from "@/lib/workspace/billing";
 
 /**
  * Where the workspace stands with paying for Writ (decisions 0064 and
@@ -12,24 +12,29 @@ export async function PlanSetting({ headingId, billing, timeZone, canPay, now = 
   const t = await getTranslations("App.trial");
   const format = await getFormatter();
   const date = (iso: string | null) => (iso ? format.dateTime(new Date(iso), { dateStyle: "long", timeZone }) : "");
+  const state = billingState(billing, now);
   let body: string;
-  switch (billing.status) {
+  switch (state.kind) {
     case "comped":
       body = t("planComped");
       break;
     case "active":
       body = t("planActive");
       break;
-    case "past_due":
-      body = billing.readOnly ? t("planPastDueReadOnly") : t("planPastDue", { date: date(billing.graceEndsAt) });
+    case "pastDue":
+      body = t("planPastDue", { date: date(state.graceEndsAt) });
+      break;
+    case "pastDueReadOnly":
+      body = t("planPastDueReadOnly");
       break;
     case "ended":
       body = t("planSubscriptionEnded");
       break;
-    default:
-      body = billing.readOnly
-        ? t("planEnded", { date: date(billing.trialEndsAt) })
-        : t("planTrial", { date: date(billing.trialEndsAt), days: billing.trialEndsAt ? trialDaysLeft(billing.trialEndsAt, now) : 0 });
+    case "trialEnded":
+      body = t("planEnded", { date: date(state.endedAt) });
+      break;
+    case "trial":
+      body = t("planTrial", { date: date(state.endsAt), days: state.days });
   }
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-white p-5 ring-1 ring-line">
@@ -38,9 +43,9 @@ export async function PlanSetting({ headingId, billing, timeZone, canPay, now = 
           {t("planTitle")}
         </h2>
         <p className="mt-0.5 text-[13.5px] text-muted">{body}</p>
-        {billing.status === "trial" && <p className="mt-1 text-[13.5px] text-muted">{t("readOnlyBody")}</p>}
+        {state.kind === "trial" && <p className="mt-1 text-[13.5px] text-muted">{t("readOnlyBody")}</p>}
       </div>
-      {canPay && billing.status !== "comped" && (
+      {canPay && state.kind !== "comped" && (
         <Link href="/app/settings/billing" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium ring-1 ring-line hover:bg-panel">
           {t("billingLink")}
         </Link>

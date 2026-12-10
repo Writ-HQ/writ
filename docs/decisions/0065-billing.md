@@ -13,9 +13,11 @@ its trial.
     workspace's own Stripe account (Connect).
   - `billing` takes money for Writ from the workspace, on Writ's own
     Stripe account.
-  - The two share only the webhook signature check
-    (`payments.ValidSignature`) and the raw-body context.
-  - `billing` owns three tables (migration 00071):
+  - The two share only package `stripehook`: the webhook signature
+    check, reading an event, and the raw-body context. It was in
+    `payments`; both endpoints now use it.
+  - `billing` owns three tables (migration 00072; what changes on
+    `tenants` is migration 00071, the tenants module's):
     - `billing_customers`: one per workspace, made the first time an
       owner subscribes.
     - `billing_subscriptions`: each subscription as Stripe last said it
@@ -35,7 +37,13 @@ its trial.
   - The workspace's id goes on the customer, the subscription and the
     session.
   - Writ sends Stripe the workspace's name and the owner's verified email
-    address, for receipts. The card and address stay with Stripe.
+    address, for receipts, the first time an owner subscribes. That is
+    recorded as `billing.customer_created`, without either. The card and
+    address stay with Stripe.
+  - At start-up the API checks each price is active, in Canadian dollars,
+    and recurs once a month or once a year as its plan says, and refuses
+    to start if not (`CheckPrices`). If Stripe does not answer it only
+    warns, so an outage at Stripe cannot keep Writ down.
 - **Subscribing during a trial**:
   - The first charge waits until the trial ends (Stripe's `trial_end`),
     when more than two days are left. Stripe refuses a closer end.
@@ -49,11 +57,17 @@ its trial.
   - Past due or unpaid means `past_due`.
   - Cancelled or paused means `ended`.
   - Incomplete means nothing yet: a trial stays a trial.
+  - Paused counts as ended, as nothing is paid, but Stripe can resume
+    it: no second subscription starts while one is paused
+    (`already_subscribed`). Writ does not pause subscriptions itself.
   - If any subscription is active the workspace is active. Otherwise,
     if any is past due it is past due. Otherwise, if any has ended it
     has ended.
   - Events older than the last one applied to a subscription change
     nothing, and Stripe never restarts a cancelled subscription.
+    Stripe's times are whole seconds; of two events in the same second,
+    the one further along (pending, then active or past due, then ended)
+    wins.
 - **A failed payment has 14 days' grace** (`tenants.GracePeriod`,
   `tenants.grace_ends_at`).
   - The plan left the length open. 14 days matches Stripe's default
@@ -72,14 +86,21 @@ its trial.
     `set_tenant_billing` (platform admins: comped or a trial) and the
     new `set_tenant_subscription`.
   - `set_tenant_subscription` sets only `active`, `past_due` or
-    `ended`. It changes only the tenant of the transaction, and only
-    one with a Stripe customer.
+    `ended`, and changes only the tenant of the transaction. It belongs
+    to the tenants module and reads no billing table: the billing module
+    calls it only for a workspace it holds a Stripe customer for, from
+    events the webhook found that customer for.
   - It never touches a comped workspace: Stripe does not undo an
     admin's decision. To comp a paying workspace, cancel its
     subscription in Stripe too.
+  - **Cancelling during a trial does not cut it short.** The trial's end
+    stays on the tenant once a subscription starts (the API shows it
+    only on a trial). A subscription that ends before that time puts the
+    workspace back on its trial; one that ends after it makes it
+    `ended`.
   - The worker records each change in the audit log as
-    `billing.status_changed`, by Writ. Starting a checkout is recorded
-    as `billing.checkout_started`.
+    `billing.status_changed`, by Writ, with the status the workspace now
+    has. Starting a checkout is recorded as `billing.checkout_started`.
 - **A new permission, `billing.manage`**, for owners only, like
   `payment.manage`.
 - **Its own webhook**: `POST /v1/webhooks/stripe-billing`.
@@ -93,12 +114,15 @@ its trial.
 - **Its own key**: `BILLING_STRIPE_KEY`, not `STRIPE_SECRET_KEY`.
   - Billing then does not turn payments on, or the other way round.
   - A restricted key needs only Customers, Checkout Sessions and the
-    customer portal.
-  - `BILLING_DIR` runs a stand-in instead, for development.
+    customer portal, and reading Prices.
+  - `BILLING_DIR` runs a stand-in instead, for development. With
+    `BILLING_WEBHOOK_SECRET` set, its checkout sends the billing webhook
+    the event that starts the subscription, as Stripe would.
 - **Web: Settings → Billing** (`/app/settings/billing`), for owners:
   - It shows the status and the plan.
   - Buttons go to Checkout for each plan offered, and to Stripe's
-    portal.
+    portal. Whether the plans are offered is the API's to say
+    (`can_subscribe` on GET .../billing); the app decides nothing.
   - Stripe sends the owner back to it.
   - The banner and the Plan section in Settings say when a payment has
     failed or the subscription has ended, and link owners there. Others

@@ -125,6 +125,6 @@ SELECT billing_status, trial_ends_at, grace_ends_at FROM tenants WHERE id = curr
 SELECT set_tenant_billing(sqlc.arg(tenant_id)::uuid, sqlc.arg(status)::text, sqlc.narg(trial_ends_at)::timestamptz, sqlc.arg(reason)::text);
 
 -- SetTenantSubscription runs inside database.WithSystem for the tenant,
--- for the billing module's events (migration 00071).
+-- for the billing module's subscription events (migration 00071).
 -- name: SetTenantSubscription :one
 SELECT set_tenant_subscription(sqlc.arg(status)::text, sqlc.narg(grace_ends_at)::timestamptz);

@@ -10,6 +10,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -313,7 +314,7 @@ func (h *Handler) GetPayment(ctx context.Context, req oapi.GetPaymentRequestObje
 
 // ReceiveStripeWebhook keeps an event from Stripe.
 func (h *Handler) ReceiveStripeWebhook(ctx context.Context, req oapi.ReceiveStripeWebhookRequestObject) (oapi.ReceiveStripeWebhookResponseObject, error) {
-	body, ok := RawBody(ctx)
+	body, ok := stripehook.RawBody(ctx)
 	if !ok {
 		return nil, errNoRawBody
 	}

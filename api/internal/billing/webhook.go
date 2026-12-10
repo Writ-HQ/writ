@@ -11,7 +11,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/billing/billingdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
-	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 )
 
 // This file is Stripe's billing webhook: an endpoint of its own on Writ's
@@ -32,24 +32,7 @@ var handledEvents = map[string]bool{
 	"customer.subscription.resumed": true,
 }
 
-var (
-	eventIDShape        = regexp.MustCompile(`^evt_[A-Za-z0-9_]{1,250}$`)
-	subscriptionIDShape = regexp.MustCompile(`^sub_[A-Za-z0-9_]{1,250}$`)
-)
-
-// event is the part of Stripe's event Writ reads.
-type event struct {
-	ID string `json:"id"`
-	// Account is set on events from connected accounts, which are the
-	// payments module's and never billing's.
-	Account string `json:"account"`
-	Type    string `json:"type"`
-	// Created is when Stripe made the event, in seconds.
-	Created int64 `json:"created"`
-	Data    struct {
-		Object json.RawMessage `json:"object"`
-	} `json:"data"`
-}
+var subscriptionIDShape = regexp.MustCompile(`^sub_[A-Za-z0-9_]{1,250}$`)
 
 // Receive keeps an event from Stripe to be worked through. body is the
 // request body as it arrived, signature its Stripe-Signature. Events of
@@ -59,13 +42,15 @@ func (s *Service) Receive(ctx context.Context, body []byte, signature string) er
 	if s.opts.WebhookSecret == "" {
 		return ErrWebhookOff
 	}
-	if !payments.ValidSignature(body, signature, s.opts.WebhookSecret, s.now()) {
+	e, err := stripehook.Read(body, signature, s.opts.WebhookSecret, s.now())
+	switch {
+	case errors.Is(err, stripehook.ErrBadSignature):
 		return ErrBadSignature
-	}
-	var e event
-	if err := json.Unmarshal(body, &e); err != nil || !eventIDShape.MatchString(e.ID) || e.Type == "" || len(e.Data.Object) == 0 {
+	case err != nil:
 		return ErrBadWebhook
 	}
+	// Events from connected accounts are the payments module's, never
+	// billing's.
 	if !handledEvents[e.Type] || e.Account != "" {
 		return nil
 	}
@@ -74,7 +59,7 @@ func (s *Service) Receive(ctx context.Context, body []byte, signature string) er
 		return ErrBadWebhook
 	}
 	var tenant uuid.UUID
-	err := database.WithSystem(ctx, s.db, uuid.Nil, func(tx pgx.Tx) error {
+	err = database.WithSystem(ctx, s.db, uuid.Nil, func(tx pgx.Tx) error {
 		var err error
 		tenant, err = billingdb.New(tx).FindCustomer(ctx, sub.Customer)
 		return err

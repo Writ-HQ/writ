@@ -230,21 +230,3 @@ func Mode(p Provider) string {
 		return "stripe"
 	}
 }
-
-// ctxKey keeps a webhook's raw body.
-type rawBodyKey struct{}
-
-// MaxWebhookBytes is the largest webhook body taken.
-const MaxWebhookBytes = 1 << 20
-
-// WithRawBody returns ctx carrying a webhook's body as it arrived, which
-// its signature is of.
-func WithRawBody(ctx context.Context, body []byte) context.Context {
-	return context.WithValue(ctx, rawBodyKey{}, body)
-}
-
-// RawBody returns the body WithRawBody put in ctx.
-func RawBody(ctx context.Context) ([]byte, bool) {
-	body, ok := ctx.Value(rawBodyKey{}).([]byte)
-	return body, ok
-}

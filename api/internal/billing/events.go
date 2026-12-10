@@ -14,6 +14,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/billing/billingdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -61,6 +62,10 @@ type subscriptionObject struct {
 	} `json:"items"`
 }
 
+// stripeCanceled is Stripe's status for a subscription that is over for
+// good: Stripe never starts it again.
+const stripeCanceled = "canceled"
+
 // statusOf reads Stripe's subscription status. A subscription whose first
 // payment never went through (incomplete, incomplete_expired) is pending,
 // and changes nothing: the workspace never had it. Paused, which Writ
@@ -71,10 +76,24 @@ func statusOf(stripeStatus string) SubscriptionStatus {
 		return SubscriptionActive
 	case "past_due", "unpaid":
 		return SubscriptionPastDue
-	case "canceled", "paused":
+	case stripeCanceled, stripePaused:
 		return SubscriptionEnded
 	}
 	return SubscriptionPending
+}
+
+// rank orders statuses along a subscription's life, for events Stripe
+// made in the same second (its times are whole seconds): the one further
+// along wins. A subscription goes from pending to active or past due, and
+// back and forth between those, before it ends.
+func (s SubscriptionStatus) rank() int {
+	switch s {
+	case SubscriptionActive, SubscriptionPastDue:
+		return 1
+	case SubscriptionEnded:
+		return 2
+	}
+	return 0
 }
 
 // tenantStatus is the billing status a workspace's subscriptions give it:
@@ -120,7 +139,7 @@ func (w *EventWorker) Work(ctx context.Context, job *river.Job[EventArgs]) error
 		if row.ProcessedAt != nil {
 			return nil
 		}
-		var e event
+		var e stripehook.Event
 		if err := json.Unmarshal(row.Payload, &e); err != nil {
 			return fmt.Errorf("billing: reading a kept event: %w", err)
 		}
@@ -129,7 +148,7 @@ func (w *EventWorker) Work(ctx context.Context, job *river.Job[EventArgs]) error
 			return fmt.Errorf("billing: reading a kept subscription: %w", err)
 		}
 		if subscriptionIDShape.MatchString(sub.ID) {
-			if err := w.keep(ctx, q, sub, time.Unix(e.Created, 0)); err != nil {
+			if err := w.recordSubscription(ctx, q, sub, time.Unix(e.Created, 0)); err != nil {
 				return err
 			}
 			if err := w.setStatus(ctx, tx, q, job.Args.TenantID, now()); err != nil {
@@ -140,10 +159,11 @@ func (w *EventWorker) Work(ctx context.Context, job *river.Job[EventArgs]) error
 	})
 }
 
-// keep records the subscription as the event says, unless a later event
-// already said otherwise, or it has ended: Stripe never starts an ended
-// subscription again.
-func (w *EventWorker) keep(ctx context.Context, q *billingdb.Queries, sub subscriptionObject, at time.Time) error {
+// recordSubscription records the subscription as the event says, unless
+// a later event already said otherwise, or an event of the same second
+// took it further along (rank), or it was cancelled: Stripe never starts
+// a cancelled subscription again.
+func (w *EventWorker) recordSubscription(ctx context.Context, q *billingdb.Queries, sub subscriptionObject, at time.Time) error {
 	status := statusOf(sub.Status)
 	var (
 		plan *string
@@ -174,7 +194,11 @@ func (w *EventWorker) keep(ctx context.Context, q *billingdb.Queries, sub subscr
 	if err != nil {
 		return err
 	}
-	if at.Before(existing.StateAt) || (SubscriptionStatus(existing.Status) == SubscriptionEnded && existing.ProviderStatus == "canceled") {
+	was := SubscriptionStatus(existing.Status)
+	switch {
+	case at.Before(existing.StateAt),
+		at.Equal(existing.StateAt) && status.rank() < was.rank(),
+		was == SubscriptionEnded && existing.ProviderStatus == stripeCanceled:
 		return nil
 	}
 	return q.UpdateSubscription(ctx, billingdb.UpdateSubscriptionParams{
@@ -184,7 +208,9 @@ func (w *EventWorker) keep(ctx context.Context, q *billingdb.Queries, sub subscr
 }
 
 // setStatus sets the workspace's billing status from its subscriptions,
-// and records a change in its audit log.
+// and records a change in its audit log: the status the workspace now
+// has, which is its trial again if a subscription ended before the
+// trial's end.
 func (w *EventWorker) setStatus(ctx context.Context, tx pgx.Tx, q *billingdb.Queries, tenant uuid.UUID, now time.Time) error {
 	subs, err := q.ListSubscriptions(ctx)
 	if err != nil {
@@ -198,8 +224,12 @@ func (w *EventWorker) setStatus(ctx context.Context, tx pgx.Tx, q *billingdb.Que
 	if err != nil || !changed {
 		return err
 	}
+	b, err := tenants.BillingOf(ctx, tx)
+	if err != nil {
+		return err
+	}
 	return audit.Record(ctx, tx, audit.Event{
 		TenantID: tenant, Action: "billing.status_changed", EntityType: "tenant", EntityID: tenant,
-		Metadata: map[string]any{"status": status},
+		Metadata: map[string]any{"status": b.Status},
 	})
 }

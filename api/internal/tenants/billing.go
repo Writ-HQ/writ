@@ -88,8 +88,16 @@ func newBilling(trials bool, kind Kind, now time.Time) Billing {
 	return Billing{Status: BillingTrial, TrialEndsAt: &end}
 }
 
+// billingFromRow reads a tenant's billing. The database keeps a trial's
+// end once a subscription starts (set_tenant_subscription gives the rest
+// of the trial back if it is cancelled early), but only a trial has one
+// here.
 func billingFromRow(status string, trialEndsAt, graceEndsAt *time.Time) Billing {
-	return Billing{Status: BillingStatus(status), TrialEndsAt: trialEndsAt, GraceEndsAt: graceEndsAt}
+	b := Billing{Status: BillingStatus(status), GraceEndsAt: graceEndsAt}
+	if b.Status == BillingTrial {
+		b.TrialEndsAt = trialEndsAt
+	}
+	return b
 }
 
 // BillingOf returns the billing of the tenant of tx, which must come from
@@ -114,11 +122,11 @@ func ReadOnlyNow(ctx context.Context, tx pgx.Tx, now time.Time) (bool, error) {
 }
 
 // SetSubscriptionStatus sets the billing status of the tenant of tx from
-// what Stripe said of its subscription: active, past due or ended
-// (decision 0065). tx must come from database.WithSystem or WithTenant.
-// Past due starts a grace period of GracePeriod from now, unless the
-// tenant is past due already. A comped tenant, or one that has no Stripe
-// customer, is not changed. It reports whether the status changed.
+// what its subscription is: active, past due or ended (decision 0065).
+// tx must come from database.WithSystem or WithTenant. Past due starts a
+// grace period of GracePeriod from now, unless the tenant is past due
+// already. Ended before a trial's end is the trial again. A comped tenant
+// is not changed. It reports whether the status changed.
 func SetSubscriptionStatus(ctx context.Context, tx pgx.Tx, status BillingStatus, now time.Time) (bool, error) {
 	var grace *time.Time
 	switch status {

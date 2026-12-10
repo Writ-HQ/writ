@@ -101,9 +101,19 @@ const (
 )
 
 // live reports whether the subscription is one the workspace pays, or
-// owes, for: a second is not started while one is.
+// owes, for.
 func (s SubscriptionStatus) live() bool {
 	return s == SubscriptionActive || s == SubscriptionPastDue
+}
+
+// stripePaused is Stripe's status for a subscription that is paused: Writ
+// reads it as ended, as nothing is paid, but Stripe can resume it.
+const stripePaused = "paused"
+
+// holdsPlace reports whether a subscription keeps a second from being
+// started: one that is live, or paused, which Stripe can resume.
+func holdsPlace(r billingdb.BillingSubscription) bool {
+	return SubscriptionStatus(r.Status).live() || r.ProviderStatus == stripePaused
 }
 
 // Subscription is a workspace's subscription as Stripe last said.
@@ -123,6 +133,10 @@ type Account struct {
 	Plans        []Plan
 	// Customer is whether the workspace has a customer in Stripe.
 	Customer bool
+	// CanSubscribe is whether an owner can start a subscription now (as
+	// Checkout would let them): plans are on offer, the workspace is not
+	// comped, and no subscription holds its place (holdsPlace).
+	CanSubscribe bool
 }
 
 // Errors.
@@ -132,7 +146,8 @@ var (
 	ErrOff = errors.New("billing: Stripe Billing is not set up on this server")
 	// ErrProviderUnavailable: Stripe could not be reached, or refused.
 	ErrProviderUnavailable = errors.New("billing: Stripe is not answering")
-	// ErrAlreadySubscribed: the workspace has a live subscription.
+	// ErrAlreadySubscribed: the workspace has a live or paused
+	// subscription.
 	ErrAlreadySubscribed = errors.New("billing: the workspace is already subscribed")
 	// ErrNotNeeded: the workspace is comped.
 	ErrNotNeeded = errors.New("billing: the workspace is comped")
@@ -250,6 +265,7 @@ func (s *Service) Get(ctx context.Context, user auth.User, m tenants.Membership)
 		if len(subs) > 0 {
 			out.Subscription = toSubscription(subs[0])
 		}
+		out.CanSubscribe = len(out.Plans) > 0 && out.Billing.Status != tenants.BillingComped && !slices.ContainsFunc(subs, holdsPlace)
 		return nil
 	})
 	return out, wrap("reading billing", err)
@@ -305,7 +321,7 @@ func (s *Service) Checkout(ctx context.Context, user auth.User, m tenants.Member
 		if err != nil {
 			return err
 		}
-		if slices.ContainsFunc(subs, func(r billingdb.BillingSubscription) bool { return SubscriptionStatus(r.Status).live() }) {
+		if slices.ContainsFunc(subs, holdsPlace) {
 			return ErrAlreadySubscribed
 		}
 		return nil
@@ -368,8 +384,16 @@ func (s *Service) makeCustomer(ctx context.Context, user auth.User, m tenants.Me
 			}
 			return err
 		}
+		if err != nil {
+			return err
+		}
 		customer = &c
-		return err
+		// The owner's address and the workspace's name went to Stripe:
+		// recorded, without either.
+		return audit.Record(ctx, tx, audit.Event{
+			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "billing.customer_created",
+			EntityType: "tenant", EntityID: m.Tenant.ID,
+		})
 	})
 	return customer, wrap("keeping the customer", err)
 }

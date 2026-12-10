@@ -6,8 +6,8 @@ import (
 	"net/http"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
-	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 )
 
 // metaWebhookPath is where Meta sends messages (decision 0024),
@@ -22,7 +22,7 @@ const (
 
 // CaptureWebhookBody keeps the body of Meta's and Stripe's webhooks as it
 // arrived, for checking its signature (social.RawBody, and
-// payments.RawBody for both of Stripe's),
+// stripehook.RawBody for both of Stripe's),
 // and hands the same bytes on to be decoded. A body over
 // social.MaxWebhookBytes is refused.
 func CaptureWebhookBody(next http.Handler) http.Handler {
@@ -43,7 +43,7 @@ func CaptureWebhookBody(next http.Handler) http.Handler {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		ctx := social.WithRawBody(r.Context(), body)
 		if r.URL.Path == stripeWebhookPath || r.URL.Path == billingWebhookPath {
-			ctx = payments.WithRawBody(r.Context(), body)
+			ctx = stripehook.WithRawBody(r.Context(), body)
 		}
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

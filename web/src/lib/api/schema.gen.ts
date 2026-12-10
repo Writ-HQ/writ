@@ -2446,7 +2446,7 @@ export interface paths {
         put?: never;
         /**
          * Subscribe to Writ
-         * @description Returns a link to Stripe Checkout for the plan, where the owner gives a card and a billing address; Stripe Tax adds GST, HST or QST. On a trial with more than two days left, the first charge waits until the trial ends. Stripe sends the owner back to the web app's billing settings, and its events change the workspace's status. Allowed in a read-only workspace. `409 already_subscribed` while a subscription is live (change it in Stripe's portal), `409 billing_not_needed` for a comped workspace, `503 provider_not_configured` when this server takes no payments for Writ. Owners only. Recorded in the audit log.
+         * @description Returns a link to Stripe Checkout for the plan, where the owner gives a card and a billing address; Stripe Tax adds GST, HST or QST. On a trial with more than two days left, the first charge waits until the trial ends. Stripe sends the owner back to the web app's billing settings, and its events change the workspace's status. Allowed in a read-only workspace. `409 already_subscribed` while a subscription is live or paused (change it in Stripe's portal), `409 billing_not_needed` for a comped workspace, `503 provider_not_configured` when this server takes no payments for Writ. Owners only. Recorded in the audit log.
          */
         post: operations["startBillingCheckout"];
         delete?: never;
@@ -5073,6 +5073,8 @@ export interface components {
             plans: components["schemas"]["BillingPlan"][];
             /** @description Whether the workspace has subscribed before, so Stripe's portal has something to show. */
             customer: boolean;
+            /** @description Whether the owner can start a subscription now: plans are on offer, the workspace is not comped, and no subscription is active, past due or paused in Stripe. */
+            can_subscribe: boolean;
         };
         BillingSubscription: {
             /**

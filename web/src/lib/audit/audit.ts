@@ -10,6 +10,7 @@ export const knownActions = [
   "automatic_message.sent",
   "automatic_message.updated",
   "billing.checkout_started",
+  "billing.customer_created",
   "billing.status_changed",
   "case.deleted",
   "case.restored",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { COMPED, toBilling, trialBanner, trialDaysLeft, trialDaysOnToday, type Billing } from "./billing";
+import { billingState, COMPED, toBilling, trialBanner, trialDaysLeft, trialDaysOnToday, type Billing } from "./billing";
 
 const now = new Date("2026-12-10T15:00:00Z");
 const trial = (endsAt: string): Billing => ({ status: "trial", trialEndsAt: endsAt, graceEndsAt: null, readOnly: false });
@@ -80,6 +80,26 @@ describe("trialBanner", () => {
 
   it("decides nothing itself once the end has passed", () => {
     expect(trialBanner(trial("2026-12-10T14:00:00Z"), now)).toBeNull();
+  });
+});
+
+describe("billingState", () => {
+  it("reads each status with its time", () => {
+    expect(billingState(COMPED, now)).toEqual({ kind: "comped" });
+    expect(billingState(trial("2026-12-24T15:00:00Z"), now)).toEqual({ kind: "trial", endsAt: "2026-12-24T15:00:00Z", days: 14 });
+    expect(billingState({ ...COMPED, status: "active" }, now)).toEqual({ kind: "active" });
+    expect(billingState({ ...COMPED, status: "past_due", graceEndsAt: "2026-12-20T15:00:00Z" }, now)).toEqual({
+      kind: "pastDue",
+      graceEndsAt: "2026-12-20T15:00:00Z",
+    });
+    expect(billingState({ ...COMPED, status: "ended", readOnly: true }, now)).toEqual({ kind: "ended" });
+  });
+
+  it("is read-only as the API says", () => {
+    expect(billingState({ ...trial("2026-12-09T15:00:00Z"), readOnly: true }, now)).toEqual({ kind: "trialEnded", endedAt: "2026-12-09T15:00:00Z" });
+    expect(billingState({ ...COMPED, status: "past_due", graceEndsAt: "2026-12-09T15:00:00Z", readOnly: true }, now)).toEqual({
+      kind: "pastDueReadOnly",
+    });
   });
 });
 

@@ -325,7 +325,7 @@ type SetTenantSubscriptionParams struct {
 }
 
 // SetTenantSubscription runs inside database.WithSystem for the tenant,
-// for the billing module's events (migration 00071).
+// for the billing module's subscription events (migration 00071).
 func (q *Queries) SetTenantSubscription(ctx context.Context, arg SetTenantSubscriptionParams) (bool, error) {
 	row := q.db.QueryRow(ctx, setTenantSubscription, arg.Status, arg.GraceEndsAt)
 	var set_tenant_subscription bool

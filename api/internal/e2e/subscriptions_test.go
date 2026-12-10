@@ -15,7 +15,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
-	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 )
 
 // testBilling stands in for Stripe Billing on Writ's own account
@@ -65,7 +65,7 @@ func subscriptionEvent(kind, customer, subscription, status string, created time
 // sendBillingEvent sends a signed event and waits until it is worked.
 func sendBillingEvent(t *testing.T, api http.Handler, tenantID uuid.UUID, event map[string]any) {
 	t.Helper()
-	rec := billingEventAt(t, api, event, func(b []byte) string { return payments.Sign(b, testBillingSecret, time.Now()) })
+	rec := billingEventAt(t, api, event, func(b []byte) string { return stripehook.Sign(b, testBillingSecret, time.Now()) })
 	requireStatus(t, rec, http.StatusOK)
 	deadline := time.Now().Add(15 * time.Second)
 	for {
@@ -117,7 +117,7 @@ func TestSubscribeToWrit(t *testing.T) {
 			http.StatusForbidden, apierror.PermissionDenied)
 	}
 	a := getSubscription(t, api, owner, tenant)
-	if a.Billing.Status != oapi.BillingStatusTrial || a.Subscription != nil || a.Customer ||
+	if a.Billing.Status != oapi.BillingStatusTrial || a.Subscription != nil || a.Customer || !a.CanSubscribe ||
 		len(a.Plans) != 2 || a.Plans[0] != oapi.BillingPlanMonthly || a.Plans[1] != oapi.BillingPlanYearly {
 		t.Errorf("before subscribing: %+v", a)
 	}
@@ -143,6 +143,10 @@ func TestSubscribeToWrit(t *testing.T) {
 	if again := customerOf(t, tenant); again != customer {
 		t.Errorf("a second customer %s", again)
 	}
+	if err := db.Superuser.QueryRow(t.Context(), `SELECT count(*) FROM audit_log WHERE tenant_id = $1 AND action = 'billing.customer_created'
+		AND actor_user_id = $2 AND NOT metadata ? 'email'`, tenant, owner.id).Scan(&audited); err != nil || audited != 1 {
+		t.Errorf("the customer audited %d times (%v)", audited, err)
+	}
 	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusTrial {
 		t.Errorf("billing = %+v before Stripe's event", b)
 	}
@@ -157,7 +161,7 @@ func TestSubscribeToWrit(t *testing.T) {
 	}
 	a = getSubscription(t, api, owner, tenant)
 	if a.Subscription == nil || a.Subscription.Status != oapi.BillingSubscriptionStatusActive || a.Subscription.Plan == nil ||
-		*a.Subscription.Plan != oapi.BillingPlanMonthly || a.Subscription.CurrentPeriodEnd == nil || !a.Customer {
+		*a.Subscription.Plan != oapi.BillingPlanMonthly || a.Subscription.CurrentPeriodEnd == nil || !a.Customer || a.CanSubscribe {
 		t.Errorf("subscribed: %+v", a.Subscription)
 	}
 	requireError(t, call(t, api, owner, http.MethodPost, subscriptionPath(tenant)+"/checkout", map[string]any{"plan": "yearly", "locale": "en"}),
@@ -201,20 +205,53 @@ func TestSubscribeToWrit(t *testing.T) {
 		t.Errorf("paid: billing = %+v", b)
 	}
 
-	// Cancelled: read-only, and a new subscription may start.
+	// Cancelled before the workspace's trial was over: the rest of the
+	// trial is still the workspace's.
 	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.deleted", customer, "sub_e2e1", "canceled", created.Add(3*time.Second)))
-	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusEnded || !b.ReadOnly {
-		t.Errorf("cancelled: billing = %+v", b)
+	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusTrial || b.ReadOnly ||
+		b.TrialEndsAt == nil || b.TrialEndsAt.Sub(trialEnd).Abs() > time.Second {
+		t.Errorf("cancelled in the trial: billing = %+v", b)
 	}
-	// Stripe never starts an ended subscription again.
+	// Stripe never starts a cancelled subscription again.
 	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.updated", customer, "sub_e2e1", "active", created.Add(4*time.Second)))
-	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusEnded {
-		t.Errorf("an ended subscription came back: %+v", b)
+	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusTrial {
+		t.Errorf("a cancelled subscription came back: %+v", b)
 	}
 	requireStatus(t, call(t, api, owner, http.MethodPost, subscriptionPath(tenant)+"/checkout", map[string]any{"plan": "yearly", "locale": "en"}), http.StatusOK)
 	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.created", customer, "sub_e2e2", "active", created.Add(5*time.Second)))
+	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusActive || b.ReadOnly || b.TrialEndsAt != nil {
+		t.Errorf("subscribed again: billing = %+v", b)
+	}
+
+	// Cancelled after the trial: read-only, and a new subscription may
+	// start.
+	if _, err := db.Superuser.Exec(t.Context(), "UPDATE tenants SET trial_ends_at = now() - interval '1 day' WHERE id = $1", tenant); err != nil {
+		t.Fatal(err)
+	}
+	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.deleted", customer, "sub_e2e2", "canceled", created.Add(6*time.Second)))
+	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusEnded || !b.ReadOnly {
+		t.Errorf("cancelled: billing = %+v", b)
+	}
+	requireStatus(t, call(t, api, owner, http.MethodPost, subscriptionPath(tenant)+"/checkout", map[string]any{"plan": "yearly", "locale": "en"}), http.StatusOK)
+	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.created", customer, "sub_e2e3", "active", created.Add(7*time.Second)))
 	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusActive || b.ReadOnly {
 		t.Errorf("subscribed again: billing = %+v", b)
+	}
+
+	// Paused, nothing is paid, but Stripe can resume it: no second
+	// subscription starts meanwhile.
+	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.paused", customer, "sub_e2e3", "paused", created.Add(8*time.Second)))
+	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusEnded || !b.ReadOnly {
+		t.Errorf("paused: billing = %+v", b)
+	}
+	if a := getSubscription(t, api, owner, tenant); a.CanSubscribe {
+		t.Error("paused: an owner may subscribe again")
+	}
+	requireError(t, call(t, api, owner, http.MethodPost, subscriptionPath(tenant)+"/checkout", map[string]any{"plan": "monthly", "locale": "en"}),
+		http.StatusConflict, apierror.AlreadySubscribed)
+	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.resumed", customer, "sub_e2e3", "active", created.Add(9*time.Second)))
+	if b := getTenant(t, api, staff, tenant).Billing; b.Status != oapi.BillingStatusActive || b.ReadOnly {
+		t.Errorf("resumed: billing = %+v", b)
 	}
 
 	// Each change Stripe made is in the workspace's log, as Writ's.
@@ -231,7 +268,7 @@ func TestSubscribeToWrit(t *testing.T) {
 		}
 		changes = append(changes, s)
 	}
-	if strings.Join(changes, ",") != "active,past_due,active,ended,active" {
+	if strings.Join(changes, ",") != "active,past_due,active,trial,active,ended,active,ended,active" {
 		t.Errorf("status changes logged: %v", changes)
 	}
 }
@@ -247,14 +284,14 @@ func TestBillingWebhook(t *testing.T) {
 	setBilling(t, api, admin, tenant, "trial", &trialEnd)
 	requireStatus(t, call(t, api, owner, http.MethodPost, subscriptionPath(tenant)+"/checkout", map[string]any{"plan": "monthly", "locale": "en"}), http.StatusOK)
 	customer := customerOf(t, tenant)
-	sign := func(b []byte) string { return payments.Sign(b, testBillingSecret, time.Now()) }
+	sign := func(b []byte) string { return stripehook.Sign(b, testBillingSecret, time.Now()) }
 
 	// Only Stripe, with this endpoint's own secret, recently.
 	event := subscriptionEvent("customer.subscription.created", customer, "sub_hook1", "active", time.Now())
 	requireError(t, billingEventAt(t, api, event, nil), http.StatusForbidden, apierror.PermissionDenied)
-	requireError(t, billingEventAt(t, api, event, func(b []byte) string { return payments.Sign(b, testStripeSecret, time.Now()) }),
+	requireError(t, billingEventAt(t, api, event, func(b []byte) string { return stripehook.Sign(b, testStripeSecret, time.Now()) }),
 		http.StatusForbidden, apierror.PermissionDenied)
-	requireError(t, billingEventAt(t, api, event, func(b []byte) string { return payments.Sign(b, testBillingSecret, time.Now().Add(-time.Hour)) }),
+	requireError(t, billingEventAt(t, api, event, func(b []byte) string { return stripehook.Sign(b, testBillingSecret, time.Now().Add(-time.Hour)) }),
 		http.StatusForbidden, apierror.PermissionDenied)
 	requireError(t, billingEventAt(t, api, map[string]any{"id": "nope"}, sign), http.StatusBadRequest, apierror.BadRequest)
 
@@ -282,6 +319,16 @@ func TestBillingWebhook(t *testing.T) {
 		t.Errorf("billing = %+v", b)
 	}
 
+	// Stripe's times are whole seconds: of two events in one second, the
+	// one further along wins, whichever came last.
+	sameSecond := time.Unix(time.Now().Unix()+1, 0)
+	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.updated", customer, "sub_hook1", "past_due", sameSecond))
+	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.updated", customer, "sub_hook1", "incomplete", sameSecond))
+	var status string
+	if err := db.Superuser.QueryRow(t.Context(), "SELECT status FROM billing_subscriptions WHERE provider_subscription_id = 'sub_hook1'").Scan(&status); err != nil || status != "past_due" {
+		t.Errorf("after a pending event in the same second: %s (%v)", status, err)
+	}
+
 	// Stripe never changes a comped workspace.
 	setBilling(t, api, admin, tenant, "comped", nil)
 	sendBillingEvent(t, api, tenant, subscriptionEvent("customer.subscription.deleted", customer, "sub_hook1", "canceled", time.Now().Add(time.Second)))
@@ -289,6 +336,9 @@ func TestBillingWebhook(t *testing.T) {
 		t.Errorf("comped workspace: billing = %+v", b)
 	}
 	// And a comped workspace has nothing to pay.
+	if a := getSubscription(t, api, owner, tenant); a.CanSubscribe {
+		t.Error("comped: an owner may subscribe")
+	}
 	requireError(t, call(t, api, owner, http.MethodPost, subscriptionPath(tenant)+"/checkout", map[string]any{"plan": "monthly", "locale": "en"}),
 		http.StatusConflict, apierror.BillingNotNeeded)
 

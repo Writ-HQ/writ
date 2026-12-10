@@ -16,6 +16,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/payments/paymentsdb"
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 )
 
 // EventArgs is a job to work through one event Stripe sent. It carries
@@ -63,7 +64,7 @@ func (w *EventWorker) Work(ctx context.Context, job *river.Job[EventArgs]) error
 		if row.ProcessedAt != nil {
 			return nil
 		}
-		var e event
+		var e stripehook.Event
 		if err := json.Unmarshal(row.Payload, &e); err != nil {
 			return fmt.Errorf("payments: reading a kept event: %w", err)
 		}

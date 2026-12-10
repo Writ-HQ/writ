@@ -9,7 +9,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
-	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/stripehook"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -77,7 +77,7 @@ func toAPI(a Account) oapi.BillingAccount {
 	for i, p := range a.Plans {
 		plans[i] = oapi.BillingPlan(p)
 	}
-	out := oapi.BillingAccount{Billing: tenants.ToAPIBilling(a.Billing, time.Now()), Plans: plans, Customer: a.Customer}
+	out := oapi.BillingAccount{Billing: tenants.ToAPIBilling(a.Billing, time.Now()), Plans: plans, Customer: a.Customer, CanSubscribe: a.CanSubscribe}
 	if s := a.Subscription; s != nil {
 		sub := oapi.BillingSubscription{Status: oapi.BillingSubscriptionStatus(s.Status), CancelAtPeriodEnd: s.CancelAtPeriodEnd}
 		if s.Plan != nil {
@@ -159,10 +159,10 @@ func (h *Handler) OpenBillingPortal(ctx context.Context, req oapi.OpenBillingPor
 }
 
 // ReceiveStripeBillingWebhook keeps an event from Stripe. The body was
-// kept as it arrived by httpserver.CaptureWebhookBody (payments.RawBody,
+// kept as it arrived by httpserver.CaptureWebhookBody (stripehook.RawBody,
 // which holds Stripe's bodies for both endpoints).
 func (h *Handler) ReceiveStripeBillingWebhook(ctx context.Context, req oapi.ReceiveStripeBillingWebhookRequestObject) (oapi.ReceiveStripeBillingWebhookResponseObject, error) {
-	body, ok := payments.RawBody(ctx)
+	body, ok := stripehook.RawBody(ctx)
 	if !ok {
 		return nil, errNoRawBody
 	}
