@@ -811,3 +811,36 @@ func TestSocialAccountHeldElsewhereIsLockedDown(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// An auto-reply is timed after the message it answers, even when Meta's
+// clock put that message ahead of the database's.
+func TestAutoReplyFollowsTheMessageItAnswers(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	ahead := time.Now().Add(time.Minute).UTC().Truncate(time.Millisecond)
+	err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+		q := socialdb.New(tx)
+		mid, text := "m_"+metaID(), "Are you open tomorrow?"
+		if _, err := q.AddReceived(ctx, socialdb.AddReceivedParams{
+			ThreadID: f.a.thread.ID, AccountID: f.a.account.ID, Direction: "in", ExternalID: &mid, Text: &text,
+			Attachments: []string{}, Status: "received", OccurredAt: ahead,
+		}); err != nil {
+			return err
+		}
+		reply, kind := "The office is closed.", "away"
+		msg, err := q.AddAutoReply(ctx, socialdb.AddAutoReplyParams{ThreadID: f.a.thread.ID, AccountID: f.a.account.ID, Text: &reply, AutoReply: &kind})
+		if err != nil {
+			return err
+		}
+		if !msg.OccurredAt.After(ahead) {
+			t.Errorf("the auto-reply is at %v, not after the message it answers at %v", msg.OccurredAt, ahead)
+		}
+		if msg.OccurredAt.After(ahead.Add(time.Second)) {
+			t.Errorf("the auto-reply is at %v, long after the message it answers at %v", msg.OccurredAt, ahead)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

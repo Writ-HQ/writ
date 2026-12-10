@@ -16,7 +16,8 @@ import (
 const addAutoReply = `-- name: AddAutoReply :one
 INSERT INTO social_messages (tenant_id, thread_id, account_id, direction, text, status, auto_reply, occurred_at)
 VALUES (current_tenant_id(), $1, $2, 'out', $3, 'queued',
-	$4, now())
+	$4, GREATEST(now(), (
+		SELECT max(m.occurred_at) + interval '1 millisecond' FROM social_messages m WHERE m.thread_id = $1)))
 RETURNING id, tenant_id, thread_id, account_id, direction, external_id, text, attachments, status, failure, sent_by, occurred_at, created_at, updated_at, auto_reply
 `
 
@@ -28,7 +29,10 @@ type AddAutoReplyParams struct {
 }
 
 // AddAutoReply queues an auto-reply in a conversation: written by no one
-// on the team.
+// on the team. It is timed after every message already in the
+// conversation: the message it answers carries the time Meta gave it, by
+// Meta's clock, which may be ahead of this transaction's now(), and a
+// reply listed before what it answers would read backwards.
 func (q *Queries) AddAutoReply(ctx context.Context, arg AddAutoReplyParams) (SocialMessage, error) {
 	row := q.db.QueryRow(ctx, addAutoReply,
 		arg.ThreadID,
