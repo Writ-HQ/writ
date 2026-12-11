@@ -157,10 +157,11 @@ function useMenus() {
     { label: t("overview.volunteers.title"), desc: t("overview.volunteers.desc"), href: "/#volunteers", icon: LayersSolid },
   ];
   const solutions: MenuItem[] = [
-    { label: t("builtFor.candidates.title"), href: "/#built-for", icon: UsersSolid },
-    { label: t("builtFor.ridings.title"), href: "/#built-for", icon: BuildingSolid },
     { label: t("builtFor.offices.title"), href: "/#built-for", icon: BriefcaseSolid },
+    { label: t("builtFor.campaigns.title"), href: "/#built-for", icon: UsersSolid },
     { label: t("builtFor.advocacy.title"), href: "/#built-for", icon: ChatSolid },
+    { label: t("builtFor.charities.title"), href: "/#built-for", icon: LayersSolid },
+    { label: t("builtFor.businesses.title"), href: "/#built-for", icon: BuildingSolid },
   ];
   const company: MenuItem[] = [
     { label: t("nav.about"), href: "/about", icon: InfoSolid },

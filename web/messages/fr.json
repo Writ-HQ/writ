@@ -1,7 +1,7 @@
 {
   "Metadata": {
-    "title": "Writ — Le CRM de campagne conçu pour le Canada",
-    "description": "Contacts, listes, courriels, dossiers et messagerie sociale au même endroit, pour les candidats, les associations de circonscription, les bureaux de circonscription et les groupes de défense d'intérêts. Hébergé au Canada."
+    "title": "Writ — Le CRM conçu pour les organisations canadiennes",
+    "description": "Contacts, courriels, dossiers et messagerie sociale au même endroit, pour les bureaux de circonscription, les campagnes, les groupes de défense d'intérêts, les organismes de bienfaisance et les entreprises. Hébergé au Canada."
   },
   "LocaleSwitcher": {
     "label": "Langue",
@@ -10,7 +10,7 @@
   },
   "Landing": {
     "announcement": {
-      "text": "Writ ouvre un projet pilote pour les campagnes canadiennes.",
+      "text": "Writ ouvre un projet pilote pour les organisations canadiennes.",
       "cta": "Voir une démo"
     },
     "nav": {
@@ -34,16 +34,16 @@
       "companyCard": "Lire notre manifeste"
     },
     "hero": {
-      "title": "Vos contacts, vos sympathisants, vos infolettres et votre messagerie sociale dans un seul CRM conçu pour les campagnes de défense des intérêts.",
+      "title": "Vos contacts, vos dossiers, vos infolettres et vos messages sociaux dans un seul CRM conçu pour les organisations canadiennes.",
       "words": {
         "w1": "Vos contacts",
-        "w2": "Vos sympathisants",
+        "w2": "Vos dossiers",
         "w3": "Vos infolettres",
         "w4": "Vos messages sociaux"
       },
       "line2": "dans un seul CRM conçu pour",
-      "line3": "les campagnes de défense des intérêts.",
-      "subtitle": "Conçu pour les groupes de défense des intérêts et les campagnes canadiennes, avec vos données conservées au Canada.",
+      "line3": "les organisations canadiennes.",
+      "subtitle": "Pour les bureaux d'élus, les campagnes, les organismes de bienfaisance, les groupes de défense d'intérêts et les entreprises, avec vos données conservées au Canada.",
       "cta": "Rejoindre la liste",
       "visualLabel": "Un aperçu du tableau de bord de Writ, avec des données fictives"
     },
@@ -56,14 +56,14 @@
       },
       "features": {
         "newsletters": "Infolettres",
-        "sms": "Textos",
-        "surveys": "Sondages",
-        "websites": "Sites Web",
-        "appointments": "Rendez-vous",
-        "calls": "Suivi des appels",
-        "reputation": "Gestion de la réputation",
-        "signing": "Signature de documents",
-        "casework": "Gestion des dossiers"
+        "casework": "Gestion des dossiers",
+        "petitions": "Pétitions",
+        "memberships": "Adhésions",
+        "shifts": "Quarts de bénévolat",
+        "payments": "Paiements",
+        "forms": "Formulaires d'inscription",
+        "automations": "Courriels automatiques",
+        "tasks": "Tâches"
       }
     },
     "stats": {
@@ -75,32 +75,64 @@
       "canada": {
         "value": "100 %",
         "unit": "hébergé au Canada",
-        "note": "Les données de votre campagne restent dans des centres de données canadiens."
+        "note": "Les données de votre organisation restent dans des centres de données canadiens."
       },
       "place": {
         "value": "1",
         "unit": "seul endroit",
-        "note": "Contacts, courriels, réseaux sociaux et bénévoles, sans tableurs."
+        "note": "Contacts, courriels, réseaux sociaux et travail d'équipe, sans tableurs."
       }
     },
     "overview": {
-      "title1": "Connaissez chaque sympathisant.",
-      "title2": "Joignez-le là où il se trouve.",
+      "title1": "Connaissez les personnes que vous servez.",
+      "title2": "Joignez-les là où elles se trouvent.",
       "contacts": {
         "title": "Contacts",
         "desc": "Les personnes et les ménages dans une seule fiche, avec tout leur historique."
       },
       "lists": {
         "title": "Listes et segments",
-        "desc": "Créez des listes par circonscription, étiquette ou intérêt. Elles se mettent à jour d'elles-mêmes."
+        "desc": "Créez des listes par étiquette, ville, langue ou intérêt. Elles se mettent à jour d'elles-mêmes."
+      },
+      "casework": {
+        "title": "Gestion des dossiers",
+        "desc": "Chaque demande suivie du premier contact jusqu’à son règlement, sans que rien ne reste en attente."
       },
       "email": {
         "title": "Courriels",
         "desc": "Envoyez à une liste ou à tous, seulement aux personnes qui ont dit oui."
       },
+      "forms": {
+        "title": "Formulaires d'inscription",
+        "desc": "Une page d'inscription dans les deux langues, à partager par lien ou à intégrer à votre site Web."
+      },
+      "automations": {
+        "title": "Courriels automatiques",
+        "desc": "Mots de bienvenue, vœux d'anniversaire et rappels qui s'envoient tout seuls. Activez ou désactivez chacun."
+      },
       "social": {
         "title": "Messagerie sociale",
         "desc": "Les messages Facebook et Instagram dans une seule boîte, associés à vos contacts."
+      },
+      "petitions": {
+        "title": "Pétitions",
+        "desc": "Une page publique à signer, où chaque signature est confirmée par courriel."
+      },
+      "payments": {
+        "title": "Paiements",
+        "desc": "Des liens pour des paiements uniques ou mensuels, versés directement dans votre compte Stripe."
+      },
+      "memberships": {
+        "title": "Adhésions",
+        "desc": "Qui est membre, quelle adhésion arrive à échéance, et un rappel avant qu'elle n'expire."
+      },
+      "shifts": {
+        "title": "Quarts de bénévolat",
+        "desc": "Publiez un quart, laissez les gens s'y inscrire eux-mêmes et comptez leurs heures."
+      },
+      "tasks": {
+        "title": "Tâches",
+        "desc": "Une liste commune de ce que votre équipe doit faire, avec un responsable et une échéance."
       },
       "volunteers": {
         "title": "Bénévoles et rôles",
@@ -110,38 +142,18 @@
         "title": "Consentement et confidentialité",
         "desc": "Consentements et désabonnements suivis pour chaque personne, sur chaque canal."
       },
-      "texts": {
-        "title": "Textos et appels",
-        "desc": "Des textos dans les deux sens, un registre de chaque appel et un texto automatique quand vous en manquez un."
-      },
-      "appointments": {
-        "title": "Rendez-vous",
-        "desc": "Des heures de bureau et des rencontres que les gens réservent eux-mêmes, avec rappels par courriel et texto."
-      },
-      "automations": {
-        "title": "Suivis automatiques",
-        "desc": "Remerciements, vœux d’anniversaire et rappels qui s’envoient tout seuls. Activez ou désactivez chacun."
-      },
-      "reviews": {
-        "title": "Avis et réputation",
-        "desc": "Demandez des avis, répondez au même endroit et voyez si les gens vous trouvent."
-      },
-      "websites": {
-        "title": "Sites Web et formulaires",
-        "desc": "Un site Web simple, des formulaires d’inscription et des sondages, créés à partir d’un modèle."
-      },
-      "casework": {
-        "title": "Gestion des dossiers",
-        "desc": "Chaque demande suivie du premier contact jusqu’à son règlement, sans que rien ne reste en attente."
+      "connect": {
+        "title": "Outils connectés",
+        "desc": "Une API et des webhooks, pour que vos autres logiciels restent à jour."
       }
     },
     "features": {
       "contacts": {
         "eyebrow": "Contacts et ménages",
-        "title": "Chaque sympathisant, ménage et échange dans une seule fiche.",
+        "title": "Chaque personne, ménage et échange dans une seule fiche.",
         "b1": "Importez un tableur : vérifiez un aperçu d'abord, et annulez si quelque chose cloche.",
         "b2": "Regroupez les personnes d'une même adresse en ménages.",
-        "b3": "Des étiquettes et des champs personnalisés adaptés à votre circonscription.",
+        "b3": "Des étiquettes et des champs personnalisés adaptés à votre travail.",
         "b4": "Des listes enregistrées qui se mettent à jour d'elles-mêmes.",
         "b5": "Repérez et fusionnez les doublons, en gardant les détails et l'historique de consentement de chaque fiche.",
         "cta": "Découvrir les contacts"
@@ -191,38 +203,41 @@
         "b1": "Consentement et désabonnement enregistrés par personne et par canal.",
         "b2": "Effacez une personne sur demande, et tenez-la à l'écart des importations futures.",
         "b3": "Chaque exportation, importation, changement de rôle et envoi est consigné.",
-        "b4": "Les données de vos sympathisants ne sont jamais vendues ni partagées.",
+        "b4": "Les données de vos contacts ne sont jamais vendues ni partagées.",
         "cta": "Découvrir la confidentialité"
       }
     },
     "builtFor": {
-      "title1": "Conçu pour les personnes",
-      "title2": "qui mènent des campagnes et servent la population.",
+      "title1": "Conçu pour les organisations",
+      "title2": "au service des gens.",
       "cta": "Rejoindre la liste d'attente",
-      "candidates": {
-        "title": "Candidats",
-        "desc": "De l'investiture au jour du scrutin, chaque sympathisant, bénévole et porte au même endroit."
-      },
-      "ridings": {
-        "title": "Associations de circonscription",
-        "cardTitle": "Associations de\ncirconscription",
-        "desc": "Gardez vos membres, donateurs et bénévoles organisés entre les élections, pas seulement pendant."
-      },
       "offices": {
         "title": "Bureaux de circonscription",
         "desc": "Répondez à chaque citoyen qui vous écrit et menez chaque dossier à terme, toute l'année."
       },
+      "campaigns": {
+        "title": "Campagnes politiques",
+        "desc": "Réunissez sympathisants, bénévoles et membres, de l'investiture au jour du scrutin et entre les élections."
+      },
       "advocacy": {
         "title": "Groupes de défense d'intérêts",
-        "desc": "Faites grandir une liste de sympathisants partout au pays et répondez à chacun de leurs messages."
+        "desc": "Recueillez des signatures, élargissez votre liste partout au pays et répondez à chaque message."
+      },
+      "charities": {
+        "title": "Organismes à but non lucratif",
+        "desc": "Prenez soin de vos membres, donateurs et bénévoles, et comblez chaque quart."
+      },
+      "businesses": {
+        "title": "Entreprises",
+        "desc": "Gardez vos clients, leurs messages et les suivis de votre équipe au même endroit."
       }
     },
     "security": {
       "title1": "Vos données",
       "title2": "sont à vous.",
       "isolated": {
-        "title": "Séparées de toutes les autres campagnes",
-        "desc": "Les données de chaque campagne sont séparées dans la base de données elle-même. Aucune autre campagne ne peut y accéder, même par erreur."
+        "title": "Séparées de toutes les autres organisations",
+        "desc": "Les données de chaque organisation sont séparées dans la base de données elle-même. Aucune autre organisation ne peut y accéder, même par erreur."
       },
       "canada": {
         "title": "Stockées au Canada",
@@ -244,35 +259,35 @@
       "cta": "Voir une démo",
       "q1": {
         "q": "Qu'est-ce que Writ?",
-        "a": "Writ est un CRM pour les campagnes politiques au Canada. Il réunit vos contacts, listes, courriels, messages des réseaux sociaux et bénévoles au même endroit, en français et en anglais."
+        "a": "Writ est un CRM pour les organisations au Canada. Il réunit vos contacts, dossiers, courriels et messages des réseaux sociaux au même endroit, en français et en anglais."
       },
       "q2": {
         "q": "À qui s'adresse Writ?",
-        "a": "Aux candidats, aux associations de circonscription, aux bureaux de circonscription et aux groupes de défense d'intérêts de toutes tailles, à tous les ordres de gouvernement. Writ est non partisan et travaille avec des campagnes et des bureaux de tous les horizons politiques."
+        "a": "Aux bureaux de circonscription, campagnes politiques, groupes de défense d'intérêts, organismes de bienfaisance, organismes à but non lucratif et entreprises de toutes tailles. Vous voyez les outils qui conviennent à votre type d'organisation. Writ est non partisan et travaille avec des bureaux et des campagnes de tous les horizons politiques."
       },
       "q3": {
         "q": "Où nos données sont-elles stockées?",
-        "a": "Dans des centres de données canadiens. Vos données ne quittent pas le Canada."
+        "a": "Dans des centres de données canadiens. Les services que vous choisissez de connecter, comme Facebook, Instagram ou Stripe, conservent ce qui passe par eux selon leurs propres conditions."
       },
       "q4": {
-        "q": "D'autres campagnes peuvent-elles voir nos données?",
-        "a": "Non. Les données de chaque campagne sont séparées dans la base de données elle-même, et chaque requête est vérifiée en fonction des membres de votre équipe. Une autre campagne ne peut pas accéder à vos données, même par erreur."
+        "q": "D'autres organisations peuvent-elles voir nos données?",
+        "a": "Non. Les données de chaque organisation sont séparées dans la base de données elle-même, et chaque requête est vérifiée en fonction des membres de votre équipe. Une autre organisation ne peut pas accéder à vos données, même par erreur."
       },
       "q5": {
         "q": "Writ est-il offert en français?",
         "a": "Oui. Chaque écran, modèle de courriel et formulaire est offert en français et en anglais, et chacun de vos contacts peut être joint dans la langue qu'il préfère."
       },
       "q6": {
-        "q": "Vendez-vous ou partagez-vous des données sur les électeurs?",
-        "a": "Jamais. Les données de vos sympathisants appartiennent à votre campagne. Nous ne les vendons pas, ne les partageons pas et ne les utilisons à aucune autre fin."
+        "q": "Vendez-vous ou partagez-vous les données de nos contacts?",
+        "a": "Jamais. Elles appartiennent à votre organisation. Nous ne les vendons pas, ne les partageons pas et ne les utilisons que pour vous fournir Writ. Cela comprend les données sur les électeurs."
       },
       "q7": {
         "q": "Quand pouvons-nous commencer?",
-        "a": "Nous ouvrons un projet pilote pour un petit nombre de campagnes. Demandez une démo et nous communiquerons avec vous."
+        "a": "Nous ouvrons un projet pilote pour un petit nombre d'organisations. Demandez une démo et nous communiquerons avec vous."
       }
     },
     "closing": {
-      "title1": "Toute votre campagne.",
+      "title1": "Toute votre organisation.",
       "title2": "Un seul endroit.",
       "demo": "Voir une démo",
       "start": "Rejoindre la liste"
@@ -292,14 +307,14 @@
       "security": "Sécurité",
       "accessibility": "Accessibilité",
       "notesTitle": "Remarques",
-      "n1": "Writ est un logiciel non partisan. Il offre le même service aux campagnes de tous les horizons politiques et n'appuie ni ne s'oppose à aucun candidat, parti, position ou résultat référendaire.",
-      "n2": "Les données des sympathisants sont stockées dans des centres de données canadiens et chiffrées en transit et au repos. Elles ne sont pas transférées hors du Canada pour y être stockées ou traitées.",
-      "n3": "Chaque campagne est propriétaire des données qu'elle verse dans Writ. Writ ne traite ces données que pour fournir le service à cette campagne et ne les vend jamais, ne les partage avec aucune autre campagne et ne les utilise à aucune autre fin, y compris l'entraînement de modèles d'IA.",
-      "n4": "Les données de chaque campagne sont séparées de celles de toutes les autres dans la base de données elle-même, et chaque requête est vérifiée en fonction de l'équipe de la campagne. L'accès au sein d'une campagne suit les rôles attribués par ses propriétaires et administrateurs.",
-      "n5": "Writ est en développement. Les fonctionnalités décrites sur cette page ne seront pas toutes offertes pendant le projet pilote. La disponibilité, les prix et les conditions sont confirmés avec chaque campagne à son arrivée.",
+      "n1": "Writ est un logiciel non partisan. Il offre le même service aux organisations de tous les horizons politiques et n'appuie ni ne s'oppose à aucun candidat, parti, position ou résultat référendaire.",
+      "n2": "Les données que vous conservez dans Writ sont stockées dans des centres de données canadiens et chiffrées en transit et au repos. Writ ne les transfère pas hors du Canada pour y être stockées ou traitées, sauf par l'entremise des services que vous choisissez de connecter, comme ceux de la remarque 8.",
+      "n3": "Chaque organisation est propriétaire des données qu'elle verse dans Writ. Writ ne traite ces données que pour fournir le service à cette organisation et ne les vend jamais, ne les partage avec aucune autre organisation et ne les utilise à aucune autre fin, y compris l'entraînement de modèles d'IA.",
+      "n4": "Les données de chaque organisation sont séparées de celles de toutes les autres dans la base de données elle-même, et chaque requête est vérifiée en fonction de l'équipe de l'organisation. L'accès au sein d'une organisation suit les rôles attribués par ses propriétaires et administrateurs.",
+      "n5": "Writ est en développement. Les fonctionnalités décrites sur cette page ne seront pas toutes offertes pendant le projet pilote, et certaines dépendent du type d'organisation : les pétitions s'adressent aux campagnes, aux groupes de défense d'intérêts et aux organismes de bienfaisance; les adhésions et les quarts de bénévolat, aux groupes de défense d'intérêts et aux organismes de bienfaisance; les paiements, aux groupes de défense d'intérêts, aux organismes de bienfaisance et aux entreprises. La disponibilité, les prix et les conditions sont confirmés avec chaque organisation à son arrivée.",
       "n6": "Writ n'est affilié ni à Élections Canada, ni à aucune autorité électorale provinciale, territoriale ou municipale, ni à aucun parti politique. Les listes électorales fournies par une autorité électorale demeurent assujetties aux règles de cette autorité quant à leur utilisation.",
-      "n7": "Chaque campagne demeure responsable de respecter les lois électorales, de financement électoral, de protection des renseignements personnels et anti-pourriel qui s'appliquent à elle, y compris la Loi canadienne anti-pourriel (LCAP). Writ fournit des outils pour consigner les consentements et traiter les désabonnements, mais ne donne pas d'avis juridique.",
-      "n8": "Les courriels sont transmis par Amazon Web Services au Canada. Les fonctionnalités Facebook et Instagram utilisent les plateformes de Meta, exigent que chaque campagne connecte ses propres comptes et sont assujetties aux conditions de Meta.",
+      "n7": "Chaque organisation demeure responsable de respecter les lois qui s'appliquent à elle, y compris celles sur la protection des renseignements personnels et contre les pourriels, comme la Loi canadienne anti-pourriel (LCAP), et, pour les campagnes, les lois électorales et de financement électoral. Writ fournit des outils pour consigner les consentements et traiter les désabonnements, mais ne donne pas d'avis juridique.",
+      "n8": "Les courriels sont transmis par Amazon Web Services au Canada. Les fonctionnalités Facebook et Instagram utilisent les plateformes de Meta, et les paiements sont traités par Stripe. Dans les deux cas, chaque organisation doit connecter ses propres comptes, les conditions de ces entreprises s'appliquent et des données peuvent être traitées hors du Canada.",
       "n9": "Chaque membre de l'équipe se connecte avec l'authentification multifacteur. Les exportations, changements de rôle, envois et autres actions sensibles sont consignés dans un registre qui ne peut être ni modifié ni supprimé.",
       "n10": "Facebook et Instagram sont des marques de commerce de Meta Platforms, Inc.; Writ n'est ni affilié à Meta ni approuvé par celle-ci. Les noms, lieux et chiffres présentés dans les images du produit sont fictifs. Pour en savoir plus, consultez les <terms>Conditions d'utilisation</terms> et la <privacy>Politique de confidentialité</privacy>.",
       "copyright": "© {year} Writ",

@@ -63,3 +63,8 @@ A tenant's kind never changes, so neither do its packs, and there is
 nothing to store or audit. If packs are ever sold separately (an open
 pricing question in the proposal), the table becomes a column; the
 check in `TenantContext` and the `packs` field stay.
+
+## Later
+
+2026-12-11: the landing page now speaks to every kind of organisation and
+names only features that are built.
