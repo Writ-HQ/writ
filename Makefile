@@ -5,7 +5,7 @@ GENERATED := api/internal/oapi web/src/lib/api \
 	api/internal/exports/exportsdb api/internal/messaging/messagingdb \
 	api/internal/forms/formsdb api/internal/social/socialdb
 
-.PHONY: run web worker test lint vuln migrate migrate-status devtoken db-up db-down redis-up \
+.PHONY: run web worker test lint vuln migrate migrate-status devtoken db-up db-down redis-up demo-seed \
 	zitadel-up zitadel-seed zitadel-down generate generate-api generate-web generate-check infra-check
 
 # Every Terraform directory: the two that are applied and the modules.
@@ -49,6 +49,11 @@ zitadel-up:
 # and prints the settings for .env and web/.env.local.
 zitadel-seed:
 	./infra/zitadel/local/seed.sh
+
+# Fills the local Writ with a demo: a login, a team and two workspaces of
+# made-up data (docs/runbooks/demo.md). Needs the whole local stack running.
+demo-seed:
+	cd infra/zitadel/local && python3 demo.py
 
 # Stops it. Its data is kept; after `docker compose --profile zitadel rm
 # -f zitadel-login zitadel zitadel-db`, `docker volume rm
