@@ -830,6 +830,8 @@ Run from the repo root:
   queries with sqlc (into /api/internal/<module>/<module>db)
 - make generate-check — fail if generated code is out of date (CI runs this)
 - npm --prefix web run dev — start the web app at http://localhost:3000
+- make web — build the web app and run that instead: pages open at full
+  speed, but code changes need it run again
 - npm --prefix web run typecheck / lint / test / build — check the web
   app (CI runs all four; test includes the en/fr message check)
 - make infra-check — format-check, validate and plan-test the Terraform

@@ -619,7 +619,11 @@
         "notInvited": "Your invitation doesn't let you create an account with this address. Use the address it was sent to. If that doesn't work, ask for a new invitation."
       }
     },
-    "backHome": "Home"
+    "backHome": "Home",
+    "passwordField": {
+      "show": "Show password",
+      "hide": "Hide password"
+    }
   },
   "SignIn": {
     "cancelled": {

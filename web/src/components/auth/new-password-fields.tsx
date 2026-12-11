@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { inputStyle } from "@/components/auth/fields";
+import { PasswordInput } from "@/components/auth/password-input";
 import type { PasswordRules } from "@/lib/auth/reset-flow";
 
 const labelStyle = "mb-1.5 block text-sm font-medium";
@@ -24,10 +25,9 @@ export function NewPasswordFields({ rules, label, again }: { rules: PasswordRule
       <label htmlFor="password" className={labelStyle}>
         {label}
       </label>
-      <input
+      <PasswordInput
         id="password"
         name="password"
-        type="password"
         required
         minLength={rules?.min_length}
         maxLength={200}
@@ -47,7 +47,7 @@ export function NewPasswordFields({ rules, label, again }: { rules: PasswordRule
       <label htmlFor="again" className={`${labelStyle} mt-5`}>
         {again}
       </label>
-      <input id="again" name="again" type="password" required maxLength={200} autoComplete="new-password" className={inputStyle} />
+      <PasswordInput id="again" name="again" required maxLength={200} autoComplete="new-password" className={inputStyle} />
     </>
   );
 }

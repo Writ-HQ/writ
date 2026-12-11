@@ -5,7 +5,7 @@ GENERATED := api/internal/oapi web/src/lib/api \
 	api/internal/exports/exportsdb api/internal/messaging/messagingdb \
 	api/internal/forms/formsdb api/internal/social/socialdb
 
-.PHONY: run worker test lint vuln migrate migrate-status devtoken db-up db-down redis-up \
+.PHONY: run web worker test lint vuln migrate migrate-status devtoken db-up db-down redis-up \
 	zitadel-up zitadel-seed zitadel-down generate generate-api generate-web generate-check infra-check
 
 # Every Terraform directory: the two that are applied and the modules.
@@ -15,6 +15,13 @@ INFRA_DIRS := infra/bootstrap infra/environments/staging \
 
 run worker test lint vuln migrate migrate-status:
 	$(MAKE) -C api $@
+
+# The web app as it runs once deployed: built first, so pages open at full
+# speed (`next dev` compiles each one the first time it is opened). Changes
+# to the code need it run again.
+web: web/node_modules/.package-lock.json
+	npm --prefix web run build
+	npm --prefix web run start
 
 devtoken:
 	@$(MAKE) -s -C api $@ ARGS="$(ARGS)"

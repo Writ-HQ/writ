@@ -6,21 +6,21 @@ import { cn } from "@/lib/cn";
 // readers. The controls forward refs as plain props (React 19), so React
 // Hook Form's register() spreads straight onto them.
 
-const control =
+export const controlStyle =
   "h-9 w-full rounded-lg bg-white px-3 text-[13.5px] ring-1 ring-line transition-shadow placeholder:text-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 aria-invalid:ring-bad/60 disabled:bg-panel disabled:text-muted";
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(control, className)} {...rest} />;
+  return <input className={cn(controlStyle, className)} {...rest} />;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(control, "h-auto min-h-24 py-2 leading-[1.5]", className)} {...rest} />;
+  return <textarea className={cn(controlStyle, "h-auto min-h-24 py-2 leading-[1.5]", className)} {...rest} />;
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <span className="relative block">
-      <select className={cn(control, "cursor-pointer appearance-none pr-9", className)} {...rest}>
+      <select className={cn(controlStyle, "cursor-pointer appearance-none pr-9", className)} {...rest}>
         {children}
       </select>
       <svg

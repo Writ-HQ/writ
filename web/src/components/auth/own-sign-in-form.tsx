@@ -5,6 +5,7 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 
 import { signInStep } from "@/app/[locale]/login/actions";
 import { inputStyle } from "@/components/auth/fields";
+import { PasswordInput } from "@/components/auth/password-input";
 import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { ProviderUnlinked, type Person } from "@/components/auth/provider-unlinked";
 import { primaryButton, secondaryButton } from "@/components/auth/styles";
@@ -281,7 +282,7 @@ export function OwnSignInForm({ authRequest, initial, initialEmail, providers, b
           <label htmlFor="password" className={labelStyle}>
             {t("passwordLabel")}
           </label>
-          <input id="password" name="password" type="password" required maxLength={1000} autoComplete="current-password" autoFocus className={inputStyle} />
+          <PasswordInput id="password" name="password" required maxLength={1000} autoComplete="current-password" autoFocus className={inputStyle} />
           <button type="submit" disabled={pending} className={`${primaryButton} mt-5`}>
             {pending ? t("working") : t("logIn")}
           </button>
