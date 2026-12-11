@@ -26,10 +26,16 @@ const (
 	// and not a campaign until contribution limits and receipts are in
 	// (#122).
 	PackPayments Pack = "payments"
+	// PackPetitions: petitions with a public page to sign (decision
+	// 0068). Campaigns, advocacy groups and charities, which may take
+	// part in non-partisan public policy dialogue. Not an office: its
+	// official petitions go through the legislature, and its own would
+	// blur office and campaign work.
+	PackPetitions Pack = "petitions"
 )
 
 // Packs lists every pack.
-var Packs = []Pack{PackPolitical, PackNonprofit, PackCharityReceipts, PackBusiness, PackPayments}
+var Packs = []Pack{PackPolitical, PackNonprofit, PackCharityReceipts, PackBusiness, PackPayments, PackPetitions}
 
 // kindPacks is the whole pack table: which packs each kind of tenant has.
 // Like rolePermissions it is explicit, one line per kind, and a test pins
@@ -37,9 +43,9 @@ var Packs = []Pack{PackPolitical, PackNonprofit, PackCharityReceipts, PackBusine
 // political pack is for campaigning, which an office must not do.
 var kindPacks = map[Kind][]Pack{
 	KindOffice:   {},
-	KindCampaign: {PackPolitical},
-	KindAdvocacy: {PackNonprofit, PackPayments},
-	KindCharity:  {PackNonprofit, PackCharityReceipts, PackPayments},
+	KindCampaign: {PackPolitical, PackPetitions},
+	KindAdvocacy: {PackNonprofit, PackPayments, PackPetitions},
+	KindCharity:  {PackNonprofit, PackCharityReceipts, PackPayments, PackPetitions},
 	KindBusiness: {PackBusiness, PackPayments},
 }
 

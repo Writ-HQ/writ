@@ -1,7 +1,8 @@
 // Package timeline builds a person's timeline (decision 0054): their
 // activities, the milestones of their cases, the mailings they were sent,
-// their consent changes, their social conversations, and the terms and
-// cancellations of their memberships, newest first. It owns no tables; it
+// their consent changes, their social conversations, the terms and
+// cancellations of their memberships, and the petitions they signed,
+// newest first. It owns no tables; it
 // reads each module through that module's Go functions, in one
 // transaction.
 //
@@ -32,6 +33,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -65,24 +67,27 @@ const (
 	Consent
 	Conversations
 	Memberships
+	Petitions
 )
 
 // Sources lists every source in order.
-var Sources = []Source{Activities, Cases, Mailings, Consent, Conversations, Memberships}
+var Sources = []Source{Activities, Cases, Mailings, Consent, Conversations, Memberships, Petitions}
 
 var sourceNames = map[Source]oapi.TimelineSource{
 	Activities: oapi.TimelineSourceActivities, Cases: oapi.TimelineSourceCases, Mailings: oapi.TimelineSourceMailings,
 	Consent: oapi.TimelineSourceConsent, Conversations: oapi.TimelineSourceConversations, Memberships: oapi.TimelineSourceMemberships,
+	Petitions: oapi.TimelineSourcePetitions,
 }
 
 // permission is what a role needs to see a source, besides PersonRead.
 var permission = map[Source]tenants.Permission{
 	Activities: tenants.PersonRead, Cases: tenants.CaseRead, Mailings: tenants.MailingWrite,
 	Consent: tenants.PersonRead, Conversations: tenants.InboxRead, Memberships: tenants.MembershipRead,
+	Petitions: tenants.PetitionRead,
 }
 
 // pack is the pack a workspace needs for a source, for those in one.
-var pack = map[Source]tenants.Pack{Memberships: tenants.PackNonprofit}
+var pack = map[Source]tenants.Pack{Memberships: tenants.PackNonprofit, Petitions: tenants.PackPetitions}
 
 // SourceOf returns the source an API name stands for.
 func SourceOf(name oapi.TimelineSource) (Source, bool) {
@@ -232,6 +237,8 @@ func timeOf(ctx context.Context, tx pgx.Tx, src Source, personID, id uuid.UUID) 
 		return social.TimelineAt(ctx, tx, personID, id)
 	case Memberships:
 		return memberships.TimelineAt(ctx, tx, personID, id)
+	case Petitions:
+		return petitions.TimelineAt(ctx, tx, personID, id)
 	}
 	return time.Time{}, false, nil
 }
@@ -325,6 +332,16 @@ func read(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, 
 				item.By = &oapi.Teammate{Id: openapi_types.UUID(e.Actor.ID), DisplayName: e.Actor.DisplayName}
 			}
 			add(e.ID, e.At, item)
+		}
+	case Petitions:
+		rows, err := petitions.Timeline(ctx, tx, personID, beforeAt, beforeID, limit)
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range rows {
+			add(e.ID, e.At, oapi.TimelineItem{Kind: oapi.TimelineItemKindPetitionSigned, Petition: &oapi.TimelinePetition{
+				Id: openapi_types.UUID(e.PetitionID), TitleEn: e.TitleEN, TitleFr: e.TitleFR,
+			}})
 		}
 	}
 	return out, nil

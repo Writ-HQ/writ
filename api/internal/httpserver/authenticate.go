@@ -49,6 +49,10 @@ var publicOperations = []string{
 	"POST /v1/volunteer-shift/signup",
 	"GET /v1/volunteer-shift/confirm",
 	"POST /v1/volunteer-shift/confirm",
+	"GET /v1/petition",
+	"POST /v1/petition/sign",
+	"GET /v1/petition/confirm",
+	"POST /v1/petition/confirm",
 }
 
 // Authenticate requires a valid bearer access token on every request that

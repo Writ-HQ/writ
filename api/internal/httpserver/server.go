@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
@@ -37,28 +38,29 @@ import (
 
 // Handlers are the modules' implementations of the API operations.
 type Handlers struct {
-	Health   *health.Handler
-	Account  *auth.Handler
-	Tenants  *tenants.Handler
-	Contacts *contacts.Handler
-	Cases    *cases.Handler
-	Today    *today.Handler
-	Audit    *auditlog.Handler
-	Imports  *imports.Handler
-	Exports  *exports.Handler
-	Mail     *messaging.Handler
-	Forms    *forms.Handler
-	Social   *social.Handler
-	Activity *activities.Handler
-	Timeline *timeline.Handler
-	Tasks    *tasks.Handler
-	Members  *memberships.Handler
-	Payments *payments.Handler
-	Billing  *billing.Handler
-	APIKeys  *apikeys.Handler
-	Webhooks *webhooks.Handler
-	Shifts   *shifts.Handler
-	Starter  *starter.Handler
+	Health    *health.Handler
+	Account   *auth.Handler
+	Tenants   *tenants.Handler
+	Contacts  *contacts.Handler
+	Cases     *cases.Handler
+	Today     *today.Handler
+	Audit     *auditlog.Handler
+	Imports   *imports.Handler
+	Exports   *exports.Handler
+	Mail      *messaging.Handler
+	Forms     *forms.Handler
+	Social    *social.Handler
+	Activity  *activities.Handler
+	Timeline  *timeline.Handler
+	Tasks     *tasks.Handler
+	Members   *memberships.Handler
+	Payments  *payments.Handler
+	Billing   *billing.Handler
+	APIKeys   *apikeys.Handler
+	Webhooks  *webhooks.Handler
+	Shifts    *shifts.Handler
+	Petitions *petitions.Handler
+	Starter   *starter.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -84,6 +86,7 @@ type api struct {
 	*apiKeysHandler
 	*webhooksHandler
 	*shiftsHandler
+	*petitionsHandler
 	*billingHandler
 	*starterHandler
 }
@@ -111,6 +114,7 @@ type (
 	apiKeysHandler     = apikeys.Handler
 	webhooksHandler    = webhooks.Handler
 	shiftsHandler      = shifts.Handler
+	petitionsHandler   = petitions.Handler
 	starterHandler     = starter.Handler
 )
 
@@ -184,11 +188,12 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		casesHandler: h.Cases, todayHandler: h.Today, auditHandler: h.Audit, importsHandler: h.Imports,
 		exportsHandler: h.Exports, messagingHandler: h.Mail, formsHandler: h.Forms, socialHandler: h.Social, paymentsHandler: h.Payments,
 		activitiesHandler: h.Activity, timelineHandler: h.Timeline, tasksHandler: h.Tasks, membershipsHandler: h.Members,
-		apiKeysHandler:  h.APIKeys,
-		webhooksHandler: h.Webhooks,
-		shiftsHandler:   h.Shifts,
-		billingHandler:  h.Billing,
-		starterHandler:  h.Starter,
+		apiKeysHandler:   h.APIKeys,
+		webhooksHandler:  h.Webhooks,
+		shiftsHandler:    h.Shifts,
+		petitionsHandler: h.Petitions,
+		billingHandler:   h.Billing,
+		starterHandler:   h.Starter,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger, reporter),

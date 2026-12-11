@@ -1389,7 +1389,8 @@
           "mailings": "Courriel",
           "consent": "Consentement",
           "conversations": "Conversations",
-          "memberships": "Adhésions"
+          "memberships": "Adhésions",
+          "petitions": "Pétitions"
         },
         "loadError": "L’historique n’a pas pu être chargé. Rechargez la page pour réessayer.",
         "none": "Rien pour l’instant. Notez un appel, une rencontre ou une note pour commencer son historique.",
@@ -1437,7 +1438,8 @@
           "conversation": "Conversation sur {platform}",
           "membership_started": "Adhésion commencée",
           "membership_renewed": "Adhésion renouvelée",
-          "membership_cancelled": "Adhésion annulée"
+          "membership_cancelled": "Adhésion annulée",
+          "petition_signed": "A signé une pétition"
         },
         "outcomes": {
           "sent": "envoyé",
@@ -1494,6 +1496,7 @@
         "unsubscribe_link": "Lien de désabonnement",
         "spam_complaint": "Signalé comme pourriel",
         "volunteer_shift": "Page d’un quart de bénévolat",
+        "petition": "Page de pétition",
         "other": "Autre"
       },
       "record": "Consigner un changement",
@@ -3557,7 +3560,15 @@
         "volunteer_profile__updated": "a modifié les compétences ou disponibilités bénévoles d’une personne",
         "volunteer_hours__recorded": "a consigné des heures de bénévolat",
         "volunteer_hours__updated": "a modifié des heures de bénévolat",
-        "volunteer_hours__deleted": "a supprimé des heures de bénévolat"
+        "volunteer_hours__deleted": "a supprimé des heures de bénévolat",
+        "petition__created": "a créé une pétition",
+        "petition__updated": "a modifié une pétition",
+        "petition__opened": "a ouvert une pétition aux signatures",
+        "petition__closed": "a fermé une pétition",
+        "petition__deleted": "a supprimé une pétition",
+        "petition__sheet_opened": "a imprimé la feuille de signatures d’une pétition",
+        "petition_signature__confirmed": "a enregistré une signature de pétition confirmée depuis sa page",
+        "petition_signature__removed": "a retiré une signature de pétition"
       }
     },
     "tasks": {
@@ -3835,7 +3846,8 @@
         "case__closed": "Dossier fermé",
         "membership__started": "Adhésion commencée",
         "membership__renewed": "Adhésion renouvelée",
-        "membership__cancelled": "Adhésion annulée"
+        "membership__cancelled": "Adhésion annulée",
+        "petition__signed": "Pétition signée"
       },
       "eventCount": "{count} événements",
       "personalData": "Inclure les renseignements personnels",

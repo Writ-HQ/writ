@@ -64,6 +64,11 @@ func TestVisibleFollowsTheRole(t *testing.T) {
 	if !slices.Equal(office, []Source{Activities, Cases, Mailings, Consent, Conversations}) {
 		t.Errorf("an office sees %v", office)
 	}
+	// Petitions only in a workspace with the petitions pack.
+	campaign := Visible(tenants.Membership{Role: tenants.RoleOwner, Tenant: tenants.Tenant{Kind: tenants.KindCampaign}}, nil)
+	if !slices.Equal(campaign, []Source{Activities, Cases, Mailings, Consent, Conversations, Petitions}) {
+		t.Errorf("a campaign sees %v", campaign)
+	}
 	if got := Visible(tenants.Membership{Role: tenants.RoleStaff}, []Source{Consent, Activities}); !slices.Equal(got, []Source{Activities, Consent}) {
 		t.Errorf("asked for two = %v", got)
 	}

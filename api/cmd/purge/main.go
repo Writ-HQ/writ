@@ -107,15 +107,15 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 		if err != nil {
 			return err
 		}
-		_, _ = fmt.Fprintf(out, "erased person %s: %d people (with merged duplicates), %d cases, %d documents, %d conversations, %d activities, %d tasks, %d memberships, %d places and hours on shifts; removed %d import files and %d export files; kept %d fingerprints for imports to skip\n",
-			personID, erased.People, erased.Cases, erased.Documents, erased.Conversations, erased.Activities, erased.Tasks, erased.Memberships, erased.Volunteering, erased.Imports, erased.Exports, erased.Fingerprints)
+		_, _ = fmt.Fprintf(out, "erased person %s: %d people (with merged duplicates), %d cases, %d documents, %d conversations, %d activities, %d tasks, %d memberships, %d places and hours on shifts, %d petition signatures; removed %d import files and %d export files; kept %d fingerprints for imports to skip\n",
+			personID, erased.People, erased.Cases, erased.Documents, erased.Conversations, erased.Activities, erased.Tasks, erased.Memberships, erased.Volunteering, erased.Petitions, erased.Imports, erased.Exports, erased.Fingerprints)
 		return nil
 	}
 	purged, err := purge.Retention(ctx, pool, store, now(), purge.DefaultPeriods)
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d documents, %d emails, %d import files, %d unconfirmed signups, %d conversations, %d posts, %d pictures, %d organisations, %d activities, %d tasks, %d memberships, %d shifts, places and hours, %d audit events, %d security events, %d webhook deliveries, %d API key usage counts\n",
-		purged.Tenants, purged.People, purged.Cases, purged.Documents, purged.Emails, purged.ImportFiles, purged.Signups, purged.Conversations, purged.Posts, purged.Pictures, purged.Organisations, purged.Activities, purged.Tasks, purged.Memberships, purged.Volunteering, purged.AuditEvents, purged.SecurityEvents, purged.WebhookDeliveries, purged.APIKeyUses)
+	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d documents, %d emails, %d import files, %d unconfirmed signups, %d conversations, %d posts, %d pictures, %d organisations, %d activities, %d tasks, %d memberships, %d shifts, places and hours, %d petitions and signatures, %d audit events, %d security events, %d webhook deliveries, %d API key usage counts\n",
+		purged.Tenants, purged.People, purged.Cases, purged.Documents, purged.Emails, purged.ImportFiles, purged.Signups, purged.Conversations, purged.Posts, purged.Pictures, purged.Organisations, purged.Activities, purged.Tasks, purged.Memberships, purged.Volunteering, purged.Petitions, purged.AuditEvents, purged.SecurityEvents, purged.WebhookDeliveries, purged.APIKeyUses)
 	return nil
 }

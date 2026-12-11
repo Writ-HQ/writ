@@ -666,9 +666,9 @@ func TestTenantKind(t *testing.T) {
 	created := map[oapi.TenantKind]oapi.Tenant{}
 	packs := map[oapi.TenantKind][]oapi.Pack{
 		oapi.TenantKindOffice:   {},
-		oapi.TenantKindCampaign: {oapi.PackPolitical},
-		oapi.TenantKindAdvocacy: {oapi.PackNonprofit, oapi.PackPayments},
-		oapi.TenantKindCharity:  {oapi.PackNonprofit, oapi.PackCharityReceipts, oapi.PackPayments},
+		oapi.TenantKindCampaign: {oapi.PackPolitical, oapi.PackPetitions},
+		oapi.TenantKindAdvocacy: {oapi.PackNonprofit, oapi.PackPayments, oapi.PackPetitions},
+		oapi.TenantKindCharity:  {oapi.PackNonprofit, oapi.PackCharityReceipts, oapi.PackPayments, oapi.PackPetitions},
 		oapi.TenantKindBusiness: {oapi.PackBusiness, oapi.PackPayments},
 	}
 	for _, kind := range []oapi.TenantKind{oapi.TenantKindOffice, oapi.TenantKindCampaign, oapi.TenantKindAdvocacy, oapi.TenantKindCharity, oapi.TenantKindBusiness} {

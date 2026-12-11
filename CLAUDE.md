@@ -544,6 +544,21 @@ and hours (holds that ran out, shifts deleted 90 days ago). Web:
 /app/shifts (list, new, [id] with places, skills), a Volunteering card
 on the person page with /app/contacts/[id]/volunteer-hours, and the public /[locale]/volunteer/[key] and
 /volunteer/confirm pages (not framed). See /docs/decisions/0063.
+Petitions are in, API only (module petitions, pack petitions: campaign,
+advocacy and charity; /v1/tenants/{tenant_id}/petitions; public GET
+/v1/petition, POST /v1/petition/sign, GET and POST
+/v1/petition/confirm; find_petition and find_petition_signature):
+titles and statements in each language, addressed to, an optional
+goal, a shown or hidden count, an optional postal code and comment,
+tags, a closing time; draft, open (needs mail settings) or closed; the
+text is fixed once anyone signed. Signing is double opt-in (job
+petition.link, pending for 7 days); confirming finds or adds the person
+and records consent (source petition) only with keep_informed; a second
+signature is a duplicate. petition.read and .write are owners, admins
+and staff; .manage (open, close, delete, remove a signature, print the
+sheet) owners and admins. Webhook petition.signed, timeline source
+petitions; merge, erase and retention purge signatures. Web screens
+follow (#131). See /docs/decisions/0068.
 The free trial is in: every tenant has billing_status (comped or trial)
 and trial_ends_at. With TENANT_TRIALS (off until billing), new tenants
 get 14 days, except campaigns; otherwise, and for every tenant made
@@ -650,8 +665,8 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
 
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
-  imports, messaging, social, activities, tasks, memberships, shifts
-  (more later).
+  imports, messaging, social, activities, tasks, memberships, shifts,
+  petitions (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.

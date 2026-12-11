@@ -12,9 +12,9 @@ import (
 func TestPackTable(t *testing.T) {
 	want := map[Kind][]Pack{
 		KindOffice:   {},
-		KindCampaign: {PackPolitical},
-		KindAdvocacy: {PackNonprofit, PackPayments},
-		KindCharity:  {PackNonprofit, PackCharityReceipts, PackPayments},
+		KindCampaign: {PackPolitical, PackPetitions},
+		KindAdvocacy: {PackNonprofit, PackPayments, PackPetitions},
+		KindCharity:  {PackNonprofit, PackCharityReceipts, PackPayments, PackPetitions},
 		KindBusiness: {PackBusiness, PackPayments},
 	}
 	if len(kindPacks) != len(want) {
@@ -63,7 +63,7 @@ func TestPacksMatchTheContract(t *testing.T) {
 			t.Errorf("pack %q is not in the Pack enum of the contract", p)
 		}
 	}
-	want := []string{"business", "charity_receipts", "nonprofit", "payments", "political"}
+	want := []string{"business", "charity_receipts", "nonprofit", "payments", "petitions", "political"}
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
 		t.Errorf("packs = %v, want %v", got, want)

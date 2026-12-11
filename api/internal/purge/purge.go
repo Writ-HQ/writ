@@ -33,6 +33,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
@@ -89,6 +90,8 @@ type Erased struct {
 	// Volunteering is their places on shifts and hours given (decision
 	// 0063).
 	Volunteering int64
+	// Petitions are their signatures on petitions (decision 0068).
+	Petitions int64
 	// Conversations are the threads in the social inbox linked to them,
 	// conversations and comment threads, with the commenter's other
 	// comment threads on the same account (decision 0035).
@@ -168,6 +171,9 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 		if out.Volunteering, err = shifts.PurgeShiftsOf(ctx, tx, ids); err != nil {
 			return err
 		}
+		if out.Petitions, err = petitions.PurgePetitionsOf(ctx, tx, ids); err != nil {
+			return err
+		}
 		// Before the people go: their addresses and numbers are read
 		// from them.
 		if out.Fingerprints, err = contacts.RememberErased(ctx, tx, key, tenantID, ids); err != nil {
@@ -189,7 +195,7 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 			TenantID: tenantID, Action: "person.erased", EntityType: "person", EntityID: personID,
 			Metadata: map[string]any{
 				"reason": reason, "people": out.People, "cases": out.Cases, "documents": out.Documents, "conversations": out.Conversations,
-				"activities": out.Activities, "tasks": out.Tasks, "memberships": out.Memberships, "volunteering": out.Volunteering, "imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
+				"activities": out.Activities, "tasks": out.Tasks, "memberships": out.Memberships, "volunteering": out.Volunteering, "petitions": out.Petitions, "imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
 			},
 		})
 	})
@@ -253,6 +259,10 @@ type Purged struct {
 	// hours of people purged, and holds on shifts that ran out
 	// (decision 0063).
 	Volunteering int64
+	// Petitions are the petitions deleted earlier than Periods.Deleted
+	// ago with their signatures, the signatures of people purged, and
+	// signatures never confirmed that ran out (decision 0068).
+	Petitions int64
 	// Pictures are those of the posts removed, those on no post for
 	// social.LooseMediaKept (decision 0034), files and rows, and those of
 	// signup forms deleted earlier than Periods.Deleted ago (decision
@@ -315,6 +325,7 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.Tasks += got.Tasks
 		out.Memberships += got.Memberships
 		out.Volunteering += got.Volunteering
+		out.Petitions += got.Petitions
 		out.Pictures += got.Pictures
 		out.AuditEvents += got.AuditEvents
 		out.WebhookDeliveries += got.WebhookDeliveries
@@ -408,6 +419,14 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		out.Volunteering += retained
+		if out.Petitions, err = petitions.PurgePetitionsOf(ctx, tx, people); err != nil {
+			return err
+		}
+		retainedPetitions, err := petitions.PurgePetitionsRetention(ctx, tx, deleted, now)
+		if err != nil {
+			return err
+		}
+		out.Petitions += retainedPetitions
 		if out.People, err = contacts.PurgePeople(ctx, tx, people); err != nil {
 			return err
 		}
@@ -459,7 +478,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.APIKeyUses, err = apikeys.PurgeUses(ctx, tx, now); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations+out.Activities+out.Tasks+out.Memberships+out.Volunteering == 0 {
+		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations+out.Activities+out.Tasks+out.Memberships+out.Volunteering+out.Petitions == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
@@ -469,7 +488,7 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 				"import_files": out.ImportFiles, "signups": out.Signups, "conversations": out.Conversations,
 				"posts": out.Posts, "pictures": out.Pictures, "audit_events": out.AuditEvents,
 				"organisations": out.Organisations, "activities": out.Activities, "tasks": out.Tasks,
-				"memberships": out.Memberships, "volunteering": out.Volunteering,
+				"memberships": out.Memberships, "volunteering": out.Volunteering, "petitions": out.Petitions,
 			},
 		})
 	})

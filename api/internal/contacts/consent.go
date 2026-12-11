@@ -55,7 +55,10 @@ const (
 	// SourceVolunteerShift is ticking "keep me informed" on a volunteer
 	// shift's page (decision 0063).
 	SourceVolunteerShift ConsentSource = "volunteer_shift"
-	SourceOther          ConsentSource = "other"
+	// SourcePetition is ticking "keep me informed" on a petition's page
+	// (decision 0068).
+	SourcePetition ConsentSource = "petition"
+	SourceOther    ConsentSource = "other"
 )
 
 // sourcesStaffMayRecord are the sources a member of the team may give.

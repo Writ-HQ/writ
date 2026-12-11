@@ -15,7 +15,7 @@ export type TimelinePage = S["TimelinePage"];
 export const SUMMARY_MAX = 200;
 export const DETAILS_MAX = 10_000;
 export const activityKinds: readonly ActivityKind[] = ["call", "meeting", "visit", "email", "letter", "note", "other"];
-export const timelineSources: readonly TimelineSource[] = ["activities", "cases", "mailings", "consent", "conversations", "memberships"];
+export const timelineSources: readonly TimelineSource[] = ["activities", "cases", "mailings", "consent", "conversations", "memberships", "petitions"];
 
 /** What a role needs, besides seeing people, to see each kind; as the API decides (a test pins it to timeline.go). */
 export const sourceNeeds: Record<TimelineSource, Permission> = {
@@ -25,10 +25,11 @@ export const sourceNeeds: Record<TimelineSource, Permission> = {
   consent: "person.read",
   conversations: "inbox.read",
   memberships: "membership.read",
+  petitions: "petition.read",
 };
 
 /** The pack a workspace needs for a kind, for those in one. */
-export const sourcePacks: Partial<Record<TimelineSource, Pack>> = { memberships: "nonprofit" };
+export const sourcePacks: Partial<Record<TimelineSource, Pack>> = { memberships: "nonprofit", petitions: "petitions" };
 
 /** The kinds a role sees on a timeline in a workspace with these packs, for the filter. */
 export function visibleSources(role: Role, workspacePacks: readonly Pack[]): TimelineSource[] {

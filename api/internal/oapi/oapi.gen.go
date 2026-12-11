@@ -478,6 +478,7 @@ const (
 	ConsentSourceInPerson        ConsentSource = "in_person"
 	ConsentSourceLetter          ConsentSource = "letter"
 	ConsentSourceOther           ConsentSource = "other"
+	ConsentSourcePetition        ConsentSource = "petition"
 	ConsentSourcePhoneCall       ConsentSource = "phone_call"
 	ConsentSourceSignupForm      ConsentSource = "signup_form"
 	ConsentSourceSpamComplaint   ConsentSource = "spam_complaint"
@@ -497,6 +498,8 @@ func (e ConsentSource) Valid() bool {
 	case ConsentSourceLetter:
 		return true
 	case ConsentSourceOther:
+		return true
+	case ConsentSourcePetition:
 		return true
 	case ConsentSourcePhoneCall:
 		return true
@@ -1299,6 +1302,7 @@ const (
 	PackCharityReceipts Pack = "charity_receipts"
 	PackNonprofit       Pack = "nonprofit"
 	PackPayments        Pack = "payments"
+	PackPetitions       Pack = "petitions"
 	PackPolitical       Pack = "political"
 )
 
@@ -1312,6 +1316,8 @@ func (e Pack) Valid() bool {
 	case PackNonprofit:
 		return true
 	case PackPayments:
+		return true
+	case PackPetitions:
 		return true
 	case PackPolitical:
 		return true
@@ -1419,6 +1425,81 @@ func (e PersonLanguage) Valid() bool {
 	case PersonLanguageFr:
 		return true
 	case PersonLanguageUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PetitionSignRequestLanguage.
+const (
+	PetitionSignRequestLanguageEn PetitionSignRequestLanguage = "en"
+	PetitionSignRequestLanguageFr PetitionSignRequestLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the PetitionSignRequestLanguage enum.
+func (e PetitionSignRequestLanguage) Valid() bool {
+	switch e {
+	case PetitionSignRequestLanguageEn:
+		return true
+	case PetitionSignRequestLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PetitionSignatureLanguage.
+const (
+	PetitionSignatureLanguageEn PetitionSignatureLanguage = "en"
+	PetitionSignatureLanguageFr PetitionSignatureLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the PetitionSignatureLanguage enum.
+func (e PetitionSignatureLanguage) Valid() bool {
+	switch e {
+	case PetitionSignatureLanguageEn:
+		return true
+	case PetitionSignatureLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PetitionSignatureConfirmationLanguage.
+const (
+	PetitionSignatureConfirmationLanguageEn PetitionSignatureConfirmationLanguage = "en"
+	PetitionSignatureConfirmationLanguageFr PetitionSignatureConfirmationLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the PetitionSignatureConfirmationLanguage enum.
+func (e PetitionSignatureConfirmationLanguage) Valid() bool {
+	switch e {
+	case PetitionSignatureConfirmationLanguageEn:
+		return true
+	case PetitionSignatureConfirmationLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PetitionStatus.
+const (
+	PetitionStatusClosed PetitionStatus = "closed"
+	PetitionStatusDraft  PetitionStatus = "draft"
+	PetitionStatusOpen   PetitionStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the PetitionStatus enum.
+func (e PetitionStatus) Valid() bool {
+	switch e {
+	case PetitionStatusClosed:
+		return true
+	case PetitionStatusDraft:
+		return true
+	case PetitionStatusOpen:
 		return true
 	default:
 		return false
@@ -2304,6 +2385,7 @@ const (
 	TimelineItemKindMembershipCancelled TimelineItemKind = "membership_cancelled"
 	TimelineItemKindMembershipRenewed   TimelineItemKind = "membership_renewed"
 	TimelineItemKindMembershipStarted   TimelineItemKind = "membership_started"
+	TimelineItemKindPetitionSigned      TimelineItemKind = "petition_signed"
 )
 
 // Valid indicates whether the value is a known member of the TimelineItemKind enum.
@@ -2329,6 +2411,8 @@ func (e TimelineItemKind) Valid() bool {
 		return true
 	case TimelineItemKindMembershipStarted:
 		return true
+	case TimelineItemKindPetitionSigned:
+		return true
 	default:
 		return false
 	}
@@ -2342,6 +2426,7 @@ const (
 	TimelineSourceConversations TimelineSource = "conversations"
 	TimelineSourceMailings      TimelineSource = "mailings"
 	TimelineSourceMemberships   TimelineSource = "memberships"
+	TimelineSourcePetitions     TimelineSource = "petitions"
 )
 
 // Valid indicates whether the value is a known member of the TimelineSource enum.
@@ -2358,6 +2443,8 @@ func (e TimelineSource) Valid() bool {
 	case TimelineSourceMailings:
 		return true
 	case TimelineSourceMemberships:
+		return true
+	case TimelineSourcePetitions:
 		return true
 	default:
 		return false
@@ -2555,6 +2642,7 @@ const (
 	WebhookEventTypePersonMerged        WebhookEventType = "person.merged"
 	WebhookEventTypePersonRestored      WebhookEventType = "person.restored"
 	WebhookEventTypePersonUpdated       WebhookEventType = "person.updated"
+	WebhookEventTypePetitionSigned      WebhookEventType = "petition.signed"
 	WebhookEventTypeSignupConfirmed     WebhookEventType = "signup.confirmed"
 )
 
@@ -2584,6 +2672,8 @@ func (e WebhookEventType) Valid() bool {
 	case WebhookEventTypePersonRestored:
 		return true
 	case WebhookEventTypePersonUpdated:
+		return true
+	case WebhookEventTypePetitionSigned:
 		return true
 	case WebhookEventTypeSignupConfirmed:
 		return true
@@ -3227,7 +3317,7 @@ type ConsentChange struct {
 	// RecordedBy Who recorded it, or `null` when the person did it themselves.
 	RecordedBy *Recorder `json:"recorded_by"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -3245,7 +3335,7 @@ type ConsentChangeList struct {
 // ConsentChannel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 type ConsentChannel string
 
-// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
+// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
 type ConsentSource string
 
 // ConsentStatus `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -4544,7 +4634,7 @@ type OrganisationRequest struct {
 	Website *string `json:"website,omitempty"`
 }
 
-// Pack A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Stripe) for advocacy groups, charities and businesses. An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
+// Pack A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Stripe) for advocacy groups, charities and businesses; `petitions` for campaigns, advocacy groups and charities (decision 0068). An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
 type Pack string
 
 // PageInfo Pagination state returned as `page` by every list endpoint.
@@ -4712,6 +4802,147 @@ type PersonOrganisationList struct {
 	Data []PersonOrganisation `json:"data"`
 }
 
+// Petition A petition (decision 0068).
+type Petition struct {
+	// AddressedTo Who the petition is to, such as a council or a minister.
+	AddressedTo   string `json:"addressed_to"`
+	AskComment    bool   `json:"ask_comment"`
+	AskPostalCode bool   `json:"ask_postal_code"`
+
+	// ClosesAt When its page stops taking signatures, if set.
+	ClosesAt  *time.Time `json:"closes_at"`
+	CreatedAt time.Time  `json:"created_at"`
+
+	// Goal How many signatures it aims for.
+	Goal *int               `json:"goal"`
+	Id   openapi_types.UUID `json:"id"`
+
+	// OpenedAt When it was last opened.
+	OpenedAt *time.Time `json:"opened_at"`
+
+	// PublicKey The key in its page's link, `/petitions/{public_key}`.
+	PublicKey string `json:"public_key"`
+
+	// ShowCount Whether its page shows how many have signed.
+	ShowCount bool `json:"show_count"`
+
+	// Signatures Confirmed signatures.
+	Signatures  int    `json:"signatures"`
+	StatementEn string `json:"statement_en"`
+	StatementFr string `json:"statement_fr"`
+
+	// Status `draft` until opened; `open` while its page takes signatures; `closed` once closed by the team or past its `closes_at`.
+	Status PetitionStatus `json:"status"`
+
+	// TagIds Tags given to everyone who signs.
+	TagIds    []openapi_types.UUID `json:"tag_ids"`
+	TitleEn   *string              `json:"title_en"`
+	TitleFr   *string              `json:"title_fr"`
+	UpdatedAt time.Time            `json:"updated_at"`
+}
+
+// PetitionInput A title in English, French or both (at most 200 characters each); the page shows the languages with a title.
+type PetitionInput struct {
+	AddressedTo   *string    `json:"addressed_to,omitempty"`
+	AskComment    *bool      `json:"ask_comment,omitempty"`
+	AskPostalCode *bool      `json:"ask_postal_code,omitempty"`
+	ClosesAt      *time.Time `json:"closes_at,omitempty"`
+	Goal          *int       `json:"goal,omitempty"`
+
+	// ShowCount Defaults to true.
+	ShowCount   *bool                 `json:"show_count,omitempty"`
+	StatementEn *string               `json:"statement_en,omitempty"`
+	StatementFr *string               `json:"statement_fr,omitempty"`
+	TagIds      *[]openapi_types.UUID `json:"tag_ids,omitempty"`
+	TitleEn     *string               `json:"title_en,omitempty"`
+	TitleFr     *string               `json:"title_fr,omitempty"`
+}
+
+// PetitionPage defines model for PetitionPage.
+type PetitionPage struct {
+	Data []Petition `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// PetitionSignRequest defines model for PetitionSignRequest.
+type PetitionSignRequest struct {
+	// Comment Optional, when the petition asks for it; ignored otherwise.
+	Comment   *string `json:"comment,omitempty"`
+	Email     string  `json:"email"`
+	FirstName string  `json:"first_name"`
+
+	// KeepInformed The person ticked the box agreeing to get the workspace's email.
+	KeepInformed *bool `json:"keep_informed,omitempty"`
+
+	// Language The language of the page, used for the link and for the person.
+	Language PetitionSignRequestLanguage `json:"language"`
+	LastName string                      `json:"last_name"`
+
+	// PostalCode Required when the petition asks for it; ignored otherwise.
+	PostalCode *string `json:"postal_code,omitempty"`
+
+	// Website Leave empty. A page a program fills in fills it in, and is then quietly ignored.
+	Website *string `json:"website,omitempty"`
+}
+
+// PetitionSignRequestLanguage The language of the page, used for the link and for the person.
+type PetitionSignRequestLanguage string
+
+// PetitionSignature defines model for PetitionSignature.
+type PetitionSignature struct {
+	Comment *string            `json:"comment"`
+	Id      openapi_types.UUID `json:"id"`
+
+	// Language The language of the page they signed.
+	Language PetitionSignatureLanguage `json:"language"`
+
+	// Person The person who signed. A deleted person has no names.
+	Person     PetitionSigner `json:"person"`
+	PostalCode *string        `json:"postal_code"`
+
+	// SignedAt When they confirmed.
+	SignedAt time.Time `json:"signed_at"`
+}
+
+// PetitionSignatureLanguage The language of the page they signed.
+type PetitionSignatureLanguage string
+
+// PetitionSignatureConfirmation defines model for PetitionSignatureConfirmation.
+type PetitionSignatureConfirmation struct {
+	// AlreadySigned They had signed before; this signature was not counted again.
+	AlreadySigned    bool                                  `json:"already_signed"`
+	Confirmed        bool                                  `json:"confirmed"`
+	Language         PetitionSignatureConfirmationLanguage `json:"language"`
+	OrganisationName string                                `json:"organisation_name"`
+
+	// Title The petition's title, in the person's language.
+	Title string `json:"title"`
+}
+
+// PetitionSignatureConfirmationLanguage defines model for PetitionSignatureConfirmation.Language.
+type PetitionSignatureConfirmationLanguage string
+
+// PetitionSignaturePage defines model for PetitionSignaturePage.
+type PetitionSignaturePage struct {
+	Data []PetitionSignature `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// PetitionSigner The person who signed. A deleted person has no names.
+type PetitionSigner struct {
+	Deleted   bool               `json:"deleted"`
+	FirstName string             `json:"first_name"`
+	Id        openapi_types.UUID `json:"id"`
+	LastName  string             `json:"last_name"`
+}
+
+// PetitionStatus `draft` until opened; `open` while its page takes signatures; `closed` once closed by the team or past its `closes_at`.
+type PetitionStatus string
+
 // Phone defines model for Phone.
 type Phone struct {
 	Kind PhoneKind `json:"kind"`
@@ -4733,6 +4964,26 @@ type PhoneKind string
 
 // Province A Canadian province or territory, as its two-letter code.
 type Province string
+
+// PublicPetition What a petition's page shows.
+type PublicPetition struct {
+	AddressedTo   string     `json:"addressed_to"`
+	AskComment    bool       `json:"ask_comment"`
+	AskPostalCode bool       `json:"ask_postal_code"`
+	ClosesAt      *time.Time `json:"closes_at"`
+	Goal          *int       `json:"goal"`
+	Key           string     `json:"key"`
+
+	// Organisation Who is asking for consent.
+	Organisation SignupOrganisation `json:"organisation"`
+
+	// Signatures How many have signed, or null when the petition does not show it.
+	Signatures  *int    `json:"signatures"`
+	StatementEn string  `json:"statement_en"`
+	StatementFr string  `json:"statement_fr"`
+	TitleEn     *string `json:"title_en"`
+	TitleFr     *string `json:"title_fr"`
+}
 
 // PublicShift What a shift's page shows.
 type PublicShift struct {
@@ -4821,7 +5072,7 @@ type RecordConsentRequest struct {
 	// OccurredAt When the person gave or withdrew consent. Now when left out; never in the future.
 	OccurredAt *time.Time `json:"occurred_at,omitempty"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -5690,7 +5941,7 @@ type TimelineConsent struct {
 	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 	Channel ConsentChannel `json:"channel"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -5725,10 +5976,10 @@ type TimelineItem struct {
 	Consent      *TimelineConsent      `json:"consent,omitempty"`
 	Conversation *TimelineConversation `json:"conversation,omitempty"`
 
-	// Id The ID of the activity, case event, recipient, consent change, conversation, membership term or (when cancelled) membership.
+	// Id The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership or petition signature.
 	Id openapi_types.UUID `json:"id"`
 
-	// Kind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`.
+	// Kind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`.
 	Kind TimelineItemKind `json:"kind"`
 
 	// Mailing A mailing the person was sent, and what the mail provider reported.
@@ -5736,9 +5987,12 @@ type TimelineItem struct {
 
 	// Membership A membership's term recorded (started or renewed: the term's days and how it was paid) or the membership cancelled (no term).
 	Membership *TimelineMembership `json:"membership,omitempty"`
+
+	// Petition A petition the person signed.
+	Petition *TimelinePetition `json:"petition,omitempty"`
 }
 
-// TimelineItemKind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`.
+// TimelineItemKind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`.
 type TimelineItemKind string
 
 // TimelineMailing A mailing the person was sent, and what the mail provider reported.
@@ -5782,6 +6036,13 @@ type TimelinePage struct {
 
 	// Page Pagination state returned as `page` by every list endpoint.
 	Page PageInfo `json:"page"`
+}
+
+// TimelinePetition A petition the person signed.
+type TimelinePetition struct {
+	Id      openapi_types.UUID `json:"id"`
+	TitleEn *string            `json:"title_en"`
+	TitleFr *string            `json:"title_fr"`
 }
 
 // TimelineSource A kind of thing the timeline shows.
@@ -6202,7 +6463,7 @@ type WebhookDeliveryPage struct {
 	Page PageInfo `json:"page"`
 }
 
-// WebhookEventType What happened. `person.merged` names the person kept (`person_id`) and the one merged into them (`merged_person_id`); `consent.changed` names the `channel`; `signup.confirmed` names the `signup_form_id`; case events name the `case_id` and its `person_id`; membership events name the `membership_id`, its `type_id` and the `person_id` (decision 0062). People added by a CSV import send no event.
+// WebhookEventType What happened. `person.merged` names the person kept (`person_id`) and the one merged into them (`merged_person_id`); `consent.changed` names the `channel`; `signup.confirmed` names the `signup_form_id`; case events name the `case_id` and its `person_id`; membership events name the `membership_id`, its `type_id` and the `person_id` (decision 0062); `petition.signed` names the `petition_id` and the `person_id` (decision 0068). People added by a CSV import send no event.
 type WebhookEventType string
 
 // WebhookPage defines model for WebhookPage.
@@ -6335,6 +6596,18 @@ type OrganisationId = openapi_types.UUID
 // PersonId defines model for PersonId.
 type PersonId = openapi_types.UUID
 
+// PetitionId defines model for PetitionId.
+type PetitionId = openapi_types.UUID
+
+// PetitionKey defines model for PetitionKey.
+type PetitionKey = string
+
+// PetitionSignatureId defines model for PetitionSignatureId.
+type PetitionSignatureId = openapi_types.UUID
+
+// PetitionSignatureToken defines model for PetitionSignatureToken.
+type PetitionSignatureToken = string
+
 // RelationshipId defines model for RelationshipId.
 type RelationshipId = openapi_types.UUID
 
@@ -6424,6 +6697,30 @@ type Unauthorized = Error
 
 // ValidationFailed The body of every error response.
 type ValidationFailed = Error
+
+// GetPublicPetitionParams defines parameters for GetPublicPetition.
+type GetPublicPetitionParams struct {
+	// Key The petition's public key, from its link.
+	Key PetitionKey `form:"key" json:"key"`
+}
+
+// GetPetitionSignatureConfirmationParams defines parameters for GetPetitionSignatureConfirmation.
+type GetPetitionSignatureConfirmationParams struct {
+	// Token The token from a petition's confirmation link.
+	Token PetitionSignatureToken `form:"token" json:"token"`
+}
+
+// ConfirmPetitionSignatureParams defines parameters for ConfirmPetitionSignature.
+type ConfirmPetitionSignatureParams struct {
+	// Token The token from a petition's confirmation link.
+	Token PetitionSignatureToken `form:"token" json:"token"`
+}
+
+// SignPetitionParams defines parameters for SignPetition.
+type SignPetitionParams struct {
+	// Key The petition's public key, from its link.
+	Key PetitionKey `form:"key" json:"key"`
+}
 
 // SignUpParams defines parameters for SignUp.
 type SignUpParams struct {
@@ -6758,6 +7055,26 @@ type ListVolunteerHoursParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListPetitionsParams defines parameters for ListPetitions.
+type ListPetitionsParams struct {
+	Status *PetitionStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListPetitionSignaturesParams defines parameters for ListPetitionSignatures.
+type ListPetitionSignaturesParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListShiftsParams defines parameters for ListShifts.
 type ListShiftsParams struct {
 	When *ListShiftsParamsWhen `form:"when,omitempty" json:"when,omitempty"`
@@ -6986,6 +7303,9 @@ type AcceptInvitationJSONRequestBody = InvitationToken
 // PreviewInvitationJSONRequestBody defines body for PreviewInvitation for application/json ContentType.
 type PreviewInvitationJSONRequestBody = InvitationToken
 
+// SignPetitionJSONRequestBody defines body for SignPetition for application/json ContentType.
+type SignPetitionJSONRequestBody = PetitionSignRequest
+
 // SignUpJSONRequestBody defines body for SignUp for application/json ContentType.
 type SignUpJSONRequestBody = SignupRequest
 
@@ -7142,6 +7462,12 @@ type AddRelationshipJSONRequestBody = AddRelationshipRequest
 // SetVolunteeringJSONRequestBody defines body for SetVolunteering for application/json ContentType.
 type SetVolunteeringJSONRequestBody = VolunteeringInput
 
+// CreatePetitionJSONRequestBody defines body for CreatePetition for application/json ContentType.
+type CreatePetitionJSONRequestBody = PetitionInput
+
+// UpdatePetitionJSONRequestBody defines body for UpdatePetition for application/json ContentType.
+type UpdatePetitionJSONRequestBody = PetitionInput
+
 // CreateShiftJSONRequestBody defines body for CreateShift for application/json ContentType.
 type CreateShiftJSONRequestBody = ShiftInput
 
@@ -7270,6 +7596,18 @@ type ServerInterface interface {
 	// GetPublicOpenAPI The public API reference
 	// (GET /v1/openapi.json)
 	GetPublicOpenAPI(w http.ResponseWriter, r *http.Request)
+	// GetPublicPetition A petition's page
+	// (GET /v1/petition)
+	GetPublicPetition(w http.ResponseWriter, r *http.Request, params GetPublicPetitionParams)
+	// GetPetitionSignatureConfirmation What a petition's confirmation link is for
+	// (GET /v1/petition/confirm)
+	GetPetitionSignatureConfirmation(w http.ResponseWriter, r *http.Request, params GetPetitionSignatureConfirmationParams)
+	// ConfirmPetitionSignature Confirm a signature
+	// (POST /v1/petition/confirm)
+	ConfirmPetitionSignature(w http.ResponseWriter, r *http.Request, params ConfirmPetitionSignatureParams)
+	// SignPetition Sign a petition
+	// (POST /v1/petition/sign)
+	SignPetition(w http.ResponseWriter, r *http.Request, params SignPetitionParams)
 	// SignUp Ask to get a tenant's email
 	// (POST /v1/signup)
 	SignUp(w http.ResponseWriter, r *http.Request, params SignUpParams)
@@ -7705,6 +8043,36 @@ type ServerInterface interface {
 	// SetVolunteering Set a person's skills and availability
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/volunteering)
 	SetVolunteering(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListPetitions The workspace's petitions
+	// (GET /v1/tenants/{tenant_id}/petitions)
+	ListPetitions(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPetitionsParams)
+	// CreatePetition Write a petition
+	// (POST /v1/tenants/{tenant_id}/petitions)
+	CreatePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeletePetition Delete a petition
+	// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id})
+	DeletePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId)
+	// GetPetition One petition
+	// (GET /v1/tenants/{tenant_id}/petitions/{petition_id})
+	GetPetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId)
+	// UpdatePetition Change a petition
+	// (PUT /v1/tenants/{tenant_id}/petitions/{petition_id})
+	UpdatePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId)
+	// ClosePetition Close a petition
+	// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/close)
+	ClosePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId)
+	// OpenPetition Open a petition for signatures
+	// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/open)
+	OpenPetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId)
+	// RecordPetitionSheet Record a signature sheet
+	// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/signature-sheet)
+	RecordPetitionSheet(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId)
+	// ListPetitionSignatures Who signed a petition
+	// (GET /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures)
+	ListPetitionSignatures(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, params ListPetitionSignaturesParams)
+	// RemovePetitionSignature Remove a signature
+	// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
+	RemovePetitionSignature(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, signatureId PetitionSignatureId)
 	// ListShifts The workspace's shifts
 	// (GET /v1/tenants/{tenant_id}/shifts)
 	ListShifts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListShiftsParams)
@@ -8002,6 +8370,30 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 // GetPublicOpenAPI The public API reference
 // (GET /v1/openapi.json)
 func (_ Unimplemented) GetPublicOpenAPI(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPublicPetition A petition's page
+// (GET /v1/petition)
+func (_ Unimplemented) GetPublicPetition(w http.ResponseWriter, r *http.Request, params GetPublicPetitionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPetitionSignatureConfirmation What a petition's confirmation link is for
+// (GET /v1/petition/confirm)
+func (_ Unimplemented) GetPetitionSignatureConfirmation(w http.ResponseWriter, r *http.Request, params GetPetitionSignatureConfirmationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfirmPetitionSignature Confirm a signature
+// (POST /v1/petition/confirm)
+func (_ Unimplemented) ConfirmPetitionSignature(w http.ResponseWriter, r *http.Request, params ConfirmPetitionSignatureParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignPetition Sign a petition
+// (POST /v1/petition/sign)
+func (_ Unimplemented) SignPetition(w http.ResponseWriter, r *http.Request, params SignPetitionParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8875,6 +9267,66 @@ func (_ Unimplemented) SetVolunteering(w http.ResponseWriter, r *http.Request, t
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListPetitions The workspace's petitions
+// (GET /v1/tenants/{tenant_id}/petitions)
+func (_ Unimplemented) ListPetitions(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPetitionsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreatePetition Write a petition
+// (POST /v1/tenants/{tenant_id}/petitions)
+func (_ Unimplemented) CreatePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeletePetition Delete a petition
+// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id})
+func (_ Unimplemented) DeletePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPetition One petition
+// (GET /v1/tenants/{tenant_id}/petitions/{petition_id})
+func (_ Unimplemented) GetPetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdatePetition Change a petition
+// (PUT /v1/tenants/{tenant_id}/petitions/{petition_id})
+func (_ Unimplemented) UpdatePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ClosePetition Close a petition
+// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/close)
+func (_ Unimplemented) ClosePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// OpenPetition Open a petition for signatures
+// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/open)
+func (_ Unimplemented) OpenPetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RecordPetitionSheet Record a signature sheet
+// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/signature-sheet)
+func (_ Unimplemented) RecordPetitionSheet(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPetitionSignatures Who signed a petition
+// (GET /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures)
+func (_ Unimplemented) ListPetitionSignatures(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, params ListPetitionSignaturesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemovePetitionSignature Remove a signature
+// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
+func (_ Unimplemented) RemovePetitionSignature(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, signatureId PetitionSignatureId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListShifts The workspace's shifts
 // (GET /v1/tenants/{tenant_id}/shifts)
 func (_ Unimplemented) ListShifts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListShiftsParams) {
@@ -9487,6 +9939,138 @@ func (siw *ServerInterfaceWrapper) GetPublicOpenAPI(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPublicOpenAPI(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicPetition operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicPetition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPublicPetitionParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicPetition(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPetitionSignatureConfirmation operation middleware
+func (siw *ServerInterfaceWrapper) GetPetitionSignatureConfirmation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPetitionSignatureConfirmationParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPetitionSignatureConfirmation(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmPetitionSignature operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmPetitionSignature(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmPetitionSignatureParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmPetitionSignature(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignPetition operation middleware
+func (siw *ServerInterfaceWrapper) SignPetition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SignPetitionParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignPetition(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15176,6 +15760,418 @@ func (siw *ServerInterfaceWrapper) SetVolunteering(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListPetitions operation middleware
+func (siw *ServerInterfaceWrapper) ListPetitions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPetitionsParams
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPetitions(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePetition operation middleware
+func (siw *ServerInterfaceWrapper) CreatePetition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePetition(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePetition operation middleware
+func (siw *ServerInterfaceWrapper) DeletePetition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "petition_id" -------------
+	var petitionId PetitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petition_id", chi.URLParam(r, "petition_id"), &petitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petition_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePetition(w, r, tenantId, petitionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPetition operation middleware
+func (siw *ServerInterfaceWrapper) GetPetition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "petition_id" -------------
+	var petitionId PetitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petition_id", chi.URLParam(r, "petition_id"), &petitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petition_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPetition(w, r, tenantId, petitionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePetition operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePetition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "petition_id" -------------
+	var petitionId PetitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petition_id", chi.URLParam(r, "petition_id"), &petitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petition_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePetition(w, r, tenantId, petitionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClosePetition operation middleware
+func (siw *ServerInterfaceWrapper) ClosePetition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "petition_id" -------------
+	var petitionId PetitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petition_id", chi.URLParam(r, "petition_id"), &petitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petition_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClosePetition(w, r, tenantId, petitionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OpenPetition operation middleware
+func (siw *ServerInterfaceWrapper) OpenPetition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "petition_id" -------------
+	var petitionId PetitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petition_id", chi.URLParam(r, "petition_id"), &petitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petition_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenPetition(w, r, tenantId, petitionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordPetitionSheet operation middleware
+func (siw *ServerInterfaceWrapper) RecordPetitionSheet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "petition_id" -------------
+	var petitionId PetitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petition_id", chi.URLParam(r, "petition_id"), &petitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petition_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordPetitionSheet(w, r, tenantId, petitionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPetitionSignatures operation middleware
+func (siw *ServerInterfaceWrapper) ListPetitionSignatures(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "petition_id" -------------
+	var petitionId PetitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petition_id", chi.URLParam(r, "petition_id"), &petitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petition_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPetitionSignaturesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPetitionSignatures(w, r, tenantId, petitionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemovePetitionSignature operation middleware
+func (siw *ServerInterfaceWrapper) RemovePetitionSignature(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "petition_id" -------------
+	var petitionId PetitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petition_id", chi.URLParam(r, "petition_id"), &petitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petition_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "signature_id" -------------
+	var signatureId PetitionSignatureId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "signature_id", chi.URLParam(r, "signature_id"), &signatureId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "signature_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemovePetitionSignature(w, r, tenantId, petitionId, signatureId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListShifts operation middleware
 func (siw *ServerInterfaceWrapper) ListShifts(w http.ResponseWriter, r *http.Request) {
 
@@ -18484,6 +19480,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id}", wrapper.UpdateShiftSignup)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/petitions", wrapper.ListPetitions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/petitions", wrapper.CreatePetition)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/petitions/{petition_id}", wrapper.DeletePetition)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/petitions/{petition_id}", wrapper.GetPetition)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/petitions/{petition_id}", wrapper.UpdatePetition)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/petitions/{petition_id}/open", wrapper.OpenPetition)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/petitions/{petition_id}/close", wrapper.ClosePetition)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/petitions/{petition_id}/signatures", wrapper.ListPetitionSignatures)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id}", wrapper.RemovePetitionSignature)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/petitions/{petition_id}/signature-sheet", wrapper.RecordPetitionSheet)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/volunteering", wrapper.GetVolunteering)
 	})
 	r.Group(func(r chi.Router) {
@@ -18809,6 +19835,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/signup/confirm", wrapper.ConfirmSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/petition", wrapper.GetPublicPetition)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/petition/sign", wrapper.SignPetition)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/petition/confirm", wrapper.GetPetitionSignatureConfirmation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/petition/confirm", wrapper.ConfirmPetitionSignature)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/volunteer-shift", wrapper.GetPublicShift)
@@ -20056,6 +21094,395 @@ func (response GetPublicOpenAPI500JSONResponse) VisitGetPublicOpenAPIResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicPetitionRequestObject struct {
+	Params GetPublicPetitionParams
+}
+
+type GetPublicPetitionResponseObject interface {
+	VisitGetPublicPetitionResponse(w http.ResponseWriter) error
+}
+
+type GetPublicPetition200JSONResponse PublicPetition
+
+func (response GetPublicPetition200JSONResponse) VisitGetPublicPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicPetition400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPublicPetition400JSONResponse) VisitGetPublicPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicPetition404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPublicPetition404JSONResponse) VisitGetPublicPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicPetition429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPublicPetition429JSONResponse) VisitGetPublicPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicPetition500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPublicPetition500JSONResponse) VisitGetPublicPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicPetition503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetPublicPetition503JSONResponse) VisitGetPublicPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetitionSignatureConfirmationRequestObject struct {
+	Params GetPetitionSignatureConfirmationParams
+}
+
+type GetPetitionSignatureConfirmationResponseObject interface {
+	VisitGetPetitionSignatureConfirmationResponse(w http.ResponseWriter) error
+}
+
+type GetPetitionSignatureConfirmation200JSONResponse PetitionSignatureConfirmation
+
+func (response GetPetitionSignatureConfirmation200JSONResponse) VisitGetPetitionSignatureConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetitionSignatureConfirmation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPetitionSignatureConfirmation400JSONResponse) VisitGetPetitionSignatureConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetitionSignatureConfirmation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPetitionSignatureConfirmation404JSONResponse) VisitGetPetitionSignatureConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetitionSignatureConfirmation429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPetitionSignatureConfirmation429JSONResponse) VisitGetPetitionSignatureConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetitionSignatureConfirmation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPetitionSignatureConfirmation500JSONResponse) VisitGetPetitionSignatureConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetitionSignatureConfirmation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetPetitionSignatureConfirmation503JSONResponse) VisitGetPetitionSignatureConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPetitionSignatureRequestObject struct {
+	Params ConfirmPetitionSignatureParams
+}
+
+type ConfirmPetitionSignatureResponseObject interface {
+	VisitConfirmPetitionSignatureResponse(w http.ResponseWriter) error
+}
+
+type ConfirmPetitionSignature200JSONResponse PetitionSignatureConfirmation
+
+func (response ConfirmPetitionSignature200JSONResponse) VisitConfirmPetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPetitionSignature400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ConfirmPetitionSignature400JSONResponse) VisitConfirmPetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPetitionSignature404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ConfirmPetitionSignature404JSONResponse) VisitConfirmPetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPetitionSignature429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ConfirmPetitionSignature429JSONResponse) VisitConfirmPetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPetitionSignature500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ConfirmPetitionSignature500JSONResponse) VisitConfirmPetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmPetitionSignature503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ConfirmPetitionSignature503JSONResponse) VisitConfirmPetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignPetitionRequestObject struct {
+	Params SignPetitionParams
+	Body   *SignPetitionJSONRequestBody
+}
+
+type SignPetitionResponseObject interface {
+	VisitSignPetitionResponse(w http.ResponseWriter) error
+}
+
+type SignPetition202Response struct {
+}
+
+func (response SignPetition202Response) VisitSignPetitionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type SignPetition400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SignPetition400JSONResponse) VisitSignPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignPetition404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SignPetition404JSONResponse) VisitSignPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignPetition422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SignPetition422JSONResponse) VisitSignPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignPetition429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response SignPetition429JSONResponse) VisitSignPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignPetition500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SignPetition500JSONResponse) VisitSignPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignPetition503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SignPetition503JSONResponse) VisitSignPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -36436,6 +37863,1047 @@ func (response SetVolunteering503JSONResponse) VisitSetVolunteeringResponse(w ht
 	return err
 }
 
+type ListPetitionsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListPetitionsParams
+}
+
+type ListPetitionsResponseObject interface {
+	VisitListPetitionsResponse(w http.ResponseWriter) error
+}
+
+type ListPetitions200JSONResponse PetitionPage
+
+func (response ListPetitions200JSONResponse) VisitListPetitionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitions400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPetitions400JSONResponse) VisitListPetitionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitions401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPetitions401JSONResponse) VisitListPetitionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitions403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListPetitions403JSONResponse) VisitListPetitionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitions404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPetitions404JSONResponse) VisitListPetitionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitions500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListPetitions500JSONResponse) VisitListPetitionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitions503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListPetitions503JSONResponse) VisitListPetitionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetitionRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreatePetitionJSONRequestBody
+}
+
+type CreatePetitionResponseObject interface {
+	VisitCreatePetitionResponse(w http.ResponseWriter) error
+}
+
+type CreatePetition201JSONResponse Petition
+
+func (response CreatePetition201JSONResponse) VisitCreatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetition400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreatePetition400JSONResponse) VisitCreatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetition401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreatePetition401JSONResponse) VisitCreatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetition403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreatePetition403JSONResponse) VisitCreatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetition404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreatePetition404JSONResponse) VisitCreatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetition422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreatePetition422JSONResponse) VisitCreatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetition500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreatePetition500JSONResponse) VisitCreatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetition503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreatePetition503JSONResponse) VisitCreatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePetitionRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	PetitionId PetitionId `json:"petition_id"`
+}
+
+type DeletePetitionResponseObject interface {
+	VisitDeletePetitionResponse(w http.ResponseWriter) error
+}
+
+type DeletePetition204Response struct {
+}
+
+func (response DeletePetition204Response) VisitDeletePetitionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeletePetition401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeletePetition401JSONResponse) VisitDeletePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePetition403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeletePetition403JSONResponse) VisitDeletePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePetition404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeletePetition404JSONResponse) VisitDeletePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePetition500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeletePetition500JSONResponse) VisitDeletePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePetition503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeletePetition503JSONResponse) VisitDeletePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetitionRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	PetitionId PetitionId `json:"petition_id"`
+}
+
+type GetPetitionResponseObject interface {
+	VisitGetPetitionResponse(w http.ResponseWriter) error
+}
+
+type GetPetition200JSONResponse Petition
+
+func (response GetPetition200JSONResponse) VisitGetPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetition401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetPetition401JSONResponse) VisitGetPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetition403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetPetition403JSONResponse) VisitGetPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetition404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPetition404JSONResponse) VisitGetPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetition500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPetition500JSONResponse) VisitGetPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetition503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetPetition503JSONResponse) VisitGetPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetitionRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	PetitionId PetitionId `json:"petition_id"`
+	Body       *UpdatePetitionJSONRequestBody
+}
+
+type UpdatePetitionResponseObject interface {
+	VisitUpdatePetitionResponse(w http.ResponseWriter) error
+}
+
+type UpdatePetition200JSONResponse Petition
+
+func (response UpdatePetition200JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetition400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdatePetition400JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetition401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdatePetition401JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetition403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdatePetition403JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetition404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdatePetition404JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetition409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdatePetition409JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetition422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdatePetition422JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetition500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdatePetition500JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetition503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdatePetition503JSONResponse) VisitUpdatePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClosePetitionRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	PetitionId PetitionId `json:"petition_id"`
+}
+
+type ClosePetitionResponseObject interface {
+	VisitClosePetitionResponse(w http.ResponseWriter) error
+}
+
+type ClosePetition200JSONResponse Petition
+
+func (response ClosePetition200JSONResponse) VisitClosePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClosePetition401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ClosePetition401JSONResponse) VisitClosePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClosePetition403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ClosePetition403JSONResponse) VisitClosePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClosePetition404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ClosePetition404JSONResponse) VisitClosePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClosePetition409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ClosePetition409JSONResponse) VisitClosePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClosePetition500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ClosePetition500JSONResponse) VisitClosePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClosePetition503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ClosePetition503JSONResponse) VisitClosePetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenPetitionRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	PetitionId PetitionId `json:"petition_id"`
+}
+
+type OpenPetitionResponseObject interface {
+	VisitOpenPetitionResponse(w http.ResponseWriter) error
+}
+
+type OpenPetition200JSONResponse Petition
+
+func (response OpenPetition200JSONResponse) VisitOpenPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenPetition401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response OpenPetition401JSONResponse) VisitOpenPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenPetition403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response OpenPetition403JSONResponse) VisitOpenPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenPetition404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response OpenPetition404JSONResponse) VisitOpenPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenPetition409JSONResponse struct{ ConflictJSONResponse }
+
+func (response OpenPetition409JSONResponse) VisitOpenPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenPetition500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response OpenPetition500JSONResponse) VisitOpenPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenPetition503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response OpenPetition503JSONResponse) VisitOpenPetitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPetitionSheetRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	PetitionId PetitionId `json:"petition_id"`
+}
+
+type RecordPetitionSheetResponseObject interface {
+	VisitRecordPetitionSheetResponse(w http.ResponseWriter) error
+}
+
+type RecordPetitionSheet204Response struct {
+}
+
+func (response RecordPetitionSheet204Response) VisitRecordPetitionSheetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RecordPetitionSheet401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RecordPetitionSheet401JSONResponse) VisitRecordPetitionSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPetitionSheet403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RecordPetitionSheet403JSONResponse) VisitRecordPetitionSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPetitionSheet404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RecordPetitionSheet404JSONResponse) VisitRecordPetitionSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPetitionSheet500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RecordPetitionSheet500JSONResponse) VisitRecordPetitionSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPetitionSheet503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RecordPetitionSheet503JSONResponse) VisitRecordPetitionSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitionSignaturesRequestObject struct {
+	TenantId   TenantId   `json:"tenant_id"`
+	PetitionId PetitionId `json:"petition_id"`
+	Params     ListPetitionSignaturesParams
+}
+
+type ListPetitionSignaturesResponseObject interface {
+	VisitListPetitionSignaturesResponse(w http.ResponseWriter) error
+}
+
+type ListPetitionSignatures200JSONResponse PetitionSignaturePage
+
+func (response ListPetitionSignatures200JSONResponse) VisitListPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitionSignatures400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPetitionSignatures400JSONResponse) VisitListPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitionSignatures401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPetitionSignatures401JSONResponse) VisitListPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitionSignatures403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListPetitionSignatures403JSONResponse) VisitListPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitionSignatures404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPetitionSignatures404JSONResponse) VisitListPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitionSignatures500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListPetitionSignatures500JSONResponse) VisitListPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPetitionSignatures503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListPetitionSignatures503JSONResponse) VisitListPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemovePetitionSignatureRequestObject struct {
+	TenantId    TenantId            `json:"tenant_id"`
+	PetitionId  PetitionId          `json:"petition_id"`
+	SignatureId PetitionSignatureId `json:"signature_id"`
+}
+
+type RemovePetitionSignatureResponseObject interface {
+	VisitRemovePetitionSignatureResponse(w http.ResponseWriter) error
+}
+
+type RemovePetitionSignature204Response struct {
+}
+
+func (response RemovePetitionSignature204Response) VisitRemovePetitionSignatureResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemovePetitionSignature401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RemovePetitionSignature401JSONResponse) VisitRemovePetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemovePetitionSignature403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemovePetitionSignature403JSONResponse) VisitRemovePetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemovePetitionSignature404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RemovePetitionSignature404JSONResponse) VisitRemovePetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemovePetitionSignature500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RemovePetitionSignature500JSONResponse) VisitRemovePetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemovePetitionSignature503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RemovePetitionSignature503JSONResponse) VisitRemovePetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListShiftsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListShiftsParams
@@ -44596,6 +47064,18 @@ type StrictServerInterface interface {
 	// GetPublicOpenAPI The public API reference
 	// (GET /v1/openapi.json)
 	GetPublicOpenAPI(ctx context.Context, request GetPublicOpenAPIRequestObject) (GetPublicOpenAPIResponseObject, error)
+	// GetPublicPetition A petition's page
+	// (GET /v1/petition)
+	GetPublicPetition(ctx context.Context, request GetPublicPetitionRequestObject) (GetPublicPetitionResponseObject, error)
+	// GetPetitionSignatureConfirmation What a petition's confirmation link is for
+	// (GET /v1/petition/confirm)
+	GetPetitionSignatureConfirmation(ctx context.Context, request GetPetitionSignatureConfirmationRequestObject) (GetPetitionSignatureConfirmationResponseObject, error)
+	// ConfirmPetitionSignature Confirm a signature
+	// (POST /v1/petition/confirm)
+	ConfirmPetitionSignature(ctx context.Context, request ConfirmPetitionSignatureRequestObject) (ConfirmPetitionSignatureResponseObject, error)
+	// SignPetition Sign a petition
+	// (POST /v1/petition/sign)
+	SignPetition(ctx context.Context, request SignPetitionRequestObject) (SignPetitionResponseObject, error)
 	// SignUp Ask to get a tenant's email
 	// (POST /v1/signup)
 	SignUp(ctx context.Context, request SignUpRequestObject) (SignUpResponseObject, error)
@@ -45031,6 +47511,36 @@ type StrictServerInterface interface {
 	// SetVolunteering Set a person's skills and availability
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/volunteering)
 	SetVolunteering(ctx context.Context, request SetVolunteeringRequestObject) (SetVolunteeringResponseObject, error)
+	// ListPetitions The workspace's petitions
+	// (GET /v1/tenants/{tenant_id}/petitions)
+	ListPetitions(ctx context.Context, request ListPetitionsRequestObject) (ListPetitionsResponseObject, error)
+	// CreatePetition Write a petition
+	// (POST /v1/tenants/{tenant_id}/petitions)
+	CreatePetition(ctx context.Context, request CreatePetitionRequestObject) (CreatePetitionResponseObject, error)
+	// DeletePetition Delete a petition
+	// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id})
+	DeletePetition(ctx context.Context, request DeletePetitionRequestObject) (DeletePetitionResponseObject, error)
+	// GetPetition One petition
+	// (GET /v1/tenants/{tenant_id}/petitions/{petition_id})
+	GetPetition(ctx context.Context, request GetPetitionRequestObject) (GetPetitionResponseObject, error)
+	// UpdatePetition Change a petition
+	// (PUT /v1/tenants/{tenant_id}/petitions/{petition_id})
+	UpdatePetition(ctx context.Context, request UpdatePetitionRequestObject) (UpdatePetitionResponseObject, error)
+	// ClosePetition Close a petition
+	// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/close)
+	ClosePetition(ctx context.Context, request ClosePetitionRequestObject) (ClosePetitionResponseObject, error)
+	// OpenPetition Open a petition for signatures
+	// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/open)
+	OpenPetition(ctx context.Context, request OpenPetitionRequestObject) (OpenPetitionResponseObject, error)
+	// RecordPetitionSheet Record a signature sheet
+	// (POST /v1/tenants/{tenant_id}/petitions/{petition_id}/signature-sheet)
+	RecordPetitionSheet(ctx context.Context, request RecordPetitionSheetRequestObject) (RecordPetitionSheetResponseObject, error)
+	// ListPetitionSignatures Who signed a petition
+	// (GET /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures)
+	ListPetitionSignatures(ctx context.Context, request ListPetitionSignaturesRequestObject) (ListPetitionSignaturesResponseObject, error)
+	// RemovePetitionSignature Remove a signature
+	// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
+	RemovePetitionSignature(ctx context.Context, request RemovePetitionSignatureRequestObject) (RemovePetitionSignatureResponseObject, error)
 	// ListShifts The workspace's shifts
 	// (GET /v1/tenants/{tenant_id}/shifts)
 	ListShifts(ctx context.Context, request ListShiftsRequestObject) (ListShiftsResponseObject, error)
@@ -45624,6 +48134,117 @@ func (sh *strictHandler) GetPublicOpenAPI(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPublicOpenAPIResponseObject); ok {
 		if err := validResponse.VisitGetPublicOpenAPIResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicPetition operation middleware
+func (sh *strictHandler) GetPublicPetition(w http.ResponseWriter, r *http.Request, params GetPublicPetitionParams) {
+	var request GetPublicPetitionRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicPetition(ctx, request.(GetPublicPetitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicPetition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicPetitionResponseObject); ok {
+		if err := validResponse.VisitGetPublicPetitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPetitionSignatureConfirmation operation middleware
+func (sh *strictHandler) GetPetitionSignatureConfirmation(w http.ResponseWriter, r *http.Request, params GetPetitionSignatureConfirmationParams) {
+	var request GetPetitionSignatureConfirmationRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPetitionSignatureConfirmation(ctx, request.(GetPetitionSignatureConfirmationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPetitionSignatureConfirmation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPetitionSignatureConfirmationResponseObject); ok {
+		if err := validResponse.VisitGetPetitionSignatureConfirmationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmPetitionSignature operation middleware
+func (sh *strictHandler) ConfirmPetitionSignature(w http.ResponseWriter, r *http.Request, params ConfirmPetitionSignatureParams) {
+	var request ConfirmPetitionSignatureRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmPetitionSignature(ctx, request.(ConfirmPetitionSignatureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmPetitionSignature")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmPetitionSignatureResponseObject); ok {
+		if err := validResponse.VisitConfirmPetitionSignatureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SignPetition operation middleware
+func (sh *strictHandler) SignPetition(w http.ResponseWriter, r *http.Request, params SignPetitionParams) {
+	var request SignPetitionRequestObject
+
+	request.Params = params
+
+	var body SignPetitionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SignPetition(ctx, request.(SignPetitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SignPetition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SignPetitionResponseObject); ok {
+		if err := validResponse.VisitSignPetitionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -49885,6 +52506,291 @@ func (sh *strictHandler) SetVolunteering(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetVolunteeringResponseObject); ok {
 		if err := validResponse.VisitSetVolunteeringResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPetitions operation middleware
+func (sh *strictHandler) ListPetitions(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPetitionsParams) {
+	var request ListPetitionsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPetitions(ctx, request.(ListPetitionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPetitions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPetitionsResponseObject); ok {
+		if err := validResponse.VisitListPetitionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePetition operation middleware
+func (sh *strictHandler) CreatePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreatePetitionRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreatePetitionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreatePetition(ctx, request.(CreatePetitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePetition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePetitionResponseObject); ok {
+		if err := validResponse.VisitCreatePetitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePetition operation middleware
+func (sh *strictHandler) DeletePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	var request DeletePetitionRequestObject
+
+	request.TenantId = tenantId
+	request.PetitionId = petitionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeletePetition(ctx, request.(DeletePetitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePetition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePetitionResponseObject); ok {
+		if err := validResponse.VisitDeletePetitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPetition operation middleware
+func (sh *strictHandler) GetPetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	var request GetPetitionRequestObject
+
+	request.TenantId = tenantId
+	request.PetitionId = petitionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPetition(ctx, request.(GetPetitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPetition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPetitionResponseObject); ok {
+		if err := validResponse.VisitGetPetitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePetition operation middleware
+func (sh *strictHandler) UpdatePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	var request UpdatePetitionRequestObject
+
+	request.TenantId = tenantId
+	request.PetitionId = petitionId
+
+	var body UpdatePetitionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdatePetition(ctx, request.(UpdatePetitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePetition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePetitionResponseObject); ok {
+		if err := validResponse.VisitUpdatePetitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClosePetition operation middleware
+func (sh *strictHandler) ClosePetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	var request ClosePetitionRequestObject
+
+	request.TenantId = tenantId
+	request.PetitionId = petitionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ClosePetition(ctx, request.(ClosePetitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClosePetition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClosePetitionResponseObject); ok {
+		if err := validResponse.VisitClosePetitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OpenPetition operation middleware
+func (sh *strictHandler) OpenPetition(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	var request OpenPetitionRequestObject
+
+	request.TenantId = tenantId
+	request.PetitionId = petitionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.OpenPetition(ctx, request.(OpenPetitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OpenPetition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OpenPetitionResponseObject); ok {
+		if err := validResponse.VisitOpenPetitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordPetitionSheet operation middleware
+func (sh *strictHandler) RecordPetitionSheet(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId) {
+	var request RecordPetitionSheetRequestObject
+
+	request.TenantId = tenantId
+	request.PetitionId = petitionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RecordPetitionSheet(ctx, request.(RecordPetitionSheetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordPetitionSheet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordPetitionSheetResponseObject); ok {
+		if err := validResponse.VisitRecordPetitionSheetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPetitionSignatures operation middleware
+func (sh *strictHandler) ListPetitionSignatures(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, params ListPetitionSignaturesParams) {
+	var request ListPetitionSignaturesRequestObject
+
+	request.TenantId = tenantId
+	request.PetitionId = petitionId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPetitionSignatures(ctx, request.(ListPetitionSignaturesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPetitionSignatures")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPetitionSignaturesResponseObject); ok {
+		if err := validResponse.VisitListPetitionSignaturesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemovePetitionSignature operation middleware
+func (sh *strictHandler) RemovePetitionSignature(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, signatureId PetitionSignatureId) {
+	var request RemovePetitionSignatureRequestObject
+
+	request.TenantId = tenantId
+	request.PetitionId = petitionId
+	request.SignatureId = signatureId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemovePetitionSignature(ctx, request.(RemovePetitionSignatureRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemovePetitionSignature")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemovePetitionSignatureResponseObject); ok {
+		if err := validResponse.VisitRemovePetitionSignatureResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
