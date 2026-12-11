@@ -55,7 +55,7 @@ function ContactView({ legal }: { legal: Record<LegalSlug, string> }) {
           links: [
             { label: t("nav.docs"), href: "/docs" },
             { label: t("nav.faq"), href: "/#faq" },
-            { label: t("nav.security"), href: "/#security" },
+            { label: t("nav.security"), href: "/security" },
             { label: legal.accessibility, href: "/accessibility" },
             { label: legal.privacy, href: "/privacy" },
           ],

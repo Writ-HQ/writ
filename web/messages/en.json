@@ -15,8 +15,8 @@
     },
     "nav": {
       "home": "Writ home",
-      "product": "Features",
-      "solutions": "Solutions",
+      "useCases": "Use cases",
+      "features": "Features",
       "company": "Company",
       "login": "Log in",
       "demo": "See a demo",
@@ -28,9 +28,8 @@
       "help": "Help centre",
       "privacy": "Privacy",
       "security": "Security",
-      "featureCard": "Read about the pilot",
       "manifesto": "Manifesto",
-      "solutionsCard": "See who Writ is for",
+      "useCasesCard": "See who Writ is for",
       "companyCard": "Read our manifesto"
     },
     "hero": {
@@ -477,6 +476,132 @@
       }
     },
     "signUp": "Sign up"
+  },
+  "Features": {
+    "metaTitle": "Features",
+    "badge": "Features",
+    "title": "Everything Writ does, in one place.",
+    "subtitle": "People, cases, email, petitions and more. All in both languages.",
+    "cards": {
+      "contacts": {
+        "title": "Everyone in one place.",
+        "desc": "People and households, with their whole history."
+      },
+      "casework": {
+        "title": "Nothing left waiting.",
+        "desc": "Follow each request from the first call to the answer. Quiet cases get flagged."
+      },
+      "automatic": {
+        "title": "Emails that send themselves.",
+        "desc": "Welcomes, birthday notes and reminders. You switch each one on."
+      },
+      "lists": {
+        "title": "Lists that keep up.",
+        "desc": "Choose by tag, city or language. They update themselves."
+      },
+      "consent": {
+        "title": "Consent, remembered.",
+        "desc": "Who said yes, to what, and when. Opt-outs are respected."
+      },
+      "forms": {
+        "title": "Forms in both languages.",
+        "desc": "A page where people can join. Share the link or put it on your website."
+      },
+      "payments": {
+        "title": "Get paid with a link.",
+        "desc": "Once or every month, straight into your own Stripe account."
+      },
+      "tasks": {
+        "title": "One shared to-do list.",
+        "desc": "What needs doing, who has it, and by when."
+      },
+      "volunteers": {
+        "title": "Fill every shift.",
+        "desc": "People sign up themselves. Writ counts their hours."
+      },
+      "petitions": {
+        "title": "Petitions people trust.",
+        "desc": "Every signature is confirmed by email."
+      },
+      "memberships": {
+        "title": "Members who stay.",
+        "desc": "See who is active and who is about to lapse. Writ can remind them first."
+      }
+    },
+    "pictures": {
+      "household": "Same household",
+      "volunteer": "Volunteer",
+      "case": "Case 142",
+      "caseTitle": "Passport renewal",
+      "step1": "Received",
+      "step2": "Assigned to Jordan",
+      "step3": "Agency replied",
+      "step4": "Closed",
+      "auto1": "Welcome",
+      "auto2": "Happy birthday",
+      "auto3": "Quiet case reminder",
+      "tag1": "Newsletter",
+      "tag2": "Halifax",
+      "tag3": "French",
+      "list": "Halifax, in French",
+      "listCount": "214 people",
+      "email": "Email",
+      "phone": "Phone",
+      "sms": "Text message",
+      "yes": "Said yes",
+      "no": "Said no",
+      "form_en": {
+        "language": "English",
+        "title": "Stay in touch",
+        "field": "Your email",
+        "button": "Sign me up"
+      },
+      "form_fr": {
+        "language": "Français",
+        "title": "Restons en contact",
+        "field": "Votre courriel",
+        "button": "Je m’inscris"
+      },
+      "payLink": "Payment link sent",
+      "payAmount": "$25 every month",
+      "paid": "Paid",
+      "task1": "Call the landlord",
+      "task2": "Book the hall",
+      "task3": "Print the flyers",
+      "shift": "Food bank, morning",
+      "shiftWhen": "Saturday, 9 to noon",
+      "shiftSpots": "1 place left",
+      "petition": "Keep the library open",
+      "petitionCount": "1,440 of 2,000 signatures",
+      "active": "Active",
+      "renewed": "Renewed",
+      "ending": "Ends soon"
+    },
+    "spotlight": {
+      "email": "Write it once, in English, French or both. Writ works out who should get it, and who shouldn’t.",
+      "social": "Facebook and Instagram messages arrive in one place, beside everything else you know about the person."
+    },
+    "compared": {
+      "eyebrow": "Compared",
+      "title": "More than a spreadsheet.",
+      "intro": "A spreadsheet remembers names. Writ remembers people.",
+      "what": "What it does",
+      "sheet": "Spreadsheet",
+      "yes": "Yes",
+      "no": "No",
+      "hand": "By hand",
+      "r1": "Keeps names and addresses",
+      "r2": "Records who agreed to hear from you",
+      "r3": "Finds people listed twice",
+      "r4": "Leaves out people who unsubscribed",
+      "r5": "Flags requests that have gone quiet",
+      "r6": "Shows each volunteer only their own lists",
+      "r7": "Records who exported what"
+    },
+    "closing": {
+      "title": "Bring your people together.",
+      "body": "Try it with your own list, or let us show you around."
+    }
   },
   "Auth": {
     "home": "Writ home",
@@ -1179,6 +1304,156 @@
       "linkedin": "LinkedIn cover",
       "ask": "Using our brand in a way this page doesn’t cover, or writing a story about us? <link>Email us</link>.",
       "subject": "The Writ brand"
+    }
+  },
+  "Security": {
+    "bar": "Security",
+    "policies": "Policies",
+    "title": "Security at Writ",
+    "subtitle": "People trust you with their names and their stories. Here is how Writ keeps them safe.",
+    "sections": {
+      "apart": "Kept apart from everyone else",
+      "canada": "Kept in Canada, and encrypted",
+      "signIn": "Signing in",
+      "roles": "Who can do what",
+      "log": "A record of what happened",
+      "files": "Files, email and payments",
+      "control": "You stay in control",
+      "status": "Where we are today",
+      "report": "Report a problem"
+    },
+    "hero": {
+      "title": "Your data stays yours.",
+      "body": "Writ serves people who compete with each other, so keeping every organisation apart comes before everything else.",
+      "apart": {
+        "title": "Walled off",
+        "body": "No other organisation can reach your data."
+      },
+      "canada": {
+        "title": "In Canada",
+        "body": "Stored in Canadian data centres, encrypted."
+      },
+      "signIn": {
+        "title": "Two steps in",
+        "body": "A password alone never opens Writ."
+      }
+    },
+    "walls": {
+      "label": "Three organisations side by side. You see the people in yours; the other two are closed to you.",
+      "yours": "Your organisation",
+      "other1": "Another organisation",
+      "other2": "Another organisation",
+      "seen": "Your team sees this",
+      "hidden": "Closed to you, and you to them"
+    },
+    "apart": {
+      "intro": "Two campaigns in the same riding could both use Writ. Neither would ever know.",
+      "p1": "<b>The database keeps the walls.</b> Every record belongs to one organisation, and the database itself refuses to show it to any other. A mistake in our code does not open the door.",
+      "p2": "<b>Every request is checked.</b> Writ confirms you are on that organisation’s team each time. To anyone else, it looks as though nothing is there.",
+      "p3": "<b>Offices and campaigns never mix.</b> Writ refuses to load a constituency office’s exported list into a campaign."
+    },
+    "canada": {
+      "intro": "Writ is built to keep your data in Amazon Web Services’ Canada (Central) region.",
+      "p1": "<b>Encrypted as it travels and where it rests.</b> That covers the connection to your browser, the database and your files.",
+      "p2": "<b>Never sold, shared or used to train AI.</b> We use it only to run Writ for you. That includes voter data.",
+      "p3": "<b>No tracking on this website.</b> No analytics, no advertising and no social media pixels.",
+      "more": "If you connect Facebook, Instagram or Stripe, what passes through them follows their own terms. See our <link>subprocessors</link>."
+    },
+    "signIn": {
+      "intro": "Everyone on your team signs in with a second step, or with a passkey. There are no exceptions, owners included.",
+      "methods": {
+        "passkey": {
+          "title": "Passkey",
+          "body": "Your fingerprint, face or device PIN. The safest choice."
+        },
+        "app": {
+          "title": "Authenticator app",
+          "body": "A six-digit code from your phone."
+        },
+        "key": {
+          "title": "Security key",
+          "body": "A small key you plug in or tap."
+        }
+      },
+      "p1": "<b>Guessing doesn’t work.</b> Five wrong passwords or codes lock the account.",
+      "p2": "<b>Sign-ins stay on the server.</b> Your browser holds one encrypted cookie that scripts on the page can’t read.",
+      "p3": "<b>Changes ask who you are.</b> Adding or removing a way to sign in means proving it’s you again.",
+      "more": "Our guide to <link>signing in</link> explains how to set up each one."
+    },
+    "roles": {
+      "intro": "Each person sees only what their role needs. You choose the role when you invite them and can change it any time.",
+      "can": "What they can do",
+      "yes": "Yes",
+      "no": "No",
+      "names": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "staff": "Staff",
+        "volunteer": "Volunteer"
+      },
+      "rows": {
+        "lists": "See the lists they are given",
+        "people": "Work with people and cases",
+        "write": "Write emails and posts, answer messages",
+        "send": "Send emails and approve posts",
+        "export": "Import and export people",
+        "team": "Manage the team",
+        "log": "Read the activity log, manage billing"
+      }
+    },
+    "log": {
+      "intro": "Exports, imports, role changes, deletions and sends are written down as they happen: who did it, and when. Owners can read the log in Settings. Nobody can edit it, not even an owner.",
+      "e1": {
+        "what": "Jordan Lee exported everyone",
+        "when": "Today, 9:14 a.m."
+      },
+      "e2": {
+        "what": "Sam Roy changed Alex Tremblay’s role to Staff",
+        "when": "Yesterday, 4:02 p.m."
+      },
+      "e3": {
+        "what": "Jordan Lee sent the mailing “Holiday hours”",
+        "when": "Monday, 10:30 a.m."
+      },
+      "caption": "An example, with made-up names."
+    },
+    "files": {
+      "intro": "The things people send you need care too.",
+      "p1": "<b>Documents are scanned first.</b> A file added to a case is checked for malware before anyone can open it. An infected one is deleted.",
+      "p2": "<b>Pictures lose their location.</b> Writ removes hidden details, such as where a photo was taken, from pictures you post or email.",
+      "p3": "<b>Writ never sees card numbers.</b> Payments happen on Stripe’s pages and go straight to your own Stripe account.",
+      "p4": "<b>No hidden trackers in email.</b> Writ doesn’t check who opened a message, and every mailing has an unsubscribe link."
+    },
+    "control": {
+      "intro": "It’s your data, so you decide what happens to it.",
+      "p1": "<b>Take it with you.</b> Owners and admins can export people to a file. Only the person who asked can download it, for 24 hours.",
+      "p2": "<b>Answer a request.</b> If someone asks what you hold about them, one report gathers it all.",
+      "p3": "<b>Erase for good.</b> When someone asks to be forgotten, we erase them, and a later import can’t bring them back.",
+      "more": "Our guide to <link>privacy and your data</link> has the steps."
+    },
+    "status": {
+      "intro": "We would rather tell you what isn’t done yet than have you find out.",
+      "test": {
+        "title": "Penetration test",
+        "body": "Not done yet. We plan to have independent experts try to break in before Writ launches."
+      },
+      "cert": {
+        "title": "Certifications",
+        "body": "None yet. Writ does not hold SOC 2 or ISO 27001."
+      },
+      "pilot": {
+        "title": "Still in development",
+        "body": "Writ is opening a pilot. This page describes how it is built, and some features are not turned on yet."
+      }
+    },
+    "report": {
+      "intro": "Found a weakness? Please tell us before telling anyone else, so we can fix it first.",
+      "p1": "<b>Tell us how.</b> The page, the steps and what happened. A screenshot helps.",
+      "p2": "<b>Leave people’s data alone.</b> If you come across any, stop there, and don’t keep or share it.",
+      "p3": "<b>Don’t slow it down for others.</b> Please don’t flood Writ with traffic or try to trick our team.",
+      "strip": "We read every report.",
+      "button": "Report a problem",
+      "subject": "Security report"
     }
   },
   "PublicPage": {
