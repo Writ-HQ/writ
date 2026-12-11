@@ -1,7 +1,7 @@
 {
   "Metadata": {
-    "title": "Writ — The campaign CRM built for Canada",
-    "description": "Contacts, lists, email, casework and your social inbox in one place, for candidates, riding associations, constituency offices and advocacy groups. Hosted in Canada."
+    "title": "Writ — The CRM built for Canadian organisations",
+    "description": "Contacts, email, casework and your social inbox in one place, for constituency offices, campaigns, advocacy groups, charities and businesses. Hosted in Canada."
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -10,7 +10,7 @@
   },
   "Landing": {
     "announcement": {
-      "text": "Writ is opening a pilot for Canadian campaigns.",
+      "text": "Writ is opening a pilot for Canadian organisations.",
       "cta": "See a demo"
     },
     "nav": {
@@ -34,16 +34,16 @@
       "companyCard": "Read our manifesto"
     },
     "hero": {
-      "title": "Contacts, supporters, newsletters and your social inbox in one CRM built for advocacy campaigns.",
+      "title": "Contacts, casework, newsletters and your social inbox in one CRM built for Canadian organisations.",
       "words": {
         "w1": "Contacts",
-        "w2": "Supporters",
+        "w2": "Casework",
         "w3": "Newsletters",
         "w4": "Your social inbox"
       },
       "line2": "in one CRM built for",
-      "line3": "advocacy campaigns.",
-      "subtitle": "Built for advocacy groups and Canadian campaigns, with your data kept in Canada.",
+      "line3": "Canadian organisations.",
+      "subtitle": "For public offices, campaigns, charities, advocacy groups and businesses, with your data kept in Canada.",
       "cta": "Join the waitlist",
       "visualLabel": "A preview of the Writ dashboard, with fictional data"
     },
@@ -56,14 +56,14 @@
       },
       "features": {
         "newsletters": "Newsletters",
-        "sms": "SMS",
-        "surveys": "Surveys",
-        "websites": "Websites",
-        "appointments": "Appointments",
-        "calls": "Call tracking",
-        "reputation": "Reputation management",
-        "signing": "Document signing",
-        "casework": "Casework"
+        "casework": "Casework",
+        "petitions": "Petitions",
+        "memberships": "Memberships",
+        "shifts": "Volunteer shifts",
+        "payments": "Payments",
+        "forms": "Signup forms",
+        "automations": "Automatic emails",
+        "tasks": "Tasks"
       }
     },
     "stats": {
@@ -75,16 +75,16 @@
       "canada": {
         "value": "100%",
         "unit": "hosted in Canada",
-        "note": "Your campaign's data stays in Canadian data centres."
+        "note": "Your organisation's data stays in Canadian data centres."
       },
       "place": {
         "value": "1",
         "unit": "place for everything",
-        "note": "Contacts, email, social and volunteers, no more spreadsheets."
+        "note": "Contacts, email, social and your team's work, with no more spreadsheets."
       }
     },
     "overview": {
-      "title1": "Know every supporter.",
+      "title1": "Know the people you serve.",
       "title2": "Reach them where they are.",
       "contacts": {
         "title": "Contacts",
@@ -92,15 +92,47 @@
       },
       "lists": {
         "title": "Lists and segments",
-        "desc": "Build lists by riding, tag or interest. They update themselves."
+        "desc": "Build lists by tag, city, language or interest. They update themselves."
+      },
+      "casework": {
+        "title": "Casework",
+        "desc": "Every request tracked from first contact to resolution, with nothing left waiting."
       },
       "email": {
         "title": "Email",
         "desc": "Send to a list or everyone, only to people who said yes."
       },
+      "forms": {
+        "title": "Signup forms",
+        "desc": "A page people can join from, in both languages, to share as a link or add to your website."
+      },
+      "automations": {
+        "title": "Automatic emails",
+        "desc": "Welcomes, birthday notes and reminders that send themselves. Switch each one on or off."
+      },
       "social": {
         "title": "Social inbox",
         "desc": "Facebook and Instagram messages in one inbox, matched to your contacts."
+      },
+      "petitions": {
+        "title": "Petitions",
+        "desc": "A public page to sign, with every signature confirmed by email."
+      },
+      "payments": {
+        "title": "Payments",
+        "desc": "Links that take one-time or monthly payments, straight to your own Stripe account."
+      },
+      "memberships": {
+        "title": "Memberships",
+        "desc": "Who is a member, who is about to lapse, and a reminder before they do."
+      },
+      "shifts": {
+        "title": "Volunteer shifts",
+        "desc": "Post a shift, let people sign up themselves, and keep count of their hours."
+      },
+      "tasks": {
+        "title": "Tasks",
+        "desc": "One shared list of what your team needs to do, who is doing it and by when."
       },
       "volunteers": {
         "title": "Volunteers and roles",
@@ -110,38 +142,18 @@
         "title": "Consent and privacy",
         "desc": "Consent and opt-outs tracked for every person, on every channel."
       },
-      "texts": {
-        "title": "Texts and calls",
-        "desc": "Two-way texting, a record of every call, and an automatic text when you miss one."
-      },
-      "appointments": {
-        "title": "Appointments",
-        "desc": "Office hours and meetings people can book themselves, with reminders by email and text."
-      },
-      "automations": {
-        "title": "Automatic follow-ups",
-        "desc": "Thank-yous, birthday notes and reminders that send themselves. Switch each one on or off."
-      },
-      "reviews": {
-        "title": "Reviews and reputation",
-        "desc": "Ask for reviews, reply from one place, and see whether people are finding you."
-      },
-      "websites": {
-        "title": "Websites and forms",
-        "desc": "A simple website, signup forms and surveys, set up from a template."
-      },
-      "casework": {
-        "title": "Casework",
-        "desc": "Every request tracked from first contact to resolution, with nothing left waiting."
+      "connect": {
+        "title": "Connected tools",
+        "desc": "An API and webhooks, so the other software you use stays in step."
       }
     },
     "features": {
       "contacts": {
         "eyebrow": "Contacts and households",
-        "title": "Every supporter, household and conversation in one record.",
+        "title": "Every person, household and conversation in one record.",
         "b1": "Import a spreadsheet: check a preview first, and undo it if something looks wrong.",
         "b2": "Group people into households at the same address.",
-        "b3": "Tags and custom fields that fit your riding.",
+        "b3": "Tags and custom fields that fit the way you work.",
         "b4": "Saved lists that update themselves as people change.",
         "b5": "Find and merge duplicates, keeping each record's details and consent history.",
         "cta": "Explore contacts"
@@ -191,38 +203,41 @@
         "b1": "Consent and opt-out recorded per person, per channel.",
         "b2": "Erase a person on request, and keep them out of future imports.",
         "b3": "Every export, import, role change and send is recorded.",
-        "b4": "Your supporters' data is never sold or shared.",
+        "b4": "Your people's data is never sold or shared.",
         "cta": "Explore privacy"
       }
     },
     "builtFor": {
-      "title1": "Built for the people",
-      "title2": "who run campaigns and serve constituents.",
+      "title1": "Built for organisations",
+      "title2": "that answer to people.",
       "cta": "Join the waitlist",
-      "candidates": {
-        "title": "Candidates",
-        "desc": "From nomination to election day, every supporter, volunteer and door in one place."
-      },
-      "ridings": {
-        "title": "Riding associations",
-        "cardTitle": "Riding\nAssociations",
-        "desc": "Keep your members, donors and volunteers organized between elections, not only during them."
-      },
       "offices": {
         "title": "Constituency offices",
         "desc": "Answer every constituent who writes and follow each case through, all year round."
       },
+      "campaigns": {
+        "title": "Political campaigns",
+        "desc": "Keep supporters, volunteers and members together, from nomination to election day and between elections."
+      },
       "advocacy": {
         "title": "Advocacy groups",
-        "desc": "Grow a list of supporters across the country and answer every message they send."
+        "desc": "Gather signatures, grow your list across the country and answer every message."
+      },
+      "charities": {
+        "title": "Charities and nonprofits",
+        "desc": "Look after your members, donors and volunteers, and fill every shift."
+      },
+      "businesses": {
+        "title": "Businesses",
+        "desc": "Keep your customers, their messages and your team's follow-ups in one place."
       }
     },
     "security": {
       "title1": "Your data",
       "title2": "stays yours.",
       "isolated": {
-        "title": "Walled off from every other campaign",
-        "desc": "Each campaign's data is separated in the database itself. No other campaign can reach it, even by mistake."
+        "title": "Walled off from every other organisation",
+        "desc": "Each organisation's data is separated in the database itself. No other organisation can reach it, even by mistake."
       },
       "canada": {
         "title": "Stored in Canada",
@@ -244,35 +259,35 @@
       "cta": "See a demo",
       "q1": {
         "q": "What is Writ?",
-        "a": "Writ is a CRM for political campaigns in Canada. It brings your contacts, lists, email, social media messages and volunteers into one place, in English and French."
+        "a": "Writ is a CRM for organisations in Canada. It brings your contacts, casework, email and social media messages into one place, in English and French."
       },
       "q2": {
         "q": "Who is Writ for?",
-        "a": "Candidates, riding associations, constituency offices and advocacy groups of any size, at any level of government. Writ is non-partisan and works with campaigns and offices across the political spectrum."
+        "a": "Constituency offices, political campaigns, advocacy groups, charities, nonprofits and businesses of any size. You see the tools that suit your kind of organisation. Writ is non-partisan and works with offices and campaigns across the political spectrum."
       },
       "q3": {
         "q": "Where is our data stored?",
-        "a": "In Canadian data centres. Your data does not leave Canada."
+        "a": "In Canadian data centres. Services you choose to connect, such as Facebook, Instagram or Stripe, keep what passes through them under their own terms."
       },
       "q4": {
-        "q": "Can other campaigns see our data?",
-        "a": "No. Each campaign's data is separated in the database itself, and every request is checked against your team's membership. Another campaign cannot reach your data, even by mistake."
+        "q": "Can other organisations see our data?",
+        "a": "No. Each organisation's data is separated in the database itself, and every request is checked against your team's membership. Another organisation cannot reach your data, even by mistake."
       },
       "q5": {
         "q": "Is Writ available in French?",
         "a": "Yes. Every screen, email template and form is available in English and French, and each of your contacts can be reached in the language they prefer."
       },
       "q6": {
-        "q": "Do you sell or share voter data?",
-        "a": "Never. Your supporters' data belongs to your campaign. We do not sell it, share it or use it for anything else."
+        "q": "Do you sell or share our contacts' data?",
+        "a": "Never. It belongs to your organisation. We do not sell it, share it or use it for anything but providing Writ to you. That includes voter data."
       },
       "q7": {
         "q": "When can we start?",
-        "a": "We are opening a pilot for a small number of campaigns. Book a demo and we will be in touch."
+        "a": "We are opening a pilot for a small number of organisations. Ask for a demo and we will be in touch."
       }
     },
     "closing": {
-      "title1": "Your whole campaign.",
+      "title1": "Your whole organisation.",
       "title2": "One place.",
       "demo": "See a demo",
       "start": "Join the waitlist"
@@ -292,14 +307,14 @@
       "security": "Security",
       "accessibility": "Accessibility",
       "notesTitle": "Notes",
-      "n1": "Writ is non-partisan software. It offers the same service to campaigns across the political spectrum and does not endorse, support or oppose any candidate, party, position or referendum outcome.",
-      "n2": "Supporter data is stored in Canadian data centres and is encrypted in transit and at rest. It is not transferred outside Canada for storage or processing.",
-      "n3": "Each campaign owns the data it puts into Writ. Writ processes that data only to provide the service to that campaign, and never sells it, shares it with another campaign or uses it for any other purpose, including training AI models.",
-      "n4": "Each campaign's data is separated from every other campaign's in the database itself, and every request is checked against the campaign's own team. Access within a campaign follows the roles its owners and admins assign.",
-      "n5": "Writ is in development. Features described on this page may not all be available during the pilot. Availability, pricing and terms are confirmed with each campaign when it joins.",
+      "n1": "Writ is non-partisan software. It offers the same service to organisations across the political spectrum and does not endorse, support or oppose any candidate, party, position or referendum outcome.",
+      "n2": "The data you keep in Writ is stored in Canadian data centres and is encrypted in transit and at rest. Writ does not transfer it outside Canada for storage or processing, other than through services you choose to connect, such as those in note 8.",
+      "n3": "Each organisation owns the data it puts into Writ. Writ processes that data only to provide the service to that organisation, and never sells it, shares it with another organisation or uses it for any other purpose, including training AI models.",
+      "n4": "Each organisation's data is separated from every other organisation's in the database itself, and every request is checked against the organisation's own team. Access within an organisation follows the roles its owners and admins assign.",
+      "n5": "Writ is in development. Features described on this page may not all be available during the pilot, and some depend on the kind of organisation: petitions are for campaigns, advocacy groups and charities; memberships and volunteer shifts for advocacy groups and charities; payments for advocacy groups, charities and businesses. Availability, pricing and terms are confirmed with each organisation when it joins.",
       "n6": "Writ is not affiliated with Elections Canada, with any provincial, territorial or municipal elections authority, or with any political party. Lists of electors supplied by an elections authority remain subject to that authority's rules on their use.",
-      "n7": "Each campaign remains responsible for complying with the election, election finance, privacy and anti-spam laws that apply to it, including Canada's Anti-Spam Legislation (CASL). Writ provides tools to record consent and handle unsubscribes, but does not give legal advice.",
-      "n8": "Email is delivered through Amazon Web Services in Canada. Facebook and Instagram features use Meta's platforms, require each campaign to connect its own accounts, and are subject to Meta's terms.",
+      "n7": "Each organisation remains responsible for complying with the laws that apply to it, including privacy and anti-spam law, such as Canada's Anti-Spam Legislation (CASL), and election and election finance law for campaigns. Writ provides tools to record consent and handle unsubscribes, but does not give legal advice.",
+      "n8": "Email is delivered through Amazon Web Services in Canada. Facebook and Instagram features use Meta's platforms, and payments are processed by Stripe. Both require each organisation to connect its own accounts, are subject to those companies' terms, and may involve processing outside Canada.",
       "n9": "Every team member signs in with multi-factor authentication. Exports, role changes, sends and other sensitive actions are recorded in a log that cannot be edited or deleted.",
       "n10": "Facebook and Instagram are trademarks of Meta Platforms, Inc.; Writ is not affiliated with or endorsed by Meta. Names, places and figures in product images are fictional. For more information, see the <terms>Terms of service</terms> and the <privacy>Privacy policy</privacy>.",
       "copyright": "© {year} Writ",

@@ -514,15 +514,11 @@ here as its checks pass.
       - [ ] Check the three buttons' logos against each company's
             branding rules.
 
-- **Logos in the landing page band.** The Facebook, Instagram and X
+- **Logos in the landing page band.** The Facebook and Instagram
   logos (web/src/components/landing/brand-logos.tsx, shapes from Simple
   Icons, CC0) must be checked against each owner's current brand
-  guidelines: Meta's for Facebook and Instagram, X's for X. AWS may appear
+  guidelines (Meta's). AWS may appear
   only as the official "Powered by AWS" badge, under AWS's trademark terms.
-
-- **X (Twitter) in the landing page band.** X is named in the band (web/src/lib/built-with.ts) before Writ connects to it. By
-  launch, either build the X integration (API access and its cost, terms,
-  and naming X in the privacy policy) or take X out of the band.
 
 - **Waitlist database.** Signups (names, email addresses, organisations)
   are saved to the database in WAITLIST_DATABASE_URL by the web app
@@ -545,15 +541,11 @@ here as its checks pass.
   /[locale]/preview, which renders the dashboard with fictional data
   only and reads no session. Checked on a local production build.
 
-- **Features named on the landing page.** The band
-  (web/src/lib/built-with.ts) and the feature grid (Overview in
-  web/src/components/landing/sections.tsx) name SMS and calls,
-  casework (also on the constituency offices card in Built for),
-  surveys, websites, appointments, automatic follow-ups, reviews and
-  reputation, and document signing. None of these are built, and some
-  are not on the roadmap yet (docs/product-plan.md). Before promoting the
-  site beyond the waitlist, build them, mark them as coming, or take them
-  out, so the page does not promise what Writ cannot do.
+- **Features named on the landing page.** Done 2026-12-11: the band
+  (web/src/lib/built-with.ts) and the feature grid name only what is
+  built, for every kind of organisation. Payments are named but stay off
+  in deployed environments until #123: turn them on, or take them out,
+  before the site is promoted beyond the waitlist.
 
 - **Legal pages.** /privacy, /terms, /dpa, /acceptable-use, /cookies and
   /subprocessors (web/src/content/legal) are drafts written from what Writ

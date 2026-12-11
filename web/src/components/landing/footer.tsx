@@ -87,10 +87,11 @@ export function Footer() {
               <LinkColumn
                 title={f("solutions")}
                 links={[
-                  { label: t("builtFor.candidates.title"), href: "/#built-for" },
-                  { label: t("builtFor.ridings.title"), href: "/#built-for" },
                   { label: t("builtFor.offices.title"), href: "/#built-for" },
+                  { label: t("builtFor.campaigns.title"), href: "/#built-for" },
                   { label: t("builtFor.advocacy.title"), href: "/#built-for" },
+                  { label: t("builtFor.charities.title"), href: "/#built-for" },
+                  { label: t("builtFor.businesses.title"), href: "/#built-for" },
                 ]}
               />
               <LinkColumn

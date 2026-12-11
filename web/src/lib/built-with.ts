@@ -1,24 +1,23 @@
 import type { LogoKey } from "@/components/landing/brand-logos";
 
 // What the landing page's moving band shows: what Writ does, then the
-// social platforms campaigns connect. Features have an outline icon and a
+// social platforms its customers connect. Features have an outline icon and a
 // translated name (Landing.band.features); platforms have their logo and
 // their own name. Add or remove entries here, not in the component.
 //
-// Several features are planned rather than built (docs/before-launch.md).
-// X (Twitter) is listed ahead of its integration. AWS and Zitadel are
-// left out by choice; they are still in subprocessors.ts.
+// Only what Writ does today is listed. AWS and Zitadel are left out by
+// choice; they are still in subprocessors.ts.
 
 export type FeatureKey =
   | "newsletters"
-  | "sms"
-  | "surveys"
-  | "websites"
-  | "appointments"
-  | "calls"
-  | "reputation"
-  | "signing"
-  | "casework";
+  | "casework"
+  | "petitions"
+  | "memberships"
+  | "shifts"
+  | "payments"
+  | "forms"
+  | "automations"
+  | "tasks";
 
 export type BandItem =
   | { kind: "feature"; key: FeatureKey }
@@ -31,15 +30,14 @@ export type BandItem =
 
 export const bandItems: BandItem[] = [
   { kind: "feature", key: "newsletters" },
-  { kind: "feature", key: "sms" },
-  { kind: "feature", key: "surveys" },
-  { kind: "feature", key: "websites" },
-  { kind: "feature", key: "appointments" },
-  { kind: "feature", key: "calls" },
-  { kind: "feature", key: "reputation" },
-  { kind: "feature", key: "signing" },
   { kind: "feature", key: "casework" },
+  { kind: "feature", key: "petitions" },
+  { kind: "feature", key: "memberships" },
+  { kind: "feature", key: "shifts" },
+  { kind: "feature", key: "payments" },
+  { kind: "feature", key: "forms" },
+  { kind: "feature", key: "automations" },
+  { kind: "feature", key: "tasks" },
   { kind: "platform", name: "Facebook", logo: "facebook" },
   { kind: "platform", name: "Instagram", logo: "instagram" },
-  { kind: "platform", name: "X (Twitter)", logo: "x" },
 ];

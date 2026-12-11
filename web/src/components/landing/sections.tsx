@@ -8,6 +8,7 @@ import {
   CalendarSolid,
   ChatSolid,
   Check,
+  ClipboardSolid,
   GlobeSolid,
   KeySolid,
   LayersSolid,
@@ -16,9 +17,9 @@ import {
   LockSolid,
   MailSolid,
   MapleLeafRed,
-  PhoneSolid,
   Plus,
   ShieldSolid,
+  SignatureSolid,
   StarSolid,
   UsersSolid,
 } from "@/components/ui/icons";
@@ -63,10 +64,10 @@ export function Stats() {
   );
 }
 
-// The six parts of the product. Measurements from the reference: 128px
+// The parts of the product, only those that are built. Measurements from the reference: 128px
 // above and below; a 135x138 picture, 24px gap and the heading centred
 // beside it; 32px down to a frame with 6% hairlines top and bottom and 32px
-// inside; two rows of three, 32px between rows and 31px between columns,
+// inside; rows of three, 32px between rows and 31px between columns,
 // with hairline dividers; each item a 20px title and a 16px/21px
 // description, 8px apart, inside 16px of padding.
 export function Overview() {
@@ -74,37 +75,45 @@ export function Overview() {
   type Key =
     | "contacts"
     | "lists"
+    | "casework"
     | "email"
+    | "forms"
+    | "automations"
     | "social"
+    | "petitions"
+    | "payments"
+    | "memberships"
+    | "shifts"
+    | "tasks"
     | "volunteers"
     | "consent"
-    | "texts"
-    | "appointments"
-    | "automations"
-    | "reviews"
-    | "websites"
-    | "casework";
+    | "connect";
   // Items with a section further down link to it; the rest have none yet.
   const rows: { key: Key; icon: IconType; href?: string }[][] = [
     [
       { key: "contacts", icon: UsersSolid, href: "#contacts" },
       { key: "lists", icon: ListSolid, href: "#contacts" },
+      { key: "casework", icon: BriefcaseSolid, href: "#casework" },
+    ],
+    [
       { key: "email", icon: MailSolid, href: "#email" },
-    ],
-    [
-      { key: "social", icon: ChatSolid, href: "#social" },
-      { key: "volunteers", icon: LayersSolid, href: "#volunteers" },
-      { key: "consent", icon: ShieldSolid, href: "#consent" },
-    ],
-    [
-      { key: "texts", icon: PhoneSolid },
-      { key: "appointments", icon: CalendarSolid },
+      { key: "forms", icon: BrowserSolid, href: "#email" },
       { key: "automations", icon: BoltSolid },
     ],
     [
-      { key: "reviews", icon: StarSolid },
-      { key: "websites", icon: BrowserSolid },
-      { key: "casework", icon: BriefcaseSolid, href: "#casework" },
+      { key: "social", icon: ChatSolid, href: "#social" },
+      { key: "petitions", icon: SignatureSolid },
+      { key: "payments", icon: LedgerSolid },
+    ],
+    [
+      { key: "memberships", icon: StarSolid },
+      { key: "shifts", icon: CalendarSolid },
+      { key: "tasks", icon: ClipboardSolid },
+    ],
+    [
+      { key: "volunteers", icon: LayersSolid, href: "#volunteers" },
+      { key: "consent", icon: ShieldSolid, href: "#consent" },
+      { key: "connect", icon: GlobeSolid },
     ],
   ];
   return (

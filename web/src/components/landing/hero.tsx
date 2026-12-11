@@ -2,13 +2,13 @@ import { useTranslations } from "next-intl";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import {
+  BoltSolid,
   BriefcaseSolid,
   BrowserSolid,
   CalendarSolid,
   ClipboardSolid,
+  LedgerSolid,
   MailSolid,
-  MessageSolid,
-  PhoneSolid,
   SignatureSolid,
   StarSolid,
 } from "@/components/ui/icons";
@@ -99,14 +99,14 @@ function HeroTitle() {
 // with 22px names and 28px icons.
 const FEATURE_ICONS: Record<FeatureKey, ComponentType<SVGProps<SVGSVGElement>>> = {
   newsletters: MailSolid,
-  sms: MessageSolid,
-  surveys: ClipboardSolid,
-  websites: BrowserSolid,
-  appointments: CalendarSolid,
-  calls: PhoneSolid,
-  reputation: StarSolid,
-  signing: SignatureSolid,
   casework: BriefcaseSolid,
+  petitions: SignatureSolid,
+  memberships: StarSolid,
+  shifts: CalendarSolid,
+  payments: LedgerSolid,
+  forms: BrowserSolid,
+  automations: BoltSolid,
+  tasks: ClipboardSolid,
 };
 
 /** Times the list repeats in each half of the loop: enough to be wider than the widest screen. */
