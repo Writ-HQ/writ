@@ -320,8 +320,11 @@ locals {
     # Decision 0033: second factor required, no self-registration, access
     # tokens for an hour (Zitadel's default is 12), English and French.
     # Refresh tokens keep Zitadel's defaults (30 days idle, 90 in all),
-    # longer than the web app's 12-hour session.
+    # longer than the web app's 12-hour session. Passkeys allowed (1;
+    # Zitadel's default, stated so it cannot change under us): one alone
+    # satisfies Force MFA (decision 0004, checked 2026-12-11).
     ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_FORCEMFA                       = "true"
+    ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_PASSWORDLESSTYPE               = "1"
     ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWREGISTER                  = "false"
     ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION = "true"
     ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_ACCESSTOKENLIFETIME           = "1h"

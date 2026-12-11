@@ -137,6 +137,31 @@ application issuing JWT access tokens and Force MFA on:
   `infra/modules/environment/zitadel*.tf`, runbook
   `docs/runbooks/zitadel.md`).
 
+## Passkeys and Force MFA (checked 2026-12-11)
+
+Issue #124. Against the local Zitadel, v4.21.0 as pinned for staging
+(infra/zitadel/release.json), with Login V2, Force MFA on and passkeys
+allowed, by `infra/zitadel/local/passkey-check.py` (a browser's virtual
+authenticator, with user verification, and the web app's PKCE sign-in):
+
+- **A passkey alone satisfies Force MFA.** Zitadel asked for nothing
+  more and returned to the web app's callback with a code. The ID
+  token's `amr` was `["user", "mfa"]`.
+- **The access token still has no `amr`,** as on Zitadel Cloud above, so
+  the API's MFA check stays off (before-launch.md, first item).
+- **A password alone is sent to "Set up 2-Factor"** (authenticator app
+  or security key), for a user without a passkey and for one with one:
+  a user who chooses their password must still enrol a second factor;
+  their passkey is not offered as one.
+- **Passkeys are allowed** in a new instance by Zitadel's default
+  (`PasswordlessType: 1`). Terraform and docker-compose now say so
+  (`ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_PASSWORDLESSTYPE`), and the
+  plan test pins it.
+
+So passkeys can be offered to everyone as the easier second step. Still
+to see on staging, with a real device: the same, through
+runbooks/pilot.md step 4. Run the script again after upgrading Zitadel.
+
 ## Follow-ups
 
 - **Admin tooling for the kill switch**: an endpoint, with a permission
