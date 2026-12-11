@@ -5,14 +5,19 @@ import type { components } from "../api/schema.gen";
 import { parseCredential, runSignInStep, type SignInFlowDeps } from "./sign-in-flow";
 
 type Step = components["schemas"]["SignInStep"];
+type Setup = components["schemas"]["SignInSetup"];
 
-function harness(answer: ApiResult<Step>, state?: string) {
+function harness(answer: ApiResult<Step>, state?: string, setup?: ApiResult<Setup>) {
   const calls: { operation: string; body: Record<string, unknown> }[] = [];
   const cookie = { value: state };
   const deps: SignInFlowDeps = {
     call: async (operation, body) => {
       calls.push({ operation, body });
       return answer;
+    },
+    callSetup: async (body) => {
+      calls.push({ operation: "setup", body });
+      return setup ?? { ok: false, problem: "unavailable" };
     },
     state: () => cookie.value,
     saveState: (s) => (cookie.value = s),
@@ -95,6 +100,80 @@ describe("runSignInStep", () => {
     expect(await runSignInStep(withState.deps, { step: "code" }, form({ intent: "other" }))).toEqual({ step: "code", error: "invalid" });
     expect(h.calls).toHaveLength(0);
     expect(withState.calls).toHaveLength(0);
+  });
+});
+
+describe("adding a second step", () => {
+  const methods = ["passkey", "authenticator_app", "security_key"] as const;
+
+  it("offers the methods the API allows, or none", async () => {
+    const h = harness({ ok: true, data: { next: "setup_required", state: "s1", setup_methods: [...methods] } }, "s0");
+    const view = await runSignInStep(h.deps, { step: "password" }, form({ intent: "password", password: "Fictional-1!" }));
+    expect(view).toEqual({ step: "setup_required", setupMethods: [...methods] });
+    expect(h.cookie.value).toBe("s1");
+    const none = harness({ ok: true, data: { next: "setup_required" } }, "s0");
+    expect(await runSignInStep(none.deps, { step: "password" }, form({ intent: "password", password: "x" }))).toEqual({
+      step: "setup_required",
+      setupMethods: [],
+    });
+    expect(none.cookie.value).toBeUndefined();
+  });
+
+  it("shows an authenticator app's QR code and key, drawn here", async () => {
+    const uri = "otpauth://totp/Writ:pat@example.org?secret=FICTIONALSECRET&issuer=Writ";
+    const h = harness({ ok: false, problem: "unavailable" }, "s1", {
+      ok: true,
+      data: { state: "s2", method: "authenticator_app", totp_uri: uri, totp_secret: "FICTIONALSECRET" },
+    });
+    const view = await runSignInStep(h.deps, { step: "setup_required", setupMethods: [...methods] }, form({ intent: "setup", method: "authenticator_app" }));
+    expect(h.calls).toEqual([{ operation: "setup", body: { state: "s1", method: "authenticator_app" } }]);
+    expect(h.cookie.value).toBe("s2");
+    expect(view.step).toBe("setup");
+    expect(view.setupMethods).toEqual([...methods]);
+    expect(view.setup?.secret).toBe("FICTIONALSECRET");
+    const svg = Buffer.from(view.setup!.qr!.replace("data:image/svg+xml;base64,", ""), "base64").toString();
+    expect(svg).toMatch(/^<svg/);
+  });
+
+  it("passes a passkey's creation options to the browser", async () => {
+    const h = harness({ ok: false, problem: "unavailable" }, "s1", {
+      ok: true,
+      data: { state: "s2", method: "passkey", webauthn_creation_options: { publicKey: { challenge: "AQ" } } },
+    });
+    const view = await runSignInStep(h.deps, { step: "setup_required", setupMethods: ["passkey"] }, form({ intent: "setup", method: "passkey" }));
+    expect(view).toEqual({ step: "setup", setupMethods: ["passkey"], setup: { method: "passkey", creation: { publicKey: { challenge: "AQ" } } } });
+  });
+
+  it("refuses a method it does not know, and keeps the step on a refusal", async () => {
+    const h = harness({ ok: false, problem: "unavailable" }, "s1", { ok: false, problem: "failed", status: 422, code: "validation_failed" });
+    const prev = { step: "setup_required" as const, setupMethods: [...methods] };
+    expect(await runSignInStep(h.deps, prev, form({ intent: "setup", method: "sms" }))).toEqual({ ...prev, error: "invalid" });
+    expect(h.calls).toEqual([]);
+    expect(await runSignInStep(h.deps, prev, form({ intent: "setup", method: "passkey" }))).toEqual({ ...prev, error: "invalid" });
+  });
+
+  it("finishes with the app's first code, or the new credential", async () => {
+    const callback = "https://app.example.org/api/auth/callback?code=c&state=s";
+    const h = harness({ ok: true, data: { next: "done", callback_url: callback } }, "s2");
+    const app = { step: "setup" as const, setup: { method: "authenticator_app" as const, qr: "data:", secret: "K" } };
+    expect(await runSignInStep(h.deps, app, form({ intent: "setup_finish", code: "246 810" }))).toEqual({ step: "done", callbackUrl: callback });
+    expect(h.calls[0]).toEqual({ operation: "setup/finish", body: { state: "s2", code: "246810" } });
+
+    const k = harness({ ok: true, data: { next: "passkey", state: "s3", webauthn_options: { publicKey: {} } } }, "s2");
+    const key = { step: "setup" as const, setup: { method: "passkey" as const, creation: {} } };
+    expect(await runSignInStep(k.deps, key, form({ intent: "setup_finish", credential: '{"id":"c"}' }))).toEqual({
+      step: "passkey",
+      passwordAllowed: false,
+      webauthn: { publicKey: {} },
+    });
+    expect(k.calls[0]).toEqual({ operation: "setup/finish", body: { state: "s2", credential: { id: "c" } } });
+    expect(await runSignInStep(k.deps, key, form({ intent: "setup_finish", credential: "not json" }))).toEqual({ ...key, error: "failed" });
+  });
+
+  it("keeps the QR code on a wrong first code", async () => {
+    const h = harness({ ok: false, problem: "failed", status: 400, code: "wrong_code" }, "s2");
+    const app = { step: "setup" as const, setup: { method: "authenticator_app" as const, qr: "data:", secret: "K" } };
+    expect(await runSignInStep(h.deps, app, form({ intent: "setup_finish", code: "000000" }))).toEqual({ ...app, error: "wrong_code" });
   });
 });
 

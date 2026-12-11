@@ -3572,6 +3572,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sign-in/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up a second step
+         * @description Called only by the web app's server, with `Writ-Sign-In-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0069). After `setup_required`: the account has a password and no second step, and must add one of `setup_methods` before it can sign in. Answers what the page needs: the authenticator app's link and secret, or the options for `navigator.credentials.create`. 422 when the account already has a second step or the method is not offered.
+         */
+        post: operations["startSignInSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sign-in/setup/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish setting up a second step
+         * @description Called only by the web app's server, with `Writ-Sign-In-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0069). With the authenticator app's first code, the app is added and the code also completes the sign-in (`done`). With the browser's new passkey or security key, it is added, and the next step asks for it once (`passkey` or `security_key`). `400 wrong_code` or `400 sign_in_failed` when Zitadel refuses it.
+         */
+        post: operations["finishSignInSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/volunteer-shift": {
         parameters: {
             query?: never;
@@ -5455,6 +5495,36 @@ export interface components {
             state: components["schemas"]["SignInState"];
             password: string;
         };
+        /**
+         * @description A second step an account can add while signing in: a passkey (which then signs in alone), an authenticator app, or a security key.
+         * @enum {string}
+         */
+        SignInSetupMethod: "passkey" | "authenticator_app" | "security_key";
+        SignInSetupRequest: {
+            state: components["schemas"]["SignInState"];
+            method: components["schemas"]["SignInSetupMethod"];
+        };
+        SignInSetup: {
+            state: components["schemas"]["SignInState"];
+            method: components["schemas"]["SignInSetupMethod"];
+            /** @description With `authenticator_app`: the otpauth link for a QR code. Secret: shown to the visitor only, never logged. */
+            totp_uri?: string;
+            /** @description With `authenticator_app`, the same secret, to type in by hand. */
+            totp_secret?: string;
+            /** @description With `passkey` and `security_key`: the options for `navigator.credentials.create`, binary fields in base64url, as Zitadel gave them. */
+            webauthn_creation_options?: {
+                [key: string]: unknown;
+            };
+        };
+        SignInSetupFinishRequest: {
+            state: components["schemas"]["SignInState"];
+            /** @description With `authenticator_app`, the app's first code. */
+            code?: string;
+            /** @description With `passkey` and `security_key`, the browser's new `PublicKeyCredential`, binary fields in base64url. */
+            credential?: {
+                [key: string]: unknown;
+            };
+        };
         SignInCodeRequest: {
             state: components["schemas"]["SignInState"];
             code: string;
@@ -5469,7 +5539,7 @@ export interface components {
         /** @description Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes and sends it back unchanged; it cannot read it. */
         SignInState: string;
         /**
-         * @description What the sign-in page asks for next. `setup_required`: the account has no second step and must set one up before it can sign in. `done`: go to `callback_url`.
+         * @description What the sign-in page asks for next. `setup_required`: the account has no second step and must set one up (`setup_methods`) before it can sign in. `done`: go to `callback_url`.
          * @enum {string}
          */
         SignInNext: "passkey" | "password" | "code" | "security_key" | "setup_required" | "done";
@@ -5484,6 +5554,8 @@ export interface components {
             };
             /** @description With `done`, the web app's own callback, with Zitadel's code. */
             callback_url?: string;
+            /** @description With `setup_required`: the second steps this account may add, the first preferred. `state` then allows setting one up. */
+            setup_methods?: components["schemas"]["SignInSetupMethod"][];
         };
         /**
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
@@ -15258,6 +15330,78 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SignInCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The next step, or the link that finishes the sign-in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStep"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startSignInSetup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations. */
+                "Writ-Sign-In-Key": components["parameters"]["SignInKey"];
+                /** @description The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`. */
+                "Writ-Client-Address"?: components["parameters"]["SignInClientAddress"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description What the page shows to set the step up. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInSetup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    finishSignInSetup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations. */
+                "Writ-Sign-In-Key": components["parameters"]["SignInKey"];
+                /** @description The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`. */
+                "Writ-Client-Address"?: components["parameters"]["SignInClientAddress"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInSetupFinishRequest"];
             };
         };
         responses: {

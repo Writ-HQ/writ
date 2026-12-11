@@ -119,8 +119,11 @@ application's sign-ins once switched) runs each step as a server action
 writ-sign-in-step) and sends the browser to the callback itself.
 Switching needs Zitadel's instance "Login V2 required" off
 (runbooks/zitadel-web-app.md; locally infra/zitadel/local/own-sign-in.py
-on|off); sign-in-pages-check.py checks the pages in a browser. Setting up
-a second step is next (phase 2).
+on|off); sign-in-pages-check.py checks the pages in a browser. An
+account with no second step adds one while signing in (phase 2a; POST
+/v1/sign-in/setup and /setup/finish): a passkey, an authenticator app
+(QR code drawn by the web server; issuer Writ) or a security key, as the
+instance allows. Managing them in Settings is next (phase 2b).
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)

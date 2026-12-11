@@ -6,7 +6,20 @@ import type { ApiFailure } from "../api/call";
 // hold an email address, a password or a code beyond the request.
 
 /** The steps the page can show. */
-export type SignInStepName = "email" | "password" | "passkey" | "code" | "security_key" | "setup_required" | "done";
+export type SignInStepName = "email" | "password" | "passkey" | "code" | "security_key" | "setup_required" | "setup" | "done";
+
+/** The second steps an account can add while signing in (phase 2). */
+export type SetupMethod = "passkey" | "authenticator_app" | "security_key";
+
+/** A second step being added: what the page needs to finish it. */
+export type SetupView = {
+  method: SetupMethod;
+  /** An authenticator app: its QR code, as an SVG data URL, and its key. */
+  qr?: string;
+  secret?: string;
+  /** A passkey or security key: the options for navigator.credentials.create. */
+  creation?: Record<string, unknown>;
+};
 
 /** Why a step was refused, as the page words it. */
 export type SignInError =
@@ -28,6 +41,13 @@ export type SignInView = {
   passwordAllowed?: boolean;
   /** With passkey and security_key: the options for navigator.credentials.get. */
   webauthn?: Record<string, unknown>;
+  /**
+   * With setup_required and setup: the second steps this account may add
+   * now. None with setup_required: it cannot add one here.
+   */
+  setupMethods?: SetupMethod[];
+  /** With setup: the one being added. */
+  setup?: SetupView;
   error?: SignInError;
   /**
    * With done: this site's callback, with Zitadel's code. The browser goes
@@ -143,6 +163,50 @@ export function assertionJSON(credential: Assertion): Record<string, unknown> {
       clientDataJSON: toBase64Url(r.clientDataJSON),
       signature: toBase64Url(r.signature),
       userHandle: r.userHandle ? toBase64Url(r.userHandle) : null,
+    },
+  };
+}
+
+type JsonCreationUser = { id: string; name: string; displayName: string };
+
+/**
+ * navigator.credentials.create's options from Zitadel's, whose binary
+ * fields (challenge, user.id, excludeCredentials' ids) are base64url.
+ */
+export function creationOptions(options: Record<string, unknown>): CredentialCreationOptions {
+  const pk = (options.publicKey ?? {}) as Record<string, unknown>;
+  const user = (pk.user ?? {}) as JsonCreationUser;
+  const exclude = (pk.excludeCredentials as JsonCredentialDescriptor[] | undefined) ?? [];
+  return {
+    publicKey: {
+      ...(pk as object),
+      challenge: fromBase64Url(String(pk.challenge ?? "")),
+      user: { ...user, id: fromBase64Url(String(user.id ?? "")) },
+      excludeCredentials: exclude.map((c) => ({
+        type: "public-key" as const,
+        id: fromBase64Url(c.id),
+        ...(c.transports ? { transports: c.transports as AuthenticatorTransport[] } : {}),
+      })),
+    } as unknown as PublicKeyCredentialCreationOptions,
+  };
+}
+
+type Attestation = {
+  id: string;
+  rawId: ArrayBuffer;
+  type: string;
+  response: { attestationObject: ArrayBuffer; clientDataJSON: ArrayBuffer };
+};
+
+/** A new credential in WebAuthn's JSON form, as Zitadel registers it. */
+export function attestationJSON(credential: Attestation): Record<string, unknown> {
+  return {
+    id: credential.id,
+    rawId: toBase64Url(credential.rawId),
+    type: credential.type,
+    response: {
+      attestationObject: toBase64Url(credential.response.attestationObject),
+      clientDataJSON: toBase64Url(credential.response.clientDataJSON),
     },
   };
 }

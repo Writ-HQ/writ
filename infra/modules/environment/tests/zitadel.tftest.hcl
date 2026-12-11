@@ -125,6 +125,10 @@ run "staging_shape" {
     error_message = "Zitadel does not log requests (client addresses)."
   }
   assert {
+    condition     = one([for e in module.zitadel[0].containers[0].environment : e.value if e.name == "ZITADEL_SYSTEMDEFAULTS_MULTIFACTORS_OTP_ISSUER"]) == "Writ"
+    error_message = "Authenticator apps show Writ beside their codes, not ZITADEL."
+  }
+  assert {
     condition = (jsonencode([for s in module.zitadel[0].containers[0].secrets : s.name]) == jsonencode(["ZITADEL_DATABASE_POSTGRES_DSN", "ZITADEL_MASTERKEY"]) &&
     jsonencode([for s in module.zitadel[0].containers[1].secrets : s.name]) == jsonencode(["ZITADEL_SERVICE_USER_TOKEN", "ZITADEL_SESSION_COOKIE_SECRET"]))
     error_message = "The masterkey, the database URL, the login token and the cookie secret come from Secrets Manager."

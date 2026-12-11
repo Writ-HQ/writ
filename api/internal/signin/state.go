@@ -28,6 +28,11 @@ const (
 	stepCode step = "code"
 	// stepKey: a security key or a passkey, after the password.
 	stepKey step = "key"
+	// stepSetup: the account has a password and no second step, and may
+	// start adding one.
+	stepSetup step = "setup"
+	// stepSetupStarted: one is being added (SetupMethod, SetupID).
+	stepSetupStarted step = "setup-started"
 )
 
 // state is where a sign-in has got to. The web app keeps it, sealed, in an
@@ -43,6 +48,8 @@ type state struct {
 	Unknown     bool      `json:"x,omitempty"`
 	Locked      bool      `json:"k,omitempty"`
 	Step        step      `json:"p"`
+	SetupMethod string    `json:"m,omitempty"`
+	SetupID     string    `json:"i,omitempty"`
 	Expires     time.Time `json:"e"`
 }
 

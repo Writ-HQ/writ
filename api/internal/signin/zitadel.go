@@ -36,6 +36,20 @@ type Zitadel interface {
 	// Finish links the session to the auth request (CreateCallback) and
 	// returns the URL to send the browser to.
 	Finish(ctx context.Context, authRequestID string, s Session) (string, error)
+
+	// AddTOTP starts an authenticator app for the user: its otpauth link
+	// and secret. Adding again replaces one never verified.
+	AddTOTP(ctx context.Context, userID string) (uri, secret string, err error)
+	// VerifyTOTP finishes adding the app with its first code
+	// (ErrWrongCode if it is not right).
+	VerifyTOTP(ctx context.Context, userID, code string) error
+	// StartWebAuthn starts registering a passkey (passkey true) or a
+	// security key on domain: its id and the options for
+	// navigator.credentials.create.
+	StartWebAuthn(ctx context.Context, userID, domain string, passkey bool) (id string, options map[string]any, err error)
+	// FinishWebAuthn verifies the browser's new credential and names it
+	// (ErrWrongSecret if Zitadel refuses it).
+	FinishWebAuthn(ctx context.Context, userID, id string, passkey bool, credential map[string]any, name string) error
 }
 
 // Session is a Zitadel session and its latest token.
@@ -82,6 +96,11 @@ type Settings struct {
 	PasswordCheck     time.Duration
 	SecondFactorCheck time.Duration
 	MultiFactorCheck  time.Duration
+	// PasskeysAllowed, TOTPAllowed and U2FAllowed say which steps an
+	// account may add.
+	PasskeysAllowed bool
+	TOTPAllowed     bool
+	U2FAllowed      bool
 }
 
 // Errors Zitadel's answers are sorted into.
@@ -305,11 +324,13 @@ func (z *REST) Methods(ctx context.Context, userID string) ([]string, error) {
 func (z *REST) Settings(ctx context.Context) (Settings, error) {
 	var a struct {
 		Settings struct {
-			ForceMFA          bool   `json:"forceMfa"`
-			ForceMFALocalOnly bool   `json:"forceMfaLocalOnly"`
-			PasswordCheck     string `json:"passwordCheckLifetime"`
-			SecondFactorCheck string `json:"secondFactorCheckLifetime"`
-			MultiFactorCheck  string `json:"multiFactorCheckLifetime"`
+			ForceMFA          bool     `json:"forceMfa"`
+			ForceMFALocalOnly bool     `json:"forceMfaLocalOnly"`
+			PasswordCheck     string   `json:"passwordCheckLifetime"`
+			SecondFactorCheck string   `json:"secondFactorCheckLifetime"`
+			MultiFactorCheck  string   `json:"multiFactorCheckLifetime"`
+			PasskeysType      string   `json:"passkeysType"`
+			SecondFactors     []string `json:"secondFactors"`
 		} `json:"settings"`
 	}
 	if err := z.call(ctx, http.MethodGet, "/v2/settings/login", nil, &a); err != nil {
@@ -320,6 +341,9 @@ func (z *REST) Settings(ctx context.Context) (Settings, error) {
 		ForceMFA: s.ForceMFA, ForceMFALocalOnly: s.ForceMFALocalOnly,
 		PasswordCheck: lifetime(s.PasswordCheck), SecondFactorCheck: lifetime(s.SecondFactorCheck),
 		MultiFactorCheck: lifetime(s.MultiFactorCheck),
+		PasskeysAllowed:  s.PasskeysType == "PASSKEYS_TYPE_ALLOWED",
+		TOTPAllowed:      has(s.SecondFactors, "SECOND_FACTOR_TYPE_OTP"),
+		U2FAllowed:       has(s.SecondFactors, "SECOND_FACTOR_TYPE_U2F"),
 	}, nil
 }
 
@@ -343,4 +367,57 @@ func (z *REST) Finish(ctx context.Context, authRequestID string, s Session) (str
 		return "", classify(err, ErrAuthRequest)
 	}
 	return a.CallbackURL, nil
+}
+
+// AddTOTP implements Zitadel: POST /v2/users/{id}/totp.
+func (z *REST) AddTOTP(ctx context.Context, userID string) (string, string, error) {
+	var a struct {
+		URI    string `json:"uri"`
+		Secret string `json:"secret"`
+	}
+	if err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+"/totp", map[string]any{}, &a); err != nil {
+		return "", "", classify(err, ErrUnavailable)
+	}
+	return a.URI, a.Secret, nil
+}
+
+// VerifyTOTP implements Zitadel: POST /v2/users/{id}/totp/verify.
+func (z *REST) VerifyTOTP(ctx context.Context, userID, code string) error {
+	if err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+"/totp/verify", map[string]any{"code": code}, nil); err != nil {
+		return classify(err, ErrWrongCode)
+	}
+	return nil
+}
+
+// StartWebAuthn implements Zitadel: POST /v2/users/{id}/passkeys or /u2f.
+func (z *REST) StartWebAuthn(ctx context.Context, userID, domain string, passkey bool) (string, map[string]any, error) {
+	var a struct {
+		PasskeyID string         `json:"passkeyId"`
+		U2FID     string         `json:"u2fId"`
+		Options   map[string]any `json:"publicKeyCredentialCreationOptions"`
+	}
+	kind := "/u2f"
+	if passkey {
+		kind = "/passkeys"
+	}
+	if err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+kind, map[string]any{"domain": domain}, &a); err != nil {
+		return "", nil, classify(err, ErrUnavailable)
+	}
+	if passkey {
+		return a.PasskeyID, a.Options, nil
+	}
+	return a.U2FID, a.Options, nil
+}
+
+// FinishWebAuthn implements Zitadel: POST /v2/users/{id}/passkeys/{passkey_id}
+// or /u2f/{u2f_id}.
+func (z *REST) FinishWebAuthn(ctx context.Context, userID, id string, passkey bool, credential map[string]any, name string) error {
+	path, body := "/u2f/", map[string]any{"publicKeyCredential": credential, "tokenName": name}
+	if passkey {
+		path, body = "/passkeys/", map[string]any{"publicKeyCredential": credential, "passkeyName": name}
+	}
+	if err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+path+url.PathEscape(id), body, nil); err != nil {
+		return classify(err, ErrWrongSecret)
+	}
+	return nil
 }

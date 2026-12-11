@@ -296,6 +296,10 @@ locals {
     ZITADEL_OIDC_DEFAULTLOGINURLV2                    = "${local.zitadel_url}${local.zitadel_login_path}/login?authRequest="
     ZITADEL_OIDC_DEFAULTLOGOUTURLV2                   = "${local.zitadel_url}${local.zitadel_login_path}/logout?post_logout_redirect="
     ZITADEL_SAML_DEFAULTLOGINURLV2                    = "${local.zitadel_url}${local.zitadel_login_path}/login?samlRequest="
+
+    # The name an authenticator app shows beside its codes (Zitadel's
+    # default is ZITADEL). Decision 0069, phase 2.
+    ZITADEL_SYSTEMDEFAULTS_MULTIFACTORS_OTP_ISSUER = "Writ"
   } : {}
 
   # What the first setup creates (FirstInstance and DefaultInstance). Read

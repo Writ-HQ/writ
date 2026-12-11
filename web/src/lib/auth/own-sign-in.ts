@@ -11,8 +11,9 @@ import { apiUrl } from "../api/server";
 // and the cookie that carries the API's sealed state between steps.
 
 export type SignInStep = components["schemas"]["SignInStep"];
+export type SignInSetup = components["schemas"]["SignInSetup"];
 
-type Operation = "start" | "password" | "passkey" | "code";
+type Operation = "start" | "password" | "passkey" | "code" | "setup" | "setup/finish";
 
 /** The secret the API checks (SIGNIN_CLIENT_KEY), or undefined. */
 function clientKey(): string | undefined {
@@ -26,12 +27,15 @@ export function ownSignInConfigured(): boolean {
 
 const TIMEOUT_MS = 10_000;
 
-/** One step: POST /v1/sign-in/<operation>. */
-export async function callSignIn(
+/**
+ * One step: POST /v1/sign-in/<operation>. Every operation answers a
+ * SignInStep but setup, which answers a SignInSetup.
+ */
+export async function callSignIn<T = SignInStep>(
   operation: Operation,
   body: Record<string, unknown>,
   address: string | undefined,
-): Promise<ApiResult<SignInStep>> {
+): Promise<ApiResult<T>> {
   const baseUrl = apiUrl();
   const key = clientKey();
   if (!baseUrl || !key) {
@@ -49,7 +53,7 @@ export async function callSignIn(
   // Typed per operation by openapi-fetch; the bodies are built by the
   // action from the form, checked by the API.
   const path = `/v1/sign-in/${operation}` as "/v1/sign-in/start";
-  return callApi(() => api.POST(path, { body: body as never, params: { header: headers as never } }));
+  return callApi(() => api.POST(path, { body: body as never, params: { header: headers as never } })) as Promise<ApiResult<T>>;
 }
 
 /** The cookie holding the API's sealed state, for ten minutes. */

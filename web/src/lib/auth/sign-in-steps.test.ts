@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   assertionJSON,
+  attestationJSON,
+  creationOptions,
   errorFor,
   fromBase64Url,
   requestOptions,
@@ -99,5 +101,32 @@ describe("WebAuthn", () => {
       type: "public-key",
       response: { authenticatorData: "Ag", clientDataJSON: "Aw", signature: "BA", userHandle: null },
     });
+  });
+
+  it("turns Zitadel's creation options into the browser's", () => {
+    const options = creationOptions({
+      publicKey: {
+        challenge: toBase64Url(new Uint8Array([4, 5])),
+        rp: { id: "localhost", name: "Writ" },
+        user: { id: toBase64Url(new Uint8Array([6])), name: "sam@example.org", displayName: "Sam Example" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        excludeCredentials: [{ type: "public-key", id: toBase64Url(new Uint8Array([8])) }],
+        authenticatorSelection: { userVerification: "required" },
+      },
+    });
+    const pk = options.publicKey!;
+    expect([...new Uint8Array(pk.challenge as ArrayBuffer)]).toEqual([4, 5]);
+    expect([...new Uint8Array(pk.user.id as ArrayBuffer)]).toEqual([6]);
+    expect(pk.user.name).toBe("sam@example.org");
+    expect(pk.rp.id).toBe("localhost");
+    expect([...new Uint8Array(pk.excludeCredentials![0]!.id as ArrayBuffer)]).toEqual([8]);
+    expect(pk.pubKeyCredParams).toEqual([{ type: "public-key", alg: -7 }]);
+  });
+
+  it("puts a new credential in WebAuthn's JSON form", () => {
+    const b = (...x: number[]) => new Uint8Array(x).buffer;
+    expect(
+      attestationJSON({ id: "cred-2", rawId: b(1), type: "public-key", response: { attestationObject: b(2), clientDataJSON: b(3) } }),
+    ).toEqual({ id: "cred-2", rawId: "AQ", type: "public-key", response: { attestationObject: "Ag", clientDataJSON: "Aw" } });
   });
 });

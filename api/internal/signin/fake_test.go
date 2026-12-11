@@ -18,6 +18,11 @@ type fakeUser struct {
 	lockedAtStart bool
 	// verifies: the passkey verifies the user.
 	verifies bool
+	// pendingTOTP: an app added and not yet verified, with this code.
+	pendingTOTP string
+	// pending: WebAuthn registrations started, by id: passkey or not.
+	pending map[string]bool
+	names   []string
 }
 
 type fakeSession struct {
@@ -48,7 +53,8 @@ func newFake(now func() time.Time) *fakeZitadel {
 		sessions: map[string]*fakeSession{},
 		requests: map[string]bool{"ar-1": true},
 		callback: "https://app.example.org/api/auth/callback?code=c-1&state=s-1",
-		settings: Settings{ForceMFA: true, PasswordCheck: 240 * time.Hour, SecondFactorCheck: 18 * time.Hour, MultiFactorCheck: 12 * time.Hour},
+		settings: Settings{ForceMFA: true, PasswordCheck: 240 * time.Hour, SecondFactorCheck: 18 * time.Hour, MultiFactorCheck: 12 * time.Hour,
+			PasskeysAllowed: true, TOTPAllowed: true, U2FAllowed: true},
 	}
 }
 
@@ -174,4 +180,73 @@ func (f *fakeZitadel) Finish(_ context.Context, authRequestID string, s Session)
 	delete(f.requests, authRequestID)
 	f.finished++
 	return f.callback, nil
+}
+
+func (f *fakeZitadel) user(id string) *fakeUser {
+	for _, u := range f.users {
+		if u.id == id {
+			return u
+		}
+	}
+	return nil
+}
+
+func (f *fakeZitadel) AddTOTP(_ context.Context, userID string) (string, string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u := f.user(userID)
+	if u == nil {
+		return "", "", ErrUnknownUser
+	}
+	u.pendingTOTP = "246810"
+	return "otpauth://totp/Writ:" + userID + "?secret=FICTIONAL", "FICTIONAL", nil
+}
+
+func (f *fakeZitadel) VerifyTOTP(_ context.Context, userID, code string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u := f.user(userID)
+	if u == nil || u.pendingTOTP == "" || code != u.pendingTOTP {
+		return ErrWrongCode
+	}
+	u.totp, u.pendingTOTP = code, ""
+	u.methods = append(u.methods, methodTOTP)
+	return nil
+}
+
+func (f *fakeZitadel) StartWebAuthn(_ context.Context, userID, domain string, passkey bool) (string, map[string]any, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u := f.user(userID)
+	if u == nil {
+		return "", nil, ErrUnknownUser
+	}
+	if u.pending == nil {
+		u.pending = map[string]bool{}
+	}
+	f.n++
+	id := fmt.Sprintf("reg-%d", f.n)
+	u.pending[id] = passkey
+	return id, map[string]any{"publicKey": map[string]any{"rp": map[string]any{"id": domain}}}, nil
+}
+
+func (f *fakeZitadel) FinishWebAuthn(_ context.Context, userID, id string, passkey bool, credential map[string]any, name string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u := f.user(userID)
+	if u == nil {
+		return ErrUnknownUser
+	}
+	was, ok := u.pending[id]
+	if !ok || was != passkey || credential["id"] != "cred-1" {
+		return ErrWrongSecret
+	}
+	delete(u.pending, id)
+	u.names = append(u.names, name)
+	if passkey {
+		u.methods, u.verifies = append(u.methods, methodPasskey), true
+	} else {
+		u.methods = append(u.methods, methodU2F)
+	}
+	return nil
 }

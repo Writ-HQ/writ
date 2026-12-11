@@ -88,6 +88,8 @@ services:
       ZITADEL_EXTERNALSECURE: "false"
       ZITADEL_TLS_ENABLED: "false"
       ZITADEL_SERVICEPING_ENABLED: "false"
+      # As in AWS: authenticator apps show Writ beside their codes.
+      ZITADEL_SYSTEMDEFAULTS_MULTIFACTORS_OTP_ISSUER: Writ
 
       ZITADEL_FIRSTINSTANCE_INSTANCENAME: Writ local
       ZITADEL_FIRSTINSTANCE_ORG_NAME: Writ Dev
