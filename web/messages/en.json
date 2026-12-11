@@ -25,7 +25,6 @@
       "blog": "Blog",
       "contact": "Contact",
       "docs": "Docs",
-      "help": "Help centre",
       "privacy": "Privacy",
       "security": "Security",
       "manifesto": "Manifesto",
@@ -153,8 +152,7 @@
         "b2": "Group people into households at the same address.",
         "b3": "Tags and custom fields that fit the way you work.",
         "b4": "Saved lists that update themselves as people change.",
-        "b5": "Find and merge duplicates, keeping each record's details and consent history.",
-        "cta": "Explore contacts"
+        "b5": "Find and merge duplicates, keeping each record's details and consent history."
       },
       "casework": {
         "eyebrow": "Casework",
@@ -163,8 +161,7 @@
         "b2": "Assign each case to someone on your team.",
         "b3": "Cases that are overdue, or quiet for 14 days, are flagged for attention.",
         "b4": "Today shows what needs doing first, and how this week compares with last.",
-        "b5": "Notes and a full history on every case.",
-        "cta": "Explore casework"
+        "b5": "Notes and a full history on every case."
       },
       "email": {
         "eyebrow": "Email and signup forms",
@@ -173,8 +170,7 @@
         "b2": "Only people who opted in get it. Unsubscribed and bounced addresses are skipped.",
         "b3": "One-click unsubscribe in every email, recorded on the person straight away.",
         "b4": "Send yourself a test before anyone else gets it.",
-        "b5": "Signup forms with a confirmation email, that add people to your contacts with the right tags.",
-        "cta": "Explore email"
+        "b5": "Signup forms with a confirmation email, that add people to your contacts with the right tags."
       },
       "social": {
         "eyebrow": "Social inbox and posts",
@@ -183,8 +179,7 @@
         "b2": "Link each conversation to the person it came from.",
         "b3": "Reply from Writ, without switching apps.",
         "b4": "Schedule posts with pictures to Facebook and Instagram.",
-        "b5": "Nothing goes out until an owner or admin approves it.",
-        "cta": "Explore the inbox"
+        "b5": "Nothing goes out until an owner or admin approves it."
       },
       "volunteers": {
         "eyebrow": "Volunteers and roles",
@@ -192,8 +187,7 @@
         "b1": "Four roles: owner, admin, staff and volunteer.",
         "b2": "Volunteers see only the lists they are assigned.",
         "b3": "Two-step sign-in for every team member.",
-        "b4": "Remove someone's access instantly, from anywhere.",
-        "cta": "Explore roles"
+        "b4": "Remove someone's access instantly, from anywhere."
       },
       "consent": {
         "eyebrow": "Consent and privacy",
@@ -201,8 +195,7 @@
         "b1": "Consent and opt-out recorded per person, per channel.",
         "b2": "Erase a person on request, and keep them out of future imports.",
         "b3": "Every export, import, role change and send is recorded.",
-        "b4": "Your people's data is never sold or shared.",
-        "cta": "Explore privacy"
+        "b4": "Your people's data is never sold or shared."
       }
     },
     "builtFor": {
@@ -289,7 +282,7 @@
       "demo": "See a demo"
     },
     "footer": {
-      "product": "Features",
+      "sitemap": "Site map",
       "policies": "Policies",
       "acceptableUse": "Acceptable use",
       "privacyPolicy": "Privacy policy",
@@ -423,56 +416,6 @@
           "ward7": "Ward 7",
           "email": "Email"
         }
-      },
-      "social": {
-        "conversation": "Conversation",
-        "received": "Received",
-        "receivedValue": "Nov 23, 2026",
-        "channel": "Channel",
-        "from": "From",
-        "matchedTo": "Matched to",
-        "directMessage": "Direct message",
-        "contactMeta": "Supporter · Lakeview",
-        "reply": "Reply",
-        "replied": "Replied"
-      },
-      "access": {
-        "exports": "Exports",
-        "allLists": "All lists",
-        "canvass": "Lakeview canvass",
-        "phoneBank": "Ward 3 phone bank",
-        "nothingElse": "Nothing else is visible to her"
-      },
-      "emailPanel": {
-        "sentTo": "Sent to",
-        "skipped": "Skipped, no consent",
-        "skippedOne": "Skipped"
-      },
-      "consentPanel": {
-        "consent": "Consent",
-        "sourceForm": "Sign-up form",
-        "sourceUnsubscribe": "Unsubscribe link"
-      },
-      "casePanel": {
-        "number": "Case {number}",
-        "s1": "Help with winter heating",
-        "waitingOn": "Waiting on the agency"
-      },
-      "journey": {
-        "opened": "Opened",
-        "assigned": "Assigned to {name}",
-        "closed": "Closed, resolved",
-        "daysOpen": "{count, plural, =0 {Opened today} one {Open # day} other {Open # days}}",
-        "closedIn": "{count, plural, one {Closed in # day} other {Closed in # days}}"
-      },
-      "accessMap": {
-        "casework": "Casework",
-        "staffSees": "Staff see every list and case, but can’t export."
-      },
-      "ledger": {
-        "mail": "Mail",
-        "kept": "Every change is kept. Nothing is overwritten.",
-        "ago": "{count} min ago"
       }
     },
     "signUp": "Sign up"
@@ -575,7 +518,73 @@
       "petitionCount": "1,440 of 2,000 signatures",
       "active": "Active",
       "renewed": "Renewed",
-      "ending": "Ends soon"
+      "ending": "Ends soon",
+      "mailing": {
+        "subject": "Town hall on Thursday",
+        "greeting": "Hi Marie,",
+        "body": "Join us Thursday at 7 p.m. at the Lakeview library. Bring your questions.",
+        "button": "Read the agenda",
+        "unsubscribe": "Unsubscribe",
+        "from": "Lakeview Community Office",
+        "month": "Dec",
+        "when": "Thursday, 7 p.m.",
+        "where": "Lakeview library",
+        "skippedNote": "{count} skipped",
+        "to": "To: Halifax, in English",
+        "delivered": "{count} delivered"
+      },
+      "mailingOther": {
+        "subject": "Assemblée publique jeudi"
+      },
+      "inbox": {
+        "question": "Is there a town hall in Lakeview this week?",
+        "reply": "Yes! Thursday at 7 p.m. at the library. See you there.",
+        "sentBy": "Jordan replied from Writ",
+        "matched": "Matched to",
+        "consent": "Email: said yes",
+        "thanks": "Perfect, thank you!"
+      },
+      "caseCard": {
+        "closed": "Closed",
+        "open": "Open",
+        "waiting": "Waiting",
+        "c1": "Noise from the rail yard",
+        "c2": "Disability benefit",
+        "c3": "Passport renewal",
+        "c4": "Pension question",
+        "c5": "Pothole on Elm Street",
+        "quietFlag": "Quiet 14 days",
+        "board": "Casework",
+        "mine": "Mine",
+        "all": "Everyone",
+        "housing": "Housing",
+        "benefits": "Benefits",
+        "travel": "Passports",
+        "roads": "Roads",
+        "d1": "Due Fri",
+        "d2": "Due Mon",
+        "d4": "Due Tue",
+        "d5": "Done"
+      },
+      "roles": {
+        "volunteer": "Volunteer",
+        "list1": "Lakeview canvass",
+        "hidden": "Not in her lists",
+        "seesTitle": "Contacts, as {name} sees them"
+      },
+      "consentCard": {
+        "email": "Email",
+        "sms": "Text message",
+        "phone": "Phone",
+        "mail": "Mail",
+        "yes": "Said yes",
+        "no": "Said no",
+        "unknown": "Not asked",
+        "emailSource": "Signup form, Mar 4",
+        "smsSource": "Replied STOP, Oct 2",
+        "phoneSource": "At the door, Mar 4",
+        "mailSource": "Never asked"
+      }
     },
     "spotlight": {
       "email": "Write it once, in English, French or both. Writ works out who should get it, and who shouldn’t.",
@@ -583,24 +592,21 @@
     },
     "compared": {
       "eyebrow": "Compared",
-      "title": "More than a spreadsheet.",
-      "intro": "A spreadsheet remembers names. Writ remembers people.",
+      "title": "Made for people, not sales pipelines.",
+      "intro": "Most CRMs are built to sell. Writ is built for Canadian organisations that serve people.",
       "what": "What it does",
-      "sheet": "Spreadsheet",
+      "others": "Other CRMs",
       "yes": "Yes",
-      "no": "No",
-      "hand": "By hand",
-      "r1": "Keeps names and addresses",
-      "r2": "Records who agreed to hear from you",
-      "r3": "Finds people listed twice",
-      "r4": "Leaves out people who unsubscribed",
-      "r5": "Flags requests that have gone quiet",
-      "r6": "Shows each volunteer only their own lists",
-      "r7": "Records who exported what"
-    },
-    "closing": {
-      "title": "Bring your people together.",
-      "body": "Try it with your own list, or let us show you around."
+      "varies": "Varies",
+      "addon": "Add-on",
+      "rarely": "Rarely",
+      "r1": "Keeps contacts, lists and email in one place",
+      "r2": "Tracks requests from people as cases",
+      "r3": "Stores your data in Canada",
+      "r4": "Works in English and French, screens and emails",
+      "r5": "Records consent for each person and channel",
+      "r6": "Matches Facebook and Instagram messages to people",
+      "r7": "Keeps an office’s data out of a campaign"
     }
   },
   "Auth": {

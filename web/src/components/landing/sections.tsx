@@ -23,14 +23,14 @@ import {
   StarSolid,
   UsersSolid,
 } from "@/components/ui/icons";
+import { CasePicture, ConsentPicture, InboxPicture, MailingPicture, RolesPicture } from "@/components/features/spotlights";
 import { Pill } from "@/components/ui/pill";
 
 import { CampaignBox } from "./campaign-box";
 import { Container, SectionTitle } from "./container";
 import { CountUp } from "./count-up";
 import { MockReveal } from "./mock-reveal";
-import { AccessMap, CaseJourney, ConsentLedger, EmailBurst } from "./illustrations";
-import { ContactsPanel, SocialPanel } from "./live-mocks";
+import { ContactsPanel } from "./live-mocks";
 import { useStart } from "./start";
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
@@ -177,19 +177,18 @@ type FeatureKey = "contacts" | "casework" | "email" | "social" | "volunteers" | 
 // `fill`: the picture fills its panel instead of sitting centred in it.
 const features: { key: FeatureKey; icon: IconType; bullets: string[]; Mock: ComponentType; sky: string; fill?: boolean }[] = [
   { key: "contacts", icon: UsersSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: ContactsPanel, sky: "bg-sky", fill: true },
-  { key: "casework", icon: BriefcaseSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: CaseJourney, sky: "bg-haze", fill: true },
-  { key: "email", icon: MailSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: EmailBurst, sky: "bg-dawn", fill: true },
-  { key: "social", icon: ChatSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: SocialPanel, sky: "bg-lavender", fill: true },
-  { key: "volunteers", icon: LayersSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: AccessMap, sky: "bg-sage", fill: true },
-  { key: "consent", icon: ShieldSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: ConsentLedger, sky: "bg-dusk", fill: true },
+  { key: "casework", icon: BriefcaseSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: CasePicture, sky: "bg-haze" },
+  { key: "email", icon: MailSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: MailingPicture, sky: "bg-dawn" },
+  { key: "social", icon: ChatSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: InboxPicture, sky: "bg-lavender" },
+  { key: "volunteers", icon: LayersSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: RolesPicture, sky: "bg-sage" },
+  { key: "consent", icon: ShieldSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: ConsentPicture, sky: "bg-dusk" },
 ];
 
 // One product area: text on one side, a mock-up on sky on the other,
 // alternating sides down the page. Sized from the reference: a hairline
 // over the text column only, level with the top of a 544px sky panel; a
-// 16px eyebrow 36px below it; a 44px heading on 40px lines; then, pushed
-// to the bottom so the button lines up with the panel's foot, 17px
-// bullets 8px apart and a 42px outline button.
+// 16px eyebrow 36px below it; a 44px heading on 40px lines; then, 32px
+// below, 17px bullets 8px apart.
 function Feature({
   featureKey,
   icon: Icon,
@@ -220,7 +219,7 @@ function Feature({
             <h2 className="mt-7 max-w-[600px] text-[34px] leading-[34px] font-normal tracking-[-0.035em] text-balance sm:text-[44px] sm:leading-[40px]">
               {t("title")}
             </h2>
-            <div className="mt-10 lg:mt-auto lg:pt-12">
+            <div className="mt-8">
               <ul className="space-y-2">
                 {bullets.map((b) => (
                   <li key={b} className="flex gap-3 text-[17px] leading-[23px]">
@@ -229,19 +228,14 @@ function Feature({
                   </li>
                 ))}
               </ul>
-              <div className="mt-9">
-                <Pill variant="outline" size="feature" href="/preview">
-                  {t("cta")}
-                </Pill>
-              </div>
             </div>
           </div>
-          <div aria-hidden="true" className={`${sky} relative flex h-[340px] items-center justify-center overflow-hidden sm:h-[440px] lg:h-[544px]`}>
+          <div aria-hidden="true" className={`${sky} relative flex min-h-[340px] items-center justify-center overflow-hidden sm:h-[440px] lg:h-[544px]`}>
             {fill ? (
               <Mock />
             ) : (
-              <div className="scale-[0.8] sm:scale-100 lg:scale-110">
-                <MockReveal>
+              <div className="flex w-full justify-center px-6 py-8 sm:px-14 lg:px-6 xl:px-10">
+                <MockReveal className="flex w-full justify-center xl:scale-[1.1]">
                   <Mock />
                 </MockReveal>
               </div>

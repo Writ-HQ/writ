@@ -74,17 +74,13 @@ export function Footer() {
 
           <div>
             <Logo className="lg:hidden" />
-            <nav aria-label={f("product")} className="grid grid-cols-2 gap-8 max-lg:mt-10 sm:grid-cols-3 xl:grid-cols-5 lg:py-8">
+            <nav aria-label={f("sitemap")} className="grid grid-cols-2 gap-8 max-lg:mt-10 sm:grid-cols-3 xl:grid-cols-5 lg:py-8">
               <LinkColumn
-                title={f("product")}
-                links={[
-                  { label: t("overview.contacts.title"), href: "/features#contacts" },
-                  { label: t("overview.lists.title"), href: "/features#overview" },
-                  { label: t("overview.email.title"), href: "/features#email" },
-                  { label: t("overview.social.title"), href: "/features#social" },
-                  { label: t("overview.volunteers.title"), href: "/features#volunteers" },
-                  { label: t("overview.consent.title"), href: "/features#consent" },
-                ]}
+                title={t("nav.useCases")}
+                links={(["offices", "campaigns", "advocacy", "charities", "businesses"] as const).map((key) => ({
+                  label: t(`builtFor.${key}.title`),
+                  href: "/#built-for",
+                }))}
               />
               <LinkColumn
                 title={f("policies")}
@@ -112,7 +108,6 @@ export function Footer() {
                 title={f("resources")}
                 links={[
                   { label: f("docs"), href: "/docs" },
-                  { label: f("help"), href: "/contact" },
                   { label: f("changelog"), href: "/changelog" },
                   { label: f("brand"), href: "/brand" },
                   { label: f("security"), href: "/security" },

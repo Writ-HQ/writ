@@ -86,7 +86,6 @@ describe("messages", () => {
     "Landing.footer.copyright",
     "Landing.mock.nav.contacts",
     "Landing.mock.volunteersValue",
-    "Landing.mock.social.conversation",
     "Dashboard.nav.contacts",
     "App.inbox.platforms.facebook",
     "App.inbox.platforms.instagram",

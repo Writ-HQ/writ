@@ -8,7 +8,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 // "armed" only once this script runs, so without JavaScript the card
 // simply shows; with reduced motion the CSS keeps it still.
 
-export function MockReveal({ children }: { children: ReactNode }) {
+export function MockReveal({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -26,7 +26,7 @@ export function MockReveal({ children }: { children: ReactNode }) {
     return () => io.disconnect();
   }, []);
   return (
-    <div ref={ref} className="mock-reveal">
+    <div ref={ref} className={`mock-reveal ${className}`}>
       {children}
     </div>
   );

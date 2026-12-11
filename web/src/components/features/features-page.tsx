@@ -2,27 +2,27 @@ import { useTranslations } from "next-intl";
 import type { ComponentType, ReactNode } from "react";
 
 import { Container } from "@/components/landing/container";
-import { EmailBurst } from "@/components/landing/illustrations";
-import { SocialPanel } from "@/components/landing/live-mocks";
+import { Closing } from "@/components/landing/sections";
 import { useStart } from "@/components/landing/start";
 import { Check } from "@/components/ui/icons";
 import { WritMark } from "@/components/ui/logo";
 import { Pill } from "@/components/ui/pill";
 
 import { CardGrid } from "./card-grid";
+import { InboxPicture, MailingPicture } from "./spotlights";
 
 // The features page: a sky with the page's title, a grid of numbered
-// cards, two features shown larger, a comparison with a spreadsheet, and
-// a closing card.
+// cards, two features shown larger, a comparison with other CRMs, and
+// the landing page's closing band.
 export function FeaturesPage() {
   return (
     <main>
       <Hero />
       <CardGrid />
-      <Spotlight feature="email" Picture={EmailBurst} sky="bg-dawn" />
-      <Spotlight feature="social" Picture={SocialPanel} sky="bg-lavender" flip />
+      <Spotlight feature="email" Picture={MailingPicture} sky="bg-dawn" />
+      <Spotlight feature="social" Picture={InboxPicture} sky="bg-lavender" flip />
       <Compared />
-      <ClosingCard />
+      <Closing />
     </main>
   );
 }
@@ -60,7 +60,7 @@ function Actions({ className }: { className: string }) {
   );
 }
 
-// A feature shown larger: its moving picture on one side, what it does on
+// A feature shown larger: its picture on one side, what it does on
 // the other.
 function Spotlight({ feature, Picture, sky, flip = false }: { feature: "email" | "social"; Picture: ComponentType; sky: string; flip?: boolean }) {
   const t = useTranslations(`Landing.features.${feature}`);
@@ -68,7 +68,7 @@ function Spotlight({ feature, Picture, sky, flip = false }: { feature: "email" |
   return (
     <section id={feature} className="scroll-mt-16 py-12 lg:py-20">
       <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div aria-hidden="true" className={`${sky} relative h-[360px] overflow-hidden rounded-[24px] sm:h-[500px] ${flip ? "lg:order-2" : ""}`}>
+        <div aria-hidden="true" className={`${sky} relative flex min-h-[380px] items-center justify-center overflow-hidden rounded-[24px] px-6 py-10 sm:h-[500px] sm:px-14 ${flip ? "lg:order-2" : ""}`}>
           <Picture />
         </div>
         <div>
@@ -98,18 +98,19 @@ function Tick({ children }: { children?: ReactNode }) {
   );
 }
 
-// "no": a spreadsheet does not do it; "hand": only if someone does it.
+// What CRMs in general do, without naming any. "varies": some do, some
+// don't; "addon": usually bought or set up separately; "rarely": few do.
 const COMPARED = [
-  { key: "r1", sheet: "yes" },
-  { key: "r2", sheet: "hand" },
-  { key: "r3", sheet: "hand" },
-  { key: "r4", sheet: "no" },
-  { key: "r5", sheet: "no" },
-  { key: "r6", sheet: "no" },
-  { key: "r7", sheet: "no" },
+  { key: "r1", others: "yes" },
+  { key: "r2", others: "addon" },
+  { key: "r3", others: "varies" },
+  { key: "r4", others: "varies" },
+  { key: "r5", others: "varies" },
+  { key: "r6", others: "addon" },
+  { key: "r7", others: "rarely" },
 ] as const;
 
-// What a spreadsheet does and what Writ does, in a table.
+// What other CRMs do and what Writ does, in a table.
 function Compared() {
   const t = useTranslations("Features.compared");
   const yes = <Tick><span className="sr-only">{t("yes")}</span></Tick>;
@@ -126,46 +127,22 @@ function Compared() {
                 <th scope="col" className="px-4 py-4 font-medium sm:px-6">
                   <span className="sr-only">{t("what")}</span>
                 </th>
-                <th scope="col" className="w-[88px] py-4 text-center font-medium sm:w-[140px]">{t("sheet")}</th>
+                <th scope="col" className="w-[88px] py-4 text-center font-medium sm:w-[140px]">{t("others")}</th>
                 <th scope="col" className="w-[64px] py-4 pr-2 text-center font-medium text-accent sm:w-[140px] sm:pr-6">Writ</th>
               </tr>
             </thead>
             <tbody>
-              {COMPARED.map(({ key, sheet }) => (
+              {COMPARED.map(({ key, others }) => (
                 <tr key={key} className="border-t border-ink/[0.07]">
                   <th scope="row" className="px-4 py-[15px] font-normal text-ink/80 sm:px-6">{t(key)}</th>
                   <td className="text-center text-[13.5px] text-ink/55">
-                    {sheet === "yes" ? yes : sheet === "hand" ? t("hand") : <><span aria-hidden="true">–</span><span className="sr-only">{t("no")}</span></>}
+                    {others === "yes" ? yes : t(others)}
                   </td>
                   <td className="pr-2 text-center sm:pr-6">{yes}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-      </Container>
-    </section>
-  );
-}
-
-// The last word: a rounded sky with rings around the mark.
-function ClosingCard() {
-  const t = useTranslations("Features.closing");
-  return (
-    <section className="pt-8 pb-24 lg:pt-12 lg:pb-32">
-      <Container>
-        <div className="relative isolate overflow-hidden rounded-[32px] bg-[linear-gradient(#a9d4ec_0%,#d3e9f5_50%,#fdf1e7_100%)] px-6 py-16 text-center lg:py-20">
-          <div aria-hidden="true" className="absolute top-[108px] left-1/2 -z-10 lg:top-[124px]">
-            {[220, 340, 470, 610].map((size) => (
-              <span key={size} style={{ width: size, height: size }} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70" />
-            ))}
-          </div>
-          <span aria-hidden="true" className="mx-auto flex size-[88px] items-center justify-center rounded-[24px] bg-white shadow-[0_16px_32px_-12px_rgb(24_39_75/0.25)]">
-            <WritMark className="h-8 w-auto" />
-          </span>
-          <h2 className="mx-auto mt-8 max-w-[680px] text-[36px] leading-[1.06] font-normal tracking-[-0.035em] text-balance sm:text-[48px]">{t("title")}</h2>
-          <p className="mx-auto mt-4 max-w-[460px] text-[17px] leading-[26px] text-balance text-ink/65">{t("body")}</p>
-          <Actions className="mt-8" />
         </div>
       </Container>
     </section>
