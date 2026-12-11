@@ -88,4 +88,5 @@ OIDC_DEVTOKEN_CLIENT_ID=$devtoken
 In web/.env.local:
 OIDC_ISSUER=$API
 OIDC_CLIENT_ID=$web
+SIGNIN_REQUIRE_MFA=false   # this Zitadel does not force a second factor
 EOF

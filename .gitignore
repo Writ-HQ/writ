@@ -44,3 +44,4 @@ infra/modules/**/.terraform.lock.hcl
 .payments/
 # The stand-in for Stripe Billing (BILLING_DIR, decision 0065)
 .billing/
+__pycache__/

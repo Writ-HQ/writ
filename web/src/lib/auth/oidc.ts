@@ -79,7 +79,8 @@ export function authorizationUrl(oidc: Oidc, config: AuthConfig, request: Author
   });
 }
 
-export type SignedIn = { sub: string; tokens: TokenSet };
+/** amr: how the user signed in, from the ID token (Zitadel: "pwd", "otp", "user", "mfa", …). */
+export type SignedIn = { sub: string; amr: string[]; tokens: TokenSet };
 
 /**
  * Exchanges the code in a callback for tokens, checking state, nonce and
@@ -101,9 +102,11 @@ export async function exchangeCode(
     expectedNonce: checks.nonce,
     idTokenExpected: true,
   });
-  const sub = response.claims()?.sub;
+  const claims = response.claims();
+  const sub = claims?.sub;
   if (!sub) throw new Error("ID token without a subject");
-  return { sub, tokens: tokenSet(response, now) };
+  const amr = Array.isArray(claims?.amr) ? claims.amr.filter((m): m is string => typeof m === "string") : [];
+  return { sub, amr, tokens: tokenSet(response, now) };
 }
 
 /** Refreshes through the provider; a refused refresh token is a RefreshRejectedError. */

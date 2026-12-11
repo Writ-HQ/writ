@@ -323,8 +323,12 @@ locals {
     # longer than the web app's 12-hour session. Passkeys allowed (1;
     # Zitadel's default, stated so it cannot change under us): one alone
     # satisfies Force MFA (decision 0004, checked 2026-12-11).
-    ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_FORCEMFA                       = "true"
-    ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_PASSWORDLESSTYPE               = "1"
+    ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_FORCEMFA         = "true"
+    ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_PASSWORDLESSTYPE = "1"
+    # Decision 0069: five wrong passwords or codes lock an account (Zitadel's
+    # default, 0, never does); the Session API counts them too.
+    ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXPASSWORDATTEMPTS          = "5"
+    ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXOTPATTEMPTS               = "5"
     ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWREGISTER                  = "false"
     ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION = "true"
     ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_ACCESSTOKENLIFETIME           = "1h"

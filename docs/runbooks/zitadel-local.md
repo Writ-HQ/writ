@@ -60,8 +60,11 @@ The API and the web app accept a plain `http` issuer only on
   locally, and the API takes the address only when verified.
 - `TOKEN=$(make -s devtoken)` signs in through the device flow.
 - A second factor is not forced locally, so fictional accounts sign in
-  with a password. To try the MFA flow, turn on Force MFA in the console
-  (Default settings → Login behaviour).
+  with a password, and the web app needs `SIGNIN_REQUIRE_MFA=false`
+  (the seed prints it; without it the web app refuses a sign-in with no
+  second factor, decision 0069). To try the MFA flow, turn on Force MFA
+  in the console (Default settings → Login behaviour) and remove that
+  line.
 - Registration is off, as in staging. Passkeys are allowed, as in
   staging.
 
@@ -83,6 +86,20 @@ python3 -m venv /tmp/writ-passkey
 ```
 
 Run it after every Zitadel upgrade (infra/zitadel/release.json).
+
+## What Writ's own sign-in relies on
+
+`infra/zitadel/local/session-check.py` signs in the way the API's
+`signin` module will (docs/proposals/own-sign-in.md): as the login
+client, through the Session API, finishing the web app's auth request.
+It checks the five facts decision 0069 records (Force MFA not enforced by
+CreateCallback; amr for a password, an authenticator app and a passkey;
+lockout; unknown login names) and exits 1 if one has changed. Run it with
+the same Playwright as above, after every Zitadel upgrade:
+
+```sh
+/tmp/writ-passkey/bin/python infra/zitadel/local/session-check.py
+```
 
 ## Stop, reset, upgrade
 

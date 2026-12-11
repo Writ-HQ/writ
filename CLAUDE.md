@@ -97,6 +97,12 @@ no authentication-method claim (checked 2026-11-13), so MFA is enforced by
 Zitadel's Force MFA policy alone. A passkey alone satisfies Force MFA
 (checked locally on v4.21.0 by infra/zitadel/local/passkey-check.py,
 2026-12-11); passkeys are allowed in Terraform and docker-compose.
+Writ's own sign-in pages are planned (docs/proposals/own-sign-in.md;
+decision 0069): Zitadel does not enforce Force MFA when another login
+UI finishes a sign-in, so the web app's callback refuses an ID token
+without "mfa" in amr (SIGNIN_REQUIRE_MFA; false only on localhost), and
+Zitadel locks an account after five wrong passwords or codes.
+infra/zitadel/local/session-check.py checks what this relies on.
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)
