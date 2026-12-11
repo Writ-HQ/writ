@@ -219,6 +219,16 @@ sql:
         omit_unused_structs: true
   - engine: postgresql
     schema: db/migrations
+    queries: internal/petitions/queries
+    gen:
+      go:
+        package: petitionsdb
+        out: internal/petitions/petitionsdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
     queries: internal/billing/queries
     gen:
       go:

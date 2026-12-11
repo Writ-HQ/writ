@@ -46,6 +46,9 @@ export type Permission =
   | "shift.read"
   | "shift.write"
   | "shift.manage"
+  | "petition.read"
+  | "petition.write"
+  | "petition.manage"
   | "billing.manage"
   | "audit.read";
 
@@ -88,6 +91,9 @@ const manager: readonly Permission[] = [
   "shift.read",
   "shift.write",
   "shift.manage",
+  "petition.read",
+  "petition.write",
+  "petition.manage",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {
@@ -114,6 +120,8 @@ export const rolePermissions: Record<Role, readonly Permission[]> = {
     "membership.write",
     "shift.read",
     "shift.write",
+    "petition.read",
+    "petition.write",
   ],
   volunteer: ["tenant.read", "list.read"],
 };

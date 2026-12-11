@@ -230,6 +230,12 @@ function Row({
         .join(" · ");
       break;
     }
+    case "petition_signed": {
+      const p = item.petition!;
+      label = t("items.petition_signed");
+      text = (locale === "fr" ? (p.title_fr ?? p.title_en) : (p.title_en ?? p.title_fr)) ?? "";
+      break;
+    }
     default:
       label = t("items.conversation", { platform: t(`platforms.${item.conversation!.platform}`) });
       text = item.conversation!.account_name;

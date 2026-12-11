@@ -43,6 +43,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/starter"
@@ -172,6 +173,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService.OnMerge(payments.MovePersonPayments)
 	contactService.OnMerge(memberships.MovePersonMemberships)
 	contactService.OnMerge(shifts.MovePersonShifts)
+	contactService.OnMerge(petitions.MovePersonPetitions)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	tenantService.OnMemberRemoved(tasks.UnassignMember)
 	for _, hook := range removed {
@@ -204,13 +206,14 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Billing: billing.NewHandler(billing.NewService(db.App, inserter(t), billing.Options{
 			Provider: testBilling, Prices: testBillingPrices, WebhookSecret: testBillingSecret, WebURL: "https://app.example.test",
 		})),
-		Activity: activities.NewHandler(activities.NewService(db.App)),
-		Timeline: timeline.NewHandler(timeline.NewService(db.App)),
-		Tasks:    tasks.NewHandler(taskService),
-		Members:  memberships.NewHandler(memberService),
-		APIKeys:  apikeys.NewHandler(apiKeyService),
-		Webhooks: webhooks.NewHandler(webhookService),
-		Shifts:   shifts.NewHandler(shifts.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
+		Activity:  activities.NewHandler(activities.NewService(db.App)),
+		Timeline:  timeline.NewHandler(timeline.NewService(db.App)),
+		Tasks:     tasks.NewHandler(taskService),
+		Members:   memberships.NewHandler(memberService),
+		APIKeys:   apikeys.NewHandler(apiKeyService),
+		Webhooks:  webhooks.NewHandler(webhookService),
+		Shifts:    shifts.NewHandler(shifts.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
+		Petitions: petitions.NewHandler(petitions.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }

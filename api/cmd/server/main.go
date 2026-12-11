@@ -36,6 +36,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
@@ -137,6 +138,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	contactService.OnMerge(payments.MovePersonPayments)
 	contactService.OnMerge(memberships.MovePersonMemberships)
 	contactService.OnMerge(shifts.MovePersonShifts)
+	contactService.OnMerge(petitions.MovePersonPetitions)
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
@@ -233,22 +235,23 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Today: today.NewHandler(caseService, taskService).WithSetup(today.Setup{
 			People: contactService, Team: tenantService, Social: socialService, Forms: formService, Mailings: mailService,
 		}).WithMemberships(memberService),
-		Audit:    auditlog.NewHandler(pool),
-		Imports:  imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
-		Exports:  exports.NewHandler(exports.NewService(pool, inserter, store)),
-		Mail:     messaging.NewHandler(mailService),
-		Forms:    forms.NewHandler(formService),
-		Social:   social.NewHandler(socialService),
-		Payments: payments.NewHandler(paymentService),
-		Billing:  billing.NewHandler(billingService),
-		Activity: activities.NewHandler(activities.NewService(pool)),
-		Timeline: timeline.NewHandler(timeline.NewService(pool)),
-		Tasks:    tasks.NewHandler(taskService),
-		Members:  memberships.NewHandler(memberService),
-		APIKeys:  apikeys.NewHandler(apiKeyService),
-		Webhooks: webhooks.NewHandler(webhookService),
-		Shifts:   shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
-		Starter:  starter.NewHandler(tenantService.MayCreateKind),
+		Audit:     auditlog.NewHandler(pool),
+		Imports:   imports.NewHandler(imports.NewService(pool, inserter, erasureKey, store)),
+		Exports:   exports.NewHandler(exports.NewService(pool, inserter, store)),
+		Mail:      messaging.NewHandler(mailService),
+		Forms:     forms.NewHandler(formService),
+		Social:    social.NewHandler(socialService),
+		Payments:  payments.NewHandler(paymentService),
+		Billing:   billing.NewHandler(billingService),
+		Activity:  activities.NewHandler(activities.NewService(pool)),
+		Timeline:  timeline.NewHandler(timeline.NewService(pool)),
+		Tasks:     tasks.NewHandler(taskService),
+		Members:   memberships.NewHandler(memberService),
+		APIKeys:   apikeys.NewHandler(apiKeyService),
+		Webhooks:  webhooks.NewHandler(webhookService),
+		Shifts:    shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
+		Petitions: petitions.NewHandler(petitions.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
+		Starter:   starter.NewHandler(tenantService.MayCreateKind),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

@@ -1361,6 +1361,193 @@ export interface paths {
         patch: operations["updateShiftSignup"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/petitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's petitions
+         * @description Newest first, optionally only those with one `status` (a petition open past its `closes_at` is `closed`). Owners, admins and staff (decision 0068).
+         */
+        get: operations["listPetitions"];
+        put?: never;
+        /**
+         * Write a petition
+         * @description A draft: its page shows nothing until it is opened. Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["createPetition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/petitions/{petition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One petition
+         * @description Owners, admins and staff.
+         */
+        get: operations["getPetition"];
+        /**
+         * Change a petition
+         * @description Replaces everything about it but its link and status. Once anyone has signed, its titles, statements and `addressed_to` are what they signed and cannot change (`409 conflict`). Owners, admins and staff. Recorded in the audit log.
+         */
+        put: operations["updatePetition"];
+        post?: never;
+        /**
+         * Delete a petition
+         * @description Its page closes and it leaves the list; after 90 days it goes for good with its signatures. People who signed stay. Owners and admins. Recorded in the audit log.
+         */
+        delete: operations["deletePetition"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/petitions/{petition_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a petition for signatures
+         * @description Its page shows, and people can sign. A closed petition may open again. `409 mail_settings_required` until the workspace's mail settings are set (the page says who is asking, and the link to confirm is emailed); `409 conflict` when its `closes_at` has passed or it has no statement in a language it has a title in. Owners and admins. Recorded in the audit log.
+         */
+        post: operations["openPetition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/petitions/{petition_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a petition
+         * @description Its page stops taking signatures; links already sent can no longer be confirmed. Owners and admins. Recorded in the audit log.
+         */
+        post: operations["closePetition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/petitions/{petition_id}/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Who signed a petition
+         * @description Confirmed signatures, newest first. Signatures still waiting for their link to be followed, and removed ones, are not listed. Owners, admins and staff.
+         */
+        get: operations["listPetitionSignatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+                /** @description The `id` of a signature on a petition. */
+                signature_id: components["parameters"]["PetitionSignatureId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a signature
+         * @description For someone who asks to be taken off, or a signature that should not count. It stops counting, and its postal code and comment are cleared; the person stays. Owners and admins. Recorded in the audit log.
+         */
+        delete: operations["removePetitionSignature"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/petitions/{petition_id}/signature-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a signature sheet
+         * @description The web app gathers the signatures into a sheet to print and give to whoever the petition is addressed to; this records, in the audit log, that the sheet was made, and the web app shows nothing if it is refused. Owners and admins, like any export.
+         */
+        post: operations["recordPetitionSheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/people/{person_id}/volunteering": {
         parameters: {
             query?: never;
@@ -3210,6 +3397,70 @@ export interface paths {
          * @description Public. Adds the person, or finds them by email address if they are already known (and then changes nothing about them but this), records their consent to email (source `signup_form`) and gives them the form's tags. Doing it again changes nothing.
          */
         post: operations["confirmSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/petition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A petition's page
+         * @description Public. An open petition, with who is asking and, if it shows it, how many have signed (decision 0068). Signers' names are never shown. `404` otherwise, or when the workspace has no mail settings.
+         */
+        get: operations["getPublicPetition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/petition/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign a petition
+         * @description Public. Sends a link to the address given; the signature counts once it is followed, within 7 days (`POST /v1/petition/confirm`). The answer is the same whether or not the address is known or has signed, and signing again within a day sends nothing more. A postal code and a comment are kept only when the petition asks for them. Limited per caller address.
+         */
+        post: operations["signPetition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/petition/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a petition's confirmation link is for
+         * @description Public. Which petition and whether the signature is confirmed, for the page the link opens. Changes nothing: mail programs open links. `404` for a link that is unknown, whose 7 days are over, or whose petition is no longer open, unless it was confirmed.
+         */
+        get: operations["getPetitionSignatureConfirmation"];
+        put?: never;
+        /**
+         * Confirm a signature
+         * @description Public. Finds the person by email address, or adds them, counts their signature and gives them the petition's tags. Their consent to email is recorded only if they ticked `keep_informed` (source `petition`). Someone who had already signed is not counted twice (`already_signed`). Doing it again changes nothing. `404` as for reading the link.
+         */
+        post: operations["confirmPetitionSignature"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5167,10 +5418,10 @@ export interface components {
             name_fr: string;
         };
         /**
-         * @description A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Stripe) for advocacy groups, charities and businesses. An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
+         * @description A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Stripe) for advocacy groups, charities and businesses; `petitions` for campaigns, advocacy groups and charities (decision 0068). An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
          * @enum {string}
          */
-        Pack: "political" | "nonprofit" | "charity_receipts" | "business" | "payments";
+        Pack: "political" | "nonprofit" | "charity_receipts" | "business" | "payments" | "petitions";
         /**
          * @description A Canadian time zone, as an IANA name: Newfoundland, Atlantic, Atlantic Standard all year (Blanc-Sablon: Quebec's Lower North Shore), Eastern, Eastern Standard all year (Atikokan: Atikokan and Southampton Island), Central, Saskatchewan (no daylight time), Mountain, Mountain Standard all year (Creston: Creston and British Columbia's Peace River region), Pacific, and Yukon (no daylight time). A tenant's time zone is its clock: what "today" and "overdue" mean for its cases, and the zone its screens show times in, and the zone of the dates in its emails. Chosen when the tenant is created (`America/Toronto` if not), and changed by an owner or admin.
          * @enum {string}
@@ -5729,10 +5980,10 @@ export interface components {
          */
         ConsentStatus: "opted_in" | "opted_out" | "not_asked";
         /**
-         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider) and `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) are recorded by Writ itself, never sent by a client.
+         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
          * @enum {string}
          */
-        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "volunteer_shift" | "other";
+        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "volunteer_shift" | "petition" | "other";
         /** @description A person's consent now, on every channel. */
         Consent: {
             email: components["schemas"]["ConsentStatus"];
@@ -5943,10 +6194,10 @@ export interface components {
             created_at: string;
         };
         /**
-         * @description What happened. `person.merged` names the person kept (`person_id`) and the one merged into them (`merged_person_id`); `consent.changed` names the `channel`; `signup.confirmed` names the `signup_form_id`; case events name the `case_id` and its `person_id`; membership events name the `membership_id`, its `type_id` and the `person_id` (decision 0062). People added by a CSV import send no event.
+         * @description What happened. `person.merged` names the person kept (`person_id`) and the one merged into them (`merged_person_id`); `consent.changed` names the `channel`; `signup.confirmed` names the `signup_form_id`; case events name the `case_id` and its `person_id`; membership events name the `membership_id`, its `type_id` and the `person_id` (decision 0062); `petition.signed` names the `petition_id` and the `person_id` (decision 0068). People added by a CSV import send no event.
          * @enum {string}
          */
-        WebhookEventType: "person.created" | "person.updated" | "person.deleted" | "person.restored" | "person.merged" | "consent.changed" | "signup.confirmed" | "case.opened" | "case.updated" | "case.closed" | "membership.started" | "membership.renewed" | "membership.cancelled";
+        WebhookEventType: "person.created" | "person.updated" | "person.deleted" | "person.restored" | "person.merged" | "consent.changed" | "signup.confirmed" | "case.opened" | "case.updated" | "case.closed" | "membership.started" | "membership.renewed" | "membership.cancelled" | "petition.signed";
         Webhook: {
             /** Format: uuid */
             id: string;
@@ -6681,12 +6932,12 @@ export interface components {
          * @description A kind of thing the timeline shows.
          * @enum {string}
          */
-        TimelineSource: "activities" | "cases" | "mailings" | "consent" | "conversations" | "memberships";
+        TimelineSource: "activities" | "cases" | "mailings" | "consent" | "conversations" | "memberships" | "petitions";
         /**
-         * @description What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`.
+         * @description What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`.
          * @enum {string}
          */
-        TimelineItemKind: "activity" | "case_opened" | "case_closed" | "case_reopened" | "mailing_sent" | "consent_changed" | "conversation" | "membership_started" | "membership_renewed" | "membership_cancelled";
+        TimelineItemKind: "activity" | "case_opened" | "case_closed" | "case_reopened" | "mailing_sent" | "consent_changed" | "conversation" | "membership_started" | "membership_renewed" | "membership_cancelled" | "petition_signed";
         TimelineCase: {
             /** Format: uuid */
             id: string;
@@ -6754,7 +7005,7 @@ export interface components {
         TimelineItem: {
             /**
              * Format: uuid
-             * @description The ID of the activity, case event, recipient, consent change, conversation, membership term or (when cancelled) membership.
+             * @description The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership or petition signature.
              */
             id: string;
             kind: components["schemas"]["TimelineItemKind"];
@@ -6771,6 +7022,7 @@ export interface components {
             consent?: components["schemas"]["TimelineConsent"];
             conversation?: components["schemas"]["TimelineConversation"];
             membership?: components["schemas"]["TimelineMembership"];
+            petition?: components["schemas"]["TimelinePetition"];
         };
         TimelinePage: {
             data: components["schemas"]["TimelineItem"][];
@@ -7162,6 +7414,150 @@ export interface components {
             language: "en" | "fr";
             confirmed: boolean;
         };
+        /**
+         * @description `draft` until opened; `open` while its page takes signatures; `closed` once closed by the team or past its `closes_at`.
+         * @enum {string}
+         */
+        PetitionStatus: "draft" | "open" | "closed";
+        /** @description A petition (decision 0068). */
+        Petition: {
+            /** Format: uuid */
+            id: string;
+            title_en: string | null;
+            title_fr: string | null;
+            statement_en: string;
+            statement_fr: string;
+            /** @description Who the petition is to, such as a council or a minister. */
+            addressed_to: string;
+            /** @description How many signatures it aims for. */
+            goal: number | null;
+            /** @description Whether its page shows how many have signed. */
+            show_count: boolean;
+            ask_postal_code: boolean;
+            ask_comment: boolean;
+            /** @description Tags given to everyone who signs. */
+            tag_ids: string[];
+            status: components["schemas"]["PetitionStatus"];
+            /**
+             * Format: date-time
+             * @description When its page stops taking signatures, if set.
+             */
+            closes_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it was last opened.
+             */
+            opened_at: string | null;
+            /** @description Confirmed signatures. */
+            signatures: number;
+            /** @description The key in its page's link, `/petitions/{public_key}`. */
+            public_key: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PetitionPage: {
+            data: components["schemas"]["Petition"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @description A title in English, French or both (at most 200 characters each); the page shows the languages with a title. */
+        PetitionInput: {
+            title_en?: string | null;
+            title_fr?: string | null;
+            statement_en?: string;
+            statement_fr?: string;
+            addressed_to?: string;
+            goal?: number | null;
+            /** @description Defaults to true. */
+            show_count?: boolean;
+            ask_postal_code?: boolean;
+            ask_comment?: boolean;
+            tag_ids?: string[];
+            /** Format: date-time */
+            closes_at?: string | null;
+        };
+        /** @description The person who signed. A deleted person has no names. */
+        PetitionSigner: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            deleted: boolean;
+        };
+        PetitionSignature: {
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["PetitionSigner"];
+            postal_code: string | null;
+            comment: string | null;
+            /**
+             * @description The language of the page they signed.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /**
+             * Format: date-time
+             * @description When they confirmed.
+             */
+            signed_at: string;
+        };
+        PetitionSignaturePage: {
+            data: components["schemas"]["PetitionSignature"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @description What a petition's page shows. */
+        PublicPetition: {
+            key: string;
+            title_en: string | null;
+            title_fr: string | null;
+            statement_en: string;
+            statement_fr: string;
+            addressed_to: string;
+            goal: number | null;
+            /** @description How many have signed, or null when the petition does not show it. */
+            signatures: number | null;
+            ask_postal_code: boolean;
+            ask_comment: boolean;
+            /** Format: date-time */
+            closes_at: string | null;
+            organisation: components["schemas"]["SignupOrganisation"];
+        };
+        PetitionSignRequest: {
+            first_name: string;
+            last_name: string;
+            email: string;
+            /**
+             * @description The language of the page, used for the link and for the person.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /** @description Required when the petition asks for it; ignored otherwise. */
+            postal_code?: string;
+            /** @description Optional, when the petition asks for it; ignored otherwise. */
+            comment?: string;
+            /** @description The person ticked the box agreeing to get the workspace's email. */
+            keep_informed?: boolean;
+            /** @description Leave empty. A page a program fills in fills it in, and is then quietly ignored. */
+            website?: string;
+        };
+        PetitionSignatureConfirmation: {
+            organisation_name: string;
+            /** @description The petition's title, in the person's language. */
+            title: string;
+            /** @enum {string} */
+            language: "en" | "fr";
+            confirmed: boolean;
+            /** @description They had signed before; this signature was not counted again. */
+            already_signed: boolean;
+        };
+        /** @description A petition the person signed. */
+        TimelinePetition: {
+            /** Format: uuid */
+            id: string;
+            title_en: string | null;
+            title_fr: string | null;
+        };
         /** @description The member. A deleted person has no names. */
         MembershipPerson: {
             /** Format: uuid */
@@ -7460,6 +7856,14 @@ export interface components {
         ShiftKey: string;
         /** @description The token from a shift's confirmation link. */
         ShiftSignupToken: string;
+        /** @description The `id` of a petition. */
+        PetitionId: string;
+        /** @description The `id` of a signature on a petition. */
+        PetitionSignatureId: string;
+        /** @description The petition's public key, from its link. */
+        PetitionKey: string;
+        /** @description The token from a petition's confirmation link. */
+        PetitionSignatureToken: string;
         /** @description The `id` of a membership. */
         MembershipId: string;
         /** @description The `id` of a membership type. */
@@ -10388,6 +10792,326 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPetitions: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PetitionStatus"];
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of petitions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PetitionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createPetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PetitionInput"];
+            };
+        };
+        responses: {
+            /** @description The petition. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Petition"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The petition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Petition"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updatePetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PetitionInput"];
+            };
+        };
+        responses: {
+            /** @description The petition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Petition"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deletePetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    openPetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The petition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Petition"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    closePetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The petition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Petition"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPetitionSignatures: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of signatures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PetitionSignaturePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removePetitionSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+                /** @description The `id` of a signature on a petition. */
+                signature_id: components["parameters"]["PetitionSignatureId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    recordPetitionSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a petition. */
+                petition_id: components["parameters"]["PetitionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -14063,6 +14787,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignupConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPublicPetition: {
+        parameters: {
+            query: {
+                /** @description The petition's public key, from its link. */
+                key: components["parameters"]["PetitionKey"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The petition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPetition"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    signPetition: {
+        parameters: {
+            query: {
+                /** @description The petition's public key, from its link. */
+                key: components["parameters"]["PetitionKey"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PetitionSignRequest"];
+            };
+        };
+        responses: {
+            /** @description Received; a link is on its way. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPetitionSignatureConfirmation: {
+        parameters: {
+            query: {
+                /** @description The token from a petition's confirmation link. */
+                token: components["parameters"]["PetitionSignatureToken"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the link is for. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PetitionSignatureConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    confirmPetitionSignature: {
+        parameters: {
+            query: {
+                /** @description The token from a petition's confirmation link. */
+                token: components["parameters"]["PetitionSignatureToken"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PetitionSignatureConfirmation"];
                 };
             };
             400: components["responses"]["BadRequest"];

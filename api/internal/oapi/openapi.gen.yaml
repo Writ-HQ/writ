@@ -3110,6 +3110,324 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/petitions:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listPetitions
+      summary: The workspace's petitions
+      description: >-
+        Newest first, optionally only those with one `status` (a petition
+        open past its `closes_at` is `closed`). Owners, admins and staff
+        (decision 0068).
+      tags: [petitions]
+      x-writ-pack: petitions
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/PetitionStatus"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of petitions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PetitionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createPetition
+      summary: Write a petition
+      description: >-
+        A draft: its page shows nothing until it is opened. Owners, admins
+        and staff. Recorded in the audit log.
+      tags: [petitions]
+      x-writ-pack: petitions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PetitionInput"
+      responses:
+        "201":
+          description: The petition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Petition"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/petitions/{petition_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PetitionId"
+    get:
+      operationId: getPetition
+      summary: One petition
+      description: Owners, admins and staff.
+      tags: [petitions]
+      x-writ-pack: petitions
+      responses:
+        "200":
+          description: The petition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Petition"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: updatePetition
+      summary: Change a petition
+      description: >-
+        Replaces everything about it but its link and status. Once anyone
+        has signed, its titles, statements and `addressed_to` are what
+        they signed and cannot change (`409 conflict`). Owners, admins and
+        staff. Recorded in the audit log.
+      tags: [petitions]
+      x-writ-pack: petitions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PetitionInput"
+      responses:
+        "200":
+          description: The petition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Petition"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deletePetition
+      summary: Delete a petition
+      description: >-
+        Its page closes and it leaves the list; after 90 days it goes for
+        good with its signatures. People who signed stay. Owners and
+        admins. Recorded in the audit log.
+      tags: [petitions]
+      x-writ-pack: petitions
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/petitions/{petition_id}/open:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PetitionId"
+    post:
+      operationId: openPetition
+      summary: Open a petition for signatures
+      description: >-
+        Its page shows, and people can sign. A closed petition may open
+        again. `409 mail_settings_required` until the workspace's mail
+        settings are set (the page says who is asking, and the link to
+        confirm is emailed); `409 conflict` when its `closes_at` has
+        passed or it has no statement in a language it has a title in.
+        Owners and admins. Recorded in the audit log.
+      tags: [petitions]
+      x-writ-pack: petitions
+      responses:
+        "200":
+          description: The petition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Petition"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/petitions/{petition_id}/close:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PetitionId"
+    post:
+      operationId: closePetition
+      summary: Close a petition
+      description: >-
+        Its page stops taking signatures; links already sent can no longer
+        be confirmed. Owners and admins. Recorded in the audit log.
+      tags: [petitions]
+      x-writ-pack: petitions
+      responses:
+        "200":
+          description: The petition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Petition"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PetitionId"
+    get:
+      operationId: listPetitionSignatures
+      summary: Who signed a petition
+      description: >-
+        Confirmed signatures, newest first. Signatures still waiting for
+        their link to be followed, and removed ones, are not listed.
+        Owners, admins and staff.
+      tags: [petitions]
+      x-writ-pack: petitions
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of signatures.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PetitionSignaturePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PetitionId"
+      - $ref: "#/components/parameters/PetitionSignatureId"
+    delete:
+      operationId: removePetitionSignature
+      summary: Remove a signature
+      description: >-
+        For someone who asks to be taken off, or a signature that should
+        not count. It stops counting, and its postal code and comment are
+        cleared; the person stays. Owners and admins. Recorded in the
+        audit log.
+      tags: [petitions]
+      x-writ-pack: petitions
+      responses:
+        "204":
+          description: Removed.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/petitions/{petition_id}/signature-sheet:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PetitionId"
+    post:
+      operationId: recordPetitionSheet
+      summary: Record a signature sheet
+      description: >-
+        The web app gathers the signatures into a sheet to print and give
+        to whoever the petition is addressed to; this records, in the
+        audit log, that the sheet was made, and the web app shows nothing
+        if it is refused. Owners and admins, like any export.
+      tags: [petitions]
+      x-writ-pack: petitions
+      responses:
+        "204":
+          description: Recorded.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/people/{person_id}/volunteering:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -6904,6 +7222,132 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/petition:
+    get:
+      operationId: getPublicPetition
+      summary: A petition's page
+      description: >-
+        Public. An open petition, with who is asking and, if it shows it,
+        how many have signed (decision 0068). Signers' names are never
+        shown. `404` otherwise, or when the workspace has no mail settings.
+      tags: [petition]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PetitionKey"
+      responses:
+        "200":
+          description: The petition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicPetition"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/petition/sign:
+    post:
+      operationId: signPetition
+      summary: Sign a petition
+      description: >-
+        Public. Sends a link to the address given; the signature counts
+        once it is followed, within 7 days (`POST /v1/petition/confirm`).
+        The answer is the same whether or not the address is known or has
+        signed, and signing again within a day sends nothing more. A
+        postal code and a comment are kept only when the petition asks
+        for them. Limited per caller address.
+      tags: [petition]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PetitionKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PetitionSignRequest"
+      responses:
+        "202":
+          description: Received; a link is on its way.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/petition/confirm:
+    get:
+      operationId: getPetitionSignatureConfirmation
+      summary: What a petition's confirmation link is for
+      description: >-
+        Public. Which petition and whether the signature is confirmed, for
+        the page the link opens. Changes nothing: mail programs open
+        links. `404` for a link that is unknown, whose 7 days are over, or
+        whose petition is no longer open, unless it was confirmed.
+      tags: [petition]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PetitionSignatureToken"
+      responses:
+        "200":
+          description: What the link is for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PetitionSignatureConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: confirmPetitionSignature
+      summary: Confirm a signature
+      description: >-
+        Public. Finds the person by email address, or adds them, counts
+        their signature and gives them the petition's tags. Their consent
+        to email is recorded only if they ticked `keep_informed` (source
+        `petition`). Someone who had already signed is not counted twice
+        (`already_signed`). Doing it again changes nothing. `404` as for
+        reading the link.
+      tags: [petition]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PetitionSignatureToken"
+      responses:
+        "200":
+          description: Confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PetitionSignatureConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/volunteer-shift:
     get:
       operationId: getPublicShift
@@ -8648,6 +9092,38 @@ components:
       in: query
       required: true
       description: The token from a shift's confirmation link.
+      schema:
+        type: string
+        maxLength: 100
+    PetitionId:
+      name: petition_id
+      in: path
+      required: true
+      description: The `id` of a petition.
+      schema:
+        type: string
+        format: uuid
+    PetitionSignatureId:
+      name: signature_id
+      in: path
+      required: true
+      description: The `id` of a signature on a petition.
+      schema:
+        type: string
+        format: uuid
+    PetitionKey:
+      name: key
+      in: query
+      required: true
+      description: The petition's public key, from its link.
+      schema:
+        type: string
+        maxLength: 40
+    PetitionSignatureToken:
+      name: token
+      in: query
+      required: true
+      description: The token from a petition's confirmation link.
       schema:
         type: string
         maxLength: 100
@@ -11063,11 +11539,12 @@ components:
         advocacy groups and charities; `charity_receipts` (official
         donation receipts) for charities only; `business` for businesses;
         `payments` (taking payments through Stripe) for advocacy groups,
-        charities and businesses. An office has none, and a campaign takes
+        charities and businesses; `petitions` for campaigns, advocacy
+        groups and charities (decision 0068). An office has none, and a campaign takes
         no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they
         never change either. Operations in a pack are marked
         `x-writ-pack`, and are `404` for a tenant without it.
-      enum: [political, nonprofit, charity_receipts, business, payments]
+      enum: [political, nonprofit, charity_receipts, business, payments, petitions]
     TimeZone:
       type: string
       description: >-
@@ -11967,10 +12444,12 @@ components:
       description: >-
         How the person gave or withdrew consent. `import`,
         `unsubscribe_link`, `spam_complaint` (the person reported an
-        email as spam to their mail provider) and `volunteer_shift`
-        (ticking "keep me informed" on a volunteer shift's page) are
-        recorded by Writ itself, never sent by a client.
-      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, spam_complaint, volunteer_shift, other]
+        email as spam to their mail provider), `volunteer_shift`
+        (ticking "keep me informed" on a volunteer shift's page) and
+        `petition` (the same on a petition's page) are recorded by Writ
+        itself, never sent by a client.
+      enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, spam_complaint, volunteer_shift, petition,
+        other]
     Consent:
       type: object
       description: A person's consent now, on every channel.
@@ -12324,8 +12803,9 @@ components:
         `consent.changed` names the `channel`; `signup.confirmed` names
         the `signup_form_id`; case events name the `case_id` and its
         `person_id`; membership events name the `membership_id`, its
-        `type_id` and the `person_id` (decision 0062). People added by a
-        CSV import send no event.
+        `type_id` and the `person_id` (decision 0062);
+        `petition.signed` names the `petition_id` and the `person_id`
+        (decision 0068). People added by a CSV import send no event.
       enum:
         - person.created
         - person.updated
@@ -12340,6 +12820,7 @@ components:
         - membership.started
         - membership.renewed
         - membership.cancelled
+        - petition.signed
     Webhook:
       type: object
       required: [id, url, description, events, include_personal_data, status, created_by, created_at, updated_at]
@@ -13618,7 +14099,7 @@ components:
     TimelineSource:
       type: string
       description: A kind of thing the timeline shows.
-      enum: [activities, cases, mailings, consent, conversations, memberships]
+      enum: [activities, cases, mailings, consent, conversations, memberships, petitions]
     TimelineItemKind:
       type: string
       description: >-
@@ -13627,8 +14108,9 @@ components:
         `case_reopened` fill `case`; `mailing_sent` fills `mailing`;
         `consent_changed` fills `consent`; `conversation` fills
         `conversation`; `membership_started`, `membership_renewed` and
-        `membership_cancelled` fill `membership`.
-      enum: [activity, case_opened, case_closed, case_reopened, mailing_sent, consent_changed, conversation, membership_started, membership_renewed, membership_cancelled]
+        `membership_cancelled` fill `membership`; `petition_signed` fills
+        `petition`.
+      enum: [activity, case_opened, case_closed, case_reopened, mailing_sent, consent_changed, conversation, membership_started, membership_renewed, membership_cancelled, petition_signed]
     TimelineCase:
       type: object
       required: [id, number, summary]
@@ -13728,7 +14210,7 @@ components:
         id:
           type: string
           format: uuid
-          description: The ID of the activity, case event, recipient, consent change, conversation, membership term or (when cancelled) membership.
+          description: The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership or petition signature.
         kind:
           $ref: "#/components/schemas/TimelineItemKind"
         at:
@@ -13752,6 +14234,8 @@ components:
           $ref: "#/components/schemas/TimelineConversation"
         membership:
           $ref: "#/components/schemas/TimelineMembership"
+        petition:
+          $ref: "#/components/schemas/TimelinePetition"
     TimelinePage:
       type: object
       required: [data, page]
@@ -14472,6 +14956,262 @@ components:
           enum: [en, fr]
         confirmed:
           type: boolean
+    PetitionStatus:
+      type: string
+      description: >-
+        `draft` until opened; `open` while its page takes signatures;
+        `closed` once closed by the team or past its `closes_at`.
+      enum: [draft, open, closed]
+    Petition:
+      type: object
+      description: A petition (decision 0068).
+      required: [id, title_en, title_fr, statement_en, statement_fr, addressed_to, goal, show_count, ask_postal_code,
+        ask_comment, tag_ids, status, closes_at, opened_at, signatures, public_key, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        statement_en:
+          type: string
+        statement_fr:
+          type: string
+        addressed_to:
+          type: string
+          description: Who the petition is to, such as a council or a minister.
+        goal:
+          type: [integer, "null"]
+          description: How many signatures it aims for.
+        show_count:
+          type: boolean
+          description: Whether its page shows how many have signed.
+        ask_postal_code:
+          type: boolean
+        ask_comment:
+          type: boolean
+        tag_ids:
+          type: array
+          description: Tags given to everyone who signs.
+          items:
+            type: string
+            format: uuid
+        status:
+          $ref: "#/components/schemas/PetitionStatus"
+        closes_at:
+          type: [string, "null"]
+          format: date-time
+          description: When its page stops taking signatures, if set.
+        opened_at:
+          type: [string, "null"]
+          format: date-time
+          description: When it was last opened.
+        signatures:
+          type: integer
+          description: Confirmed signatures.
+        public_key:
+          type: string
+          description: The key in its page's link, `/petitions/{public_key}`.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PetitionPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Petition"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    PetitionInput:
+      type: object
+      additionalProperties: false
+      description: >-
+        A title in English, French or both (at most 200 characters each);
+        the page shows the languages with a title.
+      properties:
+        title_en:
+          type: [string, "null"]
+          maxLength: 200
+        title_fr:
+          type: [string, "null"]
+          maxLength: 200
+        statement_en:
+          type: string
+          maxLength: 8000
+        statement_fr:
+          type: string
+          maxLength: 8000
+        addressed_to:
+          type: string
+          maxLength: 200
+        goal:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 10000000
+        show_count:
+          type: boolean
+          description: Defaults to true.
+        ask_postal_code:
+          type: boolean
+        ask_comment:
+          type: boolean
+        tag_ids:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: uuid
+        closes_at:
+          type: [string, "null"]
+          format: date-time
+    PetitionSigner:
+      type: object
+      description: The person who signed. A deleted person has no names.
+      required: [id, first_name, last_name, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        deleted:
+          type: boolean
+    PetitionSignature:
+      type: object
+      required: [id, person, postal_code, comment, language, signed_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        person:
+          $ref: "#/components/schemas/PetitionSigner"
+        postal_code:
+          type: [string, "null"]
+        comment:
+          type: [string, "null"]
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language of the page they signed.
+        signed_at:
+          type: string
+          format: date-time
+          description: When they confirmed.
+    PetitionSignaturePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PetitionSignature"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    PublicPetition:
+      type: object
+      description: What a petition's page shows.
+      required: [key, title_en, title_fr, statement_en, statement_fr, addressed_to, goal, signatures, ask_postal_code,
+        ask_comment, closes_at, organisation]
+      properties:
+        key:
+          type: string
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        statement_en:
+          type: string
+        statement_fr:
+          type: string
+        addressed_to:
+          type: string
+        goal:
+          type: [integer, "null"]
+        signatures:
+          type: [integer, "null"]
+          description: How many have signed, or null when the petition does not show it.
+        ask_postal_code:
+          type: boolean
+        ask_comment:
+          type: boolean
+        closes_at:
+          type: [string, "null"]
+          format: date-time
+        organisation:
+          $ref: "#/components/schemas/SignupOrganisation"
+    PetitionSignRequest:
+      type: object
+      required: [first_name, last_name, email, language]
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language of the page, used for the link and for the person.
+        postal_code:
+          type: string
+          maxLength: 20
+          description: Required when the petition asks for it; ignored otherwise.
+        comment:
+          type: string
+          maxLength: 500
+          description: Optional, when the petition asks for it; ignored otherwise.
+        keep_informed:
+          type: boolean
+          description: The person ticked the box agreeing to get the workspace's email.
+        website:
+          type: string
+          maxLength: 200
+          description: Leave empty. A page a program fills in fills it in, and is then quietly ignored.
+    PetitionSignatureConfirmation:
+      type: object
+      required: [organisation_name, title, language, confirmed, already_signed]
+      properties:
+        organisation_name:
+          type: string
+        title:
+          type: string
+          description: The petition's title, in the person's language.
+        language:
+          type: string
+          enum: [en, fr]
+        confirmed:
+          type: boolean
+        already_signed:
+          type: boolean
+          description: They had signed before; this signature was not counted again.
+    TimelinePetition:
+      type: object
+      description: A petition the person signed.
+      required: [id, title_en, title_fr]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
     MembershipPerson:
       type: object
       description: The member. A deleted person has no names.

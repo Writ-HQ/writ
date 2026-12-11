@@ -36,6 +36,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/messaging/ses"
 	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/webhooks"
@@ -208,6 +209,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.TestWorker{DB: pool, Mailer: mailer, Files: store})
 	river.AddWorker(workers, &forms.LinkWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &shifts.LinkWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &petitions.LinkWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})

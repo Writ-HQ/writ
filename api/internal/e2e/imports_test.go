@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
+	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/webhooks"
@@ -70,6 +71,7 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &messaging.TestWorker{DB: db.App, Mailer: box.mailer(), Files: testFiles})
 	river.AddWorker(workers, &forms.LinkWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &shifts.LinkWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &petitions.LinkWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: db.App, Mailer: box.mailer()})

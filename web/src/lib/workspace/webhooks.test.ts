@@ -14,9 +14,13 @@ describe("webhooks", () => {
     expect(eventKey("person.created")).toBe("person__created");
   });
 
-  it("offers membership events only with the nonprofit pack", () => {
+  it("offers membership and petition events only with their packs", () => {
     expect(eventTypesFor([])).not.toContain("membership.started");
-    expect(eventTypesFor(["nonprofit", "payments"])).toEqual(eventTypes);
+    expect(eventTypesFor([])).not.toContain("petition.signed");
+    expect(eventTypesFor(["nonprofit", "payments"])).not.toContain("petition.signed");
+    expect(eventTypesFor(["political", "petitions"])).toContain("petition.signed");
+    expect(eventTypesFor(["political", "petitions"])).not.toContain("membership.started");
+    expect(eventTypesFor(["nonprofit", "payments", "petitions"])).toEqual(eventTypes);
   });
 
   it("checks an address the way the API does, roughly", () => {

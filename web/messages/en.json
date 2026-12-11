@@ -1389,7 +1389,8 @@
           "mailings": "Email",
           "consent": "Consent",
           "conversations": "Conversations",
-          "memberships": "Memberships"
+          "memberships": "Memberships",
+          "petitions": "Petitions"
         },
         "loadError": "The timeline couldn’t be loaded. Reload the page to try again.",
         "none": "Nothing yet. Log a call, meeting or note to start their timeline.",
@@ -1437,7 +1438,8 @@
           "conversation": "Conversation on {platform}",
           "membership_started": "Membership started",
           "membership_renewed": "Membership renewed",
-          "membership_cancelled": "Membership cancelled"
+          "membership_cancelled": "Membership cancelled",
+          "petition_signed": "Signed a petition"
         },
         "outcomes": {
           "sent": "sent",
@@ -1494,6 +1496,7 @@
         "unsubscribe_link": "Unsubscribe link",
         "spam_complaint": "Reported as spam",
         "volunteer_shift": "Volunteer shift page",
+        "petition": "Petition page",
         "other": "Other"
       },
       "record": "Record a change",
@@ -3557,7 +3560,15 @@
         "volunteer_profile__updated": "changed someone’s volunteer skills or availability",
         "volunteer_hours__recorded": "logged volunteer hours",
         "volunteer_hours__updated": "changed volunteer hours",
-        "volunteer_hours__deleted": "deleted volunteer hours"
+        "volunteer_hours__deleted": "deleted volunteer hours",
+        "petition__created": "created a petition",
+        "petition__updated": "changed a petition",
+        "petition__opened": "opened a petition for signing",
+        "petition__closed": "closed a petition",
+        "petition__deleted": "deleted a petition",
+        "petition__sheet_opened": "printed a petition’s signature sheet",
+        "petition_signature__confirmed": "recorded a petition signature confirmed from its page",
+        "petition_signature__removed": "removed a petition signature"
       }
     },
     "tasks": {
@@ -3835,7 +3846,8 @@
         "case__closed": "Case closed",
         "membership__started": "Membership started",
         "membership__renewed": "Membership renewed",
-        "membership__cancelled": "Membership cancelled"
+        "membership__cancelled": "Membership cancelled",
+        "petition__signed": "Petition signed"
       },
       "eventCount": "{count} events",
       "personalData": "Include personal data",

@@ -135,6 +135,13 @@ const (
 	ShiftWrite Permission = "shift.write"
 	// ShiftManage: the workspace's list of skills, and deleting shifts.
 	ShiftManage Permission = "shift.manage"
+	// PetitionRead: see petitions and who signed them (decision 0068).
+	PetitionRead Permission = "petition.read"
+	// PetitionWrite: write petitions and change them.
+	PetitionWrite Permission = "petition.write"
+	// PetitionManage: open, close and delete petitions, remove
+	// signatures, and make a signature sheet, which is an export.
+	PetitionManage Permission = "petition.manage"
 	// BillingManage: subscribe the workspace to Writ, and manage the
 	// subscription in Stripe's portal (decision 0065). Owners only.
 	BillingManage Permission = "billing.manage"
@@ -151,19 +158,21 @@ var rolePermissions = map[Role][]Permission{
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
 		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage,
-		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage, BillingManage},
+		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
+		PetitionRead, PetitionWrite, PetitionManage, BillingManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
 		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage,
-		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage},
+		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
+		PetitionRead, PetitionWrite, PetitionManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
 		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest, MembershipRead, MembershipWrite,
-		ShiftRead, ShiftWrite},
+		ShiftRead, ShiftWrite, PetitionRead, PetitionWrite},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead},
