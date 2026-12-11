@@ -476,6 +476,38 @@
       "noAccount": "New to Writ?",
       "signup": "Create an account"
     },
+    "signIn": {
+      "emailLabel": "Email address",
+      "continue": "Continue",
+      "working": "Checking…",
+      "as": "Logging in as {email}.",
+      "notYou": "Use another email",
+      "passwordLabel": "Password",
+      "logIn": "Log in",
+      "passkeyPrompt": "Use your passkey to log in.",
+      "passkeyButton": "Use my passkey",
+      "usePassword": "Use my password instead",
+      "securityKeyPrompt": "Use your security key to finish logging in.",
+      "securityKeyButton": "Use my security key",
+      "codeLabel": "Code from your authenticator app",
+      "codeHelp": "Enter the six-digit code your authenticator app shows for Writ.",
+      "setupRequired": "Your account needs a second step, such as a passkey or an authenticator app, before you can log in. Setting one up on this page is coming soon; until then, contact us and we'll help.",
+      "contact": "Contact us",
+      "done": "Signing you in…",
+      "note": "Writ's sign-in service checks your password. Writ never stores or logs it.",
+      "errors": {
+        "failed": "The email address or the password is not right.",
+        "wrong_code": "That code is not right. Check that your phone's clock is correct, then try the new code.",
+        "locked": "This account is locked after too many tries. Contact us to unlock it.",
+        "expired": "That took too long. Start again with your email address.",
+        "limited": "Too many tries. Wait a minute, then try again.",
+        "invalid": "Something in the form is not right. Check it and try again.",
+        "unavailable": "Logging in is unavailable right now. Try again in a few minutes.",
+        "not_set_up": "Logging in is not set up on this site yet.",
+        "key_cancelled": "The key was not used. Try again, or choose another way.",
+        "key_unsupported": "This browser cannot use passkeys or security keys."
+      }
+    },
     "signup": {
       "metaTitle": "Create an account",
       "title": "Create your account",

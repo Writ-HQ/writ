@@ -476,6 +476,38 @@
       "noAccount": "Nouveau sur Writ?",
       "signup": "Créer un compte"
     },
+    "signIn": {
+      "emailLabel": "Adresse courriel",
+      "continue": "Continuer",
+      "working": "Vérification…",
+      "as": "Connexion en tant que {email}.",
+      "notYou": "Utiliser une autre adresse",
+      "passwordLabel": "Mot de passe",
+      "logIn": "Se connecter",
+      "passkeyPrompt": "Utilisez votre clé d'accès pour vous connecter.",
+      "passkeyButton": "Utiliser ma clé d'accès",
+      "usePassword": "Utiliser plutôt mon mot de passe",
+      "securityKeyPrompt": "Utilisez votre clé de sécurité pour terminer la connexion.",
+      "securityKeyButton": "Utiliser ma clé de sécurité",
+      "codeLabel": "Code de votre application d'authentification",
+      "codeHelp": "Entrez le code à six chiffres que votre application d'authentification affiche pour Writ.",
+      "setupRequired": "Votre compte a besoin d'une deuxième étape, comme une clé d'accès ou une application d'authentification, avant que vous puissiez vous connecter. Il sera bientôt possible d'en ajouter une sur cette page; d'ici là, écrivez-nous et nous vous aiderons.",
+      "contact": "Nous écrire",
+      "done": "Connexion en cours…",
+      "note": "Le service de connexion de Writ vérifie votre mot de passe. Writ ne le conserve jamais et ne l'inscrit dans aucun journal.",
+      "errors": {
+        "failed": "L'adresse courriel ou le mot de passe n'est pas le bon.",
+        "wrong_code": "Ce code n'est pas le bon. Vérifiez que l'horloge de votre téléphone est à l'heure, puis essayez le nouveau code.",
+        "locked": "Ce compte est verrouillé après trop de tentatives. Écrivez-nous pour le déverrouiller.",
+        "expired": "Le délai est dépassé. Recommencez avec votre adresse courriel.",
+        "limited": "Trop de tentatives. Attendez une minute, puis réessayez.",
+        "invalid": "Un élément du formulaire n'est pas valide. Vérifiez-le et réessayez.",
+        "unavailable": "La connexion est indisponible pour le moment. Réessayez dans quelques minutes.",
+        "not_set_up": "La connexion n'est pas encore configurée sur ce site.",
+        "key_cancelled": "La clé n'a pas été utilisée. Réessayez ou choisissez un autre moyen.",
+        "key_unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ni de clé de sécurité."
+      }
+    },
     "signup": {
       "metaTitle": "Créer un compte",
       "title": "Créez votre compte",

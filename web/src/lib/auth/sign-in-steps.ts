@@ -1,0 +1,148 @@
+import type { ApiFailure } from "../api/call";
+
+// Writ's own sign-in pages (decision 0069): what the page shows at each
+// step, and the conversions around it. The API decides every step
+// (POST /v1/sign-in/...); this only words its answers. Nothing here may
+// hold an email address, a password or a code beyond the request.
+
+/** The steps the page can show. */
+export type SignInStepName = "email" | "password" | "passkey" | "code" | "security_key" | "setup_required" | "done";
+
+/** Why a step was refused, as the page words it. */
+export type SignInError =
+  /** Wrong password, passkey or security key, or no such account: never told apart. */
+  | "failed"
+  | "wrong_code"
+  | "locked"
+  /** The sign-in took too long or was tampered with: start again. */
+  | "expired"
+  | "limited"
+  | "invalid"
+  | "unavailable"
+  /** This site is not set up for its own sign-in pages. */
+  | "not_set_up";
+
+export type SignInView = {
+  step: SignInStepName;
+  /** With passkey at the first step: whether a password may be used instead. */
+  passwordAllowed?: boolean;
+  /** With passkey and security_key: the options for navigator.credentials.get. */
+  webauthn?: Record<string, unknown>;
+  error?: SignInError;
+  /**
+   * With done: this site's callback, with Zitadel's code. The browser goes
+   * there itself, so that it sends the cookie kept for /api/auth; a
+   * redirect from the server action would be followed on the server.
+   */
+  callbackUrl?: string;
+};
+
+/** The view for an API refusal. */
+export function errorFor(failure: Pick<ApiFailure, "problem" | "status" | "code">): SignInError {
+  switch (failure.code) {
+    case "sign_in_failed":
+      return "failed";
+    case "wrong_code":
+      return "wrong_code";
+    case "sign_in_locked":
+      return "locked";
+    case "sign_in_expired":
+      return "expired";
+    case "rate_limited":
+      return "limited";
+    case "validation_failed":
+      return "invalid";
+    case "provider_not_configured":
+      return "not_set_up";
+    // A wrong SIGNIN_CLIENT_KEY: the API answers as for an unknown path.
+    case "not_found":
+      return "not_set_up";
+  }
+  if (failure.problem === "not_configured") return "not_set_up";
+  return "unavailable";
+}
+
+/**
+ * The visitor's address, for the API's per-address limit: the last entry
+ * of X-Forwarded-For, which the proxy nearest the web app wrote (Vercel
+ * puts the visitor there; a load balancer appends it). Earlier entries
+ * were written by the visitor and could be anything.
+ */
+export function visitorAddress(headers: Pick<Headers, "get">): string | undefined {
+  const all = (headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const last = all.at(-1);
+  return last && last.length <= 64 && /^[0-9a-fA-F:.]+$/.test(last) ? last : undefined;
+}
+
+/** Zitadel's auth request ids are short and plain. */
+export function validAuthRequest(value: string | undefined | null): value is string {
+  return !!value && value.length <= 200 && /^[A-Za-z0-9_-]+$/.test(value);
+}
+
+// --- WebAuthn (in the browser) ----------------------------------------------
+
+export function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
+  const b64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = b64 + "===".slice((b64.length + 3) % 4);
+  return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+}
+
+export function toBase64Url(bytes: ArrayBuffer | Uint8Array): string {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let text = "";
+  for (const b of view) text += String.fromCharCode(b);
+  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+type JsonCredentialDescriptor = { type: string; id: string; transports?: string[] };
+
+/**
+ * navigator.credentials.get's options from Zitadel's, whose binary fields
+ * are base64url: `{ publicKey: { challenge, allowCredentials, rpId, ... } }`.
+ */
+export function requestOptions(options: Record<string, unknown>): CredentialRequestOptions {
+  const pk = (options.publicKey ?? {}) as Record<string, unknown>;
+  const allow = (pk.allowCredentials as JsonCredentialDescriptor[] | undefined) ?? [];
+  return {
+    publicKey: {
+      ...(pk as object),
+      challenge: fromBase64Url(String(pk.challenge ?? "")),
+      allowCredentials: allow.map((c) => ({
+        type: "public-key" as const,
+        id: fromBase64Url(c.id),
+        ...(c.transports ? { transports: c.transports as AuthenticatorTransport[] } : {}),
+      })),
+    } as PublicKeyCredentialRequestOptions,
+  };
+}
+
+type Assertion = {
+  id: string;
+  rawId: ArrayBuffer;
+  type: string;
+  response: {
+    authenticatorData: ArrayBuffer;
+    clientDataJSON: ArrayBuffer;
+    signature: ArrayBuffer;
+    userHandle: ArrayBuffer | null;
+  };
+};
+
+/** The browser's answer in WebAuthn's JSON form, as Zitadel checks it. */
+export function assertionJSON(credential: Assertion): Record<string, unknown> {
+  const r = credential.response;
+  return {
+    id: credential.id,
+    rawId: toBase64Url(credential.rawId),
+    type: credential.type,
+    response: {
+      authenticatorData: toBase64Url(r.authenticatorData),
+      clientDataJSON: toBase64Url(r.clientDataJSON),
+      signature: toBase64Url(r.signature),
+      userHandle: r.userHandle ? toBase64Url(r.userHandle) : null,
+    },
+  };
+}

@@ -206,7 +206,11 @@ settings) and note what you see:
       key also goes to the web app as `SIGNIN_CLIENT_KEY`. The token can
       finish anyone's sign-in: keep it nowhere else, and make a new one
       if it may have leaked. Set `signin_passkey_domain` once the
-      domain is chosen, before anyone makes a passkey.
+      domain is chosen, before anyone makes a passkey. Then switch
+      Zitadel to the pages as `zitadel-web-app.md` says ("Writ's own
+      sign-in pages"): `zitadel.tf` turns "Login V2 required" on for the
+      first start, and it must be turned off for the web application's
+      own login setting to count.
 - [ ] Once both pass, **delete the Zitadel Cloud instance**, so no copy
       of the team's names and addresses stays in the US. Note the date in
       decision 0033.
