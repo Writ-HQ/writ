@@ -24,6 +24,7 @@ import { Link } from "@/i18n/navigation";
 import { authPagesEnabled } from "@/lib/flags";
 
 import { Glide } from "./glide";
+import { PhoneMenu } from "./phone-menu";
 import { useStart } from "./start";
 
 type MenuItem = {
@@ -231,7 +232,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 h-16 bg-white/[0.02]">
       <ProgressiveBlur />
-      <div className="relative z-10 mx-auto flex h-16 max-w-[1440px] items-center gap-10 px-5 sm:px-8 lg:px-16">
+      <div className="relative z-10 mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 sm:gap-10 sm:px-8 lg:px-16">
         <Link href="/" aria-label={t("home")} className="flex items-center gap-2">
           <Logo />
         </Link>
@@ -249,7 +250,7 @@ export function Navbar() {
               {t("login")}
             </Link>
           )}
-          <Pill variant="outline" size="sm" href="/contact?topic=demo" className="hidden md:inline-flex">
+          <Pill variant="outline" size="sm" href="/contact?topic=demo" className="max-md:hidden">
             {t("demo")}
           </Pill>
           <Pill size="sm" href={start.href}>
@@ -257,43 +258,34 @@ export function Navbar() {
           </Pill>
 
           {/* Small screens: the same links in a disclosure. */}
-          <details className="group relative lg:hidden">
-            <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full ring-1 ring-line [&::-webkit-details-marker]:hidden">
-              <span className="sr-only">{t("menu")}</span>
-              <span aria-hidden="true" className="flex flex-col gap-1">
-                <span className="block h-px w-3.5 bg-ink transition group-open:translate-y-[2.5px] group-open:rotate-45" />
-                <span className="block h-px w-3.5 bg-ink transition group-open:-translate-y-[2.5px] group-open:-rotate-45" />
-              </span>
-            </summary>
-            <div className="absolute top-11 right-0 w-[min(88vw,360px)] rounded-xl bg-white p-3 shadow-[0_12px_40px_-12px_rgb(0_0_0/0.25)] ring-1 ring-line">
-              {[
-                [t("product"), menus.product],
-                [t("solutions"), menus.solutions],
-                [t("company"), menus.company],
-              ].map(([label, items]) => (
-                <div key={label as string} className="border-b border-line py-2 last:border-0">
-                  <p className="px-2.5 pb-1 text-[11px] font-medium text-muted uppercase">{label as string}</p>
-                  <Glide>
-                    {(items as MenuItem[]).map((item) => (
-                      <MenuEntry key={item.label} item={item} />
-                    ))}
-                  </Glide>
-                </div>
-              ))}
-              <div className="flex items-center justify-end gap-3 pt-3">
-                <div className="flex gap-2">
-                  {authPagesEnabled && (
-                    <Link href="/login" className="inline-flex items-center text-[13px] font-medium">
-                      {t("login")}
-                    </Link>
-                  )}
-                  <Pill variant="outline" size="sm" href="/contact?topic=demo">
-                    {t("demo")}
-                  </Pill>
-                </div>
+          <PhoneMenu label={t("menu")}>
+            {[
+              [t("product"), menus.product],
+              [t("solutions"), menus.solutions],
+              [t("company"), menus.company],
+            ].map(([label, items]) => (
+              <div key={label as string} className="border-b border-line py-2 last:border-0">
+                <p className="px-2.5 pb-1 text-[11px] font-medium text-muted uppercase">{label as string}</p>
+                <Glide>
+                  {(items as MenuItem[]).map((item) => (
+                    <MenuEntry key={item.label} item={item} />
+                  ))}
+                </Glide>
+              </div>
+            ))}
+            <div className="flex items-center justify-end gap-3 pt-3">
+              <div className="flex gap-2">
+                {authPagesEnabled && (
+                  <Link href="/login" className="inline-flex items-center text-[13px] font-medium">
+                    {t("login")}
+                  </Link>
+                )}
+                <Pill variant="outline" size="sm" href="/contact?topic=demo">
+                  {t("demo")}
+                </Pill>
               </div>
             </div>
-          </details>
+          </PhoneMenu>
         </div>
       </div>
     </header>
