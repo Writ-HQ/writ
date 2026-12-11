@@ -82,6 +82,8 @@ type state struct {
 	SetupID     string `json:"i,omitempty"`
 	// SignUp is the id of an account being created (signup.go).
 	SignUp string `json:"g,omitempty"`
+	// Invitation is the token of the invitation it is created for. Secret.
+	Invitation string `json:"v,omitempty"`
 	// Provider and Kind are the identity provider's; Attempt is in the
 	// link it sends the visitor back to; IntentID and IntentToken are what
 	// it answered (provider.go). The token is secret.

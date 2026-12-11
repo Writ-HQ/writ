@@ -43,6 +43,15 @@ describe("runSignUpStep", () => {
     expect(h.state).toBe("s1");
   });
 
+  it("hands on an invitation", async () => {
+    const h = harness({ ok: true, data: { state: "s1" } });
+    const invitation = "a".repeat(43);
+    await runSignUpStep(h.deps, details, form({ ...start, invitation }));
+    await runSignUpStep(h.deps, details, form({ ...start, invitation: "nope" }));
+    expect(h.calls[0]?.[1]).toHaveProperty("invitation", invitation);
+    expect(h.calls[1]?.[1]).not.toHaveProperty("invitation");
+  });
+
   it("calls nothing for a form that is not filled in", async () => {
     const h = harness({ ok: true, data: { state: "s1" } });
     for (const missing of ["email", "givenName", "familyName"]) {

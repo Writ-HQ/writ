@@ -441,7 +441,7 @@ def main():
             "again": "This link no longer works. It may be too old, already used, or replaced by a newer one.",
             "old": "The email address or the password is not right.", "new": True},
         "11": r["11 creating an account"] == {
-            "closed": "Writ is not taking new accounts right now. If you were invited, contact the person who invited you.",
+            "closed": "Writ is not taking new accounts right now. If you were invited, open the link in your invitation, then choose “Create an account”.",
             "exists_before_code": False, "exists_before_password": False, "reached_app": True, "same": True, "french": True},
     }
     wrong = [k for k, ok in expected.items() if not ok]

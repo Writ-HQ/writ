@@ -289,8 +289,8 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
 - **"Register allowed" is applied by Writ's API.** Zitadel creates
   accounts for the login client whatever it says (checked on v4.21.0). The
   API reads it when the code is asked for and again before the account is
-  made: `403 sign_up_closed`. It stops invited people too, as it did on
-  Zitadel's own page.
+  made: `403 sign_up_closed`. It stopped invited people too; it no longer
+  does (below).
 - **The answer is the same for every address,** and takes as long as a
   forgotten password's. One with an account is emailed that it has one,
   and no code; its code step answers like any wrong code.
@@ -358,3 +358,27 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
 - Checked in a browser against the local Zitadel and a stand-in Facebook
   (`infra/zitadel/local/providers-check.py`). The API's and the worker's
   logs held no address, name or token.
+
+## Invited people, while sign-up is closed (2026-12-11)
+
+- **Someone with a pending invitation may create an account** while
+  "Register allowed" is off, with a password or a provider: whoever runs
+  a team decides who joins it, and an operator no longer makes their
+  account in Zitadel.
+- **It takes the invitation's token and the address it was sent to,**
+  checked when the code is asked for and again before the account is made
+  (revoked meanwhile: refused). The address alone is not enough, as the
+  page would then tell anyone which addresses were invited. The emailed
+  code is still asked for, or Google's word for that same address.
+- **The token** waits in the tab's storage, as it did while signing in,
+  goes to the API in a request body, and between steps is in the sealed
+  state. Opening the link in one tab and signing up in another shows the
+  closed page.
+- **`find_invitation`** finds a token's pending invitation across tenants,
+  as `find_petition` does, since a newcomer has no user for row-level
+  security to go by. A read-only or deleted workspace's does not count.
+- Such a person is a user like any other: with `TENANT_SELF_SERVE` on,
+  they may also create a workspace.
+- Checked in a browser against the local Zitadel: no invitation, a wrong
+  token, another address, a used invitation in French, and one from the
+  link to the workspace.

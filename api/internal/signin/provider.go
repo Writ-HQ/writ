@@ -255,7 +255,7 @@ func (i Identity) link() Link {
 // identity: at once for the address the provider verified, and otherwise
 // once a code emailed to it comes back. It may be asked again for another
 // code.
-func (s *Service) StartProviderSignUp(ctx context.Context, address, sealed string, n NewAccount) (Step, error) {
+func (s *Service) StartProviderSignUp(ctx context.Context, address, sealed, invitation string, n NewAccount) (Step, error) {
 	st, err := s.open(sealed, stepUnlinked, stepProviderSignUp)
 	if err != nil {
 		return Step{}, err
@@ -269,7 +269,8 @@ func (s *Service) StartProviderSignUp(ctx context.Context, address, sealed strin
 	if err := s.limit(ctx, address, login); err != nil {
 		return Step{}, err
 	}
-	if err := s.mayCreate(ctx, st.AuthRequest); err != nil {
+	st.Invitation = invitation
+	if err := s.mayCreate(ctx, st.AuthRequest, invitation, n.Email); err != nil {
 		return Step{}, err
 	}
 	who, err := s.identity(ctx, st)
@@ -313,7 +314,8 @@ func (s *Service) ProviderSignUpCode(ctx context.Context, address, sealed, code 
 		return Step{}, err
 	}
 	// Read first, so that a failure here costs no try.
-	if err := s.mayCreate(ctx, st.AuthRequest); err != nil {
+	open, err := s.signUpOpen(ctx, st.AuthRequest)
+	if err != nil {
 		return Step{}, err
 	}
 	who, err := s.identity(ctx, st)
@@ -329,6 +331,9 @@ func (s *Service) ProviderSignUpCode(ctx context.Context, address, sealed, code 
 	}
 	up, err := s.signUps.Verified(ctx, id)
 	if err != nil {
+		return Step{}, err
+	}
+	if err := s.openTo(ctx, open, st.Invitation, up.Email); err != nil {
 		return Step{}, err
 	}
 	step, err := s.createWith(ctx, st, who, up.NewAccount)

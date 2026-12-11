@@ -121,6 +121,9 @@ type Options struct {
 	Resets Resets
 	// SignUps keeps accounts being created; nil refuses them.
 	SignUps SignUps
+	// Invitations lets invited people create an account while sign-up is
+	// closed; nil lets none.
+	Invitations Invitations
 	// Limiter counts tries; nil counts nothing.
 	Limiter ratelimit.Limiter
 	// OnLimiterError is told when the limiter fails (tries are then
@@ -130,17 +133,18 @@ type Options struct {
 
 // Service runs sign-ins.
 type Service struct {
-	z         Zitadel
-	sealer    *sealer
-	resets    Resets
-	signUps   SignUps
-	origin    string
-	callback  string
-	domain    string
-	limiter   ratelimit.Limiter
-	limiterKO func(error)
-	now       func() time.Time
-	sleep     func(context.Context, time.Duration)
+	z           Zitadel
+	sealer      *sealer
+	resets      Resets
+	signUps     SignUps
+	invitations Invitations
+	origin      string
+	callback    string
+	domain      string
+	limiter     ratelimit.Limiter
+	limiterKO   func(error)
+	now         func() time.Time
+	sleep       func(context.Context, time.Duration)
 }
 
 // NewService returns a Service.
@@ -155,7 +159,7 @@ func NewService(o Options) (*Service, error) {
 	}
 	origin := strings.TrimRight(o.WebOrigin, "/")
 	return &Service{
-		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, origin: origin, callback: origin + "/api/auth/callback?",
+		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, invitations: o.Invitations, origin: origin, callback: origin + "/api/auth/callback?",
 		domain: o.PasskeyDomain, limiter: o.Limiter, limiterKO: ko, now: time.Now, sleep: sleepCtx,
 	}, nil
 }

@@ -145,3 +145,20 @@ WHERE i.token_hash = sqlc.arg(token_hash)
   AND i.revoked_at IS NULL
   AND i.expires_at > now()
   AND t.deleted_at IS NULL;
+
+-- FindInvitationByToken is the pending invitation a token was made for, in
+-- any tenant (migration 00081). It runs with no tenant set.
+-- name: FindInvitationByToken :one
+SELECT f.tenant_id::uuid AS tenant_id, f.invitation_id::uuid AS invitation_id
+FROM find_invitation(sqlc.arg(token_hash)::bytea) AS f;
+
+-- InvitationIsTo reports whether a pending invitation of the current,
+-- live tenant is to this address. It runs inside database.WithSystem.
+-- name: InvitationIsTo :one
+SELECT EXISTS (
+	SELECT 1 FROM invitations i JOIN tenants t ON t.id = i.tenant_id
+	WHERE i.id = sqlc.arg(id) AND i.tenant_id = current_tenant_id()
+	  AND lower(i.email) = lower(sqlc.arg(email))
+	  AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
+	  AND t.deleted_at IS NULL
+);

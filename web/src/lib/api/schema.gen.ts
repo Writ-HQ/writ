@@ -3743,7 +3743,7 @@ export interface paths {
         put?: never;
         /**
          * Email a code to create an account
-         * @description Called only by the web app's server, with `Writ-Sign-In-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0069). Emails a six-digit code, good for 30 minutes and five tries. An address that already has an account is emailed that instead, and the answer is the same. `403 sign_up_closed` unless Zitadel's "Register allowed" is on; `503 provider_not_configured` when this server sends no email.
+         * @description Called only by the web app's server, with `Writ-Sign-In-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0069). Emails a six-digit code, good for 30 minutes and five tries. An address that already has an account is emailed that instead, and the answer is the same. `403 sign_up_closed` unless Zitadel's "Register allowed" is on or the address is the one an `invitation` was sent to; `503 provider_not_configured` when this server sends no email.
          */
         post: operations["startSignUp"];
         delete?: never;
@@ -3843,7 +3843,7 @@ export interface paths {
         put?: never;
         /**
          * Create an account connected to the provider's
-         * @description Called only by the web app's server, with `Writ-Sign-In-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0069). With the address the provider verified (Google only), the account is made and the sign-in goes on; `409 account_exists` when that address already has one. With any other, `email_code`: a code is emailed, or an email saying there is an account, and the answer is the same. `403 sign_up_closed` unless Zitadel's "Register allowed" is on.
+         * @description Called only by the web app's server, with `Writ-Sign-In-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0069). With the address the provider verified (Google only), the account is made and the sign-in goes on; `409 account_exists` when that address already has one. With any other, `email_code`: a code is emailed, or an email saying there is an account, and the answer is the same. `403 sign_up_closed` unless Zitadel's "Register allowed" is on or the address is the one an `invitation` was sent to.
          */
         post: operations["startProviderSignUp"];
         delete?: never;
@@ -5863,6 +5863,8 @@ export interface components {
             given_name: string;
             family_name: string;
             language: components["schemas"]["PasswordResetLanguage"];
+            /** @description The token from an invitation link, if the visitor came with one. It lets them create an account with the address invited while sign-up is closed. */
+            invitation?: string;
         };
         SignUpStarted: {
             state: components["schemas"]["SignInState"];
@@ -5990,6 +5992,8 @@ export interface components {
             given_name: string;
             family_name: string;
             language: components["schemas"]["PasswordResetLanguage"];
+            /** @description The token from an invitation link, if the visitor came with one. It lets them create an account with the address invited while sign-up is closed. */
+            invitation?: string;
         };
         SignInStep: {
             next: components["schemas"]["SignInNext"];

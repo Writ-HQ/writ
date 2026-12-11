@@ -248,6 +248,13 @@ describe("signing in with a provider", () => {
     expect(h.calls[1]).toEqual({ operation: "provider/sign-up/code", body: { state: "s3", code: "012345" } });
   });
 
+  it("hands on an invitation when creating one", async () => {
+    const h = harness({ ok: true, data: { next: "email_code", state: "s3" } }, "s2");
+    const invitation = "a".repeat(43);
+    await runSignInStep(h.deps, unlinked, form({ intent: "provider_sign_up", email: "robin@example.org", givenName: "Robin", familyName: "Example", invitation }));
+    expect(h.calls[0]?.body).toHaveProperty("invitation", invitation);
+  });
+
   it.each([
     ["account_exists", 409, "account_exists"],
     ["sign_up_closed", 403, "closed"],

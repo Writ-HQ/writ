@@ -182,13 +182,13 @@ func TestProviderSignUpWithAVerifiedAddress(t *testing.T) {
 	if !step.Profile.SignUpOpen {
 		t.Fatal("sign-up is open")
 	}
-	_, err = h.s.StartProviderSignUp(ctx, addr, step.State, NewAccount{Email: gmail, Language: "en"})
+	_, err = h.s.StartProviderSignUp(ctx, addr, step.State, "", NewAccount{Email: gmail, Language: "en"})
 	wantErr(t, err, ErrInvalid)
 	h.z.settings.RegisterAllowed = false
-	_, err = h.s.StartProviderSignUp(ctx, addr, step.State, account(gmail))
+	_, err = h.s.StartProviderSignUp(ctx, addr, step.State, "", account(gmail))
 	wantErr(t, err, ErrSignUpClosed)
 	h.z.settings.RegisterAllowed = true
-	made, err := h.s.StartProviderSignUp(ctx, addr, step.State, account(strings.ToUpper(gmail)))
+	made, err := h.s.StartProviderSignUp(ctx, addr, step.State, "", account(strings.ToUpper(gmail)))
 	wantNext(t, made, err, NextSetupRequired)
 	if f.last != nil {
 		t.Fatal("a code was emailed")
@@ -203,7 +203,7 @@ func TestProviderSignUpWithAVerifiedAddress(t *testing.T) {
 	who.ExternalID, who.Email = "g-2", pwOnly
 	step, err = h.provider(Google, who)
 	step = wantNext(t, step, err, NextProviderUnlinked)
-	_, err = h.s.StartProviderSignUp(ctx, addr, step.State, account(pwOnly))
+	_, err = h.s.StartProviderSignUp(ctx, addr, step.State, "", account(pwOnly))
 	wantErr(t, err, ErrAccountExists)
 }
 
@@ -223,13 +223,13 @@ func TestProviderSignUpWithACode(t *testing.T) {
 		h, f := signUpHarness(t)
 		step, err := h.provider(c.kind, c.who)
 		step = wantNext(t, step, err, NextProviderUnlinked)
-		step, err = h.s.StartProviderSignUp(ctx, addr, step.State, account(c.email))
+		step, err = h.s.StartProviderSignUp(ctx, addr, step.State, "", account(c.email))
 		step = wantNext(t, step, err, NextEmailCode)
 		if len(h.z.created) != 0 {
 			t.Fatal("created too early")
 		}
 		// Another code.
-		step, err = h.s.StartProviderSignUp(ctx, addr, step.State, account(c.email))
+		step, err = h.s.StartProviderSignUp(ctx, addr, step.State, "", account(c.email))
 		step = wantNext(t, step, err, NextEmailCode)
 		_, err = h.s.ProviderSignUpCode(ctx, addr, step.State, "nope")
 		wantErr(t, err, ErrCode)
@@ -247,7 +247,7 @@ func TestProviderSignUpWithACode(t *testing.T) {
 	h, f := signUpHarness(t)
 	step, err := h.provider(Facebook, claims)
 	step = wantNext(t, step, err, NextProviderUnlinked)
-	step, err = h.s.StartProviderSignUp(ctx, addr, step.State, account(pwOnly))
+	step, err = h.s.StartProviderSignUp(ctx, addr, step.State, "", account(pwOnly))
 	step = wantNext(t, step, err, NextEmailCode)
 	if !f.last.Existing {
 		t.Fatal("not told by email")

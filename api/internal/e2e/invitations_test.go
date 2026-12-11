@@ -632,3 +632,50 @@ func linkToken(t *testing.T, text, marker string) string {
 	}
 	return rest
 }
+
+// Someone invited, who has no account yet, may make one while sign-up is
+// closed: Invited is what the sign-in pages ask (decision 0069).
+func TestInvited(t *testing.T) {
+	ctx := t.Context()
+	api := newAPI(t, auth.Options{})
+	tm := newTeam(t, api)
+	owner := tm.people["owner"]
+	service := tenants.NewService(db.App, tenants.Options{})
+	check := func(why, token, email string, want bool) {
+		t.Helper()
+		if got, err := service.Invited(ctx, token, email); err != nil || got != want {
+			t.Errorf("%s: invited = %v, %v, want %v", why, got, err, want)
+		}
+	}
+	email := uniqueEmail("invited")
+	inv := invite(t, api, owner, tm.tenant.Id, email, "staff")
+	check("the address invited", inv.Token, email, true)
+	check("in capitals", inv.Token, strings.ToUpper(email), true)
+	check("another address", inv.Token, "other@example.test", false)
+	check("no token", "", email, false)
+	check("not a token", "nope", email, false)
+	check("another token", base64.RawURLEncoding.EncodeToString(make([]byte, 32)), email, false)
+
+	set := func(sql string, id uuid.UUID) {
+		t.Helper()
+		if _, err := db.Superuser.Exec(ctx, sql, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("UPDATE tenants SET billing_status = 'trial', trial_ends_at = now() - interval '1 hour' WHERE id = $1", tm.tenant.Id)
+	check("a read-only workspace", inv.Token, email, false)
+	set("UPDATE tenants SET billing_status = 'comped', trial_ends_at = NULL WHERE id = $1", tm.tenant.Id)
+	set("UPDATE tenants SET deleted_at = now() WHERE id = $1", tm.tenant.Id)
+	check("a deleted workspace", inv.Token, email, false)
+	set("UPDATE tenants SET deleted_at = NULL WHERE id = $1", tm.tenant.Id)
+	set("UPDATE invitations SET expires_at = now() - interval '1 hour' WHERE id = $1", inv.Invitation.Id)
+	check("expired", inv.Token, email, false)
+	set("UPDATE invitations SET expires_at = now() + interval '1 hour' WHERE id = $1", inv.Invitation.Id)
+	check("again", inv.Token, email, true)
+
+	again := invite(t, api, owner, tm.tenant.Id, email, "staff")
+	check("replaced", inv.Token, email, false)
+	newcomer := newNamedPerson(t, api, "Example Newcomer", email)
+	requireStatus(t, accept(t, api, newcomer, again.Token), http.StatusOK)
+	check("accepted", again.Token, email, false)
+}

@@ -1,5 +1,6 @@
 import type { ApiResult } from "../api/call";
 import type { components } from "../api/schema.gen";
+import { isToken } from "../workspace/team";
 import { CALLBACK_ROUTE } from "./paths";
 import { setupView } from "./setup-view";
 import { errorFor, isSetupMethod, isSignInProvider, validAuthRequest, type SetupMethod, type SignInView } from "./sign-in-steps";
@@ -74,7 +75,7 @@ export async function runSignInStep(deps: SignInFlowDeps, prev: SignInView, form
         if (!email || email.length > 200 || !given_name || given_name.length > 100 || !family_name || family_name.length > 100) {
           return { ...prev, error: "invalid" };
         }
-        result = await deps.call("provider/sign-up", { state, email, given_name, family_name, language: language(form) });
+        result = await deps.call("provider/sign-up", { state, email, given_name, family_name, language: language(form), ...invitationOf(form) });
         break;
       }
       case "email_code": {
@@ -113,6 +114,12 @@ export async function runSignInStep(deps: SignInFlowDeps, prev: SignInView, form
   const view = signInView(deps, result.data);
   // Another code may be asked for, which needs their name and address again.
   return view.step === "email_code" ? { ...view, identity: prev.identity } : view;
+}
+
+/** The invitation the visitor opened, for creating an account: the API checks it. */
+export function invitationOf(form: FormData): { invitation?: string } {
+  const invitation = form.get("invitation");
+  return isToken(invitation) ? { invitation } : {};
 }
 
 const language = (form: FormData): "en" | "fr" => (form.get("locale") === "fr" ? "fr" : "en");

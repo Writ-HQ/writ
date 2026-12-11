@@ -7,12 +7,10 @@ import { primaryButton, secondaryButton } from "@/components/auth/styles";
 import type { InvitationSummary } from "@/app/[locale]/invite/actions";
 import { errorText } from "@/lib/actions/errors";
 import type { ActionResult } from "@/lib/actions/result";
+import { forgetInvitation, keepInvitation, keptInvitation } from "@/lib/workspace/invitation";
 import { tokenFromHash } from "@/lib/workspace/team";
 
 import { Button } from "./button";
-
-/** Where the token waits, for this tab only, while the invitee signs in. */
-const STORAGE_KEY = "writ-invitation";
 
 type Checked = { token: string; result: ActionResult<InvitationSummary> };
 
@@ -26,29 +24,17 @@ function takeToken(): string | null {
   const fromHash = tokenFromHash(window.location.hash);
   if (fromHash) {
     taken = fromHash;
-    try {
-      sessionStorage.setItem(STORAGE_KEY, fromHash);
-    } catch {
-      // Storage refused (private mode): the token still works for this page.
-    }
+    // Where storage is refused, the token still works for this page.
+    keepInvitation(fromHash);
     history.replaceState(null, "", window.location.pathname + window.location.search);
     return fromHash;
   }
-  if (taken) return taken;
-  try {
-    return tokenFromHash(sessionStorage.getItem(STORAGE_KEY) ?? "");
-  } catch {
-    return null;
-  }
+  return taken ?? keptInvitation();
 }
 
 function forgetToken() {
   taken = null;
-  try {
-    sessionStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Nothing kept.
-  }
+  forgetInvitation();
 }
 
 export function AcceptInvitation({

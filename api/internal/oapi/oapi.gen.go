@@ -5231,6 +5231,9 @@ type ProviderSignUpRequest struct {
 	FamilyName string `json:"family_name"`
 	GivenName  string `json:"given_name"`
 
+	// Invitation The token from an invitation link, if the visitor came with one. It lets them create an account with the address invited while sign-up is closed.
+	Invitation *string `json:"invitation,omitempty"`
+
 	// Language The language that comes first in the email.
 	Language PasswordResetLanguage `json:"language"`
 
@@ -5855,6 +5858,9 @@ type SignUpRequest struct {
 	Email         string `json:"email"`
 	FamilyName    string `json:"family_name"`
 	GivenName     string `json:"given_name"`
+
+	// Invitation The token from an invitation link, if the visitor came with one. It lets them create an account with the address invited while sign-up is closed.
+	Invitation *string `json:"invitation,omitempty"`
 
 	// Language The language that comes first in the email.
 	Language PasswordResetLanguage `json:"language"`
