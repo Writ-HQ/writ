@@ -164,6 +164,10 @@ tags:
     description: Telling other tools when something happens in a workspace
   - name: reference
     description: The public API reference, for tools that use API keys
+  - name: sign-in
+    description: >-
+      Writ's own sign-in pages, with Zitadel behind them (decision 0069).
+      For the web app's server only.
 security:
   - bearerAuth: []
 paths:
@@ -7386,6 +7390,182 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/start:
+    post:
+      operationId: startSignIn
+      summary: Start signing in with an email address
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). Takes the auth request Zitadel sent the visitor
+        to Writ's sign-in page with, and the email they typed. The answer
+        is the same whether or not the address has an account: the next
+        step is a passkey when the account has one, else a password.
+        Limited per visitor address and per email address (`429
+        rate_limited`). `503 provider_not_configured` when this server
+        does not run Writ's own sign-in.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInStartRequest"
+      responses:
+        "200":
+          description: The next step, or the link that finishes the sign-in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/password:
+    post:
+      operationId: checkSignInPassword
+      summary: Check the password
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). `400 sign_in_failed` for a wrong password or an
+        address with no account, alike in content and timing; `403
+        sign_in_locked` once Zitadel has locked the account; `400
+        sign_in_expired` when the state is older than 10 minutes or not
+        Writ's. The next step is an authenticator app code, a security
+        key, setting up a second step, or done.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInPasswordRequest"
+      responses:
+        "200":
+          description: The next step, or the link that finishes the sign-in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/passkey:
+    post:
+      operationId: checkSignInPasskey
+      summary: Check a passkey or a security key
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). The browser's answer to the WebAuthn options of
+        the previous step: a passkey (which signs in alone) or a security
+        key after a password. `400 sign_in_failed` when Zitadel refuses
+        it.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInCredentialRequest"
+      responses:
+        "200":
+          description: The next step, or the link that finishes the sign-in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/code:
+    post:
+      operationId: checkSignInCode
+      summary: Check an authenticator app code
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). The six-digit code after a password. `400
+        wrong_code` when it is not right; five wrong codes lock the
+        account.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInCodeRequest"
+      responses:
+        "200":
+          description: The next step, or the link that finishes the sign-in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/volunteer-shift:
     get:
       operationId: getPublicShift
@@ -8989,6 +9169,27 @@ components:
       schema:
         type: string
         format: uuid
+    SignInKey:
+      name: Writ-Sign-In-Key
+      in: header
+      required: true
+      description: >-
+        The secret the web app's server shares with the API
+        (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in
+        operations.
+      schema:
+        type: string
+        maxLength: 200
+    SignInClientAddress:
+      name: Writ-Client-Address
+      in: header
+      required: false
+      description: >-
+        The visitor's address as the web app's server saw it, for the
+        per-address limit. Trusted only with a valid `Writ-Sign-In-Key`.
+      schema:
+        type: string
+        maxLength: 64
     SignupFormKey:
       name: key
       in: query
@@ -11393,6 +11594,91 @@ components:
           type: string
           description: >-
             English description for developers. Not for display to end users.
+    SignInStartRequest:
+      type: object
+      additionalProperties: false
+      required: [auth_request_id, login_name]
+      properties:
+        auth_request_id:
+          type: string
+          description: From the `authRequest` Zitadel put in the sign-in page's link.
+          maxLength: 100
+        login_name:
+          type: string
+          description: The email address the visitor typed.
+          minLength: 1
+          maxLength: 254
+    SignInPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [state, password]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        password:
+          type: string
+          minLength: 1
+          maxLength: 200
+    SignInCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [state, code]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+    SignInCredentialRequest:
+      type: object
+      additionalProperties: false
+      required: [state, credential]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        credential:
+          type: object
+          description: >-
+            The browser's `PublicKeyCredential` from
+            `navigator.credentials.get`, with its binary fields in base64url
+            (WebAuthn's JSON form).
+          additionalProperties: true
+    SignInState:
+      type: string
+      description: >-
+        Sealed by the API: where the sign-in has got to. The web app keeps
+        it in an httpOnly cookie for 10 minutes and sends it back
+        unchanged; it cannot read it.
+      maxLength: 4000
+    SignInNext:
+      type: string
+      description: >-
+        What the sign-in page asks for next. `setup_required`: the account
+        has no second step and must set one up before it can sign in.
+        `done`: go to `callback_url`.
+      enum: [passkey, password, code, security_key, setup_required, done]
+    SignInStep:
+      type: object
+      additionalProperties: false
+      required: [next]
+      properties:
+        next:
+          $ref: "#/components/schemas/SignInNext"
+        state:
+          $ref: "#/components/schemas/SignInState"
+        password_allowed:
+          type: boolean
+          description: With `passkey`, whether the visitor may use a password instead.
+        webauthn_options:
+          type: object
+          description: >-
+            With `passkey` and `security_key`: the options for
+            `navigator.credentials.get`, binary fields in base64url, as
+            Zitadel gave them.
+          additionalProperties: true
+        callback_url:
+          type: string
+          description: With `done`, the web app's own callback, with Zitadel's code.
     ErrorCode:
       type: string
       description: >-
@@ -11438,6 +11724,10 @@ components:
         - no_billing_customer
         - workspace_limit
         - email_not_verified
+        - sign_in_failed
+        - sign_in_locked
+        - sign_in_expired
+        - wrong_code
     ErrorDetailCode:
       type: string
       description: >-

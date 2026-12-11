@@ -76,6 +76,14 @@ devtoken=$(app "Writ devtoken (local)" '{
 	"devMode": true
 }')
 
+# Writ's own sign-in pages (decision 0069): the API calls Zitadel's
+# Session API as the login client. Locally that is the login container's
+# own token; a deployed environment has a machine user of its own
+# (docs/runbooks/zitadel.md). The two keys are made afresh on each run.
+login_pat=$(docker compose --profile zitadel exec -T zitadel-login cat /zitadel/bootstrap/login-client.pat)
+state_key=$(openssl rand -base64 32)
+client_key=$(openssl rand -base64 32)
+
 cat <<EOF
 The local Zitadel is ready. Sign in as admin@example.ca (password in
 docker-compose.yml, ZITADEL_ADMIN_PASSWORD) at $API/ui/console.
@@ -84,9 +92,14 @@ In .env (the API and make devtoken):
 OIDC_ISSUER=$API
 OIDC_AUDIENCE=$project
 OIDC_DEVTOKEN_CLIENT_ID=$devtoken
+SIGNIN_ZITADEL_TOKEN=$login_pat
+SIGNIN_STATE_KEY=$state_key
+SIGNIN_CLIENT_KEY=$client_key
+WEB_URL=$WEB
 
 In web/.env.local:
 OIDC_ISSUER=$API
 OIDC_CLIENT_ID=$web
 SIGNIN_REQUIRE_MFA=false   # this Zitadel does not force a second factor
+SIGNIN_CLIENT_KEY=$client_key   # the same as the API's
 EOF

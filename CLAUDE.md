@@ -103,6 +103,17 @@ UI finishes a sign-in, so the web app's callback refuses an ID token
 without "mfa" in amr (SIGNIN_REQUIRE_MFA; false only on localhost), and
 Zitadel locks an account after five wrong passwords or codes.
 infra/zitadel/local/session-check.py checks what this relies on.
+The API side is in (package signin; POST /v1/sign-in/start, /password,
+/passkey, /code): only the web app's server calls it (Writ-Sign-In-Key,
+SIGNIN_CLIENT_KEY; otherwise 404), it calls Zitadel's Session API with a
+login client's token (SIGNIN_ZITADEL_TOKEN; without it 503
+provider_not_configured), carries a sealed state between steps
+(SIGNIN_STATE_KEY, 10 minutes, no email address), answers an unknown
+address as a password account, limits per forwarded address and login
+name, and decides itself when a session may finish (policy.go: Force
+MFA is applied here). infra/zitadel/local/signin-api-check.py checks
+it; Terraform's own_sign_in_enabled makes its secrets. The web screens
+are next (phase 1b).
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)

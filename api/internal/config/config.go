@@ -144,6 +144,25 @@ type Config struct {
 	// Without it, endpoints cannot be added. The worker needs the same
 	// key. Secret: never log it.
 	WebhookSecretKey []byte
+	// SignInZitadelToken turns on Writ's own sign-in pages (decision
+	// 0069): a token of a Zitadel machine user with the IAM_LOGIN_CLIENT
+	// role, with which the API checks passwords, codes and passkeys
+	// through Zitadel's Session API at OIDC_ISSUER (SIGNIN_ZITADEL_TOKEN).
+	// It needs SignInStateKey, SignInClientKey and WEB_URL. Secret: never
+	// log it.
+	SignInZitadelToken string
+	// SignInStateKey seals the state the web app carries between sign-in
+	// steps (SIGNIN_STATE_KEY: 32 random bytes in base64). Secret.
+	SignInStateKey []byte
+	// SignInClientKey is the secret the web app's server sends as
+	// Writ-Sign-In-Key (SIGNIN_CLIENT_KEY, at least 32 characters; the
+	// web app is given the same value). Secret.
+	SignInClientKey string
+	// SignInPasskeyDomain is the WebAuthn relying party for passkeys and
+	// security keys (SIGNIN_PASSKEY_DOMAIN; default WEB_URL's host name).
+	// Passkeys made for one domain work only there, so it is chosen once
+	// per environment.
+	SignInPasskeyDomain string
 }
 
 // Values of Config.Environment.
@@ -320,6 +339,8 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with SOCIAL_DIR"))
 	}
 
+	errs = append(errs, loadSignIn(&cfg, getenv)...)
+
 	if v := strings.TrimSpace(getenv("WEBHOOK_SECRET_KEY")); v != "" {
 		key, err := base64.StdEncoding.DecodeString(v)
 		if err != nil || len(key) != 32 {
@@ -425,13 +446,58 @@ func loadBilling(cfg *Config, getenv func(string) string) []error {
 	return errs
 }
 
+// loadSignIn reads the settings of Writ's own sign-in (decision 0069),
+// after WEB_URL.
+func loadSignIn(cfg *Config, getenv func(string) string) []error {
+	var errs []error
+	cfg.SignInZitadelToken = strings.TrimSpace(getenv("SIGNIN_ZITADEL_TOKEN"))
+	cfg.SignInClientKey = strings.TrimSpace(getenv("SIGNIN_CLIENT_KEY"))
+	cfg.SignInPasskeyDomain = strings.ToLower(strings.TrimSpace(getenv("SIGNIN_PASSKEY_DOMAIN")))
+	stateKey := strings.TrimSpace(getenv("SIGNIN_STATE_KEY"))
+	if stateKey != "" {
+		key, err := base64.StdEncoding.DecodeString(stateKey)
+		if err != nil || len(key) != 32 {
+			errs = append(errs, errors.New("SIGNIN_STATE_KEY: must be 32 bytes in base64 (openssl rand -base64 32)"))
+		}
+		cfg.SignInStateKey = key
+	}
+	if cfg.SignInClientKey != "" && len(cfg.SignInClientKey) < 32 {
+		errs = append(errs, errors.New("SIGNIN_CLIENT_KEY: must be at least 32 characters (openssl rand -base64 32)"))
+	}
+	if cfg.SignInPasskeyDomain != "" && !passkeyDomainShape.MatchString(cfg.SignInPasskeyDomain) {
+		errs = append(errs, errors.New("SIGNIN_PASSKEY_DOMAIN: must be a host name, such as app.example.org"))
+	}
+	if cfg.SignInZitadelToken == "" {
+		if stateKey != "" || cfg.SignInClientKey != "" || cfg.SignInPasskeyDomain != "" {
+			errs = append(errs, errors.New("SIGNIN_ZITADEL_TOKEN: is required with SIGNIN_STATE_KEY, SIGNIN_CLIENT_KEY or SIGNIN_PASSKEY_DOMAIN"))
+		}
+		return errs
+	}
+	if stateKey == "" {
+		errs = append(errs, errors.New("SIGNIN_STATE_KEY: is required with SIGNIN_ZITADEL_TOKEN"))
+	}
+	if cfg.SignInClientKey == "" {
+		errs = append(errs, errors.New("SIGNIN_CLIENT_KEY: is required with SIGNIN_ZITADEL_TOKEN"))
+	}
+	if cfg.WebOrigin == "" {
+		errs = append(errs, errors.New("WEB_URL: is required with SIGNIN_ZITADEL_TOKEN (sign-ins finish at its callback)"))
+	} else if cfg.SignInPasskeyDomain == "" {
+		if u, err := url.Parse(cfg.WebOrigin); err == nil {
+			cfg.SignInPasskeyDomain = u.Hostname()
+		}
+	}
+	return errs
+}
+
 // minErasureKeyBytes is contacts.MinErasureKeyBytes, the shortest key
 // accepted.
 const minErasureKeyBytes = 32
 
 var (
-	metaAppIDShape    = regexp.MustCompile(`^[0-9]{5,20}$`)
-	graphVersionShape = regexp.MustCompile(`^v[1-9][0-9]?\.[0-9]$`)
+	metaAppIDShape = regexp.MustCompile(`^[0-9]{5,20}$`)
+	// passkeyDomainShape is a host name: WebAuthn's relying party id.
+	passkeyDomainShape = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
+	graphVersionShape  = regexp.MustCompile(`^v[1-9][0-9]?\.[0-9]$`)
 	// stripeKeyShape is a Stripe secret or restricted key.
 	stripeKeyShape = regexp.MustCompile(`^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$`)
 )

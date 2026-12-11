@@ -1,0 +1,323 @@
+package signin
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Writ-HQ/writ/api/internal/ratelimit"
+)
+
+const (
+	pw       = "Fictional-pass-1!"
+	addr     = "203.0.113.7"
+	authReq  = "ar-1"
+	pwOnly   = "pat@example.org"
+	withApp  = "sam@example.org"
+	withKey  = "lee@example.org"
+	withPass = "kim@example.org"
+	both     = "ali@example.org"
+)
+
+var methodPassword = "AUTHENTICATION_METHOD_TYPE_PASSWORD"
+
+type harness struct {
+	t     *testing.T
+	z     *fakeZitadel
+	s     *Service
+	clock time.Time
+	slept time.Duration
+}
+
+func newHarness(t *testing.T) *harness {
+	t.Helper()
+	h := &harness{t: t, clock: time.Date(2026, 12, 11, 15, 0, 0, 0, time.UTC)}
+	now := func() time.Time { return h.clock }
+	h.z = newFake(now)
+	h.z.users[pwOnly] = &fakeUser{id: "u-1", password: pw, methods: []string{methodPassword}}
+	h.z.users[withApp] = &fakeUser{id: "u-2", password: pw, totp: "123456", methods: []string{methodPassword, methodTOTP}}
+	h.z.users[withKey] = &fakeUser{id: "u-3", password: pw, methods: []string{methodPassword, methodU2F}}
+	h.z.users[withPass] = &fakeUser{id: "u-4", password: pw, verifies: true, methods: []string{methodPassword, methodPasskey}}
+	h.z.users[both] = &fakeUser{id: "u-5", password: pw, verifies: true, totp: "654321", methods: []string{methodPassword, methodTOTP, methodPasskey}}
+	s, err := NewService(Options{Zitadel: h.z, StateKey: make([]byte, 32), WebOrigin: "https://app.example.org", PasskeyDomain: "app.example.org"}) //nolint:gosec // a fictional key
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.now = now
+	s.sleep = func(_ context.Context, d time.Duration) { h.slept += d }
+	h.s = s
+	return h
+}
+
+func (h *harness) start(login string) Step {
+	h.t.Helper()
+	step, err := h.s.Start(context.Background(), addr, authReq, login)
+	if err != nil {
+		h.t.Fatalf("start: %v", err)
+	}
+	return step
+}
+
+func (h *harness) password(state, password string) (Step, error) {
+	return h.s.Password(context.Background(), addr, state, password)
+}
+
+func wantErr(t *testing.T, err, want error) {
+	t.Helper()
+	if !errors.Is(err, want) {
+		t.Fatalf("error = %v, want %v", err, want)
+	}
+}
+
+func wantNext(t *testing.T, step Step, err error, want Next) Step {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("error = %v, want next %s", err, want)
+	}
+	if step.Next != want {
+		t.Fatalf("next = %s, want %s", step.Next, want)
+	}
+	return step
+}
+
+func TestPasswordThenAuthenticatorApp(t *testing.T) {
+	h := newHarness(t)
+	step := h.start(withApp)
+	wantNext(t, step, nil, NextPassword)
+	step, err := h.password(step.State, pw)
+	step = wantNext(t, step, err, NextCode)
+	if h.z.finished != 0 {
+		t.Fatal("finished before the second step")
+	}
+	_, err = h.s.Code(context.Background(), addr, step.State, "000000")
+	wantErr(t, err, ErrCode)
+	done, err := h.s.Code(context.Background(), addr, step.State, "123456")
+	wantNext(t, done, err, NextDone)
+	if !strings.HasPrefix(done.CallbackURL, "https://app.example.org/api/auth/callback?") || done.State != "" {
+		t.Fatalf("done = %+v", done)
+	}
+}
+
+func TestWrongPassword(t *testing.T) {
+	h := newHarness(t)
+	step := h.start(withApp)
+	_, err := h.password(step.State, "wrong")
+	wantErr(t, err, ErrFailed)
+}
+
+// An address with no account is answered as one with a password only:
+// the same next step, then the same refusal, after a delay.
+func TestUnknownAddressLooksLikeAPasswordAccount(t *testing.T) {
+	h := newHarness(t)
+	known := h.start(pwOnly)
+	unknown := h.start("nobody@example.org")
+	if unknown.Next != known.Next || unknown.PasswordAllowed != known.PasswordAllowed || unknown.WebAuthn != nil || unknown.State == "" {
+		t.Fatalf("unknown = %+v, known = %+v", unknown, known)
+	}
+	if h.slept == 0 {
+		t.Fatal("no delay for an unknown address")
+	}
+	_, err := h.password(unknown.State, pw)
+	wantErr(t, err, ErrFailed)
+	_, err = h.s.Passkey(context.Background(), addr, unknown.State, map[string]any{"id": "cred-1"})
+	wantErr(t, err, ErrInvalid)
+}
+
+func TestPasswordAloneOnlyWithoutForceMFA(t *testing.T) {
+	h := newHarness(t)
+	step, err := h.password(h.start(pwOnly).State, pw)
+	wantNext(t, step, err, NextSetupRequired)
+	if step.State != "" || h.z.finished != 0 {
+		t.Fatalf("set-up step = %+v, finished %d", step, h.z.finished)
+	}
+
+	h = newHarness(t)
+	h.z.settings.ForceMFA = false
+	step, err = h.password(h.start(pwOnly).State, pw)
+	wantNext(t, step, err, NextDone)
+
+	// Force MFA for local users only covers everyone who has a password.
+	h = newHarness(t)
+	h.z.settings.ForceMFA, h.z.settings.ForceMFALocalOnly = false, true
+	step, err = h.password(h.start(pwOnly).State, pw)
+	wantNext(t, step, err, NextSetupRequired)
+}
+
+func TestPasskeySignsInAlone(t *testing.T) {
+	h := newHarness(t)
+	step := h.start(withPass)
+	wantNext(t, step, nil, NextPasskey)
+	if !step.PasswordAllowed || step.WebAuthn == nil {
+		t.Fatalf("passkey step = %+v", step)
+	}
+	if c := h.z.challenges[0]; !c.Verify || c.Domain != "app.example.org" {
+		t.Fatalf("challenge = %+v", c)
+	}
+	_, err := h.s.Passkey(context.Background(), addr, step.State, map[string]any{"id": "other"})
+	wantErr(t, err, ErrFailed)
+	done, err := h.s.Passkey(context.Background(), addr, step.State, map[string]any{"id": "cred-1"})
+	wantNext(t, done, err, NextDone)
+}
+
+func TestPasskeyThatDidNotVerifyTheUser(t *testing.T) {
+	h := newHarness(t)
+	h.z.users[withPass].verifies = false
+	step := h.start(withPass)
+	_, err := h.s.Passkey(context.Background(), addr, step.State, map[string]any{"id": "cred-1"})
+	wantErr(t, err, ErrFailed)
+	if h.z.finished != 0 {
+		t.Fatal("finished without user verification")
+	}
+}
+
+// Choosing the password when there is a passkey: the authenticator app
+// comes first; without one, the passkey is asked for after the password.
+func TestPasswordInsteadOfPasskey(t *testing.T) {
+	h := newHarness(t)
+	step, err := h.password(h.start(both).State, pw)
+	wantNext(t, step, err, NextCode)
+
+	h = newHarness(t)
+	step, err = h.password(h.start(withPass).State, pw)
+	step = wantNext(t, step, err, NextPasskey)
+	if step.WebAuthn == nil || !h.z.challenges[len(h.z.challenges)-1].Verify {
+		t.Fatalf("step = %+v, challenges %+v", step, h.z.challenges)
+	}
+	done, err := h.s.Passkey(context.Background(), addr, step.State, map[string]any{"id": "cred-1"})
+	wantNext(t, done, err, NextDone)
+}
+
+func TestSecurityKeyAfterPassword(t *testing.T) {
+	h := newHarness(t)
+	step, err := h.password(h.start(withKey).State, pw)
+	step = wantNext(t, step, err, NextSecurityKey)
+	if c := h.z.challenges[len(h.z.challenges)-1]; c.Verify {
+		t.Fatalf("a security key was asked to verify the user: %+v", c)
+	}
+	done, err := h.s.Passkey(context.Background(), addr, step.State, map[string]any{"id": "cred-1"})
+	wantNext(t, done, err, NextDone)
+}
+
+func TestLocked(t *testing.T) {
+	h := newHarness(t)
+	step := h.start(withApp)
+	h.z.users[withApp].locked = true
+	_, err := h.password(step.State, pw)
+	wantErr(t, err, ErrLockedOut)
+
+	h = newHarness(t)
+	h.z.users[withApp].lockedAtStart = true
+	step = h.start(withApp)
+	if step.Next != NextPassword {
+		t.Fatalf("locked account's first step = %s", step.Next)
+	}
+	_, err = h.password(step.State, pw)
+	wantErr(t, err, ErrLockedOut)
+}
+
+func TestStepsOutOfOrder(t *testing.T) {
+	h := newHarness(t)
+	first := h.start(withApp)
+	_, err := h.s.Code(context.Background(), addr, first.State, "123456")
+	wantErr(t, err, ErrInvalid)
+	code, err := h.password(first.State, pw)
+	wantNext(t, code, err, NextCode)
+	_, err = h.password(code.State, pw)
+	wantErr(t, err, ErrInvalid)
+}
+
+func TestStateExpiresAndIsSealed(t *testing.T) {
+	h := newHarness(t)
+	step := h.start(withApp)
+	_, err := h.password(step.State+"x", pw)
+	wantErr(t, err, ErrExpired)
+	_, err = h.password("", pw)
+	wantErr(t, err, ErrExpired)
+	h.clock = h.clock.Add(Lifetime)
+	_, err = h.password(step.State, pw)
+	wantErr(t, err, ErrExpired)
+}
+
+func TestUnknownAuthRequest(t *testing.T) {
+	h := newHarness(t)
+	_, err := h.s.Start(context.Background(), addr, "ar-gone", withApp)
+	wantErr(t, err, ErrExpired)
+	h.z.down = true
+	_, err = h.s.Start(context.Background(), addr, authReq, withApp)
+	wantErr(t, err, ErrUnavailable)
+}
+
+func TestInvalidLoginName(t *testing.T) {
+	h := newHarness(t)
+	for _, v := range []string{"", " ", "a b@example.org", strings.Repeat("a", 201), "x\x00@example.org"} {
+		_, err := h.s.Start(context.Background(), addr, authReq, v)
+		wantErr(t, err, ErrInvalid)
+	}
+}
+
+func TestCallbackMustBeTheWebApps(t *testing.T) {
+	h := newHarness(t)
+	h.z.settings.ForceMFA = false
+	h.z.callback = "https://elsewhere.example.net/api/auth/callback?code=c-1"
+	_, err := h.password(h.start(pwOnly).State, pw)
+	if err == nil || errors.Is(err, ErrFailed) {
+		t.Fatalf("error = %v, want a configuration error", err)
+	}
+}
+
+// The state carries no email address.
+func TestStateHoldsNoLoginName(t *testing.T) {
+	h := newHarness(t)
+	st, err := h.s.sealer.open(h.start(withApp).State, h.clock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(st.Login, "@") || st.Login != loginKey(" SAM@example.org ") {
+		t.Fatalf("login = %q", st.Login)
+	}
+}
+
+type countingLimiter struct {
+	allowed map[string]int
+	seen    map[string]int
+	err     error
+}
+
+func (l *countingLimiter) Allow(_ context.Context, scope, key string, _ ratelimit.Limit) (ratelimit.Decision, error) {
+	if l.err != nil {
+		return ratelimit.Decision{}, l.err
+	}
+	l.seen[scope+"/"+key]++
+	if l.seen[scope+"/"+key] > l.allowed[scope] {
+		return ratelimit.Decision{RetryAfter: 30 * time.Second}, nil
+	}
+	return ratelimit.Decision{Allowed: true}, nil
+}
+
+func TestLimits(t *testing.T) {
+	h := newHarness(t)
+	l := &countingLimiter{allowed: map[string]int{"signin_address": 100, "signin_login": 2}, seen: map[string]int{}}
+	h.s.limiter = l
+	step := h.start(withApp)
+	_, err := h.password(step.State, "wrong")
+	wantErr(t, err, ErrFailed)
+	_, err = h.password(step.State, pw)
+	var limited *LimitedError
+	if !errors.As(err, &limited) || limited.RetryAfter != 30*time.Second {
+		t.Fatalf("error = %v, want limited", err)
+	}
+	if l.seen["signin_address/"+addr] != 3 {
+		t.Fatalf("address counted %d times", l.seen["signin_address/"+addr])
+	}
+
+	// A failing limiter lets tries through and is reported.
+	var reported error
+	h = newHarness(t)
+	h.s.limiter, h.s.limiterKO = &countingLimiter{err: errors.New("redis down")}, func(err error) { reported = err }
+	h.start(withApp)
+	if reported == nil {
+		t.Fatal("limiter failure not reported")
+	}
+}

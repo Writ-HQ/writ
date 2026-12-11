@@ -67,6 +67,9 @@ module "staging" {
   meta             = var.meta
   webhooks_enabled = var.webhooks_enabled
 
+  own_sign_in_enabled   = var.own_sign_in_enabled
+  signin_passkey_domain = var.signin_passkey_domain
+
   budget_alert_emails         = var.budget_alert_emails
   budget_alert_thresholds_usd = [50, 100, 150]
 

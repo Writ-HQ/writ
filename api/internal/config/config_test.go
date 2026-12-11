@@ -470,3 +470,44 @@ func TestLoadBilling(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadSignIn(t *testing.T) {
+	const (
+		key    = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=" //nolint:gosec // fictional
+		client = "a-fictional-client-key-of-32-chars-or-more"   //nolint:gosec // fictional
+		token  = "fictional-zitadel-pat"                        //nolint:gosec // fictional
+	)
+	cfg, err := Load(required(nil))
+	if err != nil || cfg.SignInZitadelToken != "" {
+		t.Fatalf("off by default: %v", err)
+	}
+	all := map[string]string{"SIGNIN_ZITADEL_TOKEN": token, "SIGNIN_STATE_KEY": key, "SIGNIN_CLIENT_KEY": client, "WEB_URL": "https://App.example.org"}
+	cfg, err = Load(required(all))
+	if err != nil || len(cfg.SignInStateKey) != 32 || cfg.SignInClientKey != client || cfg.SignInPasskeyDomain != "app.example.org" {
+		t.Fatalf("on: %+v, %v", cfg.SignInPasskeyDomain, err)
+	}
+	all["SIGNIN_PASSKEY_DOMAIN"] = "example.org"
+	if cfg, err = Load(required(all)); err != nil || cfg.SignInPasskeyDomain != "example.org" {
+		t.Fatalf("domain: %q, %v", cfg.SignInPasskeyDomain, err)
+	}
+	for name, c := range map[string]struct {
+		env  map[string]string
+		want string
+	}{
+		"no state key":   {map[string]string{"SIGNIN_ZITADEL_TOKEN": token, "SIGNIN_CLIENT_KEY": client, "WEB_URL": "https://app.example.org"}, "SIGNIN_STATE_KEY"},
+		"no client key":  {map[string]string{"SIGNIN_ZITADEL_TOKEN": token, "SIGNIN_STATE_KEY": key, "WEB_URL": "https://app.example.org"}, "SIGNIN_CLIENT_KEY"},
+		"no web URL":     {map[string]string{"SIGNIN_ZITADEL_TOKEN": token, "SIGNIN_STATE_KEY": key, "SIGNIN_CLIENT_KEY": client}, "WEB_URL"},
+		"short client":   {map[string]string{"SIGNIN_ZITADEL_TOKEN": token, "SIGNIN_STATE_KEY": key, "SIGNIN_CLIENT_KEY": "short", "WEB_URL": "https://app.example.org"}, "SIGNIN_CLIENT_KEY"},
+		"bad state key":  {map[string]string{"SIGNIN_ZITADEL_TOKEN": token, "SIGNIN_STATE_KEY": "c2hvcnQ=", "SIGNIN_CLIENT_KEY": client, "WEB_URL": "https://app.example.org"}, "SIGNIN_STATE_KEY"},
+		"bad domain":     {map[string]string{"SIGNIN_ZITADEL_TOKEN": token, "SIGNIN_STATE_KEY": key, "SIGNIN_CLIENT_KEY": client, "WEB_URL": "https://app.example.org", "SIGNIN_PASSKEY_DOMAIN": "https://app.example.org"}, "SIGNIN_PASSKEY_DOMAIN"}, //nolint:gosec // fictional
+		"keys, no token": {map[string]string{"SIGNIN_STATE_KEY": key}, "SIGNIN_ZITADEL_TOKEN"},
+	} {
+		_, err := Load(required(c.env))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: error = %v, want %s", name, err, c.want)
+		}
+		if err != nil && (strings.Contains(err.Error(), token) || strings.Contains(err.Error(), client)) {
+			t.Errorf("%s: a secret is in the error", name)
+		}
+	}
+}

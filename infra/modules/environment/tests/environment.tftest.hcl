@@ -452,6 +452,56 @@ run "meta_and_webhooks_off_by_default" {
   }
 }
 
+run "own_sign_in_off_by_default" {
+  command = plan
+
+  assert {
+    condition = (length(aws_secretsmanager_secret.signin) == 0 &&
+      length([for k in keys(local.api_secrets) : k if startswith(k, "SIGNIN_")]) == 0 &&
+    !contains(keys(local.api_environment), "SIGNIN_PASSKEY_DOMAIN"))
+    error_message = "Without own_sign_in_enabled there are no sign-in secrets, and the API does not run Writ's own sign-in."
+  }
+}
+
+run "own_sign_in_on" {
+  command = plan
+
+  variables {
+    own_sign_in_enabled   = true
+    signin_passkey_domain = "staging.example.org"
+    web_url               = "https://staging.example.org"
+    web_enabled           = true
+  }
+
+  assert {
+    condition = (aws_secretsmanager_secret.signin["zitadel-token"].name == "writ/staging/app/signin-zitadel-token" &&
+      aws_secretsmanager_secret.signin["state-key"].name == "writ/staging/app/signin-state-key" &&
+    aws_secretsmanager_secret.signin["client-key"].name == "writ/staging/app/signin-client-key")
+    error_message = "Each sign-in setting has its own empty secret for a person to fill."
+  }
+  assert {
+    condition = (alltrue([for k in ["SIGNIN_ZITADEL_TOKEN", "SIGNIN_STATE_KEY", "SIGNIN_CLIENT_KEY"] : contains(keys(local.api_secrets), k)]) &&
+      !contains(keys(local.worker_secrets), "SIGNIN_ZITADEL_TOKEN") &&
+    local.api_environment.SIGNIN_PASSKEY_DOMAIN == "staging.example.org")
+    error_message = "The API, and only the API, gets the Zitadel token and the state key, with the passkey domain."
+  }
+  assert {
+    condition     = length(local.signin_web_secrets) == 1 && contains(keys(local.signin_web_secrets), "SIGNIN_CLIENT_KEY")
+    error_message = "The web app gets the client key alone."
+  }
+}
+
+run "own_sign_in_needs_web_url" {
+  command = plan
+
+  variables {
+    own_sign_in_enabled = true
+    web_url             = null
+  }
+
+  expect_failures = [aws_secretsmanager_secret.signin]
+}
+
 run "meta_and_webhooks_on" {
   command = plan
 

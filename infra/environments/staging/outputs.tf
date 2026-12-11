@@ -77,3 +77,7 @@ output "oidc_issuer" {
 output "zitadel" {
   value = module.staging.zitadel
 }
+
+output "signin_secret_names" {
+  value = module.staging.signin_secret_names
+}

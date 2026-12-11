@@ -105,6 +105,19 @@ const (
 	// an email address the identity provider has verified (403, decision
 	// 0067).
 	EmailNotVerified Code = oapi.ErrorCodeEmailNotVerified
+	// SignInFailed: Writ's own sign-in refused a password, a passkey or a
+	// security key, or the address has no account; the two are not told
+	// apart (400, decision 0069).
+	SignInFailed Code = oapi.ErrorCodeSignInFailed
+	// SignInLocked: the account is locked after too many failed tries, or
+	// is not active (403, decision 0069).
+	SignInLocked Code = oapi.ErrorCodeSignInLocked
+	// SignInExpired: the sign-in's state is too old or not Writ's, so the
+	// sign-in starts again (400, decision 0069).
+	SignInExpired Code = oapi.ErrorCodeSignInExpired
+	// WrongCode: an authenticator app code is not right (400, decision
+	// 0069).
+	WrongCode Code = oapi.ErrorCodeWrongCode
 )
 
 // Codes lists every error code.
@@ -142,6 +155,10 @@ var Codes = []Code{
 	NoBillingCustomer,
 	WorkspaceLimit,
 	EmailNotVerified,
+	SignInFailed,
+	SignInLocked,
+	SignInExpired,
+	WrongCode,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

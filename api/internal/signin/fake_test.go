@@ -1,0 +1,177 @@
+package signin
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"time"
+)
+
+// fakeUser is an account in the fake Zitadel. Fictional data only.
+type fakeUser struct {
+	id       string
+	password string
+	totp     string
+	methods  []string
+	locked   bool
+	// lockedAtStart: Zitadel refuses even the user check.
+	lockedAtStart bool
+	// verifies: the passkey verifies the user.
+	verifies bool
+}
+
+type fakeSession struct {
+	user    *fakeUser
+	token   string
+	factors Factors
+}
+
+// fakeZitadel keeps users and sessions in memory and records calls.
+type fakeZitadel struct {
+	mu         sync.Mutex
+	now        func() time.Time
+	users      map[string]*fakeUser
+	sessions   map[string]*fakeSession
+	settings   Settings
+	requests   map[string]bool
+	callback   string
+	challenges []Challenge
+	finished   int
+	n          int
+	down       bool
+}
+
+func newFake(now func() time.Time) *fakeZitadel {
+	return &fakeZitadel{
+		now:      now,
+		users:    map[string]*fakeUser{},
+		sessions: map[string]*fakeSession{},
+		requests: map[string]bool{"ar-1": true},
+		callback: "https://app.example.org/api/auth/callback?code=c-1&state=s-1",
+		settings: Settings{ForceMFA: true, PasswordCheck: 240 * time.Hour, SecondFactorCheck: 18 * time.Hour, MultiFactorCheck: 12 * time.Hour},
+	}
+}
+
+func (f *fakeZitadel) AuthRequest(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return ErrUnavailable
+	}
+	if !f.requests[id] {
+		return ErrAuthRequest
+	}
+	return nil
+}
+
+func (f *fakeZitadel) newToken(s *fakeSession) string {
+	f.n++
+	s.token = fmt.Sprintf("tok-%d", f.n)
+	return s.token
+}
+
+func (f *fakeZitadel) challenge(c *Challenge) map[string]any {
+	if c == nil {
+		return nil
+	}
+	f.challenges = append(f.challenges, *c)
+	return map[string]any{"publicKey": map[string]any{"challenge": "Y2hhbGxlbmdl", "rpId": c.Domain}}
+}
+
+func (f *fakeZitadel) CreateSession(_ context.Context, login string, c *Challenge) (Session, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, ok := f.users[login]
+	if !ok {
+		return Session{}, ErrUnknownUser
+	}
+	if u.lockedAtStart {
+		return Session{}, ErrLocked
+	}
+	f.n++
+	id := fmt.Sprintf("ses-%d", f.n)
+	s := &fakeSession{user: u, factors: Factors{UserID: u.id}}
+	f.sessions[id] = s
+	return Session{ID: id, Token: f.newToken(s), WebAuthn: f.challenge(c)}, nil
+}
+
+func (f *fakeZitadel) session(s Session) (*fakeSession, error) {
+	got, ok := f.sessions[s.ID]
+	if !ok || got.token != s.Token {
+		return nil, ErrUnknownUser
+	}
+	return got, nil
+}
+
+func (f *fakeZitadel) Check(_ context.Context, s Session, check Factor, c *Challenge) (Session, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	got, err := f.session(s)
+	if err != nil {
+		return Session{}, err
+	}
+	u := got.user
+	now := f.now()
+	switch {
+	case check.Password != "":
+		if u.locked {
+			return Session{}, ErrLocked
+		}
+		if check.Password != u.password {
+			return Session{}, ErrWrongSecret
+		}
+		got.factors.Password = now
+	case check.TOTP != "":
+		if check.TOTP != u.totp {
+			return Session{}, ErrWrongCode
+		}
+		got.factors.TOTP = now
+	case check.WebAuthn != nil:
+		if check.WebAuthn["id"] != "cred-1" {
+			return Session{}, ErrWrongSecret
+		}
+		got.factors.WebAuthn, got.factors.UserVerified = now, u.verifies
+	}
+	return Session{ID: s.ID, Token: f.newToken(got), WebAuthn: f.challenge(c)}, nil
+}
+
+func (f *fakeZitadel) Factors(_ context.Context, s Session) (Factors, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	got, err := f.session(s)
+	if err != nil {
+		return Factors{}, err
+	}
+	return got.factors, nil
+}
+
+func (f *fakeZitadel) Methods(_ context.Context, userID string) ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, u := range f.users {
+		if u.id == userID {
+			return u.methods, nil
+		}
+	}
+	return nil, ErrUnknownUser
+}
+
+func (f *fakeZitadel) Settings(context.Context) (Settings, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.settings, nil
+}
+
+func (f *fakeZitadel) Finish(_ context.Context, authRequestID string, s Session) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, err := f.session(s); err != nil {
+		return "", err
+	}
+	if !f.requests[authRequestID] {
+		return "", ErrAuthRequest
+	}
+	delete(f.requests, authRequestID)
+	f.finished++
+	return f.callback, nil
+}

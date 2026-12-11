@@ -1,0 +1,346 @@
+package signin
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+)
+
+// Zitadel is what the sign-in needs from Zitadel's Session, User, Settings
+// and OIDC services, called as the login client (IAM_LOGIN_CLIENT). REST
+// implements it; tests use a fake.
+type Zitadel interface {
+	// AuthRequest checks that an OIDC auth request exists and is waiting
+	// for a login UI.
+	AuthRequest(ctx context.Context, id string) error
+	// CreateSession starts a session for the login name, checking only that
+	// the user exists (ErrUnknownUser if not). With domain, it also asks for
+	// a WebAuthn challenge, with user verification when verify is true.
+	CreateSession(ctx context.Context, loginName string, challenge *Challenge) (Session, error)
+	// Check checks one factor on the session and returns its new token.
+	// With challenge, it also asks for a WebAuthn challenge.
+	Check(ctx context.Context, s Session, check Factor, challenge *Challenge) (Session, error)
+	// Factors reads what the session has verified.
+	Factors(ctx context.Context, s Session) (Factors, error)
+	// Methods lists the user's sign-in methods (AUTHENTICATION_METHOD_TYPE_*).
+	Methods(ctx context.Context, userID string) ([]string, error)
+	// Settings reads the instance's login settings.
+	Settings(ctx context.Context) (Settings, error)
+	// Finish links the session to the auth request (CreateCallback) and
+	// returns the URL to send the browser to.
+	Finish(ctx context.Context, authRequestID string, s Session) (string, error)
+}
+
+// Session is a Zitadel session and its latest token.
+type Session struct {
+	ID    string
+	Token string
+	// WebAuthn holds the options for navigator.credentials.get when a
+	// challenge was asked for.
+	WebAuthn map[string]any
+}
+
+// Challenge asks Zitadel for a WebAuthn challenge on domain.
+type Challenge struct {
+	Domain string
+	// Verify asks the authenticator to verify the user (a passkey); a
+	// security key after a password does not need to.
+	Verify bool
+}
+
+// Factor is one check: exactly one field is set.
+type Factor struct {
+	Password string
+	TOTP     string
+	// WebAuthn is the browser's PublicKeyCredential, in WebAuthn's JSON form.
+	WebAuthn map[string]any
+}
+
+// Factors are what a session has verified, and when.
+type Factors struct {
+	UserID       string
+	Password     time.Time
+	TOTP         time.Time
+	WebAuthn     time.Time
+	UserVerified bool
+	OTPEmail     time.Time
+	OTPSMS       time.Time
+	Intent       time.Time
+}
+
+// Settings are the parts of Zitadel's login settings the sign-in applies.
+type Settings struct {
+	ForceMFA          bool
+	ForceMFALocalOnly bool
+	PasswordCheck     time.Duration
+	SecondFactorCheck time.Duration
+	MultiFactorCheck  time.Duration
+}
+
+// Errors Zitadel's answers are sorted into.
+var (
+	// ErrUnknownUser: no user has that login name.
+	ErrUnknownUser = errors.New("signin: unknown user")
+	// ErrWrongSecret: a password or a passkey that does not match.
+	ErrWrongSecret = errors.New("signin: wrong password or credential")
+	// ErrWrongCode: an authenticator app code that does not match.
+	ErrWrongCode = errors.New("signin: wrong code")
+	// ErrLocked: the user is locked (too many failures) or not active.
+	ErrLocked = errors.New("signin: user locked or inactive")
+	// ErrAuthRequest: the auth request does not exist or is already used.
+	ErrAuthRequest = errors.New("signin: unknown or finished auth request")
+	// ErrUnavailable: Zitadel cannot be reached or refused the login
+	// client itself.
+	ErrUnavailable = errors.New("signin: Zitadel unavailable")
+)
+
+// REST calls Zitadel's v2 REST API with the login client's token.
+type REST struct {
+	base   string
+	token  string
+	client *http.Client
+}
+
+// NewREST returns a client for the Zitadel at issuer (OIDC_ISSUER).
+func NewREST(issuer, token string, client *http.Client) *REST {
+	if client == nil {
+		client = &http.Client{Timeout: 10 * time.Second}
+	}
+	return &REST{base: strings.TrimRight(issuer, "/"), token: token, client: client}
+}
+
+type zError struct {
+	status  int
+	message string
+}
+
+func (e *zError) Error() string { return fmt.Sprintf("zitadel: %d %s", e.status, e.message) }
+
+func (z *REST) call(ctx context.Context, method, path string, body, out any) error {
+	var reader io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		reader = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, z.base+path, reader)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+z.token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := z.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
+	if resp.StatusCode >= 300 {
+		var e struct {
+			Message string `json:"message"`
+		}
+		_ = json.Unmarshal(data, &e)
+		return &zError{status: resp.StatusCode, message: e.Message}
+	}
+	if out == nil {
+		return nil
+	}
+	return json.Unmarshal(data, out)
+}
+
+// classify turns Zitadel's refusal of a check into one of the errors above.
+// The messages carry Zitadel's error IDs, seen on v4.21.0
+// (infra/zitadel/local/session-check.py): "Errors.User.NotActive
+// (SESSION-Gj4ko)" for a locked user, "Invalid code (EVENT-8isk2)" for an
+// authenticator code, "Password is invalid (COMMAND-3M0fs)".
+func classify(err error, wrong error) error {
+	var z *zError
+	if !errors.As(err, &z) {
+		return err
+	}
+	switch {
+	case strings.Contains(z.message, "NotActive") || strings.Contains(z.message, "Locked"):
+		return ErrLocked
+	case z.status == http.StatusNotFound:
+		return ErrUnknownUser
+	case z.status == http.StatusBadRequest || z.status == http.StatusPreconditionFailed:
+		return wrong
+	case z.status == http.StatusUnauthorized || z.status == http.StatusForbidden || z.status >= 500:
+		return fmt.Errorf("%w: %w", ErrUnavailable, z)
+	}
+	return z
+}
+
+// AuthRequest implements Zitadel: GET /v2/oidc/auth_requests/{id}.
+func (z *REST) AuthRequest(ctx context.Context, id string) error {
+	err := z.call(ctx, http.MethodGet, "/v2/oidc/auth_requests/"+url.PathEscape(id), nil, nil)
+	if err == nil {
+		return nil
+	}
+	var ze *zError
+	if errors.As(err, &ze) && ze.status < 500 && ze.status != http.StatusUnauthorized && ze.status != http.StatusForbidden {
+		return ErrAuthRequest
+	}
+	return classify(err, ErrAuthRequest)
+}
+
+type sessionAnswer struct {
+	SessionID    string `json:"sessionId"`
+	SessionToken string `json:"sessionToken"`
+	Challenges   struct {
+		WebAuthN struct {
+			Options map[string]any `json:"publicKeyCredentialRequestOptions"`
+		} `json:"webAuthN"`
+	} `json:"challenges"`
+}
+
+func challenges(c *Challenge) map[string]any {
+	if c == nil {
+		return nil
+	}
+	uv := "USER_VERIFICATION_REQUIREMENT_DISCOURAGED"
+	if c.Verify {
+		uv = "USER_VERIFICATION_REQUIREMENT_REQUIRED"
+	}
+	return map[string]any{"webAuthN": map[string]any{"domain": c.Domain, "userVerificationRequirement": uv}}
+}
+
+// CreateSession implements Zitadel: POST /v2/sessions with a user check.
+func (z *REST) CreateSession(ctx context.Context, loginName string, c *Challenge) (Session, error) {
+	body := map[string]any{"checks": map[string]any{"user": map[string]any{"loginName": loginName}}}
+	if ch := challenges(c); ch != nil {
+		body["challenges"] = ch
+	}
+	var a sessionAnswer
+	if err := z.call(ctx, http.MethodPost, "/v2/sessions", body, &a); err != nil {
+		return Session{}, classify(err, ErrUnknownUser)
+	}
+	return Session{ID: a.SessionID, Token: a.SessionToken, WebAuthn: a.Challenges.WebAuthN.Options}, nil
+}
+
+// Check implements Zitadel: PATCH /v2/sessions/{id}.
+func (z *REST) Check(ctx context.Context, s Session, f Factor, c *Challenge) (Session, error) {
+	checks := map[string]any{}
+	wrong := ErrWrongSecret
+	switch {
+	case f.Password != "":
+		checks["password"] = map[string]any{"password": f.Password}
+	case f.TOTP != "":
+		checks["totp"] = map[string]any{"code": f.TOTP}
+		wrong = ErrWrongCode
+	case f.WebAuthn != nil:
+		checks["webAuthN"] = map[string]any{"credentialAssertionData": f.WebAuthn}
+	}
+	body := map[string]any{"sessionToken": s.Token}
+	if len(checks) > 0 {
+		body["checks"] = checks
+	}
+	if ch := challenges(c); ch != nil {
+		body["challenges"] = ch
+	}
+	var a sessionAnswer
+	if err := z.call(ctx, http.MethodPatch, "/v2/sessions/"+url.PathEscape(s.ID), body, &a); err != nil {
+		return Session{}, classify(err, wrong)
+	}
+	return Session{ID: s.ID, Token: a.SessionToken, WebAuthn: a.Challenges.WebAuthN.Options}, nil
+}
+
+type verified struct {
+	VerifiedAt   time.Time `json:"verifiedAt"`
+	UserVerified bool      `json:"userVerified"`
+	ID           string    `json:"id"`
+}
+
+// Factors implements Zitadel: GET /v2/sessions/{id}.
+func (z *REST) Factors(ctx context.Context, s Session) (Factors, error) {
+	var a struct {
+		Session struct {
+			Factors struct {
+				User     verified `json:"user"`
+				Password verified `json:"password"`
+				WebAuthN verified `json:"webAuthN"`
+				TOTP     verified `json:"totp"`
+				OTPSMS   verified `json:"otpSms"`
+				OTPEmail verified `json:"otpEmail"`
+				Intent   verified `json:"intent"`
+			} `json:"factors"`
+		} `json:"session"`
+	}
+	path := "/v2/sessions/" + url.PathEscape(s.ID) + "?sessionToken=" + url.QueryEscape(s.Token)
+	if err := z.call(ctx, http.MethodGet, path, nil, &a); err != nil {
+		return Factors{}, classify(err, ErrWrongSecret)
+	}
+	f := a.Session.Factors
+	return Factors{
+		UserID: f.User.ID, Password: f.Password.VerifiedAt, TOTP: f.TOTP.VerifiedAt,
+		WebAuthn: f.WebAuthN.VerifiedAt, UserVerified: f.WebAuthN.UserVerified,
+		OTPEmail: f.OTPEmail.VerifiedAt, OTPSMS: f.OTPSMS.VerifiedAt, Intent: f.Intent.VerifiedAt,
+	}, nil
+}
+
+// Methods implements Zitadel: GET /v2/users/{id}/authentication_methods.
+func (z *REST) Methods(ctx context.Context, userID string) ([]string, error) {
+	var a struct {
+		Types []string `json:"authMethodTypes"`
+	}
+	if err := z.call(ctx, http.MethodGet, "/v2/users/"+url.PathEscape(userID)+"/authentication_methods", nil, &a); err != nil {
+		return nil, classify(err, ErrUnknownUser)
+	}
+	return a.Types, nil
+}
+
+// Settings implements Zitadel: GET /v2/settings/login.
+func (z *REST) Settings(ctx context.Context) (Settings, error) {
+	var a struct {
+		Settings struct {
+			ForceMFA          bool   `json:"forceMfa"`
+			ForceMFALocalOnly bool   `json:"forceMfaLocalOnly"`
+			PasswordCheck     string `json:"passwordCheckLifetime"`
+			SecondFactorCheck string `json:"secondFactorCheckLifetime"`
+			MultiFactorCheck  string `json:"multiFactorCheckLifetime"`
+		} `json:"settings"`
+	}
+	if err := z.call(ctx, http.MethodGet, "/v2/settings/login", nil, &a); err != nil {
+		return Settings{}, classify(err, ErrUnavailable)
+	}
+	s := a.Settings
+	return Settings{
+		ForceMFA: s.ForceMFA, ForceMFALocalOnly: s.ForceMFALocalOnly,
+		PasswordCheck: lifetime(s.PasswordCheck), SecondFactorCheck: lifetime(s.SecondFactorCheck),
+		MultiFactorCheck: lifetime(s.MultiFactorCheck),
+	}, nil
+}
+
+// lifetime reads a protobuf Duration ("864000s"); missing or unreadable is
+// zero, which the policy treats as "never valid".
+func lifetime(s string) time.Duration {
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0
+	}
+	return d
+}
+
+// Finish implements Zitadel: CreateCallback, POST /v2/oidc/auth_requests/{id}.
+func (z *REST) Finish(ctx context.Context, authRequestID string, s Session) (string, error) {
+	var a struct {
+		CallbackURL string `json:"callbackUrl"`
+	}
+	body := map[string]any{"session": map[string]any{"sessionId": s.ID, "sessionToken": s.Token}}
+	if err := z.call(ctx, http.MethodPost, "/v2/oidc/auth_requests/"+url.PathEscape(authRequestID), body, &a); err != nil {
+		return "", classify(err, ErrAuthRequest)
+	}
+	return a.CallbackURL, nil
+}

@@ -73,3 +73,45 @@ claims table, Actions v2), read the same day:
   deployed environment before it is chosen.
 - Before-launch.md's first item now says why the access-token check stays
   off and what replaced it.
+
+## Phase 1a: the API (2026-12-11)
+
+Package `signin` serves `POST /v1/sign-in/start`, `/password`,
+`/passkey` and `/code` (public in the spec, `security: []`).
+
+- **Only the web app's server calls them.** It sends `Writ-Sign-In-Key`
+  (`SIGNIN_CLIENT_KEY`, compared in constant time); without the right
+  one the answer is 404, as for an unknown path. A server without
+  `SIGNIN_ZITADEL_TOKEN` answers 503 `provider_not_configured`.
+- **Limits.** The address limiter skips these paths (the web app calls
+  for everyone); the handler counts the visitor's address the web app
+  forwards (`Writ-Client-Address`, 30 a minute) and each login name (20
+  in 15 minutes), on top of Zitadel's lockout.
+- **State.** Each step answers a state sealed with AES-GCM under
+  `SIGNIN_STATE_KEY`: the auth request, Zitadel's session id and token,
+  the user id, a hash of the login name and the step, for 10 minutes
+  from the first step. It holds no email address. A step out of order
+  is 422.
+- **Unknown addresses** get the answer a password-only account gets
+  (`password`, after a delay like the further calls an account needs),
+  then `sign_in_failed`, as a wrong password does. A locked account is
+  told so (`sign_in_locked`) only at the password, as Zitadel's own pages
+  do. Known gaps: an account with a passkey is offered it at the first
+  step, and only a real account can be locked, so the difference can be
+  learned by trying; the per-login limit slows that.
+- **When a session finishes** is decided in `complete` (policy.go):
+  a passkey that verified the user within the multi-factor lifetime; a
+  password with an authenticator app or a security key within their
+  lifetimes; or a password alone only when neither Force MFA setting is
+  on. Emailed and text-message codes never count. After a password, an
+  authenticator app is asked for first, then a security key, then a
+  passkey; with none, `setup_required` (setting one up is phase 3).
+- **The callback** Zitadel returns must start with the web app's
+  `WEB_URL/api/auth/callback?`, or the step fails as a misconfiguration
+  (the URL holds a code, so it is not logged).
+- Checked end to end against the local Zitadel by
+  `infra/zitadel/local/signin-api-check.py` (password alone, password and
+  authenticator app with a wrong code first, passkey, unknown address,
+  wrong key). Terraform: `own_sign_in_enabled` makes the three secrets
+  empty, for a person to fill, and `signin_passkey_domain` sets the
+  domain once it is chosen.

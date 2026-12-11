@@ -24,6 +24,16 @@ and verified, with the date.
       penetration test: decide whether that is enough, or whether the
       API also needs a check (for example Writ recording each completed
       sign-in for the `preaccesstoken` action to read).
+- [ ] **Writ's own sign-in: what an attacker can learn about addresses**
+      (decision 0069, phase 1a). An unknown address is answered as a
+      password-only account, but an account with a passkey is offered it
+      at the first step, and only a real account can be locked. Decide
+      with the penetration testers whether the per-login limit is enough
+      or the first step should offer the passkey to every address.
+- [ ] **Writ's own sign-in checked in CI against a real Zitadel**
+      (decision 0069). `infra/zitadel/local/signin-api-check.py` runs by
+      hand today; run it in CI (the compose Zitadel, the API and
+      Playwright) before the pilot's sign-ins go through Writ's pages.
 
 ## Before launch
 
