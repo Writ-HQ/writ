@@ -6,7 +6,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/app/button";
 import { ConfirmButton, Dialog } from "@/components/app/dialog";
-import { Field, Input } from "@/components/app/field";
+import { controlStyle, Field, Input } from "@/components/app/field";
+import { PasswordInput } from "@/components/auth/password-input";
 import { PROVIDER_NAMES } from "@/components/auth/provider-buttons";
 import type { components } from "@/lib/api/schema.gen";
 import type { MethodsView, Wanted } from "@/lib/auth/methods-flow";
@@ -201,7 +202,7 @@ function Step({ view, pending, send, error }: { view: MethodsView; pending: bool
       {step === "password" && (
         <form onSubmit={submit("password", "password")} className="flex flex-col items-start gap-4">
           <Field label={ts("passwordLabel")}>
-            {(ids) => <Input {...ids} name="password" type="password" required maxLength={1000} autoComplete="current-password" />}
+            {(ids) => <PasswordInput {...ids} className={controlStyle} name="password" required maxLength={1000} autoComplete="current-password" />}
           </Field>
           {button(ts("continue"))}
         </form>
