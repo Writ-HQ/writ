@@ -713,6 +713,7 @@ const (
 	ErrorCodeInternalError          ErrorCode = "internal_error"
 	ErrorCodeInvalidCursor          ErrorCode = "invalid_cursor"
 	ErrorCodeLastOwner              ErrorCode = "last_owner"
+	ErrorCodeLastSignInMethod       ErrorCode = "last_sign_in_method"
 	ErrorCodeMailSettingsRequired   ErrorCode = "mail_settings_required"
 	ErrorCodeMethodNotAllowed       ErrorCode = "method_not_allowed"
 	ErrorCodeMfaRequired            ErrorCode = "mfa_required"
@@ -766,6 +767,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeInvalidCursor:
 		return true
 	case ErrorCodeLastOwner:
+		return true
+	case ErrorCodeLastSignInMethod:
 		return true
 	case ErrorCodeMailSettingsRequired:
 		return true
@@ -5505,6 +5508,45 @@ type SignInCredentialRequest struct {
 	State SignInState `json:"state"`
 }
 
+// SignInMethodConfirm Empty to start; then `state` with what the last answer asked for, one of `password`, `code` and `credential`.
+type SignInMethodConfirm struct {
+	Code       *string                 `json:"code,omitempty"`
+	Credential *map[string]interface{} `json:"credential,omitempty"`
+	Password   *string                 `json:"password,omitempty"`
+
+	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes and sends it back unchanged; it cannot read it.
+	State *SignInState `json:"state,omitempty"`
+}
+
+// SignInMethodKey defines model for SignInMethodKey.
+type SignInMethodKey struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// SignInMethodRemove defines model for SignInMethodRemove.
+type SignInMethodRemove struct {
+	// Id The passkey or security key to remove.
+	Id *string `json:"id,omitempty"`
+
+	// Method A second step an account can add while signing in: a passkey (which then signs in alone), an authenticator app, or a security key.
+	Method SignInSetupMethod `json:"method"`
+
+	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes and sends it back unchanged; it cannot read it.
+	State SignInState `json:"state"`
+}
+
+// SignInMethods defines model for SignInMethods.
+type SignInMethods struct {
+	// AuthenticatorApp Whether an authenticator app is set up.
+	AuthenticatorApp bool `json:"authenticator_app"`
+
+	// CanAdd The methods the user may add now.
+	CanAdd       []SignInSetupMethod `json:"can_add"`
+	Passkeys     []SignInMethodKey   `json:"passkeys"`
+	SecurityKeys []SignInMethodKey   `json:"security_keys"`
+}
+
 // SignInNext What the sign-in page asks for next. `setup_required`: the account has no second step and must set one up (`setup_methods`) before it can sign in. `done`: go to `callback_url`.
 type SignInNext string
 
@@ -7625,6 +7667,18 @@ type AcceptInvitationJSONRequestBody = InvitationToken
 // PreviewInvitationJSONRequestBody defines body for PreviewInvitation for application/json ContentType.
 type PreviewInvitationJSONRequestBody = InvitationToken
 
+// StartSignInMethodJSONRequestBody defines body for StartSignInMethod for application/json ContentType.
+type StartSignInMethodJSONRequestBody = SignInSetupRequest
+
+// FinishSignInMethodJSONRequestBody defines body for FinishSignInMethod for application/json ContentType.
+type FinishSignInMethodJSONRequestBody = SignInSetupFinishRequest
+
+// ConfirmSignInMethodsJSONRequestBody defines body for ConfirmSignInMethods for application/json ContentType.
+type ConfirmSignInMethodsJSONRequestBody = SignInMethodConfirm
+
+// RemoveSignInMethodJSONRequestBody defines body for RemoveSignInMethod for application/json ContentType.
+type RemoveSignInMethodJSONRequestBody = SignInMethodRemove
+
 // SignPetitionJSONRequestBody defines body for SignPetition for application/json ContentType.
 type SignPetitionJSONRequestBody = PetitionSignRequest
 
@@ -7933,6 +7987,21 @@ type ServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// GetSignInMethods How the signed-in user signs in
+	// (GET /v1/me/sign-in-methods)
+	GetSignInMethods(w http.ResponseWriter, r *http.Request)
+	// StartSignInMethod Start adding a sign-in method
+	// (POST /v1/me/sign-in-methods/add)
+	StartSignInMethod(w http.ResponseWriter, r *http.Request)
+	// FinishSignInMethod Finish adding a sign-in method
+	// (POST /v1/me/sign-in-methods/add/finish)
+	FinishSignInMethod(w http.ResponseWriter, r *http.Request)
+	// ConfirmSignInMethods Confirm it is you
+	// (POST /v1/me/sign-in-methods/confirm)
+	ConfirmSignInMethods(w http.ResponseWriter, r *http.Request)
+	// RemoveSignInMethod Remove a sign-in method
+	// (POST /v1/me/sign-in-methods/remove)
+	RemoveSignInMethod(w http.ResponseWriter, r *http.Request)
 	// GetPublicOpenAPI The public API reference
 	// (GET /v1/openapi.json)
 	GetPublicOpenAPI(w http.ResponseWriter, r *http.Request)
@@ -8725,6 +8794,36 @@ func (_ Unimplemented) PreviewInvitation(w http.ResponseWriter, r *http.Request)
 // GetMe The signed-in user
 // (GET /v1/me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSignInMethods How the signed-in user signs in
+// (GET /v1/me/sign-in-methods)
+func (_ Unimplemented) GetSignInMethods(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartSignInMethod Start adding a sign-in method
+// (POST /v1/me/sign-in-methods/add)
+func (_ Unimplemented) StartSignInMethod(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// FinishSignInMethod Finish adding a sign-in method
+// (POST /v1/me/sign-in-methods/add/finish)
+func (_ Unimplemented) FinishSignInMethod(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfirmSignInMethods Confirm it is you
+// (POST /v1/me/sign-in-methods/confirm)
+func (_ Unimplemented) ConfirmSignInMethods(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveSignInMethod Remove a sign-in method
+// (POST /v1/me/sign-in-methods/remove)
+func (_ Unimplemented) RemoveSignInMethod(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10328,6 +10427,76 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSignInMethods operation middleware
+func (siw *ServerInterfaceWrapper) GetSignInMethods(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSignInMethods(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartSignInMethod operation middleware
+func (siw *ServerInterfaceWrapper) StartSignInMethod(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartSignInMethod(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FinishSignInMethod operation middleware
+func (siw *ServerInterfaceWrapper) FinishSignInMethod(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FinishSignInMethod(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmSignInMethods operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmSignInMethods(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmSignInMethods(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveSignInMethod operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSignInMethod(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSignInMethod(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20547,6 +20716,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/sign-in-methods", wrapper.GetSignInMethods)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/sign-in-methods/confirm", wrapper.ConfirmSignInMethods)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/sign-in-methods/add", wrapper.StartSignInMethod)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/sign-in-methods/add/finish", wrapper.FinishSignInMethod)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/sign-in-methods/remove", wrapper.RemoveSignInMethod)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/billing", wrapper.GetBilling)
 	})
 	r.Group(func(r chi.Router) {
@@ -21907,6 +22091,580 @@ func (response GetMe500JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 type GetMe503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response GetMe503JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignInMethodsRequestObject struct {
+}
+
+type GetSignInMethodsResponseObject interface {
+	VisitGetSignInMethodsResponse(w http.ResponseWriter) error
+}
+
+type GetSignInMethods200JSONResponse SignInMethods
+
+func (response GetSignInMethods200JSONResponse) VisitGetSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignInMethods401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetSignInMethods401JSONResponse) VisitGetSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignInMethods429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetSignInMethods429JSONResponse) VisitGetSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignInMethods500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetSignInMethods500JSONResponse) VisitGetSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSignInMethods503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetSignInMethods503JSONResponse) VisitGetSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInMethodRequestObject struct {
+	Body *StartSignInMethodJSONRequestBody
+}
+
+type StartSignInMethodResponseObject interface {
+	VisitStartSignInMethodResponse(w http.ResponseWriter) error
+}
+
+type StartSignInMethod200JSONResponse SignInSetup
+
+func (response StartSignInMethod200JSONResponse) VisitStartSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInMethod400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response StartSignInMethod400JSONResponse) VisitStartSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInMethod401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response StartSignInMethod401JSONResponse) VisitStartSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInMethod403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response StartSignInMethod403JSONResponse) VisitStartSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInMethod422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response StartSignInMethod422JSONResponse) VisitStartSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInMethod429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response StartSignInMethod429JSONResponse) VisitStartSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInMethod500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response StartSignInMethod500JSONResponse) VisitStartSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInMethod503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response StartSignInMethod503JSONResponse) VisitStartSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInMethodRequestObject struct {
+	Body *FinishSignInMethodJSONRequestBody
+}
+
+type FinishSignInMethodResponseObject interface {
+	VisitFinishSignInMethodResponse(w http.ResponseWriter) error
+}
+
+type FinishSignInMethod204Response struct {
+}
+
+func (response FinishSignInMethod204Response) VisitFinishSignInMethodResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type FinishSignInMethod400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response FinishSignInMethod400JSONResponse) VisitFinishSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInMethod401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response FinishSignInMethod401JSONResponse) VisitFinishSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInMethod403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response FinishSignInMethod403JSONResponse) VisitFinishSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInMethod422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response FinishSignInMethod422JSONResponse) VisitFinishSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInMethod429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response FinishSignInMethod429JSONResponse) VisitFinishSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInMethod500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response FinishSignInMethod500JSONResponse) VisitFinishSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInMethod503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response FinishSignInMethod503JSONResponse) VisitFinishSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignInMethodsRequestObject struct {
+	Body *ConfirmSignInMethodsJSONRequestBody
+}
+
+type ConfirmSignInMethodsResponseObject interface {
+	VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error
+}
+
+type ConfirmSignInMethods200JSONResponse SignInStep
+
+func (response ConfirmSignInMethods200JSONResponse) VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignInMethods400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ConfirmSignInMethods400JSONResponse) VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignInMethods401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ConfirmSignInMethods401JSONResponse) VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignInMethods403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ConfirmSignInMethods403JSONResponse) VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignInMethods422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ConfirmSignInMethods422JSONResponse) VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignInMethods429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ConfirmSignInMethods429JSONResponse) VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignInMethods500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ConfirmSignInMethods500JSONResponse) VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSignInMethods503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ConfirmSignInMethods503JSONResponse) VisitConfirmSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignInMethodRequestObject struct {
+	Body *RemoveSignInMethodJSONRequestBody
+}
+
+type RemoveSignInMethodResponseObject interface {
+	VisitRemoveSignInMethodResponse(w http.ResponseWriter) error
+}
+
+type RemoveSignInMethod204Response struct {
+}
+
+func (response RemoveSignInMethod204Response) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveSignInMethod400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RemoveSignInMethod400JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignInMethod401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RemoveSignInMethod401JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignInMethod403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemoveSignInMethod403JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignInMethod409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RemoveSignInMethod409JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignInMethod422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response RemoveSignInMethod422JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignInMethod429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response RemoveSignInMethod429JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignInMethod500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RemoveSignInMethod500JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSignInMethod503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RemoveSignInMethod503JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -48785,6 +49543,21 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// GetSignInMethods How the signed-in user signs in
+	// (GET /v1/me/sign-in-methods)
+	GetSignInMethods(ctx context.Context, request GetSignInMethodsRequestObject) (GetSignInMethodsResponseObject, error)
+	// StartSignInMethod Start adding a sign-in method
+	// (POST /v1/me/sign-in-methods/add)
+	StartSignInMethod(ctx context.Context, request StartSignInMethodRequestObject) (StartSignInMethodResponseObject, error)
+	// FinishSignInMethod Finish adding a sign-in method
+	// (POST /v1/me/sign-in-methods/add/finish)
+	FinishSignInMethod(ctx context.Context, request FinishSignInMethodRequestObject) (FinishSignInMethodResponseObject, error)
+	// ConfirmSignInMethods Confirm it is you
+	// (POST /v1/me/sign-in-methods/confirm)
+	ConfirmSignInMethods(ctx context.Context, request ConfirmSignInMethodsRequestObject) (ConfirmSignInMethodsResponseObject, error)
+	// RemoveSignInMethod Remove a sign-in method
+	// (POST /v1/me/sign-in-methods/remove)
+	RemoveSignInMethod(ctx context.Context, request RemoveSignInMethodRequestObject) (RemoveSignInMethodResponseObject, error)
 	// GetPublicOpenAPI The public API reference
 	// (GET /v1/openapi.json)
 	GetPublicOpenAPI(ctx context.Context, request GetPublicOpenAPIRequestObject) (GetPublicOpenAPIResponseObject, error)
@@ -49855,6 +50628,154 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMeResponseObject); ok {
 		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSignInMethods operation middleware
+func (sh *strictHandler) GetSignInMethods(w http.ResponseWriter, r *http.Request) {
+	var request GetSignInMethodsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSignInMethods(ctx, request.(GetSignInMethodsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSignInMethods")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSignInMethodsResponseObject); ok {
+		if err := validResponse.VisitGetSignInMethodsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartSignInMethod operation middleware
+func (sh *strictHandler) StartSignInMethod(w http.ResponseWriter, r *http.Request) {
+	var request StartSignInMethodRequestObject
+
+	var body StartSignInMethodJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartSignInMethod(ctx, request.(StartSignInMethodRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartSignInMethod")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartSignInMethodResponseObject); ok {
+		if err := validResponse.VisitStartSignInMethodResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FinishSignInMethod operation middleware
+func (sh *strictHandler) FinishSignInMethod(w http.ResponseWriter, r *http.Request) {
+	var request FinishSignInMethodRequestObject
+
+	var body FinishSignInMethodJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.FinishSignInMethod(ctx, request.(FinishSignInMethodRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FinishSignInMethod")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FinishSignInMethodResponseObject); ok {
+		if err := validResponse.VisitFinishSignInMethodResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmSignInMethods operation middleware
+func (sh *strictHandler) ConfirmSignInMethods(w http.ResponseWriter, r *http.Request) {
+	var request ConfirmSignInMethodsRequestObject
+
+	var body ConfirmSignInMethodsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmSignInMethods(ctx, request.(ConfirmSignInMethodsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmSignInMethods")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmSignInMethodsResponseObject); ok {
+		if err := validResponse.VisitConfirmSignInMethodsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveSignInMethod operation middleware
+func (sh *strictHandler) RemoveSignInMethod(w http.ResponseWriter, r *http.Request) {
+	var request RemoveSignInMethodRequestObject
+
+	var body RemoveSignInMethodJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveSignInMethod(ctx, request.(RemoveSignInMethodRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveSignInMethod")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveSignInMethodResponseObject); ok {
+		if err := validResponse.VisitRemoveSignInMethodResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

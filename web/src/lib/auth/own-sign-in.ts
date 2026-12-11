@@ -56,6 +56,12 @@ export async function callSignIn<T = SignInStep>(
   return callApi(() => api.POST(path, { body: body as never, params: { header: headers as never } })) as Promise<ApiResult<T>>;
 }
 
+/** The cookies for changing sign-in methods in Settings, kept as stepCookie's is. */
+export function methodsCookie(secure: boolean, kind: "confirming" | "confirmed") {
+  const name = `writ-sign-in-${kind}`;
+  return { name: secure ? `__Host-${name}` : name, options: stepCookie(secure).options };
+}
+
 /** The cookie holding the API's sealed state, for ten minutes. */
 export function stepCookie(secure: boolean) {
   return {

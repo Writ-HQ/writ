@@ -123,7 +123,8 @@ Zitadel's Login V2. `off` puts everything back on Zitadel's login. With
 the API and the web app running, `sign-in-pages-check.py` signs in
 through the pages in a browser: a password, an unknown address, an
 authenticator app, a passkey, French, and adding each kind of second step
-to an account that has none (a new fictional account each run).
+to an account that has none (a new fictional account each run), and
+changing them in Settings.
 
 ```sh
 /tmp/writ-passkey/bin/python infra/zitadel/local/sign-in-pages-check.py

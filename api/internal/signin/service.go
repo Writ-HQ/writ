@@ -237,7 +237,7 @@ func (s *Service) Start(ctx context.Context, address, authRequestID, loginName s
 		return Step{}, s.zitadelError(err, ErrExpired)
 	}
 	st.Token = session.Token
-	return s.answer(st, Step{Next: NextPasskey, WebAuthn: session.WebAuthn, PasswordAllowed: has(methods, "AUTHENTICATION_METHOD_TYPE_PASSWORD")})
+	return s.answer(st, Step{Next: NextPasskey, WebAuthn: session.WebAuthn, PasswordAllowed: has(methods, methodPassword)})
 }
 
 // jitter is a delay like d times two or three: what an account's
@@ -483,11 +483,7 @@ func (s *Service) FinishSetup(ctx context.Context, address, sealed, code string,
 		return Step{}, ErrInvalid
 	}
 	passkey := method == MethodPasskey
-	name := "Security key, " + s.now().Format("2006-01-02")
-	if passkey {
-		name = "Passkey, " + s.now().Format("2006-01-02")
-	}
-	if err := s.z.FinishWebAuthn(ctx, st.UserID, st.SetupID, passkey, credential, name); err != nil {
+	if err := s.z.FinishWebAuthn(ctx, st.UserID, st.SetupID, passkey, credential, s.keyName(passkey)); err != nil {
 		return Step{}, s.zitadelError(err, ErrFailed)
 	}
 	if session, err = s.z.Check(ctx, session, Factor{}, &Challenge{Domain: s.domain, Verify: passkey}); err != nil {
@@ -499,6 +495,15 @@ func (s *Service) FinishSetup(ctx context.Context, address, sealed, code string,
 		next = NextPasskey
 	}
 	return s.answer(st, Step{Next: next, WebAuthn: session.WebAuthn})
+}
+
+// keyName names a new passkey or security key by its day; the web app
+// words it in the person's language.
+func (s *Service) keyName(passkey bool) string {
+	if passkey {
+		return "Passkey, " + s.now().Format("2006-01-02")
+	}
+	return "Security key, " + s.now().Format("2006-01-02")
 }
 
 func (s *Service) answer(st state, step Step) (Step, error) {

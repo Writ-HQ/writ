@@ -3439,7 +3439,8 @@
         "title": "Payments",
         "body": "Connect the workspace’s own Stripe account to take payments. The money goes straight to it.",
         "open": "Stripe account"
-      }
+      },
+      "signInMethods": "Your sign-in"
     },
     "trial": {
       "readOnlyTitle": "This workspace is read-only: its free trial has ended.",
@@ -3947,6 +3948,63 @@
       "loadErrorBody": "Try again in a moment.",
       "workspaceId": "Workspace ID:",
       "guide": "Developer guide"
+    },
+    "signInMethods": {
+      "title": "Your sign-in",
+      "description": "How you log in to Writ. This is yours alone: it is the same in every workspace you belong to.",
+      "back": "Settings",
+      "notSetUp": "Managed elsewhere",
+      "notSetUpBody": "This site doesn’t manage sign-in methods itself.",
+      "loadError": "Couldn’t load how you log in",
+      "loadErrorBody": "Reload the page in a moment.",
+      "added": "Added to your sign-in.",
+      "removed": "Removed from your sign-in.",
+      "addedOn": "Added on {date}",
+      "passkeys": {
+        "title": "Passkeys",
+        "body": "Log in with your fingerprint, face or device PIN, with no password.",
+        "add": "Add a passkey",
+        "none": "You have no passkeys."
+      },
+      "app": {
+        "title": "Authenticator app",
+        "body": "A six-digit code from your phone, after your password.",
+        "add": "Set up an app",
+        "none": "You haven’t set up an app.",
+        "one": "Set up"
+      },
+      "securityKeys": {
+        "title": "Security keys",
+        "body": "A USB or NFC key that you touch, after your password.",
+        "add": "Add a security key",
+        "none": "You have no security keys."
+      },
+      "confirm": {
+        "title": "Confirm it’s you",
+        "body": "Before your sign-in changes. You won’t be asked again for ten minutes."
+      },
+      "setup": {
+        "passkey": "Add a passkey",
+        "authenticator_app": "Set up an authenticator app",
+        "security_key": "Add a security key",
+        "passkeyPrompt": "Your browser will ask you to create a passkey for Writ.",
+        "securityKeyPrompt": "Insert or tap your security key when your browser asks.",
+        "finish": "Set up the app"
+      },
+      "remove": {
+        "button": "Remove",
+        "passkey": "Remove this passkey?",
+        "authenticator_app": "Remove your authenticator app?",
+        "security_key": "Remove this security key?",
+        "body": "You won’t be able to log in to Writ with it any more.",
+        "confirm": "Remove"
+      },
+      "errors": {
+        "last": "You can’t remove this: you couldn’t log in without it. Add another way to log in first.",
+        "confirm_failed": "That didn’t match. Try again.",
+        "expired": "That took too long. Please start again.",
+        "invalid": "That can’t be done now. Reload the page and try again."
+      }
     },
     "webhooks": {
       "title": "Webhooks",

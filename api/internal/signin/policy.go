@@ -4,9 +4,10 @@ import "time"
 
 // Methods as Zitadel names them (GET /v2/users/{id}/authentication_methods).
 const (
-	methodPasskey = "AUTHENTICATION_METHOD_TYPE_PASSKEY"
-	methodTOTP    = "AUTHENTICATION_METHOD_TYPE_TOTP"
-	methodU2F     = "AUTHENTICATION_METHOD_TYPE_U2F"
+	methodPassword = "AUTHENTICATION_METHOD_TYPE_PASSWORD"
+	methodPasskey  = "AUTHENTICATION_METHOD_TYPE_PASSKEY"
+	methodTOTP     = "AUTHENTICATION_METHOD_TYPE_TOTP"
+	methodU2F      = "AUTHENTICATION_METHOD_TYPE_U2F"
 )
 
 func has(methods []string, m string) bool {

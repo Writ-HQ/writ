@@ -185,8 +185,47 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
   person acts.
 - Checked in a browser against the local Zitadel
   (`sign-in-pages-check.py` 6 to 8): a password-only account under Force
-  MFA was offered all three, and adding each reached the app. Neither log
-  held an email address, a secret or a code.
-- **Phase 2b,** next: a person's own passkeys and second steps in
-  Settings.
+  MFA was offered all three, and adding each reached the app. The API's
+  log held no email address, secret or code. The web app's development
+  log did hold the app's key, as `next dev` prints what server actions
+  are given (a production server does not); phase 2b turned that off.
 
+## Phase 2b: one's own sign-in methods, in Settings (2026-12-11)
+
+- **What.** Settings -> Your sign-in (`/app/settings/sign-in`) lists a
+  person's passkeys, authenticator app and security keys, and adds or
+  removes them. It is the person's own, not a workspace's: every role
+  has it, and it works in a read-only workspace. Shown only where Writ
+  runs its own sign-in. The API is `/v1/me/sign-in-methods` with
+  `/confirm`, `/add`, `/add/finish` and `/remove`, for the caller's own
+  account only; API keys may not call it.
+- **Who they are is asked first.** An unattended browser or a stolen
+  access token must not be enough to add a passkey and keep the account.
+  Zitadel's access tokens carry no `auth_time` (checked on v4.21.0), so
+  the API cannot tell a recent sign-in. It asks instead, in a new Zitadel
+  session linked to no auth request, which signs nobody in: a passkey,
+  or the password and, when the account has one, its second step, whether
+  or not MFA is forced. An account with only a password confirms with
+  that alone, as it adds its first second step with that alone (2a).
+- **The confirmation lasts ten minutes.** It is a sealed state naming the
+  person, kept in an httpOnly cookie; adding does not extend it. Sign-in
+  states and these do not work in each other's place, nor one person's
+  for another. Tries are limited per account, as a sign-in's are per
+  login name.
+- **The last way in stays** (409 `last_sign_in_method`): after a removal
+  the person must still have a passkey, or a password with an app or a
+  security key, even where MFA is not forced.
+- **Recorded.** `sign_in_method.added` and `.removed` in security_events,
+  with the kind. The event is written, then Zitadel changed, then the
+  transaction committed, holding the person's row: no change without its
+  event (unless the commit itself fails), and one person's changes run
+  in turn. A database connection is held for the length of Zitadel's
+  answer (at most its ten-second timeouts), which the limit keeps rare.
+- **Names.** Zitadel keeps "Passkey, 2026-12-11"; the page shows the day
+  in the person's language. Two added on one day look the same; naming
+  them can come later.
+- **Not yet:** an email when a method changes (before-launch.md), and
+  security events for lockouts and for steps added while signing in.
+  Removing a method does not end other sessions.
+- Checked in a browser against the local Zitadel
+  (`sign-in-pages-check.py` 9).

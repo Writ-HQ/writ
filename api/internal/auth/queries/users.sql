@@ -70,3 +70,9 @@ FROM set_account_disabled(sqlc.arg(email)::text, sqlc.arg(disabled)::boolean, sq
 -- name: ListActiveUserIDsByEmail :many
 SELECT id FROM users
 WHERE lower(email) = lower(sqlc.arg(email)) AND disabled_at IS NULL;
+
+-- LockCurrentUser holds the caller's own row until the transaction ends,
+-- so that two changes to how they sign in happen one after the other. It
+-- does not hold up rows that only refer to the user.
+-- name: LockCurrentUser :one
+SELECT id FROM users WHERE id = current_user_id() FOR NO KEY UPDATE;

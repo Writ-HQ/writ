@@ -3439,7 +3439,8 @@
         "title": "Paiements",
         "body": "Connectez le compte Stripe de l’espace de travail pour recevoir des paiements. L’argent y est versé directement.",
         "open": "Compte Stripe"
-      }
+      },
+      "signInMethods": "Votre connexion"
     },
     "trial": {
       "readOnlyTitle": "Cet espace de travail est en lecture seule : son essai gratuit est terminé.",
@@ -3947,6 +3948,63 @@
       "loadErrorBody": "Réessayez dans un instant.",
       "workspaceId": "Identifiant de l’espace de travail :",
       "guide": "Guide des développeurs"
+    },
+    "signInMethods": {
+      "title": "Votre connexion",
+      "description": "La façon dont vous vous connectez à Writ. Elle n’appartient qu’à vous : elle est la même dans tous vos espaces de travail.",
+      "back": "Paramètres",
+      "notSetUp": "Géré ailleurs",
+      "notSetUpBody": "Ce site ne gère pas lui-même les méthodes de connexion.",
+      "loadError": "Impossible d’afficher vos méthodes de connexion",
+      "loadErrorBody": "Rechargez la page dans un instant.",
+      "added": "Ajouté à votre connexion.",
+      "removed": "Retiré de votre connexion.",
+      "addedOn": "Ajoutée le {date}",
+      "passkeys": {
+        "title": "Clés d’accès",
+        "body": "Connectez-vous avec votre empreinte, votre visage ou le NIP de votre appareil, sans mot de passe.",
+        "add": "Ajouter une clé d’accès",
+        "none": "Vous n’avez aucune clé d’accès."
+      },
+      "app": {
+        "title": "Application d’authentification",
+        "body": "Un code à six chiffres donné par votre téléphone, après votre mot de passe.",
+        "add": "Configurer une application",
+        "none": "Vous n’avez configuré aucune application.",
+        "one": "Configurée"
+      },
+      "securityKeys": {
+        "title": "Clés de sécurité",
+        "body": "Une clé USB ou NFC que vous touchez, après votre mot de passe.",
+        "add": "Ajouter une clé de sécurité",
+        "none": "Vous n’avez aucune clé de sécurité."
+      },
+      "confirm": {
+        "title": "Confirmez votre identité",
+        "body": "Avant de modifier votre connexion. Nous ne vous le redemanderons pas pendant dix minutes."
+      },
+      "setup": {
+        "passkey": "Ajouter une clé d’accès",
+        "authenticator_app": "Configurer une application d’authentification",
+        "security_key": "Ajouter une clé de sécurité",
+        "passkeyPrompt": "Votre navigateur vous demandera de créer une clé d’accès pour Writ.",
+        "securityKeyPrompt": "Insérez ou touchez votre clé de sécurité quand votre navigateur le demande.",
+        "finish": "Configurer l’application"
+      },
+      "remove": {
+        "button": "Retirer",
+        "passkey": "Retirer cette clé d’accès?",
+        "authenticator_app": "Retirer votre application d’authentification?",
+        "security_key": "Retirer cette clé de sécurité?",
+        "body": "Vous ne pourrez plus l’utiliser pour vous connecter à Writ.",
+        "confirm": "Retirer"
+      },
+      "errors": {
+        "last": "Impossible de la retirer : vous ne pourriez plus vous connecter sans elle. Ajoutez d’abord une autre façon de vous connecter.",
+        "confirm_failed": "Cela ne correspond pas. Réessayez.",
+        "expired": "Cela a pris trop de temps. Veuillez recommencer.",
+        "invalid": "C’est impossible pour le moment. Rechargez la page et réessayez."
+      }
     },
     "webhooks": {
       "title": "Webhooks",

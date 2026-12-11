@@ -29,6 +29,9 @@ const nextConfig: NextConfig = {
   // No Next.js button in the corner during development. Build errors still
   // show as an overlay.
   devIndicators: false,
+  // `next dev` would print what each server action is given, which while
+  // adding an authenticator app includes its key (decision 0069).
+  logging: { serverFunctions: false },
   experimental: {
     // An import's CSV file (up to 5 MB) and a post's picture (up to 8 MB,
     // Instagram's limit) go through server actions; the form's own bytes

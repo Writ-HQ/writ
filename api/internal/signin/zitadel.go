@@ -50,6 +50,25 @@ type Zitadel interface {
 	// FinishWebAuthn verifies the browser's new credential and names it
 	// (ErrWrongSecret if Zitadel refuses it).
 	FinishWebAuthn(ctx context.Context, userID, id string, passkey bool, credential map[string]any, name string) error
+
+	// CreateUserSession starts a session for the user with this id.
+	CreateUserSession(ctx context.Context, userID string) (Session, error)
+	// Registered lists the user's passkeys, security keys and
+	// authenticator app that are ready to use.
+	Registered(ctx context.Context, userID string) (Registered, error)
+	// RemoveMethod removes the passkey or security key with the id, or
+	// the authenticator app.
+	RemoveMethod(ctx context.Context, userID string, method Method, id string) error
+}
+
+// Key is a passkey or a security key, as Zitadel names it.
+type Key struct{ ID, Name string }
+
+// Registered are a user's second steps.
+type Registered struct {
+	Passkeys     []Key
+	SecurityKeys []Key
+	App          bool
 }
 
 // Session is a Zitadel session and its latest token.
@@ -418,6 +437,81 @@ func (z *REST) FinishWebAuthn(ctx context.Context, userID, id string, passkey bo
 	}
 	if err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+path+url.PathEscape(id), body, nil); err != nil {
 		return classify(err, ErrWrongSecret)
+	}
+	return nil
+}
+
+// CreateUserSession implements Zitadel: POST /v2/sessions.
+func (z *REST) CreateUserSession(ctx context.Context, userID string) (Session, error) {
+	var a struct {
+		SessionID    string `json:"sessionId"`
+		SessionToken string `json:"sessionToken"`
+	}
+	body := map[string]any{"checks": map[string]any{"user": map[string]any{"userId": userID}}}
+	if err := z.call(ctx, http.MethodPost, "/v2/sessions", body, &a); err != nil {
+		return Session{}, classify(err, ErrUnknownUser)
+	}
+	return Session{ID: a.SessionID, Token: a.SessionToken}, nil
+}
+
+// ready is the state of a factor that can be used; one whose
+// registration was never finished is not.
+const ready = "AUTH_FACTOR_STATE_READY"
+
+// Registered implements Zitadel: POST /v2/users/{id}/passkeys/_search and
+// /authentication_factors/_search.
+func (z *REST) Registered(ctx context.Context, userID string) (Registered, error) {
+	var passkeys struct {
+		Result []struct{ ID, State, Name string } `json:"result"`
+	}
+	base := "/v2/users/" + url.PathEscape(userID)
+	if err := z.call(ctx, http.MethodPost, base+"/passkeys/_search", map[string]any{}, &passkeys); err != nil {
+		return Registered{}, classify(err, ErrUnavailable)
+	}
+	var factors struct {
+		Result []struct {
+			State string                     `json:"state"`
+			OTP   *struct{}                  `json:"otp"`
+			U2F   *struct{ ID, Name string } `json:"u2f"`
+		} `json:"result"`
+	}
+	if err := z.call(ctx, http.MethodPost, base+"/authentication_factors/_search", map[string]any{}, &factors); err != nil {
+		return Registered{}, classify(err, ErrUnavailable)
+	}
+	var out Registered
+	for _, p := range passkeys.Result {
+		if p.State == ready {
+			out.Passkeys = append(out.Passkeys, Key{ID: p.ID, Name: p.Name})
+		}
+	}
+	for _, f := range factors.Result {
+		switch {
+		case f.State != ready:
+		case f.OTP != nil:
+			out.App = true
+		case f.U2F != nil:
+			out.SecurityKeys = append(out.SecurityKeys, Key{ID: f.U2F.ID, Name: f.U2F.Name})
+		}
+	}
+	return out, nil
+}
+
+// RemoveMethod implements Zitadel: DELETE /v2/users/{id}/passkeys/{id},
+// /u2f/{id} or /totp.
+func (z *REST) RemoveMethod(ctx context.Context, userID string, method Method, id string) error {
+	path := "/v2/users/" + url.PathEscape(userID)
+	switch method {
+	case MethodPasskey:
+		path += "/passkeys/" + url.PathEscape(id)
+	case MethodSecurityKey:
+		path += "/u2f/" + url.PathEscape(id)
+	case MethodApp:
+		path += "/totp"
+	default:
+		return ErrInvalid
+	}
+	if err := z.call(ctx, http.MethodDelete, path, nil, nil); err != nil {
+		return classify(err, ErrUnavailable)
 	}
 	return nil
 }

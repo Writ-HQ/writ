@@ -19,6 +19,7 @@ import { routing } from "@/i18n/routing";
 import { callApi, type ApiResult } from "@/lib/api/call";
 import type { ApiClient } from "@/lib/api/client";
 import { getMe } from "@/lib/api/server";
+import { ownSignInConfigured } from "@/lib/auth/own-sign-in";
 import { redirectForProblem } from "@/lib/auth/server";
 import { loadTopics } from "@/lib/cases/server";
 import { takesPayments } from "@/lib/payments/server";
@@ -75,6 +76,8 @@ export default async function SettingsPage({ params }: Props) {
   const managesFields = can(current.role, "field.manage");
   const managesTags = can(current.role, "tag.manage");
   const managesTopics = can(current.role, "topic.manage");
+  // One's own passkeys and second steps, where Writ runs its own sign-in.
+  const ownSignIn = ownSignInConfigured();
   const payments = takesPayments(ws) && can(current.role, "payment.read");
   const [members, invitations, fields, tags, topics] = await Promise.all([
     can(current.role, "member.read") ? listMembers(api, current.id) : null,
@@ -108,8 +111,13 @@ export default async function SettingsPage({ params }: Props) {
         title={tn("nav.settings")}
         description={tn("about.settings")}
         action={
-          can(current.role, "audit.read") || can(current.role, "api_key.manage") || can(current.role, "webhook.manage") ? (
+          ownSignIn || can(current.role, "audit.read") || can(current.role, "api_key.manage") || can(current.role, "webhook.manage") ? (
             <div className="flex flex-wrap gap-2">
+              {ownSignIn && (
+                <Link href="/app/settings/sign-in" className={buttonStyles({})}>
+                  {ts("signInMethods")}
+                </Link>
+              )}
               {can(current.role, "webhook.manage") && (
                 <Link href="/app/settings/webhooks" className={buttonStyles({})}>
                   {ts("webhooks")}

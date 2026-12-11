@@ -118,6 +118,9 @@ const (
 	// WrongCode: an authenticator app code is not right (400, decision
 	// 0069).
 	WrongCode Code = oapi.ErrorCodeWrongCode
+	// LastSignInMethod: without it the user could not sign in, so it is
+	// not removed (409, decision 0069).
+	LastSignInMethod Code = oapi.ErrorCodeLastSignInMethod
 )
 
 // Codes lists every error code.
@@ -159,6 +162,7 @@ var Codes = []Code{
 	SignInLocked,
 	SignInExpired,
 	WrongCode,
+	LastSignInMethod,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

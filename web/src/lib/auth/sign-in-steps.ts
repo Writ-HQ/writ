@@ -11,6 +11,23 @@ export type SignInStepName = "email" | "password" | "passkey" | "code" | "securi
 /** The second steps an account can add while signing in (phase 2). */
 export type SetupMethod = "passkey" | "authenticator_app" | "security_key";
 
+const SETUP_METHODS: readonly unknown[] = ["passkey", "authenticator_app", "security_key"] satisfies SetupMethod[];
+
+export function isSetupMethod(value: unknown): value is SetupMethod {
+  return SETUP_METHODS.includes(value);
+}
+
+/**
+ * The day in the name the API gives a new passkey or security key
+ * ("Passkey, 2026-12-11"), for the page to word in the person's language.
+ * Undefined for a name that came from elsewhere.
+ */
+export function keyDay(name: string): Date | undefined {
+  const day = /^(?:Passkey|Security key), (\d{4}-\d{2}-\d{2})$/.exec(name)?.[1];
+  const date = day ? new Date(`${day}T00:00:00Z`) : undefined;
+  return date && !Number.isNaN(date.getTime()) ? date : undefined;
+}
+
 /** A second step being added: what the page needs to finish it. */
 export type SetupView = {
   method: SetupMethod;

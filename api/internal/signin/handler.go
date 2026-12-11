@@ -19,6 +19,8 @@ import (
 type Handler struct {
 	service *Service
 	key     [32]byte
+	// recorder records changes to sign-in methods (account_handler.go).
+	recorder Recorder
 }
 
 // NewHandler returns the handler; clientKey is SIGNIN_CLIENT_KEY.
@@ -80,6 +82,8 @@ func failure(ctx context.Context, err error) response {
 		return response{status: http.StatusBadRequest, body: apierror.New(ctx, apierror.SignInExpired, "Start signing in again.")}
 	case errors.Is(err, ErrLockedOut):
 		return response{status: http.StatusForbidden, body: apierror.New(ctx, apierror.SignInLocked, "This account is locked.")}
+	case errors.Is(err, ErrLastMethod):
+		return response{status: http.StatusConflict, body: apierror.New(ctx, apierror.LastSignInMethod, "You could not sign in without this.")}
 	case errors.Is(err, ErrInvalid):
 		return response{status: http.StatusUnprocessableEntity, body: apierror.New(ctx, apierror.ValidationFailed, "The request is not valid for this step.")}
 	case errors.Is(err, ErrUnavailable):
@@ -247,14 +251,7 @@ func (h *Handler) StartSignInSetup(ctx context.Context, req oapi.StartSignInSetu
 	if ok {
 		setup, err := h.service.StartSetup(ctx, visitor(req.Params.WritClientAddress), req.Body.State, Method(req.Body.Method))
 		if err == nil {
-			out := oapi.SignInSetup{State: setup.State, Method: oapi.SignInSetupMethod(setup.Method)}
-			if setup.TOTPURI != "" {
-				out.TotpUri, out.TotpSecret = &setup.TOTPURI, &setup.TOTPSecret
-			}
-			if setup.WebAuthn != nil {
-				out.WebauthnCreationOptions = &setup.WebAuthn
-			}
-			return oapi.StartSignInSetup200JSONResponse(out), nil
+			return oapi.StartSignInSetup200JSONResponse(toSetup(setup)), nil
 		}
 		r = failure(ctx, err)
 	}

@@ -5631,6 +5631,170 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/sign-in-methods:
+    get:
+      operationId: getSignInMethods
+      summary: How the signed-in user signs in
+      description: >-
+        The user's own passkeys, security keys and authenticator app, as
+        Zitadel has them now, and what they may add (decision 0069). `503
+        provider_not_configured` on a server that does not run Writ's own
+        sign-in.
+      tags: [account]
+      responses:
+        "200":
+          description: The methods.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInMethods"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/sign-in-methods/confirm:
+    post:
+      operationId: confirmSignInMethods
+      summary: Confirm it is you
+      description: >-
+        Asks the user for their passkey, or their password and second step,
+        before their sign-in methods change. With no `state` it starts, and
+        each answer says what to send next. `done` carries a `state` that
+        allows changes for ten minutes. Their own account only. `400
+        sign_in_expired` means start again.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInMethodConfirm"
+      responses:
+        "200":
+          description: The next step.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/sign-in-methods/add:
+    post:
+      operationId: startSignInMethod
+      summary: Start adding a sign-in method
+      description: >-
+        Needs the `state` of a finished confirmation, or of an addition
+        already started. `400 sign_in_expired` means confirm again; 422 when
+        the method cannot be added.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInSetupRequest"
+      responses:
+        "200":
+          description: What the page shows to add it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInSetup"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/sign-in-methods/add/finish:
+    post:
+      operationId: finishSignInMethod
+      summary: Finish adding a sign-in method
+      description: >-
+        With the authenticator app's first code, or the browser's new
+        passkey or security key. Recorded as a security event.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInSetupFinishRequest"
+      responses:
+        "204":
+          description: Added.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/sign-in-methods/remove:
+    post:
+      operationId: removeSignInMethod
+      summary: Remove a sign-in method
+      description: >-
+        Needs the `state` of a finished confirmation. `409
+        last_sign_in_method` when the user could not sign in without it.
+        Recorded as a security event.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInMethodRemove"
+      responses:
+        "204":
+          description: Removed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/billing:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -11797,6 +11961,67 @@ components:
         it in an httpOnly cookie for 10 minutes and sends it back
         unchanged; it cannot read it.
       maxLength: 4000
+    SignInMethods:
+      type: object
+      additionalProperties: false
+      required: [passkeys, security_keys, authenticator_app, can_add]
+      properties:
+        passkeys:
+          type: array
+          items:
+            $ref: "#/components/schemas/SignInMethodKey"
+        security_keys:
+          type: array
+          items:
+            $ref: "#/components/schemas/SignInMethodKey"
+        authenticator_app:
+          type: boolean
+          description: Whether an authenticator app is set up.
+        can_add:
+          type: array
+          description: The methods the user may add now.
+          items:
+            $ref: "#/components/schemas/SignInSetupMethod"
+    SignInMethodKey:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    SignInMethodConfirm:
+      type: object
+      additionalProperties: false
+      description: >-
+        Empty to start; then `state` with what the last answer asked for,
+        one of `password`, `code` and `credential`.
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        password:
+          type: string
+          maxLength: 1000
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+        credential:
+          type: object
+          additionalProperties: true
+    SignInMethodRemove:
+      type: object
+      additionalProperties: false
+      required: [state, method]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        method:
+          $ref: "#/components/schemas/SignInSetupMethod"
+        id:
+          type: string
+          maxLength: 200
+          description: The passkey or security key to remove.
     SignInNext:
       type: string
       description: >-
@@ -11883,6 +12108,7 @@ components:
         - sign_in_locked
         - sign_in_expired
         - wrong_code
+        - last_sign_in_method
     ErrorDetailCode:
       type: string
       description: >-

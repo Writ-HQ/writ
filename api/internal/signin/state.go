@@ -33,6 +33,20 @@ const (
 	stepSetup step = "setup"
 	// stepSetupStarted: one is being added (SetupMethod, SetupID).
 	stepSetupStarted step = "setup-started"
+
+	// The steps of changing sign-in methods in Settings (account.go). A
+	// sign-in accepts none of them, nor they a sign-in's.
+
+	// stepConfirm: a passkey or a password, to confirm who it is.
+	stepConfirm step = "confirm"
+	// stepConfirmCode: an authenticator app code, after the password.
+	stepConfirmCode step = "confirm-code"
+	// stepConfirmKey: a security key, after the password.
+	stepConfirmKey step = "confirm-key"
+	// stepConfirmed: methods may be changed until the state expires.
+	stepConfirmed step = "confirmed"
+	// stepAdding: confirmed, and one is being added (SetupMethod, SetupID).
+	stepAdding step = "adding"
 )
 
 // state is where a sign-in has got to. The web app keeps it, sealed, in an
