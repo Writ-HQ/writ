@@ -5394,7 +5394,7 @@ export interface components {
          * @description A sidebar section a tenant may choose to show (decision 0066). Overview, Contacts and Settings are always shown.
          * @enum {string}
          */
-        Section: "casework" | "tasks" | "inbox" | "replies" | "posts" | "email" | "forms" | "payments" | "memberships" | "shifts" | "volunteers";
+        Section: "casework" | "tasks" | "inbox" | "replies" | "posts" | "email" | "forms" | "petitions" | "payments" | "memberships" | "shifts" | "volunteers";
         /**
          * @description A Canadian province or territory, as its two-letter code.
          * @enum {string}

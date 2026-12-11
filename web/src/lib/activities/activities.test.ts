@@ -52,6 +52,9 @@ describe("the timeline", () => {
     );
     const membership = { id: "ms1", type_id: "y1", name_en: "Annual", name_fr: null, starts_on: null, ends_on: null, paid_by: null };
     expect(itemHref(item("2026-12-01T10:00:00Z", { kind: "membership_cancelled", membership }))).toBe("/app/memberships/ms1");
+    expect(itemHref(item("2026-12-01T10:00:00Z", { kind: "petition_signed", petition: { id: "pe1", title_en: "Fix the crossing", title_fr: null } }))).toBe(
+      "/app/petitions/pe1",
+    );
     expect(itemHref(item("2026-12-01T10:00:00Z"))).toBeNull();
   });
 

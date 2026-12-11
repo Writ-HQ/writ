@@ -1769,6 +1769,7 @@ const (
 	SectionInbox       Section = "inbox"
 	SectionMemberships Section = "memberships"
 	SectionPayments    Section = "payments"
+	SectionPetitions   Section = "petitions"
 	SectionPosts       Section = "posts"
 	SectionReplies     Section = "replies"
 	SectionShifts      Section = "shifts"
@@ -1790,6 +1791,8 @@ func (e Section) Valid() bool {
 	case SectionMemberships:
 		return true
 	case SectionPayments:
+		return true
+	case SectionPetitions:
 		return true
 	case SectionPosts:
 		return true

@@ -12,6 +12,7 @@ import { Notice, PublicPage } from "./public-page";
 type SignupConfirmation = components["schemas"]["SignupConfirmation"];
 type ShiftSignupConfirmation = components["schemas"]["ShiftSignupConfirmation"];
 type Unsubscription = components["schemas"]["Unsubscription"];
+type PetitionConfirmation = components["schemas"]["PetitionSignatureConfirmation"];
 
 const noApi = { status: 0 };
 
@@ -28,6 +29,13 @@ const fromShiftConfirmation = (c?: ShiftSignupConfirmation): ShiftLinkInfo | und
     shift: { starts_at: c.starts_at, ends_at: c.ends_at, time_zone: c.time_zone, place: c.place },
     done: c.confirmed,
   };
+
+// A petition's link also says whether the person had signed before, when
+// this signature was not counted again.
+type PetitionLinkInfo = LinkInfo & { alreadySigned: boolean };
+
+const fromPetitionConfirmation = (c?: PetitionConfirmation): PetitionLinkInfo | undefined =>
+  c && { organisation: c.organisation_name, title: c.title, done: c.confirmed, alreadySigned: c.already_signed };
 
 const fromUnsubscription = (u?: Unsubscription): LinkInfo | undefined =>
   u && { organisation: u.from_name, done: u.unsubscribed };
@@ -58,6 +66,20 @@ async function confirmShift(token: string) {
   if (!api) return noApi;
   const { data, response } = await api.POST("/v1/volunteer-shift/confirm", { params: { query: { token } } });
   return { status: response.status, info: fromShiftConfirmation(data) };
+}
+
+async function readPetitionConfirmation(token: string) {
+  const api = publicApi();
+  if (!api) return noApi;
+  const { data, response } = await api.GET("/v1/petition/confirm", { params: { query: { token } } });
+  return { status: response.status, info: fromPetitionConfirmation(data) };
+}
+
+async function confirmPetition(token: string) {
+  const api = publicApi();
+  if (!api) return noApi;
+  const { data, response } = await api.POST("/v1/petition/confirm", { params: { query: { token } } });
+  return { status: response.status, info: fromPetitionConfirmation(data) };
 }
 
 async function readUnsubscribe(token: string) {
@@ -100,6 +122,18 @@ function ShiftDetails({ shift }: { shift: ShiftLinkInfo["shift"] }) {
       )}
     </dl>
   );
+}
+
+// The page behind the link in a petition's email (decision 0068):
+// following it counts the signature.
+export function ConfirmPetition({ token }: { token: string }) {
+  return <LinkAction namespace="PetitionConfirm" token={token} read={readPetitionConfirmation} act={confirmPetition} details={(info) => <AlreadySigned info={info} />} />;
+}
+
+function AlreadySigned({ info }: { info: PetitionLinkInfo }) {
+  const t = useTranslations("PetitionConfirm");
+  if (!info.done || !info.alreadySigned) return null;
+  return <p className="mt-3 text-[15px] leading-[22px] text-muted">{t("alreadySigned")}</p>;
 }
 
 // The page behind the unsubscribe link in a mailing's footer. A test

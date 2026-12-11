@@ -8,7 +8,7 @@ const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(ro
 
 describe("visibleSections", () => {
   it("shows the preview everything", () => {
-    expect(keys(undefined)).toHaveLength(14);
+    expect(keys(undefined)).toHaveLength(15);
   });
 
   it("shows owners everything their workspace's packs allow", () => {
@@ -26,6 +26,12 @@ describe("visibleSections", () => {
     expect(visibleSections("staff", ["nonprofit", "payments"]).map((s) => s.key)).toContain("memberships");
     expect(visibleSections("owner", ["business", "payments"]).map((s) => s.key)).not.toContain("memberships");
     expect(visibleSections("volunteer", ["nonprofit"]).map((s) => s.key)).not.toContain("memberships");
+  });
+
+  it("shows Petitions to owners, admins and staff of a workspace with the petitions pack", () => {
+    expect(visibleSections("staff", ["political", "petitions"]).map((s) => s.key)).toContain("petitions");
+    expect(visibleSections("owner", ["political"]).map((s) => s.key)).not.toContain("petitions");
+    expect(visibleSections("volunteer", ["petitions"]).map((s) => s.key)).not.toContain("petitions");
   });
 
   it("shows Shifts to owners, admins and staff of a workspace with the nonprofit pack", () => {
@@ -72,8 +78,8 @@ describe("allowed", () => {
     expect(allowed({ key: "canvass", pack: "political" }, "owner", ["business"])).toBe(false);
   });
 
-  it("puts only Payments, Memberships and Shifts in a pack", () => {
-    expect(sections.filter((s) => "pack" in s).map((s) => s.key)).toEqual(["payments", "memberships", "shifts"]);
+  it("puts only Petitions, Payments, Memberships and Shifts in a pack", () => {
+    expect(sections.filter((s) => "pack" in s).map((s) => s.key)).toEqual(["petitions", "payments", "memberships", "shifts"]);
   });
 });
 

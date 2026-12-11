@@ -544,7 +544,7 @@ and hours (holds that ran out, shifts deleted 90 days ago). Web:
 /app/shifts (list, new, [id] with places, skills), a Volunteering card
 on the person page with /app/contacts/[id]/volunteer-hours, and the public /[locale]/volunteer/[key] and
 /volunteer/confirm pages (not framed). See /docs/decisions/0063.
-Petitions are in, API only (module petitions, pack petitions: campaign,
+Petitions are in (module petitions, pack petitions: campaign,
 advocacy and charity; /v1/tenants/{tenant_id}/petitions; public GET
 /v1/petition, POST /v1/petition/sign, GET and POST
 /v1/petition/confirm; find_petition and find_petition_signature):
@@ -557,8 +557,11 @@ and records consent (source petition) only with keep_informed; a second
 signature is a duplicate. petition.read and .write are owners, admins
 and staff; .manage (open, close, delete, remove a signature, print the
 sheet) owners and admins. Webhook petition.signed, timeline source
-petitions; merge, erase and retention purge signatures. Web screens
-follow (#131). See /docs/decisions/0068.
+petitions; merge, erase and retention purge signatures. Web:
+/app/petitions (list, new, [id], [id]/sheet: the signature sheet,
+recorded in the audit log before it is read), the public
+/[locale]/petitions/[key], its framable .../embed, and
+/petitions/confirm. See /docs/decisions/0068.
 The free trial is in: every tenant has billing_status (comped or trial)
 and trial_ends_at. With TENANT_TRIALS (off until billing), new tenants
 get 14 days, except campaigns; otherwise, and for every tenant made
