@@ -512,6 +512,15 @@
       "contact": "Contact us",
       "done": "Signing you in…",
       "note": "Writ's sign-in service checks your password. Writ never stores or logs it.",
+      "continueWith": "Continue with {provider}",
+      "or": "or",
+      "providerUnlinked": "Your {provider} account isn't connected to Writ yet.",
+      "providerConnect": "I already have a Writ account",
+      "providerCreate": "Create a Writ account",
+      "providerConnectIntro": "Log in to Writ the way you do now. After that, {provider} will log you in too.",
+      "providerCreateIntro": "You'll log in with {provider}, and a second step you'll add next.",
+      "providerBack": "Go back",
+      "providerRetry": "Back to log in",
       "errors": {
         "failed": "The email address or the password is not right.",
         "wrong_code": "That code is not right. Check that your phone's clock is correct, then try the new code.",
@@ -522,7 +531,10 @@
         "unavailable": "Logging in is unavailable right now. Try again in a few minutes.",
         "not_set_up": "Logging in is not set up on this site yet.",
         "key_cancelled": "The key was not used. Try again, or choose another way.",
-        "key_unsupported": "This browser cannot use passkeys or security keys."
+        "key_unsupported": "This browser cannot use passkeys or security keys.",
+        "provider_failed": "That didn't work, or you cancelled. Try again, or log in another way.",
+        "account_exists": "You already have a Writ account with this address. Go back and choose “I already have a Writ account”.",
+        "closed": "Writ is not taking new accounts right now. If you were invited, contact the person who invited you."
       }
     },
     "forgot": {
@@ -4069,13 +4081,19 @@
         "authenticator_app": "Remove your authenticator app?",
         "security_key": "Remove this security key?",
         "body": "You won’t be able to log in to Writ with it any more.",
-        "confirm": "Remove"
+        "confirm": "Remove",
+        "provider": "Disconnect this account?"
       },
       "errors": {
         "last": "You can’t remove this: you couldn’t log in without it. Add another way to log in first.",
         "confirm_failed": "That didn’t match. Try again.",
         "expired": "That took too long. Please start again.",
         "invalid": "That can’t be done now. Reload the page and try again."
+      },
+      "providers": {
+        "title": "Connected accounts",
+        "body": "Accounts that log you in to Writ, followed by your second step. To connect another, log out and choose it on the log-in page.",
+        "one": "{provider} ({name})"
       }
     },
     "webhooks": {

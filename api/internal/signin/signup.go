@@ -81,6 +81,8 @@ type Request struct {
 	Create bool
 	// SignUpOpen: anyone may create one.
 	SignUpOpen bool
+	// Providers they may sign in with.
+	Providers []Provider
 }
 
 // ReadRequest reads what Zitadel's auth request asks for.
@@ -99,7 +101,11 @@ func (s *Service) ReadRequest(ctx context.Context, address, authRequestID string
 	if err != nil {
 		return Request{}, s.zitadelError(err, ErrExpired)
 	}
-	return Request{Create: create, SignUpOpen: settings.RegisterAllowed}, nil
+	providers, err := s.providers(ctx, settings)
+	if err != nil {
+		return Request{}, s.zitadelError(err, ErrExpired)
+	}
+	return Request{Create: create, SignUpOpen: settings.RegisterAllowed, Providers: providers}, nil
 }
 
 // mayCreate: Zitadel still waits for the sign-in, and sign-up is open.
@@ -124,8 +130,7 @@ func (s *Service) mayCreate(ctx context.Context, authRequestID string) error {
 func (s *Service) StartSignUp(ctx context.Context, address, authRequestID string, n NewAccount) (string, error) {
 	n.Email = strings.TrimSpace(n.Email)
 	n.GivenName, n.FamilyName = strings.TrimSpace(n.GivenName), strings.TrimSpace(n.FamilyName)
-	if authRequestID == "" || len(authRequestID) > 200 || !validEmail(n.Email) ||
-		!validName(n.GivenName) || !validName(n.FamilyName) || !validLanguage(n.Language) {
+	if authRequestID == "" || len(authRequestID) > 200 || !n.valid() {
 		return "", ErrInvalid
 	}
 	if s.signUps == nil {
@@ -138,10 +143,7 @@ func (s *Service) StartSignUp(ctx context.Context, address, authRequestID string
 	if err := s.mayCreate(ctx, authRequestID); err != nil {
 		return "", err
 	}
-	if err := s.limitOne(ctx, "signin_sign_up_address", address, SignUpAddressLimit); err != nil {
-		return "", err
-	}
-	if err := s.limitOne(ctx, "signin_sign_up", login, SignUpLimit); err != nil {
+	if err := s.limitSignUp(ctx, address, login); err != nil {
 		return "", err
 	}
 	began := time.Now()
@@ -226,7 +228,7 @@ func (s *Service) FinishSignUp(ctx context.Context, address, sealed, password st
 	if err != nil {
 		return Step{}, err
 	}
-	userID, err := s.z.CreateUser(ctx, up.NewAccount, password)
+	userID, err := s.z.CreateUser(ctx, up.NewAccount, password, nil)
 	if errors.Is(err, ErrUserExists) {
 		// Created since the code was sent, in another tab perhaps: they
 		// log in instead.
@@ -264,6 +266,10 @@ func (s *Service) openSignUp(sealed string, at step) (state, uuid.UUID, error) {
 		return state{}, uuid.Nil, ErrExpired
 	}
 	return st, id, nil
+}
+
+func (n NewAccount) valid() bool {
+	return validEmail(n.Email) && validName(n.GivenName) && validName(n.FamilyName) && validLanguage(n.Language)
 }
 
 // validEmail: a bare address, as a login name must be.

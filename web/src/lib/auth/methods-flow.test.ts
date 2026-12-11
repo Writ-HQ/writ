@@ -59,6 +59,14 @@ describe("runMethodsStep", () => {
     expect(next.cookies).toEqual({ confirmed: "ok-1" });
   });
 
+  it("disconnects a provider's account, and adds none", async () => {
+    const h = harness({}, { confirmed: "ok-0" });
+    expect(await runMethodsStep(h.deps, idle, form({ intent: "want", action: "remove", method: "provider", id: "7/g-1" }))).toEqual({ step: "idle", done: "removed" });
+    expect(h.calls).toEqual([["remove", { state: "ok-0", method: "provider", id: "7/g-1" }]]);
+    await runMethodsStep(h.deps, idle, form({ intent: "want", action: "add", method: "provider" }));
+    expect(h.calls).toHaveLength(1);
+  });
+
   it("does not ask again while confirmed, and asks once that has run out", async () => {
     const h = harness({}, { confirmed: "ok-0" });
     expect(await runMethodsStep(h.deps, idle, form(removeKey))).toEqual({ step: "idle", done: "removed" });

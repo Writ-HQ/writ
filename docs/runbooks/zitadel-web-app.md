@@ -93,10 +93,22 @@ Do these only when Writ opens self-service sign-up, in this order, and
 on the development instance first. Until then Register allowed stays
 off.
 
-- [ ] **Identity providers: Google and Microsoft.** Add each under
-      Settings → Identity Providers with its own OAuth client (made in
-      Google Cloud and Microsoft Entra, redirect URI as the console
-      shows it), allowed for registration and linking. Check that an
+- [ ] **Identity providers: Google, Microsoft and Facebook.** Add each
+      under Settings → Identity Providers with its own OAuth client (made
+      in Google Cloud, Microsoft Entra and Meta for Developers, redirect
+      URI as the console shows it), allowed for registration and linking,
+      and turn on "External IDP allowed". Writ's own pages (decision
+      0069, phase 5) offer whichever of these Zitadel has:
+      - Google: Zitadel's Google template.
+      - Microsoft: the Microsoft (Azure AD) template, tenant type common.
+      - Facebook: the generic OAuth template, **named exactly
+        `Facebook`**: authorization endpoint
+        `https://www.facebook.com/dialog/oauth`, token endpoint
+        `https://graph.facebook.com/oauth/access_token`, user endpoint
+        `https://graph.facebook.com/me?fields=id,name,first_name,last_name,email`,
+        scopes `email` and `public_profile`, ID attribute `id`.
+
+      The button of each shows on the log-in page. Check that an
       account made through either still has to enrol a second factor
       (Force MFA), and that the email it brings is marked verified: the
       API keeps only verified addresses (decision 0004).

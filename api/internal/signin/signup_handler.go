@@ -18,7 +18,7 @@ func (h *Handler) ReadSignInRequest(ctx context.Context, req oapi.ReadSignInRequ
 	if ok {
 		got, err := h.service.ReadRequest(ctx, visitor(req.Params.WritClientAddress), req.Body.AuthRequestId)
 		if err == nil {
-			return oapi.ReadSignInRequest200JSONResponse{Create: got.Create, SignUpOpen: got.SignUpOpen}, nil
+			return oapi.ReadSignInRequest200JSONResponse{Create: got.Create, SignUpOpen: got.SignUpOpen, Providers: toProviders(got.Providers)}, nil
 		}
 		r = failure(ctx, err)
 	}

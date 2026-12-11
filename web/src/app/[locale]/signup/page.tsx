@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -7,9 +8,9 @@ import { SignUpForm } from "@/components/auth/sign-up-form";
 import { primaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { ownSignInConfigured } from "@/lib/auth/own-sign-in";
+import { callSignIn, ownSignInConfigured, type SignInRequest } from "@/lib/auth/own-sign-in";
 import { problemPath, signInPath } from "@/lib/auth/paths";
-import { validAuthRequest } from "@/lib/auth/sign-in-steps";
+import { validAuthRequest, visitorAddress } from "@/lib/auth/sign-in-steps";
 import { authPagesEnabled } from "@/lib/flags";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,9 +36,16 @@ export default async function SignupPage({ params, searchParams }: Props) {
   const t = await getTranslations("Auth.signup");
   const query = await searchParams;
   const authRequest = Array.isArray(query.authRequest) ? query.authRequest[0] : query.authRequest;
+  let providers: SignInRequest["providers"] = [];
   if (authRequest !== undefined) {
     if (!validAuthRequest(authRequest)) redirect(problemPath(locale, "failed"));
     if (!ownSignInConfigured()) redirect(problemPath(locale, "not-set-up"));
+    const all = await headers();
+    // Asked once: a step of the sign-up renders this page again.
+    if (query.closed === undefined && !all.has("next-action")) {
+      const request = await callSignIn<SignInRequest>("request", { auth_request_id: authRequest }, visitorAddress(all));
+      if (request.ok) providers = request.data.providers;
+    }
   }
 
   return (
@@ -76,7 +84,7 @@ export default async function SignupPage({ params, searchParams }: Props) {
           </p>
         </>
       ) : query.closed === undefined ? (
-        <SignUpForm authRequest={authRequest} />
+        <SignUpForm authRequest={authRequest} providers={providers} />
       ) : (
         <p role="status" data-sign-up-closed className="text-[15px]">
           {(await getTranslations("Auth.signUp"))("errors.closed")}

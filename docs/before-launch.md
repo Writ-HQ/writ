@@ -41,13 +41,14 @@ and verified, with the date.
       phase 3). Zitadel keeps refresh tokens working after a reset, so
       whoever was already signed in stays in.
 - [ ] **Email a person when a way to sign in is added or removed**, while
-      signing in or in Settings (decision 0069, phases 2a and 2b). A password alone adds the first second
-      step to an account that has none, as Zitadel's own login allows;
+      signing in or in Settings (decision 0069, phases 2a and 2b), or a
+      Google, Microsoft or Facebook account is connected (phase 5). A
+      password alone adds the first second step to an account that has none, as Zitadel's own login allows;
       an email saying so (in their language) lets the owner notice one
       they did not add.
 - [ ] **Writ's own sign-in checked in CI against a real Zitadel**
       (decision 0069). `infra/zitadel/local/signin-api-check.py` and
-      `sign-in-pages-check.py` run by hand today; run them in CI (the
+      `sign-in-pages-check.py` and `providers-check.py` run by hand today; run them in CI (the
       compose Zitadel, the API, the web app and Playwright) before the
       pilot's sign-ins go through Writ's pages.
 
@@ -496,17 +497,23 @@ here as its checks pass.
       clock; mailings and signup confirmations carry no dates of Writ's
       own, and exported files no times (date fields are calendar days,
       never moved). Done 2026-12-04; see decisions/0030.
-- [x] **Google and Facebook sign-in are connected or removed.** Removed
-      2026-12-04 (issue #83): /login and /signup offer Writ's own sign-in
-      only, and a test keeps unwired buttons out
-      (web/src/components/auth/sign-in-options.test.ts). Bring them back
-      only if customers ask, and only working. Connecting them means
-      adding Google and Facebook as identity providers in Zitadel,
-      checking that Zitadel's Force MFA policy still applies to people
-      who sign in through them (not only to local accounts), registering
-      apps with Google and Meta, and naming both in the privacy policy as
-      recipients of sign-in data. Meta then also leaves the "not a
-      subprocessor" note in web/src/lib/subprocessors.ts in doubt.
+- [ ] **Google, Microsoft and Facebook sign-in, before any is turned
+      on.** Built (decision 0069, phase 5) and checked with a stand-in
+      only; a button shows once its provider is added to Zitadel
+      (runbooks/zitadel-web-app.md). First:
+      - [ ] Name Google, Microsoft and Meta in the privacy policy as
+            recipients of sign-in data, and review the "not a
+            subprocessor" note for Meta in web/src/lib/subprocessors.ts.
+      - [ ] Register the apps: Google's consent screen and domain
+            verification, Microsoft's publisher verification, and
+            Facebook Login on Writ's Meta app, with App Review for
+            `email`.
+      - [ ] Sign in with a real account of each, connect one, create an
+            account, and check the second step is asked for. Read what a
+            real Google and Microsoft intent holds: the name, and an
+            address marked verified.
+      - [ ] Check the three buttons' logos against each company's
+            branding rules.
 
 - **Logos in the landing page band.** The Facebook, Instagram and X
   logos (web/src/components/landing/brand-logos.tsx, shapes from Simple

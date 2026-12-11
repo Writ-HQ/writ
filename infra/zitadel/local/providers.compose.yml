@@ -1,0 +1,10 @@
+# For providers-check.py only: lets the local Zitadel call the check's
+# stand-in provider on this computer (host.docker.internal), which
+# Zitadel's default list of addresses it never calls would refuse. The
+# rest of that list (v4.21.0) is kept. Never for a deployed Zitadel.
+services:
+  zitadel:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      ZITADEL_HTTPCLIENT_DENYLIST: localhost,0.0.0.0/8,10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,198.18.0.0/15,::/128,::1/128,fe80::/10

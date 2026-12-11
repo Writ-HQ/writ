@@ -247,7 +247,7 @@ def mail_to(address, subject):
     """The text of the newest email to the address with this in its
     subject, once the worker has written it."""
     for _ in range(40):
-        for path in sorted(pathlib.Path(MAIL_DIR).glob("*.eml"), reverse=True):
+        for path in sorted(pathlib.Path(MAIL_DIR).glob("*.eml"), key=os.path.getmtime, reverse=True):
             m = email.message_from_bytes(path.read_bytes(), policy=email.policy.default)
             if m["To"].strip("<>") == address and subject in m["Subject"]:
                 return m.get_body(("plain",)).get_content()

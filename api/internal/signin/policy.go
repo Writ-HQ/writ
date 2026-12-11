@@ -8,6 +8,7 @@ const (
 	methodPasskey  = "AUTHENTICATION_METHOD_TYPE_PASSKEY"
 	methodTOTP     = "AUTHENTICATION_METHOD_TYPE_TOTP"
 	methodU2F      = "AUTHENTICATION_METHOD_TYPE_U2F"
+	methodProvider = "AUTHENTICATION_METHOD_TYPE_IDP"
 )
 
 func has(methods []string, m string) bool {
@@ -30,9 +31,12 @@ func within(t time.Time, lifetime time.Duration, now time.Time) bool {
 // (infra/zitadel/local/session-check.py), so this is where it is applied:
 //
 //   - a passkey that verified the user, within the multi-factor lifetime;
-//   - or a password with an authenticator app or a security key, each
-//     within its lifetime;
-//   - or a password alone, only when the instance does not force MFA.
+//   - or a password, or Google, Microsoft or Facebook, with an
+//     authenticator app or a security key, each within its lifetime;
+//   - or one of those alone, only when the instance does not force MFA.
+//     "Force MFA for local users only" forces it for a provider too: the
+//     web app would refuse that sign-in's token, which shows no second
+//     factor.
 //
 // Codes sent by email or text message never count: Writ does not offer
 // them as a second step.
@@ -40,11 +44,16 @@ func complete(f Factors, s Settings, now time.Time) bool {
 	if f.UserVerified && within(f.WebAuthn, s.MultiFactorCheck, now) {
 		return true
 	}
-	if !within(f.Password, s.PasswordCheck, now) {
+	if !firstStep(f, s, now) {
 		return false
 	}
 	if within(f.TOTP, s.SecondFactorCheck, now) || within(f.WebAuthn, s.SecondFactorCheck, now) {
 		return true
 	}
 	return !s.ForceMFA && !s.ForceMFALocalOnly
+}
+
+// firstStep: a password or a provider's answer, within its lifetime.
+func firstStep(f Factors, s Settings, now time.Time) bool {
+	return within(f.Password, s.PasswordCheck, now) || within(f.Intent, s.ProviderCheck, now)
 }

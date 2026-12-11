@@ -44,6 +44,11 @@ export function problemPath(locale: Locale, problem: SignInProblem): string {
   return `/${locale}/sign-in/${problem}`;
 }
 
+/** Writ's own log-in, for Zitadel's auth request. */
+export function logInPath(locale: Locale, authRequest: string, providerFailed = false): string {
+  return `/${locale}/login?${new URLSearchParams({ authRequest, ...(providerFailed ? { providerFailed: "" } : {}) })}`;
+}
+
 /** Writ's own sign-up (decision 0069, phase 4), for Zitadel's auth request. */
 export function signUpPath(locale: Locale, authRequest: string, open: boolean): string {
   return `/${locale}/signup?${new URLSearchParams({ authRequest, ...(open ? {} : { closed: "" }) })}`;

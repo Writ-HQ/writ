@@ -2,7 +2,7 @@ import type { ApiResult } from "../api/call";
 import type { components } from "../api/schema.gen";
 import { CALLBACK_ROUTE } from "./paths";
 import { setupView } from "./setup-view";
-import { errorFor, isSetupMethod, validAuthRequest, type SetupMethod, type SignInView } from "./sign-in-steps";
+import { errorFor, isSetupMethod, isSignInProvider, validAuthRequest, type SetupMethod, type SignInView } from "./sign-in-steps";
 
 // One step of Writ's own sign-in (decision 0069), apart from Next.js so
 // that it can be tested: the server action (app/[locale]/login/actions.ts)
@@ -13,11 +13,24 @@ import { errorFor, isSetupMethod, validAuthRequest, type SetupMethod, type SignI
 
 type SignInStep = components["schemas"]["SignInStep"];
 type SignInSetup = components["schemas"]["SignInSetup"];
+type SignInProviderStarted = components["schemas"]["SignInProviderStarted"];
+
+type StepOperation =
+  | "start"
+  | "password"
+  | "passkey"
+  | "code"
+  | "setup/finish"
+  | "provider/finish"
+  | "provider/sign-up"
+  | "provider/sign-up/code";
 
 export type SignInFlowDeps = {
-  call: (operation: "start" | "password" | "passkey" | "code" | "setup/finish", body: Record<string, unknown>) => Promise<ApiResult<SignInStep>>;
+  call: (operation: StepOperation, body: Record<string, unknown>) => Promise<ApiResult<SignInStep>>;
   /** POST /v1/sign-in/setup: starts adding a second step. */
   callSetup: (body: { state: string; method: SetupMethod }) => Promise<ApiResult<SignInSetup>>;
+  /** POST /v1/sign-in/provider: starts signing in with Google, Microsoft or Facebook. */
+  callProvider: (body: { auth_request_id: string; provider: string; language: "en" | "fr" }) => Promise<ApiResult<SignInProviderStarted>>;
   /** The API's sealed state, from the cookie. */
   state: () => string | undefined;
   saveState: (state: string) => void;
@@ -29,12 +42,18 @@ export type SignInFlowDeps = {
 export async function runSignInStep(deps: SignInFlowDeps, prev: SignInView, form: FormData): Promise<SignInView> {
   const intent = String(form.get("intent") ?? "");
   let result: ApiResult<SignInStep>;
+  if (intent === "provider") return startProvider(deps, prev, form);
   if (intent === "start") {
     const authRequest = String(form.get("authRequest") ?? "");
     const email = String(form.get("email") ?? "").trim();
     if (!validAuthRequest(authRequest)) return { step: "email", error: "expired" };
     if (!email || email.length > 200) return { step: "email", error: "invalid" };
-    result = await deps.call("start", { auth_request_id: authRequest, login_name: email });
+    result = await deps.call("start", {
+      auth_request_id: authRequest,
+      login_name: email,
+      // To connect the provider's account they came back with.
+      ...(form.get("connect") ? { state: deps.state() ?? "" } : {}),
+    });
   } else {
     const state = deps.state();
     if (!state) return { step: "email", error: "expired" };
@@ -42,6 +61,28 @@ export async function runSignInStep(deps: SignInFlowDeps, prev: SignInView, form
       case "password":
         result = await deps.call("password", { state, password: String(form.get("password") ?? "") });
         break;
+      case "provider_finish":
+        result = await deps.call("provider/finish", {
+          state,
+          attempt: String(form.get("attempt") ?? ""),
+          intent_id: String(form.get("id") ?? ""),
+          intent_token: String(form.get("token") ?? ""),
+        });
+        break;
+      case "provider_sign_up": {
+        const [email, given_name, family_name] = ["email", "givenName", "familyName"].map((name) => String(form.get(name) ?? "").trim());
+        if (!email || email.length > 200 || !given_name || given_name.length > 100 || !family_name || family_name.length > 100) {
+          return { ...prev, error: "invalid" };
+        }
+        result = await deps.call("provider/sign-up", { state, email, given_name, family_name, language: language(form) });
+        break;
+      }
+      case "email_code": {
+        const code = String(form.get("code") ?? "").replace(/\s/g, "");
+        if (!/^[0-9]{6}$/.test(code)) return { ...prev, error: "wrong_code" };
+        result = await deps.call("provider/sign-up/code", { state, code });
+        break;
+      }
       case "code":
         result = await deps.call("code", { state, code: String(form.get("code") ?? "").replace(/\s/g, "") });
         break;
@@ -69,7 +110,23 @@ export async function runSignInStep(deps: SignInFlowDeps, prev: SignInView, form
   }
 
   if (!result.ok) return refused(deps, prev, result);
-  return signInView(deps, result.data);
+  const view = signInView(deps, result.data);
+  // Another code may be asked for, which needs their name and address again.
+  return view.step === "email_code" ? { ...view, identity: prev.identity } : view;
+}
+
+const language = (form: FormData): "en" | "fr" => (form.get("locale") === "fr" ? "fr" : "en");
+
+/** Starts signing in with a provider: the browser goes there itself. */
+async function startProvider(deps: SignInFlowDeps, prev: SignInView, form: FormData): Promise<SignInView> {
+  const authRequest = String(form.get("authRequest") ?? "");
+  const provider = form.get("provider");
+  if (!validAuthRequest(authRequest)) return { ...prev, error: "expired" };
+  if (!isSignInProvider(provider)) return { ...prev, error: "invalid" };
+  const result = await deps.callProvider({ auth_request_id: authRequest, provider, language: language(form) });
+  if (!result.ok) return { ...prev, error: errorFor(result) };
+  deps.saveState(result.data.state);
+  return { step: "done", callbackUrl: result.data.url };
 }
 
 /** The view for the API's step: keeps its state, or checks the callback. */
@@ -86,8 +143,20 @@ export function signInView(deps: Pick<SignInFlowDeps, "saveState" | "clearState"
   }
   if (step.state) deps.saveState(step.state);
   else deps.clearState();
+  const who = step.provider;
   return {
     step: step.next,
+    ...(who
+      ? {
+          identity: {
+            provider: who.provider,
+            email: who.email ?? "",
+            givenName: who.given_name ?? "",
+            familyName: who.family_name ?? "",
+            signUpOpen: who.sign_up_open,
+          },
+        }
+      : {}),
     ...(step.next === "passkey" ? { passwordAllowed: step.password_allowed ?? false } : {}),
     ...(step.webauthn_options ? { webauthn: step.webauthn_options } : {}),
     ...(step.next === "setup_required" ? { setupMethods: step.setup_methods ?? [] } : {}),

@@ -61,7 +61,7 @@ func (h *Handler) GetSignInMethods(ctx context.Context, _ oapi.GetSignInMethodsR
 				add[i] = oapi.SignInSetupMethod(x)
 			}
 			return oapi.GetSignInMethods200JSONResponse{
-				Passkeys: toKeys(m.Passkeys), SecurityKeys: toKeys(m.SecurityKeys), AuthenticatorApp: m.App, CanAdd: add,
+				Passkeys: toKeys(m.Passkeys), SecurityKeys: toKeys(m.SecurityKeys), AuthenticatorApp: m.App, Providers: toLinks(m.Links), CanAdd: add,
 			}, nil
 		}
 		r = failure(ctx, err)

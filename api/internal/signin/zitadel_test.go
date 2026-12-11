@@ -212,11 +212,20 @@ func TestRESTAccount(t *testing.T) {
 	// As v4.21.0 answers; a key never finished is left out.
 	s.on("POST /v2/users/u-1/passkeys/_search", 200, `{"result":[{"id":"p-1","state":"AUTH_FACTOR_STATE_READY","name":"Passkey, 2026-12-11"},{"id":"p-2","state":"AUTH_FACTOR_STATE_NOT_READY"}]}`)
 	s.on("POST /v2/users/u-1/authentication_factors/_search", 200, `{"result":[{"state":"AUTH_FACTOR_STATE_READY","u2f":{"id":"k-1","name":"Key"}},{"state":"AUTH_FACTOR_STATE_READY","otp":{}}]}`)
+	s.on("POST /v2/users/u-1/links/_search", 200, `{"result":[{"idpId":"9","userId":"f/1","userName":"robin@example.org"},{"idpId":"gone","userId":"x"}]}`)
+	s.on("GET /v2/settings/login/idps", 200, idps)
 	r, err := z.Registered(ctx, "u-1")
 	if err != nil || !r.App || len(r.Passkeys) != 1 || r.Passkeys[0].Name != "Passkey, 2026-12-11" || len(r.SecurityKeys) != 1 || r.SecurityKeys[0].ID != "k-1" {
 		t.Fatalf("registered = %+v, %v", r, err)
 	}
-	for method, path := range map[Method]string{MethodPasskey: "/passkeys/x-1", MethodSecurityKey: "/u2f/x-1", MethodApp: "/totp"} { //nolint:gosec // paths, not credentials
+	if len(r.Links) != 2 || r.Links[0] != (Link{ProviderID: "9", ExternalID: "f/1", UserName: "robin@example.org", Kind: Facebook}) || r.Links[1].Kind != "" {
+		t.Fatalf("links = %+v", r.Links)
+	}
+	s.on("DELETE /v2/users/u-1/links/9/f%2F1", 200, `{}`)
+	if err := z.RemoveMethod(ctx, "u-1", MethodProvider, r.Links[0].id()); err != nil {
+		t.Fatal(err)
+	}
+	for method, path := range map[Method]string{MethodPasskey: "/passkeys/x-1", MethodSecurityKey: "/u2f/x-1", MethodApp: "/totp", MethodProvider: "/links/x-1/"} { //nolint:gosec // paths, not credentials
 		s.on("DELETE /v2/users/u-1"+path, 200, `{}`)
 		if err := z.RemoveMethod(ctx, "u-1", method, "x-1"); err != nil {
 			t.Fatal(err)
@@ -275,5 +284,87 @@ func TestRESTPasswordReset(t *testing.T) {
 		if err := z.ResetPassword(ctx, "u-1", "ABC123", "Another-pass-2!"); !errors.Is(err, tt.want) {
 			t.Errorf("%d %s = %v, want %v", tt.status, tt.body, err, tt.want)
 		}
+	}
+}
+
+// As v4.21.0 answers.
+const idps = `{"identityProviders":[
+	{"id":"7","name":"Google","type":"IDENTITY_PROVIDER_TYPE_GOOGLE"},
+	{"id":"8","name":"Work","type":"IDENTITY_PROVIDER_TYPE_AZURE_AD"},
+	{"id":"9","name":"Facebook","type":"IDENTITY_PROVIDER_TYPE_OAUTH"},
+	{"id":"10","name":"Another","type":"IDENTITY_PROVIDER_TYPE_OAUTH"},
+	{"id":"11","name":"Second","type":"IDENTITY_PROVIDER_TYPE_GOOGLE"}]}`
+
+func TestRESTProviders(t *testing.T) {
+	s, z := newStub(t)
+	ctx := context.Background()
+	s.on("GET /v2/settings/login/idps", 200, idps)
+	list, err := z.Providers(ctx)
+	if err != nil || len(list) != 3 || list[0] != (Provider{"7", Google}) || list[1] != (Provider{"8", Microsoft}) || list[2] != (Provider{"9", Facebook}) {
+		t.Fatalf("providers = %+v, %v", list, err)
+	}
+	s.on("POST /v2/idp_intents", 200, `{"authUrl":"https://provider.example.org/x"}`)
+	to, err := z.StartIntent(ctx, "7", "https://app.example.org/ok", "https://app.example.org/no")
+	if err != nil || to != "https://provider.example.org/x" || s.bodies["POST /v2/idp_intents"]["urls"].(map[string]any)["successUrl"] != "https://app.example.org/ok" {
+		t.Fatalf("start = %q, %v", to, err)
+	}
+	s.on("POST /v2/idp_intents", 200, `{"formData":{}}`)
+	if _, err := z.StartIntent(ctx, "7", "a", "b"); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("no address: %v", err)
+	}
+
+	in := Intent{ID: "in-1", Token: "t-1"}
+	// A generic OAuth provider: only what it said itself.
+	s.on("POST /v2/idp_intents/in-1", 200, `{"idpInformation":{"oauth":{"accessToken":"x"},"idpId":"9","userId":"f-1","rawInformation":{"RawInfo":{"email":"robin@example.org","first_name":"Robin","last_name":"Example"}}},"addHumanUser":{"profile":{"preferredLanguage":"und"},"email":{"sendCode":{}}}}`)
+	who, err := z.ReadIntent(ctx, in)
+	if err != nil || who != (Identity{ProviderID: "9", ExternalID: "f-1", Email: "robin@example.org", GivenName: "Robin", FamilyName: "Example"}) {
+		t.Fatalf("facebook = %+v, %v", who, err)
+	}
+	s.on("POST /v2/idp_intents/in-1", 200, `{"userId":"u-1","idpInformation":{"idpId":"7","userId":"g-1","userName":"robin@example.org"},"addHumanUser":{"profile":{"givenName":"Robin","familyName":"Example"},"email":{"email":"robin@example.org","isVerified":true}}}`)
+	who, err = z.ReadIntent(ctx, in)
+	if err != nil || !who.EmailVerified || who.UserID != "u-1" || who.Email != "robin@example.org" {
+		t.Fatalf("google = %+v, %v", who, err)
+	}
+	s.on("POST /v2/idp_intents/in-1", 400, `{"message":"Intent has not succeeded (COMMAND-Df4bw)"}`)
+	if _, err := z.ReadIntent(ctx, in); !errors.Is(err, ErrAuthRequest) {
+		t.Fatalf("used: %v", err)
+	}
+
+	s.on("POST /v2/sessions", 201, `{"sessionId":"s-1","sessionToken":"tok"}`)
+	ses, err := z.CreateIntentSession(ctx, "u-1", in)
+	checks := s.bodies["POST /v2/sessions"]["checks"].(map[string]any)
+	if err != nil || ses.ID != "s-1" || checks["idpIntent"].(map[string]any)["idpIntentToken"] != "t-1" || checks["user"].(map[string]any)["userId"] != "u-1" {
+		t.Fatalf("session = %+v, %v, %v", ses, err, checks)
+	}
+	s.on("POST /v2/users/u-1/links", 200, `{}`)
+	l := Link{ProviderID: "7", ExternalID: "g-1", UserName: "robin@example.org"}
+	if err := z.AddLink(ctx, "u-1", l); err != nil || s.bodies["POST /v2/users/u-1/links"]["idpLink"].(map[string]any)["userId"] != "g-1" {
+		t.Fatalf("link = %v", err)
+	}
+	s.on("POST /v2/users/human", 201, `{"userId":"u-2"}`)
+	s.on("GET /v2/users/u-2", 200, `{}`)
+	if _, err := z.CreateUser(ctx, account("robin@example.org"), "", &l); err != nil {
+		t.Fatal(err)
+	}
+	if b := s.bodies["POST /v2/users/human"]; b["password"] != nil || len(b["idpLinks"].([]any)) != 1 {
+		t.Fatalf("create = %v", b)
+	}
+}
+
+// Zitadel cannot find a user for a moment after creating it.
+func TestRESTCreateUserWaitsUntilFound(t *testing.T) {
+	var looked int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			_, _ = io.WriteString(w, `{"userId":"u-1"}`)
+			return
+		}
+		if looked++; looked < 3 {
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	if id, err := NewREST(srv.URL, "pat-1", nil).CreateUser(context.Background(), account("robin@example.org"), "pw", nil); err != nil || id != "u-1" || looked != 3 {
+		t.Fatalf("created %q, %v after looking %d times", id, err, looked)
 	}
 }

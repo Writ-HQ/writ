@@ -212,11 +212,11 @@ func TestSignUpIsLimited(t *testing.T) {
 func TestReadRequest(t *testing.T) {
 	ctx := context.Background()
 	h, _ := signUpHarness(t)
-	if got, err := h.s.ReadRequest(ctx, addr, authReq); err != nil || got != (Request{SignUpOpen: true}) {
+	if got, err := h.s.ReadRequest(ctx, addr, authReq); err != nil || got.Create || !got.SignUpOpen {
 		t.Fatalf("log in = %+v, %v", got, err)
 	}
 	h.z.create, h.z.settings.RegisterAllowed = true, false
-	if got, err := h.s.ReadRequest(ctx, addr, authReq); err != nil || got != (Request{Create: true}) {
+	if got, err := h.s.ReadRequest(ctx, addr, authReq); err != nil || !got.Create || got.SignUpOpen {
 		t.Fatalf("sign up, closed = %+v, %v", got, err)
 	}
 	_, err := h.s.ReadRequest(ctx, addr, "ar-gone")
@@ -301,6 +301,7 @@ func TestRESTSignUp(t *testing.T) {
 	if got, err := z.Settings(ctx); err != nil || got.RegisterAllowed {
 		t.Fatalf("settings = %+v, %v", got, err)
 	}
+	s.on("GET /v2/users/u-9", 200, `{}`)
 	for _, tt := range []struct {
 		status int
 		body   string
@@ -312,7 +313,7 @@ func TestRESTSignUp(t *testing.T) {
 		{503, `{}`, ErrUnavailable},
 	} {
 		s.on("POST /v2/users/human", tt.status, tt.body)
-		if id, err := z.CreateUser(ctx, account(newcomer), pw); !errors.Is(err, tt.want) || (tt.want == nil && id != "u-9") {
+		if id, err := z.CreateUser(ctx, account(newcomer), pw, nil); !errors.Is(err, tt.want) || (tt.want == nil && id != "u-9") {
 			t.Errorf("%d = %q, %v", tt.status, id, err)
 		}
 	}

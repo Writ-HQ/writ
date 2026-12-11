@@ -7,7 +7,9 @@ import { parseCredential, runSignInStep, type SignInFlowDeps } from "./sign-in-f
 type Step = components["schemas"]["SignInStep"];
 type Setup = components["schemas"]["SignInSetup"];
 
-function harness(answer: ApiResult<Step>, state?: string, setup?: ApiResult<Setup>) {
+type Started = components["schemas"]["SignInProviderStarted"];
+
+function harness(answer: ApiResult<Step>, state?: string, setup?: ApiResult<Setup>, provider?: ApiResult<Started>) {
   const calls: { operation: string; body: Record<string, unknown> }[] = [];
   const cookie = { value: state };
   const deps: SignInFlowDeps = {
@@ -18,6 +20,10 @@ function harness(answer: ApiResult<Step>, state?: string, setup?: ApiResult<Setu
     callSetup: async (body) => {
       calls.push({ operation: "setup", body });
       return setup ?? { ok: false, problem: "unavailable" };
+    },
+    callProvider: async (body) => {
+      calls.push({ operation: "provider", body });
+      return provider ?? { ok: false, problem: "unavailable" };
     },
     state: () => cookie.value,
     saveState: (s) => (cookie.value = s),
@@ -184,5 +190,71 @@ describe("parseCredential", () => {
     expect(parseCredential("null")).toBeUndefined();
     expect(parseCredential(`{"x":"${"a".repeat(16_400)}"}`)).toBeUndefined();
     expect(parseCredential(null)).toBeUndefined();
+  });
+});
+
+describe("signing in with a provider", () => {
+  const identity = { provider: "google" as const, email: "robin@example.org", givenName: "Robin", familyName: "", signUpOpen: true };
+  const unlinked = { step: "provider_unlinked" as const, identity };
+
+  it("sends the browser to the provider, keeping the state", async () => {
+    const h = harness({ ok: false, problem: "unavailable" }, undefined, undefined, { ok: true, data: { state: "s1", url: "https://provider.example.org/x" } });
+    const fields = { intent: "provider", authRequest: "V2_1", provider: "google", locale: "fr" };
+    expect(await runSignInStep(h.deps, { step: "email" }, form(fields))).toEqual({ step: "done", callbackUrl: "https://provider.example.org/x" });
+    expect(h.calls).toEqual([{ operation: "provider", body: { auth_request_id: "V2_1", provider: "google", language: "fr" } }]);
+    expect(h.cookie.value).toBe("s1");
+    expect(await runSignInStep(h.deps, { step: "email" }, form({ ...fields, provider: "myspace" }))).toEqual({ step: "email", error: "invalid" });
+    expect(await runSignInStep(h.deps, { step: "email" }, form({ ...fields, authRequest: "a/b" }))).toEqual({ step: "email", error: "expired" });
+    expect(h.calls).toHaveLength(1);
+  });
+
+  it("hands the API what the provider answered", async () => {
+    const h = harness(
+      { ok: true, data: { next: "provider_unlinked", state: "s2", provider: { provider: "google", email: "robin@example.org", given_name: "Robin", sign_up_open: true } } },
+      "s1",
+    );
+    const back = form({ intent: "provider_finish", attempt: "a", id: "1", token: "t" });
+    expect(await runSignInStep(h.deps, { step: "provider" }, back)).toEqual(unlinked);
+    expect(h.calls).toEqual([{ operation: "provider/finish", body: { state: "s1", attempt: "a", intent_id: "1", intent_token: "t" } }]);
+    expect(h.cookie.value).toBe("s2");
+  });
+
+  it("does nothing in a browser that did not start it", async () => {
+    const h = harness({ ok: true, data: { next: "done" } });
+    expect(await runSignInStep(h.deps, { step: "provider" }, form({ intent: "provider_finish", attempt: "a", id: "1", token: "t" }))).toEqual({ step: "email", error: "expired" });
+    expect(h.calls).toEqual([]);
+  });
+
+  it("connects it by logging in with the state", async () => {
+    const h = harness({ ok: true, data: { next: "password", state: "s3" } }, "s2");
+    const start = { intent: "start", authRequest: "V2_1", email: "robin@example.org" };
+    await runSignInStep(h.deps, unlinked, form({ ...start, connect: "1" }));
+    expect(h.calls[0]?.body).toEqual({ auth_request_id: "V2_1", login_name: "robin@example.org", state: "s2" });
+    await runSignInStep(h.deps, unlinked, form(start));
+    expect(h.calls[1]?.body).not.toHaveProperty("state");
+  });
+
+  it("creates an account, with an emailed code when the API asks for one", async () => {
+    const h = harness({ ok: true, data: { next: "email_code", state: "s3" } }, "s2");
+    const who = { intent: "provider_sign_up", email: " robin@example.org ", givenName: "Robin", familyName: "Example", locale: "fr" };
+    const view = await runSignInStep(h.deps, unlinked, form(who));
+    expect(view).toEqual({ step: "email_code", identity });
+    expect(h.calls).toEqual([
+      { operation: "provider/sign-up", body: { state: "s2", email: "robin@example.org", given_name: "Robin", family_name: "Example", language: "fr" } },
+    ]);
+    expect(await runSignInStep(h.deps, unlinked, form({ ...who, familyName: " " }))).toEqual({ ...unlinked, error: "invalid" });
+    expect(await runSignInStep(h.deps, view, form({ intent: "email_code", code: "12" }))).toEqual({ ...view, error: "wrong_code" });
+    await runSignInStep(h.deps, view, form({ intent: "email_code", code: "012 345" }));
+    expect(h.calls[1]).toEqual({ operation: "provider/sign-up/code", body: { state: "s3", code: "012345" } });
+  });
+
+  it.each([
+    ["account_exists", 409, "account_exists"],
+    ["sign_up_closed", 403, "closed"],
+  ] as const)("says why an account was refused: %s", async (code, status, error) => {
+    const h = harness({ ok: false, problem: "failed", status, code }, "s2");
+    const who = { intent: "provider_sign_up", email: "robin@example.org", givenName: "Robin", familyName: "Example" };
+    expect(await runSignInStep(h.deps, unlinked, form(who))).toEqual({ ...unlinked, error });
+    expect(h.cookie.value).toBe("s2");
   });
 });

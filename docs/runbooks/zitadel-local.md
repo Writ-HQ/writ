@@ -133,6 +133,12 @@ MAIL_DIR=<the worker's> /tmp/writ-passkey/bin/python \
     infra/zitadel/local/sign-in-pages-check.py
 ```
 
+`providers-check.py` does the same for Google, Microsoft and Facebook
+(phase 5), with a stand-in Facebook on this computer. Zitadel refuses to
+call this computer, so the check needs it started with
+`providers.compose.yml`, and put back afterwards: the commands are at the
+top of the script.
+
 ## Stop, reset, upgrade
 
 - `make zitadel-down` stops it; the accounts are kept.

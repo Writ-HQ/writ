@@ -15,7 +15,7 @@ import { authPagesEnabled } from "@/lib/flags";
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ authRequest?: string | string[] }>;
+  searchParams: Promise<{ authRequest?: string | string[]; providerFailed?: string | string[] }>;
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,7 +34,8 @@ export default async function LoginPage({ params, searchParams }: Props) {
   if (!authPagesEnabled) notFound();
   const locale = (await params).locale as Locale;
   const t = await getTranslations("Auth.login");
-  const raw = (await searchParams).authRequest;
+  const query = await searchParams;
+  const raw = query.authRequest;
   const authRequest = Array.isArray(raw) ? raw[0] : raw;
 
   const footer = (
@@ -53,13 +54,19 @@ export default async function LoginPage({ params, searchParams }: Props) {
     // A step of the sign-in renders this page again; it is not asked again
     // what the visitor came for. Without an answer the page offers to log
     // in, and the first step says what is wrong.
+    let providers: SignInRequest["providers"] = [];
     if (!all.has("next-action")) {
       const request = await callSignIn<SignInRequest>("request", { auth_request_id: authRequest }, visitorAddress(all));
       if (request.ok && request.data.create) redirect(signUpPath(locale, authRequest, request.data.sign_up_open));
+      if (request.ok) providers = request.data.providers;
     }
     return (
       <AuthShell path={`/login?authRequest=${encodeURIComponent(authRequest)}`} title={t("title")} subtitle={t("subtitle")} footer={footer}>
-        <OwnSignInForm authRequest={authRequest} />
+        <OwnSignInForm
+          authRequest={authRequest}
+          providers={providers}
+          {...(query.providerFailed === undefined ? {} : { initial: { step: "email", error: "provider_failed" } })}
+        />
       </AuthShell>
     );
   }

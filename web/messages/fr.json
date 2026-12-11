@@ -512,6 +512,15 @@
       "contact": "Nous écrire",
       "done": "Connexion en cours…",
       "note": "Le service de connexion de Writ vérifie votre mot de passe. Writ ne le conserve jamais et ne l'inscrit dans aucun journal.",
+      "continueWith": "Continuer avec {provider}",
+      "or": "ou",
+      "providerUnlinked": "Votre compte {provider} n'est pas encore associé à Writ.",
+      "providerConnect": "J'ai déjà un compte Writ",
+      "providerCreate": "Créer un compte Writ",
+      "providerConnectIntro": "Connectez-vous à Writ comme d'habitude. Ensuite, {provider} pourra aussi vous connecter.",
+      "providerCreateIntro": "Vous vous connecterez avec {provider}, puis avec une deuxième étape que vous ajouterez ensuite.",
+      "providerBack": "Revenir",
+      "providerRetry": "Revenir à la connexion",
       "errors": {
         "failed": "L'adresse courriel ou le mot de passe n'est pas le bon.",
         "wrong_code": "Ce code n'est pas le bon. Vérifiez que l'horloge de votre téléphone est à l'heure, puis essayez le nouveau code.",
@@ -522,7 +531,10 @@
         "unavailable": "La connexion est indisponible pour le moment. Réessayez dans quelques minutes.",
         "not_set_up": "La connexion n'est pas encore configurée sur ce site.",
         "key_cancelled": "La clé n'a pas été utilisée. Réessayez ou choisissez un autre moyen.",
-        "key_unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ni de clé de sécurité."
+        "key_unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ni de clé de sécurité.",
+        "provider_failed": "Cela n'a pas fonctionné, ou vous avez annulé. Réessayez ou connectez-vous autrement.",
+        "account_exists": "Vous avez déjà un compte Writ avec cette adresse. Revenez en arrière et choisissez « J'ai déjà un compte Writ ».",
+        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si on vous a invité, communiquez avec la personne qui l'a fait."
       }
     },
     "forgot": {
@@ -4069,13 +4081,19 @@
         "authenticator_app": "Retirer votre application d’authentification?",
         "security_key": "Retirer cette clé de sécurité?",
         "body": "Vous ne pourrez plus l’utiliser pour vous connecter à Writ.",
-        "confirm": "Retirer"
+        "confirm": "Retirer",
+        "provider": "Dissocier ce compte?"
       },
       "errors": {
         "last": "Impossible de la retirer : vous ne pourriez plus vous connecter sans elle. Ajoutez d’abord une autre façon de vous connecter.",
         "confirm_failed": "Cela ne correspond pas. Réessayez.",
         "expired": "Cela a pris trop de temps. Veuillez recommencer.",
         "invalid": "C’est impossible pour le moment. Rechargez la page et réessayez."
+      },
+      "providers": {
+        "title": "Comptes associés",
+        "body": "Comptes qui vous connectent à Writ, suivis de votre deuxième étape. Pour en associer un autre, déconnectez-vous, puis choisissez-le sur la page de connexion.",
+        "one": "{provider} : {name}"
       }
     },
     "webhooks": {

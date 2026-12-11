@@ -33,7 +33,7 @@ export type SignUpView = {
   error?: SignUpError;
 };
 
-export type SignUpDeps = Omit<SignInFlowDeps, "call" | "callSetup"> & {
+export type SignUpDeps = Omit<SignInFlowDeps, "call" | "callSetup" | "callProvider"> & {
   call: <T>(operation: "sign-up" | "sign-up/code" | "sign-up/password", body: Record<string, unknown>) => Promise<ApiResult<T>>;
 };
 
@@ -101,5 +101,5 @@ function reason(failure: ApiFailure): SignUpError {
   if (failure.code === "password_not_accepted") return "not_accepted";
   if (failure.code === "sign_up_closed") return "closed";
   const error = errorFor(failure);
-  return error === "failed" || error === "locked" ? "unavailable" : error;
+  return error === "failed" || error === "locked" || error === "provider_failed" || error === "account_exists" ? "unavailable" : error;
 }

@@ -86,6 +86,8 @@ func failure(ctx context.Context, err error) response {
 		return response{status: http.StatusConflict, body: apierror.New(ctx, apierror.LastSignInMethod, "You could not sign in without this.")}
 	case errors.Is(err, ErrPasswordRules):
 		return response{status: http.StatusUnprocessableEntity, body: apierror.New(ctx, apierror.PasswordNotAccepted, "The password does not meet the rules.")}
+	case errors.Is(err, ErrAccountExists):
+		return response{status: http.StatusConflict, body: apierror.New(ctx, apierror.AccountExists, "You already have an account.")}
 	case errors.Is(err, ErrSignUpClosed):
 		return response{status: http.StatusForbidden, body: apierror.New(ctx, apierror.SignUpClosed, "Accounts cannot be created right now.")}
 	case errors.Is(err, ErrNoMail):
@@ -122,6 +124,10 @@ func toAPI(s Step) oapi.SignInStep {
 	if s.CallbackURL != "" {
 		out.CallbackUrl = &s.CallbackURL
 	}
+	if p := s.Profile; p != nil {
+		out.Provider = &oapi.SignInProviderIdentity{Provider: oapi.SignInProvider(p.Kind), SignUpOpen: p.SignUpOpen,
+			Email: optional(p.Email), GivenName: optional(p.GivenName), FamilyName: optional(p.FamilyName)}
+	}
 	if len(s.SetupMethods) > 0 {
 		methods := make([]oapi.SignInSetupMethod, len(s.SetupMethods))
 		for i, m := range s.SetupMethods {
@@ -143,6 +149,9 @@ func (h *Handler) StartSignIn(ctx context.Context, req oapi.StartSignInRequestOb
 	}
 	b := req.Body
 	r := h.run(ctx, req.Params.WritSignInKey, req.Params.WritClientAddress, func(address string) (Step, error) {
+		if b.State != nil {
+			return h.service.StartConnect(ctx, address, *b.State, b.AuthRequestId, b.LoginName)
+		}
 		return h.service.Start(ctx, address, b.AuthRequestId, b.LoginName)
 	})
 	switch r.status {
@@ -308,6 +317,13 @@ func (h *Handler) FinishSignInSetup(ctx context.Context, req oapi.FinishSignInSe
 		return oapi.FinishSignInSetup503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(r.body)}, nil
 	}
 	return nil, r.err
+}
+
+func optional(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 func deref(s *string) string {

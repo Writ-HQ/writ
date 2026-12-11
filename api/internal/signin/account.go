@@ -153,11 +153,37 @@ func (s *Service) startConfirm(ctx context.Context, who Account) (Step, error) {
 		out = Step{Next: NextPasskey, WebAuthn: session.WebAuthn, PasswordAllowed: has(methods, methodPassword)}
 	}
 	st.Token = session.Token
+	if out.Next == NextPassword && !has(methods, methodPassword) && (has(methods, methodTOTP) || has(methods, methodU2F)) {
+		// An account that signs in with a provider: its second step says
+		// who it is.
+		return s.confirmSecondStep(ctx, st, session, methods)
+	}
 	return s.answer(st, out)
 }
 
+// confirmSecondStep asks for the authenticator app, a security key or a
+// passkey.
+func (s *Service) confirmSecondStep(ctx context.Context, st state, session Session, methods []string) (Step, error) {
+	if has(methods, methodTOTP) {
+		st.Step = stepConfirmCode
+		return s.answer(st, Step{Next: NextCode})
+	}
+	key := has(methods, methodU2F)
+	next := NextSecurityKey
+	if !key {
+		next = NextPasskey
+	}
+	session, err := s.z.Check(ctx, session, Factor{}, &Challenge{Domain: s.domain, Verify: !key})
+	if err != nil {
+		return Step{}, s.zitadelError(err, ErrExpired)
+	}
+	st.Token, st.Step = session.Token, stepConfirmKey
+	return s.answer(st, Step{Next: next, WebAuthn: session.WebAuthn})
+}
+
 // nextConfirm: a passkey that verified the person, or a password with
-// their second step when they have one, whether or not MFA is forced.
+// their second step when they have one, whether or not MFA is forced; or
+// the second step alone for an account that has no password.
 func (s *Service) nextConfirm(ctx context.Context, st state, session Session) (Step, error) {
 	f, err := s.z.Factors(ctx, session)
 	if err != nil {
@@ -170,7 +196,9 @@ func (s *Service) nextConfirm(ctx context.Context, st state, session Session) (S
 	app, key, passkey := has(methods, methodTOTP), has(methods, methodU2F), has(methods, methodPasskey)
 	byPasskey := f.UserVerified && !f.WebAuthn.IsZero()
 	secondStep := !f.TOTP.IsZero() || !f.WebAuthn.IsZero() || !app && !key && !passkey
-	if byPasskey || !f.Password.IsZero() && secondStep {
+	// With no password, the second step alone: see startConfirm.
+	byStep := !has(methods, methodPassword) && has(methods, methodProvider) && (!f.TOTP.IsZero() || !f.WebAuthn.IsZero())
+	if byPasskey || byStep || !f.Password.IsZero() && secondStep {
 		// The session is left behind: what follows needs only to know
 		// who it was, and when.
 		return s.answer(state{UserID: st.UserID, Step: stepConfirmed, Expires: s.now().Add(Lifetime)}, Step{Next: NextDone})
@@ -178,19 +206,7 @@ func (s *Service) nextConfirm(ctx context.Context, st state, session Session) (S
 	if f.Password.IsZero() {
 		return Step{}, ErrFailed
 	}
-	if app {
-		st.Step = stepConfirmCode
-		return s.answer(st, Step{Next: NextCode})
-	}
-	next := NextSecurityKey
-	if !key {
-		next = NextPasskey
-	}
-	if session, err = s.z.Check(ctx, session, Factor{}, &Challenge{Domain: s.domain, Verify: !key}); err != nil {
-		return Step{}, s.zitadelError(err, ErrExpired)
-	}
-	st.Token, st.Step = session.Token, stepConfirmKey
-	return s.answer(st, Step{Next: next, WebAuthn: session.WebAuthn})
+	return s.confirmSecondStep(ctx, st, session, methods)
 }
 
 // AddMethod starts adding a method, once confirmed.
@@ -296,9 +312,14 @@ func (s *Service) RemoveMethod(ctx context.Context, who Account, rec Recorder, s
 	})
 }
 
-// canSignIn: a passkey alone, or a password with a second step.
+// canSignIn: a passkey alone, or a password or a provider still offered
+// with a second step.
 func canSignIn(r Registered, password bool) bool {
-	return len(r.Passkeys) > 0 || password && (r.App || len(r.SecurityKeys) > 0)
+	first := password
+	for _, l := range r.Links {
+		first = first || l.Kind != ""
+	}
+	return len(r.Passkeys) > 0 || first && (r.App || len(r.SecurityKeys) > 0)
 }
 
 // without is r less one method; ok is false if r does not have it.
@@ -321,6 +342,16 @@ func without(r Registered, method Method, id string) (left Registered, ok bool) 
 		r.SecurityKeys = drop(r.SecurityKeys)
 	case MethodApp:
 		ok, r.App = r.App, false
+	case MethodProvider:
+		var links []Link
+		for _, l := range r.Links {
+			if l.id() == id {
+				ok = true
+				continue
+			}
+			links = append(links, l)
+		}
+		r.Links = links
 	}
 	return r, ok
 }
