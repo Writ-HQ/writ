@@ -6,6 +6,7 @@ import { useState } from "react";
 import { inputStyle } from "@/components/auth/fields";
 import { PROVIDER_NAMES } from "@/components/auth/provider-buttons";
 import { primaryButton, secondaryButton } from "@/components/auth/styles";
+import { useInvitation } from "@/components/auth/use-invitation";
 import { Link } from "@/i18n/navigation";
 import type { ProviderIdentity } from "@/lib/auth/sign-in-steps";
 
@@ -30,6 +31,7 @@ export function ProviderUnlinked({ identity, pending, onConnect, onCreate }: Pro
   const ts = useTranslations("Auth.signup");
   const [choice, setChoice] = useState<"connect" | "create" | undefined>();
   const [person, setPerson] = useState<Person>({ email: identity.email, givenName: identity.givenName, familyName: identity.familyName });
+  const invitation = useInvitation();
   const provider = PROVIDER_NAMES[identity.provider];
 
   const field = (name: keyof Person, label: string, type: string, autoComplete: string, maxLength: number) => (
@@ -112,7 +114,7 @@ export function ProviderUnlinked({ identity, pending, onConnect, onCreate }: Pro
       <button type="button" onClick={() => setChoice("connect")} className={`${primaryButton} mt-5`}>
         {t("providerConnect")}
       </button>
-      {identity.signUpOpen ? (
+      {identity.signUpOpen || invitation ? (
         <button type="button" onClick={() => setChoice("create")} className={`${secondaryButton} mt-3`}>
           {t("providerCreate")}
         </button>

@@ -51,6 +51,14 @@ type NewAccount struct {
 	Language   string `json:"l"`
 }
 
+// Invitations knows who was invited to a team. *tenants.Service implements
+// it.
+type Invitations interface {
+	// Invited reports whether the token is of an invitation to this
+	// address that can be accepted.
+	Invited(ctx context.Context, token, email string) (bool, error)
+}
+
 // SignUp is a NewAccount waiting for its code.
 type SignUp struct {
 	NewAccount
@@ -108,18 +116,45 @@ func (s *Service) ReadRequest(ctx context.Context, address, authRequestID string
 	return Request{Create: create, SignUpOpen: settings.RegisterAllowed, Providers: providers}, nil
 }
 
-// mayCreate: Zitadel still waits for the sign-in, and sign-up is open.
-// Zitadel creates accounts for the login client whatever its "Register
-// allowed" says (checked on v4.21.0), so this is what applies it.
-func (s *Service) mayCreate(ctx context.Context, authRequestID string) error {
+// mayCreate: Zitadel still waits for the sign-in, and sign-up is open or
+// the address was invited (the invitation's token, "" without one).
+func (s *Service) mayCreate(ctx context.Context, authRequestID, invitation, email string) error {
+	open, err := s.signUpOpen(ctx, authRequestID)
+	if err != nil {
+		return err
+	}
+	return s.openTo(ctx, open, invitation, email)
+}
+
+// signUpOpen reports whether anyone may create an account, while Zitadel
+// still waits for the sign-in. Zitadel creates accounts for the login
+// client whatever its "Register allowed" says (checked on v4.21.0), so
+// this is what applies it.
+func (s *Service) signUpOpen(ctx context.Context, authRequestID string) (bool, error) {
 	if _, err := s.z.AuthRequest(ctx, authRequestID); err != nil {
-		return s.zitadelError(err, ErrExpired)
+		return false, s.zitadelError(err, ErrExpired)
 	}
 	settings, err := s.z.Settings(ctx)
 	if err != nil {
-		return s.zitadelError(err, ErrExpired)
+		return false, s.zitadelError(err, ErrExpired)
 	}
-	if !settings.RegisterAllowed {
+	return settings.RegisterAllowed, nil
+}
+
+// openTo is nil when sign-up is open, or the address was invited. Without
+// the invitation's token nobody learns whether an address was.
+func (s *Service) openTo(ctx context.Context, open bool, invitation, email string) error {
+	if open {
+		return nil
+	}
+	if invitation == "" || s.invitations == nil {
+		return ErrSignUpClosed
+	}
+	invited, err := s.invitations.Invited(ctx, invitation, email)
+	if err != nil {
+		return err
+	}
+	if !invited {
 		return ErrSignUpClosed
 	}
 	return nil
@@ -127,7 +162,8 @@ func (s *Service) mayCreate(ctx context.Context, authRequestID string) error {
 
 // StartSignUp emails a code to the address, or, when it has an account,
 // an email saying so; the answer is the same. It returns the state.
-func (s *Service) StartSignUp(ctx context.Context, address, authRequestID string, n NewAccount) (string, error) {
+// invitation is the token of one, or "".
+func (s *Service) StartSignUp(ctx context.Context, address, authRequestID, invitation string, n NewAccount) (string, error) {
 	n.Email = strings.TrimSpace(n.Email)
 	n.GivenName, n.FamilyName = strings.TrimSpace(n.GivenName), strings.TrimSpace(n.FamilyName)
 	if authRequestID == "" || len(authRequestID) > 200 || !n.valid() {
@@ -140,7 +176,7 @@ func (s *Service) StartSignUp(ctx context.Context, address, authRequestID string
 	if err := s.limit(ctx, address, login); err != nil {
 		return "", err
 	}
-	if err := s.mayCreate(ctx, authRequestID); err != nil {
+	if err := s.mayCreate(ctx, authRequestID, invitation, n.Email); err != nil {
 		return "", err
 	}
 	if err := s.limitSignUp(ctx, address, login); err != nil {
@@ -153,7 +189,8 @@ func (s *Service) StartSignUp(ctx context.Context, address, authRequestID string
 		return "", err
 	}
 	return s.sealer.seal(state{
-		AuthRequest: authRequestID, Login: login, SignUp: id.String(), Step: stepSignUp, Expires: s.now().Add(SignUpLifetime),
+		AuthRequest: authRequestID, Login: login, SignUp: id.String(), Invitation: invitation, Step: stepSignUp,
+		Expires: s.now().Add(SignUpLifetime),
 	})
 }
 
@@ -221,11 +258,11 @@ func (s *Service) FinishSignUp(ctx context.Context, address, sealed, password st
 	if err := s.limit(ctx, address, st.Login); err != nil {
 		return Step{}, err
 	}
-	if err := s.mayCreate(ctx, st.AuthRequest); err != nil {
-		return Step{}, err
-	}
 	up, err := s.signUps.Verified(ctx, id)
 	if err != nil {
+		return Step{}, err
+	}
+	if err := s.mayCreate(ctx, st.AuthRequest, st.Invitation, up.Email); err != nil {
 		return Step{}, err
 	}
 	userID, err := s.z.CreateUser(ctx, up.NewAccount, password, nil)

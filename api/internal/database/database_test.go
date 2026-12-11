@@ -1517,7 +1517,8 @@ func TestProvisionUser(t *testing.T) {
 		// (TestTenantCannotReadOrWriteAnotherTenantsPayments); shifts'
 		// find_volunteer_shift and find_shift_signup
 		// (TestShiftLookupsAreLockedDown); petitions' find_petition and
-		// find_petition_signature (TestPetitionLookupsAreLockedDown); and the trial's
+		// find_petition_signature (TestPetitionLookupsAreLockedDown);
+		// find_invitation (TestInvitationLookupIsLockedDown); and the trial's
 		// set_tenant_billing and tenants_on_trial
 		// (TestTenantBillingIsLockedDown); and billing's
 		// find_billing_customer
@@ -1531,7 +1532,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "mailings_in_review", "provision_user", "review_mailing",
+		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "mailings_in_review", "provision_user", "review_mailing",
 			"set_account_disabled", "set_tenant_billing", "set_tenant_subscription", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)

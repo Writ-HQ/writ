@@ -246,7 +246,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		signInService, err = signin.NewService(signin.Options{
 			Zitadel:  signin.NewREST(cfg.OIDCIssuer, cfg.SignInZitadelToken, nil),
 			StateKey: cfg.SignInStateKey, WebOrigin: cfg.WebOrigin, PasskeyDomain: cfg.SignInPasskeyDomain,
-			Resets: resets, SignUps: signUps, Limiter: limiter, OnLimiterError: warn,
+			Resets: resets, SignUps: signUps, Invitations: tenantService, Limiter: limiter, OnLimiterError: warn,
 		})
 		if err != nil {
 			return err

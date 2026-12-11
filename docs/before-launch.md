@@ -33,10 +33,9 @@ and verified, with the date.
 - [ ] **Rate limiting (REDIS_URL) is on before sign-up opens** (decision
       0069, phase 4). Creating an account emails a code to any address
       typed; without Redis nothing limits how many.
-- [ ] **Decide whether invited people may create an account while sign-up
-      is closed** (decision 0069, phase 4). Zitadel's Register allowed
-      stops them too, so until it is on an operator makes their account
-      in Zitadel.
+- [x] **Decide whether invited people may create an account while sign-up
+      is closed** (decision 0069, phase 4). They may, with their
+      invitation's link and address. Done 2026-12-11.
 - [ ] **End open sessions when a password is reset** (decision 0069,
       phase 3). Zitadel keeps refresh tokens working after a reset, so
       whoever was already signed in stays in.

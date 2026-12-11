@@ -42,7 +42,7 @@ export default async function SignupPage({ params, searchParams }: Props) {
     if (!ownSignInConfigured()) redirect(problemPath(locale, "not-set-up"));
     const all = await headers();
     // Asked once: a step of the sign-up renders this page again.
-    if (query.closed === undefined && !all.has("next-action")) {
+    if (!all.has("next-action")) {
       const request = await callSignIn<SignInRequest>("request", { auth_request_id: authRequest }, visitorAddress(all));
       if (request.ok) providers = request.data.providers;
     }
@@ -83,12 +83,8 @@ export default async function SignupPage({ params, searchParams }: Props) {
             })}
           </p>
         </>
-      ) : query.closed === undefined ? (
-        <SignUpForm authRequest={authRequest} providers={providers} />
       ) : (
-        <p role="status" data-sign-up-closed className="text-[15px]">
-          {(await getTranslations("Auth.signUp"))("errors.closed")}
-        </p>
+        <SignUpForm authRequest={authRequest} providers={providers} closed={query.closed !== undefined} />
       )}
     </AuthShell>
   );

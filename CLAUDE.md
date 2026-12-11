@@ -142,8 +142,9 @@ table sign_ups, sealed, seen only by naming its id in app.sign_up_id;
 job signin.sign_up), a password, then a second step. Zitadel hears of
 the account only once the code is right. The API refuses it (403
 sign_up_closed) unless Zitadel's "Register allowed" is on, because
-Zitadel does not apply that to the login client; invited people need it
-on too. An address with an account gets the same answer and a different
+Zitadel does not apply that to the login client; invited people do not
+need it, with their invitation's token (kept in the tab's storage) and
+the address it was sent to (tenants.Service.Invited, find_invitation). An address with an account gets the same answer and a different
 email. Google, Microsoft and Facebook are in (phase 5; POST
 /v1/sign-in/provider, /provider/finish, /provider/sign-up and
 /provider/sign-up/code; page /login/provider): through Zitadel's identity

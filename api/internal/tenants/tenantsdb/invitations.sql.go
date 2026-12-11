@@ -90,6 +90,25 @@ func (q *Queries) CreateInvitation(ctx context.Context, arg CreateInvitationPara
 	return i, err
 }
 
+const findInvitationByToken = `-- name: FindInvitationByToken :one
+SELECT f.tenant_id::uuid AS tenant_id, f.invitation_id::uuid AS invitation_id
+FROM find_invitation($1::bytea) AS f
+`
+
+type FindInvitationByTokenRow struct {
+	TenantID     uuid.UUID
+	InvitationID uuid.UUID
+}
+
+// FindInvitationByToken is the pending invitation a token was made for, in
+// any tenant (migration 00081). It runs with no tenant set.
+func (q *Queries) FindInvitationByToken(ctx context.Context, tokenHash []byte) (FindInvitationByTokenRow, error) {
+	row := q.db.QueryRow(ctx, findInvitationByToken, tokenHash)
+	var i FindInvitationByTokenRow
+	err := row.Scan(&i.TenantID, &i.InvitationID)
+	return i, err
+}
+
 const findInvitationForInvitee = `-- name: FindInvitationForInvitee :one
 SELECT i.id, i.tenant_id, i.email, i.role, i.token_hash, i.invited_by, i.expires_at, i.accepted_at, i.accepted_by, i.revoked_at, i.created_at, i.updated_at, i.delivery, i.emailed_at, i.email_sending_at, i.email_rejected_at, t.name AS tenant_name, t.kind AS tenant_kind
 FROM invitations i
@@ -178,6 +197,30 @@ func (q *Queries) GetPendingInvitationForUpdate(ctx context.Context, id uuid.UUI
 		&i.EmailRejectedAt,
 	)
 	return i, err
+}
+
+const invitationIsTo = `-- name: InvitationIsTo :one
+SELECT EXISTS (
+	SELECT 1 FROM invitations i JOIN tenants t ON t.id = i.tenant_id
+	WHERE i.id = $1 AND i.tenant_id = current_tenant_id()
+	  AND lower(i.email) = lower($2)
+	  AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
+	  AND t.deleted_at IS NULL
+)
+`
+
+type InvitationIsToParams struct {
+	ID    uuid.UUID
+	Email string
+}
+
+// InvitationIsTo reports whether a pending invitation of the current,
+// live tenant is to this address. It runs inside database.WithSystem.
+func (q *Queries) InvitationIsTo(ctx context.Context, arg InvitationIsToParams) (bool, error) {
+	row := q.db.QueryRow(ctx, invitationIsTo, arg.ID, arg.Email)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const issueEmailedInvitation = `-- name: IssueEmailedInvitation :one

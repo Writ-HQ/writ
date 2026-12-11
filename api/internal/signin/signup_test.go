@@ -73,7 +73,7 @@ func account(email string) NewAccount {
 
 func (h *harness) signUp(email string) string {
 	h.t.Helper()
-	state, err := h.s.StartSignUp(context.Background(), addr, authReq, account(email))
+	state, err := h.s.StartSignUp(context.Background(), addr, authReq, "", account(email))
 	if err != nil {
 		h.t.Fatalf("sign up: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestSignUpRefused(t *testing.T) {
 	h.z.settings.RegisterAllowed = false
 	_, err = h.s.FinishSignUp(ctx, addr, verified, pw)
 	wantErr(t, err, ErrSignUpClosed)
-	_, err = h.s.StartSignUp(ctx, addr, authReq, account("other@example.org"))
+	_, err = h.s.StartSignUp(ctx, addr, authReq, "", account("other@example.org"))
 	wantErr(t, err, ErrSignUpClosed)
 	h.z.settings.RegisterAllowed = true
 	if len(h.z.created) != 0 {
@@ -177,7 +177,7 @@ func TestSignUpRefused(t *testing.T) {
 	_, err = h.s.FinishSignUp(ctx, addr, verified, pw)
 	wantErr(t, err, ErrExpired)
 
-	_, err = h.s.StartSignUp(ctx, addr, "ar-gone", account(newcomer))
+	_, err = h.s.StartSignUp(ctx, addr, "ar-gone", "", account(newcomer))
 	wantErr(t, err, ErrExpired)
 	for name, n := range map[string]NewAccount{
 		"no address":       account(""),
@@ -188,12 +188,12 @@ func TestSignUpRefused(t *testing.T) {
 		"a long name":      {Email: newcomer, GivenName: strings.Repeat("r", 101), FamilyName: "E", Language: "en"},
 		"another language": {Email: newcomer, GivenName: "R", FamilyName: "E", Language: "de"},
 	} {
-		if _, err := h.s.StartSignUp(ctx, addr, authReq, n); !errors.Is(err, ErrInvalid) {
+		if _, err := h.s.StartSignUp(ctx, addr, authReq, "", n); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	h.s.signUps = nil
-	_, err = h.s.StartSignUp(ctx, addr, authReq, account(newcomer))
+	_, err = h.s.StartSignUp(ctx, addr, authReq, "", account(newcomer))
 	wantErr(t, err, ErrNoMail)
 }
 
@@ -202,7 +202,7 @@ func TestSignUpIsLimited(t *testing.T) {
 		h, f := signUpHarness(t)
 		h.s.limiter = &limitScope{refuse: scope}
 		var limited *LimitedError
-		_, err := h.s.StartSignUp(context.Background(), addr, authReq, account(newcomer))
+		_, err := h.s.StartSignUp(context.Background(), addr, authReq, "", account(newcomer))
 		if !errors.As(err, &limited) || f.last != nil {
 			t.Errorf("%s: %v", scope, err)
 		}
@@ -347,4 +347,63 @@ func TestSignUpEmails(t *testing.T) {
 	if err := w.Work(context.Background(), &river.Job[SignUpArgs]{}); err == nil {
 		t.Fatal("worked without a key")
 	}
+}
+
+// fakeInvitations are addresses by their invitation's token.
+type fakeInvitations map[string]string
+
+func (f fakeInvitations) Invited(_ context.Context, token, email string) (bool, error) {
+	return f[token] != "" && strings.EqualFold(f[token], email), nil
+}
+
+// While sign-up is closed, someone invited creates an account with the
+// address invited, and nobody else does.
+func TestInvitedPeopleCreateAccountsWhileClosed(t *testing.T) {
+	ctx := context.Background()
+	h, f := signUpHarness(t)
+	invitations := fakeInvitations{"inv-1": newcomer}
+	h.s.invitations = invitations
+	h.z.settings.RegisterAllowed = false
+	for _, tt := range []struct{ token, email string }{{"", newcomer}, {"inv-2", newcomer}, {"inv-1", "other@example.org"}} {
+		_, err := h.s.StartSignUp(ctx, addr, authReq, tt.token, account(tt.email))
+		wantErr(t, err, ErrSignUpClosed)
+	}
+	if f.last != nil {
+		t.Fatal("a code was emailed")
+	}
+	state, err := h.s.StartSignUp(ctx, addr, authReq, "inv-1", account(newcomer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state, _, err = h.s.SignUpCode(ctx, addr, state, f.last.Code); err != nil {
+		t.Fatal(err)
+	}
+	// Revoked meanwhile.
+	delete(invitations, "inv-1")
+	_, err = h.s.FinishSignUp(ctx, addr, state, pw)
+	wantErr(t, err, ErrSignUpClosed)
+	invitations["inv-1"] = newcomer
+	step, err := h.s.FinishSignUp(ctx, addr, state, pw)
+	wantNext(t, step, err, NextSetupRequired)
+	if len(h.z.created) != 1 {
+		t.Fatalf("created = %+v", h.z.created)
+	}
+}
+
+func TestInvitedPeopleCreateAccountsWithAProviderWhileClosed(t *testing.T) {
+	ctx := context.Background()
+	h, f := signUpHarness(t)
+	h.s.invitations = fakeInvitations{"inv-1": gmail, "inv-2": newcomer}
+	h.z.settings.RegisterAllowed = false
+	step, err := h.provider(Google, googleID)
+	step = wantNext(t, step, err, NextProviderUnlinked)
+	for _, tt := range []struct{ token, email string }{{"", gmail}, {"inv-2", gmail}} {
+		_, err := h.s.StartProviderSignUp(ctx, addr, step.State, tt.token, account(tt.email))
+		wantErr(t, err, ErrSignUpClosed)
+	}
+	// The address invited is proved with a code, as ever.
+	sent, err := h.s.StartProviderSignUp(ctx, addr, step.State, "inv-2", account(newcomer))
+	sent = wantNext(t, sent, err, NextEmailCode)
+	made, err := h.s.ProviderSignUpCode(ctx, addr, sent.State, f.last.Code)
+	wantNext(t, made, err, NextSetupRequired)
 }

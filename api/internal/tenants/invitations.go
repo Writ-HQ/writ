@@ -395,6 +395,43 @@ func (s *Service) findInvitation(ctx context.Context, user auth.User, token stri
 	return row, nil
 }
 
+// Invited reports whether the token is of an invitation to this address
+// that can be accepted, for someone who has no account yet (decision
+// 0069). It does not say why not.
+func (s *Service) Invited(ctx context.Context, token, email string) (bool, error) {
+	hash, ok := hashInvitationToken(token)
+	if !ok {
+		return false, nil
+	}
+	var found tenantsdb.FindInvitationByTokenRow
+	err := database.WithSystem(ctx, s.db, uuid.Nil, func(tx pgx.Tx) error {
+		var err error
+		found, err = tenantsdb.New(tx).FindInvitationByToken(ctx, hash)
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("tenants: finding an invitation: %w", err)
+	}
+	invited := false
+	err = database.WithSystem(ctx, s.db, found.TenantID, func(tx pgx.Tx) error {
+		to, err := tenantsdb.New(tx).InvitationIsTo(ctx, tenantsdb.InvitationIsToParams{ID: found.InvitationID, Email: email})
+		if err != nil || !to {
+			return err
+		}
+		// A read-only workspace takes no one new.
+		readOnly, err := ReadOnlyNow(ctx, tx, time.Now())
+		invited = err == nil && !readOnly
+		return err
+	})
+	if err != nil {
+		return false, fmt.Errorf("tenants: reading an invitation: %w", err)
+	}
+	return invited, nil
+}
+
 // mayInvite reports whether a member with role by may send, replace or
 // revoke an invitation to be role: it takes MemberManage, and only an
 // owner invites an owner (decisions 0009 and 0010).

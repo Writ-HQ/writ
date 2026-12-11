@@ -10,6 +10,7 @@ import { OwnSignInForm } from "@/components/auth/own-sign-in-form";
 import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { primaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
+import { useInvitation } from "@/components/auth/use-invitation";
 import type { SignInProvider } from "@/lib/auth/sign-in-steps";
 import type { SignUpView } from "@/lib/auth/sign-up-flow";
 
@@ -20,21 +21,24 @@ const linkStyle = "font-medium text-ink underline underline-offset-4";
 // Creating an account (decision 0069, phase 4): name and email, the
 // emailed code, a password, then the sign-in goes on with a second step.
 // The page says the same whether or not the address has an account. What
-// was typed is kept only in this component.
-export function SignUpForm({ authRequest, providers }: { authRequest: string; providers: SignInProvider[] }) {
+// was typed is kept only in this component. While sign-up is closed, only
+// someone who opened an invitation in this tab gets the form; the API
+// checks that it is theirs.
+export function SignUpForm({ authRequest, providers, closed }: { authRequest: string; providers: SignInProvider[]; closed: boolean }) {
   const t = useTranslations("Auth.signUp");
   const ts = useTranslations("Auth.signup");
   const locale = useLocale();
   const [view, dispatch, pending] = useActionState(signUpStep, { step: "details" } satisfies SignUpView as SignUpView);
   const [person, setPerson] = useState({ givenName: "", familyName: "", email: "" });
   const [sentAgain, setSentAgain] = useState(false);
+  const invitation = useInvitation();
 
   function send(fields: Record<string, string>) {
     const form = new FormData();
     for (const [k, v] of Object.entries(fields)) form.set(k, v);
     startTransition(() => dispatch(form));
   }
-  const start = () => send({ intent: "start", authRequest, locale, ...person });
+  const start = () => send({ intent: "start", authRequest, locale, ...person, ...(invitation ? { invitation } : {}) });
   const value = (e: React.FormEvent<HTMLFormElement>, name: string) => {
     const v = new FormData(e.currentTarget).get(name);
     return typeof v === "string" ? v : "";
@@ -44,11 +48,20 @@ export function SignUpForm({ authRequest, providers }: { authRequest: string; pr
     return <OwnSignInForm authRequest={authRequest} initial={view.next} initialEmail={person.email} />;
   }
 
+  if (closed && !invitation) {
+    if (invitation === undefined) return null;
+    return (
+      <p role="status" data-sign-up-closed className="text-[15px]">
+        {t("errors.closed")}
+      </p>
+    );
+  }
+
   return (
     <div>
       {view.error && (
         <p role="alert" data-sign-up-error className="mb-5 rounded-[10px] border border-line bg-panel px-3.5 py-3 text-sm">
-          {t(`errors.${view.error}`)}{" "}
+          {t(view.error === "closed" && invitation ? "errors.notInvited" : `errors.${view.error}`)}{" "}
           {view.error === "expired" && (
             <Link href="/signup" className={linkStyle}>
               {t("startAgain")}

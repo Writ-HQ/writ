@@ -8,6 +8,7 @@ import { inputStyle } from "@/components/auth/fields";
 import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { ProviderUnlinked, type Person } from "@/components/auth/provider-unlinked";
 import { primaryButton, secondaryButton } from "@/components/auth/styles";
+import { useInvitation } from "@/components/auth/use-invitation";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { FORGOT_PASSWORD_PAGE, logInPath } from "@/lib/auth/paths";
@@ -56,6 +57,7 @@ export function OwnSignInForm({ authRequest, initial, initialEmail, providers, b
   // The account being created with a provider, to ask for another code.
   const [person, setPerson] = useState<Person | undefined>();
   const [sentAgain, setSentAgain] = useState(false);
+  const invitation = useInvitation();
   const cameBack = useRef(false);
   // "Use my password instead" from the passkey step: the state allows it.
   const [usePassword, setUsePassword] = useState(false);
@@ -130,7 +132,7 @@ export function OwnSignInForm({ authRequest, initial, initialEmail, providers, b
   function create(who: Person) {
     setPerson(who);
     setEmail(who.email);
-    send({ intent: "provider_sign_up", locale, ...who });
+    send({ intent: "provider_sign_up", locale, ...who, ...(invitation ? { invitation } : {}) });
   }
 
   // Done: the browser goes to the callback itself (see SignInView).
@@ -138,8 +140,15 @@ export function OwnSignInForm({ authRequest, initial, initialEmail, providers, b
     if (view.step === "done" && view.callbackUrl) window.location.assign(view.callbackUrl);
   }, [view]);
 
-  // A wrong emailed code is worded apart from an app's.
-  const error = view.error ? (step === "email_code" && view.error === "wrong_code" ? tu("errors.wrong_code") : t(`errors.${view.error}`)) : keyProblem ? t(`errors.key_${keyProblem}`) : undefined;
+  // A wrong emailed code is worded apart from an app's, and an invitation
+  // to another address apart from sign-up being closed.
+  const error = view.error
+    ? step === "email_code" && view.error === "wrong_code"
+      ? tu("errors.wrong_code")
+      : view.error === "closed" && invitation
+        ? tu("errors.notInvited")
+        : t(`errors.${view.error}`)
+    : keyProblem ? t(`errors.key_${keyProblem}`) : undefined;
   const restart = () => {
     setUsePassword(false);
     // A provider's link works once.

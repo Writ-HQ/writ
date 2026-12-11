@@ -534,7 +534,7 @@
         "key_unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ni de clé de sécurité.",
         "provider_failed": "Cela n'a pas fonctionné, ou vous avez annulé. Réessayez ou connectez-vous autrement.",
         "account_exists": "Vous avez déjà un compte Writ avec cette adresse. Revenez en arrière et choisissez « J'ai déjà un compte Writ ».",
-        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si on vous a invité, communiquez avec la personne qui l'a fait."
+        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si vous avez été invité, ouvrez le lien de votre invitation, puis choisissez « Créer un compte »."
       }
     },
     "forgot": {
@@ -615,7 +615,8 @@
         "not_set_up": "La création de compte n'est pas encore configurée sur ce site.",
         "mismatch": "Les deux mots de passe ne sont pas identiques.",
         "not_accepted": "Il manque quelque chose à ce mot de passe. Vérifiez la liste et essayez-en un autre.",
-        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si on vous a invité, communiquez avec la personne qui l'a fait."
+        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si vous avez été invité, ouvrez le lien de votre invitation, puis choisissez « Créer un compte ».",
+        "notInvited": "Votre invitation ne permet pas de créer un compte avec cette adresse. Utilisez celle à laquelle elle a été envoyée. Si cela ne fonctionne pas, demandez une nouvelle invitation."
       }
     },
     "backHome": "Accueil"

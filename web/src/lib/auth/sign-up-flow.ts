@@ -4,7 +4,7 @@ import { routing } from "../../i18n/routing";
 import type { ApiFailure, ApiResult } from "../api/call";
 import type { components } from "../api/schema.gen";
 import type { PasswordRules } from "./reset-flow";
-import { signInView, type SignInFlowDeps } from "./sign-in-flow";
+import { invitationOf, signInView, type SignInFlowDeps } from "./sign-in-flow";
 import { errorFor, validAuthRequest, type SignInError, type SignInView } from "./sign-in-steps";
 
 // Creating an account on Writ's own pages (decision 0069, phase 4), apart
@@ -62,6 +62,7 @@ export async function runSignUpStep(deps: SignUpDeps, prev: SignUpView, form: Fo
       given_name: givenName,
       family_name: familyName,
       language: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
+      ...invitationOf(form),
     });
     if (!result.ok) return refused(deps, prev, result);
     deps.saveState(result.data.state);
