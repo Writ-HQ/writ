@@ -83,7 +83,8 @@ Then, on each application's page:
 - [ ] **Login Behavior and Security → Register allowed: off** while Writ
       takes waitlist signups. This, not `AUTH_PAGES_ENABLED`, is what
       decides whether anyone can create an account: the web app's flag
-      only hides the pages and the sign-up button.
+      only hides the pages and the sign-up button. Zitadel applies it to
+      its own pages, and Writ's API to Writ's (decision 0069, phase 4).
 - [ ] **Force MFA** stays on (decision 0004, smoke test step 1).
 
 ### Opening sign-up (decision 0067)
@@ -210,7 +211,10 @@ Locally: run the API against the same instance (`make run`, with
 - [ ] **French sign-out:** the same from `/fr/app` lands on `/fr`.
 - [ ] **Sign-up** (development instance only, with Register allowed on
       and `AUTH_PAGES_ENABLED=true`): `/en/signup` → Continue opens
-      Zitadel's registration form.
+      Zitadel's registration form, or, with Writ's own sign-in pages,
+      asks for a name and an email, then the emailed code, a password
+      and a second step. With Register allowed off it says Writ is not
+      taking new accounts.
 - [ ] **Disabled account:** set `disabled_at` for the test user (the SQL
       is in `api/db/migrations/00009_account_kill_switch.sql`). `/en/app`
       shows "Your account is disabled". Clear it again.

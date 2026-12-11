@@ -6,7 +6,7 @@ import type { AuthConfig, AuthConfigResult } from "./config";
 import { authorizationUrl, endSessionUrl, exchangeCode, isProviderUnavailable, revoke, type Discover } from "./oidc";
 import { problemPath, type SignInProblem } from "./paths";
 import { isLocale, localeOfPath, localeOr, safeReturnTo } from "./return-to";
-import { CookieTooLargeError, cookieNames, openSession, openSignIn, SESSION_MAX_AGE_SECONDS, sealSession, sealSignIn } from "./session";
+import { CookieTooLargeError, cookieNames, openSession, openSignIn, SESSION_MAX_AGE_SECONDS, sealSession, sealSignIn, SIGN_IN_MAX_AGE_SECONDS, SIGN_UP_MAX_AGE_SECONDS } from "./session";
 
 // The three sign-in routes, as functions of the request and their
 // dependencies so that tests can run them without a network. The files in
@@ -61,7 +61,9 @@ export async function startSignIn(request: NextRequest, deps: RouteDeps): Promis
 
   const response = noStore(NextResponse.redirect(target));
   const { signIn } = cookieNames(config);
-  response.cookies.set(signIn.name, await sealSignIn({ codeVerifier, state, nonce, returnTo, locale }, config, deps.now()), signIn.options);
+  const maxAge = prompt === "create" ? SIGN_UP_MAX_AGE_SECONDS : SIGN_IN_MAX_AGE_SECONDS;
+  const sealed = await sealSignIn({ codeVerifier, state, nonce, returnTo, locale }, config, deps.now(), maxAge);
+  response.cookies.set(signIn.name, sealed, { ...signIn.options, maxAge });
   return response;
 }
 
@@ -80,7 +82,7 @@ export async function finishSignIn(request: NextRequest, deps: RouteDeps): Promi
   };
 
   if (!attempt) {
-    // Expired (over ten minutes at Zitadel), started in another browser,
+    // Expired (over ten minutes at Zitadel, or an hour signing up), started in another browser,
     // or already used.
     console.warn("sign-in: callback without a valid sign-in attempt");
     return fail(localeOr(null), "failed");

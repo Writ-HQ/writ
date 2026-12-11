@@ -270,3 +270,45 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
 - Checked in a browser against the local Zitadel
   (`sign-in-pages-check.py` 10). No address, password or token was in any
   of the three logs, nor an address in the job's arguments.
+
+## Phase 4: creating an account (2026-12-11)
+
+- **What.** The sign-up page's button, and an invitation's, start a
+  sign-in with `prompt=create`. Zitadel sends it to the same
+  `/login?authRequest=...` as any other; the page asks the API which it is
+  (`POST /v1/sign-in/request`) and sends a newcomer on to
+  `/signup?authRequest=...`, a page of its own so that nothing can swap
+  the form for another halfway. It asks for a name and email, an
+  emailed code, a password, then phase 2a's second step, and into Writ.
+  The API: `POST /v1/sign-in/sign-up`, `/sign-up/code` and
+  `/sign-up/password`.
+- **The password comes after the code,** not before as the plan had it.
+  Writ would otherwise have to keep it between the two. Zitadel hears of
+  the account only at the end, with its address already verified, so an
+  address nobody proved never holds an account.
+- **"Register allowed" is applied by Writ's API.** Zitadel creates
+  accounts for the login client whatever it says (checked on v4.21.0). The
+  API reads it when the code is asked for and again before the account is
+  made: `403 sign_up_closed`. It stops invited people too, as it did on
+  Zitadel's own page.
+- **The answer is the same for every address,** and takes as long as a
+  forgotten password's. One with an account is emailed that it has one,
+  and no code; its code step answers like any wrong code.
+- **Five tries at a code, for 30 minutes,** counted in the database: the
+  rate limiter lets requests through when Redis is down, and six digits
+  can be guessed. Table `sign_ups` holds the address, the name and the
+  code sealed under `SIGNIN_STATE_KEY`; row-level security shows a row
+  only to a transaction that names its id. The job that emails the code
+  holds the id alone. Once the account exists the row is emptied, and
+  `purge retention` removes it once it runs out.
+- **Limits:** five codes an hour per address and 20 an hour per visitor,
+  on top of the sign-in limits. This is the limit on registering that
+  decision 0067 left out. They need Redis.
+- **Time.** The web app's sign-in attempt lasts an hour when it is to
+  create an account (ten minutes otherwise), as the email may be slow.
+- **Not done:** which version of the terms someone accepted is not
+  recorded, as before.
+- Checked in a browser against the local Zitadel
+  (`sign-in-pages-check.py` 11). Neither server log held an address, name,
+  password or code, and the web log no address; an address with an account
+  and one without took 0.82 to 1.01 seconds alike.

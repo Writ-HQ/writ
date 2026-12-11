@@ -51,6 +51,9 @@ type fakeZitadel struct {
 	finished   int
 	n          int
 	down       bool
+	// create: the auth request asks for a new account.
+	create  bool
+	created []NewAccount
 }
 
 func newFake(now func() time.Time) *fakeZitadel {
@@ -65,16 +68,16 @@ func newFake(now func() time.Time) *fakeZitadel {
 	}
 }
 
-func (f *fakeZitadel) AuthRequest(_ context.Context, id string) error {
+func (f *fakeZitadel) AuthRequest(_ context.Context, id string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.down {
-		return ErrUnavailable
+		return false, ErrUnavailable
 	}
 	if !f.requests[id] {
-		return ErrAuthRequest
+		return false, ErrAuthRequest
 	}
-	return nil
+	return f.create, nil
 }
 
 func (f *fakeZitadel) newToken(s *fakeSession) string {
@@ -327,4 +330,20 @@ func (f *fakeZitadel) ResetPassword(_ context.Context, userID, code, password st
 	}
 	u.password, u.resetCode = password, ""
 	return nil
+}
+
+func (f *fakeZitadel) CreateUser(_ context.Context, n NewAccount, password string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.users[n.Email]; ok {
+		return "", ErrUserExists
+	}
+	if len(password) < 8 {
+		return "", ErrPasswordRules
+	}
+	f.n++
+	id := fmt.Sprintf("new-%d", f.n)
+	f.users[n.Email] = &fakeUser{id: id, password: password, methods: []string{methodPassword}}
+	f.created = append(f.created, n)
+	return id, nil
 }

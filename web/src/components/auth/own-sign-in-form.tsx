@@ -20,7 +20,12 @@ import {
 const labelStyle = "mb-1.5 block text-sm font-medium";
 const linkButton = "text-sm font-medium text-ink underline-offset-4 hover:underline";
 
-type Props = { authRequest: string };
+type Props = {
+  authRequest: string;
+  /** Where the sign-in has got to, after creating an account; the email otherwise. */
+  initial?: SignInView;
+  initialEmail?: string;
+};
 
 // Writ's own sign-in (decision 0069): email, then a passkey or a password,
 // then an authenticator app code or a security key, each checked by the
@@ -33,10 +38,11 @@ const SETUP_LABELS = {
   authenticator_app: ["setupApp", "setupAppHelp"],
   security_key: ["setupSecurityKey", "setupSecurityKeyHelp"],
 } as const satisfies Record<SetupMethod, readonly [string, string]>;
-export function OwnSignInForm({ authRequest }: Props) {
+
+export function OwnSignInForm({ authRequest, initial, initialEmail }: Props) {
   const t = useTranslations("Auth.signIn");
-  const [view, dispatch, pending] = useActionState(signInStep, { step: "email" } satisfies SignInView);
-  const [email, setEmail] = useState("");
+  const [view, dispatch, pending] = useActionState(signInStep, initial ?? ({ step: "email" } satisfies SignInView as SignInView));
+  const [email, setEmail] = useState(initialEmail ?? "");
   // "Use my password instead" from the passkey step: the state allows it.
   const [usePassword, setUsePassword] = useState(false);
   const [keyProblem, setKeyProblem] = useState<"cancelled" | "unsupported" | undefined>();

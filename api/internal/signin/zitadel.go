@@ -19,8 +19,9 @@ import (
 // implements it; tests use a fake.
 type Zitadel interface {
 	// AuthRequest checks that an OIDC auth request exists and is waiting
-	// for a login UI.
-	AuthRequest(ctx context.Context, id string) error
+	// for a login UI, and says whether it asks for a new account
+	// (prompt=create).
+	AuthRequest(ctx context.Context, id string) (create bool, err error)
 	// CreateSession starts a session for the login name, checking only that
 	// the user exists (ErrUnknownUser if not). With domain, it also asks for
 	// a WebAuthn challenge, with user verification when verify is true.
@@ -72,6 +73,10 @@ type Zitadel interface {
 	// ResetPassword sets the password with such a code (ErrWrongCode,
 	// ErrPasswordRules).
 	ResetPassword(ctx context.Context, userID, code, password string) error
+
+	// CreateUser creates an account with a verified address and returns
+	// its id (ErrUserExists, ErrPasswordRules).
+	CreateUser(ctx context.Context, n NewAccount, password string) (string, error)
 }
 
 // Key is a passkey or a security key, as Zitadel names it.
@@ -133,6 +138,8 @@ type Settings struct {
 	PasskeysAllowed bool
 	TOTPAllowed     bool
 	U2FAllowed      bool
+	// RegisterAllowed says whether anyone may create an account.
+	RegisterAllowed bool
 }
 
 // Errors Zitadel's answers are sorted into.
@@ -235,16 +242,21 @@ func classify(err error, wrong error) error {
 }
 
 // AuthRequest implements Zitadel: GET /v2/oidc/auth_requests/{id}.
-func (z *REST) AuthRequest(ctx context.Context, id string) error {
-	err := z.call(ctx, http.MethodGet, "/v2/oidc/auth_requests/"+url.PathEscape(id), nil, nil)
+func (z *REST) AuthRequest(ctx context.Context, id string) (bool, error) {
+	var a struct {
+		AuthRequest struct {
+			Prompt []string `json:"prompt"`
+		} `json:"authRequest"`
+	}
+	err := z.call(ctx, http.MethodGet, "/v2/oidc/auth_requests/"+url.PathEscape(id), nil, &a)
 	if err == nil {
-		return nil
+		return has(a.AuthRequest.Prompt, "PROMPT_CREATE"), nil
 	}
 	var ze *zError
 	if errors.As(err, &ze) && ze.status < 500 && ze.status != http.StatusUnauthorized && ze.status != http.StatusForbidden {
-		return ErrAuthRequest
+		return false, ErrAuthRequest
 	}
-	return classify(err, ErrAuthRequest)
+	return false, classify(err, ErrAuthRequest)
 }
 
 type sessionAnswer struct {
@@ -363,6 +375,7 @@ func (z *REST) Settings(ctx context.Context) (Settings, error) {
 			MultiFactorCheck  string   `json:"multiFactorCheckLifetime"`
 			PasskeysType      string   `json:"passkeysType"`
 			SecondFactors     []string `json:"secondFactors"`
+			AllowRegister     bool     `json:"allowRegister"`
 		} `json:"settings"`
 	}
 	if err := z.call(ctx, http.MethodGet, "/v2/settings/login", nil, &a); err != nil {
@@ -376,6 +389,7 @@ func (z *REST) Settings(ctx context.Context) (Settings, error) {
 		PasskeysAllowed:  s.PasskeysType == "PASSKEYS_TYPE_ALLOWED",
 		TOTPAllowed:      has(s.SecondFactors, "SECOND_FACTOR_TYPE_OTP"),
 		U2FAllowed:       has(s.SecondFactors, "SECOND_FACTOR_TYPE_U2F"),
+		RegisterAllowed:  s.AllowRegister,
 	}, nil
 }
 
@@ -610,9 +624,42 @@ func (z *REST) ResetPassword(ctx context.Context, userID, code, password string)
 	if err == nil {
 		return nil
 	}
-	var ze *zError
-	if errors.As(err, &ze) && ze.status == http.StatusBadRequest && strings.HasPrefix(ze.message, "Password ") {
+	if passwordRefused(err) {
 		return ErrPasswordRules
 	}
 	return classify(err, ErrWrongCode)
+}
+
+// passwordRefused: "Password is too short (DOMAIN-HuJf6)" and the like.
+func passwordRefused(err error) bool {
+	var ze *zError
+	return errors.As(err, &ze) && ze.status == http.StatusBadRequest && strings.HasPrefix(ze.message, "Password ")
+}
+
+// CreateUser implements Zitadel: POST /v2/users/human, with the address
+// as the login name. A login name that is taken is 409 "User already
+// exists (V3-DKcYh)", whatever its case (checked on v4.21.0).
+func (z *REST) CreateUser(ctx context.Context, n NewAccount, password string) (string, error) {
+	body := map[string]any{
+		"username": n.Email,
+		"profile":  map[string]any{"givenName": n.GivenName, "familyName": n.FamilyName, "preferredLanguage": n.Language},
+		"email":    map[string]any{"email": n.Email, "isVerified": true},
+		"password": map[string]any{"password": password, "changeRequired": false},
+	}
+	var a struct {
+		UserID string `json:"userId"`
+	}
+	err := z.call(ctx, http.MethodPost, "/v2/users/human", body, &a)
+	var ze *zError
+	switch {
+	case err == nil && a.UserID != "":
+		return a.UserID, nil
+	case err == nil:
+		return "", ErrUnavailable
+	case passwordRefused(err):
+		return "", ErrPasswordRules
+	case errors.As(err, &ze) && ze.status == http.StatusConflict:
+		return "", ErrUserExists
+	}
+	return "", classify(err, ErrUnavailable)
 }

@@ -237,3 +237,13 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
         omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/signin/queries
+    gen:
+      go:
+        package: signindb
+        out: internal/signin/signindb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true

@@ -23,7 +23,8 @@ type WritNotice struct {
 type WritWords struct {
 	Subject    string
 	Paragraphs []string
-	Button     string
+	// Button is the link's words; "" for no link.
+	Button string
 	// After comes after the link; "" for nothing.
 	After string
 }
@@ -54,7 +55,10 @@ func (m Mailer) writNotice(n WritNotice) Email {
 		if i > 0 {
 			text.WriteString("\n----------\n\n")
 		}
-		text.WriteString(strings.Join(words.Paragraphs, "\n\n") + "\n\n" + words.Button + ": " + link + "\n\n")
+		text.WriteString(strings.Join(words.Paragraphs, "\n\n") + "\n\n")
+		if words.Button != "" {
+			text.WriteString(words.Button + ": " + link + "\n\n")
+		}
 		if words.After != "" {
 			text.WriteString(words.After + "\n\n")
 		}

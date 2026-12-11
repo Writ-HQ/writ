@@ -231,17 +231,22 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	var signInService *signin.Service
 	if cfg.SignInZitadelToken != "" {
 		warn := signin.LimiterWarning(logger)
-		// Reset links are emailed by the worker, which needs MAIL_FROM.
+		// Reset links and sign-up codes are emailed by the worker, which
+		// needs MAIL_FROM.
 		var resets signin.Resets
+		var signUps signin.SignUps
 		if cfg.MailFrom != "" {
 			if resets, err = signin.NewResetStore(auth.NewPasswordResets(pool), inserter, cfg.SignInStateKey); err != nil {
+				return err
+			}
+			if signUps, err = signin.NewSignUpStore(pool, inserter, cfg.SignInStateKey); err != nil {
 				return err
 			}
 		}
 		signInService, err = signin.NewService(signin.Options{
 			Zitadel:  signin.NewREST(cfg.OIDCIssuer, cfg.SignInZitadelToken, nil),
 			StateKey: cfg.SignInStateKey, WebOrigin: cfg.WebOrigin, PasskeyDomain: cfg.SignInPasskeyDomain,
-			Resets: resets, Limiter: limiter, OnLimiterError: warn,
+			Resets: resets, SignUps: signUps, Limiter: limiter, OnLimiterError: warn,
 		})
 		if err != nil {
 			return err

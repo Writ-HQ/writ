@@ -112,6 +112,8 @@ type Options struct {
 	PasskeyDomain string
 	// Resets emails and records password resets; nil refuses them.
 	Resets Resets
+	// SignUps keeps accounts being created; nil refuses them.
+	SignUps SignUps
 	// Limiter counts tries; nil counts nothing.
 	Limiter ratelimit.Limiter
 	// OnLimiterError is told when the limiter fails (tries are then
@@ -124,6 +126,7 @@ type Service struct {
 	z         Zitadel
 	sealer    *sealer
 	resets    Resets
+	signUps   SignUps
 	callback  string
 	domain    string
 	limiter   ratelimit.Limiter
@@ -143,7 +146,7 @@ func NewService(o Options) (*Service, error) {
 		ko = func(error) {}
 	}
 	return &Service{
-		z: o.Zitadel, sealer: s, resets: o.Resets, callback: strings.TrimRight(o.WebOrigin, "/") + "/api/auth/callback?",
+		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, callback: strings.TrimRight(o.WebOrigin, "/") + "/api/auth/callback?",
 		domain: o.PasskeyDomain, limiter: o.Limiter, limiterKO: ko, now: time.Now, sleep: sleepCtx,
 	}, nil
 }
@@ -208,7 +211,7 @@ func (s *Service) Start(ctx context.Context, address, authRequestID, loginName s
 	if err := s.limit(ctx, address, st.Login); err != nil {
 		return Step{}, err
 	}
-	if err := s.z.AuthRequest(ctx, authRequestID); err != nil {
+	if _, err := s.z.AuthRequest(ctx, authRequestID); err != nil {
 		return Step{}, s.zitadelError(err, ErrExpired)
 	}
 	began := time.Now()
