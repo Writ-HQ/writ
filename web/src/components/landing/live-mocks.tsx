@@ -7,12 +7,12 @@ import { CalendarSolid, ClipboardSolid, HomeSolid, MailSolid } from "@/component
 import { useReducedMotion } from "@/lib/motion";
 
 import { BrandLogo } from "./brand-logos";
-import { Avatar, people, type Person } from "./mocks";
+import { Avatar, people } from "./mocks";
 
-// The app-screen mock-ups beside the Contacts and social inbox features,
+// The app-screen mock-up beside the Contacts feature,
 // as small living demos after altitude.xyz: every few seconds something
 // happens, the way it would in Writ. The other features have pictures of
-// their own (illustrations.tsx). They run only while on screen, and stand still for people
+// their own (components/features/spotlights.tsx). It runs only while on screen, and stand still for people
 // who ask for less motion. Every name and message is fictional.
 
 const STEP = 2800;
@@ -41,129 +41,6 @@ export function useTick(ms = STEP) {
     };
   }, [ms, reduce]);
   return [ref, tick] as const;
-}
-
-type Platform = "facebook" | "instagram";
-
-/** A platform's own mark in its own colours. */
-function PlatformMark({ platform, size = 18 }: { platform: Platform; size?: number }) {
-  if (platform === "instagram")
-    return (
-      <span
-        className="flex shrink-0 items-center justify-center rounded-[28%] text-white"
-        style={{ width: size, height: size, background: "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%)" }}
-      >
-        <BrandLogo name="instagram" style={{ width: size * 0.64, height: size * 0.64 }} />
-      </span>
-    );
-  return (
-    <BrandLogo
-      name={platform}
-      className={`shrink-0 ${platform === "facebook" ? "text-[#0866FF]" : "text-[#25D366]"}`}
-      style={{ width: size, height: size }}
-    />
-  );
-}
-
-/** A status pill at the large mock-up size. */
-function Status({ children, tone = "positive" }: { children: ReactNode; tone?: "positive" | "warning" | "neutral" }) {
-  const tones = {
-    positive: "bg-positive-soft text-positive ring-positive/10",
-    warning: "bg-[#fff4e5] text-warning ring-warning/10",
-    neutral: "bg-panel text-ink/60 ring-line",
-  };
-  return <span className={`inline-block rounded-full px-2.5 py-1 text-[13px] leading-4 font-medium whitespace-nowrap ring-1 ${tones[tone]}`}>{children}</span>;
-}
-
-// Social, laid out after the reference's invoicing picture: a card near the
-// top with one conversation, where it came from and the contact it was
-// matched to; below it, the inbox in a large card running off the left and
-// bottom edges, its messages' first letters cut off by the left edge. The newest message has a Reply button; the rest are
-// answered. Every 2.8s the matched contact fades in again, as it would
-// when a message arrives.
-export function SocialPanel() {
-  const t = useTranslations("Landing.mock");
-  const s = useTranslations("Landing.mock.social");
-  const [ref, tick] = useTick();
-  const [matched, setMatched] = useState(-1);
-  useEffect(() => {
-    const id = window.setTimeout(() => setMatched(tick), 700);
-    return () => window.clearTimeout(id);
-  }, [tick]);
-  const shown = matched === tick;
-  const rows: { text: string; person: Person; platform: Platform; when: string; replied: boolean }[] = [
-    { text: t("m1"), person: people.priya, platform: "instagram", when: t("t1"), replied: false },
-    { text: t("m2"), person: people.owen, platform: "facebook", when: t("t3"), replied: true },
-    { text: t("m4"), person: people.sam, platform: "facebook", when: t("t4"), replied: true },
-    { text: t("m5"), person: people.jordan, platform: "instagram", when: t("t5"), replied: true },
-    { text: t("m3"), person: people.dev, platform: "instagram", when: t("t5"), replied: true },
-  ];
-  const label = "text-[11px] leading-4 font-medium tracking-[0.02em] text-muted uppercase";
-
-  return (
-    <div ref={ref} className="absolute inset-0 text-ink">
-      {/* The conversation card. */}
-      <div className="absolute top-[12%] left-[17.5%] w-[65%] bg-white shadow-[0_8px_24px_-12px_rgb(24_39_75/0.18)]">
-        <div className="flex items-start gap-8 border-b border-line px-[6%] py-3">
-          <div className="min-w-0 flex-1">
-            <p className={label}>{s("conversation")}</p>
-            <p className="mt-0.5 text-[12.5px] font-medium">C-00418</p>
-          </div>
-          <div>
-            <p className={label}>{s("received")}</p>
-            <p className="mt-0.5 text-[12.5px] font-medium whitespace-nowrap">{s("receivedValue")}</p>
-          </div>
-          <div className="max-sm:hidden">
-            <p className={label}>{s("channel")}</p>
-            <p className="mt-0.5 text-[12.5px] font-medium">Instagram</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2">
-          <div className="border-r border-line px-[12%] pt-3.5 pb-4">
-            <p className={label}>{s("from")}</p>
-            <span className="mt-2 flex size-10 items-center justify-center rounded-[8px] bg-[#fbe3ef]">
-              <PlatformMark platform="instagram" size={22} />
-            </span>
-            <p className="mt-3 truncate text-[17px] leading-6 tracking-[-0.02em]">@priya.lakeview</p>
-            <p className="truncate text-[12px] text-muted">{s("directMessage")}</p>
-          </div>
-          <div className="px-[12%] pt-3.5 pb-4">
-            <p className={label}>{s("matchedTo")}</p>
-            <div className={`transition-opacity duration-500 ${shown ? "opacity-100" : "opacity-0"} motion-reduce:opacity-100`}>
-              <span className={`mt-2 flex size-10 items-center justify-center rounded-[8px] text-[13px] font-semibold text-ink/70 ${people.priya.tint}`}>
-                {people.priya.initials}
-              </span>
-              <p className="mt-3 truncate text-[17px] leading-6 tracking-[-0.02em]">{people.priya.name}</p>
-              <p className="truncate text-[12px] text-muted">{s("contactMeta")}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* The inbox, running off the left and bottom edges. */}
-      <div className="absolute top-[45%] bottom-0 -left-12 w-[calc(94%+3rem)] rounded-tr-[32px] bg-white pt-3 pr-5 pl-6 shadow-[0_-4px_10px_0_rgb(0_0_0/0.03),0_12px_40px_-8px_rgb(24_39_75/0.18)]">
-        <ul>
-          {rows.map(({ text, person, platform, when, replied }) => (
-            <li key={person.initials + platform} className="grid h-[62px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-5 text-[14px] sm:grid-cols-[minmax(0,1fr)_8.5rem_auto]">
-              <span className="truncate text-ink/80">{text}</span>
-              <span className="flex min-w-0 items-center gap-2 max-sm:hidden">
-                <PlatformMark platform={platform} />
-                <span className="truncate font-medium">{person.name}</span>
-              </span>
-              <span className="flex items-center gap-2.5 whitespace-nowrap">
-                <span className="text-muted">{when}</span>
-                {replied ? (
-                  <Status>{s("replied")}</Status>
-                ) : (
-                  <span className="rounded-full px-3.5 py-1.5 text-[13px] leading-4 font-medium ring-1 ring-line">{s("reply")}</span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
 }
 
 // Contacts, laid out like altitude.xyz's bill-pay panel: a large white card

@@ -25,7 +25,6 @@
       "blog": "Blogue",
       "contact": "Nous joindre",
       "docs": "Guide",
-      "help": "Centre d'aide",
       "privacy": "Confidentialité",
       "security": "Sécurité",
       "manifesto": "Manifeste",
@@ -153,8 +152,7 @@
         "b2": "Regroupez les personnes d'une même adresse en ménages.",
         "b3": "Des étiquettes et des champs personnalisés adaptés à votre travail.",
         "b4": "Des listes enregistrées qui se mettent à jour d'elles-mêmes.",
-        "b5": "Repérez et fusionnez les doublons, en gardant les détails et l'historique de consentement de chaque fiche.",
-        "cta": "Découvrir les contacts"
+        "b5": "Repérez et fusionnez les doublons, en gardant les détails et l'historique de consentement de chaque fiche."
       },
       "casework": {
         "eyebrow": "Dossiers",
@@ -163,8 +161,7 @@
         "b2": "Confiez chaque dossier à un membre de votre équipe.",
         "b3": "Les dossiers en retard, ou sans suivi depuis 14 jours, sont signalés.",
         "b4": "Aujourd'hui montre ce qui presse, et compare cette semaine à la précédente.",
-        "b5": "Des notes et un historique complet pour chaque dossier.",
-        "cta": "Découvrir les dossiers"
+        "b5": "Des notes et un historique complet pour chaque dossier."
       },
       "email": {
         "eyebrow": "Courriels et formulaires d'inscription",
@@ -173,8 +170,7 @@
         "b2": "Seules les personnes qui ont consenti le reçoivent. Les adresses désabonnées ou en échec sont écartées.",
         "b3": "Un désabonnement en un clic dans chaque courriel, inscrit aussitôt sur la fiche.",
         "b4": "Envoyez-vous un essai avant que quiconque ne le reçoive.",
-        "b5": "Des formulaires d'inscription avec courriel de confirmation, qui ajoutent les gens à vos contacts avec les bonnes étiquettes.",
-        "cta": "Découvrir les courriels"
+        "b5": "Des formulaires d'inscription avec courriel de confirmation, qui ajoutent les gens à vos contacts avec les bonnes étiquettes."
       },
       "social": {
         "eyebrow": "Messagerie et publications sociales",
@@ -183,8 +179,7 @@
         "b2": "Liez chaque conversation à la personne dont elle provient.",
         "b3": "Répondez depuis Writ, sans changer d'application.",
         "b4": "Planifiez des publications avec photos sur Facebook et Instagram.",
-        "b5": "Rien ne part avant l'approbation d'un propriétaire ou d'un administrateur.",
-        "cta": "Découvrir la messagerie"
+        "b5": "Rien ne part avant l'approbation d'un propriétaire ou d'un administrateur."
       },
       "volunteers": {
         "eyebrow": "Bénévoles et rôles",
@@ -192,8 +187,7 @@
         "b1": "Quatre rôles : propriétaire, administrateur, personnel et bénévole.",
         "b2": "Les bénévoles ne voient que les listes qui leur sont attribuées.",
         "b3": "Connexion en deux étapes pour chaque membre de l'équipe.",
-        "b4": "Retirez l'accès de quelqu'un instantanément, où que vous soyez.",
-        "cta": "Découvrir les rôles"
+        "b4": "Retirez l'accès de quelqu'un instantanément, où que vous soyez."
       },
       "consent": {
         "eyebrow": "Consentement et confidentialité",
@@ -201,8 +195,7 @@
         "b1": "Consentement et désabonnement enregistrés par personne et par canal.",
         "b2": "Effacez une personne sur demande, et tenez-la à l'écart des importations futures.",
         "b3": "Chaque exportation, importation, changement de rôle et envoi est consigné.",
-        "b4": "Les données de vos contacts ne sont jamais vendues ni partagées.",
-        "cta": "Découvrir la confidentialité"
+        "b4": "Les données de vos contacts ne sont jamais vendues ni partagées."
       }
     },
     "builtFor": {
@@ -289,7 +282,7 @@
       "demo": "Voir une démo"
     },
     "footer": {
-      "product": "Fonctionnalités",
+      "sitemap": "Plan du site",
       "policies": "Politiques",
       "acceptableUse": "Utilisation acceptable",
       "privacyPolicy": "Politique de confidentialité",
@@ -423,56 +416,6 @@
           "ward7": "Quartier 7",
           "email": "Courriel"
         }
-      },
-      "social": {
-        "conversation": "Conversation",
-        "received": "Reçu",
-        "receivedValue": "23 nov. 2026",
-        "channel": "Canal",
-        "from": "De",
-        "matchedTo": "Associé à",
-        "directMessage": "Message privé",
-        "contactMeta": "Partisane · Lakeview",
-        "reply": "Répondre",
-        "replied": "Répondu"
-      },
-      "access": {
-        "exports": "Exportations",
-        "allLists": "Toutes les listes",
-        "canvass": "Porte-à-porte à Lakeview",
-        "phoneBank": "Appels, quartier 3",
-        "nothingElse": "Elle ne voit rien d’autre"
-      },
-      "emailPanel": {
-        "sentTo": "Envoyé à",
-        "skipped": "Écartés, sans consentement",
-        "skippedOne": "Écarté"
-      },
-      "consentPanel": {
-        "consent": "Consentement",
-        "sourceForm": "Formulaire d’inscription",
-        "sourceUnsubscribe": "Lien de désabonnement"
-      },
-      "casePanel": {
-        "number": "Dossier {number}",
-        "s1": "Aide pour le chauffage cet hiver",
-        "waitingOn": "En attente de l'organisme"
-      },
-      "journey": {
-        "opened": "Ouvert",
-        "assigned": "Confié à {name}",
-        "closed": "Fermé, réglé",
-        "daysOpen": "{count, plural, =0 {Ouvert aujourd’hui} one {Ouvert depuis # jour} other {Ouvert depuis # jours}}",
-        "closedIn": "{count, plural, one {Fermé en # jour} other {Fermé en # jours}}"
-      },
-      "accessMap": {
-        "casework": "Dossiers",
-        "staffSees": "Le personnel voit toutes les listes et tous les dossiers, mais ne peut pas exporter."
-      },
-      "ledger": {
-        "mail": "Courrier postal",
-        "kept": "Chaque changement est conservé. Rien n’est écrasé.",
-        "ago": "il y a {count} min"
       }
     },
     "signUp": "Créer un compte"
@@ -575,7 +518,73 @@
       "petitionCount": "1 440 signatures sur 2 000",
       "active": "Actif",
       "renewed": "Renouvelé",
-      "ending": "Bientôt échu"
+      "ending": "Bientôt échu",
+      "mailing": {
+        "subject": "Assemblée publique jeudi",
+        "greeting": "Bonjour Marie,",
+        "body": "Joignez-vous à nous jeudi à 19 h, à la bibliothèque de Lakeview. Apportez vos questions.",
+        "button": "Lire l’ordre du jour",
+        "unsubscribe": "Se désabonner",
+        "from": "Bureau communautaire de Lakeview",
+        "month": "déc.",
+        "when": "Jeudi, 19 h",
+        "where": "Bibliothèque de Lakeview",
+        "skippedNote": "{count} écartés",
+        "to": "À : Moncton, en français",
+        "delivered": "{count} livrés"
+      },
+      "mailingOther": {
+        "subject": "Town hall on Thursday"
+      },
+      "inbox": {
+        "question": "Y a-t-il une assemblée publique à Lakeview cette semaine?",
+        "reply": "Oui! Jeudi à 19 h, à la bibliothèque. Au plaisir!",
+        "sentBy": "Jordan a répondu depuis Writ",
+        "matched": "Associée à",
+        "consent": "Courriel : a dit oui",
+        "thanks": "Parfait, merci!"
+      },
+      "caseCard": {
+        "closed": "Fermés",
+        "open": "Ouverts",
+        "waiting": "En attente",
+        "c1": "Bruit de la gare de triage",
+        "c2": "Prestation d’invalidité",
+        "c3": "Renouvellement de passeport",
+        "c4": "Question sur la pension",
+        "c5": "Nid-de-poule rue Elm",
+        "quietFlag": "Inactif 14 jours",
+        "board": "Dossiers",
+        "mine": "Les miens",
+        "all": "Tous",
+        "housing": "Logement",
+        "benefits": "Prestations",
+        "travel": "Passeports",
+        "roads": "Voirie",
+        "d1": "Pour ven.",
+        "d2": "Pour lun.",
+        "d4": "Pour mar.",
+        "d5": "Terminé"
+      },
+      "roles": {
+        "volunteer": "Bénévole",
+        "list1": "Porte-à-porte Lakeview",
+        "hidden": "Hors de ses listes",
+        "seesTitle": "Les contacts, vus par {name}"
+      },
+      "consentCard": {
+        "email": "Courriel",
+        "sms": "Texto",
+        "phone": "Téléphone",
+        "mail": "Courrier",
+        "yes": "A dit oui",
+        "no": "A dit non",
+        "unknown": "Pas demandé",
+        "emailSource": "Formulaire, 4 mars",
+        "smsSource": "Réponse ARRÊT, 2 oct.",
+        "phoneSource": "Au porte-à-porte, 4 mars",
+        "mailSource": "Jamais demandé"
+      }
     },
     "spotlight": {
       "email": "Écrivez-le une fois, en anglais, en français ou dans les deux langues. Writ détermine qui doit le recevoir, et qui ne le doit pas.",
@@ -583,24 +592,21 @@
     },
     "compared": {
       "eyebrow": "En comparaison",
-      "title": "Mieux qu’un tableur.",
-      "intro": "Un tableur retient des noms. Writ retient des personnes.",
+      "title": "Fait pour les gens, pas pour les ventes.",
+      "intro": "La plupart des CRM sont faits pour vendre. Writ est fait pour les organisations canadiennes au service des gens.",
       "what": "Ce qu’il fait",
-      "sheet": "Tableur",
+      "others": "Autres CRM",
       "yes": "Oui",
-      "no": "Non",
-      "hand": "À la main",
-      "r1": "Conserve les noms et les adresses",
-      "r2": "Note qui a accepté d’avoir de vos nouvelles",
-      "r3": "Trouve les personnes inscrites deux fois",
-      "r4": "Écarte les personnes désabonnées",
-      "r5": "Signale les demandes restées sans suite",
-      "r6": "Ne montre à chaque bénévole que ses listes",
-      "r7": "Note qui a exporté quoi"
-    },
-    "closing": {
-      "title": "Rassemblez votre monde.",
-      "body": "Essayez Writ avec votre propre liste, ou laissez-nous vous le montrer."
+      "varies": "Variable",
+      "addon": "En option",
+      "rarely": "Rarement",
+      "r1": "Réunit contacts, listes et courriels",
+      "r2": "Suit les demandes des gens comme des dossiers",
+      "r3": "Stocke vos données au Canada",
+      "r4": "Fonctionne en français et en anglais, écrans et courriels",
+      "r5": "Consigne le consentement par personne et par canal",
+      "r6": "Associe les messages Facebook et Instagram aux personnes",
+      "r7": "Garde les données d’un bureau hors d’une campagne"
     }
   },
   "Auth": {
