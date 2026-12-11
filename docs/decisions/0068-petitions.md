@@ -4,7 +4,7 @@ Date: 2026-12-11
 
 Issue #131. Part one covers the API, the database and the job. Part two
 adds the web screens: the team's pages, the public page and its embed,
-and the signature sheet.
+and the signature sheet (see "Web screens" below).
 
 ## Who gets them
 
@@ -85,9 +85,39 @@ pages are.
     removes pending signatures past their 7 days and petitions deleted
     90 days ago, with their signatures.
 
+## Web screens
+
+Part two (the `petitions` sidebar section, after Signup forms; a
+workspace may hide it in Settings, and choosing "collect sign-ups" when
+setting one up shows it with Signup forms).
+
+- `/app/petitions` lists every petition, newest first, or those of one
+  status. `/app/petitions/new` writes a draft. A petition's page shows
+  its text in each language, what its page asks for and shows, its
+  links while open (with a frame to paste into the team's own website),
+  and the confirmed signatures, newest first, 50 at a time.
+- Owners and admins open, close, reopen and delete from the petition's
+  page. The page says beforehand what would stop it opening (a title
+  without a statement, a closing time passed). Once anyone has signed,
+  the form leaves the text as it is.
+- The signature sheet (`/app/petitions/[id]/sheet`, owners and admins)
+  records itself in the audit log, then lists every signature oldest
+  first, numbered, with the postal code and comment when asked for,
+  under the petition's text, to print or save as a PDF. It holds at most
+  5,000 signatures and says so when there are more.
+- Public pages: `/[locale]/petitions/[key]`, its embed page
+  `.../embed` (the only petition path other sites may frame), and
+  `/[locale]/petitions/confirm`, the page behind the emailed link. As
+  for signup forms, the browser calls the API itself, opening the link
+  only reads it, and the signature counts when the person presses the
+  button. A person who had signed before is told their signature counts
+  once.
+- The person's timeline links each petition signed to its page.
+
 ## Not done
 
 - API keys cannot reach petitions yet. Nobody has asked.
 - The count on the page is not cached. A petition shared widely makes
   one count query per view; add a cache if that shows in the database.
-- The web screens (part two).
+- A person's access report does not list their signatures yet
+  (before-launch.md).

@@ -29,6 +29,7 @@ const (
 	SectionPosts       Section = "posts"
 	SectionEmail       Section = "email"
 	SectionForms       Section = "forms"
+	SectionPetitions   Section = "petitions"
 	SectionPayments    Section = "payments"
 	SectionMemberships Section = "memberships"
 	SectionShifts      Section = "shifts"
@@ -39,7 +40,7 @@ const (
 // order.
 var Sections = []Section{
 	SectionCasework, SectionTasks, SectionInbox, SectionReplies, SectionPosts, SectionEmail,
-	SectionForms, SectionPayments, SectionMemberships, SectionShifts, SectionVolunteers,
+	SectionForms, SectionPetitions, SectionPayments, SectionMemberships, SectionShifts, SectionVolunteers,
 }
 
 // Shows reports whether the tenant shows the section: every section when
