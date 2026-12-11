@@ -73,6 +73,14 @@ consent and documents. Most to-dos are smaller ("call back", "send the
 form"), and some are about no one. Putting them in cases would have
 meant opening a case for each one.
 
+## The access report
+
+Added later: a person's access report (decision 0042) lists the tasks
+about them, open and done (`GET .../tasks?person_id=` for each status),
+with the title, notes, due day and when each was added and done. Who a
+task is assigned to is about the team and is left out, as the report's
+footer says of the audit log.
+
 ## Not done
 
 - Reminders by email when a task falls due.

@@ -260,9 +260,10 @@ opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
 web app gathers the person's details, consent, cases (notes, document
 names, filed email), conversations and the mailings they were sent (GET
-.../people/{id}/mailings), memberships with their terms in the
-nonprofit pack, and petition signatures (GET
-.../people/{id}/petition-signatures) in the petitions pack, into one page to print or save as a PDF. See
+.../people/{id}/mailings), activities and the tasks about them,
+memberships with their terms in the nonprofit pack, and petition
+signatures (GET .../people/{id}/petition-signatures) in the petitions
+pack, into one page to print or save as a PDF. See
 /docs/decisions/0042. Activities are in (module activities;
 POST .../people/{id}/activities, PATCH and DELETE .../activities/{id}):
 calls, meetings, visits, emails, letters and notes on a person, with a

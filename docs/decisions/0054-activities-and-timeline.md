@@ -65,6 +65,13 @@ Copying every module's events into one table would let them drift from
 their source and would need its own erasure. Reading the sources costs
 five small queries a page, each on an index of the person.
 
+## The access report
+
+Added later: a person's access report (decision 0042) lists every
+activity on them, newest first, with its kind, when, who logged it, the
+summary and the details. The web app reads them from the timeline
+(`show=activities`), which carries each activity whole; no new endpoint.
+
 ## Not done
 
 - Tasks and overdue tasks on Today (part two of #127).

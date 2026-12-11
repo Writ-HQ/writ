@@ -12,6 +12,8 @@ import { callApi } from "@/lib/api/call";
 import { typeName } from "@/lib/memberships/memberships";
 import { hasMemberships, loadTypes } from "@/lib/memberships/server";
 import { formatCents } from "@/lib/payments/payments";
+import type { TimelineItem } from "@/lib/activities/activities";
+import type { components } from "@/lib/api/schema.gen";
 import { collect, PAGE, reportFileName, type Collected } from "@/lib/people/access-report";
 import { petitionTitle } from "@/lib/petitions/petitions";
 import { hasPetitions } from "@/lib/petitions/server";
@@ -23,6 +25,7 @@ import { dayText } from "@/lib/workspace/time-zone";
 import { isId } from "@/lib/workspace/workspace";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
+type Task = components["schemas"]["Task"];
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.accessReport");
@@ -51,9 +54,11 @@ export default async function AccessReportPage({ params }: Props) {
   if (!person?.ok) return <LoadError title={t("loadError")} body={t("loadErrorBody")} />;
   const p = person.data;
 
+  const tasksOf = (status: "open" | "done") =>
+    collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/tasks", { params: { path: { tenant_id: tenant }, query: { person_id: id, status, limit: PAGE, cursor } } })));
   const members = hasMemberships(ws);
   const signs = hasPetitions(ws);
-  const [fields, consent, household, cases, threads, mailings, memberships, types, signatures] = await Promise.all([
+  const [fields, consent, household, cases, threads, mailings, memberships, types, signatures, timeline, openTasks, doneTasks] = await Promise.all([
     loadFields({ ...ws, locale }),
     collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: PAGE, cursor } } }))),
     p.household
@@ -69,7 +74,18 @@ export default async function AccessReportPage({ params }: Props) {
     signs
       ? collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/petition-signatures", { params: { path, query: { limit: PAGE, cursor } } })))
       : null,
+    collect((cursor) =>
+      callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/timeline", { params: { path, query: { show: ["activities"], limit: PAGE, cursor } } })),
+    ),
+    tasksOf("open"),
+    tasksOf("done"),
   ]);
+  // Activities come from the timeline, which carries each one whole.
+  const activities: Collected<NonNullable<TimelineItem["activity"]>> = timeline.ok
+    ? { ok: true, complete: timeline.complete, items: timeline.items.flatMap((item) => (item.activity ? [item.activity] : [])) }
+    : { ok: false };
+  const tasks: Collected<Task> =
+    openTasks.ok && doneTasks.ok ? { ok: true, complete: openTasks.complete && doneTasks.complete, items: [...openTasks.items, ...doneTasks.items] } : { ok: false };
 
   // Each case's notes, documents and email; each conversation's messages.
   const caseDetails = cases.ok
@@ -113,6 +129,7 @@ export default async function AccessReportPage({ params }: Props) {
   const tc = await getTranslations("App.consent");
   const tcase = await getTranslations("App.cases");
   const tm = await getTranslations("App.memberships");
+  const ta = await getTranslations("App.person.timeline");
   const valued = fields.filter((f) => fieldToText(f.kind, p.fields[f.id]) !== "");
 
   return (
@@ -207,6 +224,49 @@ export default async function AccessReportPage({ params }: Props) {
               </Listed>
             </section>
           ))}
+        </Part>
+
+        <Part title={t("activities")} state={activities}>
+          {activities.ok &&
+            (activities.items.length === 0 ? (
+              <p className="text-muted">{t("noneRecorded")}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {activities.items.map((a) => (
+                  <li key={a.id} className="break-inside-avoid whitespace-pre-wrap">
+                    <span className="text-muted">
+                      {when(a.occurred_at)} · {ta(`kinds.${a.kind}`)}
+                      {a.recorded_by ? ` · ${t("recordedBy", { name: a.recorded_by.display_name || t("formerMember") })}` : ""}:
+                    </span>{" "}
+                    {a.summary}
+                    {a.details && <span className="block text-ink/85">{a.details}</span>}
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </Part>
+
+        <Part title={t("tasks")} state={tasks}>
+          {tasks.ok &&
+            (tasks.items.length === 0 ? (
+              <p className="text-muted">{t("noneRecorded")}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {tasks.items.map((task) => (
+                  <li key={task.id} className="break-inside-avoid whitespace-pre-wrap">
+                    {[
+                      task.title,
+                      task.done && task.done_at ? t("taskDone", { date: day(task.done_at) }) : t("taskOpen"),
+                      task.due_on && t("taskDue", { date: dayText(format, task.due_on) }),
+                      t("taskAdded", { date: day(task.created_at) }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    {task.notes && <span className="block text-ink/85">{task.notes}</span>}
+                  </li>
+                ))}
+              </ul>
+            ))}
         </Part>
 
         <Part title={t("conversations")} state={threads}>
