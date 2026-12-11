@@ -30,6 +30,11 @@ and verified, with the date.
       at the first step, and only a real account can be locked. Decide
       with the penetration testers whether the per-login limit is enough
       or the first step should offer the passkey to every address.
+- [ ] **Email a person when a second step is added while signing in**
+      (decision 0069, phase 2a). A password alone adds the first second
+      step to an account that has none, as Zitadel's own login allows;
+      an email saying so (in their language) lets the owner notice one
+      they did not add.
 - [ ] **Writ's own sign-in checked in CI against a real Zitadel**
       (decision 0069). `infra/zitadel/local/signin-api-check.py` and
       `sign-in-pages-check.py` run by hand today; run them in CI (the

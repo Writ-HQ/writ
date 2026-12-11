@@ -73,6 +73,31 @@ type Step struct {
 	PasswordAllowed bool
 	WebAuthn        map[string]any
 	CallbackURL     string
+	// SetupMethods, with NextSetupRequired: what the account may add.
+	SetupMethods []Method
+}
+
+// Method is a second step an account can add while signing in.
+type Method string
+
+// The methods, as the API's SignInSetupMethod names them.
+const (
+	MethodPasskey     Method = "passkey"
+	MethodApp         Method = "authenticator_app"
+	MethodSecurityKey Method = "security_key"
+)
+
+// Setup is what the page shows to add a method.
+type Setup struct {
+	State  string
+	Method Method
+	// TOTPURI and TOTPSecret, for an authenticator app. Secret: never
+	// logged.
+	TOTPURI    string
+	TOTPSecret string
+	// WebAuthn, for a passkey or a security key: the options for
+	// navigator.credentials.create.
+	WebAuthn map[string]any
 }
 
 // Options configure a Service.
@@ -339,7 +364,141 @@ func (s *Service) next(ctx context.Context, st state, session Session) (Step, er
 		}
 		return s.answer(st, Step{Next: next, WebAuthn: session.WebAuthn})
 	}
-	return Step{Next: NextSetupRequired}, nil
+	offered := offeredMethods(settings)
+	if len(offered) == 0 {
+		return Step{Next: NextSetupRequired}, nil
+	}
+	st.Step = stepSetup
+	return s.answer(st, Step{Next: NextSetupRequired, SetupMethods: offered})
+}
+
+// offeredMethods are the steps the instance lets an account add, the
+// preferred first: a passkey signs in alone.
+func offeredMethods(s Settings) []Method {
+	var out []Method
+	if s.PasskeysAllowed {
+		out = append(out, MethodPasskey)
+	}
+	if s.TOTPAllowed {
+		out = append(out, MethodApp)
+	}
+	if s.U2FAllowed {
+		out = append(out, MethodSecurityKey)
+	}
+	return out
+}
+
+// StartSetup starts adding method to an account that has a password and
+// no second step (decision 0069, phase 2). The state may start another
+// method instead until one is finished.
+func (s *Service) StartSetup(ctx context.Context, address, sealed string, method Method) (Setup, error) {
+	st, err := s.open(sealed, stepSetup, stepSetupStarted)
+	if err != nil {
+		return Setup{}, err
+	}
+	if err := s.limit(ctx, address, st.Login); err != nil {
+		return Setup{}, err
+	}
+	if err := s.mayAddStep(ctx, st, method); err != nil {
+		return Setup{}, err
+	}
+	out := Setup{Method: method}
+	switch method {
+	case MethodApp:
+		// Adding again replaces an app added and never verified (checked
+		// on v4.21.0).
+		if out.TOTPURI, out.TOTPSecret, err = s.z.AddTOTP(ctx, st.UserID); err != nil {
+			return Setup{}, s.zitadelError(err, ErrExpired)
+		}
+		st.SetupID = ""
+	default:
+		if st.SetupID, out.WebAuthn, err = s.z.StartWebAuthn(ctx, st.UserID, s.domain, method == MethodPasskey); err != nil {
+			return Setup{}, s.zitadelError(err, ErrExpired)
+		}
+	}
+	st.Step, st.SetupMethod = stepSetupStarted, string(method)
+	if out.State, err = s.sealer.seal(st); err != nil {
+		return Setup{}, err
+	}
+	return out, nil
+}
+
+// mayAddStep: the session's password is still valid, the account has no
+// second step, and the instance offers method. Only then may a password
+// alone add one.
+func (s *Service) mayAddStep(ctx context.Context, st state, method Method) error {
+	settings, err := s.z.Settings(ctx)
+	if err != nil {
+		return s.zitadelError(err, ErrExpired)
+	}
+	factors, err := s.z.Factors(ctx, Session{ID: st.SessionID, Token: st.Token})
+	if err != nil {
+		return s.zitadelError(err, ErrExpired)
+	}
+	if !within(factors.Password, settings.PasswordCheck, s.now()) {
+		return ErrExpired
+	}
+	methods, err := s.z.Methods(ctx, st.UserID)
+	if err != nil {
+		return s.zitadelError(err, ErrExpired)
+	}
+	if has(methods, methodTOTP) || has(methods, methodU2F) || has(methods, methodPasskey) {
+		return ErrInvalid
+	}
+	for _, m := range offeredMethods(settings) {
+		if m == method {
+			return nil
+		}
+	}
+	return ErrInvalid
+}
+
+// FinishSetup adds the method with the app's first code or the browser's
+// new credential. The app's code also completes the sign-in; a new
+// passkey or security key is then asked for once.
+func (s *Service) FinishSetup(ctx context.Context, address, sealed, code string, credential map[string]any) (Step, error) {
+	st, err := s.open(sealed, stepSetupStarted)
+	if err != nil {
+		return Step{}, err
+	}
+	if err := s.limit(ctx, address, st.Login); err != nil {
+		return Step{}, err
+	}
+	session := Session{ID: st.SessionID, Token: st.Token}
+	method := Method(st.SetupMethod)
+	if method == MethodApp {
+		if code == "" {
+			return Step{}, ErrInvalid
+		}
+		if err := s.z.VerifyTOTP(ctx, st.UserID, code); err != nil {
+			return Step{}, s.zitadelError(err, ErrCode)
+		}
+		if session, err = s.z.Check(ctx, session, Factor{TOTP: code}, nil); err != nil {
+			return Step{}, s.zitadelError(err, ErrCode)
+		}
+		st.Token = session.Token
+		return s.next(ctx, st, session)
+	}
+	if len(credential) == 0 {
+		return Step{}, ErrInvalid
+	}
+	passkey := method == MethodPasskey
+	name := "Security key, " + s.now().Format("2006-01-02")
+	if passkey {
+		name = "Passkey, " + s.now().Format("2006-01-02")
+	}
+	if err := s.z.FinishWebAuthn(ctx, st.UserID, st.SetupID, passkey, credential, name); err != nil {
+		return Step{}, s.zitadelError(err, ErrFailed)
+	}
+	if session, err = s.z.Check(ctx, session, Factor{}, &Challenge{Domain: s.domain, Verify: passkey}); err != nil {
+		return Step{}, s.zitadelError(err, ErrExpired)
+	}
+	st.Token, st.Step, st.SetupMethod, st.SetupID = session.Token, stepKey, "", ""
+	next := NextSecurityKey
+	if passkey {
+		next = NextPasskey
+	}
+	return s.answer(st, Step{Next: next, WebAuthn: session.WebAuthn})
 }
 
 func (s *Service) answer(st state, step Step) (Step, error) {

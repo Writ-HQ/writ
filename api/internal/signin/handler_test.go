@@ -128,6 +128,53 @@ func TestHandlerOutcomes(t *testing.T) {
 	}
 }
 
+func TestHandlerSetup(t *testing.T) {
+	hs := newHarness(t)
+	h := NewHandler(hs.s, clientKey)
+	ctx := context.Background()
+	state := hs.setupStep().State
+
+	sp := oapi.StartSignInSetupParams{WritSignInKey: clientKey}
+	r, _ := h.StartSignInSetup(ctx, oapi.StartSignInSetupRequestObject{Params: sp,
+		Body: &oapi.StartSignInSetupJSONRequestBody{State: state, Method: oapi.SignInSetupMethodAuthenticatorApp}})
+	app, ok := r.(oapi.StartSignInSetup200JSONResponse)
+	if !ok || app.TotpUri == nil || app.TotpSecret == nil || app.WebauthnCreationOptions != nil || app.Method != oapi.SignInSetupMethodAuthenticatorApp {
+		t.Fatalf("app = %#v", r)
+	}
+	r, _ = h.StartSignInSetup(ctx, oapi.StartSignInSetupRequestObject{Params: sp,
+		Body: &oapi.StartSignInSetupJSONRequestBody{State: state, Method: oapi.SignInSetupMethodPasskey}})
+	if key, ok := r.(oapi.StartSignInSetup200JSONResponse); !ok || key.WebauthnCreationOptions == nil || key.TotpUri != nil {
+		t.Fatalf("passkey = %#v", r)
+	}
+	r, _ = h.StartSignInSetup(ctx, oapi.StartSignInSetupRequestObject{Params: oapi.StartSignInSetupParams{WritSignInKey: "wrong"},
+		Body: &oapi.StartSignInSetupJSONRequestBody{State: state, Method: oapi.SignInSetupMethodPasskey}})
+	if _, ok := r.(oapi.StartSignInSetup404JSONResponse); !ok {
+		t.Fatalf("wrong key = %#v", r)
+	}
+	r, _ = h.StartSignInSetup(ctx, oapi.StartSignInSetupRequestObject{Params: sp})
+	if _, ok := r.(oapi.StartSignInSetup400JSONResponse); !ok {
+		t.Fatalf("no body = %#v", r)
+	}
+
+	fp := oapi.FinishSignInSetupParams{WritSignInKey: clientKey}
+	wrong := "000000"
+	f, _ := h.FinishSignInSetup(ctx, oapi.FinishSignInSetupRequestObject{Params: fp,
+		Body: &oapi.FinishSignInSetupJSONRequestBody{State: app.State, Code: &wrong}})
+	if e, ok := f.(oapi.FinishSignInSetup400JSONResponse); !ok || e.Code != apierror.WrongCode {
+		t.Fatalf("wrong code = %#v", f)
+	}
+	code := "246810"
+	f, _ = h.FinishSignInSetup(ctx, oapi.FinishSignInSetupRequestObject{Params: fp,
+		Body: &oapi.FinishSignInSetupJSONRequestBody{State: app.State, Code: &code}})
+	if d, ok := f.(oapi.FinishSignInSetup200JSONResponse); !ok || d.Next != oapi.SignInNextDone || d.CallbackUrl == nil {
+		t.Fatalf("done = %#v", f)
+	}
+	f, _ = h.FinishSignInSetup(ctx, oapi.FinishSignInSetupRequestObject{Params: fp})
+	if _, ok := f.(oapi.FinishSignInSetup400JSONResponse); !ok {
+		t.Fatalf("no body = %#v", f)
+	}
+}
+
 func TestVisitor(t *testing.T) {
 	for in, want := range map[string]string{"203.0.113.7": "203.0.113.7", "2001:db8::1": "2001:db8::1", "not an address": "unknown", "": "unknown"} {
 		if got := visitor(&in); got != want {

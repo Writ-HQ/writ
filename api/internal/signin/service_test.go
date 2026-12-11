@@ -129,7 +129,7 @@ func TestPasswordAloneOnlyWithoutForceMFA(t *testing.T) {
 	h := newHarness(t)
 	step, err := h.password(h.start(pwOnly).State, pw)
 	wantNext(t, step, err, NextSetupRequired)
-	if step.State != "" || h.z.finished != 0 {
+	if step.State == "" || len(step.SetupMethods) != 3 || step.SetupMethods[0] != MethodPasskey || h.z.finished != 0 {
 		t.Fatalf("set-up step = %+v, finished %d", step, h.z.finished)
 	}
 
@@ -319,5 +319,134 @@ func TestLimits(t *testing.T) {
 	h.start(withApp)
 	if reported == nil {
 		t.Fatal("limiter failure not reported")
+	}
+}
+
+// setupStep signs in with a password-only account under Force MFA, up to
+// setup_required.
+func (h *harness) setupStep() Step {
+	h.t.Helper()
+	step, err := h.password(h.start(pwOnly).State, pw)
+	return wantNext(h.t, step, err, NextSetupRequired)
+}
+
+func TestSetupAuthenticatorApp(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	setup, err := h.s.StartSetup(ctx, addr, h.setupStep().State, MethodApp)
+	if err != nil || setup.TOTPURI == "" || setup.TOTPSecret == "" || setup.WebAuthn != nil {
+		t.Fatalf("setup = %+v, %v", setup, err)
+	}
+	_, err = h.s.FinishSetup(ctx, addr, setup.State, "000000", nil)
+	wantErr(t, err, ErrCode)
+	// The first code adds the app and completes the sign-in.
+	done, err := h.s.FinishSetup(ctx, addr, setup.State, "246810", nil)
+	wantNext(t, done, err, NextDone)
+	if !has(h.z.users[pwOnly].methods, methodTOTP) {
+		t.Fatal("the app was not added")
+	}
+}
+
+func TestSetupPasskey(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	setup, err := h.s.StartSetup(ctx, addr, h.setupStep().State, MethodPasskey)
+	if err != nil || setup.WebAuthn == nil || setup.TOTPURI != "" {
+		t.Fatalf("setup = %+v, %v", setup, err)
+	}
+	_, err = h.s.FinishSetup(ctx, addr, setup.State, "", map[string]any{"id": "other"})
+	wantErr(t, err, ErrFailed)
+	// Added, then asked for once, verifying the user.
+	step, err := h.s.FinishSetup(ctx, addr, setup.State, "", map[string]any{"id": "cred-1"})
+	step = wantNext(t, step, err, NextPasskey)
+	if c := h.z.challenges[len(h.z.challenges)-1]; !c.Verify || step.WebAuthn == nil {
+		t.Fatalf("challenge = %+v, step %+v", c, step)
+	}
+	if names := h.z.users[pwOnly].names; len(names) != 1 || names[0] != "Passkey, 2026-12-11" {
+		t.Fatalf("names = %v", names)
+	}
+	done, err := h.s.Passkey(ctx, addr, step.State, map[string]any{"id": "cred-1"})
+	wantNext(t, done, err, NextDone)
+}
+
+func TestSetupSecurityKey(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	setup, err := h.s.StartSetup(ctx, addr, h.setupStep().State, MethodSecurityKey)
+	if err != nil || setup.WebAuthn == nil {
+		t.Fatalf("setup = %+v, %v", setup, err)
+	}
+	step, err := h.s.FinishSetup(ctx, addr, setup.State, "", map[string]any{"id": "cred-1"})
+	step = wantNext(t, step, err, NextSecurityKey)
+	if c := h.z.challenges[len(h.z.challenges)-1]; c.Verify {
+		t.Fatalf("a security key was asked to verify the user: %+v", c)
+	}
+	done, err := h.s.Passkey(ctx, addr, step.State, map[string]any{"id": "cred-1"})
+	wantNext(t, done, err, NextDone)
+}
+
+func TestSetupMayChangeMethodUntilFinished(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	first, err := h.s.StartSetup(ctx, addr, h.setupStep().State, MethodPasskey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app, err := h.s.StartSetup(ctx, addr, first.State, MethodApp)
+	if err != nil || app.TOTPURI == "" {
+		t.Fatalf("switching to the app: %+v, %v", app, err)
+	}
+	done, err := h.s.FinishSetup(ctx, addr, app.State, "246810", nil)
+	wantNext(t, done, err, NextDone)
+}
+
+func TestSetupRefused(t *testing.T) {
+	ctx := context.Background()
+
+	// Only from the set-up step: not straight after the email.
+	h := newHarness(t)
+	_, err := h.s.StartSetup(ctx, addr, h.start(pwOnly).State, MethodApp)
+	wantErr(t, err, ErrInvalid)
+
+	// Not a method the instance does not offer.
+	h = newHarness(t)
+	state := h.setupStep().State
+	h.z.settings.U2FAllowed = false
+	_, err = h.s.StartSetup(ctx, addr, state, MethodSecurityKey)
+	wantErr(t, err, ErrInvalid)
+
+	// Not for an account that has a second step by now.
+	h = newHarness(t)
+	state = h.setupStep().State
+	h.z.users[pwOnly].methods = append(h.z.users[pwOnly].methods, methodTOTP)
+	_, err = h.s.StartSetup(ctx, addr, state, MethodPasskey)
+	wantErr(t, err, ErrInvalid)
+
+	// Not once the password check has run out.
+	h = newHarness(t)
+	state = h.setupStep().State
+	h.z.settings.PasswordCheck = time.Nanosecond
+	h.clock = h.clock.Add(time.Minute)
+	_, err = h.s.StartSetup(ctx, addr, state, MethodApp)
+	wantErr(t, err, ErrExpired)
+
+	// Finishing needs the step started, and its code or credential.
+	h = newHarness(t)
+	state = h.setupStep().State
+	_, err = h.s.FinishSetup(ctx, addr, state, "246810", nil)
+	wantErr(t, err, ErrInvalid)
+	app, _ := h.s.StartSetup(ctx, addr, state, MethodApp)
+	_, err = h.s.FinishSetup(ctx, addr, app.State, "", nil)
+	wantErr(t, err, ErrInvalid)
+	key, _ := h.s.StartSetup(ctx, addr, state, MethodPasskey)
+	_, err = h.s.FinishSetup(ctx, addr, key.State, "", nil)
+	wantErr(t, err, ErrInvalid)
+
+	// Nothing offered: no way to set one up here.
+	h = newHarness(t)
+	h.z.settings.PasskeysAllowed, h.z.settings.TOTPAllowed, h.z.settings.U2FAllowed = false, false, false
+	step, err := h.password(h.start(pwOnly).State, pw)
+	if step = wantNext(t, step, err, NextSetupRequired); step.State != "" {
+		t.Fatalf("a state with nothing to set up: %+v", step)
 	}
 }

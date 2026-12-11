@@ -172,6 +172,9 @@ there only once a person switches it, in the console:
    or they fall back to the legacy login.
 4. Sign in once with a password and a second step, and once with a
    passkey (only once `SIGNIN_PASSKEY_DOMAIN` is the chosen domain).
+5. With a fictional account that has only a password, sign in and add an
+   authenticator app: the app shows "Writ" beside the code (Zitadel's
+   `ZITADEL_SYSTEMDEFAULTS_MULTIFACTORS_OTP_ISSUER`, set by Terraform).
 
 To switch back, turn "Login V2 required" on again: every application then
 uses Zitadel's login, whatever it says. Locally,

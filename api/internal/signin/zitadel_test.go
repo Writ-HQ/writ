@@ -96,9 +96,10 @@ func TestRESTSession(t *testing.T) {
 		t.Fatalf("methods = %v, %v", m, err)
 	}
 
-	s.on("GET /v2/settings/login", 200, `{"settings":{"forceMfa":true,"passwordCheckLifetime":"864000s","secondFactorCheckLifetime":"64800s","multiFactorCheckLifetime":"43200s"}}`)
+	s.on("GET /v2/settings/login", 200, `{"settings":{"forceMfa":true,"passwordCheckLifetime":"864000s","secondFactorCheckLifetime":"64800s","multiFactorCheckLifetime":"43200s","passkeysType":"PASSKEYS_TYPE_ALLOWED","secondFactors":["SECOND_FACTOR_TYPE_OTP"]}}`)
 	st, err := z.Settings(ctx)
-	if err != nil || !st.ForceMFA || st.PasswordCheck != 240*time.Hour || st.MultiFactorCheck != 12*time.Hour {
+	if err != nil || !st.ForceMFA || st.PasswordCheck != 240*time.Hour || st.MultiFactorCheck != 12*time.Hour ||
+		!st.PasskeysAllowed || !st.TOTPAllowed || st.U2FAllowed {
 		t.Fatalf("settings = %+v, %v", st, err)
 	}
 
@@ -153,6 +154,50 @@ func TestRESTErrors(t *testing.T) {
 	down := NewREST("http://127.0.0.1:1", "pat-1", &http.Client{Timeout: time.Second})
 	if _, err := down.Settings(ctx); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("unreachable: %v", err)
+	}
+}
+
+func TestRESTSetup(t *testing.T) {
+	s, z := newStub(t)
+	ctx := context.Background()
+
+	s.on("POST /v2/users/u-1/totp", 200, `{"uri":"otpauth://totp/Writ:sam@example.org?secret=FICTIONAL","secret":"FICTIONAL"}`)
+	uri, secret, err := z.AddTOTP(ctx, "u-1")
+	if err != nil || secret != "FICTIONAL" || uri == "" {
+		t.Fatalf("add totp = %q %q, %v", uri, secret, err)
+	}
+	s.on("POST /v2/users/u-1/totp/verify", 400, `{"message":"Invalid code (EVENT-8isk2)"}`)
+	if err := z.VerifyTOTP(ctx, "u-1", "000000"); !errors.Is(err, ErrWrongCode) {
+		t.Fatalf("wrong code: %v", err)
+	}
+	s.on("POST /v2/users/u-1/totp/verify", 200, `{}`)
+	if err := z.VerifyTOTP(ctx, "u-1", "123456"); err != nil || s.bodies["POST /v2/users/u-1/totp/verify"]["code"] != "123456" {
+		t.Fatalf("verify: %v", err)
+	}
+
+	s.on("POST /v2/users/u-1/passkeys", 200, `{"passkeyId":"pk-1","publicKeyCredentialCreationOptions":{"publicKey":{"rp":{"id":"app.example.org"}}}}`)
+	id, opts, err := z.StartWebAuthn(ctx, "u-1", "app.example.org", true)
+	if err != nil || id != "pk-1" || opts["publicKey"] == nil || s.bodies["POST /v2/users/u-1/passkeys"]["domain"] != "app.example.org" {
+		t.Fatalf("start passkey = %q %v, %v", id, opts, err)
+	}
+	s.on("POST /v2/users/u-1/u2f", 200, `{"u2fId":"key-1","publicKeyCredentialCreationOptions":{"publicKey":{}}}`)
+	if id, _, err := z.StartWebAuthn(ctx, "u-1", "app.example.org", false); err != nil || id != "key-1" {
+		t.Fatalf("start key = %q, %v", id, err)
+	}
+
+	s.on("POST /v2/users/u-1/passkeys/pk-1", 200, `{}`)
+	if err := z.FinishWebAuthn(ctx, "u-1", "pk-1", true, map[string]any{"id": "c"}, "Passkey, 2026-12-11"); err != nil {
+		t.Fatal(err)
+	}
+	if b := s.bodies["POST /v2/users/u-1/passkeys/pk-1"]; b["passkeyName"] != "Passkey, 2026-12-11" || b["publicKeyCredential"] == nil {
+		t.Fatalf("finish passkey body = %v", b)
+	}
+	s.on("POST /v2/users/u-1/u2f/key-1", 400, `{"message":"invalid credential"}`)
+	if err := z.FinishWebAuthn(ctx, "u-1", "key-1", false, map[string]any{"id": "c"}, "Security key, 2026-12-11"); !errors.Is(err, ErrWrongSecret) {
+		t.Fatalf("refused key: %v", err)
+	}
+	if b := s.bodies["POST /v2/users/u-1/u2f/key-1"]; b["tokenName"] != "Security key, 2026-12-11" {
+		t.Fatalf("finish key body = %v", b)
 	}
 }
 

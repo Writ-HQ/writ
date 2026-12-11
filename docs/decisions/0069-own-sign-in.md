@@ -147,3 +147,46 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
   an authenticator app with a wrong code first, a passkey asked for at
   once, and the French pages. Neither log held an email address or a
   password.
+
+## Phase 2a: adding a second step while signing in (2026-12-11)
+
+- **When.** Under Force MFA, a password-only account used to get
+  `setup_required` and a page that said to contact Writ. Now
+  `setup_required` carries a state and the second steps the instance
+  allows (`setup_methods`, from Zitadel's login settings: passkey, then
+  authenticator app, then security key). With none allowed it still says
+  to contact Writ.
+- **The API.** `POST /v1/sign-in/setup` starts one (an app's `otpauth`
+  link and key, or the options for `navigator.credentials.create`);
+  `POST /v1/sign-in/setup/finish` takes the app's first code or the new
+  credential. Only from the set-up step, only while the password check
+  is within its lifetime, only for a method on offer, and only for an
+  account that has no second step, checked again each time. Zitadel's
+  user service does the work with the same login-client token, with no
+  registration code. Another method may be chosen until one is finished:
+  an app added again replaces one never verified.
+- **A password alone adds the first second step,** as Zitadel's own
+  Login V2 allows under Force MFA. Someone who has the password of an
+  account with no second step could add their own. Lockout after five
+  wrong passwords and the per-address and per-login limits still apply.
+  Telling the person by email is deferred (before-launch.md).
+- **An app finishes the sign-in with its first code:** the code verifies
+  the app and checks the session. A passkey or security key, once
+  registered (named "Passkey, YYYY-MM-DD" or "Security key, YYYY-MM-DD"),
+  is then used once, since only a WebAuthn check with a challenge counts
+  for the session.
+- **The QR code is drawn by the web server** (npm `qrcode`, MIT) as an
+  SVG data URL, so the app's secret goes to no other service; the key is
+  shown under it for typing in. Apps show "Writ" beside the codes
+  (`ZITADEL_SYSTEMDEFAULTS_MULTIFACTORS_OTP_ISSUER`, in Terraform and
+  docker-compose; Zitadel's default is ZITADEL).
+- **Passkeys and security keys are created only on a click:** some
+  browsers allow `navigator.credentials.create` only right after the
+  person acts.
+- Checked in a browser against the local Zitadel
+  (`sign-in-pages-check.py` 6 to 8): a password-only account under Force
+  MFA was offered all three, and adding each reached the app. Neither log
+  held an email address, a secret or a code.
+- **Phase 2b,** next: a person's own passkeys and second steps in
+  Settings.
+

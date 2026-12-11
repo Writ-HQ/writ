@@ -7566,6 +7566,96 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/setup:
+    post:
+      operationId: startSignInSetup
+      summary: Start setting up a second step
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). After `setup_required`: the account has a
+        password and no second step, and must add one of
+        `setup_methods` before it can sign in. Answers what the page
+        needs: the authenticator app's link and secret, or the options
+        for `navigator.credentials.create`. 422 when the account already
+        has a second step or the method is not offered.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInSetupRequest"
+      responses:
+        "200":
+          description: What the page shows to set the step up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInSetup"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/setup/finish:
+    post:
+      operationId: finishSignInSetup
+      summary: Finish setting up a second step
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). With the authenticator app's first code, the
+        app is added and the code also completes the sign-in (`done`).
+        With the browser's new passkey or security key, it is added, and
+        the next step asks for it once (`passkey` or `security_key`).
+        `400 wrong_code` or `400 sign_in_failed` when Zitadel refuses
+        it.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInSetupFinishRequest"
+      responses:
+        "200":
+          description: The next step, or the link that finishes the sign-in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/volunteer-shift:
     get:
       operationId: getPublicShift
@@ -11619,6 +11709,63 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+    SignInSetupMethod:
+      type: string
+      description: >-
+        A second step an account can add while signing in: a passkey
+        (which then signs in alone), an authenticator app, or a security
+        key.
+      enum: [passkey, authenticator_app, security_key]
+    SignInSetupRequest:
+      type: object
+      additionalProperties: false
+      required: [state, method]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        method:
+          $ref: "#/components/schemas/SignInSetupMethod"
+    SignInSetup:
+      type: object
+      additionalProperties: false
+      required: [state, method]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        method:
+          $ref: "#/components/schemas/SignInSetupMethod"
+        totp_uri:
+          type: string
+          description: >-
+            With `authenticator_app`: the otpauth link for a QR code.
+            Secret: shown to the visitor only, never logged.
+        totp_secret:
+          type: string
+          description: With `authenticator_app`, the same secret, to type in by hand.
+        webauthn_creation_options:
+          type: object
+          description: >-
+            With `passkey` and `security_key`: the options for
+            `navigator.credentials.create`, binary fields in base64url,
+            as Zitadel gave them.
+          additionalProperties: true
+    SignInSetupFinishRequest:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        code:
+          type: string
+          description: With `authenticator_app`, the app's first code.
+          pattern: "^[0-9]{6}$"
+        credential:
+          type: object
+          description: >-
+            With `passkey` and `security_key`, the browser's new
+            `PublicKeyCredential`, binary fields in base64url.
+          additionalProperties: true
     SignInCodeRequest:
       type: object
       additionalProperties: false
@@ -11654,7 +11801,8 @@ components:
       type: string
       description: >-
         What the sign-in page asks for next. `setup_required`: the account
-        has no second step and must set one up before it can sign in.
+        has no second step and must set one up (`setup_methods`) before it
+        can sign in.
         `done`: go to `callback_url`.
       enum: [passkey, password, code, security_key, setup_required, done]
     SignInStep:
@@ -11679,6 +11827,13 @@ components:
         callback_url:
           type: string
           description: With `done`, the web app's own callback, with Zitadel's code.
+        setup_methods:
+          type: array
+          description: >-
+            With `setup_required`: the second steps this account may add,
+            the first preferred. `state` then allows setting one up.
+          items:
+            $ref: "#/components/schemas/SignInSetupMethod"
     ErrorCode:
       type: string
       description: >-

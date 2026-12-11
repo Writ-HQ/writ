@@ -41,18 +41,31 @@ type response struct {
 // run checks the caller and the configuration, then calls f with the
 // visitor's address.
 func (h *Handler) run(ctx context.Context, key string, address *string, f func(address string) (Step, error)) response {
+	if r, ok := h.guard(ctx, key); !ok {
+		return r
+	}
+	step, err := f(visitor(address))
+	if err != nil {
+		return failure(ctx, err)
+	}
+	return response{status: http.StatusOK, step: toAPI(step)}
+}
+
+// guard refuses a server without Writ's own sign-in (503) and a caller
+// without the web app's key (404, as for a path that does not exist).
+func (h *Handler) guard(ctx context.Context, key string) (response, bool) {
 	if h == nil || h.service == nil {
-		return response{status: http.StatusServiceUnavailable, body: apierror.New(ctx, apierror.ProviderNotConfigured, "This server does not run Writ's own sign-in.")}
+		return response{status: http.StatusServiceUnavailable, body: apierror.New(ctx, apierror.ProviderNotConfigured, "This server does not run Writ's own sign-in.")}, false
 	}
 	given := sha256.Sum256([]byte(key))
 	if subtle.ConstantTimeCompare(given[:], h.key[:]) != 1 {
-		// As for a path that does not exist.
-		return response{status: http.StatusNotFound, body: apierror.New(ctx, apierror.NotFound, "Not found.")}
+		return response{status: http.StatusNotFound, body: apierror.New(ctx, apierror.NotFound, "Not found.")}, false
 	}
-	step, err := f(visitor(address))
-	if err == nil {
-		return response{status: http.StatusOK, step: toAPI(step)}
-	}
+	return response{}, true
+}
+
+// failure is the response for the service's error.
+func failure(ctx context.Context, err error) response {
 	var limited *LimitedError
 	switch {
 	case errors.As(err, &limited):
@@ -98,6 +111,13 @@ func toAPI(s Step) oapi.SignInStep {
 	}
 	if s.CallbackURL != "" {
 		out.CallbackUrl = &s.CallbackURL
+	}
+	if len(s.SetupMethods) > 0 {
+		methods := make([]oapi.SignInSetupMethod, len(s.SetupMethods))
+		for i, m := range s.SetupMethods {
+			methods[i] = oapi.SignInSetupMethod(m)
+		}
+		out.SetupMethods = &methods
 	}
 	return out
 }
@@ -216,4 +236,80 @@ func (h *Handler) CheckSignInCode(ctx context.Context, req oapi.CheckSignInCodeR
 		return oapi.CheckSignInCode503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(r.body)}, nil
 	}
 	return nil, r.err
+}
+
+// StartSignInSetup starts adding a second step while signing in.
+func (h *Handler) StartSignInSetup(ctx context.Context, req oapi.StartSignInSetupRequestObject) (oapi.StartSignInSetupResponseObject, error) {
+	if req.Body == nil {
+		return oapi.StartSignInSetup400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(badBody(ctx))}, nil
+	}
+	r, ok := h.guard(ctx, req.Params.WritSignInKey)
+	if ok {
+		setup, err := h.service.StartSetup(ctx, visitor(req.Params.WritClientAddress), req.Body.State, Method(req.Body.Method))
+		if err == nil {
+			out := oapi.SignInSetup{State: setup.State, Method: oapi.SignInSetupMethod(setup.Method)}
+			if setup.TOTPURI != "" {
+				out.TotpUri, out.TotpSecret = &setup.TOTPURI, &setup.TOTPSecret
+			}
+			if setup.WebAuthn != nil {
+				out.WebauthnCreationOptions = &setup.WebAuthn
+			}
+			return oapi.StartSignInSetup200JSONResponse(out), nil
+		}
+		r = failure(ctx, err)
+	}
+	switch r.status {
+	case http.StatusBadRequest:
+		return oapi.StartSignInSetup400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(r.body)}, nil
+	case http.StatusForbidden:
+		return oapi.StartSignInSetup403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(r.body)}, nil
+	case http.StatusNotFound:
+		return oapi.StartSignInSetup404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(r.body)}, nil
+	case http.StatusUnprocessableEntity:
+		return oapi.StartSignInSetup422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(r.body)}, nil
+	case http.StatusTooManyRequests:
+		return oapi.StartSignInSetup429JSONResponse{TooManyRequestsJSONResponse: oapi.TooManyRequestsJSONResponse{Body: r.body, Headers: oapi.TooManyRequestsResponseHeaders{RetryAfter: r.retryAfter}}}, nil
+	case http.StatusServiceUnavailable:
+		return oapi.StartSignInSetup503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(r.body)}, nil
+	}
+	return nil, r.err
+}
+
+// FinishSignInSetup adds the second step and goes on with the sign-in.
+func (h *Handler) FinishSignInSetup(ctx context.Context, req oapi.FinishSignInSetupRequestObject) (oapi.FinishSignInSetupResponseObject, error) {
+	if req.Body == nil {
+		return oapi.FinishSignInSetup400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(badBody(ctx))}, nil
+	}
+	b := req.Body
+	r := h.run(ctx, req.Params.WritSignInKey, req.Params.WritClientAddress, func(address string) (Step, error) {
+		var credential map[string]any
+		if b.Credential != nil {
+			credential = *b.Credential
+		}
+		return h.service.FinishSetup(ctx, address, b.State, deref(b.Code), credential)
+	})
+	switch r.status {
+	case http.StatusOK:
+		return oapi.FinishSignInSetup200JSONResponse(r.step), nil
+	case http.StatusBadRequest:
+		return oapi.FinishSignInSetup400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(r.body)}, nil
+	case http.StatusForbidden:
+		return oapi.FinishSignInSetup403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(r.body)}, nil
+	case http.StatusNotFound:
+		return oapi.FinishSignInSetup404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(r.body)}, nil
+	case http.StatusUnprocessableEntity:
+		return oapi.FinishSignInSetup422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(r.body)}, nil
+	case http.StatusTooManyRequests:
+		return oapi.FinishSignInSetup429JSONResponse{TooManyRequestsJSONResponse: oapi.TooManyRequestsJSONResponse{Body: r.body, Headers: oapi.TooManyRequestsResponseHeaders{RetryAfter: r.retryAfter}}}, nil
+	case http.StatusServiceUnavailable:
+		return oapi.FinishSignInSetup503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(r.body)}, nil
+	}
+	return nil, r.err
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
