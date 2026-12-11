@@ -1,3 +1,5 @@
+import type { CompanyLogoKey } from "@/components/legal/company-logo";
+
 // The shape of a legal page. Each language has its own copy of every page
 // (en.ts, fr.ts) with the same sections in the same order; a test checks
 // that they match.
@@ -14,7 +16,19 @@ export type LegalSlug = (typeof LEGAL_DOCS)[number];
 export type Block =
   | string
   | { list: string[] }
-  | { table: { head: string[]; rows: string[][] } };
+  | { table: { head: string[]; rows: string[][] } }
+  | { companies: Company[] };
+
+/** A company drawn as a card: its logo, what it does and where. Used on
+ *  the Subprocessors page. */
+export type Company = {
+  /** The company's own name, or a {fact}. Not translated. */
+  name: string;
+  /** Its logo (components/legal/company-logo.tsx); without one, its first letter. */
+  logo?: CompanyLogoKey;
+  what: string;
+  where?: string;
+};
 
 export type LegalSection = { title: string; body: Block[] };
 
@@ -38,4 +52,4 @@ export type LegalChrome = {
   missing: Record<FactKey, string>;
 };
 
-export type FactKey = "entity" | "address" | "privacyEmail" | "contactEmail" | "province" | "siteHost" | "waitlistHost";
+export type FactKey = "entity" | "address" | "privacyEmail" | "contactEmail" | "province" | "siteHost" | "waitlistHost" | "errorsRegion";

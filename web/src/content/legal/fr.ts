@@ -381,13 +381,10 @@ export const fr: Record<LegalSlug, LegalDoc> = {
         title: "Ce site Web et la liste d’attente",
         body: [
           {
-            table: {
-              head: ["Entreprise et emplacement", "Ce qu’elle fait pour Writ"],
-              rows: [
-                ["{siteHost}", "Héberge ce site Web."],
-                ["{waitlistHost}", "Conserve les inscriptions à la liste d’attente que nous détenons encore."],
-              ],
-            },
+            companies: [
+              { name: "Vercel", logo: "vercel", what: "Héberge ce site Web.", where: "Canada (Montréal)" },
+              { name: "Neon", logo: "neon", what: "Conserve les inscriptions à la liste d’attente que nous détenons encore.", where: "États-Unis (AWS US East, Virginie)" },
+            ],
           },
         ],
       },
@@ -395,13 +392,11 @@ export const fr: Record<LegalSlug, LegalDoc> = {
         title: "Le produit Writ, dès son lancement",
         body: [
           {
-            table: {
-              head: ["Entreprise", "Ce qu’elle fait pour Writ", "Emplacement"],
-              rows: [
-                ["Amazon Web Services", "Hébergement, base de données, stockage de fichiers et envoi de courriels.", "Canada (Centre), Montréal"],
-                ["Zitadel", "Connexion des équipes et vérification en deux étapes.", "Sera exploité au Canada avant le lancement"],
-              ],
-            },
+            companies: [
+              { name: "Amazon Web Services", logo: "aws", what: "Hébergement, base de données, stockage de fichiers et envoi de courriels.", where: "Canada (Centre), Montréal" },
+              { name: "Zitadel", logo: "zitadel", what: "Connexion des équipes et vérification en deux étapes.", where: "Sera exploité au Canada avant le lancement" },
+              { name: "Sentry", logo: "sentry", what: "Rapports d’erreurs de l’application et de ce site Web. Les noms, adresses courriel, détails des requêtes et messages sont retirés avant l’envoi d’un rapport.", where: "{errorsRegion}" },
+            ],
           },
         ],
       },

@@ -8,7 +8,8 @@
 // subprocessor: campaigns connect their own Facebook and Instagram
 // accounts.
 //
-// The landing page shows names, not logos. A company's logo may be used
+// The landing page shows names, not logos; the Subprocessors page shows
+// logos, with AWS's pending its permission (docs/before-launch.md). A company's logo may be used
 // only from its official brand files and within its guidelines, and AWS
 // does not allow its logo on third-party sites without permission apart
 // from the "Powered by AWS" badge.

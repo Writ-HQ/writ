@@ -383,13 +383,10 @@ export const en: Record<LegalSlug, LegalDoc> = {
         title: "This website and the waitlist",
         body: [
           {
-            table: {
-              head: ["Company and location", "What it does for Writ"],
-              rows: [
-                ["{siteHost}", "Hosts this website."],
-                ["{waitlistHost}", "Stores the waitlist signups we still hold."],
-              ],
-            },
+            companies: [
+              { name: "Vercel", logo: "vercel", what: "Hosts this website.", where: "Canada (Montréal)" },
+              { name: "Neon", logo: "neon", what: "Stores the waitlist signups we still hold.", where: "United States (AWS US East, Virginia)" },
+            ],
           },
         ],
       },
@@ -397,13 +394,11 @@ export const en: Record<LegalSlug, LegalDoc> = {
         title: "The Writ product, from launch",
         body: [
           {
-            table: {
-              head: ["Company", "What it does for Writ", "Where"],
-              rows: [
-                ["Amazon Web Services", "Hosting, database, file storage and email delivery.", "Canada (Central), Montréal"],
-                ["Zitadel", "Team sign-in and two-step verification.", "To be run in Canada before launch"],
-              ],
-            },
+            companies: [
+              { name: "Amazon Web Services", logo: "aws", what: "Hosting, database, file storage and email delivery.", where: "Canada (Central), Montréal" },
+              { name: "Zitadel", logo: "zitadel", what: "Team sign-in and two-step verification.", where: "To be run in Canada before launch" },
+              { name: "Sentry", logo: "sentry", what: "Error reports from the app and this website. Names, email addresses, request details and messages are removed before a report is sent.", where: "{errorsRegion}" },
+            ],
           },
         ],
       },

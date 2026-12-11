@@ -884,7 +884,8 @@
       "contactEmail": "courriel de contact",
       "province": "province",
       "siteHost": "hébergeur du site et emplacement",
-      "waitlistHost": "hébergeur de la liste d’attente et emplacement"
+      "waitlistHost": "hébergeur de la liste d’attente et emplacement",
+      "errorsRegion": "région des données Sentry"
     },
     "abuse": {
       "body": "Pour signaler un usage abusif de Writ, comme des pourriels envoyés par son entremise ou un espace de travail qui se fait passer pour quelqu’un d’autre, écrivez à <email></email>.",
