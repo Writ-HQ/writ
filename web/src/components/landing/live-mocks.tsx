@@ -186,9 +186,9 @@ export function ContactsPanel() {
           <span className="text-muted">{t("status")}</span>
           <span className="text-right text-muted">{t("lastContact")}</span>
           {rows.map((r) => (
-            <div key={r.person.initials} className="contents">
+            <div key={r.person.name} className="contents">
               <span className="flex h-[54px] items-center gap-2.5 truncate text-[13px] text-ink/60">
-                <Avatar person={r.person} size="h-7 w-7 text-[9px]" />
+                <Avatar person={r.person} size="h-7 w-7" />
                 {r.person.name}
               </span>
               <span>

@@ -884,7 +884,8 @@
       "contactEmail": "contact email",
       "province": "province",
       "siteHost": "website host and location",
-      "waitlistHost": "waitlist database host and location"
+      "waitlistHost": "waitlist database host and location",
+      "errorsRegion": "Sentry data region"
     },
     "abuse": {
       "body": "To report abuse of Writ, such as spam sent through it or a workspace pretending to be someone else, email <email></email>.",

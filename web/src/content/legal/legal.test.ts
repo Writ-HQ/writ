@@ -9,7 +9,13 @@ import { LEGAL_DOCS, type Block, type LegalDoc } from "./types";
 // reader in either language gets the same commitments.
 
 const shape = (b: Block) =>
-  typeof b === "string" ? "p" : "list" in b ? `list:${b.list.length}` : `table:${b.table.head.length}x${b.table.rows.length}`;
+  typeof b === "string"
+    ? "p"
+    : "list" in b
+      ? `list:${b.list.length}`
+      : "companies" in b
+        ? `companies:${b.companies.map((c) => `${c.name}/${c.logo ?? ""}/${c.where ? "where" : ""}`).join(",")}`
+        : `table:${b.table.head.length}x${b.table.rows.length}`;
 
 const outline = (d: LegalDoc) => ({
   intro: d.intro.length,
@@ -24,7 +30,15 @@ const strings = (d: LegalDoc): string[] => [
   ...(d.short ?? []),
   ...d.sections.flatMap((s) => [
     s.title,
-    ...s.body.flatMap((b) => (typeof b === "string" ? [b] : "list" in b ? b.list : [...b.table.head, ...b.table.rows.flat()])),
+    ...s.body.flatMap((b) =>
+      typeof b === "string"
+        ? [b]
+        : "list" in b
+          ? b.list
+          : "companies" in b
+            ? b.companies.flatMap((c) => [c.name, c.what, ...(c.where ? [c.where] : [])])
+            : [...b.table.head, ...b.table.rows.flat()],
+    ),
   ]),
 ];
 

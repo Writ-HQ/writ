@@ -25,9 +25,12 @@ export const facts: Record<FactKey, Fact> = {
    *  { en: "Ontario", fr: "l’Ontario" }. */
   province: null,
   /** The company that hosts this website, and where. */
-  siteHost: null,
+  siteHost: { en: "Vercel, in Canada (Montréal)", fr: "Vercel, au Canada (Montréal)" },
   /** The company that hosts the waitlist database, and where. */
   waitlistHost: { en: "Neon, in the United States (AWS US East, Virginia)", fr: "Neon, aux États-Unis (AWS US East, Virginie)" },
+  /** Where Sentry keeps Writ's error reports: the region of its Sentry
+   *  organisation (United States, or the European Union in Germany). */
+  errorsRegion: null,
 };
 
 /** The date the legal pages last changed, as YYYY-MM-DD. */

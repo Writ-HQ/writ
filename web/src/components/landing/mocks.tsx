@@ -1,3 +1,4 @@
+import { ProfilesAvatar } from "@winkfold/avatars/profiles";
 import type { ReactNode } from "react";
 
 // Product mock-ups that stand in for screenshots until the real dashboard
@@ -5,21 +6,25 @@ import type { ReactNode } from "react";
 // pictures: hidden from screen readers, which get a single description
 // from the section that contains them.
 
+// Each person has a face from Winkfold's illustrated "profiles" set, fixed
+// so it never changes between renders, on a soft colour of their own.
 export const people = {
-  marie: { name: "Marie Gagnon", initials: "MG", tint: "bg-[#c7d9b0]" },
-  owen: { name: "Owen Clarke", initials: "OC", tint: "bg-[#d8c6e8]" },
-  priya: { name: "Priya Nair", initials: "PN", tint: "bg-[#f3d3b8]" },
-  dev: { name: "Dev Sharma", initials: "DS", tint: "bg-[#bcd7ec]" },
-  sam: { name: "Sam Taylor", initials: "ST", tint: "bg-[#e7e0a9]" },
-  jordan: { name: "Jordan Lee", initials: "JL", tint: "bg-[#c9e3dc]" },
+  marie: { name: "Marie Gagnon", face: "profiles/flower-bob", tint: "#c7d9b0" },
+  owen: { name: "Owen Clarke", face: "profiles/combed-side-part", tint: "#d8c6e8" },
+  priya: { name: "Priya Nair", face: "profiles/scalloped-bob", tint: "#f3d3b8" },
+  dev: { name: "Dev Sharma", face: "profiles/round-frames", tint: "#bcd7ec" },
+  sam: { name: "Sam Taylor", face: "profiles/golden-quiff", tint: "#e7e0a9" },
+  jordan: { name: "Jordan Lee", face: "profiles/chestnut-fringe", tint: "#c9e3dc" },
 } as const;
 
 export type Person = (typeof people)[keyof typeof people];
 
-export function Avatar({ person, size = "h-6 w-6 text-[9px]" }: { person: Person; size?: string }) {
+// A person's face, sized by the classes in `size` (height and width). Still,
+// with no title: the pictures it sits in are hidden from screen readers.
+export function Avatar({ person, size = "h-6 w-6" }: { person: Person; size?: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-ink/70 ${person.tint} ${size}`}>
-      {person.initials}
+    <span className={`inline-flex shrink-0 overflow-hidden rounded-full ${size}`}>
+      <ProfilesAvatar name={person.name} avatar={person.face} background={person.tint} size="100%" shape="circle" motion="off" title={false} aria-hidden="true" />
     </span>
   );
 }

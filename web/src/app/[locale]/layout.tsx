@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { SmoothScroll } from "@/components/smooth-scroll";
 import { routing } from "@/i18n/routing";
 
 // Host Grotesk for headings and body, as on the tokensupply site: the
@@ -57,6 +58,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale} className={instrumentSerif.variable} data-scroll-behavior="smooth">
       <body className="min-h-dvh font-sans antialiased">
+        <SmoothScroll />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

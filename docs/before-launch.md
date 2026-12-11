@@ -520,6 +520,14 @@ here as its checks pass.
   guidelines (Meta's). AWS may appear
   only as the official "Powered by AWS" badge, under AWS's trademark terms.
 
+- **Logos on the Subprocessors page.** The page shows the AWS, Zitadel and
+  Neon logos (web/src/components/legal/company-logo.tsx). AWS's trademark
+  terms allow its logo on other sites only with permission, apart from the
+  "Powered by AWS" badge: get AWS's written permission, or replace the
+  logo with the badge or the company's name alone. Check Zitadel's, Neon's,
+  Vercel's and Sentry's brand guidelines too, and fill in where Sentry
+  keeps the reports (errorsRegion in web/src/content/legal/facts.ts).
+
 - **Waitlist database.** The waitlist closed on 2026-12-11 (decision
   0006) and nothing writes to its database any more, but the signups
   (names, email addresses, organisations) are still in it, in the United
