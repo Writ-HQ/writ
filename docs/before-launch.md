@@ -58,8 +58,8 @@ each with its check, are in runbooks/pilot.md (issue #124). Tick items
 here as its checks pass.
 
 - [ ] **Self-service sign-up stays closed until these are done**
-      (decision 0067). `TENANT_SELF_SERVE`, `TENANT_TRIALS` and the web
-      app's `SIGNUP_OPEN` stay off in every deployed environment, and
+      (decision 0067). `TENANT_SELF_SERVE` and `TENANT_TRIALS`
+      stay off in every deployed environment, and
       Zitadel's Register allowed off, until: billing is on (#123), so a
       trial has something to end in; runbooks/zitadel-web-app.md,
       "Opening sign-up", is done (Google, Microsoft, passkeys checked
@@ -520,21 +520,24 @@ here as its checks pass.
   guidelines (Meta's). AWS may appear
   only as the official "Powered by AWS" badge, under AWS's trademark terms.
 
-- **Waitlist database.** Signups (names, email addresses, organisations)
-  are saved to the database in WAITLIST_DATABASE_URL by the web app
-  (docs/decisions/0006). Before the waitlist is promoted: confirm that
-  database is in Canada (ca-central-1) or move it there, add rate
-  limiting to the form beyond its hidden bot field, and name the
-  database host in the privacy policy. Move the waitlist into the API
-  when it is deployed.
+- **Waitlist database.** The waitlist closed on 2026-12-11 (decision
+  0006) and nothing writes to its database any more, but the signups
+  (names, email addresses, organisations) are still in it, in the United
+  States. Decide who to write to, then export and drop it, remove
+  WAITLIST_DATABASE_URL from the host, change its password, and take the
+  waitlist out of the privacy policy and the Subprocessors page.
 
-- **Contact form.** Messages from /contact are saved to the
-  contact_messages table in the same database (web/db/contact.sql, run
-  it once there). Nobody is told when one arrives: before the page is
-  promoted, add an email notification to the team (through SES once it
-  is set up) or a routine to read the table, and decide who answers each
-  topic. The waitlist database checks above (Canada, rate limiting,
-  privacy policy) apply to it too.
+- **Accounts in the legal pages.** The site now links to log in and sign
+  up. Before sign-up opens, the privacy policy must say what an account
+  collects and where it is kept, and the cookie policy must list the
+  sign-in cookies: both describe only the website.
+
+- **Contact address.** The contact page's cards open an email to
+  `contactEmail` in web/src/content/legal/facts.ts, which is not set:
+  until it is, the message opens with nobody in "To". Set it to an
+  address the team reads, and decide who answers each topic. The contact
+  form these replaced (2026-12-11) saved to the contact_messages table
+  of the waitlist database: answer anything left in it, then drop it.
 
 - **Dashboard picture in the landing page hero.** Done 2026-11-30
   (decisions/0011): /app needs sign-in, and the hero frames
@@ -545,7 +548,7 @@ here as its checks pass.
   (web/src/lib/built-with.ts) and the feature grid name only what is
   built, for every kind of organisation. Payments are named but stay off
   in deployed environments until #123: turn them on, or take them out,
-  before the site is promoted beyond the waitlist.
+  before the site is promoted.
 
 - **Legal pages.** /privacy, /terms, /dpa, /acceptable-use, /cookies and
   /subprocessors (web/src/content/legal) are drafts written from what Writ

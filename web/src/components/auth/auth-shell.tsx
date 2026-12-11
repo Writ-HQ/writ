@@ -16,7 +16,7 @@ type Props = {
   footer: ReactNode;
 };
 
-// The layout shared by the waitlist, log-in and sign-up pages: on the left,
+// The layout shared by the log-in and sign-up pages: on the left,
 // the full height of the window, a light panel with the Writ mark and one
 // line, with soft colour in two corners; the form on the right. Below lg the sky is left out and the form fills
 // the screen.

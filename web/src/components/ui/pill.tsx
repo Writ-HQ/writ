@@ -27,7 +27,7 @@ type Props = {
   size?: keyof typeof sizes;
   /**
    * Where the button goes, as a path without the locale ("/signup"); the
-   * link keeps the visitor's language. Left out, it renders as a button
+   * link keeps the visitor's language, or a mailto: link, or a file to download ("/brand/..."). Left out, it renders as a button
    * that does nothing yet.
    */
   href?: string;
@@ -37,6 +37,21 @@ type Props = {
 // The rounded "pill" button used for every call to action.
 export function Pill({ children, variant = "solid", size = "md", href, className = "" }: Props) {
   const classes = `inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${variants[variant]} ${sizes[size]} ${className}`;
+  if (href?.startsWith("mailto:")) {
+    return (
+      <a href={href} className={classes}>
+        {children}
+      </a>
+    );
+  }
+  // A file of the site's own (public/brand), which has no language.
+  if (href?.startsWith("/brand/")) {
+    return (
+      <a href={href} download className={classes}>
+        {children}
+      </a>
+    );
+  }
   if (href) {
     return (
       <Link href={href} className={classes}>

@@ -16,8 +16,7 @@ type Props = { params: Promise<{ locale: string; reason: string }> };
 
 // Says, in the visitor's language, why they were not let in or could not
 // continue, and what they can do. The sign-in routes, proxy.ts and the app
-// send people here (src/lib/auth/paths.ts lists the reasons). Shown
-// whatever AUTH_PAGES_ENABLED says: the app needs it either way.
+// send people here (src/lib/auth/paths.ts lists the reasons).
 
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) => signInProblems.map((reason) => ({ locale, reason })));

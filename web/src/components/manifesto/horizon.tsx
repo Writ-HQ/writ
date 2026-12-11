@@ -203,9 +203,9 @@ export function Horizon({ section }: { section: RefObject<HTMLElement | null> })
             {f.second}
           </span>
         </p>
-        {/* A white button on the colour field, to the waitlist. */}
+        {/* A white button on the colour field, to sign-up. */}
         <div className={`mt-12 transition-[opacity,transform] duration-700 md:mt-14 ${formed ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
-          <Pill variant="solid-inverse" size="lg" href="/waitlist">
+          <Pill variant="solid-inverse" size="lg" href="/signup">
             {f.action}
             <ArrowRight className="h-4 w-4" />
           </Pill>

@@ -113,6 +113,7 @@ The API side is unchanged: it verifies the access token on every request
   `/app` sends `frame-ancestors 'none'`; `/preview` sends
   `frame-ancestors 'self'`.
 - **`AUTH_PAGES_ENABLED` stays a build-time switch, on purpose.**
+  (Removed on 2026-12-11: the pages always show. See decision 0006.)
   - `next.config.ts` writes it into the build, so the prerendered
     `/login` and `/signup`, the landing page's header and the sign-in
     routes always agree.

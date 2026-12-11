@@ -80,10 +80,9 @@ Then, on each application's page:
 
 ## 2. Instance (or organisation) settings
 
-- [ ] **Login Behavior and Security → Register allowed: off** while Writ
-      takes waitlist signups. This, not `AUTH_PAGES_ENABLED`, is what
-      decides whether anyone can create an account: the web app's flag
-      only hides the pages and the sign-up button. Zitadel applies it to
+- [ ] **Login Behavior and Security → Register allowed: off** until
+      sign-up opens. This is what decides whether anyone can create an
+      account: the web app always shows its sign-up button. Zitadel applies it to
       its own pages, and Writ's API to Writ's (decision 0069, phase 4).
 - [ ] **Force MFA** stays on (decision 0004, smoke test step 1).
 
@@ -127,8 +126,7 @@ off.
       they sign in.
 - [ ] **Register allowed: on.**
 - [ ] Then on the API `TENANT_SELF_SERVE=true` and `TENANT_TRIALS=true`,
-      and on the web app `SIGNUP_OPEN=true` (needs
-      `AUTH_PAGES_ENABLED=true`) and `ABUSE_EMAIL` set, and redeploy.
+      and on the web app `ABUSE_EMAIL` set, and redeploy.
 - [ ] **Languages:** English and French allowed.
       **confirm** that the hosted login shows French when the web app
       sends `ui_locales=fr` (sign in from `/fr/app`).
@@ -152,7 +150,6 @@ them.
 | `OIDC_CLIENT_ID` | development application | development application | production application |
 | `SESSION_SECRET` | its own | its own | its own, marked Sensitive |
 | `API_URL` | `http://localhost:8080` | the staging API | the production API |
-| `AUTH_PAGES_ENABLED` | `true` to test the pages | as needed | unset while waitlisting |
 | `SIGNIN_REQUIRE_MFA` | `false` with the local Zitadel (no Force MFA) | unset | unset |
 | `SIGNIN_CLIENT_KEY` | the local API's (`make zitadel-seed`) | the staging API's, Sensitive | the production API's, Sensitive |
 
@@ -221,8 +218,7 @@ Locally: run the API against the same instance (`make run`, with
       session to end (the web app sends `client_id`, not an ID token).
       Then `/en/app` asks you to sign in again, with your password.
 - [ ] **French sign-out:** the same from `/fr/app` lands on `/fr`.
-- [ ] **Sign-up** (development instance only, with Register allowed on
-      and `AUTH_PAGES_ENABLED=true`): `/en/signup` → Continue opens
+- [ ] **Sign-up** (development instance only, with Register allowed on): `/en/signup` → Continue opens
       Zitadel's registration form, or, with Writ's own sign-in pages,
       asks for a name and an email, then the emailed code, a password
       and a second step. With Register allowed off it says Writ is not

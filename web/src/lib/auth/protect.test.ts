@@ -38,7 +38,7 @@ async function request(path: string, s?: Session | string) {
 
 describe("protectApp", () => {
   it("leaves every page outside /[locale]/app alone", async () => {
-    for (const path of ["/", "/en", "/fr/login", "/en/preview", "/en/waitlist", "/en/apple"]) {
+    for (const path of ["/", "/en", "/fr/login", "/en/preview", "/en/signup", "/en/apple"]) {
       expect((await protectApp(await request(path), deps)).kind).toBe("continue");
     }
   });

@@ -16,7 +16,7 @@ type Key = "offices" | "campaigns" | "advocacy" | "charities" | "businesses";
 // quotes: there are no customers yet, and no quote is invented.
 export function BuiltFor() {
   const t = useTranslations("Landing.builtFor");
-  const start = useStart(t("cta"));
+  const start = useStart();
   const cards: { key: Key; sky: string }[] = [
     { key: "offices", sky: "bg-sage" },
     { key: "campaigns", sky: "bg-sky" },

@@ -73,7 +73,9 @@ limits that let anyone sign up without being checked first.
   time, needs `AUTH_PAGES_ENABLED`) turns the landing page's "Join the
   waitlist" buttons into "Start free trial", going to `/signup`. It
   opens nothing by itself: the API's `TENANT_SELF_SERVE` and
-  `TENANT_TRIALS` and Zitadel's "Register allowed" do.
+  `TENANT_TRIALS` and Zitadel's "Register allowed" do. (Removed on
+  2026-12-11, with the waitlist: the buttons always say Sign up. See
+  decision 0006.)
 - **Abuse reports.** `ABUSE_EMAIL` (web, build time) is shown on the
   contact page, every legal page and in the footer, and nowhere while
   it is empty, which it is until Writ has an address someone reads.

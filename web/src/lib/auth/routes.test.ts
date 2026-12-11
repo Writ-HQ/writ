@@ -15,7 +15,7 @@ let deps: RouteDeps;
 beforeEach(async () => {
   zitadel = await fakeZitadel();
   config = testConfig();
-  deps = { config: { ok: true, config }, discover: zitadel.discover, now, authPagesEnabled: true };
+  deps = { config: { ok: true, config }, discover: zitadel.discover, now };
   // The routes log failures; keep test output quiet.
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -82,13 +82,11 @@ describe("GET /api/auth/login", () => {
     expect(location(response).searchParams.get("ui_locales")).toBe("fr");
   });
 
-  it("opens Zitadel's registration form for sign-up, only while the sign-up page is shown", async () => {
+  it("opens Zitadel's registration form for sign-up", async () => {
     const shown = await startSignIn(get("/api/auth/login?locale=en&screen=signup"), deps);
     expect(location(shown).searchParams.get("prompt")).toBe("create");
 
     expect(shown.headers.get("set-cookie")).toMatch(/Max-Age=3600/i);
-    const hidden = await startSignIn(get("/api/auth/login?locale=en&screen=signup"), { ...deps, authPagesEnabled: false });
-    expect(location(hidden).searchParams.has("prompt")).toBe(false);
   });
 
   it("asks for credentials again with prompt=login, and accepts no other prompt", async () => {

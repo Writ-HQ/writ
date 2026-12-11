@@ -86,9 +86,7 @@ application in Zitadel, the instance settings (Register allowed stays
 "Opening sign-up" for later: it waits on billing (#123).
 
 **Settings:** in Vercel, `APP_URL`, `NEXT_PUBLIC_API_URL`, the OIDC
-settings and `SESSION_SECRET` (that runbook's table), and
-`AUTH_PAGES_ENABLED` if the sign-in page should show. `SIGNUP_OPEN`
-stays unset. Set `ABUSE_EMAIL` once Writ has an address someone reads.
+settings and `SESSION_SECRET` (that runbook's table). Set `ABUSE_EMAIL` once Writ has an address someone reads.
 In Terraform, `web_url` is the web app's origin, so the API allows it
 (CORS).
 
@@ -175,7 +173,7 @@ the real Graph API".
 `webhooks_enabled`.
 
 **Check:** add an endpoint (a request bin you control), add a person,
-and check the delivery's signature as the developer guide describes.
+and check the delivery's signature as Standard Webhooks describes (decision 0059).
 
 **Tick:** the "Webhooks: key and egress" note in before-launch.md.
 
@@ -197,5 +195,5 @@ and check the delivery's signature as the developer guide describes.
 
 These stay off on staging until #123 is answered: payments
 (`STRIPE_SECRET_KEY`), billing (`BILLING_*`), trials (`TENANT_TRIALS`)
-and self-service sign-up (`TENANT_SELF_SERVE`, `SIGNUP_OPEN`, Zitadel's
+and self-service sign-up (`TENANT_SELF_SERVE`, Zitadel's
 Register allowed). See before-launch.md.

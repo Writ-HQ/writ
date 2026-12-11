@@ -168,9 +168,8 @@ Setup created the instance with these (`zitadel.tf`,
 `zitadel_setup_environment`). Check each in the console (Default
 settings) and note what you see:
 
-- [ ] **Login behaviour**: Force MFA on; Register allowed off (while Writ
-      takes waitlist signups; the web app's `AUTH_PAGES_ENABLED` only
-      hides pages); external identity providers none. Opening sign-up
+- [ ] **Login behaviour**: Force MFA on; Register allowed off (until
+      sign-up opens); external identity providers none. Opening sign-up
       (Google, Microsoft, passkeys, Register allowed on) follows
       runbooks/zitadel-web-app.md, "Opening sign-up" (decision 0067).
 - [ ] **Languages**: English (default) and French only.

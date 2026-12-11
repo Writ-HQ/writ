@@ -4,7 +4,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { inputStyle } from "@/components/auth/fields";
-import { Row } from "@/components/waitlist/waitlist-form";
+import { Row } from "./row";
 import { COMMENT_MAX, NAME_MAX, POSTAL_CODE_MAX, petitionTitle, progress, signProblems, type PublicPetition, type SignField } from "@/lib/petitions/petitions";
 import { paragraphs, publicApi } from "@/lib/public-api";
 

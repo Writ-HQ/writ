@@ -9,11 +9,11 @@ export const fr: Record<LegalSlug, LegalDoc> = {
     title: "Politique de confidentialité",
     description: "Comment Writ recueille, utilise, communique et protège les renseignements personnels.",
     intro: [
-      "La présente politique explique comment {entity} (« Writ », « nous ») recueille, utilise, communique et protège les renseignements personnels lorsque vous visitez ce site Web, vous inscrivez à la liste d’attente ou communiquez avec nous.",
+      "La présente politique explique comment {entity} (« Writ », « nous ») recueille, utilise, communique et protège les renseignements personnels lorsque vous visitez ce site Web ou communiquez avec nous, ainsi que ceux que nous détenons encore de notre liste d’attente.",
       "Nous traitons les renseignements personnels conformément à la Loi sur la protection des renseignements personnels et les documents électroniques (LPRPDE) du Canada et, lorsqu’elles s’appliquent à vous, aux lois provinciales sur la protection des renseignements personnels, comme la Loi sur la protection des renseignements personnels dans le secteur privé du Québec et les lois sur la protection des renseignements personnels de la Colombie-Britannique et de l’Alberta. Nos courriels respectent la Loi canadienne anti-pourriel (LCAP).",
     ],
     short: [
-      "Aujourd’hui, nous recueillons seulement ce que vous inscrivez dans le formulaire de la liste d’attente ou ce que vous nous envoyez, ainsi que les journaux techniques dont tout site Web a besoin.",
+      "Sur ce site Web, nous recueillons seulement ce que vous nous envoyez, ainsi que les journaux techniques dont tout site Web a besoin.",
       "Nous nous en servons pour vous informer au sujet de Writ et de son lancement. Nous ne vendons pas ces renseignements, ne les utilisons pas à des fins publicitaires et ne nous en servons pas pour entraîner des modèles d’intelligence artificielle.",
       "Vous pouvez demander en tout temps à consulter, à corriger ou à supprimer vos renseignements en écrivant à {privacyEmail}.",
       "Le produit Writ est conçu pour conserver les données des campagnes au Canada. Les lieux d’hébergement de ce site Web et de la liste d’attente sont indiqués à la page Sous-traitants.",
@@ -24,7 +24,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
         body: [
           {
             list: [
-              "Lorsque vous vous inscrivez à la liste d’attente : votre nom, votre adresse courriel, votre organisation si vous l’indiquez, le type d’organisation, votre province ou territoire, la langue que vous avez utilisée, ainsi que le libellé exact du consentement que vous avez donné, avec la date et l’heure.",
+              "Si vous vous êtes inscrit à la liste d’attente lorsqu’elle était ouverte : votre nom, votre adresse courriel, votre organisation si vous l’indiquez, le type d’organisation, votre province ou territoire, la langue que vous avez utilisée, ainsi que le libellé exact du consentement que vous avez donné, avec la date et l’heure.",
               "Lorsque vous nous écrivez : votre message et les coordonnées que vous y incluez.",
               "Lorsque vous visitez ce site Web : l’entreprise qui l’héberge, {siteHost}, enregistre des renseignements techniques comme votre adresse IP, votre navigateur et les pages demandées, afin de vous fournir le site et d’en assurer la sécurité.",
             ],
@@ -37,7 +37,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
         body: [
           {
             list: [
-              "Pour vous envoyer des nouvelles au sujet de la liste d’attente et du lancement de Writ, si vous y avez consenti.",
+              "Pour vous envoyer des nouvelles au sujet de la liste d’attente et du lancement de Writ, si vous y avez consenti lors de votre inscription.",
               "Pour vous répondre lorsque vous nous écrivez.",
               "Pour planifier le projet pilote, par exemple en voyant quels types d’organisations et quelles provinces s’y intéressent.",
               "Pour assurer la sécurité et le bon fonctionnement de ce site Web.",
@@ -50,7 +50,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
       {
         title: "Consentement et courriel",
         body: [
-          "Nous vous envoyons des courriels seulement si vous avez coché la case de consentement du formulaire de la liste d’attente. Chaque courriel indique qui l’envoie et contient un lien de désabonnement. Vous pouvez retirer votre consentement en tout temps au moyen de ce lien ou en écrivant à {privacyEmail}; nous y donnons suite dans un délai de 10 jours ouvrables.",
+          "Nous vous envoyons des nouvelles par courriel seulement si vous avez coché la case de consentement en vous inscrivant à la liste d’attente. Chaque courriel indique qui l’envoie et contient un lien de désabonnement. Vous pouvez retirer votre consentement en tout temps au moyen de ce lien ou en écrivant à {privacyEmail}; nous y donnons suite dans un délai de 10 jours ouvrables.",
         ],
       },
       {
@@ -63,7 +63,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
       {
         title: "Où ils sont conservés",
         body: [
-          "La liste d’attente et les messages envoyés au moyen du formulaire de contact sont conservés chez {waitlistHost}. Ce site Web est hébergé par {siteHost}. Si un fournisseur de services conserve ou traite des renseignements à l’extérieur du Canada, ceux-ci sont assujettis aux lois de ce pays, et les autorités de ce pays pourraient y avoir accès.",
+          "La liste d’attente est conservée chez {waitlistHost}. Ce site Web est hébergé par {siteHost}. Si un fournisseur de services conserve ou traite des renseignements à l’extérieur du Canada, ceux-ci sont assujettis aux lois de ce pays, et les autorités de ce pays pourraient y avoir accès.",
           "Le produit Writ est conçu pour conserver les données des campagnes au Canada, dans la région Canada (Centre) d’Amazon Web Services.",
         ],
       },
@@ -95,7 +95,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
       },
       {
         title: "Enfants",
-        body: ["Ce site Web et la liste d’attente ne s’adressent pas aux personnes de moins de 16 ans, et nous ne recueillons pas sciemment leurs renseignements."],
+        body: ["Ce site Web ne s’adresse pas aux personnes de moins de 16 ans, et nous ne recueillons pas sciemment leurs renseignements."],
       },
       {
         title: "Lorsqu’une campagne utilise Writ",
@@ -117,22 +117,16 @@ export const fr: Record<LegalSlug, LegalDoc> = {
 
   terms: {
     title: "Conditions d’utilisation",
-    description: "Les conditions d’utilisation du site Web de Writ et de l’inscription à la liste d’attente.",
+    description: "Les conditions d’utilisation du site Web de Writ.",
     intro: [
-      "Les présentes conditions s’appliquent lorsque vous utilisez ce site Web ou vous inscrivez à la liste d’attente de Writ. Elles constituent une entente entre vous et {entity} (« Writ », « nous »). Des conditions distinctes s’appliqueront à l’utilisation du produit Writ.",
+      "Les présentes conditions s’appliquent lorsque vous utilisez ce site Web. Elles constituent une entente entre vous et {entity} (« Writ », « nous »). Des conditions distinctes s’appliqueront à l’utilisation du produit Writ.",
       "En utilisant ce site Web, vous acceptez les présentes conditions. Si vous ne les acceptez pas, veuillez ne pas l’utiliser.",
     ],
     sections: [
       {
         title: "Utilisation de ce site Web",
         body: [
-          "Vous pouvez utiliser ce site Web pour vous renseigner sur Writ et vous inscrire à la liste d’attente. Veuillez ne pas tenter d’en perturber le fonctionnement, d’accéder à des parties qui ne sont pas publiques ni d’en extraire des renseignements par des moyens automatisés. La Politique d’utilisation acceptable s’applique également à vous.",
-        ],
-      },
-      {
-        title: "La liste d’attente",
-        body: [
-          "L’inscription à la liste d’attente est gratuite. Elle ne garantit ni une place dans le projet pilote ni l’accès à Writ, et nous pouvons choisir qui inviter en premier. Vous pouvez quitter la liste d’attente en tout temps. Nous pouvons fermer la liste d’attente ou en modifier le fonctionnement.",
+          "Vous pouvez utiliser ce site Web pour vous renseigner sur Writ. Veuillez ne pas tenter d’en perturber le fonctionnement, d’accéder à des parties qui ne sont pas publiques ni d’en extraire des renseignements par des moyens automatisés. La Politique d’utilisation acceptable s’applique également à vous.",
         ],
       },
       {
@@ -391,7 +385,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
               head: ["Entreprise et emplacement", "Ce qu’elle fait pour Writ"],
               rows: [
                 ["{siteHost}", "Héberge ce site Web."],
-                ["{waitlistHost}", "Conserve les inscriptions à la liste d’attente."],
+                ["{waitlistHost}", "Conserve les inscriptions à la liste d’attente que nous détenons encore."],
               ],
             },
           },
