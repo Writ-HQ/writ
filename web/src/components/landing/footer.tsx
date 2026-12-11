@@ -78,12 +78,12 @@ export function Footer() {
               <LinkColumn
                 title={f("product")}
                 links={[
-                  { label: t("overview.contacts.title"), href: "/#contacts" },
-                  { label: t("overview.lists.title"), href: "/#overview" },
-                  { label: t("overview.email.title"), href: "/#email" },
-                  { label: t("overview.social.title"), href: "/#social" },
-                  { label: t("overview.volunteers.title"), href: "/#volunteers" },
-                  { label: t("overview.consent.title"), href: "/#consent" },
+                  { label: t("overview.contacts.title"), href: "/features#contacts" },
+                  { label: t("overview.lists.title"), href: "/features#overview" },
+                  { label: t("overview.email.title"), href: "/features#email" },
+                  { label: t("overview.social.title"), href: "/features#social" },
+                  { label: t("overview.volunteers.title"), href: "/features#volunteers" },
+                  { label: t("overview.consent.title"), href: "/features#consent" },
                 ]}
               />
               <LinkColumn
@@ -115,7 +115,7 @@ export function Footer() {
                   { label: f("help"), href: "/contact" },
                   { label: f("changelog"), href: "/changelog" },
                   { label: f("brand"), href: "/brand" },
-                  { label: f("security"), href: "/#security" },
+                  { label: f("security"), href: "/security" },
                   { label: f("accessibility"), href: "/accessibility" },
                 ]}
               />

@@ -15,8 +15,8 @@
     },
     "nav": {
       "home": "Accueil de Writ",
-      "product": "Fonctionnalités",
-      "solutions": "Solutions",
+      "useCases": "Cas d’utilisation",
+      "features": "Fonctionnalités",
       "company": "Entreprise",
       "login": "Se connecter",
       "demo": "Voir une démo",
@@ -28,9 +28,8 @@
       "help": "Centre d'aide",
       "privacy": "Confidentialité",
       "security": "Sécurité",
-      "featureCard": "En savoir plus sur le projet pilote",
       "manifesto": "Manifeste",
-      "solutionsCard": "Voir à qui s’adresse Writ",
+      "useCasesCard": "Voir à qui s’adresse Writ",
       "companyCard": "Lire notre manifeste"
     },
     "hero": {
@@ -477,6 +476,132 @@
       }
     },
     "signUp": "Créer un compte"
+  },
+  "Features": {
+    "metaTitle": "Fonctionnalités",
+    "badge": "Fonctionnalités",
+    "title": "Tout ce que fait Writ, au même endroit.",
+    "subtitle": "Contacts, dossiers, courriels, pétitions et plus encore. Le tout dans les deux langues.",
+    "cards": {
+      "contacts": {
+        "title": "Tout le monde au même endroit.",
+        "desc": "Les personnes et les ménages, avec tout leur historique."
+      },
+      "casework": {
+        "title": "Rien ne reste en attente.",
+        "desc": "Suivez chaque demande, du premier appel à la réponse. Les dossiers inactifs sont signalés."
+      },
+      "automatic": {
+        "title": "Des courriels qui partent seuls.",
+        "desc": "Accueil, anniversaires et rappels. Vous activez chacun."
+      },
+      "lists": {
+        "title": "Des listes toujours à jour.",
+        "desc": "Choisissez par étiquette, ville ou langue. Elles se mettent à jour seules."
+      },
+      "consent": {
+        "title": "Le consentement, noté.",
+        "desc": "Qui a dit oui, à quoi et quand. Les refus sont respectés."
+      },
+      "forms": {
+        "title": "Des formulaires bilingues.",
+        "desc": "Une page pour s’inscrire. Partagez le lien ou ajoutez-la à votre site."
+      },
+      "payments": {
+        "title": "Soyez payé par un lien.",
+        "desc": "Une fois ou chaque mois, directement dans votre propre compte Stripe."
+      },
+      "tasks": {
+        "title": "Une liste de tâches commune.",
+        "desc": "Ce qu’il y a à faire, qui s’en charge et pour quand."
+      },
+      "volunteers": {
+        "title": "Des quarts bien remplis.",
+        "desc": "Les gens s’inscrivent eux-mêmes. Writ compte leurs heures."
+      },
+      "petitions": {
+        "title": "Des pétitions fiables.",
+        "desc": "Chaque signature est confirmée par courriel."
+      },
+      "memberships": {
+        "title": "Des membres qui restent.",
+        "desc": "Voyez qui est actif et qui arrive à échéance. Writ peut le leur rappeler avant."
+      }
+    },
+    "pictures": {
+      "household": "Même ménage",
+      "volunteer": "Bénévole",
+      "case": "Dossier 142",
+      "caseTitle": "Renouvellement de passeport",
+      "step1": "Reçu",
+      "step2": "Confié à Jordan",
+      "step3": "Réponse de l’organisme",
+      "step4": "Fermé",
+      "auto1": "Bienvenue",
+      "auto2": "Bon anniversaire",
+      "auto3": "Rappel de dossier inactif",
+      "tag1": "Infolettre",
+      "tag2": "Moncton",
+      "tag3": "Français",
+      "list": "Moncton, en français",
+      "listCount": "214 personnes",
+      "email": "Courriel",
+      "phone": "Téléphone",
+      "sms": "Texto",
+      "yes": "A dit oui",
+      "no": "A dit non",
+      "form_en": {
+        "language": "English",
+        "title": "Stay in touch",
+        "field": "Your email",
+        "button": "Sign me up"
+      },
+      "form_fr": {
+        "language": "Français",
+        "title": "Restons en contact",
+        "field": "Votre courriel",
+        "button": "Je m’inscris"
+      },
+      "payLink": "Lien de paiement envoyé",
+      "payAmount": "25 $ par mois",
+      "paid": "Payé",
+      "task1": "Appeler le propriétaire",
+      "task2": "Réserver la salle",
+      "task3": "Imprimer les dépliants",
+      "shift": "Banque alimentaire, matin",
+      "shiftWhen": "Samedi, de 9 h à midi",
+      "shiftSpots": "1 place libre",
+      "petition": "Gardons la bibliothèque ouverte",
+      "petitionCount": "1 440 signatures sur 2 000",
+      "active": "Actif",
+      "renewed": "Renouvelé",
+      "ending": "Bientôt échu"
+    },
+    "spotlight": {
+      "email": "Écrivez-le une fois, en anglais, en français ou dans les deux langues. Writ détermine qui doit le recevoir, et qui ne le doit pas.",
+      "social": "Les messages de Facebook et d’Instagram arrivent au même endroit, à côté de tout ce que vous savez de la personne."
+    },
+    "compared": {
+      "eyebrow": "En comparaison",
+      "title": "Mieux qu’un tableur.",
+      "intro": "Un tableur retient des noms. Writ retient des personnes.",
+      "what": "Ce qu’il fait",
+      "sheet": "Tableur",
+      "yes": "Oui",
+      "no": "Non",
+      "hand": "À la main",
+      "r1": "Conserve les noms et les adresses",
+      "r2": "Note qui a accepté d’avoir de vos nouvelles",
+      "r3": "Trouve les personnes inscrites deux fois",
+      "r4": "Écarte les personnes désabonnées",
+      "r5": "Signale les demandes restées sans suite",
+      "r6": "Ne montre à chaque bénévole que ses listes",
+      "r7": "Note qui a exporté quoi"
+    },
+    "closing": {
+      "title": "Rassemblez votre monde.",
+      "body": "Essayez Writ avec votre propre liste, ou laissez-nous vous le montrer."
+    }
   },
   "Auth": {
     "home": "Accueil de Writ",
@@ -1179,6 +1304,156 @@
       "linkedin": "Bannière LinkedIn",
       "ask": "Vous voulez utiliser notre marque d’une façon non prévue ici, ou écrire un article sur nous? <link>Écrivez-nous</link>.",
       "subject": "La marque Writ"
+    }
+  },
+  "Security": {
+    "bar": "Sécurité",
+    "policies": "Politiques",
+    "title": "La sécurité chez Writ",
+    "subtitle": "Les gens vous confient leur nom et leur histoire. Voici comment Writ les protège.",
+    "sections": {
+      "apart": "Séparées de toutes les autres",
+      "canada": "Au Canada, et chiffrées",
+      "signIn": "La connexion",
+      "roles": "Qui peut faire quoi",
+      "log": "La trace de ce qui s’est passé",
+      "files": "Fichiers, courriels et paiements",
+      "control": "Vous gardez le contrôle",
+      "status": "Où nous en sommes",
+      "report": "Signaler un problème"
+    },
+    "hero": {
+      "title": "Vos données restent à vous.",
+      "body": "Writ sert des gens qui se font concurrence. Garder chaque organisation à part passe donc avant tout le reste.",
+      "apart": {
+        "title": "À part",
+        "body": "Aucune autre organisation ne peut atteindre vos données."
+      },
+      "canada": {
+        "title": "Au Canada",
+        "body": "Dans des centres de données canadiens, chiffrées."
+      },
+      "signIn": {
+        "title": "En deux étapes",
+        "body": "Un mot de passe seul n’ouvre jamais Writ."
+      }
+    },
+    "walls": {
+      "label": "Trois organisations côte à côte. Vous voyez les gens de la vôtre; les deux autres vous sont fermées.",
+      "yours": "Votre organisation",
+      "other1": "Une autre organisation",
+      "other2": "Une autre organisation",
+      "seen": "Visible par votre équipe",
+      "hidden": "Fermée pour vous, et vous pour elle"
+    },
+    "apart": {
+      "intro": "Deux campagnes d’une même circonscription pourraient utiliser Writ. Aucune des deux ne le saurait.",
+      "p1": "<b>La base de données garde les murs.</b> Chaque fiche appartient à une seule organisation, et la base de données elle-même refuse de la montrer à une autre. Une erreur dans notre code n’ouvre pas la porte.",
+      "p2": "<b>Chaque demande est vérifiée.</b> Writ confirme chaque fois que vous faites partie de l’équipe. Pour les autres, c’est comme s’il n’y avait rien.",
+      "p3": "<b>Bureaux et campagnes ne se mélangent jamais.</b> Writ refuse d’importer dans une campagne une liste exportée d’un bureau de circonscription."
+    },
+    "canada": {
+      "intro": "Writ est conçu pour conserver vos données dans la région Canada (Centre) d’Amazon Web Services.",
+      "p1": "<b>Chiffrées en transit et au repos.</b> Cela comprend la connexion à votre navigateur, la base de données et vos fichiers.",
+      "p2": "<b>Jamais vendues, partagées ni utilisées pour entraîner l’IA.</b> Elles ne servent qu’à vous offrir Writ. Cela comprend les données sur les électeurs.",
+      "p3": "<b>Aucun suivi sur ce site.</b> Ni outils d’analyse, ni publicité, ni pixels de réseaux sociaux.",
+      "more": "Si vous connectez Facebook, Instagram ou Stripe, ce qui passe par eux suit leurs propres conditions. Consultez nos <link>sous-traitants</link>."
+    },
+    "signIn": {
+      "intro": "Toute votre équipe se connecte avec une deuxième étape, ou avec une clé d’accès. Sans exception, même pour les propriétaires.",
+      "methods": {
+        "passkey": {
+          "title": "Clé d’accès",
+          "body": "Votre empreinte, votre visage ou le NIP de l’appareil. Le choix le plus sûr."
+        },
+        "app": {
+          "title": "Appli d’authentification",
+          "body": "Un code à six chiffres sur votre téléphone."
+        },
+        "key": {
+          "title": "Clé de sécurité",
+          "body": "Une petite clé à brancher ou à toucher."
+        }
+      },
+      "p1": "<b>Deviner ne sert à rien.</b> Cinq mots de passe ou codes erronés verrouillent le compte.",
+      "p2": "<b>Les connexions restent sur le serveur.</b> Votre navigateur ne garde qu’un témoin chiffré, que les scripts de la page ne peuvent pas lire.",
+      "p3": "<b>Tout changement demande qui vous êtes.</b> Pour ajouter ou retirer un moyen de connexion, il faut d’abord prouver que c’est bien vous.",
+      "more": "Notre guide sur <link>la connexion</link> explique comment configurer chaque moyen."
+    },
+    "roles": {
+      "intro": "Chaque personne ne voit que ce dont son rôle a besoin. Vous choisissez le rôle en l’invitant et pouvez le changer en tout temps.",
+      "can": "Ce qu’ils peuvent faire",
+      "yes": "Oui",
+      "no": "Non",
+      "names": {
+        "owner": "Propriétaire",
+        "admin": "Admin.",
+        "staff": "Personnel",
+        "volunteer": "Bénévole"
+      },
+      "rows": {
+        "lists": "Voir les listes qu’on leur confie",
+        "people": "Travailler avec les gens et les dossiers",
+        "write": "Rédiger courriels et publications, répondre aux messages",
+        "send": "Envoyer les courriels et approuver les publications",
+        "export": "Importer et exporter des gens",
+        "team": "Gérer l’équipe",
+        "log": "Lire le journal d’activité, gérer la facturation"
+      }
+    },
+    "log": {
+      "intro": "Les exportations, importations, changements de rôle, suppressions et envois sont consignés sur-le-champ : qui, et quand. Les propriétaires peuvent lire le journal dans les paramètres. Personne ne peut le modifier, pas même un propriétaire.",
+      "e1": {
+        "what": "Jordan Lee a exporté tout le monde",
+        "when": "Aujourd’hui, 9 h 14"
+      },
+      "e2": {
+        "what": "Sam Roy a donné à Alex Tremblay le rôle Personnel",
+        "when": "Hier, 16 h 2"
+      },
+      "e3": {
+        "what": "Jordan Lee a envoyé le courriel « Horaire des fêtes »",
+        "when": "Lundi, 10 h 30"
+      },
+      "caption": "Un exemple, avec des noms fictifs."
+    },
+    "files": {
+      "intro": "Ce que les gens vous envoient demande aussi du soin.",
+      "p1": "<b>Les documents sont d’abord analysés.</b> Un fichier ajouté à un dossier est vérifié avant que quiconque puisse l’ouvrir. S’il contient un logiciel malveillant, il est supprimé.",
+      "p2": "<b>Les photos perdent leur position.</b> Writ retire les détails cachés, comme le lieu de prise de vue, des images que vous publiez ou envoyez.",
+      "p3": "<b>Writ ne voit jamais les numéros de carte.</b> Les paiements se font sur les pages de Stripe et vont directement dans votre propre compte Stripe.",
+      "p4": "<b>Aucun mouchard dans les courriels.</b> Writ ne vérifie pas qui a ouvert un message, et chaque envoi contient un lien de désabonnement."
+    },
+    "control": {
+      "intro": "Ce sont vos données : vous décidez de leur sort.",
+      "p1": "<b>Emportez-les.</b> Les propriétaires et les administrateurs peuvent exporter les gens dans un fichier. Seule la personne qui l’a demandé peut le télécharger, pendant 24 heures.",
+      "p2": "<b>Répondez à une demande.</b> Si quelqu’un veut savoir ce que vous détenez à son sujet, un seul rapport rassemble tout.",
+      "p3": "<b>Effacez pour de bon.</b> Quand quelqu’un demande à être oublié, nous l’effaçons, et une importation ultérieure ne peut pas le ramener.",
+      "more": "Notre guide sur <link>la confidentialité et vos données</link> décrit les étapes."
+    },
+    "status": {
+      "intro": "Nous préférons vous dire ce qui n’est pas encore fait plutôt que de vous laisser le découvrir.",
+      "test": {
+        "title": "Test d’intrusion",
+        "body": "Pas encore fait. Nous prévoyons demander à des experts indépendants d’essayer d’entrer avant le lancement de Writ."
+      },
+      "cert": {
+        "title": "Certifications",
+        "body": "Aucune pour l’instant. Writ ne détient ni SOC 2 ni ISO 27001."
+      },
+      "pilot": {
+        "title": "En développement",
+        "body": "Writ ouvre un projet pilote. Cette page décrit sa conception, et certaines fonctionnalités ne sont pas encore activées."
+      }
+    },
+    "report": {
+      "intro": "Vous avez trouvé une faille? Dites-le-nous avant d’en parler à d’autres, pour que nous puissions la corriger d’abord.",
+      "p1": "<b>Dites-nous comment.</b> La page, les étapes et ce qui s’est passé. Une capture d’écran aide.",
+      "p2": "<b>Laissez les données des gens tranquilles.</b> Si vous en voyez, arrêtez-vous là, sans les garder ni les partager.",
+      "p3": "<b>Ne nuisez pas aux autres.</b> Merci de ne pas inonder Writ de trafic ni de tenter de piéger notre équipe.",
+      "strip": "Nous lisons chaque signalement.",
+      "button": "Signaler un problème",
+      "subject": "Signalement de sécurité"
     }
   },
   "PublicPage": {

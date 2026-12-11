@@ -117,7 +117,8 @@ function useSearchItems(legal: Record<LegalSlug, string>): SearchItem[] {
     page("manifesto", "/manifesto"),
     page("changelog", "/changelog"),
     page("brand", "/brand"),
-    page("security", "/#security"),
+    page("security", "/security"),
+    { label: t("nav.features"), href: "/features" },
     ...LEGAL_DOCS.map((slug) => ({ label: legal[slug], href: `/${slug}` })),
     ...(["q1", "q2", "q3", "q4", "q5", "q6", "q7"] as const).map((q) => ({ label: t(`faq.${q}.q`), href: "/#faq", note: t("footer.help") })),
   ];

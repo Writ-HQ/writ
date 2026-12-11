@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import {
   ArrowRight,
@@ -11,7 +11,6 @@ import {
   LayersSolid,
   LedgerSolid,
   LifebuoySolid,
-  ListSolid,
   LockSolid,
   MailSolid,
   NewspaperSolid,
@@ -127,7 +126,7 @@ function Dropdown({ label, items, card }: { label: string; items: MenuItem[]; ca
       <button
         type="button"
         aria-haspopup="true"
-        className="flex h-16 items-center gap-1 px-2.5 text-sm leading-[14px] font-semibold text-ink transition-colors"
+        className="flex h-16 items-center gap-1 px-2.5 text-sm leading-[14px] font-semibold whitespace-nowrap max-xl:px-2 text-ink transition-colors"
       >
         {label}
         <ChevronDown className="h-3 w-3 transition-transform group-focus-within:rotate-180 group-hover:rotate-180" />
@@ -146,17 +145,32 @@ function Dropdown({ label, items, card }: { label: string; items: MenuItem[]; ca
   );
 }
 
+// A navbar link with no menu of its own.
+function NavLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="flex h-16 items-center px-2.5 text-sm leading-[14px] font-semibold whitespace-nowrap max-xl:px-2 text-ink transition-colors">
+      {children}
+    </Link>
+  );
+}
+
+// A menu's entries in the small-screen menu, under its name.
+function PhoneGroup({ label, items }: { label: string; items: MenuItem[] }) {
+  return (
+    <div className="border-b border-line py-2">
+      <p className="px-2.5 pb-1 text-[11px] font-medium text-muted uppercase">{label}</p>
+      <Glide>
+        {items.map((item) => (
+          <MenuEntry key={item.label} item={item} />
+        ))}
+      </Glide>
+    </div>
+  );
+}
+
 function useMenus() {
   const t = useTranslations("Landing");
-  const product: MenuItem[] = [
-    { label: t("overview.contacts.title"), desc: t("overview.contacts.desc"), href: "/#contacts", icon: UsersSolid },
-    { label: t("overview.lists.title"), desc: t("overview.lists.desc"), href: "/#overview", icon: ListSolid },
-    { label: t("overview.casework.title"), desc: t("overview.casework.desc"), href: "/#casework", icon: BriefcaseSolid },
-    { label: t("overview.email.title"), desc: t("overview.email.desc"), href: "/#email", icon: MailSolid },
-    { label: t("overview.social.title"), desc: t("overview.social.desc"), href: "/#social", icon: ChatSolid },
-    { label: t("overview.volunteers.title"), desc: t("overview.volunteers.desc"), href: "/#volunteers", icon: LayersSolid },
-  ];
-  const solutions: MenuItem[] = [
+  const useCases: MenuItem[] = [
     { label: t("builtFor.offices.title"), href: "/#built-for", icon: BriefcaseSolid },
     { label: t("builtFor.campaigns.title"), href: "/#built-for", icon: UsersSolid },
     { label: t("builtFor.advocacy.title"), href: "/#built-for", icon: ChatSolid },
@@ -169,10 +183,10 @@ function useMenus() {
     { label: t("nav.blog"), icon: NewspaperSolid },
     { label: t("nav.help"), href: "/contact", icon: LifebuoySolid },
     { label: t("nav.contact"), href: "/contact", icon: MailSolid },
-    { label: t("nav.security"), href: "/#security", icon: ShieldSolid },
+    { label: t("nav.security"), href: "/security", icon: ShieldSolid },
     { label: t("nav.privacy"), href: "/privacy", icon: LockSolid },
   ];
-  return { product, solutions, company };
+  return { useCases, company };
 }
 
 export function AnnouncementBar() {
@@ -231,22 +245,20 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 h-16 bg-white/[0.02]">
       <ProgressiveBlur />
-      <div className="relative z-10 mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 sm:gap-10 sm:px-8 lg:px-16">
+      <div className="relative z-10 mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 sm:gap-10 sm:px-8 lg:gap-4 xl:gap-10 lg:px-16">
         <Link href="/" aria-label={t("home")} className="flex items-center gap-2">
           <Logo />
         </Link>
 
-        <nav aria-label={t("menu")} className="hidden items-center gap-0 lg:flex xl:gap-4 [&:has(>div:hover)>div:not(:hover)>button]:text-ink/45 [&:has(>div:focus-within)>div:not(:focus-within)>button]:text-ink/45">
-          <Dropdown label={t("product")} items={menus.product} card={{ caption: t("featureCard"), sky: "dusk", href: "/contact" }} />
-          <Dropdown label={t("solutions")} items={menus.solutions} card={{ caption: t("solutionsCard"), sky: "day", href: "/#built-for" }} />
+        <nav aria-label={t("menu")} className="hidden items-center gap-0 lg:flex xl:gap-4 [&:has(>div:hover)>a]:text-ink/45 [&:has(>div:hover)>div:not(:hover)>button]:text-ink/45 [&:has(>div:focus-within)>a]:text-ink/45 [&:has(>div:focus-within)>div:not(:focus-within)>button]:text-ink/45">
+          <Dropdown label={t("useCases")} items={menus.useCases} card={{ caption: t("useCasesCard"), sky: "day", href: "/#built-for" }} />
+          <NavLink href="/features">{t("features")}</NavLink>
           <Dropdown label={t("company")} items={menus.company} card={{ caption: t("companyCard"), sky: "dawn", href: "/manifesto" }} />
-          <Link href="/docs" className="flex h-16 items-center px-2.5 text-sm leading-[14px] font-semibold text-ink">
-            {t("docs")}
-          </Link>
+          <NavLink href="/docs">{t("docs")}</NavLink>
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/login" className="hidden h-8 items-center rounded-full px-4 text-sm whitespace-nowrap leading-[18px] font-medium hover:bg-ink/5 md:inline-flex">
+          <Link href="/login" className="hidden h-8 items-center rounded-full px-4 text-sm whitespace-nowrap leading-[18px] font-medium hover:bg-ink/5 md:inline-flex lg:max-xl:px-2">
             {t("login")}
           </Link>
           <Pill variant="outline" size="sm" href="/contact" className="max-md:hidden">
@@ -258,23 +270,18 @@ export function Navbar() {
 
           {/* Small screens: the same links in a disclosure. */}
           <PhoneMenu label={t("menu")}>
-            {[
-              [t("product"), menus.product],
-              [t("solutions"), menus.solutions],
-              [t("company"), menus.company],
-            ].map(([label, items]) => (
-              <div key={label as string} className="border-b border-line py-2 last:border-0">
-                <p className="px-2.5 pb-1 text-[11px] font-medium text-muted uppercase">{label as string}</p>
-                <Glide>
-                  {(items as MenuItem[]).map((item) => (
-                    <MenuEntry key={item.label} item={item} />
-                  ))}
-                </Glide>
-              </div>
-            ))}
-            <Glide className="py-2">
-              <MenuEntry item={{ label: t("docs"), href: "/docs", icon: LedgerSolid }} />
-            </Glide>
+            <PhoneGroup label={t("useCases")} items={menus.useCases} />
+            <div className="border-b border-line py-2">
+              <Glide>
+                <MenuEntry item={{ label: t("features"), href: "/features", icon: LayersSolid }} />
+              </Glide>
+            </div>
+            <PhoneGroup label={t("company")} items={menus.company} />
+            <div className="py-2">
+              <Glide>
+                <MenuEntry item={{ label: t("docs"), href: "/docs", icon: LedgerSolid }} />
+              </Glide>
+            </div>
             <div className="flex items-center justify-end gap-3 pt-3">
               <div className="flex gap-2">
                 <Link href="/login" className="inline-flex items-center text-[13px] font-medium">

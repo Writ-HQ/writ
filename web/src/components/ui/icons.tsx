@@ -395,6 +395,13 @@ export const Shield = (p: IconProps) => (
   </Icon>
 );
 
+export const Phone = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="7" y="3" width="10" height="18" rx="2" />
+    <path d="M11 17.5h2" />
+  </Icon>
+);
+
 export const Lock = (p: IconProps) => (
   <Icon {...p}>
     <rect x="5" y="10.5" width="14" height="10" rx="2" />

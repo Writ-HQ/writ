@@ -143,7 +143,7 @@ export function LegalPage({
           title: t("related"),
           links: [
             { label: contact("contact"), href: "/contact" },
-            { label: contact("security"), href: "/#security" },
+            { label: contact("security"), href: "/security" },
           ],
         },
       ]}
