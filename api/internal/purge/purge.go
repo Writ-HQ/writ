@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/activities"
+	"github.com/Writ-HQ/writ/api/internal/apikeys"
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
@@ -252,22 +253,30 @@ type Purged struct {
 	// hours of people purged, and holds on shifts that ran out
 	// (decision 0063).
 	Volunteering int64
-	// Pictures are those of the posts removed, and those on no post for
-	// social.LooseMediaKept (decision 0034), files and rows.
+	// Pictures are those of the posts removed, those on no post for
+	// social.LooseMediaKept (decision 0034), files and rows, and those of
+	// signup forms deleted earlier than Periods.Deleted ago (decision
+	// 0045), files only: the form stays, marked deleted.
 	Pictures int64
 	// WebhookDeliveries are deliveries older than webhooks.DeliveriesKept
 	// (decision 0059). They hold ids only, so their removal is not
 	// recorded in the audit log.
 	WebhookDeliveries int64
-	AuditEvents       int64
-	SecurityEvents    int64
+	// APIKeyUses are API keys' per-day request counts older than
+	// apikeys.UsesKept (decision 0056). They hold ids only, so their
+	// removal is not recorded in the audit log.
+	APIKeyUses     int64
+	AuditEvents    int64
+	SecurityEvents int64
 }
 
 // Retention removes what has been kept longer than the periods allow, as
 // of now: people and cases deleted earlier than p.Deleted ago, import
 // files unchanged for p.ImportFiles, and audit and security events older
 // than p.Logs, and scheduled posts deleted earlier than p.Deleted ago,
-// with their pictures, and pictures on no post for a day; documents on
+// with their pictures, and pictures on no post for a day; the pictures of
+// signup forms deleted earlier than p.Deleted ago; API keys' per-day
+// counts older than a year; documents on
 // cases deleted earlier than p.Deleted ago, and on cases closed longer
 // than p.ClosedCaseDocuments.
 // Conversations and comment threads in the social inbox someone deleted
@@ -309,6 +318,7 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.Pictures += got.Pictures
 		out.AuditEvents += got.AuditEvents
 		out.WebhookDeliveries += got.WebhookDeliveries
+		out.APIKeyUses += got.APIKeyUses
 	}
 	err = database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
 		var err error
@@ -427,6 +437,11 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		pictureKeys = append(pictureKeys, loose...)
+		formPictures, err := forms.PurgeDeletedPictures(ctx, tx, deleted)
+		if err != nil {
+			return err
+		}
+		pictureKeys = append(pictureKeys, formPictures...)
 		out.Pictures = int64(len(pictureKeys))
 		filesBefore := now.Add(-p.ImportFiles)
 		if keys, err = imports.ClearFiles(ctx, tx, &filesBefore); err != nil {
@@ -439,6 +454,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		if out.WebhookDeliveries, err = webhooks.Purge(ctx, tx, now); err != nil {
+			return err
+		}
+		if out.APIKeyUses, err = apikeys.PurgeUses(ctx, tx, now); err != nil {
 			return err
 		}
 		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations+out.Activities+out.Tasks+out.Memberships+out.Volunteering == 0 {

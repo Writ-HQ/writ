@@ -41,11 +41,14 @@ campaign ask, with room to say why.
   framed confirm button could be clicked by a trick. Embedding is safe
   for the tenant: nothing counts until the person confirms from email.
 
+## Purge
+
+`purge retention` deletes the picture file of a form deleted more than
+90 days ago and clears it from the form, which stays deleted (added
+2026-12-11, issue #167).
+
 ## Not done
 
-- A deleted form's picture is not removed from storage by the purge. It
-  is no longer served (the form is gone), but it stays. Listed in
-  docs/before-launch.md.
 - No page builder, sections, colours or custom domains. If tenants ask,
   that is a separate decision.
 - The picture is not resized for small screens; at most 8 MB, it is

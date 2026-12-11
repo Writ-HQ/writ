@@ -203,6 +203,21 @@ func (q *Queries) LockAPIKeys(ctx context.Context) error {
 	return err
 }
 
+const purgeUses = `-- name: PurgeUses :execrows
+DELETE FROM api_key_uses WHERE day < $1::date
+`
+
+// PurgeUses removes the per-day request counts from before the day given
+// (decision 0056). Only the purge tool runs it, as writ_owner, while
+// purging.
+func (q *Queries) PurgeUses(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeUses, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const requestsSince = `-- name: RequestsSince :many
 SELECT api_key_id, sum(requests)::bigint AS requests FROM api_key_uses
 WHERE api_key_id = ANY($1::uuid[]) AND day >= $2::date

@@ -27,3 +27,10 @@ func PurgeSubmissionsOf(ctx context.Context, tx pgx.Tx, personIDs []uuid.UUID) (
 func PurgeUnconfirmed(ctx context.Context, tx pgx.Tx, before time.Time) (int64, error) {
 	return formsdb.New(tx).PurgeUnconfirmed(ctx, before)
 }
+
+// PurgeDeletedPictures takes the picture off each form deleted before the
+// time given, and returns the files' keys for the purge to delete from
+// storage once its transaction commits (decision 0045).
+func PurgeDeletedPictures(ctx context.Context, tx pgx.Tx, before time.Time) ([]string, error) {
+	return formsdb.New(tx).ClearDeletedPictures(ctx, &before)
+}

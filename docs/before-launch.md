@@ -58,9 +58,9 @@ here as its checks pass.
 - [ ] **Stripe Connect platform terms.** Read Stripe's Connect platform
       agreement and the controller-properties responsibilities (Stripe
       takes losses, accounts pay fees) with whoever answers #123.
-- [ ] **Pictures of deleted signup forms.** `purge retention` does not
-      yet delete the picture file of a deleted form (decision 0045). Add
-      it with the other file clean-ups.
+- [x] **Pictures of deleted signup forms.** Done 2026-12-11: `purge
+      retention` deletes the picture file of a form deleted more than 90
+      days ago and clears it from the form (decision 0045).
 
 - [ ] **Zitadel is self-hosted in AWS ca-central-1.** Development uses
       Zitadel Cloud in a US region. Names, email addresses and sign-in
@@ -519,9 +519,9 @@ here as its checks pass.
     after launch), breach notice (72 hours) and deletion (90 days);
   - name a privacy officer.
 
-- **API key usage rows.** `api_key_uses` gains a row per key a day and
-  nothing removes them yet. Add them to `purge retention` (older than a
-  year, say) before keys see real use. See decision 0056.
+- **API key usage rows.** Done 2026-12-11: `purge retention` deletes
+  `api_key_uses` rows older than a year (`apikeys.UsesKept`). See
+  decision 0056.
 
 - **Webhooks: key and egress.** Before webhooks work in a deployed
   environment:

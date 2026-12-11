@@ -55,3 +55,9 @@ WHERE id = sqlc.arg(id) AND (last_used_at IS NULL OR last_used_at < now() - inte
 INSERT INTO api_key_uses (tenant_id, api_key_id, day, requests)
 VALUES (current_tenant_id(), sqlc.arg(api_key_id), (now() AT TIME ZONE 'UTC')::date, 1)
 ON CONFLICT (tenant_id, api_key_id, day) DO UPDATE SET requests = api_key_uses.requests + 1;
+
+-- PurgeUses removes the per-day request counts from before the day given
+-- (decision 0056). Only the purge tool runs it, as writ_owner, while
+-- purging.
+-- name: PurgeUses :execrows
+DELETE FROM api_key_uses WHERE day < sqlc.arg(before)::date;
