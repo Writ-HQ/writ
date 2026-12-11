@@ -193,17 +193,19 @@ run "staging_shape" {
   assert {
     condition = ({ for e in module.zitadel_setup[0].containers[0].environment : e.name => e.value if contains([
       "ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_FORCEMFA", "ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWREGISTER",
+      "ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_PASSWORDLESSTYPE",
       "ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_ACCESSTOKENLIFETIME", "ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_ALLOWEDLANGUAGES",
       "ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED", "ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED",
       ], e.name) } == {
       ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_FORCEMFA             = "true"
       ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWREGISTER        = "false"
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_PASSWORDLESSTYPE     = "1"
       ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_ACCESSTOKENLIFETIME = "1h"
       ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_ALLOWEDLANGUAGES    = "en,fr"
       ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED   = "true"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED        = "true"
     })
-    error_message = "The instance starts with a second factor required, no registration, one-hour access tokens, English and French, and Login V2."
+    error_message = "The instance starts with a second factor required, passkeys allowed, no registration, one-hour access tokens, English and French, and Login V2."
   }
   assert {
     condition     = jsonencode(module.zitadel_init[0].containers[0].command) == jsonencode(["init", "zitadel"]) && jsonencode([for s in module.zitadel_init[0].containers[0].secrets : s.name]) == jsonencode(["ZITADEL_DATABASE_POSTGRES_DSN"])

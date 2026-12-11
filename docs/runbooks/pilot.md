@@ -105,6 +105,11 @@ pages can reach the API".
 "Opening sign-up", the passkey item: this one does not wait for
 sign-up).
 
+On the local Zitadel (same version), a passkey alone satisfied Force
+MFA and a password alone was asked for a second factor (decision 0004,
+2026-12-11; `infra/zitadel/local/passkey-check.py`). Staging confirms it
+with a real device.
+
 **Check:** sign in with a passkey only. **Write down whether Force MFA
 accepted the passkey alone or asked for a second factor.** Read it from
 what Zitadel did, not from its documentation. Then repeat the token test

@@ -111,8 +111,10 @@ services:
       # As in AWS: access tokens for an hour, English and French, no
       # self-registration. A second factor is not forced locally, so a
       # fictional account signs in with its password alone; turn it on
-      # in the console to try the MFA flow.
+      # in the console to try the MFA flow. Passkeys allowed, as in AWS
+      # (infra/zitadel/local/passkey-check.py checks them against Force MFA).
       ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWREGISTER: "false"
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_PASSWORDLESSTYPE: "1"
       ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_ACCESSTOKENLIFETIME: 1h
       ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_ALLOWEDLANGUAGES: en,fr
 
