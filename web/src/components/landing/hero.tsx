@@ -77,7 +77,7 @@ function HeroTitle() {
     ));
 
   return (
-    <h1 className="text-[34px] leading-[33px] font-normal tracking-[-0.7px] sm:text-[40px] sm:leading-[38px] sm:tracking-[-0.8px]">
+    <h1 className="text-[34px] leading-[33px] max-[359px]:text-[28px] max-[359px]:leading-[28px] font-normal tracking-[-0.7px] sm:text-[40px] sm:leading-[38px] sm:tracking-[-0.8px]">
       <span className="sr-only">{t("title")}</span>
       <span aria-hidden="true" className="block">
         <span className="block whitespace-nowrap">
