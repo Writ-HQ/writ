@@ -44,11 +44,16 @@ export function problemPath(locale: Locale, problem: SignInProblem): string {
   return `/${locale}/sign-in/${problem}`;
 }
 
+/** Writ's own sign-up (decision 0069, phase 4), for Zitadel's auth request. */
+export function signUpPath(locale: Locale, authRequest: string, open: boolean): string {
+  return `/${locale}/signup?${new URLSearchParams({ authRequest, ...(open ? {} : { closed: "" }) })}`;
+}
+
 export type SignInOptions = {
   locale: Locale;
   /** A path under the locale; checked again by the route. */
   returnTo?: string;
-  /** "signup" opens Zitadel's registration form. */
+  /** "signup" asks to create an account. */
   screen?: "signup";
   /** "login" makes Zitadel ask for the user's credentials again. */
   prompt?: "login";

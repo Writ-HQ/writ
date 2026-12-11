@@ -79,11 +79,16 @@ func (s *Service) RequestReset(ctx context.Context, address, loginName, language
 	}
 	began := time.Now()
 	err := s.sendLink(ctx, loginName, language)
-	floor := resetFloor + time.Duration(rand.Int64N(int64(200*time.Millisecond))) //nolint:gosec // a delay, not a secret
+	s.atLeast(ctx, began, resetFloor)
+	return err
+}
+
+// atLeast waits until floor, and a little more, has passed since began.
+func (s *Service) atLeast(ctx context.Context, began time.Time, floor time.Duration) {
+	floor += time.Duration(rand.Int64N(int64(200 * time.Millisecond))) //nolint:gosec // a delay, not a secret
 	if rest := floor - time.Since(began); rest > 0 {
 		s.sleep(ctx, rest)
 	}
-	return err
 }
 
 func (s *Service) sendLink(ctx context.Context, loginName, language string) error {

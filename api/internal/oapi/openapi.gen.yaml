@@ -7820,6 +7820,175 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/request:
+    post:
+      operationId: readSignInRequest
+      summary: What a visitor came to the sign-in page for
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069).
+        Says whether Zitadel's auth request asks for a new account, and
+        whether anyone may create one (Zitadel's "Register allowed").
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInRequestCheck"
+      responses:
+        "200":
+          description: What the visitor came for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/sign-up:
+    post:
+      operationId: startSignUp
+      summary: Email a code to create an account
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069).
+        Emails a six-digit code, good for 30 minutes and five tries. An
+        address that already has an account is emailed that instead, and the
+        answer is the same. `403 sign_up_closed` unless Zitadel's "Register
+        allowed" is on; `503 provider_not_configured` when this server sends
+        no email.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpRequest"
+      responses:
+        "200":
+          description: The code is on its way.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignUpStarted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/sign-up/code:
+    post:
+      operationId: checkSignUpCode
+      summary: Check the emailed code
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069).
+        `400 wrong_code` for a wrong one, and `400 sign_in_expired` after
+        five of them or 30 minutes.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInCodeRequest"
+      responses:
+        "200":
+          description: The address is theirs; a password is next.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignUpVerified"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/sign-up/password:
+    post:
+      operationId: finishSignUp
+      summary: Create the account
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069).
+        Creates the account with this password, its address verified, and goes
+        on signing in. `422 password_not_accepted` when the password does not
+        meet the rules; `400 sign_in_expired` when the address got an account
+        in the meantime.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInPasswordRequest"
+      responses:
+        "200":
+          description: The account exists. What the sign-in asks for next.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/sign-in/forgot-password:
     post:
       operationId: requestPasswordReset
@@ -12046,6 +12215,65 @@ components:
             With `passkey` and `security_key`, the browser's new
             `PublicKeyCredential`, binary fields in base64url.
           additionalProperties: true
+    SignInRequestCheck:
+      type: object
+      additionalProperties: false
+      required: [auth_request_id]
+      properties:
+        auth_request_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+    SignInRequest:
+      type: object
+      additionalProperties: false
+      required: [create, sign_up_open]
+      properties:
+        create:
+          type: boolean
+          description: The visitor came to create an account.
+        sign_up_open:
+          type: boolean
+          description: Whether anyone may create one.
+    SignUpRequest:
+      type: object
+      additionalProperties: false
+      required: [auth_request_id, email, given_name, family_name, language]
+      properties:
+        auth_request_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          minLength: 3
+          maxLength: 200
+        given_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        family_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        language:
+          $ref: "#/components/schemas/PasswordResetLanguage"
+    SignUpStarted:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+    SignUpVerified:
+      type: object
+      additionalProperties: false
+      required: [state, password_rules]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        password_rules:
+          $ref: "#/components/schemas/PasswordRules"
     PasswordResetRequest:
       type: object
       additionalProperties: false
@@ -12131,8 +12359,8 @@ components:
       type: string
       description: >-
         Sealed by the API: where the sign-in has got to. The web app keeps
-        it in an httpOnly cookie for 10 minutes and sends it back
-        unchanged; it cannot read it.
+        it in an httpOnly cookie for 10 minutes (30 while creating an
+        account) and sends it back unchanged; it cannot read it.
       maxLength: 4000
     SignInMethods:
       type: object
@@ -12283,6 +12511,7 @@ components:
         - wrong_code
         - last_sign_in_method
         - password_not_accepted
+        - sign_up_closed
     ErrorDetailCode:
       type: string
       description: >-

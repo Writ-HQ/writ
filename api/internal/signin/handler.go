@@ -86,6 +86,8 @@ func failure(ctx context.Context, err error) response {
 		return response{status: http.StatusConflict, body: apierror.New(ctx, apierror.LastSignInMethod, "You could not sign in without this.")}
 	case errors.Is(err, ErrPasswordRules):
 		return response{status: http.StatusUnprocessableEntity, body: apierror.New(ctx, apierror.PasswordNotAccepted, "The password does not meet the rules.")}
+	case errors.Is(err, ErrSignUpClosed):
+		return response{status: http.StatusForbidden, body: apierror.New(ctx, apierror.SignUpClosed, "Accounts cannot be created right now.")}
 	case errors.Is(err, ErrNoMail):
 		return response{status: http.StatusServiceUnavailable, body: apierror.New(ctx, apierror.ProviderNotConfigured, "This server does not send email.")}
 	case errors.Is(err, ErrInvalid):

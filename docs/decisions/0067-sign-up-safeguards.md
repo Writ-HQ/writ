@@ -84,7 +84,8 @@ limits that let anyone sign up without being checked first.
 ## Not done
 
 - No rate limit on registering itself beyond Zitadel's and the
-  firewall's: Writ only sees a person after they sign in.
+  firewall's: Writ only sees a person after they sign in. (Writ's own
+  sign-up pages have one: decision 0069, phase 4.)
 
 ## Why
 

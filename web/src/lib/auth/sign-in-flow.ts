@@ -69,7 +69,11 @@ export async function runSignInStep(deps: SignInFlowDeps, prev: SignInView, form
   }
 
   if (!result.ok) return refused(deps, prev, result);
-  const step = result.data;
+  return signInView(deps, result.data);
+}
+
+/** The view for the API's step: keeps its state, or checks the callback. */
+export function signInView(deps: Pick<SignInFlowDeps, "saveState" | "clearState" | "appUrl">, step: SignInStep): SignInView {
   if (step.next === "done") {
     deps.clearState();
     const callback = step.callback_url ?? "";

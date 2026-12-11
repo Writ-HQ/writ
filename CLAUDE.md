@@ -133,7 +133,18 @@ and records each change as a security event. Forgotten passwords are in
 the API seals Zitadel's code into the link and the worker emails it
 (jobs signin.reset_link and signin.password_changed; the worker has
 SIGNIN_STATE_KEY, never the Zitadel token); a reset signs nobody in and
-unlocks nothing. Creating an account is next (phase 4).
+unlocks nothing. Creating an account is in (phase 4; on
+/signup?authRequest=..., where the log-in page sends an auth request with
+prompt=create; POST
+/v1/sign-in/request, /sign-up, /sign-up/code and /sign-up/password): name
+and email, an emailed six-digit code (30 minutes, five tries counted in
+table sign_ups, sealed, seen only by naming its id in app.sign_up_id;
+job signin.sign_up), a password, then a second step. Zitadel hears of
+the account only once the code is right. The API refuses it (403
+sign_up_closed) unless Zitadel's "Register allowed" is on, because
+Zitadel does not apply that to the login client; invited people need it
+on too. An address with an account gets the same answer and a different
+email. Google, Microsoft and Facebook are next (phase 5).
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)

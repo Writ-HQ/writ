@@ -35,6 +35,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
+	"github.com/Writ-HQ/writ/api/internal/signin"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -278,6 +279,9 @@ type Purged struct {
 	APIKeyUses     int64
 	AuditEvents    int64
 	SecurityEvents int64
+	// AccountSignUps are accounts being created, or that were, whose
+	// emailed code has run out (decision 0069).
+	AccountSignUps int64
 }
 
 // Retention removes what has been kept longer than the periods allow, as
@@ -333,7 +337,10 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 	}
 	err = database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
 		var err error
-		out.SecurityEvents, err = auth.PurgeSecurityEventsBefore(ctx, tx, now.Add(-p.Logs))
+		if out.SecurityEvents, err = auth.PurgeSecurityEventsBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
+			return err
+		}
+		out.AccountSignUps, err = signin.PurgeSignUps(ctx, tx, now)
 		return err
 	})
 	return out, err

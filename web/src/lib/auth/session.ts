@@ -17,6 +17,9 @@ export const SESSION_MAX_AGE_SECONDS = 12 * 60 * 60;
 /** How long a visitor has to finish signing in at Zitadel. */
 export const SIGN_IN_MAX_AGE_SECONDS = 10 * 60;
 
+/** The same for creating an account: an emailed code, a password, a second step. */
+export const SIGN_UP_MAX_AGE_SECONDS = 60 * 60;
+
 /**
  * Browsers drop cookies over about 4096 bytes, name and attributes
  * included, without saying so, and the visitor would then be sent to sign
@@ -85,8 +88,8 @@ export async function openSession(value: string | undefined, config: Keys, now: 
   return { sub, accessToken, accessTokenExpiresAt, signedInAt, ...(refreshToken ? { refreshToken } : {}) };
 }
 
-export function sealSignIn(attempt: SignInAttempt, config: Keys, now: number): Promise<string> {
-  return seal({ ...attempt }, SIGN_IN_TYPE, now + SIGN_IN_MAX_AGE_SECONDS, config, now);
+export function sealSignIn(attempt: SignInAttempt, config: Keys, now: number, maxAge = SIGN_IN_MAX_AGE_SECONDS): Promise<string> {
+  return seal({ ...attempt }, SIGN_IN_TYPE, now + maxAge, config, now);
 }
 
 export async function openSignIn(value: string | undefined, config: Keys, now: number): Promise<SignInAttempt | null> {
@@ -116,7 +119,8 @@ export function cookieNames(config: Pick<AuthConfig, "secure">) {
       options: { ...base, path: "/" },
     },
     signIn: {
-      // Sent only to the sign-in routes, and only for SIGN_IN_MAX_AGE_SECONDS.
+      // Sent only to the sign-in routes, and only for SIGN_IN_MAX_AGE_SECONDS
+      // (SIGN_UP_MAX_AGE_SECONDS to create an account).
       name: config.secure ? "__Secure-writ-sign-in" : "writ-sign-in",
       options: { ...base, path: "/api/auth", maxAge: SIGN_IN_MAX_AGE_SECONDS },
     },

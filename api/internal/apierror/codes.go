@@ -123,6 +123,8 @@ const (
 	LastSignInMethod Code = oapi.ErrorCodeLastSignInMethod
 	// PasswordNotAccepted: a new password does not meet the rules (422).
 	PasswordNotAccepted Code = oapi.ErrorCodePasswordNotAccepted
+	// SignUpClosed: the sign-in service lets nobody create an account (403).
+	SignUpClosed Code = oapi.ErrorCodeSignUpClosed
 )
 
 // Codes lists every error code.
@@ -166,6 +168,7 @@ var Codes = []Code{
 	WrongCode,
 	LastSignInMethod,
 	PasswordNotAccepted,
+	SignUpClosed,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

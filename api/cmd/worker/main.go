@@ -181,7 +181,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 
-	// Links to choose a new password (decision 0069) come to the worker
+	// Links to choose a new password and sign-up codes (decision 0069) come to the worker
 	// sealed with the API's SIGNIN_STATE_KEY. Without it they wait,
 	// retrying, until a worker with it takes them.
 	signInKey, err := signin.ParseStateKey(getenv("SIGNIN_STATE_KEY"))
@@ -227,6 +227,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	river.AddWorker(workers, resetLinks)
+	signUps, err := signin.NewSignUpWorker(pool, mailer, signInKey)
+	if err != nil {
+		return err
+	}
+	river.AddWorker(workers, signUps)
 	river.AddWorker(workers, &signin.PasswordChangedWorker{Users: resets, Mailer: mailer})
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})

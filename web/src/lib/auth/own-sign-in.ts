@@ -11,6 +11,7 @@ import { apiUrl } from "../api/server";
 // and the cookie that carries the API's sealed state between steps.
 
 export type SignInStep = components["schemas"]["SignInStep"];
+export type SignInRequest = components["schemas"]["SignInRequest"];
 export type SignInSetup = components["schemas"]["SignInSetup"];
 
 type Operation =
@@ -20,6 +21,10 @@ type Operation =
   | "code"
   | "setup"
   | "setup/finish"
+  | "request"
+  | "sign-up"
+  | "sign-up/code"
+  | "sign-up/password"
   | "forgot-password"
   | "reset-password/check"
   | "reset-password";
@@ -38,7 +43,7 @@ const TIMEOUT_MS = 10_000;
 
 /**
  * One step: POST /v1/sign-in/<operation>. Every operation answers a
- * SignInStep but setup, which answers a SignInSetup, and those of a
+ * SignInStep but request, setup, and those of a new account or a
  * forgotten password.
  */
 export async function callSignIn<T = SignInStep>(
@@ -72,10 +77,13 @@ export function methodsCookie(secure: boolean, kind: "confirming" | "confirmed")
   return { name: secure ? `__Host-${name}` : name, options: stepCookie(secure).options };
 }
 
-/** The cookie holding the API's sealed state, for ten minutes. */
-export function stepCookie(secure: boolean) {
+/** How long the API's state for a new account lasts: its emailed code's half hour. */
+export const SIGN_UP_STEP_SECONDS = 30 * 60;
+
+/** The cookie holding the API's sealed state, for ten minutes unless said. */
+export function stepCookie(secure: boolean, maxAge = 600) {
   return {
     name: secure ? "__Host-writ-sign-in-step" : "writ-sign-in-step",
-    options: { httpOnly: true, secure, sameSite: "lax" as const, path: "/", maxAge: 600 },
+    options: { httpOnly: true, secure, sameSite: "lax" as const, path: "/", maxAge },
   };
 }

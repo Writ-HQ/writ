@@ -143,11 +143,11 @@ func TestRESTErrors(t *testing.T) {
 	}
 
 	s.on("GET /v2/oidc/auth_requests/ar-gone", 404, `{"message":"not found"}`)
-	if err := z.AuthRequest(ctx, "ar-gone"); !errors.Is(err, ErrAuthRequest) {
+	if _, err := z.AuthRequest(ctx, "ar-gone"); !errors.Is(err, ErrAuthRequest) {
 		t.Fatalf("auth request: %v", err)
 	}
 	s.on("GET /v2/oidc/auth_requests/ar-x", 403, `{"message":"no permission"}`)
-	if err := z.AuthRequest(ctx, "ar-x"); !errors.Is(err, ErrUnavailable) {
+	if _, err := z.AuthRequest(ctx, "ar-x"); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("auth request refused to the client: %v", err)
 	}
 

@@ -48,6 +48,11 @@ const (
 	// stepReset: a link to choose a new password (reset.go): not a step
 	// of a sign-in, and never in a cookie.
 	stepReset step = "reset"
+	// stepSignUp: creating an account (signup.go), and the emailed code
+	// is next.
+	stepSignUp step = "sign-up"
+	// stepSignUpPassword: the code was right; a password is next.
+	stepSignUpPassword step = "sign-up-password"
 	// stepAdding: confirmed, and one is being added (SetupMethod, SetupID).
 	stepAdding step = "adding"
 )
@@ -67,6 +72,8 @@ type state struct {
 	Step        step   `json:"p"`
 	SetupMethod string `json:"m,omitempty"`
 	SetupID     string `json:"i,omitempty"`
+	// SignUp is the id of an account being created (signup.go).
+	SignUp string `json:"g,omitempty"`
 	// Code is Zitadel's code, in a link to choose a new password. Secret.
 	Code    string    `json:"c,omitempty"`
 	Expires time.Time `json:"e"`

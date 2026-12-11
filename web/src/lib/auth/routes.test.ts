@@ -86,6 +86,7 @@ describe("GET /api/auth/login", () => {
     const shown = await startSignIn(get("/api/auth/login?locale=en&screen=signup"), deps);
     expect(location(shown).searchParams.get("prompt")).toBe("create");
 
+    expect(shown.headers.get("set-cookie")).toMatch(/Max-Age=3600/i);
     const hidden = await startSignIn(get("/api/auth/login?locale=en&screen=signup"), { ...deps, authPagesEnabled: false });
     expect(location(hidden).searchParams.has("prompt")).toBe(false);
   });

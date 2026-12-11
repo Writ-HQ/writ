@@ -4,13 +4,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 
 import { resetPassword } from "@/app/[locale]/forgot-password/actions";
-import { inputStyle } from "@/components/auth/fields";
+import { NewPasswordFields } from "@/components/auth/new-password-fields";
 import { primaryButton, secondaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
 import { FORGOT_PASSWORD_PAGE } from "@/lib/auth/paths";
 import { resetToken, type ResetView } from "@/lib/auth/reset-flow";
-
-const labelStyle = "mb-1.5 block text-sm font-medium";
 
 /** Chooses a new password with the link in the page's fragment. Signs nobody in. */
 export function ResetPasswordForm({ loginHref }: { loginHref: string }) {
@@ -84,16 +82,6 @@ export function ResetPasswordForm({ loginHref }: { loginHref: string }) {
     );
   }
 
-  const rules = view.rules;
-  const needs = rules
-    ? [
-        t("rules.length", { count: rules.min_length }),
-        ...(rules.uppercase ? [t("rules.uppercase")] : []),
-        ...(rules.lowercase ? [t("rules.lowercase")] : []),
-        ...(rules.number ? [t("rules.number")] : []),
-        ...(rules.symbol ? [t("rules.symbol")] : []),
-      ]
-    : [];
   return (
     <form
       onSubmit={(e) => {
@@ -106,33 +94,7 @@ export function ResetPasswordForm({ loginHref }: { loginHref: string }) {
       }}
     >
       {error}
-      <label htmlFor="password" className={labelStyle}>
-        {t("passwordLabel")}
-      </label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        required
-        minLength={rules?.min_length}
-        maxLength={200}
-        autoComplete="new-password"
-        autoFocus
-        aria-describedby="password-rules"
-        className={inputStyle}
-      />
-      <div id="password-rules" className="mt-2 text-[13px] leading-5 text-muted">
-        <p>{t("rules.intro")}</p>
-        <ul className="list-disc pl-5">
-          {needs.map((need) => (
-            <li key={need}>{need}</li>
-          ))}
-        </ul>
-      </div>
-      <label htmlFor="again" className={`${labelStyle} mt-5`}>
-        {t("againLabel")}
-      </label>
-      <input id="again" name="again" type="password" required maxLength={200} autoComplete="new-password" className={inputStyle} />
+      <NewPasswordFields rules={view.rules} label={t("passwordLabel")} again={t("againLabel")} />
       <button type="submit" disabled={pending} className={`${primaryButton} mt-5`}>
         {pending ? t("working") : t("save")}
       </button>

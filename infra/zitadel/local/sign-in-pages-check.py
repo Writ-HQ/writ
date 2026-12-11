@@ -27,6 +27,13 @@ starts at the web app's Log in button and checks:
      once and signs nobody in; the new password then signs in and the old
      one does not, and a second email says the password changed. Needs
      `make worker`, with the API's SIGNIN_STATE_KEY, and MAIL_DIR here.
+ 11. "Create an account" is refused while Zitadel's "Register allowed"
+     is off. With it on: a name and an email, a wrong code then the
+     emailed one, two passwords that differ and one too short, then a
+     good one and an authenticator app reach the app. No account exists
+     until then. An address that has an account is shown the same, and
+     its email says to log in. In French, the email starts in French.
+     Needs the worker too.
 
 It prints each result and exits 1 if any is not as expected. Force MFA is
 put back as it was. Needs Playwright, as passkey-check.py does:
@@ -301,6 +308,79 @@ def check_reset(admin, browser):
     return out
 
 
+def sign_up(browser, address, locale="en"):
+    """From the sign-up page to the emailed code."""
+    page = browser.new_context().new_page()
+    page.goto(f"{WEB}/{locale}/signup")
+    page.click("a[href*='screen=signup']")
+    page.wait_for_url(re.compile(rf"/{locale}/signup\?authRequest="), timeout=20000)
+    page.wait_for_selector("#givenName, [data-sign-up-closed]", timeout=15000)
+    if page.query_selector("[data-sign-up-closed]"):
+        return page, page.inner_text("[data-sign-up-closed]")
+    page.fill("#givenName", "Robin")
+    page.fill("#familyName", "Example")
+    page.fill("#email", address)
+    page.click("button[type=submit]")
+    return page, page.wait_for_selector("[data-code-sent]", timeout=15000).inner_text().replace(address, "X")
+
+
+def exists(admin, address):
+    q = {"queries": [{"loginNameQuery": {"loginName": address}}]}
+    return bool(admin.call("POST", "/v2/users", q).get("result"))
+
+
+def check_sign_up(admin, browser):
+    login = f"pages.signup.{RUN}@example.ca"
+    _, closed = sign_up(browser, login)
+    out = {"closed": closed}
+    before = login_policy(admin, allowRegister=True)
+    try:
+        page, said = sign_up(browser, login)
+        code = re.search(r"^(\d{6})\s*$", mail_to(login, "Your code to create"), re.M).group(1)
+        out["exists_before_code"] = exists(admin, login)
+
+        def error(text):
+            page.wait_for_selector(f"[data-sign-up-error]:has-text('{text}')", timeout=15000)
+
+        def choose(password, again=None):
+            page.fill("#password", password)
+            page.fill("#again", again or password)
+            page.click("button[type=submit]")
+
+        page.fill("#code", "000000" if code != "000000" else "000001")
+        page.click("button[type=submit]")
+        error("not right")
+        page.fill("#code", code)
+        page.click("button[type=submit]")
+        page.wait_for_selector("#password", timeout=15000)
+        out["exists_before_password"] = exists(admin, login)
+        choose(PASSWORD, "Another-check-3!")
+        error("not the same")
+        choose("alllowercase")
+        error("missing something")
+        choose(PASSWORD)
+        page.wait_for_selector("ul button", timeout=15000)
+        page.click("ul button:has-text('authenticator app')")
+        page.wait_for_selector("[data-totp-secret]", timeout=15000)
+        page.fill("#setup-code", totp(page.inner_text("[data-totp-secret]").strip()))
+        page.click("button[type=submit]")
+        out["reached_app"] = reached_app(page)
+
+        page, said_again = sign_up(browser, login)
+        mail_to(login, "You already have a Writ account")
+        out["same"] = said == said_again
+        page.fill("#code", "123456")
+        page.click("button[type=submit]")
+        error("not right")
+
+        french = f"pages.signup.fr.{RUN}@example.ca"
+        sign_up(browser, french, "fr")
+        out["french"] = mail_to(french, "Votre code").startswith("Bonjour")
+    finally:
+        login_policy(admin, **before)
+    return out
+
+
 def check_french(browser):
     page = browser.new_context(locale="fr-CA").new_page()
     begin(page, locale="fr")
@@ -331,6 +411,7 @@ def main():
             r["8 adding a security key"] = check_setup_key(admin, browser, "key")
             r["9 sign-in methods in Settings"] = check_settings(admin, browser)
             r["10 a forgotten password"] = check_reset(admin, browser)
+            r["11 creating an account"] = check_sign_up(admin, browser)
             browser.close()
     finally:
         login_policy(admin, **before)
@@ -359,6 +440,9 @@ def main():
             "signed_in": False,
             "again": "This link no longer works. It may be too old, already used, or replaced by a newer one.",
             "old": "The email address or the password is not right.", "new": True},
+        "11": r["11 creating an account"] == {
+            "closed": "Writ is not taking new accounts right now. If you were invited, contact the person who invited you.",
+            "exists_before_code": False, "exists_before_password": False, "reached_app": True, "same": True, "french": True},
     }
     wrong = [k for k, ok in expected.items() if not ok]
     print("As expected." if not wrong else f"NOT as expected: {', '.join(wrong)}.")
