@@ -114,10 +114,20 @@ setting one up shows it with Signup forms).
   once.
 - The person's timeline links each petition signed to its page.
 
+## The access report
+
+`GET .../people/{id}/petition-signatures` (petitions pack,
+`petition.read`) lists every signature linked to a person, newest first:
+counted, signed again (`duplicate`) or removed, with the postal code,
+comment and `keep_informed` they gave and the petition, even one deleted
+since. The access report (decision 0042) has a Petitions part from it in
+workspaces with the pack.
+
 ## Not done
 
 - API keys cannot reach petitions yet. Nobody has asked.
 - The count on the page is not cached. A petition shared widely makes
   one count query per view; add a cache if that shows in the database.
-- A person's access report does not list their signatures yet
-  (before-launch.md).
+- Signatures never confirmed are not in a person's access report: they
+  are linked to no one, only to an address typed on the page, and are
+  deleted 7 days after (`purge retention`).
