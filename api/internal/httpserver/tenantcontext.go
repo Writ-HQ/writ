@@ -71,6 +71,7 @@ var packOperations = map[string]tenants.Pack{
 	"GET /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures":                   tenants.PackPetitions,
 	"DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id}": tenants.PackPetitions,
 	"POST /v1/tenants/{tenant_id}/petitions/{petition_id}/signature-sheet":             tenants.PackPetitions,
+	"GET /v1/tenants/{tenant_id}/people/{person_id}/petition-signatures":               tenants.PackPetitions,
 }
 
 // apiKeyOperations are the operations a workspace API key may call

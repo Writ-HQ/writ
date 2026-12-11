@@ -421,6 +421,85 @@ func TestMergingMovesPetitions(t *testing.T) {
 	}
 }
 
+func TestAPersonsPetitionSignatures(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	tm := newTeamOfKind(t, api, "Example Campaign", oapi.TenantKindCampaign)
+	owner, staff, volunteer := tm.people["owner"], tm.people["staff"], tm.people["volunteer"]
+	tenant := tm.tenant.Id
+	counted := addPetition(t, api, staff, tenant, petitionBody("Counted"))
+	twice := addPetition(t, api, staff, tenant, petitionBody("Signed twice"))
+	gone := addPetition(t, api, staff, tenant, petitionBody("Deleted since"))
+	alex := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex"})
+	other := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Robin"})
+	insert := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Superuser.Exec(t.Context(), sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const row = `INSERT INTO petition_signatures (tenant_id, petition_id, person_id, status, language, postal_code, comment, keep_informed,
+		confirmed_at, removed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
+	day := func(d int) time.Time { return time.Date(2026, 12, d, 15, 0, 0, 0, time.UTC) }
+	insert(row, tenant, counted.Id, alex.Id, "confirmed", "fr", "K1A 0B1", "Pour mes enfants.", true, day(1), nil)
+	insert(row, tenant, twice.Id, alex.Id, "confirmed", "en", nil, nil, false, day(2), nil)
+	insert(row, tenant, twice.Id, alex.Id, "duplicate", "en", nil, nil, false, day(3), nil)
+	insert(row, tenant, gone.Id, alex.Id, "removed", "en", nil, nil, false, day(4), day(5))
+	insert(row, tenant, counted.Id, other.Id, "confirmed", "en", "H2X 1Y4", nil, false, day(6), nil)
+	// A signature waiting for its link is linked to no one.
+	insert(`INSERT INTO petition_signatures (tenant_id, petition_id, status, language, first_name, last_name, email, expires_at)
+		VALUES ($1, $2, 'pending', 'en', 'Alex', 'Example', 'alex@example.test', now() + interval '7 days')`, tenant, counted.Id)
+	requireStatus(t, call(t, api, owner, http.MethodDelete, petitionPath(tenant, gone.Id), nil), http.StatusNoContent)
+
+	path := personPath(tenant, alex.Id) + "/petition-signatures"
+	rec := call(t, api, staff, http.MethodGet, path, nil)
+	requireStatus(t, rec, http.StatusOK)
+	got := decode[oapi.PersonPetitionSignaturePage](t, rec).Data
+	if len(got) != 4 {
+		t.Fatalf("%d signatures, want 4: %+v", len(got), got)
+	}
+	// Newest first: removed, duplicate, confirmed, then the one with what Alex gave.
+	removed, dup, first, oldest := got[0], got[1], got[2], got[3]
+	if removed.Status != oapi.PersonPetitionSignatureStatusRemoved || !removed.Petition.Deleted || removed.Petition.Id != gone.Id ||
+		removed.RemovedAt == nil || !removed.RemovedAt.Equal(day(5)) || removed.PostalCode != nil {
+		t.Errorf("removed = %+v", removed)
+	}
+	if dup.Status != oapi.PersonPetitionSignatureStatusDuplicate || dup.Petition.Id != twice.Id || first.Status != oapi.PersonPetitionSignatureStatusConfirmed {
+		t.Errorf("signed twice = %+v, %+v", dup, first)
+	}
+	if oldest.Petition.Id != counted.Id || oldest.Petition.TitleEn == nil || *oldest.Petition.TitleEn != "Counted" || oldest.Petition.Deleted ||
+		oldest.PostalCode == nil || *oldest.PostalCode != "K1A 0B1" || oldest.Comment == nil || !oldest.KeepInformed ||
+		oldest.Language != oapi.PersonPetitionSignatureLanguageFr || !oldest.SignedAt.Equal(day(1)) {
+		t.Errorf("oldest = %+v", oldest)
+	}
+
+	// One at a time, by cursor; a cursor from someone else's list is refused.
+	rec = call(t, api, staff, http.MethodGet, path+"?limit=3", nil)
+	requireStatus(t, rec, http.StatusOK)
+	page := decode[oapi.PersonPetitionSignaturePage](t, rec)
+	if len(page.Data) != 3 || page.Page.NextCursor == nil {
+		t.Fatalf("first page = %+v", page)
+	}
+	rec = call(t, api, staff, http.MethodGet, path+"?limit=3&cursor="+url.QueryEscape(*page.Page.NextCursor), nil)
+	requireStatus(t, rec, http.StatusOK)
+	if rest := decode[oapi.PersonPetitionSignaturePage](t, rec); len(rest.Data) != 1 || rest.Data[0].Id != oldest.Id || rest.Page.NextCursor != nil {
+		t.Errorf("second page = %+v", rest)
+	}
+	rec = call(t, api, staff, http.MethodGet, personPath(tenant, other.Id)+"/petition-signatures?limit=3&cursor="+url.QueryEscape(*page.Page.NextCursor), nil)
+	requireError(t, rec, http.StatusBadRequest, apierror.InvalidCursor)
+
+	// Volunteers see none; another workspace's person has none here; a
+	// workspace without the pack has no such list.
+	requireError(t, call(t, api, volunteer, http.MethodGet, path, nil), http.StatusForbidden, apierror.PermissionDenied)
+	elsewhere := newTeamOfKind(t, api, "Example Advocates", oapi.TenantKindAdvocacy)
+	rec = call(t, api, elsewhere.people["staff"], http.MethodGet, personPath(elsewhere.tenant.Id, alex.Id)+"/petition-signatures", nil)
+	requireStatus(t, rec, http.StatusOK)
+	if n := len(decode[oapi.PersonPetitionSignaturePage](t, rec).Data); n != 0 {
+		t.Errorf("another workspace sees %d of Alex's signatures", n)
+	}
+	office := newTeamOfKind(t, api, "Example Office", oapi.TenantKindOffice)
+	requireStatus(t, call(t, api, office.people["staff"], http.MethodGet, personPath(office.tenant.Id, alex.Id)+"/petition-signatures", nil), http.StatusNotFound)
+}
+
 func slicesContain[T comparable](s []T, v T) bool {
 	for _, x := range s {
 		if x == v {

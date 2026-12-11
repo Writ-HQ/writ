@@ -73,3 +73,19 @@ SELECT * FROM petition_signatures WHERE person_id = sqlc.arg(person_id) ORDER BY
 UPDATE petition_signatures SET person_id = sqlc.arg(person_id),
 	status = CASE WHEN sqlc.arg(duplicate)::boolean THEN 'duplicate' ELSE status END
 WHERE id = sqlc.arg(id);
+
+-- name: SignaturesOfPerson :many
+-- Every signature linked to a person, newest first, after after_id when
+-- given, with its petition even if deleted since (the access report).
+SELECT g.id, g.petition_id, g.status, g.language, g.postal_code, g.comment, g.keep_informed, g.confirmed_at, g.removed_at,
+	p.title_en, p.title_fr, (p.deleted_at IS NOT NULL)::boolean AS petition_deleted
+FROM petition_signatures g
+JOIN petitions p ON p.id = g.petition_id
+WHERE g.person_id = sqlc.arg(person_id) AND g.status <> 'pending'
+	AND (sqlc.narg(after_id)::uuid IS NULL OR (g.confirmed_at, g.id) < (
+		SELECT a.confirmed_at, a.id FROM petition_signatures a WHERE a.id = sqlc.narg(after_id)::uuid))
+ORDER BY g.confirmed_at DESC, g.id DESC
+LIMIT sqlc.arg(page_size);
+
+-- name: PersonSignatureExists :one
+SELECT EXISTS (SELECT 1 FROM petition_signatures WHERE id = sqlc.arg(id) AND person_id = sqlc.arg(person_id) AND status <> 'pending');

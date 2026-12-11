@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -457,4 +458,51 @@ func confirmationToAPI(c Confirmation) oapi.PetitionSignatureConfirmation {
 		OrganisationName: c.OrganisationName, Title: c.Title, Language: oapi.PetitionSignatureConfirmationLanguage(c.Language),
 		Confirmed: c.Confirmed, AlreadySigned: c.AlreadySigned,
 	}
+}
+
+// ListPersonPetitionSignatures lists the signatures linked to a person, for
+// their access report (decision 0068).
+func (h *Handler) ListPersonPetitionSignatures(ctx context.Context, req oapi.ListPersonPetitionSignaturesRequestObject) (oapi.ListPersonPetitionSignaturesResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cursor, limit, ok := pageParams(req.Params.Cursor, req.Params.Limit)
+	if !ok {
+		return oapi.ListPersonPetitionSignatures400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(badParam(ctx, "limit"))}, nil
+	}
+	page, next, err := h.service.SignaturesOf(ctx, user, m, uuid.UUID(req.PersonId), cursor, limit)
+	if err != nil {
+		switch status, body := problem(ctx, err); status {
+		case http.StatusBadRequest:
+			return oapi.ListPersonPetitionSignatures400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(body)}, nil
+		case http.StatusForbidden:
+			return oapi.ListPersonPetitionSignatures403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(body)}, nil
+		default:
+			return nil, err
+		}
+	}
+	out := oapi.PersonPetitionSignaturePage{Data: make([]oapi.PersonPetitionSignature, len(page))}
+	for i, s := range page {
+		out.Data[i] = oapi.PersonPetitionSignature{
+			Id: openapi_types.UUID(s.ID),
+			Petition: oapi.SignedPetition{
+				Id: openapi_types.UUID(s.PetitionID), TitleEn: s.TitleEN, TitleFr: s.TitleFR, Deleted: s.PetitionDeleted,
+			},
+			Status: oapi.PersonPetitionSignatureStatus(s.Status), Language: oapi.PersonPetitionSignatureLanguage(s.Language),
+			PostalCode: s.PostalCode, Comment: s.Comment, KeepInformed: s.KeepInformed, SignedAt: s.SignedAt.UTC(), RemovedAt: utcPtr(s.RemovedAt),
+		}
+	}
+	if next != "" {
+		out.Page.NextCursor = &next
+	}
+	return oapi.ListPersonPetitionSignatures200JSONResponse(out), nil
+}
+
+func utcPtr(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	u := t.UTC()
+	return &u
 }

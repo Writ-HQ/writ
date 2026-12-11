@@ -7,6 +7,7 @@ package petitionsdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -222,6 +223,22 @@ func (q *Queries) MoveSignature(ctx context.Context, arg MoveSignatureParams) er
 	return err
 }
 
+const personSignatureExists = `-- name: PersonSignatureExists :one
+SELECT EXISTS (SELECT 1 FROM petition_signatures WHERE id = $1 AND person_id = $2 AND status <> 'pending')
+`
+
+type PersonSignatureExistsParams struct {
+	ID       uuid.UUID
+	PersonID uuid.NullUUID
+}
+
+func (q *Queries) PersonSignatureExists(ctx context.Context, arg PersonSignatureExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, personSignatureExists, arg.ID, arg.PersonID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const recentlySigned = `-- name: RecentlySigned :one
 SELECT EXISTS (
 	SELECT 1 FROM petition_signatures
@@ -298,6 +315,74 @@ func (q *Queries) SignatureExists(ctx context.Context, arg SignatureExistsParams
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const signaturesOfPerson = `-- name: SignaturesOfPerson :many
+SELECT g.id, g.petition_id, g.status, g.language, g.postal_code, g.comment, g.keep_informed, g.confirmed_at, g.removed_at,
+	p.title_en, p.title_fr, (p.deleted_at IS NOT NULL)::boolean AS petition_deleted
+FROM petition_signatures g
+JOIN petitions p ON p.id = g.petition_id
+WHERE g.person_id = $1 AND g.status <> 'pending'
+	AND ($2::uuid IS NULL OR (g.confirmed_at, g.id) < (
+		SELECT a.confirmed_at, a.id FROM petition_signatures a WHERE a.id = $2::uuid))
+ORDER BY g.confirmed_at DESC, g.id DESC
+LIMIT $3
+`
+
+type SignaturesOfPersonParams struct {
+	PersonID uuid.NullUUID
+	AfterID  uuid.NullUUID
+	PageSize int32
+}
+
+type SignaturesOfPersonRow struct {
+	ID              uuid.UUID
+	PetitionID      uuid.UUID
+	Status          string
+	Language        string
+	PostalCode      *string
+	Comment         *string
+	KeepInformed    bool
+	ConfirmedAt     *time.Time
+	RemovedAt       *time.Time
+	TitleEn         *string
+	TitleFr         *string
+	PetitionDeleted bool
+}
+
+// Every signature linked to a person, newest first, after after_id when
+// given, with its petition even if deleted since (the access report).
+func (q *Queries) SignaturesOfPerson(ctx context.Context, arg SignaturesOfPersonParams) ([]SignaturesOfPersonRow, error) {
+	rows, err := q.db.Query(ctx, signaturesOfPerson, arg.PersonID, arg.AfterID, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SignaturesOfPersonRow{}
+	for rows.Next() {
+		var i SignaturesOfPersonRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PetitionID,
+			&i.Status,
+			&i.Language,
+			&i.PostalCode,
+			&i.Comment,
+			&i.KeepInformed,
+			&i.ConfirmedAt,
+			&i.RemovedAt,
+			&i.TitleEn,
+			&i.TitleFr,
+			&i.PetitionDeleted,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const signaturesOfPersonForUpdate = `-- name: SignaturesOfPersonForUpdate :many

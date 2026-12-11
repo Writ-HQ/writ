@@ -381,6 +381,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/people/{person_id}/petition-signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The petitions a person signed
+         * @description Every signature linked to the person, newest first: counted (`confirmed`), signed again (`duplicate`) or taken off the count (`removed`), with what they gave. A petition deleted since is still listed until the retention purge removes it. Signatures never confirmed are linked to no one and are not listed. For the access report; owners, admins and staff (decision 0068).
+         */
+        get: operations["listPersonPetitionSignatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/people/{person_id}/organisations": {
         parameters: {
             query?: never;
@@ -7551,6 +7576,45 @@ export interface components {
             /** @description They had signed before; this signature was not counted again. */
             already_signed: boolean;
         };
+        /** @description A signature linked to a person, as their access report shows it. */
+        PersonPetitionSignature: {
+            /** Format: uuid */
+            id: string;
+            petition: components["schemas"]["SignedPetition"];
+            /**
+             * @description `confirmed` is counted; `duplicate` was a second signature from the same person, not counted; `removed` was taken off the count by the team, without its postal code and comment.
+             * @enum {string}
+             */
+            status: "confirmed" | "duplicate" | "removed";
+            /**
+             * @description The language of the page they signed.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            postal_code: string | null;
+            comment: string | null;
+            /** @description They ticked the box to get the workspace's email. */
+            keep_informed: boolean;
+            /**
+             * Format: date-time
+             * @description When they confirmed.
+             */
+            signed_at: string;
+            /** Format: date-time */
+            removed_at: string | null;
+        };
+        /** @description The petition a signature is on. */
+        SignedPetition: {
+            /** Format: uuid */
+            id: string;
+            title_en: string | null;
+            title_fr: string | null;
+            deleted: boolean;
+        };
+        PersonPetitionSignaturePage: {
+            data: components["schemas"]["PersonPetitionSignature"][];
+            page: components["schemas"]["PageInfo"];
+        };
         /** @description A petition the person signed. */
         TimelinePetition: {
             /** Format: uuid */
@@ -8717,6 +8781,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReceivedMailingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPersonPetitionSignatures: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of signatures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonPetitionSignaturePage"];
                 };
             };
             400: components["responses"]["BadRequest"];
