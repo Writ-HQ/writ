@@ -13,6 +13,8 @@ import { typeName } from "@/lib/memberships/memberships";
 import { hasMemberships, loadTypes } from "@/lib/memberships/server";
 import { formatCents } from "@/lib/payments/payments";
 import { collect, PAGE, reportFileName, type Collected } from "@/lib/people/access-report";
+import { petitionTitle } from "@/lib/petitions/petitions";
+import { hasPetitions } from "@/lib/petitions/server";
 import { addressLines, displayPhone, fieldToText, fullName } from "@/lib/people/people";
 import { loadFields } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
@@ -50,7 +52,8 @@ export default async function AccessReportPage({ params }: Props) {
   const p = person.data;
 
   const members = hasMemberships(ws);
-  const [fields, consent, household, cases, threads, mailings, memberships, types] = await Promise.all([
+  const signs = hasPetitions(ws);
+  const [fields, consent, household, cases, threads, mailings, memberships, types, signatures] = await Promise.all([
     loadFields({ ...ws, locale }),
     collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: PAGE, cursor } } }))),
     p.household
@@ -63,6 +66,9 @@ export default async function AccessReportPage({ params }: Props) {
       ? collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/memberships", { params: { path: { tenant_id: tenant }, query: { person_id: id, limit: PAGE, cursor } } })))
       : null,
     members ? loadTypes({ ...ws, locale }) : null,
+    signs
+      ? collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/petition-signatures", { params: { path, query: { limit: PAGE, cursor } } })))
+      : null,
   ]);
 
   // Each case's notes, documents and email; each conversation's messages.
@@ -271,6 +277,32 @@ export default async function AccessReportPage({ params }: Props) {
                 </section>
               );
             })}
+          </Part>
+        )}
+
+        {signatures && (
+          <Part title={t("petitions")} state={signatures}>
+            {signatures.ok &&
+              (signatures.items.length === 0 ? (
+                <p className="text-muted">{t("noneRecorded")}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {signatures.items.map((s) => (
+                    <li key={s.id} className="whitespace-pre-wrap">
+                      {[
+                        day(s.signed_at),
+                        petitionTitle(s.petition, s.language) + (s.petition.deleted ? ` (${t("petitionDeleted")})` : ""),
+                        s.status === "removed" && s.removed_at ? t("signatureRemoved", { date: day(s.removed_at) }) : t(`signature.${s.status}`),
+                        s.postal_code && t("postalCode", { code: s.postal_code }),
+                        s.keep_informed && t("askedForEmail"),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      {s.comment && <span className="block text-ink/85">{t("comment", { comment: s.comment })}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ))}
           </Part>
         )}
 

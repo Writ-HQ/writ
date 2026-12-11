@@ -1431,6 +1431,45 @@ func (e PersonLanguage) Valid() bool {
 	}
 }
 
+// Defines values for PersonPetitionSignatureLanguage.
+const (
+	PersonPetitionSignatureLanguageEn PersonPetitionSignatureLanguage = "en"
+	PersonPetitionSignatureLanguageFr PersonPetitionSignatureLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the PersonPetitionSignatureLanguage enum.
+func (e PersonPetitionSignatureLanguage) Valid() bool {
+	switch e {
+	case PersonPetitionSignatureLanguageEn:
+		return true
+	case PersonPetitionSignatureLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PersonPetitionSignatureStatus.
+const (
+	PersonPetitionSignatureStatusConfirmed PersonPetitionSignatureStatus = "confirmed"
+	PersonPetitionSignatureStatusDuplicate PersonPetitionSignatureStatus = "duplicate"
+	PersonPetitionSignatureStatusRemoved   PersonPetitionSignatureStatus = "removed"
+)
+
+// Valid indicates whether the value is a known member of the PersonPetitionSignatureStatus enum.
+func (e PersonPetitionSignatureStatus) Valid() bool {
+	switch e {
+	case PersonPetitionSignatureStatusConfirmed:
+		return true
+	case PersonPetitionSignatureStatusDuplicate:
+		return true
+	case PersonPetitionSignatureStatusRemoved:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PetitionSignRequestLanguage.
 const (
 	PetitionSignRequestLanguageEn PetitionSignRequestLanguage = "en"
@@ -4805,6 +4844,43 @@ type PersonOrganisationList struct {
 	Data []PersonOrganisation `json:"data"`
 }
 
+// PersonPetitionSignature A signature linked to a person, as their access report shows it.
+type PersonPetitionSignature struct {
+	Comment *string            `json:"comment"`
+	Id      openapi_types.UUID `json:"id"`
+
+	// KeepInformed They ticked the box to get the workspace's email.
+	KeepInformed bool `json:"keep_informed"`
+
+	// Language The language of the page they signed.
+	Language PersonPetitionSignatureLanguage `json:"language"`
+
+	// Petition The petition a signature is on.
+	Petition   SignedPetition `json:"petition"`
+	PostalCode *string        `json:"postal_code"`
+	RemovedAt  *time.Time     `json:"removed_at"`
+
+	// SignedAt When they confirmed.
+	SignedAt time.Time `json:"signed_at"`
+
+	// Status `confirmed` is counted; `duplicate` was a second signature from the same person, not counted; `removed` was taken off the count by the team, without its postal code and comment.
+	Status PersonPetitionSignatureStatus `json:"status"`
+}
+
+// PersonPetitionSignatureLanguage The language of the page they signed.
+type PersonPetitionSignatureLanguage string
+
+// PersonPetitionSignatureStatus `confirmed` is counted; `duplicate` was a second signature from the same person, not counted; `removed` was taken off the count by the team, without its postal code and comment.
+type PersonPetitionSignatureStatus string
+
+// PersonPetitionSignaturePage defines model for PersonPetitionSignaturePage.
+type PersonPetitionSignaturePage struct {
+	Data []PersonPetitionSignature `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
 // Petition A petition (decision 0068).
 type Petition struct {
 	// AddressedTo Who the petition is to, such as a council or a minister.
@@ -5347,6 +5423,14 @@ type ShiftSignupStatus string
 type ShiftSignupUpdate struct {
 	// Status `confirmed` (on the shift), `cancelled`, `attended` (their hours are recorded) or `no_show`.
 	Status ShiftSignupStatus `json:"status"`
+}
+
+// SignedPetition The petition a signature is on.
+type SignedPetition struct {
+	Deleted bool               `json:"deleted"`
+	Id      openapi_types.UUID `json:"id"`
+	TitleEn *string            `json:"title_en"`
+	TitleFr *string            `json:"title_fr"`
 }
 
 // SignupConfirmation defines model for SignupConfirmation.
@@ -7037,6 +7121,15 @@ type ListPersonMailingsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListPersonPetitionSignaturesParams defines parameters for ListPersonPetitionSignatures.
+type ListPersonPetitionSignaturesParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetPersonTimelineParams defines parameters for GetPersonTimeline.
 type GetPersonTimelineParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -8022,6 +8115,9 @@ type ServerInterface interface {
 	// UpdatePersonOrganisation Change a person's role at an organisation
 	// (PATCH /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
 	UpdatePersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, linkId LinkId)
+	// ListPersonPetitionSignatures The petitions a person signed
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/petition-signatures)
+	ListPersonPetitionSignatures(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonPetitionSignaturesParams)
 	// ListRelationships A person's relationships
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/relationships)
 	ListRelationships(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
@@ -9219,6 +9315,12 @@ func (_ Unimplemented) UnlinkPersonOrganisation(w http.ResponseWriter, r *http.R
 // UpdatePersonOrganisation Change a person's role at an organisation
 // (PATCH /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
 func (_ Unimplemented) UpdatePersonOrganisation(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, linkId LinkId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPersonPetitionSignatures The petitions a person signed
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/petition-signatures)
+func (_ Unimplemented) ListPersonPetitionSignatures(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonPetitionSignaturesParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15403,6 +15505,70 @@ func (siw *ServerInterfaceWrapper) UpdatePersonOrganisation(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// ListPersonPetitionSignatures operation middleware
+func (siw *ServerInterfaceWrapper) ListPersonPetitionSignatures(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPersonPetitionSignaturesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPersonPetitionSignatures(w, r, tenantId, personId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRelationships operation middleware
 func (siw *ServerInterfaceWrapper) ListRelationships(w http.ResponseWriter, r *http.Request) {
 
@@ -19307,6 +19473,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/mailings", wrapper.ListPersonMailings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/petition-signatures", wrapper.ListPersonPetitionSignatures)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/organisations", wrapper.ListPersonOrganisations)
@@ -36969,6 +37138,114 @@ func (response UpdatePersonOrganisation503JSONResponse) VisitUpdatePersonOrganis
 	return err
 }
 
+type ListPersonPetitionSignaturesRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Params   ListPersonPetitionSignaturesParams
+}
+
+type ListPersonPetitionSignaturesResponseObject interface {
+	VisitListPersonPetitionSignaturesResponse(w http.ResponseWriter) error
+}
+
+type ListPersonPetitionSignatures200JSONResponse PersonPetitionSignaturePage
+
+func (response ListPersonPetitionSignatures200JSONResponse) VisitListPersonPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonPetitionSignatures400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPersonPetitionSignatures400JSONResponse) VisitListPersonPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonPetitionSignatures401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPersonPetitionSignatures401JSONResponse) VisitListPersonPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonPetitionSignatures403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListPersonPetitionSignatures403JSONResponse) VisitListPersonPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonPetitionSignatures404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPersonPetitionSignatures404JSONResponse) VisitListPersonPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonPetitionSignatures500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListPersonPetitionSignatures500JSONResponse) VisitListPersonPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonPetitionSignatures503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListPersonPetitionSignatures503JSONResponse) VisitListPersonPetitionSignaturesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRelationshipsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	PersonId PersonId `json:"person_id"`
@@ -47490,6 +47767,9 @@ type StrictServerInterface interface {
 	// UpdatePersonOrganisation Change a person's role at an organisation
 	// (PATCH /v1/tenants/{tenant_id}/people/{person_id}/organisations/{link_id})
 	UpdatePersonOrganisation(ctx context.Context, request UpdatePersonOrganisationRequestObject) (UpdatePersonOrganisationResponseObject, error)
+	// ListPersonPetitionSignatures The petitions a person signed
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/petition-signatures)
+	ListPersonPetitionSignatures(ctx context.Context, request ListPersonPetitionSignaturesRequestObject) (ListPersonPetitionSignaturesResponseObject, error)
 	// ListRelationships A person's relationships
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/relationships)
 	ListRelationships(ctx context.Context, request ListRelationshipsRequestObject) (ListRelationshipsResponseObject, error)
@@ -52276,6 +52556,34 @@ func (sh *strictHandler) UpdatePersonOrganisation(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdatePersonOrganisationResponseObject); ok {
 		if err := validResponse.VisitUpdatePersonOrganisationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPersonPetitionSignatures operation middleware
+func (sh *strictHandler) ListPersonPetitionSignatures(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonPetitionSignaturesParams) {
+	var request ListPersonPetitionSignaturesRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPersonPetitionSignatures(ctx, request.(ListPersonPetitionSignaturesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPersonPetitionSignatures")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPersonPetitionSignaturesResponseObject); ok {
+		if err := validResponse.VisitListPersonPetitionSignaturesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

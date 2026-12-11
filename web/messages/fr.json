@@ -3769,6 +3769,17 @@
       "notSent": "Non envoyé",
       "unsubscribed": "désabonnement le {date}",
       "memberships": "Adhésions",
+      "petitions": "Pétitions signées",
+      "petitionDeleted": "pétition supprimée depuis",
+      "signature": {
+        "confirmed": "comptée",
+        "duplicate": "signée de nouveau, comptée une fois",
+        "removed": "retirée du compte"
+      },
+      "signatureRemoved": "retirée du compte le {date}",
+      "postalCode": "code postal {code}",
+      "askedForEmail": "a demandé à recevoir des courriels",
+      "comment": "Commentaire : {comment}",
       "partFailed": "Cette partie n’a pas pu être chargée. Réessayez avant d’envoyer le rapport.",
       "incomplete": "Cette partie est plus longue que ce que le rapport peut afficher. Communiquez avec le soutien avant d’envoyer le rapport.",
       "footer": "Les connexions et le journal d’audit concernent l’équipe, pas cette personne, et ne font pas partie de ce rapport.",

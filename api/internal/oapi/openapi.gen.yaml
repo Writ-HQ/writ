@@ -1021,6 +1021,44 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/petition-signatures:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listPersonPetitionSignatures
+      summary: The petitions a person signed
+      description: >-
+        Every signature linked to the person, newest first: counted
+        (`confirmed`), signed again (`duplicate`) or taken off the count
+        (`removed`), with what they gave. A petition deleted since is still
+        listed until the retention purge removes it. Signatures never
+        confirmed are linked to no one and are not listed. For the access
+        report; owners, admins and staff (decision 0068).
+      tags: [petitions]
+      x-writ-pack: petitions
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of signatures.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonPetitionSignaturePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/people/{person_id}/organisations:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -15200,6 +15238,65 @@ components:
         already_signed:
           type: boolean
           description: They had signed before; this signature was not counted again.
+    PersonPetitionSignature:
+      type: object
+      description: A signature linked to a person, as their access report shows it.
+      required: [id, petition, status, language, postal_code, comment, keep_informed, signed_at, removed_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        petition:
+          $ref: "#/components/schemas/SignedPetition"
+        status:
+          type: string
+          enum: [confirmed, duplicate, removed]
+          description: >-
+            `confirmed` is counted; `duplicate` was a second signature from
+            the same person, not counted; `removed` was taken off the count
+            by the team, without its postal code and comment.
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language of the page they signed.
+        postal_code:
+          type: [string, "null"]
+        comment:
+          type: [string, "null"]
+        keep_informed:
+          type: boolean
+          description: They ticked the box to get the workspace's email.
+        signed_at:
+          type: string
+          format: date-time
+          description: When they confirmed.
+        removed_at:
+          type: [string, "null"]
+          format: date-time
+    SignedPetition:
+      type: object
+      description: The petition a signature is on.
+      required: [id, title_en, title_fr, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        deleted:
+          type: boolean
+    PersonPetitionSignaturePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonPetitionSignature"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     TimelinePetition:
       type: object
       description: A petition the person signed.
