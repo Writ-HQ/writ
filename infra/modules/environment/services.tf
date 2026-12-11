@@ -31,7 +31,7 @@ locals {
   worker_secrets = merge({
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
     ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
-  }, local.sentry_secrets, local.meta_secrets, local.webhooks_secrets)
+  }, local.sentry_secrets, local.meta_secrets, local.webhooks_secrets, local.signin_worker_secrets)
 
   worker_environment = merge({
     LOG_LEVEL      = var.log_level

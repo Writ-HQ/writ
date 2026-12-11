@@ -23,7 +23,12 @@ import (
 // newPersonWithEmail signs in a new user whose verified address is email.
 func newPersonWithEmail(t *testing.T, api *testAPI, email string) person {
 	t.Helper()
-	subject := newSubject()
+	return personFor(t, api, newSubject(), email)
+}
+
+// personFor is newPersonWithEmail for a subject the test chose.
+func personFor(t *testing.T, api *testAPI, subject, email string) person {
+	t.Helper()
 	api.idp.SetProfile(subject, authtest.Profile{Email: email, EmailVerified: true, Name: "Alex Example"})
 	token := api.idp.Sign(t, authtest.Token{Subject: subject})
 	return person{id: me(t, api, token).Id, token: token}

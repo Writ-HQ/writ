@@ -8,6 +8,10 @@ export const LOGIN_ROUTE = "/api/auth/login";
 export const CALLBACK_ROUTE = "/api/auth/callback";
 export const LOGOUT_ROUTE = "/api/auth/logout";
 
+/** Pages for a forgotten password, under each locale (decision 0069, phase 3). */
+export const FORGOT_PASSWORD_PAGE = "/forgot-password";
+export const RESET_PASSWORD_PAGE = "/reset-password";
+
 /**
  * Why a visitor was not let in, or could not continue. Each has a page at
  * /[locale]/sign-in/[reason] that says so in their language.

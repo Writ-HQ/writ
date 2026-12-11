@@ -720,6 +720,7 @@ const (
 	ErrorCodeNoBillingCustomer      ErrorCode = "no_billing_customer"
 	ErrorCodeNoRecipients           ErrorCode = "no_recipients"
 	ErrorCodeNotFound               ErrorCode = "not_found"
+	ErrorCodePasswordNotAccepted    ErrorCode = "password_not_accepted"
 	ErrorCodePaymentAccountRequired ErrorCode = "payment_account_required"
 	ErrorCodePermissionDenied       ErrorCode = "permission_denied"
 	ErrorCodePersonErased           ErrorCode = "person_erased"
@@ -781,6 +782,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNoRecipients:
 		return true
 	case ErrorCodeNotFound:
+		return true
+	case ErrorCodePasswordNotAccepted:
 		return true
 	case ErrorCodePaymentAccountRequired:
 		return true
@@ -1335,6 +1338,24 @@ func (e Pack) Valid() bool {
 	case PackPetitions:
 		return true
 	case PackPolitical:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PasswordResetLanguage.
+const (
+	PasswordResetLanguageEn PasswordResetLanguage = "en"
+	PasswordResetLanguageFr PasswordResetLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the PasswordResetLanguage enum.
+func (e PasswordResetLanguage) Valid() bool {
+	switch e {
+	case PasswordResetLanguageEn:
+		return true
+	case PasswordResetLanguageFr:
 		return true
 	default:
 		return false
@@ -4751,6 +4772,46 @@ type PageInfo struct {
 	NextCursor *string `json:"next_cursor"`
 }
 
+// PasswordReset defines model for PasswordReset.
+type PasswordReset struct {
+	// Language The language that comes first in the email.
+	Language PasswordResetLanguage `json:"language"`
+	Password string                `json:"password"`
+
+	// Token From the emailed link. Secret: sent only in a body, never logged.
+	Token PasswordResetToken `json:"token"`
+}
+
+// PasswordResetCheck defines model for PasswordResetCheck.
+type PasswordResetCheck struct {
+	// Token From the emailed link. Secret: sent only in a body, never logged.
+	Token PasswordResetToken `json:"token"`
+}
+
+// PasswordResetLanguage The language that comes first in the email.
+type PasswordResetLanguage string
+
+// PasswordResetRequest defines model for PasswordResetRequest.
+type PasswordResetRequest struct {
+	// Language The language that comes first in the email.
+	Language PasswordResetLanguage `json:"language"`
+
+	// LoginName The email address the visitor typed.
+	LoginName string `json:"login_name"`
+}
+
+// PasswordResetToken From the emailed link. Secret: sent only in a body, never logged.
+type PasswordResetToken = string
+
+// PasswordRules defines model for PasswordRules.
+type PasswordRules struct {
+	Lowercase bool `json:"lowercase"`
+	MinLength int  `json:"min_length"`
+	Number    bool `json:"number"`
+	Symbol    bool `json:"symbol"`
+	Uppercase bool `json:"uppercase"`
+}
+
 // Payment defines model for Payment.
 type Payment struct {
 	// AmountCents In cents.
@@ -7032,6 +7093,15 @@ type CheckSignInCodeParams struct {
 	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
 }
 
+// RequestPasswordResetParams defines parameters for RequestPasswordReset.
+type RequestPasswordResetParams struct {
+	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
+	WritSignInKey SignInKey `json:"Writ-Sign-In-Key"`
+
+	// WritClientAddress The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`.
+	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
+}
+
 // CheckSignInPasskeyParams defines parameters for CheckSignInPasskey.
 type CheckSignInPasskeyParams struct {
 	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
@@ -7043,6 +7113,24 @@ type CheckSignInPasskeyParams struct {
 
 // CheckSignInPasswordParams defines parameters for CheckSignInPassword.
 type CheckSignInPasswordParams struct {
+	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
+	WritSignInKey SignInKey `json:"Writ-Sign-In-Key"`
+
+	// WritClientAddress The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`.
+	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
+}
+
+// ResetPasswordParams defines parameters for ResetPassword.
+type ResetPasswordParams struct {
+	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
+	WritSignInKey SignInKey `json:"Writ-Sign-In-Key"`
+
+	// WritClientAddress The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`.
+	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
+}
+
+// CheckPasswordResetParams defines parameters for CheckPasswordReset.
+type CheckPasswordResetParams struct {
 	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
 	WritSignInKey SignInKey `json:"Writ-Sign-In-Key"`
 
@@ -7685,11 +7773,20 @@ type SignPetitionJSONRequestBody = PetitionSignRequest
 // CheckSignInCodeJSONRequestBody defines body for CheckSignInCode for application/json ContentType.
 type CheckSignInCodeJSONRequestBody = SignInCodeRequest
 
+// RequestPasswordResetJSONRequestBody defines body for RequestPasswordReset for application/json ContentType.
+type RequestPasswordResetJSONRequestBody = PasswordResetRequest
+
 // CheckSignInPasskeyJSONRequestBody defines body for CheckSignInPasskey for application/json ContentType.
 type CheckSignInPasskeyJSONRequestBody = SignInCredentialRequest
 
 // CheckSignInPasswordJSONRequestBody defines body for CheckSignInPassword for application/json ContentType.
 type CheckSignInPasswordJSONRequestBody = SignInPasswordRequest
+
+// ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
+type ResetPasswordJSONRequestBody = PasswordReset
+
+// CheckPasswordResetJSONRequestBody defines body for CheckPasswordReset for application/json ContentType.
+type CheckPasswordResetJSONRequestBody = PasswordResetCheck
 
 // StartSignInSetupJSONRequestBody defines body for StartSignInSetup for application/json ContentType.
 type StartSignInSetupJSONRequestBody = SignInSetupRequest
@@ -8020,12 +8117,21 @@ type ServerInterface interface {
 	// CheckSignInCode Check an authenticator app code
 	// (POST /v1/sign-in/code)
 	CheckSignInCode(w http.ResponseWriter, r *http.Request, params CheckSignInCodeParams)
+	// RequestPasswordReset Email a link to choose a new password
+	// (POST /v1/sign-in/forgot-password)
+	RequestPasswordReset(w http.ResponseWriter, r *http.Request, params RequestPasswordResetParams)
 	// CheckSignInPasskey Check a passkey or a security key
 	// (POST /v1/sign-in/passkey)
 	CheckSignInPasskey(w http.ResponseWriter, r *http.Request, params CheckSignInPasskeyParams)
 	// CheckSignInPassword Check the password
 	// (POST /v1/sign-in/password)
 	CheckSignInPassword(w http.ResponseWriter, r *http.Request, params CheckSignInPasswordParams)
+	// ResetPassword Set a new password with a reset link
+	// (POST /v1/sign-in/reset-password)
+	ResetPassword(w http.ResponseWriter, r *http.Request, params ResetPasswordParams)
+	// CheckPasswordReset Check a password reset link
+	// (POST /v1/sign-in/reset-password/check)
+	CheckPasswordReset(w http.ResponseWriter, r *http.Request, params CheckPasswordResetParams)
 	// StartSignInSetup Start setting up a second step
 	// (POST /v1/sign-in/setup)
 	StartSignInSetup(w http.ResponseWriter, r *http.Request, params StartSignInSetupParams)
@@ -8863,6 +8969,12 @@ func (_ Unimplemented) CheckSignInCode(w http.ResponseWriter, r *http.Request, p
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RequestPasswordReset Email a link to choose a new password
+// (POST /v1/sign-in/forgot-password)
+func (_ Unimplemented) RequestPasswordReset(w http.ResponseWriter, r *http.Request, params RequestPasswordResetParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // CheckSignInPasskey Check a passkey or a security key
 // (POST /v1/sign-in/passkey)
 func (_ Unimplemented) CheckSignInPasskey(w http.ResponseWriter, r *http.Request, params CheckSignInPasskeyParams) {
@@ -8872,6 +8984,18 @@ func (_ Unimplemented) CheckSignInPasskey(w http.ResponseWriter, r *http.Request
 // CheckSignInPassword Check the password
 // (POST /v1/sign-in/password)
 func (_ Unimplemented) CheckSignInPassword(w http.ResponseWriter, r *http.Request, params CheckSignInPasswordParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResetPassword Set a new password with a reset link
+// (POST /v1/sign-in/reset-password)
+func (_ Unimplemented) ResetPassword(w http.ResponseWriter, r *http.Request, params ResetPasswordParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckPasswordReset Check a password reset link
+// (POST /v1/sign-in/reset-password/check)
+func (_ Unimplemented) CheckPasswordReset(w http.ResponseWriter, r *http.Request, params CheckPasswordResetParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10716,6 +10840,70 @@ func (siw *ServerInterfaceWrapper) CheckSignInCode(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// RequestPasswordReset operation middleware
+func (siw *ServerInterfaceWrapper) RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RequestPasswordResetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Writ-Sign-In-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Sign-In-Key")]; found {
+		var WritSignInKey SignInKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Sign-In-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Sign-In-Key", valueList[0], &WritSignInKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Sign-In-Key", Err: err})
+			return
+		}
+
+		params.WritSignInKey = WritSignInKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Writ-Sign-In-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Writ-Sign-In-Key", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "Writ-Client-Address" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Client-Address")]; found {
+		var WritClientAddress SignInClientAddress
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Client-Address", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Client-Address", valueList[0], &WritClientAddress, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Client-Address", Err: err})
+			return
+		}
+
+		params.WritClientAddress = &WritClientAddress
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestPasswordReset(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CheckSignInPasskey operation middleware
 func (siw *ServerInterfaceWrapper) CheckSignInPasskey(w http.ResponseWriter, r *http.Request) {
 
@@ -10835,6 +11023,134 @@ func (siw *ServerInterfaceWrapper) CheckSignInPassword(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CheckSignInPassword(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetPassword operation middleware
+func (siw *ServerInterfaceWrapper) ResetPassword(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ResetPasswordParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Writ-Sign-In-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Sign-In-Key")]; found {
+		var WritSignInKey SignInKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Sign-In-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Sign-In-Key", valueList[0], &WritSignInKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Sign-In-Key", Err: err})
+			return
+		}
+
+		params.WritSignInKey = WritSignInKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Writ-Sign-In-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Writ-Sign-In-Key", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "Writ-Client-Address" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Client-Address")]; found {
+		var WritClientAddress SignInClientAddress
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Client-Address", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Client-Address", valueList[0], &WritClientAddress, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Client-Address", Err: err})
+			return
+		}
+
+		params.WritClientAddress = &WritClientAddress
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetPassword(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckPasswordReset operation middleware
+func (siw *ServerInterfaceWrapper) CheckPasswordReset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CheckPasswordResetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Writ-Sign-In-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Sign-In-Key")]; found {
+		var WritSignInKey SignInKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Sign-In-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Sign-In-Key", valueList[0], &WritSignInKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Sign-In-Key", Err: err})
+			return
+		}
+
+		params.WritSignInKey = WritSignInKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Writ-Sign-In-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Writ-Sign-In-Key", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "Writ-Client-Address" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Client-Address")]; found {
+		var WritClientAddress SignInClientAddress
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Client-Address", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Client-Address", valueList[0], &WritClientAddress, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Client-Address", Err: err})
+			return
+		}
+
+		params.WritClientAddress = &WritClientAddress
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckPasswordReset(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20905,6 +21221,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/sign-in/setup/finish", wrapper.FinishSignInSetup)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/sign-in/forgot-password", wrapper.RequestPasswordReset)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/sign-in/reset-password/check", wrapper.CheckPasswordReset)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/sign-in/reset-password", wrapper.ResetPassword)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/volunteer-shift", wrapper.GetPublicShift)
 	})
 	r.Group(func(r chi.Router) {
@@ -23241,6 +23566,110 @@ func (response CheckSignInCode503JSONResponse) VisitCheckSignInCodeResponse(w ht
 	return err
 }
 
+type RequestPasswordResetRequestObject struct {
+	Params RequestPasswordResetParams
+	Body   *RequestPasswordResetJSONRequestBody
+}
+
+type RequestPasswordResetResponseObject interface {
+	VisitRequestPasswordResetResponse(w http.ResponseWriter) error
+}
+
+type RequestPasswordReset204Response struct {
+}
+
+func (response RequestPasswordReset204Response) VisitRequestPasswordResetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RequestPasswordReset400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RequestPasswordReset400JSONResponse) VisitRequestPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestPasswordReset404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RequestPasswordReset404JSONResponse) VisitRequestPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestPasswordReset422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response RequestPasswordReset422JSONResponse) VisitRequestPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestPasswordReset429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response RequestPasswordReset429JSONResponse) VisitRequestPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestPasswordReset500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RequestPasswordReset500JSONResponse) VisitRequestPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestPasswordReset503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RequestPasswordReset503JSONResponse) VisitRequestPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CheckSignInPasskeyRequestObject struct {
 	Params CheckSignInPasskeyParams
 	Body   *CheckSignInPasskeyJSONRequestBody
@@ -23478,6 +23907,220 @@ func (response CheckSignInPassword500JSONResponse) VisitCheckSignInPasswordRespo
 type CheckSignInPassword503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response CheckSignInPassword503JSONResponse) VisitCheckSignInPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPasswordRequestObject struct {
+	Params ResetPasswordParams
+	Body   *ResetPasswordJSONRequestBody
+}
+
+type ResetPasswordResponseObject interface {
+	VisitResetPasswordResponse(w http.ResponseWriter) error
+}
+
+type ResetPassword204Response struct {
+}
+
+func (response ResetPassword204Response) VisitResetPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ResetPassword400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ResetPassword400JSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPassword404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ResetPassword404JSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPassword422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ResetPassword422JSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPassword429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ResetPassword429JSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPassword500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ResetPassword500JSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPassword503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ResetPassword503JSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPasswordResetRequestObject struct {
+	Params CheckPasswordResetParams
+	Body   *CheckPasswordResetJSONRequestBody
+}
+
+type CheckPasswordResetResponseObject interface {
+	VisitCheckPasswordResetResponse(w http.ResponseWriter) error
+}
+
+type CheckPasswordReset200JSONResponse PasswordRules
+
+func (response CheckPasswordReset200JSONResponse) VisitCheckPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPasswordReset400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CheckPasswordReset400JSONResponse) VisitCheckPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPasswordReset404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CheckPasswordReset404JSONResponse) VisitCheckPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPasswordReset422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CheckPasswordReset422JSONResponse) VisitCheckPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPasswordReset429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response CheckPasswordReset429JSONResponse) VisitCheckPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPasswordReset500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CheckPasswordReset500JSONResponse) VisitCheckPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPasswordReset503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CheckPasswordReset503JSONResponse) VisitCheckPasswordResetResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -49576,12 +50219,21 @@ type StrictServerInterface interface {
 	// CheckSignInCode Check an authenticator app code
 	// (POST /v1/sign-in/code)
 	CheckSignInCode(ctx context.Context, request CheckSignInCodeRequestObject) (CheckSignInCodeResponseObject, error)
+	// RequestPasswordReset Email a link to choose a new password
+	// (POST /v1/sign-in/forgot-password)
+	RequestPasswordReset(ctx context.Context, request RequestPasswordResetRequestObject) (RequestPasswordResetResponseObject, error)
 	// CheckSignInPasskey Check a passkey or a security key
 	// (POST /v1/sign-in/passkey)
 	CheckSignInPasskey(ctx context.Context, request CheckSignInPasskeyRequestObject) (CheckSignInPasskeyResponseObject, error)
 	// CheckSignInPassword Check the password
 	// (POST /v1/sign-in/password)
 	CheckSignInPassword(ctx context.Context, request CheckSignInPasswordRequestObject) (CheckSignInPasswordResponseObject, error)
+	// ResetPassword Set a new password with a reset link
+	// (POST /v1/sign-in/reset-password)
+	ResetPassword(ctx context.Context, request ResetPasswordRequestObject) (ResetPasswordResponseObject, error)
+	// CheckPasswordReset Check a password reset link
+	// (POST /v1/sign-in/reset-password/check)
+	CheckPasswordReset(ctx context.Context, request CheckPasswordResetRequestObject) (CheckPasswordResetResponseObject, error)
 	// StartSignInSetup Start setting up a second step
 	// (POST /v1/sign-in/setup)
 	StartSignInSetup(ctx context.Context, request StartSignInSetupRequestObject) (StartSignInSetupResponseObject, error)
@@ -50951,6 +51603,39 @@ func (sh *strictHandler) CheckSignInCode(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// RequestPasswordReset operation middleware
+func (sh *strictHandler) RequestPasswordReset(w http.ResponseWriter, r *http.Request, params RequestPasswordResetParams) {
+	var request RequestPasswordResetRequestObject
+
+	request.Params = params
+
+	var body RequestPasswordResetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RequestPasswordReset(ctx, request.(RequestPasswordResetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestPasswordReset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RequestPasswordResetResponseObject); ok {
+		if err := validResponse.VisitRequestPasswordResetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // CheckSignInPasskey operation middleware
 func (sh *strictHandler) CheckSignInPasskey(w http.ResponseWriter, r *http.Request, params CheckSignInPasskeyParams) {
 	var request CheckSignInPasskeyRequestObject
@@ -51010,6 +51695,72 @@ func (sh *strictHandler) CheckSignInPassword(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CheckSignInPasswordResponseObject); ok {
 		if err := validResponse.VisitCheckSignInPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetPassword operation middleware
+func (sh *strictHandler) ResetPassword(w http.ResponseWriter, r *http.Request, params ResetPasswordParams) {
+	var request ResetPasswordRequestObject
+
+	request.Params = params
+
+	var body ResetPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResetPassword(ctx, request.(ResetPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetPasswordResponseObject); ok {
+		if err := validResponse.VisitResetPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckPasswordReset operation middleware
+func (sh *strictHandler) CheckPasswordReset(w http.ResponseWriter, r *http.Request, params CheckPasswordResetParams) {
+	var request CheckPasswordResetRequestObject
+
+	request.Params = params
+
+	var body CheckPasswordResetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CheckPasswordReset(ctx, request.(CheckPasswordResetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckPasswordReset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckPasswordResetResponseObject); ok {
+		if err := validResponse.VisitCheckPasswordResetResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

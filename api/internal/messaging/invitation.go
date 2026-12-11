@@ -183,7 +183,8 @@ func expiryDate(lang string, at time.Time, loc *time.Location) string {
 
 // writSection is one language's part of an email Writ sends in its own
 // name (invitations, reminders about quiet cases, trial notices), which
-// writPage lays out one after the other.
+// writPage lays out one after the other. Its links are never tracked:
+// some carry a secret.
 type writSection struct {
 	Lang       string
 	Paragraphs []string
@@ -204,7 +205,7 @@ var writPage = template.Must(template.New("writ").Parse(`<!doctype html>
 <div lang="{{$s.Lang}}">
 {{- range $s.Paragraphs}}
 <p style="margin:0 0 16px">{{.}}</p>{{end}}
-<p style="margin:24px 0"><a href="{{$s.Link}}" style="display:inline-block;padding:12px 20px;background:#111111;color:#ffffff;text-decoration:none;border-radius:6px">{{$s.Button}}</a></p>
+<p style="margin:24px 0"><a ses:no-track href="{{$s.Link}}" style="display:inline-block;padding:12px 20px;background:#111111;color:#ffffff;text-decoration:none;border-radius:6px">{{$s.Button}}</a></p>
 <p style="margin:0 0 16px;color:#555555">{{$s.After}}</p>
 <p style="margin:0;font-size:13px;color:#555555">{{$s.SentFor}}</p>
 </div>

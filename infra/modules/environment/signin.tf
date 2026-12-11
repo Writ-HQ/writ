@@ -17,6 +17,11 @@ locals {
     SIGNIN_STATE_KEY     = aws_secretsmanager_secret.signin["state-key"].arn
     SIGNIN_CLIENT_KEY    = aws_secretsmanager_secret.signin["client-key"].arn
   } : {}
+  # The worker emails reset links, which the API seals with the state key.
+  # It never gets the Zitadel token, which can finish anyone's sign-in.
+  signin_worker_secrets = var.own_sign_in_enabled ? {
+    SIGNIN_STATE_KEY = aws_secretsmanager_secret.signin["state-key"].arn
+  } : {}
   signin_web_secrets = var.own_sign_in_enabled ? {
     SIGNIN_CLIENT_KEY = aws_secretsmanager_secret.signin["client-key"].arn
   } : {}

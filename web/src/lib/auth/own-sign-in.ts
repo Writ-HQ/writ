@@ -13,7 +13,16 @@ import { apiUrl } from "../api/server";
 export type SignInStep = components["schemas"]["SignInStep"];
 export type SignInSetup = components["schemas"]["SignInSetup"];
 
-type Operation = "start" | "password" | "passkey" | "code" | "setup" | "setup/finish";
+type Operation =
+  | "start"
+  | "password"
+  | "passkey"
+  | "code"
+  | "setup"
+  | "setup/finish"
+  | "forgot-password"
+  | "reset-password/check"
+  | "reset-password";
 
 /** The secret the API checks (SIGNIN_CLIENT_KEY), or undefined. */
 function clientKey(): string | undefined {
@@ -29,7 +38,8 @@ const TIMEOUT_MS = 10_000;
 
 /**
  * One step: POST /v1/sign-in/<operation>. Every operation answers a
- * SignInStep but setup, which answers a SignInSetup.
+ * SignInStep but setup, which answers a SignInSetup, and those of a
+ * forgotten password.
  */
 export async function callSignIn<T = SignInStep>(
   operation: Operation,

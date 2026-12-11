@@ -484,6 +484,7 @@
       "notYou": "Use another email",
       "passwordLabel": "Password",
       "logIn": "Log in",
+      "forgot": "Forgot your password?",
       "passkeyPrompt": "Use your passkey to log in.",
       "passkeyButton": "Use my passkey",
       "usePassword": "Use my password instead",
@@ -522,6 +523,47 @@
         "not_set_up": "Logging in is not set up on this site yet.",
         "key_cancelled": "The key was not used. Try again, or choose another way.",
         "key_unsupported": "This browser cannot use passkeys or security keys."
+      }
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "subtitle": "Enter your email address and we'll send you a link to choose a new one.",
+      "emailLabel": "Email address",
+      "send": "Email me a link",
+      "working": "Sending…",
+      "sent": "If there is a Writ account with a password at that address, we've sent it a link. The link works once, within an hour.",
+      "sentHelp": "Nothing after a few minutes? Check your junk mail, or try again with the address you use for Writ.",
+      "backToLogin": "Back to log in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "You'll log in with it, and with your second step as before.",
+      "checking": "Checking your link…",
+      "passwordLabel": "New password",
+      "againLabel": "New password again",
+      "save": "Save my new password",
+      "working": "Saving…",
+      "tryAgain": "Try again",
+      "expired": "This link no longer works. It may be too old, already used, or replaced by a newer one.",
+      "askAgain": "Ask for a new link",
+      "done": "Your password is changed.",
+      "login": "Log in",
+      "backToLogin": "Back to log in",
+      "rules": {
+        "intro": "It needs:",
+        "length": "{count, plural, one {at least # character} other {at least # characters}}",
+        "uppercase": "a capital letter",
+        "lowercase": "a small letter",
+        "number": "a number",
+        "symbol": "a symbol, such as ! or ?"
+      },
+      "errors": {
+        "mismatch": "The two passwords are not the same.",
+        "not_accepted": "That password is missing something. Check the list and try another.",
+        "limited": "Too many tries. Try again later.",
+        "invalid": "Something in the form is not right. Check it and try again.",
+        "unavailable": "This is unavailable right now. Try again in a few minutes.",
+        "not_set_up": "Resetting a password is not set up on this site yet. Contact us for help."
       }
     },
     "signup": {

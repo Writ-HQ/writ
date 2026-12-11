@@ -484,6 +484,7 @@
       "notYou": "Utiliser une autre adresse",
       "passwordLabel": "Mot de passe",
       "logIn": "Se connecter",
+      "forgot": "Mot de passe oublié?",
       "passkeyPrompt": "Utilisez votre clé d'accès pour vous connecter.",
       "passkeyButton": "Utiliser ma clé d'accès",
       "usePassword": "Utiliser plutôt mon mot de passe",
@@ -522,6 +523,47 @@
         "not_set_up": "La connexion n'est pas encore configurée sur ce site.",
         "key_cancelled": "La clé n'a pas été utilisée. Réessayez ou choisissez un autre moyen.",
         "key_unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ni de clé de sécurité."
+      }
+    },
+    "forgot": {
+      "title": "Mot de passe oublié?",
+      "subtitle": "Entrez votre adresse courriel et nous vous enverrons un lien pour en choisir un nouveau.",
+      "emailLabel": "Adresse courriel",
+      "send": "M'envoyer un lien",
+      "working": "Envoi…",
+      "sent": "S'il existe un compte Writ avec un mot de passe à cette adresse, nous y avons envoyé un lien. Il fonctionne une seule fois, pendant une heure.",
+      "sentHelp": "Rien après quelques minutes? Vérifiez vos courriels indésirables, ou réessayez avec l'adresse que vous utilisez pour Writ.",
+      "backToLogin": "Retour à la connexion"
+    },
+    "reset": {
+      "title": "Choisissez un nouveau mot de passe",
+      "subtitle": "Vous vous connecterez avec celui-ci, et avec votre deuxième étape comme avant.",
+      "checking": "Vérification de votre lien…",
+      "passwordLabel": "Nouveau mot de passe",
+      "againLabel": "Nouveau mot de passe, encore une fois",
+      "save": "Enregistrer mon nouveau mot de passe",
+      "working": "Enregistrement…",
+      "tryAgain": "Réessayer",
+      "expired": "Ce lien ne fonctionne plus. Il est peut-être trop ancien, déjà utilisé ou remplacé par un plus récent.",
+      "askAgain": "Demander un nouveau lien",
+      "done": "Votre mot de passe est changé.",
+      "login": "Se connecter",
+      "backToLogin": "Retour à la connexion",
+      "rules": {
+        "intro": "Il lui faut :",
+        "length": "{count, plural, one {au moins # caractère} other {au moins # caractères}}",
+        "uppercase": "une lettre majuscule",
+        "lowercase": "une lettre minuscule",
+        "number": "un chiffre",
+        "symbol": "un symbole, comme ! ou ?"
+      },
+      "errors": {
+        "mismatch": "Les deux mots de passe ne sont pas identiques.",
+        "not_accepted": "Il manque quelque chose à ce mot de passe. Vérifiez la liste et essayez-en un autre.",
+        "limited": "Trop de tentatives. Réessayez plus tard.",
+        "invalid": "Un élément du formulaire n'est pas valide. Vérifiez-le et réessayez.",
+        "unavailable": "Ce service est indisponible pour le moment. Réessayez dans quelques minutes.",
+        "not_set_up": "La réinitialisation du mot de passe n'est pas encore configurée sur ce site. Écrivez-nous pour obtenir de l'aide."
       }
     },
     "signup": {

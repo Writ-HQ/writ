@@ -127,14 +127,19 @@ instance allows. A person manages their own in Settings -> Your sign-in
 (phase 2b; /app/settings/sign-in, /v1/me/sign-in-methods): the API asks
 who they are first (passkey, or password and second step; good for ten
 minutes), refuses to remove the last way in (409 last_sign_in_method),
-and records each change as a security event. Forgot password is next
-(phase 3).
+and records each change as a security event. Forgotten passwords are in
+(phase 3; /forgot-password and /reset-password#token; POST
+/v1/sign-in/forgot-password, /reset-password/check and /reset-password):
+the API seals Zitadel's code into the link and the worker emails it
+(jobs signin.reset_link and signin.password_changed; the worker has
+SIGNIN_STATE_KEY, never the Zitadel token); a reset signs nobody in and
+unlocks nothing. Creating an account is next (phase 4).
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)
 for user provisioned, email changed, account disabled or enabled,
-sign-in methods added or removed in Settings, and mfa_required
-rejections. users.disabled_at is the app-level kill switch:
+sign-in methods added or removed in Settings, passwords reset, and
+mfa_required rejections. users.disabled_at is the app-level kill switch:
 checked on every request (error code account_disabled), not settable by
 the API role, and every change is recorded by a trigger. Access tokens
 live one hour. ENVIRONMENT (local, staging, production; default

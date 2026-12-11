@@ -216,6 +216,18 @@ func (q *Queries) SetAccountDisabled(ctx context.Context, arg SetAccountDisabled
 	return i, err
 }
 
+const setCurrentUserEmail = `-- name: SetCurrentUserEmail :exec
+UPDATE users SET email = $1 WHERE id = current_user_id()
+`
+
+// SetCurrentUserEmail stores the caller's address, as the identity
+// provider has verified it. The rest of the profile stays as it is, and
+// as stale as it is.
+func (q *Queries) SetCurrentUserEmail(ctx context.Context, email *string) error {
+	_, err := q.db.Exec(ctx, setCurrentUserEmail, email)
+	return err
+}
+
 const syncCurrentUserProfile = `-- name: SyncCurrentUserProfile :one
 UPDATE users
 SET email             = COALESCE($1, email),

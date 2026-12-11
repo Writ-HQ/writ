@@ -45,6 +45,9 @@ const (
 	stepConfirmKey step = "confirm-key"
 	// stepConfirmed: methods may be changed until the state expires.
 	stepConfirmed step = "confirmed"
+	// stepReset: a link to choose a new password (reset.go): not a step
+	// of a sign-in, and never in a cookie.
+	stepReset step = "reset"
 	// stepAdding: confirmed, and one is being added (SetupMethod, SetupID).
 	stepAdding step = "adding"
 )
@@ -54,17 +57,19 @@ const (
 // ids and the session token, never the email address: the login name
 // appears only as a hash, for the per-login limit.
 type state struct {
-	AuthRequest string    `json:"a"`
-	SessionID   string    `json:"s,omitempty"`
-	Token       string    `json:"t,omitempty"`
-	UserID      string    `json:"u,omitempty"`
-	Login       string    `json:"l"`
-	Unknown     bool      `json:"x,omitempty"`
-	Locked      bool      `json:"k,omitempty"`
-	Step        step      `json:"p"`
-	SetupMethod string    `json:"m,omitempty"`
-	SetupID     string    `json:"i,omitempty"`
-	Expires     time.Time `json:"e"`
+	AuthRequest string `json:"a"`
+	SessionID   string `json:"s,omitempty"`
+	Token       string `json:"t,omitempty"`
+	UserID      string `json:"u,omitempty"`
+	Login       string `json:"l"`
+	Unknown     bool   `json:"x,omitempty"`
+	Locked      bool   `json:"k,omitempty"`
+	Step        step   `json:"p"`
+	SetupMethod string `json:"m,omitempty"`
+	SetupID     string `json:"i,omitempty"`
+	// Code is Zitadel's code, in a link to choose a new password. Secret.
+	Code    string    `json:"c,omitempty"`
+	Expires time.Time `json:"e"`
 }
 
 // loginKey is what is kept of a login name: enough to count tries for it,
@@ -84,7 +89,23 @@ type sealer struct {
 
 const stateVersion byte = 1
 
-var stateAAD = []byte("writ/sign-in-state/v1")
+var (
+	stateAAD = []byte("writ/sign-in-state/v1")
+	linkAAD  = []byte("writ/sign-in-link/v1")
+)
+
+// ParseStateKey reads SIGNIN_STATE_KEY, 32 bytes in base64; nil for "".
+func ParseStateKey(v string) ([]byte, error) {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return nil, nil
+	}
+	key, err := base64.StdEncoding.DecodeString(v)
+	if err != nil || len(key) != 32 {
+		return nil, errors.New("SIGNIN_STATE_KEY: must be 32 bytes in base64 (openssl rand -base64 32)")
+	}
+	return key, nil
+}
 
 func newSealer(key []byte) (*sealer, error) {
 	if len(key) != 32 {
@@ -106,24 +127,44 @@ func (s *sealer) seal(st state) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return s.sealBytes(plain, stateAAD)
+}
+
+// sealLink seals a link's token for a job's arguments; it is not a state.
+func (s *sealer) sealLink(token string) (string, error) { return s.sealBytes([]byte(token), linkAAD) }
+
+func (s *sealer) openLink(sealed string) (string, error) {
+	plain, err := s.openBytes(sealed, linkAAD)
+	return string(plain), err
+}
+
+func (s *sealer) sealBytes(plain, aad []byte) (string, error) {
 	nonce := make([]byte, s.aead.NonceSize())
 	if _, err := rand.Read(nonce); err != nil {
 		return "", err
 	}
 	out := append([]byte{stateVersion}, nonce...)
-	out = s.aead.Seal(out, nonce, plain, stateAAD)
+	out = s.aead.Seal(out, nonce, plain, aad)
 	return base64.RawURLEncoding.EncodeToString(out), nil
 }
 
-func (s *sealer) open(sealed string, now time.Time) (state, error) {
+func (s *sealer) openBytes(sealed string, aad []byte) ([]byte, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(sealed)
 	n := s.aead.NonceSize()
 	if err != nil || len(raw) < 1+n || raw[0] != stateVersion {
-		return state{}, errState
+		return nil, errState
 	}
-	plain, err := s.aead.Open(nil, raw[1:1+n], raw[1+n:], stateAAD)
+	plain, err := s.aead.Open(nil, raw[1:1+n], raw[1+n:], aad)
 	if err != nil {
-		return state{}, errState
+		return nil, errState
+	}
+	return plain, nil
+}
+
+func (s *sealer) open(sealed string, now time.Time) (state, error) {
+	plain, err := s.openBytes(sealed, stateAAD)
+	if err != nil {
+		return state{}, err
 	}
 	var st state
 	if err := json.Unmarshal(plain, &st); err != nil || !now.Before(st.Expires) {

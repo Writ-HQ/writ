@@ -229,3 +229,44 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
   Removing a method does not end other sessions.
 - Checked in a browser against the local Zitadel
   (`sign-in-pages-check.py` 9).
+
+## Phase 3: a forgotten password (2026-12-11)
+
+- **What.** "Forgot your password?" at the password step leads to
+  `/[locale]/forgot-password`, which asks for an address. Writ emails a
+  link, in both languages; `/[locale]/reset-password#<token>` takes the
+  new password. The API: `POST /v1/sign-in/forgot-password`,
+  `/reset-password/check` (what the password must have) and
+  `/reset-password`, for the web app's server only, as every sign-in step.
+- **A reset signs nobody in.** The person then signs in with the new
+  password and their second step. It does not unlock a locked account
+  (Zitadel keeps it locked), and its emailed code is never a second
+  factor.
+- **The answer is the same for every address,** and takes at least 0.8 to
+  1 second, longer than the work it covers. A link goes only to an
+  active account with a password, at its verified address. Five links an
+  hour per login name, on top of the sign-in limits. An outage partway
+  through would still tell the two apart; that is accepted.
+- **The link** holds Zitadel's code (an hour, once, replaced by a newer
+  one) sealed under `SIGNIN_STATE_KEY`. Zitadel's code is six characters
+  and wrong tries do not lock it; sealed, none can be tried through Writ.
+  The token stays in the fragment, so no server logs it, and Writ's own
+  emails now mark their links ses:no-track, so that SES's click links
+  never carry it.
+- **The API gets the code; the worker only sends the email.** The plan put
+  the code in the job's arguments. They hold it sealed a second time, with
+  the Writ user's id and no address, so the database never holds a working
+  link. The worker gets `SIGNIN_STATE_KEY` to open it, and not the Zitadel
+  token, which can finish anyone's sign-in.
+- **After it,** a second email says the password changed, and
+  `password.reset` is in security_events, written as 2b's events are.
+- **Someone who never signed in** gets their Writ user when they ask for a
+  link, as at a first sign-in, so the email has an address to go to. An
+  account disabled in Writ gets no link.
+- **Not yet:** a reset does not end sessions already open. On v4.21.0 a
+  refresh token still worked after the reset, and after its Zitadel
+  session was deleted (before-launch.md). Switching language on the
+  reset page loses the link's token; the email has a link for each.
+- Checked in a browser against the local Zitadel
+  (`sign-in-pages-check.py` 10). No address, password or token was in any
+  of the three logs, nor an address in the job's arguments.

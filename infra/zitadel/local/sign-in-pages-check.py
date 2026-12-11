@@ -21,15 +21,26 @@ starts at the web app's Log in button and checks:
   9. In Settings, "Your sign-in" asks for the password and a code before
      it adds a passkey, then no more: the app is removed, the passkey is
      kept as the last way in, and goes once a security key is added.
+ 10. "Forgot your password?" says the same for an address with an account
+     and one without. The emailed link (read from the files the worker
+     writes in MAIL_DIR) refuses a short password, sets a new one, works
+     once and signs nobody in; the new password then signs in and the old
+     one does not, and a second email says the password changed. Needs
+     `make worker`, with the API's SIGNIN_STATE_KEY, and MAIL_DIR here.
 
 It prints each result and exits 1 if any is not as expected. Force MFA is
 put back as it was. Needs Playwright, as passkey-check.py does:
 
-    /tmp/writ-passkey/bin/python infra/zitadel/local/sign-in-pages-check.py
+    MAIL_DIR=... /tmp/writ-passkey/bin/python \\
+        infra/zitadel/local/sign-in-pages-check.py
 
 Local and fictional only.
 """
+import email
+import email.policy
 import json
+import os
+import pathlib
 import re
 import sys
 import time
@@ -44,6 +55,7 @@ TOTP_USER = "pages.totp@example.ca"
 PASSKEY_USER = "pages.passkey@example.ca"
 UNKNOWN_USER = "nobody.pages@example.ca"
 APP = re.compile(r"/(en|fr)/app(/|$|\?)")
+MAIL_DIR = os.environ.get("MAIL_DIR", "")
 # A new account each run for the set-up checks, which give it a second step.
 RUN = int(time.time())
 
@@ -224,6 +236,71 @@ def check_settings(admin, browser):
             "keys": rows(page, "security_key")}
 
 
+def mail_to(address, subject):
+    """The text of the newest email to the address with this in its
+    subject, once the worker has written it."""
+    for _ in range(40):
+        for path in sorted(pathlib.Path(MAIL_DIR).glob("*.eml"), reverse=True):
+            m = email.message_from_bytes(path.read_bytes(), policy=email.policy.default)
+            if m["To"].strip("<>") == address and subject in m["Subject"]:
+                return m.get_body(("plain",)).get_content()
+        time.sleep(0.5)
+    sys.exit(f"No email '{subject}' came: is the worker running with MAIL_DIR={MAIL_DIR}?")
+
+
+def check_reset(admin, browser):
+    login = f"pages.reset.{RUN}@example.ca"
+    user(admin, login, "Pages", "Reset")
+    said = []
+    for address in (login, UNKNOWN_USER):
+        page = browser.new_context().new_page()
+        begin(page, email=address)
+        page.click("a:has-text('Forgot your password?')")
+        page.wait_for_url(re.compile(r"/en/forgot-password$"), timeout=15000)
+        page.fill("#email", address)
+        page.click("button[type=submit]")
+        said.append(page.wait_for_selector("[data-reset-sent]", timeout=15000).inner_text())
+    link = re.search(r"http\S+/en/reset-password#\S+", mail_to(login, "Choose a new Writ password")).group()
+
+    new = "Another-check-2!"
+    page = browser.new_context().new_page()
+
+    def choose(password, again=None):
+        page.fill("#password", password)
+        page.fill("#again", again or password)
+        page.click("button[type=submit]")
+
+    page.goto(link)
+    page.wait_for_selector("#password", timeout=15000)
+    out = {"same": said[0] == said[1], "token_in_address": "#" in page.url}
+    choose(new, "Another-check-3!")
+    out["mismatch"] = page.wait_for_selector("[data-reset-error]", timeout=15000).inner_text()
+    choose("alllowercase")
+    page.wait_for_selector("[data-reset-error]:has-text('missing something')", timeout=15000)
+    choose(new)
+    page.wait_for_selector("[data-reset-done]", timeout=15000)
+    page.goto(f"{WEB}/en/app")
+    out["signed_in"] = bool(APP.search(page.url))
+    # The same link again.
+    page = browser.new_context().new_page()
+    page.goto(link)
+    page.wait_for_selector("#password", timeout=15000)
+    choose("Another-check-4!")
+    out["again"] = page.wait_for_selector("[data-reset-expired]", timeout=15000).inner_text()
+    mail_to(login, "Your Writ password was changed")
+
+    page = browser.new_context().new_page()
+    begin(page, email=login)
+    page.fill("#password", PASSWORD)
+    page.click("button[type=submit]")
+    out["old"] = alert(page)
+    page.fill("#password", new)
+    page.click("button[type=submit]")
+    page.wait_for_selector("ul button", timeout=15000)  # Force MFA: add a second step
+    out["new"] = True
+    return out
+
+
 def check_french(browser):
     page = browser.new_context(locale="fr-CA").new_page()
     begin(page, locale="fr")
@@ -235,6 +312,8 @@ def check_french(browser):
 
 
 def main():
+    if not os.path.isdir(MAIL_DIR):
+        sys.exit("Set MAIL_DIR to the worker's.")
     admin = Client(token("seed.pat"))
     user(admin, PASSWORD_USER, "Pages", "Password")
     before = login_policy(admin, forceMfa=False)
@@ -251,6 +330,7 @@ def main():
             r["7 adding a passkey"] = check_setup_key(admin, browser, "passkey")
             r["8 adding a security key"] = check_setup_key(admin, browser, "key")
             r["9 sign-in methods in Settings"] = check_settings(admin, browser)
+            r["10 a forgotten password"] = check_reset(admin, browser)
             browser.close()
     finally:
         login_policy(admin, **before)
@@ -274,6 +354,11 @@ def main():
             "wrong": "That didn’t match. Try again.", "asked_again": False,
             "last": "You can’t remove this: you couldn’t log in without it. Add another way to log in first.",
             "kept": 1, "keys": 1},
+        "10": r["10 a forgotten password"] == {
+            "same": True, "token_in_address": False, "mismatch": "The two passwords are not the same.",
+            "signed_in": False,
+            "again": "This link no longer works. It may be too old, already used, or replaced by a newer one.",
+            "old": "The email address or the password is not right.", "new": True},
     }
     wrong = [k for k, ok in expected.items() if not ok]
     print("As expected." if not wrong else f"NOT as expected: {', '.join(wrong)}.")
