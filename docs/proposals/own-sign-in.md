@@ -1,6 +1,6 @@
 # Proposal: Writ's own sign-in pages, with Zitadel behind them
 
-Date: 2026-12-11. Status: proposed, not approved. Part of #124.
+Date: 2026-12-11. Status: approved 2026-12-11, with the answers at the end. Part of #124.
 
 ## What changes
 
@@ -90,9 +90,9 @@ Decided in Go (`signin.Complete`), from Zitadel's login settings:
 | Passkey, with user verification | Complete | Complete |
 | Password + authenticator app code | Complete | Complete |
 | Password + security key | Complete | Complete |
-| Password + emailed code | Only if Zitadel allows email codes as a second factor | Complete |
+| Password + emailed code | Not complete: email codes are not a second factor in Writ | Complete |
 | Password alone | Not complete: enrol or check a second factor | Complete |
-| Google or Microsoft | Not complete unless "Force MFA for local users only" is on | Complete |
+| Google, Microsoft or Facebook | Not complete unless "Force MFA for local users only" is on | Complete |
 
 Each factor must be verified within Zitadel's check lifetimes
 (`passwordCheckLifetime`, `secondFactorCheckLifetime`,
@@ -120,9 +120,12 @@ English and French:
 6. **Forgot password:** email, then an emailed link back to Writ, then a
    new password. The page says the same thing whether or not the address
    has an account.
-7. **Google and Microsoft** buttons, through Zitadel's identity provider
-   intents, when sign-up opens (decision 0067). Last, and optional for
-   the pilot.
+7. **Google, Microsoft and Facebook** buttons, through Zitadel's identity
+   provider intents, for everyone, from the pilot on. They sign people in
+   and, while sign-up is open, create accounts. Each account still sets up
+   a second step (passkey first). Facebook has no ready-made template in
+   Zitadel: it is a generic OAuth provider on Writ's Meta app, with
+   Facebook Login's `email` permission (App Review, as for the inbox).
 
 ## Emails
 
@@ -177,9 +180,10 @@ Each is one pull request, with tests, the spec first and `make generate`.
 3. **Forgot password** (2–3 days), with Writ's emails.
 4. **Create an account** (3–4 days), behind the existing sign-up flags
    (decision 0067), with the email code.
-5. **Google and Microsoft** (3–4 days), when sign-up opens.
+5. **Google, Microsoft and Facebook** (about 1 week), for every user,
+   before the pilot.
 
-About 3–4 weeks for phases 0–4; phase 5 can wait.
+About 4–5 weeks in all.
 
 ## What stays as it is
 
@@ -190,13 +194,13 @@ About 3–4 weeks for phases 0–4; phase 5 can wait.
   sign-out.
 - Zitadel's Login V2, for the Zitadel console only.
 
-## Questions to settle before phase 1
+## Answers (2026-12-11)
 
-1. **Emails from Writ or from Zitadel?** This proposal says Writ (one
-   design, both languages, SES already set up). Zitadel's emails would
-   need SMTP and templates in Zitadel.
-2. **Emailed codes as a second factor:** allowed or not? This proposal
-   says not: email is the factor a lost password already exposes.
-3. **The passkey domain:** the production domain must be chosen first;
-   passkeys made on one domain do not work on another.
-4. **Google and Microsoft for the pilot,** or only when sign-up opens?
+1. **Emails come from Writ,** through messaging, in both languages.
+   Zitadel sends none to Writ's users.
+2. **Emailed codes are not a second factor.**
+3. **The production domain** will be given later. Until then the passkey
+   domain is a setting (`SIGNIN_PASSKEY_DOMAIN`), and no passkey is made
+   on a deployed environment before it is chosen.
+4. **Google, Microsoft and Facebook** are offered to everyone, from the
+   pilot on (phase 5).
