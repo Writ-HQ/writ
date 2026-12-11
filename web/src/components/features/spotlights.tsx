@@ -86,7 +86,7 @@ export function InboxPicture() {
   return (
     <div className="flex w-full max-w-[420px] flex-col gap-3 text-[13.5px] leading-5">
       <div className={`flex items-center gap-2.5 self-center rounded-full bg-white/85 py-1.5 pr-4 pl-1.5 backdrop-blur ${SHADOW}`}>
-        <Avatar person={people.priya} size="h-8 w-8 text-[11px]" />
+        <Avatar person={people.priya} size="h-8 w-8" />
         <span className="min-w-0">
           <span className="block text-[11px] leading-4 text-ink/50">{t("matched")}</span>
           <span className="block truncate font-medium">{people.priya.name}</span>
@@ -141,7 +141,7 @@ export function CasePicture() {
       </span>
       <span className={`mt-1.5 block font-medium ${closed ? "text-ink/45 line-through" : ""}`}>{t(title)}</span>
       <span className="mt-2.5 flex items-center gap-1.5 text-[10.5px] text-ink/45">
-        <Avatar person={person} size="h-[18px] w-[18px] text-[7px]" />
+        <Avatar person={person} size="h-[18px] w-[18px]" />
         {flag ? (<span className="ml-auto rounded-full bg-[#fff4e5] px-1.5 py-0.5 font-medium text-warning">{t("quietFlag")}</span>) : (due && <span className="ml-auto">{t(due)}</span>)}
       </span>
     </>
@@ -203,7 +203,7 @@ export function RolesPicture() {
     <div className={`w-full max-w-[400px] overflow-hidden rounded-2xl bg-white text-[13px] leading-5 ${SHADOW}`}>
       <div className="flex items-center justify-between gap-3 border-b border-ink/[0.07] px-4 py-3">
         <span className="flex items-center gap-2">
-          <Avatar person={people.priya} size="h-7 w-7 text-[10px]" />
+          <Avatar person={people.priya} size="h-7 w-7" />
           <span className="font-medium">{t("seesTitle", { name: "Priya" })}</span>
         </span>
         <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] text-white">{t("volunteer")}</span>

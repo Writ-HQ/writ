@@ -210,7 +210,7 @@ function Payments() {
       </svg>
       <p className="relative self-start rounded-full bg-ink px-4 py-2 text-[12.5px] leading-4 font-medium text-white">{t("payLink")}</p>
       <div className={`${SHEET} relative flex items-center gap-3 px-4 py-3 sm:w-[300px] sm:self-end`}>
-        <Avatar person={people.sam} size="h-8 w-8 text-[11px]" />
+        <Avatar person={people.sam} size="h-8 w-8" />
         <span className="min-w-0">
           <span className="block truncate font-medium">{people.sam.name}</span>
           <span className="block text-[12px] leading-4 text-ink/55">{t("payAmount")}</span>
@@ -234,7 +234,7 @@ function Tasks() {
         <li key={key} className={`${SHEET} flex items-center gap-2.5 rounded-xl px-3 py-1.5`}>
           <span className={`inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] ${done ? "bg-accent text-white" : "ring-1 ring-ink/25"}`}>{done && <Check strokeWidth={3} className="size-2.5" />}</span>
           <span className={`truncate ${done ? "text-ink/40 line-through" : ""}`}>{t(key)}</span>
-          <Avatar person={person} size="ml-auto h-5 w-5 text-[8px]" />
+          <Avatar person={person} size="ml-auto h-5 w-5" />
         </li>
       ))}
     </ul>
@@ -250,7 +250,7 @@ function Shifts() {
       <div className="mt-3 flex items-center">
         {[people.owen, people.marie, people.sam].map((person) => (
           <span key={person.name} className="-mr-1.5 rounded-full ring-2 ring-white">
-            <Avatar person={person} size="h-7 w-7 text-[10px]" />
+            <Avatar person={person} size="h-7 w-7" />
           </span>
         ))}
         <span className="h-7 w-7 rounded-full border border-dashed border-ink/30 bg-white" />
