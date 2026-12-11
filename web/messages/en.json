@@ -536,7 +536,8 @@
       "replies": "Auto-replies",
       "payments": "Payments",
       "memberships": "Memberships",
-      "shifts": "Shifts"
+      "shifts": "Shifts",
+      "petitions": "Petitions"
     },
     "shell": {
       "home": "Writ home",
@@ -569,7 +570,8 @@
       "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
       "payments": "Ask for a payment, once or monthly, through your own Stripe account, and see what was paid.",
       "memberships": "Who is a member, of which kind of membership, and whose membership is ending or has lapsed.",
-      "shifts": "Volunteer shifts: who is signed up, who came, and the hours they gave."
+      "shifts": "Volunteer shifts: who is signed up, who came, and the hours they gave.",
+      "petitions": "Petitions people sign from a public page, confirming by email, and the sheet of names to hand in."
     },
     "preview": {
       "posts": {
@@ -905,6 +907,72 @@
     },
     "when": "When",
     "where": "Where"
+  },
+  "PetitionSign": {
+    "metaTitle": "Petition",
+    "loading": "Loading the petition…",
+    "missing": {
+      "title": "This petition isn’t available",
+      "body": "The link may be wrong, or the petition may have closed."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "The petition couldn’t be loaded. Try again in a few minutes."
+    },
+    "done": {
+      "title": "Check your email",
+      "body": "We sent a link to {email}. Follow it within 7 days to confirm your signature on “{title}”. It counts once you do."
+    },
+    "to": "To {to}",
+    "signed": "{count, plural, one {{signed} person has signed} other {{signed} people have signed}}",
+    "signedOfGoal": "{count, plural, one {{signed} of {goal} signatures} other {{signed} of {goal} signatures}}",
+    "closes": "Closes {date}.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "postalCode": "Postal code",
+    "comment": "Comment",
+    "optional": "Optional",
+    "keepInformed": "Also send me email from {organisation}. I can unsubscribe at any time.",
+    "sending": "Sending…",
+    "submit": "Sign",
+    "privacy": "{organisation} gets your name and email address, and counts your signature once you confirm it.",
+    "privacyComment": "{organisation} gets your name, email address and comment, and counts your signature once you confirm it.",
+    "errors": {
+      "required": "Please fill this in.",
+      "invalid": "Check this.",
+      "email": "Enter an email address, such as name@example.ca.",
+      "postalCode": "Enter a postal code, such as A1A 1A1.",
+      "closed": "This petition has closed. Your signature wasn’t sent.",
+      "busy": "Too many requests from this connection. Try again later.",
+      "failed": "Your signature couldn’t be sent. Try again in a few minutes.",
+      "unavailable": "This page can’t send email right now, so your signature couldn’t be taken. Try again later."
+    }
+  },
+  "PetitionConfirm": {
+    "metaTitle": "Confirm your signature",
+    "loading": "Checking your link…",
+    "title": "Confirm your signature",
+    "body": "Confirm that you sign “{title}”, a petition from {organisation}.",
+    "button": "Confirm my signature",
+    "working": "Confirming…",
+    "done": {
+      "title": "Thank you for signing",
+      "body": "Your signature on “{title}” is confirmed and counted."
+    },
+    "already": {
+      "title": "You’ve already confirmed",
+      "body": "Your signature on “{title}” is confirmed and counted."
+    },
+    "missing": {
+      "title": "This link doesn’t work",
+      "body": "It may have expired: links work for 7 days, while the petition is open. Sign again on the petition’s page."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "Your link couldn’t be checked. Try it again in a few minutes."
+    },
+    "alreadySigned": "You had signed this petition before, so your signature is counted once."
   },
   "Unsubscribe": {
     "metaTitle": "Unsubscribe",
@@ -4408,6 +4476,173 @@
       "cancel": "Cancel",
       "refused": "Refused. It’s a draft again.",
       "gone": "It’s no longer waiting: someone else decided, or its sender took it back."
+    },
+    "petitions": {
+      "add": "New petition",
+      "back": "Petitions",
+      "metaTitle": "Petition",
+      "newTitle": "New petition",
+      "newDescription": "It’s saved as a draft. An owner or admin opens it for signing from its page.",
+      "loadError": "The petitions couldn’t be loaded",
+      "loadErrorBody": "Reload the page to try again.",
+      "statusLabel": "Show petitions",
+      "all": "All",
+      "status": {
+        "draft": "Draft",
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "none": "No petitions yet. Write one, then open it to share its page.",
+      "noneOfStatus": "No petitions with this status.",
+      "count": "{count, plural, one {{signed} signature} other {{signed} signatures}}",
+      "countOfGoal": "{signed} of {goal} ({percent}%)",
+      "to": "To {to}",
+      "details": "Details",
+      "signed": "Signed",
+      "closes": "Closes",
+      "noClosing": "When an owner or admin closes it",
+      "pageShows": "Its page",
+      "countShown": "Shows how many have signed",
+      "countHidden": "Doesn’t show how many have signed",
+      "pageAsks": "It asks for",
+      "asksPostalCode": "postal code",
+      "asksComment": "a comment",
+      "asksNames": "Names and email only",
+      "tags": "Tags given",
+      "noTags": "None",
+      "textEn": "In English",
+      "textFr": "In French",
+      "noStatement": "No statement yet. It needs one before it opens.",
+      "links": {
+        "title": "Its page",
+        "hint": "Anyone with the link can sign. Each signature counts once its signer confirms from their email.",
+        "draft": "Its page opens when an owner or admin opens the petition.",
+        "closed": "The petition is closed: its page takes no more signatures.",
+        "en": "In English",
+        "fr": "In French",
+        "embed": "Show it on your website",
+        "embedHint": "Paste this into a page of your own website. The petition shows there, and people sign without leaving your site."
+      },
+      "signatures": {
+        "title": "Signatures",
+        "hint": "Confirmed signatures, newest first.",
+        "loadError": "The signatures couldn’t be loaded",
+        "none": "No one has signed yet.",
+        "deleted": "Deleted person",
+        "unnamed": "No name",
+        "language": {
+          "en": "signed in English",
+          "fr": "signed in French"
+        },
+        "remove": {
+          "open": "Remove",
+          "title": "Remove this signature?",
+          "body": "{name} is no longer counted. The signature is kept as removed, without its postal code and comment. This can’t be undone.",
+          "confirm": "Remove signature",
+          "done": "Signature removed."
+        }
+      },
+      "sheet": {
+        "open": "Signature sheet",
+        "metaTitle": "Signature sheet",
+        "back": "Back to the petition",
+        "print": "Print or save as PDF",
+        "intro": "The petition and everyone who signed it, to print or save as a PDF and hand to whom it’s addressed. Opening this page is recorded in the activity log.",
+        "to": "To {to}",
+        "signedBy": "{count, plural, one {Signed by one person} other {Signed by # people}}",
+        "incomplete": "Only the first 5,000 signatures are on this sheet.",
+        "name": "Name",
+        "postalCode": "Postal code",
+        "date": "Signed",
+        "comment": "Comment",
+        "deleted": "Name removed",
+        "unnamed": "No name",
+        "madeBy": "Prepared by {workspace} on {date}.",
+        "loadError": "The signature sheet couldn’t be made",
+        "loadErrorBody": "Reload the page to try again."
+      },
+      "table": {
+        "label": "Petitions",
+        "petition": "Petition",
+        "status": "Status",
+        "signatures": "Signatures",
+        "closes": "Closes"
+      },
+      "form": {
+        "titleEn": "Title in English",
+        "titleFr": "Title in French",
+        "statementEn": "Statement in English",
+        "statementFr": "Statement in French",
+        "statementHint": "What people sign. Each language with a title needs one before the petition opens.",
+        "addressedTo": "Addressed to",
+        "addressedToHint": "Optional. Such as a council, a minister or a company.",
+        "goal": "Goal",
+        "goalHint": "Optional. How many signatures you aim for.",
+        "closesOn": "Closes on",
+        "closesAt": "At",
+        "closesHint": "Optional. Without a time, at the end of the day.",
+        "page": "Its page",
+        "showCount": {
+          "label": "Show how many have signed",
+          "hint": "With the goal, if there is one."
+        },
+        "askPostalCode": {
+          "label": "Ask for a postal code",
+          "hint": "Required to sign. Useful when the petition is for one area."
+        },
+        "askComment": {
+          "label": "Let people add a comment",
+          "hint": "Optional for them, at most 500 characters."
+        },
+        "tags": "Tags",
+        "tagsHint": "Given to everyone who signs, at most {max}.",
+        "timeZone": "Times are on the workspace’s clock: {zone}.",
+        "save": "Save",
+        "add": "Save draft",
+        "saved": "Petition saved.",
+        "added": "Petition saved as a draft.",
+        "textFixed": "The text can’t change: people have signed it.",
+        "textFixedHint": "People have signed this petition, so its title, statement and whom it’s addressed to stay as they signed them.",
+        "problems": {
+          "title": "Give a title in English, French or both, of at most 200 characters.",
+          "statement": "At most 8,000 characters.",
+          "addressedTo": "One line of at most 200 characters.",
+          "goal": "Enter a whole number from 1 to 10,000,000, or leave it empty.",
+          "tags": "Choose at most {max} tags.",
+          "closes": "Enter a real day, or leave both empty."
+        }
+      },
+      "edit": {
+        "open": "Edit",
+        "title": "Edit petition"
+      },
+      "delete": {
+        "open": "Delete",
+        "title": "Delete this petition?",
+        "body": "Its page stops working and it leaves the list. Its signatures are deleted for good after 90 days.",
+        "confirm": "Delete petition",
+        "done": "Petition deleted."
+      },
+      "openIt": {
+        "button": "Open for signing",
+        "reopen": "Open again",
+        "title": "Open this petition?",
+        "body": "Its page starts taking signatures. Each signer gets an email to confirm, sent with the workspace’s email settings.",
+        "confirm": "Open petition",
+        "done": "Petition open.",
+        "conflict": "It can’t open: it needs a statement for each title, and a closing time still ahead.",
+        "problems": {
+          "statement": "Add a statement for each language with a title.",
+          "closed": "Its closing time has passed: change or clear it."
+        }
+      },
+      "closeIt": {
+        "button": "Close",
+        "title": "Close this petition?",
+        "body": "Its page stops taking signatures. Signatures already sent can still be confirmed until their links expire. You can open it again.",
+        "confirm": "Close petition",
+        "done": "Petition closed."
+      }
     }
   },
   "About": {

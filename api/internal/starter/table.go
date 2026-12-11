@@ -34,7 +34,7 @@ var goalSections = map[Goal][]tenants.Section{
 	GoalRequests:    {tenants.SectionCasework, tenants.SectionTasks},
 	GoalNewsletters: {tenants.SectionEmail},
 	GoalSocial:      {tenants.SectionInbox, tenants.SectionReplies, tenants.SectionPosts},
-	GoalSignups:     {tenants.SectionForms},
+	GoalSignups:     {tenants.SectionForms, tenants.SectionPetitions},
 	GoalVolunteers:  {tenants.SectionVolunteers, tenants.SectionShifts},
 	GoalPayments:    {tenants.SectionPayments, tenants.SectionMemberships},
 }
@@ -45,6 +45,7 @@ var sectionPacks = map[tenants.Section]tenants.Pack{
 	tenants.SectionPayments:    tenants.PackPayments,
 	tenants.SectionMemberships: tenants.PackNonprofit,
 	tenants.SectionShifts:      tenants.PackNonprofit,
+	tenants.SectionPetitions:   tenants.PackPetitions,
 }
 
 // goalPacks are the goals only a kind with the pack is offered.

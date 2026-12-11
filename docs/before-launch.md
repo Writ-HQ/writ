@@ -254,6 +254,11 @@ here as its checks pass.
       the consent box, what the page says about who is asking (the
       tenant's name, postal address and email from its mail settings), and
       the confirmation email. See decisions/0023.
+- [ ] **A person's access report includes their petition signatures**
+      with the postal code and comment they gave. Today the timeline
+      names the petitions they signed, but no endpoint lists one
+      person's signatures. Also have a lawyer read the petition page's
+      wording in both languages, as for signup forms. See decisions/0068.
 - [ ] **Signup spam is watched** during the pilot: requests per form and
       address, links never confirmed. Revisit the 30-an-hour limit and the
       decision against a CAPTCHA if forms are abused. See decisions/0023.

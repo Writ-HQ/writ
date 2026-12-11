@@ -42,6 +42,7 @@ export function itemHref(item: TimelineItem): string | null {
   if (item.mailing) return `/app/email/${item.mailing.id}`;
   if (item.conversation) return `/app/inbox/${item.conversation.id}`;
   if (item.membership) return `/app/memberships/${item.membership.id}`;
+  if (item.petition) return `/app/petitions/${item.petition.id}`;
   return null;
 }
 

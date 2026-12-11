@@ -536,7 +536,8 @@
       "replies": "Réponses automatiques",
       "payments": "Paiements",
       "memberships": "Adhésions",
-      "shifts": "Quarts"
+      "shifts": "Quarts",
+      "petitions": "Pétitions"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -569,7 +570,8 @@
       "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais.",
       "payments": "Demandez un paiement, unique ou mensuel, par votre propre compte Stripe, et voyez ce qui a été payé.",
       "memberships": "Qui est membre, de quel type d’adhésion, et quelles adhésions prennent fin ou sont échues.",
-      "shifts": "Les quarts de bénévolat : qui est inscrit, qui est venu et les heures données."
+      "shifts": "Les quarts de bénévolat : qui est inscrit, qui est venu et les heures données.",
+      "petitions": "Des pétitions que l’on signe depuis une page publique, avec confirmation par courriel, et la feuille de noms à remettre."
     },
     "preview": {
       "posts": {
@@ -905,6 +907,72 @@
     },
     "when": "Quand",
     "where": "Lieu"
+  },
+  "PetitionSign": {
+    "metaTitle": "Pétition",
+    "loading": "Chargement de la pétition…",
+    "missing": {
+      "title": "Cette pétition n’est pas disponible",
+      "body": "Le lien est peut-être erroné, ou la pétition est fermée."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "La pétition n’a pas pu être chargée. Réessayez dans quelques minutes."
+    },
+    "done": {
+      "title": "Vérifiez vos courriels",
+      "body": "Nous avons envoyé un lien à {email}. Suivez-le dans les 7 jours pour confirmer votre signature de « {title} ». Elle compte une fois confirmée."
+    },
+    "to": "À l’attention de {to}",
+    "signed": "{count, plural, one {{signed} personne a signé} other {{signed} personnes ont signé}}",
+    "signedOfGoal": "{count, plural, one {{signed} signature sur {goal}} other {{signed} signatures sur {goal}}}",
+    "closes": "Ferme le {date}.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "Courriel",
+    "postalCode": "Code postal",
+    "comment": "Commentaire",
+    "optional": "Facultatif",
+    "keepInformed": "Envoyez-moi aussi des courriels de {organisation}. Je peux me désabonner en tout temps.",
+    "sending": "Envoi…",
+    "submit": "Signer",
+    "privacy": "{organisation} reçoit votre nom et votre adresse courriel, et compte votre signature une fois que vous l’avez confirmée.",
+    "privacyComment": "{organisation} reçoit votre nom, votre adresse courriel et votre commentaire, et compte votre signature une fois que vous l’avez confirmée.",
+    "errors": {
+      "required": "Veuillez remplir ce champ.",
+      "invalid": "Vérifiez ce champ.",
+      "email": "Entrez une adresse courriel, comme nom@exemple.ca.",
+      "postalCode": "Entrez un code postal, comme A1A 1A1.",
+      "closed": "Cette pétition est fermée. Votre signature n’a pas été envoyée.",
+      "busy": "Trop de demandes depuis cette connexion. Réessayez plus tard.",
+      "failed": "Votre signature n’a pas pu être envoyée. Réessayez dans quelques minutes.",
+      "unavailable": "Cette page ne peut pas envoyer de courriel pour l’instant : votre signature n’a pas pu être prise. Réessayez plus tard."
+    }
+  },
+  "PetitionConfirm": {
+    "metaTitle": "Confirmez votre signature",
+    "loading": "Vérification de votre lien…",
+    "title": "Confirmez votre signature",
+    "body": "Confirmez que vous signez « {title} », une pétition de {organisation}.",
+    "button": "Confirmer ma signature",
+    "working": "Confirmation…",
+    "done": {
+      "title": "Merci d’avoir signé",
+      "body": "Votre signature de « {title} » est confirmée et comptée."
+    },
+    "already": {
+      "title": "Vous avez déjà confirmé",
+      "body": "Votre signature de « {title} » est confirmée et comptée."
+    },
+    "missing": {
+      "title": "Ce lien ne fonctionne pas",
+      "body": "Il a peut-être expiré : les liens fonctionnent 7 jours, tant que la pétition est ouverte. Signez de nouveau sur la page de la pétition."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "Votre lien n’a pas pu être vérifié. Réessayez dans quelques minutes."
+    },
+    "alreadySigned": "Vous aviez déjà signé cette pétition : votre signature est comptée une seule fois."
   },
   "Unsubscribe": {
     "metaTitle": "Désabonnement",
@@ -4408,6 +4476,173 @@
       "cancel": "Annuler",
       "refused": "Refusé. C’est de nouveau un brouillon.",
       "gone": "Il n’est plus en attente : quelqu’un d’autre a décidé, ou son expéditeur l’a repris."
+    },
+    "petitions": {
+      "add": "Nouvelle pétition",
+      "back": "Pétitions",
+      "metaTitle": "Pétition",
+      "newTitle": "Nouvelle pétition",
+      "newDescription": "Elle est enregistrée comme brouillon. Un propriétaire ou un administrateur l’ouvre aux signatures depuis sa page.",
+      "loadError": "Les pétitions n’ont pas pu être chargées",
+      "loadErrorBody": "Rechargez la page pour réessayer.",
+      "statusLabel": "Afficher les pétitions",
+      "all": "Toutes",
+      "status": {
+        "draft": "Brouillon",
+        "open": "Ouverte",
+        "closed": "Fermée"
+      },
+      "none": "Aucune pétition pour l’instant. Rédigez-en une, puis ouvrez-la pour partager sa page.",
+      "noneOfStatus": "Aucune pétition avec ce statut.",
+      "count": "{count, plural, one {{signed} signature} other {{signed} signatures}}",
+      "countOfGoal": "{signed} sur {goal} ({percent} %)",
+      "to": "À l’attention de {to}",
+      "details": "Détails",
+      "signed": "Signée par",
+      "closes": "Fermeture",
+      "noClosing": "Quand un propriétaire ou un administrateur la ferme",
+      "pageShows": "Sa page",
+      "countShown": "Affiche le nombre de signataires",
+      "countHidden": "N’affiche pas le nombre de signataires",
+      "pageAsks": "Elle demande",
+      "asksPostalCode": "le code postal",
+      "asksComment": "un commentaire",
+      "asksNames": "Le nom et le courriel seulement",
+      "tags": "Étiquettes données",
+      "noTags": "Aucune",
+      "textEn": "En anglais",
+      "textFr": "En français",
+      "noStatement": "Pas encore de texte. Il en faut un avant l’ouverture.",
+      "links": {
+        "title": "Sa page",
+        "hint": "Toute personne ayant le lien peut signer. Chaque signature compte une fois confirmée depuis le courriel du signataire.",
+        "draft": "Sa page ouvre quand un propriétaire ou un administrateur ouvre la pétition.",
+        "closed": "La pétition est fermée : sa page ne prend plus de signatures.",
+        "en": "En anglais",
+        "fr": "En français",
+        "embed": "L’afficher sur votre site Web",
+        "embedHint": "Collez ceci dans une page de votre propre site Web. La pétition s’y affiche, et l’on signe sans quitter votre site."
+      },
+      "signatures": {
+        "title": "Signatures",
+        "hint": "Les signatures confirmées, des plus récentes aux plus anciennes.",
+        "loadError": "Les signatures n’ont pas pu être chargées",
+        "none": "Personne n’a encore signé.",
+        "deleted": "Personne supprimée",
+        "unnamed": "Sans nom",
+        "language": {
+          "en": "signée en anglais",
+          "fr": "signée en français"
+        },
+        "remove": {
+          "open": "Retirer",
+          "title": "Retirer cette signature?",
+          "body": "{name} n’est plus compté. La signature est gardée comme retirée, sans son code postal ni son commentaire. Cette action est définitive.",
+          "confirm": "Retirer la signature",
+          "done": "Signature retirée."
+        }
+      },
+      "sheet": {
+        "open": "Feuille de signatures",
+        "metaTitle": "Feuille de signatures",
+        "back": "Retour à la pétition",
+        "print": "Imprimer ou enregistrer en PDF",
+        "intro": "La pétition et toutes les personnes qui l’ont signée, à imprimer ou à enregistrer en PDF pour la remettre à son destinataire. L’ouverture de cette page est consignée dans le journal d’activité.",
+        "to": "À l’attention de {to}",
+        "signedBy": "{count, plural, one {Signée par une personne} other {Signée par # personnes}}",
+        "incomplete": "Seules les 5 000 premières signatures figurent sur cette feuille.",
+        "name": "Nom",
+        "postalCode": "Code postal",
+        "date": "Signée le",
+        "comment": "Commentaire",
+        "deleted": "Nom retiré",
+        "unnamed": "Sans nom",
+        "madeBy": "Préparée par {workspace} le {date}.",
+        "loadError": "La feuille de signatures n’a pas pu être préparée",
+        "loadErrorBody": "Rechargez la page pour réessayer."
+      },
+      "table": {
+        "label": "Pétitions",
+        "petition": "Pétition",
+        "status": "Statut",
+        "signatures": "Signatures",
+        "closes": "Fermeture"
+      },
+      "form": {
+        "titleEn": "Titre en anglais",
+        "titleFr": "Titre en français",
+        "statementEn": "Texte en anglais",
+        "statementFr": "Texte en français",
+        "statementHint": "Ce que l’on signe. Chaque langue ayant un titre en a besoin avant l’ouverture de la pétition.",
+        "addressedTo": "Destinataire",
+        "addressedToHint": "Facultatif. Par exemple un conseil, un ministre ou une entreprise.",
+        "goal": "Objectif",
+        "goalHint": "Facultatif. Le nombre de signatures visé.",
+        "closesOn": "Ferme le",
+        "closesAt": "À",
+        "closesHint": "Facultatif. Sans heure, à la fin de la journée.",
+        "page": "Sa page",
+        "showCount": {
+          "label": "Afficher le nombre de signataires",
+          "hint": "Avec l’objectif, s’il y en a un."
+        },
+        "askPostalCode": {
+          "label": "Demander le code postal",
+          "hint": "Obligatoire pour signer. Utile quand la pétition vise un secteur."
+        },
+        "askComment": {
+          "label": "Permettre d’ajouter un commentaire",
+          "hint": "Facultatif pour les signataires, 500 caractères au plus."
+        },
+        "tags": "Étiquettes",
+        "tagsHint": "Données à chaque signataire, {max} au plus.",
+        "timeZone": "Les heures suivent l’horloge de l’espace de travail : {zone}.",
+        "save": "Enregistrer",
+        "add": "Enregistrer le brouillon",
+        "saved": "Pétition enregistrée.",
+        "added": "Pétition enregistrée comme brouillon.",
+        "textFixed": "Le texte ne peut plus changer : des personnes l’ont signé.",
+        "textFixedHint": "Des personnes ont signé cette pétition : son titre, son texte et son destinataire restent tels qu’elles les ont signés.",
+        "problems": {
+          "title": "Donnez un titre en anglais, en français ou les deux, de 200 caractères au plus.",
+          "statement": "8 000 caractères au plus.",
+          "addressedTo": "Une ligne de 200 caractères au plus.",
+          "goal": "Entrez un nombre entier de 1 à 10 000 000, ou laissez vide.",
+          "tags": "Choisissez {max} étiquettes au plus.",
+          "closes": "Entrez un vrai jour, ou laissez les deux vides."
+        }
+      },
+      "edit": {
+        "open": "Modifier",
+        "title": "Modifier la pétition"
+      },
+      "delete": {
+        "open": "Supprimer",
+        "title": "Supprimer cette pétition?",
+        "body": "Sa page cesse de fonctionner et elle quitte la liste. Ses signatures sont supprimées définitivement après 90 jours.",
+        "confirm": "Supprimer la pétition",
+        "done": "Pétition supprimée."
+      },
+      "openIt": {
+        "button": "Ouvrir aux signatures",
+        "reopen": "Rouvrir",
+        "title": "Ouvrir cette pétition?",
+        "body": "Sa page commence à prendre des signatures. Chaque signataire reçoit un courriel pour confirmer, envoyé avec les paramètres de courriel de l’espace de travail.",
+        "confirm": "Ouvrir la pétition",
+        "done": "Pétition ouverte.",
+        "conflict": "Elle ne peut pas ouvrir : il lui faut un texte pour chaque titre, et une heure de fermeture encore à venir.",
+        "problems": {
+          "statement": "Ajoutez un texte pour chaque langue ayant un titre.",
+          "closed": "Son heure de fermeture est passée : modifiez-la ou retirez-la."
+        }
+      },
+      "closeIt": {
+        "button": "Fermer",
+        "title": "Fermer cette pétition?",
+        "body": "Sa page cesse de prendre des signatures. Les signatures déjà envoyées peuvent encore être confirmées jusqu’à l’expiration de leurs liens. Vous pouvez la rouvrir.",
+        "confirm": "Fermer la pétition",
+        "done": "Pétition fermée."
+      }
     }
   },
   "About": {

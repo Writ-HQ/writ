@@ -21,6 +21,14 @@ export const sections = [
   { key: "posts", needs: "post.write", group: "social", href: "/app/posts", d: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M5.5 9.5h2M5.5 11.5h4" },
   { key: "email", needs: "mailing.write", group: "outreach", href: "/app/email", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
   { key: "forms", needs: "form.read", group: "outreach", href: "/app/forms", d: "M3.5 3h9v10.5h-9zM6 1.75h4v2.5H6zM6 7.5h4M6 10h2.5" },
+  {
+    key: "petitions",
+    needs: "petition.read",
+    pack: "petitions",
+    group: "outreach",
+    href: "/app/petitions",
+    d: "M3.5 2h9v12h-9zM5.5 5h5M5.5 7.5h5M5.5 11.5c.7-1 1.3-1 2 0s1.3 1 2 0",
+  },
   { key: "payments", needs: "payment.read", pack: "payments", group: "outreach", href: "/app/payments", d: "M2 4h12v8.5H2zM2 7h12M4.5 10.5h3" },
   {
     key: "memberships",
