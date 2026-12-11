@@ -822,6 +822,8 @@ Run from the repo root:
   applications and print the .env lines, or stop it
 - cd api && DATABASE_URL=<writ_owner URL> go run ./cmd/purge erase|retention
   — the operator's purge tool (decision 0021)
+- make demo-seed — fill the local Writ with a demo login, team and two
+  workspaces of made-up data (docs/runbooks/demo.md)
 - make generate — regenerate code from OpenAPI (Go into
   /api/internal/oapi, TypeScript into /web/src/lib/api) and from SQL
   queries with sqlc (into /api/internal/<module>/<module>db)
