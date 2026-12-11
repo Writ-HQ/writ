@@ -30,6 +30,9 @@ and verified, with the date.
       at the first step, and only a real account can be locked. Decide
       with the penetration testers whether the per-login limit is enough
       or the first step should offer the passkey to every address.
+- [ ] **End open sessions when a password is reset** (decision 0069,
+      phase 3). Zitadel keeps refresh tokens working after a reset, so
+      whoever was already signed in stays in.
 - [ ] **Email a person when a way to sign in is added or removed**, while
       signing in or in Settings (decision 0069, phases 2a and 2b). A password alone adds the first second
       step to an account that has none, as Zitadel's own login allows;

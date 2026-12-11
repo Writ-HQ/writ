@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
@@ -38,6 +39,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
+	"github.com/Writ-HQ/writ/api/internal/signin"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
@@ -179,6 +181,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 
+	// Links to choose a new password (decision 0069) come to the worker
+	// sealed with the API's SIGNIN_STATE_KEY. Without it they wait,
+	// retrying, until a worker with it takes them.
+	signInKey, err := signin.ParseStateKey(getenv("SIGNIN_STATE_KEY"))
+	if err != nil {
+		return err
+	}
+
 	logger := slog.New(slog.NewJSONHandler(logOut, nil))
 	slog.SetDefault(logger)
 
@@ -211,6 +221,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &shifts.LinkWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &petitions.LinkWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: pool, Mailer: mailer})
+	resets := auth.NewPasswordResets(pool)
+	resetLinks, err := signin.NewResetLinkWorker(resets, mailer, signInKey)
+	if err != nil {
+		return err
+	}
+	river.AddWorker(workers, resetLinks)
+	river.AddWorker(workers, &signin.PasswordChangedWorker{Users: resets, Mailer: mailer})
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.CommentReplyWorker{DB: pool, Meta: meta, Sealer: sealer})

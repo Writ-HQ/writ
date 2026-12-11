@@ -232,3 +232,48 @@ func TestLifetime(t *testing.T) {
 		t.Fatal("lifetime")
 	}
 }
+
+func TestRESTPasswordReset(t *testing.T) {
+	s, z := newStub(t)
+	ctx := context.Background()
+	s.on("POST /v2/users", 200, `{"result":[{"userId":"u-1","state":"USER_STATE_ACTIVE","human":{"email":{"email":"sam@example.org","isVerified":true}}}]}`)
+	if got, err := z.FindUser(ctx, "Sam@example.org"); err != nil || got != (Found{ID: "u-1", Email: "sam@example.org", Active: true}) {
+		t.Fatalf("found = %+v, %v", got, err)
+	}
+	s.on("POST /v2/users", 200, `{"result":[{"userId":"u-1","state":"USER_STATE_LOCKED","human":{"email":{"email":"sam@example.org"}}}]}`)
+	if got, err := z.FindUser(ctx, "sam@example.org"); err != nil || got != (Found{ID: "u-1"}) {
+		t.Fatalf("locked and unverified = %+v, %v", got, err)
+	}
+	s.on("POST /v2/users", 200, `{"details":{}}`)
+	if _, err := z.FindUser(ctx, "nobody@example.org"); !errors.Is(err, ErrUnknownUser) {
+		t.Fatalf("nobody = %v", err)
+	}
+	s.on("GET /v2/settings/password/complexity", 200, `{"settings":{"minLength":"8","requiresUppercase":true,"requiresNumber":true}}`)
+	if got, err := z.PasswordRules(ctx); err != nil || got != (PasswordRules{MinLength: 8, Uppercase: true, Number: true}) {
+		t.Fatalf("rules = %+v, %v", got, err)
+	}
+	s.on("POST /v2/users/u-1/password_reset", 200, `{"verificationCode":"ABC123"}`)
+	if got, err := z.PasswordResetCode(ctx, "u-1"); err != nil || got != "ABC123" {
+		t.Fatalf("code = %q, %v", got, err)
+	}
+	// returnCode, or Zitadel would email the code itself.
+	if _, ok := s.bodies["POST /v2/users/u-1/password_reset"]["returnCode"]; !ok {
+		t.Fatal("did not ask for the code")
+	}
+	for _, tt := range []struct {
+		status int
+		body   string
+		want   error
+	}{
+		{200, `{}`, nil},
+		{400, `{"message":"Password is too short (DOMAIN-HuJf6)"}`, ErrPasswordRules},
+		{400, `{"message":"Code is invalid (CODE-woT0xc)"}`, ErrWrongCode},
+		{400, `{"message":"Code not found (COMMAND-2M9fs)"}`, ErrWrongCode},
+		{503, `{}`, ErrUnavailable},
+	} {
+		s.on("POST /v2/users/u-1/password", tt.status, tt.body)
+		if err := z.ResetPassword(ctx, "u-1", "ABC123", "Another-pass-2!"); !errors.Is(err, tt.want) {
+			t.Errorf("%d %s = %v, want %v", tt.status, tt.body, err, tt.want)
+		}
+	}
+}

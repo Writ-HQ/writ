@@ -26,6 +26,10 @@ type fakeUser struct {
 	// keys: the passkeys and security keys, as Registered lists them.
 	passkeys, securityKeys []Key
 	removed                []string
+	// unverified: Zitadel has not verified its address.
+	unverified bool
+	// resetCode: the latest code that can set the password.
+	resetCode string
 }
 
 type fakeSession struct {
@@ -278,5 +282,49 @@ func (f *fakeZitadel) RemoveMethod(_ context.Context, userID string, method Meth
 	defer f.mu.Unlock()
 	u := f.user(userID)
 	u.removed = append(u.removed, string(method)+":"+id)
+	return nil
+}
+
+func (f *fakeZitadel) FindUser(_ context.Context, login string) (Found, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return Found{}, ErrUnavailable
+	}
+	u, ok := f.users[login]
+	if !ok {
+		return Found{}, ErrUnknownUser
+	}
+	out := Found{ID: u.id, Active: !u.locked}
+	if !u.unverified {
+		out.Email = login
+	}
+	return out, nil
+}
+
+func (f *fakeZitadel) PasswordRules(context.Context) (PasswordRules, error) {
+	return PasswordRules{MinLength: 8, Uppercase: true, Lowercase: true, Number: true, Symbol: true}, nil
+}
+
+func (f *fakeZitadel) PasswordResetCode(_ context.Context, userID string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.n++
+	u := f.user(userID)
+	u.resetCode = fmt.Sprintf("CODE%d", f.n)
+	return u.resetCode, nil
+}
+
+func (f *fakeZitadel) ResetPassword(_ context.Context, userID, code, password string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u := f.user(userID)
+	if u.resetCode == "" || code != u.resetCode {
+		return ErrWrongCode
+	}
+	if len(password) < 8 {
+		return ErrPasswordRules
+	}
+	u.password, u.resetCode = password, ""
 	return nil
 }

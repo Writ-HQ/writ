@@ -121,6 +121,8 @@ const (
 	// LastSignInMethod: without it the user could not sign in, so it is
 	// not removed (409, decision 0069).
 	LastSignInMethod Code = oapi.ErrorCodeLastSignInMethod
+	// PasswordNotAccepted: a new password does not meet the rules (422).
+	PasswordNotAccepted Code = oapi.ErrorCodePasswordNotAccepted
 )
 
 // Codes lists every error code.
@@ -163,6 +165,7 @@ var Codes = []Code{
 	SignInExpired,
 	WrongCode,
 	LastSignInMethod,
+	PasswordNotAccepted,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

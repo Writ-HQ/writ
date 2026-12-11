@@ -76,3 +76,9 @@ WHERE lower(email) = lower(sqlc.arg(email)) AND disabled_at IS NULL;
 -- does not hold up rows that only refer to the user.
 -- name: LockCurrentUser :one
 SELECT id FROM users WHERE id = current_user_id() FOR NO KEY UPDATE;
+
+-- SetCurrentUserEmail stores the caller's address, as the identity
+-- provider has verified it. The rest of the profile stays as it is, and
+-- as stale as it is.
+-- name: SetCurrentUserEmail :exec
+UPDATE users SET email = sqlc.arg(email) WHERE id = current_user_id();

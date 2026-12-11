@@ -175,6 +175,9 @@ there only once a person switches it, in the console:
 5. With a fictional account that has only a password, sign in and add an
    authenticator app: the app shows "Writ" beside the code (Zitadel's
    `ZITADEL_SYSTEMDEFAULTS_MULTIFACTORS_OTP_ISSUER`, set by Terraform).
+6. With the same account, use "Forgot your password?": the email comes,
+   its link sets a new password, and signing in still asks for the second
+   step. Needs email set up (`MAIL_FROM`) on the API and the worker.
 
 To switch back, turn "Login V2 required" on again: every application then
 uses Zitadel's login, whatever it says. Locally,

@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -59,6 +60,18 @@ type Zitadel interface {
 	// RemoveMethod removes the passkey or security key with the id, or
 	// the authenticator app.
 	RemoveMethod(ctx context.Context, userID string, method Method, id string) error
+
+	// FindUser finds the account with a login name (ErrUnknownUser if
+	// none).
+	FindUser(ctx context.Context, loginName string) (Found, error)
+	// PasswordRules reads what a new password must have.
+	PasswordRules(ctx context.Context) (PasswordRules, error)
+	// PasswordResetCode makes a code that lets the user's password be set
+	// once; it replaces any before it. Secret.
+	PasswordResetCode(ctx context.Context, userID string) (string, error)
+	// ResetPassword sets the password with such a code (ErrWrongCode,
+	// ErrPasswordRules).
+	ResetPassword(ctx context.Context, userID, code, password string) error
 }
 
 // Key is a passkey or a security key, as Zitadel names it.
@@ -514,4 +527,92 @@ func (z *REST) RemoveMethod(ctx context.Context, userID string, method Method, i
 		return classify(err, ErrUnavailable)
 	}
 	return nil
+}
+
+// FindUser implements Zitadel: POST /v2/users with the login name.
+func (z *REST) FindUser(ctx context.Context, loginName string) (Found, error) {
+	var a struct {
+		Result []struct {
+			UserID string `json:"userId"`
+			State  string `json:"state"`
+			Human  *struct {
+				Email struct {
+					Email      string `json:"email"`
+					IsVerified bool   `json:"isVerified"`
+				} `json:"email"`
+			} `json:"human"`
+		} `json:"result"`
+	}
+	body := map[string]any{"queries": []any{map[string]any{"loginNameQuery": map[string]any{
+		"loginName": loginName, "method": "TEXT_QUERY_METHOD_EQUALS_IGNORE_CASE"}}}}
+	if err := z.call(ctx, http.MethodPost, "/v2/users", body, &a); err != nil {
+		return Found{}, classify(err, ErrUnavailable)
+	}
+	// Not exactly one person: no telling whose it is.
+	if len(a.Result) != 1 || a.Result[0].Human == nil {
+		return Found{}, ErrUnknownUser
+	}
+	u := a.Result[0]
+	out := Found{ID: u.UserID, Active: u.State == "USER_STATE_ACTIVE"}
+	if u.Human.Email.IsVerified {
+		out.Email = u.Human.Email.Email
+	}
+	return out, nil
+}
+
+// PasswordRules implements Zitadel: GET /v2/settings/password/complexity.
+func (z *REST) PasswordRules(ctx context.Context) (PasswordRules, error) {
+	var a struct {
+		Settings struct {
+			MinLength string `json:"minLength"`
+			Uppercase bool   `json:"requiresUppercase"`
+			Lowercase bool   `json:"requiresLowercase"`
+			Number    bool   `json:"requiresNumber"`
+			Symbol    bool   `json:"requiresSymbol"`
+		} `json:"settings"`
+	}
+	if err := z.call(ctx, http.MethodGet, "/v2/settings/password/complexity", nil, &a); err != nil {
+		return PasswordRules{}, classify(err, ErrUnavailable)
+	}
+	s := a.Settings
+	n, err := strconv.Atoi(s.MinLength) // a uint64, which protobuf's JSON quotes
+	if err != nil {
+		n = 1
+	}
+	return PasswordRules{MinLength: n, Uppercase: s.Uppercase, Lowercase: s.Lowercase, Number: s.Number, Symbol: s.Symbol}, nil
+}
+
+// PasswordResetCode implements Zitadel: POST /v2/users/{id}/password_reset.
+func (z *REST) PasswordResetCode(ctx context.Context, userID string) (string, error) {
+	var a struct {
+		Code string `json:"verificationCode"`
+	}
+	body := map[string]any{"returnCode": map[string]any{}}
+	if err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+"/password_reset", body, &a); err != nil {
+		return "", classify(err, ErrUnavailable)
+	}
+	if a.Code == "" {
+		return "", ErrUnavailable
+	}
+	return a.Code, nil
+}
+
+// ResetPassword implements Zitadel: POST /v2/users/{id}/password. Its
+// refusals, seen on v4.21.0: "Password is too short (DOMAIN-HuJf6)",
+// "Code is invalid (CODE-woT0xc)", "Code not found (COMMAND-2M9fs)" for
+// one already used.
+func (z *REST) ResetPassword(ctx context.Context, userID, code, password string) error {
+	body := map[string]any{
+		"newPassword":      map[string]any{"password": password, "changeRequired": false},
+		"verificationCode": code,
+	}
+	err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+"/password", body, nil)
+	if err == nil {
+		return nil
+	}
+	var ze *zError
+	if errors.As(err, &ze) && ze.status == http.StatusBadRequest && strings.HasPrefix(ze.message, "Password ") {
+		return ErrPasswordRules
+	}
+	return classify(err, ErrWrongCode)
 }

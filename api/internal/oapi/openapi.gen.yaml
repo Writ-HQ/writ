@@ -7820,6 +7820,122 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/forgot-password:
+    post:
+      operationId: requestPasswordReset
+      summary: Email a link to choose a new password
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). Emails a link, good once and for an hour, when
+        the address has an account with a password. The answer is the same
+        when it does not. `503 provider_not_configured` when this server
+        sends no email.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "204":
+          description: Accepted, whether or not a link is sent.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/reset-password/check:
+    post:
+      operationId: checkPasswordReset
+      summary: Check a password reset link
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). Answers what a new password must have.
+        `400 sign_in_expired` for a link that is too old or not Writ's; a
+        link already used is refused only by resetPassword.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetCheck"
+      responses:
+        "200":
+          description: The rules for a new password.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasswordRules"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/reset-password:
+    post:
+      operationId: resetPassword
+      summary: Set a new password with a reset link
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069). Sets the password and emails the person that it
+        changed; it signs nobody in, and leaves a locked account locked.
+        `400 sign_in_expired` for a link that is too old, replaced by a
+        newer one or already used; `422 password_not_accepted` for a
+        password that does not meet the rules. Recorded as a security
+        event.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordReset"
+      responses:
+        "204":
+          description: The password is set.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/volunteer-shift:
     get:
       operationId: getPublicShift
@@ -11930,6 +12046,63 @@ components:
             With `passkey` and `security_key`, the browser's new
             `PublicKeyCredential`, binary fields in base64url.
           additionalProperties: true
+    PasswordResetRequest:
+      type: object
+      additionalProperties: false
+      required: [login_name, language]
+      properties:
+        login_name:
+          type: string
+          description: The email address the visitor typed.
+          minLength: 1
+          maxLength: 254
+        language:
+          $ref: "#/components/schemas/PasswordResetLanguage"
+    PasswordResetLanguage:
+      type: string
+      description: The language that comes first in the email.
+      enum: [en, fr]
+    PasswordResetToken:
+      type: string
+      description: >-
+        From the emailed link. Secret: sent only in a body, never logged.
+      minLength: 1
+      maxLength: 2000
+    PasswordResetCheck:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          $ref: "#/components/schemas/PasswordResetToken"
+    PasswordReset:
+      type: object
+      additionalProperties: false
+      required: [token, password, language]
+      properties:
+        token:
+          $ref: "#/components/schemas/PasswordResetToken"
+        password:
+          type: string
+          minLength: 1
+          maxLength: 200
+        language:
+          $ref: "#/components/schemas/PasswordResetLanguage"
+    PasswordRules:
+      type: object
+      additionalProperties: false
+      required: [min_length, uppercase, lowercase, number, symbol]
+      properties:
+        min_length:
+          type: integer
+        uppercase:
+          type: boolean
+        lowercase:
+          type: boolean
+        number:
+          type: boolean
+        symbol:
+          type: boolean
     SignInCodeRequest:
       type: object
       additionalProperties: false
@@ -12109,6 +12282,7 @@ components:
         - sign_in_expired
         - wrong_code
         - last_sign_in_method
+        - password_not_accepted
     ErrorDetailCode:
       type: string
       description: >-

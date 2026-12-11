@@ -84,6 +84,10 @@ func failure(ctx context.Context, err error) response {
 		return response{status: http.StatusForbidden, body: apierror.New(ctx, apierror.SignInLocked, "This account is locked.")}
 	case errors.Is(err, ErrLastMethod):
 		return response{status: http.StatusConflict, body: apierror.New(ctx, apierror.LastSignInMethod, "You could not sign in without this.")}
+	case errors.Is(err, ErrPasswordRules):
+		return response{status: http.StatusUnprocessableEntity, body: apierror.New(ctx, apierror.PasswordNotAccepted, "The password does not meet the rules.")}
+	case errors.Is(err, ErrNoMail):
+		return response{status: http.StatusServiceUnavailable, body: apierror.New(ctx, apierror.ProviderNotConfigured, "This server does not send email.")}
 	case errors.Is(err, ErrInvalid):
 		return response{status: http.StatusUnprocessableEntity, body: apierror.New(ctx, apierror.ValidationFailed, "The request is not valid for this step.")}
 	case errors.Is(err, ErrUnavailable):

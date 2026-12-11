@@ -124,10 +124,13 @@ the API and the web app running, `sign-in-pages-check.py` signs in
 through the pages in a browser: a password, an unknown address, an
 authenticator app, a passkey, French, and adding each kind of second step
 to an account that has none (a new fictional account each run), and
-changing them in Settings.
+changing them in Settings, and a forgotten password. That last one needs
+`make worker` too, with the API's `SIGNIN_STATE_KEY`, and the worker's
+`MAIL_DIR` given to the script.
 
 ```sh
-/tmp/writ-passkey/bin/python infra/zitadel/local/sign-in-pages-check.py
+MAIL_DIR=<the worker's> /tmp/writ-passkey/bin/python \
+    infra/zitadel/local/sign-in-pages-check.py
 ```
 
 ## Stop, reset, upgrade

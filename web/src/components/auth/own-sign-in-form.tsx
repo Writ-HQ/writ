@@ -7,6 +7,7 @@ import { signInStep } from "@/app/[locale]/login/actions";
 import { inputStyle } from "@/components/auth/fields";
 import { primaryButton, secondaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
+import { FORGOT_PASSWORD_PAGE } from "@/lib/auth/paths";
 import {
   assertionJSON,
   attestationJSON,
@@ -171,6 +172,11 @@ export function OwnSignInForm({ authRequest }: Props) {
           <button type="submit" disabled={pending} className={`${primaryButton} mt-5`}>
             {pending ? t("working") : t("logIn")}
           </button>
+          <p className="mt-4">
+            <Link href={FORGOT_PASSWORD_PAGE} className={linkButton}>
+              {t("forgot")}
+            </Link>
+          </p>
         </form>
       )}
 

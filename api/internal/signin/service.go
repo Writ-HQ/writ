@@ -110,6 +110,8 @@ type Options struct {
 	WebOrigin string
 	// PasskeyDomain is the WebAuthn relying party.
 	PasskeyDomain string
+	// Resets emails and records password resets; nil refuses them.
+	Resets Resets
 	// Limiter counts tries; nil counts nothing.
 	Limiter ratelimit.Limiter
 	// OnLimiterError is told when the limiter fails (tries are then
@@ -121,6 +123,7 @@ type Options struct {
 type Service struct {
 	z         Zitadel
 	sealer    *sealer
+	resets    Resets
 	callback  string
 	domain    string
 	limiter   ratelimit.Limiter
@@ -140,7 +143,7 @@ func NewService(o Options) (*Service, error) {
 		ko = func(error) {}
 	}
 	return &Service{
-		z: o.Zitadel, sealer: s, callback: strings.TrimRight(o.WebOrigin, "/") + "/api/auth/callback?",
+		z: o.Zitadel, sealer: s, resets: o.Resets, callback: strings.TrimRight(o.WebOrigin, "/") + "/api/auth/callback?",
 		domain: o.PasskeyDomain, limiter: o.Limiter, limiterKO: ko, now: time.Now, sleep: sleepCtx,
 	}, nil
 }
@@ -156,21 +159,28 @@ func sleepCtx(ctx context.Context, d time.Duration) {
 
 // limit counts one try from address for loginKey.
 func (s *Service) limit(ctx context.Context, address, login string) error {
-	if s.limiter == nil {
-		return nil
-	}
 	for _, c := range []struct {
 		scope, key string
 		l          ratelimit.Limit
 	}{{"signin_address", address, AddressLimit}, {"signin_login", login, LoginLimit}} {
-		d, err := s.limiter.Allow(ctx, c.scope, c.key, c.l)
-		if err != nil {
-			s.limiterKO(err)
-			continue
+		if err := s.limitOne(ctx, c.scope, c.key, c.l); err != nil {
+			return err
 		}
-		if !d.Allowed {
-			return &LimitedError{RetryAfter: d.RetryAfter}
-		}
+	}
+	return nil
+}
+
+func (s *Service) limitOne(ctx context.Context, scope, key string, l ratelimit.Limit) error {
+	if s.limiter == nil {
+		return nil
+	}
+	d, err := s.limiter.Allow(ctx, scope, key, l)
+	if err != nil {
+		s.limiterKO(err)
+		return nil
+	}
+	if !d.Allowed {
+		return &LimitedError{RetryAfter: d.RetryAfter}
 	}
 	return nil
 }

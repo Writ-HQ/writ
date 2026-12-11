@@ -481,9 +481,9 @@ run "own_sign_in_on" {
   }
   assert {
     condition = (alltrue([for k in ["SIGNIN_ZITADEL_TOKEN", "SIGNIN_STATE_KEY", "SIGNIN_CLIENT_KEY"] : contains(keys(local.api_secrets), k)]) &&
-      !contains(keys(local.worker_secrets), "SIGNIN_ZITADEL_TOKEN") &&
+      [for k in keys(local.worker_secrets) : k if startswith(k, "SIGNIN_")] == ["SIGNIN_STATE_KEY"] &&
     local.api_environment.SIGNIN_PASSKEY_DOMAIN == "staging.example.org")
-    error_message = "The API, and only the API, gets the Zitadel token and the state key, with the passkey domain."
+    error_message = "The API, and only the API, gets the Zitadel token; the worker gets the state key alone, for reset links."
   }
   assert {
     condition     = length(local.signin_web_secrets) == 1 && contains(keys(local.signin_web_secrets), "SIGNIN_CLIENT_KEY")
