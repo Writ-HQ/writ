@@ -62,7 +62,27 @@ The API and the web app accept a plain `http` issuer only on
 - A second factor is not forced locally, so fictional accounts sign in
   with a password. To try the MFA flow, turn on Force MFA in the console
   (Default settings → Login behaviour).
-- Registration is off, as in staging.
+- Registration is off, as in staging. Passkeys are allowed, as in
+  staging.
+
+## Passkeys and Force MFA
+
+`infra/zitadel/local/passkey-check.py` checks that a passkey alone
+satisfies Force MFA and that a password alone is asked for a second
+factor (decision 0004). It turns Force MFA on for the run, makes two
+fictional users, registers a passkey through a headless browser's
+virtual authenticator, signs in three ways through the web app's PKCE
+flow (the web app need not run) and exits 1 if Zitadel behaves
+otherwise. It needs Playwright, kept out of the repo:
+
+```sh
+python3 -m venv /tmp/writ-passkey
+/tmp/writ-passkey/bin/pip install playwright
+/tmp/writ-passkey/bin/playwright install chromium
+/tmp/writ-passkey/bin/python infra/zitadel/local/passkey-check.py
+```
+
+Run it after every Zitadel upgrade (infra/zitadel/release.json).
 
 ## Stop, reset, upgrade
 

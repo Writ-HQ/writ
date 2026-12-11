@@ -99,9 +99,12 @@ off.
       account made through either still has to enrol a second factor
       (Force MFA), and that the email it brings is marked verified: the
       API keeps only verified addresses (decision 0004).
-- [ ] **Passkeys.** Allow passwordless (passkey) sign-in. **Check, with a
+- [ ] **Passkeys.** Allow passwordless (passkey) sign-in (on by default
+      in a new self-hosted instance; check it on Zitadel Cloud). On the
+      local Zitadel, v4.21.0, a passkey alone satisfied Force MFA
+      (decision 0004, 2026-12-11). **Check, with a
       real token and the smoke test, whether a passkey alone satisfies
-      Force MFA** or whether Zitadel still asks for a second factor;
+      Force MFA** on this instance too, or whether Zitadel still asks for a second factor;
       write down what you saw: `__________`. Do not assume it from the
       documentation.
 - [ ] **Sign-up limits.** Note what Zitadel offers against bulk
