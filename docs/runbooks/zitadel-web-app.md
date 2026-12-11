@@ -141,6 +141,7 @@ them.
 | `API_URL` | `http://localhost:8080` | the staging API | the production API |
 | `AUTH_PAGES_ENABLED` | `true` to test the pages | as needed | unset while waitlisting |
 | `SIGNIN_REQUIRE_MFA` | `false` with the local Zitadel (no Force MFA) | unset | unset |
+| `SIGNIN_CLIENT_KEY` | the local API's (`make zitadel-seed`) | the staging API's, Sensitive | the production API's, Sensitive |
 
 Generate each `SESSION_SECRET` with `openssl rand -base64 32`, a
 different one per environment. Changing it signs everyone out. To rotate
@@ -152,6 +153,29 @@ second factor is refused (decision 0069). `false` is accepted only with
 a localhost `APP_URL`, so a deployed site cannot turn it off. Against
 Zitadel Cloud with Force MFA on, check once that a sign-in with a
 second factor still gets in.
+
+### Writ's own sign-in pages (decision 0069)
+
+With `SIGNIN_CLIENT_KEY` set (the same value as the API's, whose
+`SIGNIN_*` secrets must be filled; runbooks/zitadel.md), the site can ask
+for the email, password, passkey and code itself. Zitadel sends visitors
+there only once a person switches it, in the console:
+
+1. **Instance -> Features: turn "Login V2 required" off.** While it is
+   on, Zitadel ignores every application's own login setting (checked on
+   v4.21.0, `internal/query/oidc_client.go`).
+2. **Writ web application -> Login: Login V2, base URI the site**
+   (`https://<host>`, no path). Zitadel then sends sign-ins to
+   `https://<host>/login?authRequest=...`.
+3. **Every other application** (the Management Console, devtoken):
+   Login V2 with Zitadel's own login (`https://auth.<host>/ui/v2/login`),
+   or they fall back to the legacy login.
+4. Sign in once with a password and a second step, and once with a
+   passkey (only once `SIGNIN_PASSKEY_DOMAIN` is the chosen domain).
+
+To switch back, turn "Login V2 required" on again: every application then
+uses Zitadel's login, whatever it says. Locally,
+`infra/zitadel/local/own-sign-in.py on|off` does all of this.
 
 ## 4. Check it end to end
 

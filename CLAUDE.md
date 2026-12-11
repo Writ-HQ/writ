@@ -112,8 +112,15 @@ provider_not_configured), carries a sealed state between steps
 address as a password account, limits per forwarded address and login
 name, and decides itself when a session may finish (policy.go: Force
 MFA is applied here). infra/zitadel/local/signin-api-check.py checks
-it; Terraform's own_sign_in_enabled makes its secrets. The web screens
-are next (phase 1b).
+it; Terraform's own_sign_in_enabled makes its secrets. The web pages are
+in: /[locale]/login?authRequest=... (where Zitadel sends the web
+application's sign-ins once switched) runs each step as a server action
+(/web/src/lib/auth/sign-in-flow.ts; SIGNIN_CLIENT_KEY, state cookie
+writ-sign-in-step) and sends the browser to the callback itself.
+Switching needs Zitadel's instance "Login V2 required" off
+(runbooks/zitadel-web-app.md; locally infra/zitadel/local/own-sign-in.py
+on|off); sign-in-pages-check.py checks the pages in a browser. Setting up
+a second step is next (phase 2).
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)

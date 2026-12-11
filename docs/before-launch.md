@@ -31,9 +31,10 @@ and verified, with the date.
       with the penetration testers whether the per-login limit is enough
       or the first step should offer the passkey to every address.
 - [ ] **Writ's own sign-in checked in CI against a real Zitadel**
-      (decision 0069). `infra/zitadel/local/signin-api-check.py` runs by
-      hand today; run it in CI (the compose Zitadel, the API and
-      Playwright) before the pilot's sign-ins go through Writ's pages.
+      (decision 0069). `infra/zitadel/local/signin-api-check.py` and
+      `sign-in-pages-check.py` run by hand today; run them in CI (the
+      compose Zitadel, the API, the web app and Playwright) before the
+      pilot's sign-ins go through Writ's pages.
 
 ## Before launch
 

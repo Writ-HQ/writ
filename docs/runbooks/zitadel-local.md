@@ -114,6 +114,20 @@ SIGNIN_CLIENT_KEY=<the API's value> /tmp/writ-passkey/bin/python \
     infra/zitadel/local/signin-api-check.py
 ```
 
+To use Writ's own sign-in pages, give the web app `SIGNIN_CLIENT_KEY`
+too and run `python3 infra/zitadel/local/own-sign-in.py on`: it turns the
+instance's "Login V2 required" off (while on, Zitadel ignores each
+application's login setting), points the web application at
+`http://localhost:3000`, and keeps the console and the devtoken app on
+Zitadel's Login V2. `off` puts everything back on Zitadel's login. With
+the API and the web app running, `sign-in-pages-check.py` signs in
+through the pages in a browser: a password, an unknown address, an
+authenticator app, a passkey, and French.
+
+```sh
+/tmp/writ-passkey/bin/python infra/zitadel/local/sign-in-pages-check.py
+```
+
 ## Stop, reset, upgrade
 
 - `make zitadel-down` stops it; the accounts are kept.

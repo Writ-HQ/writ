@@ -105,7 +105,7 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
   lifetimes; or a password alone only when neither Force MFA setting is
   on. Emailed and text-message codes never count. After a password, an
   authenticator app is asked for first, then a security key, then a
-  passkey; with none, `setup_required` (setting one up is phase 3).
+  passkey; with none, `setup_required` (setting one up is phase 2).
 - **The callback** Zitadel returns must start with the web app's
   `WEB_URL/api/auth/callback?`, or the step fails as a misconfiguration
   (the URL holds a code, so it is not logged).
@@ -115,3 +115,35 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
   wrong key). Terraform: `own_sign_in_enabled` makes the three secrets
   empty, for a person to fill, and `signin_passkey_domain` sets the
   domain once it is chosen.
+
+## Phase 1b: the pages (2026-12-11)
+
+- **Where.** Zitadel sends a sign-in to the web application's login UI as
+  `/login?authRequest=...`; the locale prefix is added as for any page.
+  `/[locale]/login` with an `authRequest` shows Writ's steps (email, then
+  passkey or password, then code or security key); without one it is the
+  page it was. Without `SIGNIN_CLIENT_KEY` it says sign-in is not set up.
+- **Server action, no logic.** Each step is a server action that passes
+  the form to the API with the key and the visitor's address (the last
+  `X-Forwarded-For` entry, which the nearest proxy wrote), keeps the
+  API's sealed state in an httpOnly cookie (`writ-sign-in-step`, ten
+  minutes, `__Host-` over https) and words the answer. The email stays in
+  the browser's page state only.
+- **The browser goes to the callback itself.** A `redirect()` from a
+  server action is followed on the server, with the action's cookies,
+  and the PKCE attempt cookie is only sent to `/api/auth`: the callback
+  then found no attempt. The action returns the callback URL instead,
+  checked to be this site's.
+- **Switching Zitadel to the pages** needs the instance's "Login V2
+  required" off: while it is on, Zitadel ignores each application's login
+  setting (v4.21.0, `internal/query/oidc_client.go`). The web application
+  then points at the site, and every other application (the console,
+  devtoken) at Zitadel's Login V2, or they fall back to the legacy login.
+  A person does this per environment (runbooks/zitadel-web-app.md);
+  locally `own-sign-in.py on|off`.
+- Checked in a browser against the local Zitadel by
+  `infra/zitadel/local/sign-in-pages-check.py`: a password (Force MFA
+  off), an unknown address answered as a wrong password, a password and
+  an authenticator app with a wrong code first, a passkey asked for at
+  once, and the French pages. Neither log held an email address or a
+  password.
