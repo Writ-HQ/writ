@@ -20,6 +20,7 @@ export function testConfig(overrides: Partial<AuthConfig> = {}): AuthConfig {
     clientId: CLIENT_ID,
     keys: [new Uint8Array(randomBytes(32))],
     secure: true,
+    requireMfa: true,
     ...overrides,
   };
 }
@@ -43,12 +44,14 @@ export async function fakeZitadel() {
     /** Set to put a different nonce in the next ID token. */
     wrongNonce: false,
     subject: "user-123",
+    /** The ID token's amr: Zitadel's for a password and an authenticator app. */
+    amr: ["pwd", "otp", "mfa"] as string[] | undefined,
     expiresIn: 3600,
     tokenRequests: 0,
   };
 
   const idToken = (nonce: string | undefined) =>
-    new SignJWT({ ...(nonce ? { nonce } : {}) })
+    new SignJWT({ ...(nonce ? { nonce } : {}), ...(state.amr ? { amr: state.amr } : {}) })
       .setProtectedHeader({ alg: "RS256", kid: "key-1" })
       .setIssuer(ISSUER)
       .setAudience(CLIENT_ID)

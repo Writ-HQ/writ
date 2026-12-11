@@ -23,7 +23,10 @@ export const signInProblems = [
   "unavailable",
   /** The account is disabled in Writ (API code account_disabled). */
   "disabled",
-  /** The API refused a token straight after sign-in, so signing in again would loop. */
+  /**
+   * The API refused a token straight after sign-in, so signing in again
+   * would loop; or the sign-in showed no second factor (decision 0069).
+   */
   "rejected",
 ] as const;
 

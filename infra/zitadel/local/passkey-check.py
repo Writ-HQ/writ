@@ -30,128 +30,24 @@ Needs Python 3 and Playwright, kept out of the repo:
     /tmp/writ-passkey/bin/python infra/zitadel/local/passkey-check.py
 
 Local and fictional only: it refuses any Zitadel but http://localhost.
+Helpers are in zitadel_local.py.
 """
-import base64
-import hashlib
 import json
-import os
-import secrets
-import subprocess
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 
 from playwright.sync_api import sync_playwright
 
-API = os.environ.get("ZITADEL_URL", "http://localhost:8180")
-LOGIN_UI = os.environ.get("ZITADEL_LOGIN_URL", "http://localhost:8181/ui/v2/login/")
-WEB = os.environ.get("APP_URL", "http://localhost:3000")
-REDIRECT = WEB + "/api/auth/callback"
-PASSWORD = "Passkey-check-1!"
+from zitadel_local import (LOGIN_UI, PASSWORD, WEB, Authorization, Client, claims, login_policy,
+                           register_passkey, token, user, virtual_authenticator, web_client_id)
+
 WITH_KEY = "passkey.check@example.ca"
 WITHOUT_KEY = "password.check@example.ca"
 
-if not API.startswith("http://localhost"):
-    sys.exit("passkey-check.py runs against the local Zitadel only.")
-
-PAT = subprocess.run(
-    ["docker", "compose", "--profile", "zitadel", "exec", "-T", "zitadel-login",
-     "cat", "/zitadel/bootstrap/seed.pat"],
-    check=True, capture_output=True, text=True).stdout.strip()
-
-
-def call(method, path, body=None):
-    data = None if method == "GET" else json.dumps(body or {}).encode()
-    req = urllib.request.Request(API + path, method=method, data=data, headers={
-        "Authorization": "Bearer " + PAT, "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        sys.exit(f"{method} {path}: {e.code} {e.read().decode()}")
-
-
-def b64u(b):
-    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-
-
-def claims(jwt):
-    if jwt.count(".") != 2:
-        return "opaque"
-    part = jwt.split(".")[1]
-    return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
-
-
-def web_client_id():
-    projects = call("POST", "/management/v1/projects/_search", {"queries": [
-        {"nameQuery": {"name": "Writ", "method": "TEXT_QUERY_METHOD_EQUALS"}}]})
-    if not projects.get("result"):
-        sys.exit("No project Writ: run make zitadel-seed first.")
-    apps = call("POST", f"/management/v1/projects/{projects['result'][0]['id']}/apps/_search")
-    for a in apps.get("result", []):
-        if a["name"] == "Writ web (local)":
-            return a["oidcConfig"]["clientId"]
-    sys.exit("No application 'Writ web (local)': run make zitadel-seed first.")
-
-
-def user(login, given, family):
-    found = call("POST", "/v2/users", {"queries": [
-        {"userNameQuery": {"userName": login, "method": "TEXT_QUERY_METHOD_EQUALS"}}]})
-    if found.get("result"):
-        return found["result"][0]["userId"]
-    return call("POST", "/v2/users/human", {
-        "username": login, "profile": {"givenName": given, "familyName": family},
-        "email": {"email": login, "isVerified": True},
-        "password": {"password": PASSWORD, "changeRequired": False}})["userId"]
-
-
-def set_force_mfa(on):
-    policy = call("GET", "/admin/v1/policies/login")["policy"]
-    was = bool(policy.get("forceMfa"))
-    keep = ["allowUsernamePassword", "allowRegister", "allowExternalIdp", "passwordlessType",
-            "hidePasswordReset", "ignoreUnknownUsernames", "defaultRedirectUri",
-            "passwordCheckLifetime", "externalLoginCheckLifetime", "mfaInitSkipLifetime",
-            "secondFactorCheckLifetime", "multiFactorCheckLifetime", "allowDomainDiscovery",
-            "disableLoginWithEmail", "disableLoginWithPhone", "forceMfaLocalOnly"]
-    if was != on:
-        body = {k: policy[k] for k in keep if k in policy}
-        body["forceMfa"] = on
-        call("PUT", "/admin/v1/policies/login", body)
-    return was, policy.get("passwordlessType")
-
-
-CREATE = """async (opts) => {
-  const d = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
-  const e = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
-  const pk = opts.publicKey;
-  pk.challenge = d(pk.challenge);
-  pk.user.id = d(pk.user.id);
-  (pk.excludeCredentials || []).forEach(c => c.id = d(c.id));
-  const c = await navigator.credentials.create({publicKey: pk});
-  return {id: c.id, rawId: e(c.rawId), type: c.type,
-          response: {attestationObject: e(c.response.attestationObject), clientDataJSON: e(c.response.clientDataJSON)}};
-}"""
-
-
-def register_passkey(page, user_id):
-    page.goto(LOGIN_UI)
-    page.wait_for_load_state("networkidle")  # the login UI redirects first
-    code = call("POST", f"/v2/users/{user_id}/passkeys/registration_link", {"returnCode": {}})["code"]
-    reg = call("POST", f"/v2/users/{user_id}/passkeys", {"code": code, "domain": "localhost"})
-    credential = page.evaluate(CREATE, reg["publicKeyCredentialCreationOptions"])
-    call("POST", f"/v2/users/{user_id}/passkeys/{reg['passkeyId']}",
-         {"publicKeyCredential": credential, "passkeyName": "Virtual key (passkey-check)"})
-
 
 def sign_in(page, client_id, login, use_passkey):
-    """Runs the sign-in and returns where it ended."""
-    verifier = b64u(secrets.token_bytes(32))
-    url = API + "/oauth/v2/authorize?" + urllib.parse.urlencode({
-        "client_id": client_id, "redirect_uri": REDIRECT, "response_type": "code",
-        "scope": "openid profile email", "prompt": "login", "state": "check",
-        "code_challenge": b64u(hashlib.sha256(verifier.encode()).digest()),
-        "code_challenge_method": "S256"})
+    """Runs the sign-in through Zitadel's Login V2 and returns where it ended."""
+    auth = Authorization(client_id)
     landed = {}
 
     def at_callback(route):
@@ -159,7 +55,7 @@ def sign_in(page, client_id, login, use_passkey):
         route.fulfill(status=200, body="callback reached")
 
     page.route(WEB + "/**", at_callback)
-    page.goto(url)
+    page.goto(auth.url)
     page.wait_for_load_state("networkidle")
     page.locator("input").first.fill(login)
     page.keyboard.press("Enter")
@@ -182,12 +78,7 @@ def sign_in(page, client_id, login, use_passkey):
     if "url" not in landed:
         heading = page.locator("h1").first.inner_text() if page.locator("h1").count() else ""
         return {"ended": "login page", "page": urllib.parse.urlparse(page.url).path, "heading": heading}
-    query = urllib.parse.parse_qs(urllib.parse.urlparse(landed["url"]).query)
-    body = urllib.parse.urlencode({
-        "grant_type": "authorization_code", "code": query["code"][0], "redirect_uri": REDIRECT,
-        "client_id": client_id, "code_verifier": verifier}).encode()
-    with urllib.request.urlopen(urllib.request.Request(API + "/oauth/v2/token", data=body)) as r:
-        tokens = json.load(r)
+    tokens = auth.tokens(landed["url"])
     access = claims(tokens["access_token"])
     return {"ended": "callback, with a code",
             "id_token_amr": claims(tokens["id_token"]).get("amr"),
@@ -195,23 +86,22 @@ def sign_in(page, client_id, login, use_passkey):
 
 
 def main():
-    client_id = web_client_id()
-    force_mfa_was, passwordless = set_force_mfa(True)
+    admin = Client(token("seed.pat"))
+    client_id = web_client_id(admin)
+    before = login_policy(admin, forceMfa=True)
     try:
-        print(f"Force MFA on (was {'on' if force_mfa_was else 'off'}); passkeys: {passwordless}")
-        with_key = user(WITH_KEY, "Passkey", "Check")
-        user(WITHOUT_KEY, "Password", "Check")
+        passwordless = admin.call("GET", "/admin/v1/policies/login")["policy"].get("passwordlessType")
+        print(f"Force MFA on (was {'on' if before['forceMfa'] else 'off'}); passkeys: {passwordless}")
+        with_key = user(admin, WITH_KEY, "Passkey", "Check")
+        user(admin, WITHOUT_KEY, "Password", "Check")
         with sync_playwright() as p:
             browser = p.chromium.launch()
             ctx = browser.new_context()
             page = ctx.new_page()
-            cdp = ctx.new_cdp_session(page)
-            cdp.send("WebAuthn.enable")
-            cdp.send("WebAuthn.addVirtualAuthenticator", {"options": {
-                "protocol": "ctap2", "transport": "internal", "hasResidentKey": True,
-                "hasUserVerification": True, "isUserVerified": True,
-                "automaticPresenceSimulation": True}})
-            register_passkey(page, with_key)
+            virtual_authenticator(ctx, page)
+            page.goto(LOGIN_UI)
+            page.wait_for_load_state("networkidle")  # the login UI redirects first
+            register_passkey(admin, page, with_key)
             results = {
                 "passkey alone": sign_in(page, client_id, WITH_KEY, True),
                 "password, user with a passkey": sign_in(
@@ -221,8 +111,7 @@ def main():
             }
             browser.close()
     finally:
-        if not force_mfa_was:
-            set_force_mfa(False)
+        login_policy(admin, **before)
 
     for name, r in results.items():
         print(f"{name}: {json.dumps(r)}")

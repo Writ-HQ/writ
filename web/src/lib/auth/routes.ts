@@ -23,7 +23,7 @@ export type RouteDeps = {
   authPagesEnabled: boolean;
 };
 
-/** How long to wait for Zitadel to revoke a refresh token at sign-out. */
+/** How long to wait for Zitadel to revoke a refresh token (sign-out, or a refused sign-in). */
 const REVOKE_TIMEOUT_MS = 3000;
 
 /** GET /api/auth/login: start a sign-in at Zitadel. */
@@ -100,6 +100,20 @@ export async function finishSignIn(request: NextRequest, deps: RouteDeps): Promi
   } catch (error) {
     console.error("sign-in: code exchange failed", summarize(error));
     return fail(attempt.locale, isProviderUnavailable(error) ? "unavailable" : "failed");
+  }
+
+  if (config.requireMfa && !signedIn.amr.includes("mfa")) {
+    // The sign-in did not include a second factor, whatever let it through.
+    // The tokens are thrown away and the refresh token revoked.
+    console.warn("sign-in: the ID token shows no second factor", { amr: signedIn.amr });
+    if (signedIn.tokens.refreshToken) {
+      try {
+        await withTimeout(revoke(await deps.discover(config), signedIn.tokens.refreshToken), REVOKE_TIMEOUT_MS);
+      } catch (error) {
+        console.error("sign-in: could not revoke the refused sign-in's refresh token", summarize(error));
+      }
+    }
+    return fail(attempt.locale, "rejected");
   }
 
   let sealed;

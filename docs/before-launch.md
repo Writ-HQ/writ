@@ -15,6 +15,15 @@ and verified, with the date.
       documentation), then set `OIDC_REQUIRE_MFA`, `OIDC_MFA_CLAIM` and
       `OIDC_MFA_METHODS`. The check is already built and tested.
       See decisions/0004 and runbooks/zitadel-smoke-test.md, step 5.
+      **Update 2026-12-11 (decision 0069):** Zitadel's documentation says
+      access tokens never carry `amr` and the `preaccesstoken` action is
+      not given the session, so this cannot be done as written. The web
+      app now refuses a sign-in whose ID token shows no second factor
+      (`SIGNIN_REQUIRE_MFA`), which covers every sign-in through Writ's
+      pages; the device flow goes through Zitadel's own UI. Before the
+      penetration test: decide whether that is enough, or whether the
+      API also needs a check (for example Writ recording each completed
+      sign-in for the `preaccesstoken` action to read).
 
 ## Before launch
 

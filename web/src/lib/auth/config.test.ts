@@ -41,6 +41,18 @@ describe("readAuthConfig", () => {
     expect(readAuthConfig({ ...valid, OIDC_ISSUER: "http://auth.example.test" }).ok).toBe(false);
   });
 
+  it("requires a second factor unless SIGNIN_REQUIRE_MFA is false on localhost", () => {
+    const on = readAuthConfig(valid);
+    expect(on.ok && on.config.requireMfa).toBe(true);
+    const local = readAuthConfig({ ...valid, APP_URL: "http://localhost:3000", SIGNIN_REQUIRE_MFA: "false" });
+    expect(local.ok && local.config.requireMfa).toBe(false);
+    expect(readAuthConfig({ ...valid, SIGNIN_REQUIRE_MFA: "false" })).toEqual({
+      ok: false,
+      problems: ["SIGNIN_REQUIRE_MFA may be false only when APP_URL is localhost"],
+    });
+    expect(readAuthConfig({ ...valid, SIGNIN_REQUIRE_MFA: "off" })).toEqual({ ok: false, problems: ["SIGNIN_REQUIRE_MFA must be true or false"] });
+  });
+
   it("wants an origin, not a page, for APP_URL", () => {
     expect(readAuthConfig({ ...valid, APP_URL: "https://app.example.test/en" }).ok).toBe(false);
   });

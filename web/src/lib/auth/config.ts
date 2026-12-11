@@ -12,6 +12,13 @@ export type AuthConfig = {
   keys: Uint8Array[];
   /** True when the site is served over https: cookies are then Secure. */
   secure: boolean;
+  /**
+   * Refuse a sign-in whose ID token does not show a second factor (amr
+   * without "mfa"). On everywhere but a local Zitadel without Force MFA:
+   * Zitadel does not enforce Force MFA when a login UI other than its own
+   * finishes a sign-in, so this is the second lock (decision 0069).
+   */
+  requireMfa: boolean;
 };
 
 export type AuthConfigResult = { ok: true; config: AuthConfig } | { ok: false; problems: string[] };
@@ -42,8 +49,26 @@ export function readAuthConfig(env: Env = process.env): AuthConfigResult {
     problems.push("APP_URL must use https unless it is localhost");
   }
 
+  const requireMfa = parseRequireMfa(env.SIGNIN_REQUIRE_MFA, appUrl, problems);
+
   if (problems.length > 0 || !appUrl || !issuer) return { ok: false, problems };
-  return { ok: true, config: { appUrl, issuer, clientId, keys, secure: appUrl.protocol === "https:" } };
+  return { ok: true, config: { appUrl, issuer, clientId, keys, secure: appUrl.protocol === "https:", requireMfa } };
+}
+
+// SIGNIN_REQUIRE_MFA: on unless "false", and "false" only for a site on
+// localhost, so that no deployed site can turn the check off.
+function parseRequireMfa(value: string | undefined, appUrl: URL | undefined, problems: string[]): boolean {
+  const v = value?.trim().toLowerCase();
+  if (!v || v === "true") return true;
+  if (v !== "false") {
+    problems.push("SIGNIN_REQUIRE_MFA must be true or false");
+    return true;
+  }
+  if (appUrl && !isLoopback(appUrl)) {
+    problems.push("SIGNIN_REQUIRE_MFA may be false only when APP_URL is localhost");
+    return true;
+  }
+  return false;
 }
 
 // APP_URL, or on a Vercel preview without one, the branch's stable URL

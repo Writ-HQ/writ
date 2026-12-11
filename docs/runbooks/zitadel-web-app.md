@@ -140,11 +140,18 @@ them.
 | `SESSION_SECRET` | its own | its own | its own, marked Sensitive |
 | `API_URL` | `http://localhost:8080` | the staging API | the production API |
 | `AUTH_PAGES_ENABLED` | `true` to test the pages | as needed | unset while waitlisting |
+| `SIGNIN_REQUIRE_MFA` | `false` with the local Zitadel (no Force MFA) | unset | unset |
 
 Generate each `SESSION_SECRET` with `openssl rand -base64 32`, a
 different one per environment. Changing it signs everyone out. To rotate
 without that, set `SESSION_SECRET=<new>,<old>` for a day, then
 `SESSION_SECRET=<new>`.
+
+`SIGNIN_REQUIRE_MFA` unset means on: a sign-in whose ID token shows no
+second factor is refused (decision 0069). `false` is accepted only with
+a localhost `APP_URL`, so a deployed site cannot turn it off. Against
+Zitadel Cloud with Force MFA on, check once that a sign-in with a
+second factor still gets in.
 
 ## 4. Check it end to end
 

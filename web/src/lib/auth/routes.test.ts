@@ -186,6 +186,35 @@ describe("GET /api/auth/callback", () => {
     expect(location(response).pathname).toBe("/fr/sign-in/cancelled");
   });
 
+  it("refuses a sign-in whose ID token shows no second factor, and revokes its refresh token", async () => {
+    zitadel.state.amr = ["pwd"];
+    const { finished } = await signIn();
+    expect(location(finished).pathname).toBe("/fr/sign-in/rejected");
+    expect(finished.cookies.get(names().session.name)).toBeUndefined();
+    expect(zitadel.state.revoked).toHaveLength(1);
+    expect(zitadel.state.revoked[0]).toMatch(/^rt-/);
+  });
+
+  it("refuses an ID token without amr at all", async () => {
+    zitadel.state.amr = undefined;
+    const { finished } = await signIn();
+    expect(location(finished).pathname).toBe("/fr/sign-in/rejected");
+  });
+
+  it("accepts a passkey sign-in (amr user and mfa)", async () => {
+    zitadel.state.amr = ["user", "mfa"];
+    const { finished } = await signIn();
+    expect(location(finished).href).toBe(`${APP_URL}/fr/app/contacts`);
+  });
+
+  it("lets a password alone in only when the check is off (a local Zitadel without Force MFA)", async () => {
+    zitadel.state.amr = ["pwd"];
+    config = testConfig({ requireMfa: false });
+    deps = { ...deps, config: { ok: true, config } };
+    const { finished } = await signIn();
+    expect(location(finished).href).toBe(`${APP_URL}/fr/app/contacts`);
+  });
+
   it("says the service is unavailable when the token endpoint fails", async () => {
     zitadel.state.tokenStatus = 503;
     const { finished } = await signIn();
