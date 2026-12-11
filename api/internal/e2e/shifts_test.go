@@ -205,7 +205,7 @@ func TestShifts(t *testing.T) {
 		t.Fatalf("attended = %+v", sa)
 	}
 	rec = call(t, api, staff, http.MethodPatch, hoursPath(tenant)+"/"+sa.HoursId.String(),
-		map[string]any{"worked_on": now.Add(-time.Hour).Format(time.DateOnly), "minutes": 150})
+		map[string]any{"worked_on": torontoDay(t, now.Add(-time.Hour)), "minutes": 150})
 	requireStatus(t, rec, http.StatusOK)
 	if h := decode[oapi.VolunteerHours](t, rec); h.Minutes != 150 || h.ShiftId == nil || *h.ShiftId != sorting.Id || h.ShiftTitleEn == nil {
 		t.Errorf("changed hours = %+v", h)
@@ -566,4 +566,16 @@ func TestMergingMovesShifts(t *testing.T) {
 	if v.Minutes != 180+30 || len(v.Upcoming) != 1 || v.Upcoming[0].ShiftId != only.Id || len(v.SkillIds) != 2 || len(v.Availability) != 2 {
 		t.Errorf("after merging = %+v", v)
 	}
+}
+
+// torontoDay is the day at a time on the clock of a tenant made without a
+// time zone, which hours are checked against; the UTC day runs ahead of
+// it for four or five hours each night.
+func torontoDay(t *testing.T, at time.Time) string {
+	t.Helper()
+	loc, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return at.In(loc).Format(time.DateOnly)
 }
