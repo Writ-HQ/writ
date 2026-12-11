@@ -60,3 +60,6 @@ never call, and the interactive docs at /docs are off in production.
 - A changelog of the public API. Until the pilot, the reference changes
   with each release; before launch, changes to marked operations need a
   policy (see /docs/before-launch.md).
+
+Update, 2026-12-11: the developer guide (/[locale]/developers) and the
+links to it are removed. The reference at /v1/openapi.json stays.

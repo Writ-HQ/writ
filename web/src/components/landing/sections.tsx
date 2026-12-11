@@ -341,7 +341,7 @@ export function Faq() {
               {t("title2")}
             </h2>
             <p className="text-base leading-[21px]">{t("subtitle")}</p>
-            <Pill variant="outline" size="sm" className="h-9" href="/contact?topic=demo">
+            <Pill variant="outline" size="sm" className="h-9" href="/contact">
               {t("cta")}
             </Pill>
           </div>
@@ -362,9 +362,9 @@ export function Faq() {
   );
 }
 
-export function Closing() {
+export function Closing({ demoHref = "/contact" }: { demoHref?: string }) {
   const t = useTranslations("Landing.closing");
-  const start = useStart(t("start"));
+  const start = useStart();
   return (
     <section className="bg-sky-band">
       <Container className="flex flex-col gap-10 py-24 lg:flex-row lg:items-center lg:justify-between lg:py-28">
@@ -377,7 +377,7 @@ export function Closing() {
           <Pill variant="slate" size="lg" href={start.href}>
             {start.label}
           </Pill>
-          <Pill variant="outline-light" size="lg" href="/contact?topic=demo" className="bg-white/30">
+          <Pill variant="outline-light" size="lg" href={demoHref} className="bg-white/30">
             {t("demo")}
           </Pill>
         </div>

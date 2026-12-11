@@ -6,6 +6,9 @@
 // filled in from facts.ts when the page is drawn.
 
 export const LEGAL_DOCS = ["privacy", "terms", "dpa", "acceptable-use", "cookies", "subprocessors", "accessibility"] as const;
+/** The pages listed as tabs. The data processing addendum is left out, but
+ *  keeps its page: the privacy policy refers to it. */
+export const LEGAL_TABS = LEGAL_DOCS.filter((slug) => slug !== "dpa");
 export type LegalSlug = (typeof LEGAL_DOCS)[number];
 
 export type Block =

@@ -19,8 +19,6 @@ export type RouteDeps = {
   config: AuthConfigResult;
   discover: Discover;
   now: () => number;
-  /** The log-in and sign-up pages are shown (src/lib/flags.ts). */
-  authPagesEnabled: boolean;
 };
 
 /** How long to wait for Zitadel to revoke a refresh token (sign-out, or a refused sign-in). */
@@ -33,9 +31,9 @@ export async function startSignIn(request: NextRequest, deps: RouteDeps): Promis
   const requested = params.get("locale");
   const locale: Locale = isLocale(requested) ? requested : (localeOfPath(rawReturnTo ?? "") ?? localeOr(null));
   const returnTo = safeReturnTo(rawReturnTo, locale);
-  // Sign-up only while the sign-up page is shown. Whether Zitadel lets
-  // anyone register is its own setting ("Register allowed").
-  const prompt = params.get("screen") === "signup" && deps.authPagesEnabled ? "create" : params.get("prompt") === "login" ? "login" : undefined;
+  // Whether Zitadel lets anyone register is its own setting ("Register
+  // allowed").
+  const prompt = params.get("screen") === "signup" ? "create" : params.get("prompt") === "login" ? "login" : undefined;
 
   const config = configured(deps, "login");
   if (!config) return toProblem(request, locale, "not-set-up");

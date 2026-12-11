@@ -21,7 +21,6 @@ import {
 import { Logo } from "@/components/ui/logo";
 import { Pill } from "@/components/ui/pill";
 import { Link } from "@/i18n/navigation";
-import { authPagesEnabled } from "@/lib/flags";
 
 import { Glide } from "./glide";
 import { PhoneMenu } from "./phone-menu";
@@ -168,7 +167,7 @@ function useMenus() {
     { label: t("nav.about"), href: "/about", icon: InfoSolid },
     { label: t("nav.manifesto"), href: "/manifesto", icon: LedgerSolid },
     { label: t("nav.blog"), icon: NewspaperSolid },
-    { label: t("nav.help"), href: "/contact?topic=support", icon: LifebuoySolid },
+    { label: t("nav.help"), href: "/contact", icon: LifebuoySolid },
     { label: t("nav.contact"), href: "/contact", icon: MailSolid },
     { label: t("nav.security"), href: "/#security", icon: ShieldSolid },
     { label: t("nav.privacy"), href: "/privacy", icon: LockSolid },
@@ -182,7 +181,7 @@ export function AnnouncementBar() {
     <div className="bg-ink text-white">
       <div className="mx-auto flex min-h-10 max-w-[1440px] flex-wrap items-center justify-center gap-x-2 px-5 py-2 text-center text-sm leading-[21px] font-medium">
         <span>{t("text")}</span>
-        <Link href="/contact?topic=demo" className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
+        <Link href="/contact" className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
           {t("cta")}
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
@@ -224,7 +223,7 @@ function ProgressiveBlur() {
 
 export function Navbar() {
   const t = useTranslations("Landing.nav");
-  const start = useStart(t("start"));
+  const start = useStart();
   const menus = useMenus();
 
   // Transparent and borderless: the hero's sky runs up behind it, and the
@@ -237,20 +236,20 @@ export function Navbar() {
           <Logo />
         </Link>
 
-        <nav aria-label={t("menu")} className="hidden items-center gap-4 lg:flex [&:has(>div:hover)>div:not(:hover)>button]:text-ink/45 [&:has(>div:focus-within)>div:not(:focus-within)>button]:text-ink/45">
-          <Dropdown label={t("product")} items={menus.product} card={{ caption: t("featureCard"), sky: "dusk", href: "/contact?topic=demo" }} />
+        <nav aria-label={t("menu")} className="hidden items-center gap-0 lg:flex xl:gap-4 [&:has(>div:hover)>div:not(:hover)>button]:text-ink/45 [&:has(>div:focus-within)>div:not(:focus-within)>button]:text-ink/45">
+          <Dropdown label={t("product")} items={menus.product} card={{ caption: t("featureCard"), sky: "dusk", href: "/contact" }} />
           <Dropdown label={t("solutions")} items={menus.solutions} card={{ caption: t("solutionsCard"), sky: "day", href: "/#built-for" }} />
           <Dropdown label={t("company")} items={menus.company} card={{ caption: t("companyCard"), sky: "dawn", href: "/manifesto" }} />
+          <Link href="/docs" className="flex h-16 items-center px-2.5 text-sm leading-[14px] font-semibold text-ink">
+            {t("docs")}
+          </Link>
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          {/* Log in returns with the auth pages (src/lib/flags.ts). */}
-          {authPagesEnabled && (
-            <Link href="/login" className="hidden h-8 items-center rounded-full px-4 text-sm leading-[18px] font-medium hover:bg-ink/5 md:inline-flex">
-              {t("login")}
-            </Link>
-          )}
-          <Pill variant="outline" size="sm" href="/contact?topic=demo" className="max-md:hidden">
+          <Link href="/login" className="hidden h-8 items-center rounded-full px-4 text-sm whitespace-nowrap leading-[18px] font-medium hover:bg-ink/5 md:inline-flex">
+            {t("login")}
+          </Link>
+          <Pill variant="outline" size="sm" href="/contact" className="max-md:hidden">
             {t("demo")}
           </Pill>
           <Pill size="sm" href={start.href}>
@@ -273,14 +272,15 @@ export function Navbar() {
                 </Glide>
               </div>
             ))}
+            <Glide className="py-2">
+              <MenuEntry item={{ label: t("docs"), href: "/docs", icon: LedgerSolid }} />
+            </Glide>
             <div className="flex items-center justify-end gap-3 pt-3">
               <div className="flex gap-2">
-                {authPagesEnabled && (
-                  <Link href="/login" className="inline-flex items-center text-[13px] font-medium">
-                    {t("login")}
-                  </Link>
-                )}
-                <Pill variant="outline" size="sm" href="/contact?topic=demo">
+                <Link href="/login" className="inline-flex items-center text-[13px] font-medium">
+                  {t("login")}
+                </Link>
+                <Pill variant="outline" size="sm" href="/contact">
                   {t("demo")}
                 </Pill>
               </div>

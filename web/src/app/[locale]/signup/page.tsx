@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignUpForm } from "@/components/auth/sign-up-form";
@@ -11,7 +11,6 @@ import type { Locale } from "@/i18n/routing";
 import { callSignIn, ownSignInConfigured, type SignInRequest } from "@/lib/auth/own-sign-in";
 import { problemPath, signInPath } from "@/lib/auth/paths";
 import { validAuthRequest, visitorAddress } from "@/lib/auth/sign-in-steps";
-import { authPagesEnabled } from "@/lib/flags";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Auth.signup");
@@ -30,8 +29,6 @@ type Props = {
 // visitor to the log-in page and from there back here with an auth
 // request: Writ's own sign-up (decision 0069, phase 4).
 export default async function SignupPage({ params, searchParams }: Props) {
-  // Hidden while Writ takes waitlist signups (src/lib/flags.ts).
-  if (!authPagesEnabled) notFound();
   const locale = (await params).locale as Locale;
   const t = await getTranslations("Auth.signup");
   const query = await searchParams;

@@ -60,7 +60,7 @@ differ or a value is empty. Next.js 16 calls middleware proxy.ts
 requires it. The landing page is /web/src/app/[locale]/page.tsx, built
 from /web/src/components/landing (Host Grotesk font, black and white with a pale
 sky gradient; product visuals are coded mock-ups with fictional data, not
-screenshots). Its buttons go to the waitlist, the contact form (demo, help), the public preview and the legal pages, which include an accessibility statement (/accessibility, WCAG 2.1 AA as the aim, not yet audited); only Blog has no page yet. A second test
+screenshots). Its buttons go to sign-up, log-in, the contact page (demo, help; its cards open an email to Writ), the public preview and the legal pages, which include an accessibility statement (/accessibility, WCAG 2.1 AA as the aim, not yet audited); only Blog has no page yet. A second test
 fails if a French value is identical to the English one unless the key is
 allowlisted. Web sign-in is in: authorization code with PKCE against
 Zitadel's hosted login through openid-client (routes /api/auth/login,
@@ -71,7 +71,7 @@ through /web/src/lib/api/server.ts, which handles the 401 codes and 503
 (/web/src/lib/api/call.ts). /[locale]/app needs sign-in; pages there
 call requireSession (/web/src/lib/auth/server.ts) before reading data.
 The hero frames /[locale]/preview (fictional data, public).
-AUTH_PAGES_ENABLED is read at build time. Nothing has run against a real
+Nothing has run against a real
 Zitadel yet: /docs/runbooks/zitadel-web-app.md has the console steps and
 checks. See /docs/decisions/0011. PostgreSQL 18
 is in: migrations in /api/db/migrations (tenants, users, memberships,
@@ -313,8 +313,7 @@ refused when connecting. See /docs/decisions/0059. The public API
 reference is GET /v1/openapi.json (public, every environment): package
 apispec filters the embedded spec to the operations marked
 `x-writ-api-key: true`, what they refer to and the webhook payload. The
-developer guide is /[locale]/developers (text in
-/web/src/content/developers); the API keys page shows the workspace ID.
+API keys page shows the workspace ID; the web app has no developer guide.
 See /docs/decisions/0060. Access reports are in: an owner or admin
 opens a person's access report (/app/contacts/[id]/access-report), which
 POST .../people/{id}/access-report records in the audit log before the
@@ -689,9 +688,7 @@ is in_review until a platform admin approves or refuses it (GET
 mailings_in_review and review_mailing database functions; audited in the
 workspace; the sender is emailed); after one approval
 (mail_settings.large_send_approved_at) nothing waits. The web app's
-SIGNUP_OPEN (build time, needs AUTH_PAGES_ENABLED) turns the landing
-page's waitlist buttons into "Start free trial", and ABUSE_EMAIL shows a
-report address on the contact and legal pages and the footer. Sign-up
+ABUSE_EMAIL (build time) shows a report address on the contact and legal pages and the footer. Sign-up
 stays closed until before-launch.md's steps are done. See
 /docs/decisions/0067.
 Error reporting is in (package errreport; Sentry's SDKs behind

@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { OwnSignInForm } from "@/components/auth/own-sign-in-form";
@@ -7,7 +7,6 @@ import type { Locale } from "@/i18n/routing";
 import { ownSignInConfigured } from "@/lib/auth/own-sign-in";
 import { logInPath, problemPath } from "@/lib/auth/paths";
 import { validAuthRequest } from "@/lib/auth/sign-in-steps";
-import { authPagesEnabled } from "@/lib/flags";
 
 export { generateMetadata } from "../page";
 
@@ -22,7 +21,6 @@ type Props = {
 // Zitadel, to go on signing in (decision 0069, phase 5). The link works
 // once, in the browser that started.
 export default async function ProviderPage({ params, searchParams }: Props) {
-  if (!authPagesEnabled) notFound();
   const locale = (await params).locale as Locale;
   const query = await searchParams;
   const one = (name: keyof Query) => {

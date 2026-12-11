@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { OwnSignInForm } from "@/components/auth/own-sign-in-form";
@@ -11,7 +11,6 @@ import type { Locale } from "@/i18n/routing";
 import { callSignIn, ownSignInConfigured, type SignInRequest } from "@/lib/auth/own-sign-in";
 import { problemPath, signInPath, signUpPath } from "@/lib/auth/paths";
 import { validAuthRequest, visitorAddress } from "@/lib/auth/sign-in-steps";
-import { authPagesEnabled } from "@/lib/flags";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -30,8 +29,6 @@ export async function generateMetadata(): Promise<Metadata> {
 // step (decision 0069); one who came to create an account goes on to the
 // sign-up page. Otherwise Zitadel's own page does it all.
 export default async function LoginPage({ params, searchParams }: Props) {
-  // Hidden while Writ takes waitlist signups (src/lib/flags.ts).
-  if (!authPagesEnabled) notFound();
   const locale = (await params).locale as Locale;
   const t = await getTranslations("Auth.login");
   const query = await searchParams;

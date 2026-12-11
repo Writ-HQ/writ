@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { AbuseLink } from "@/components/abuse-contact";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { MapleLeafRed } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
 import { Pill } from "@/components/ui/pill";
 import { Link } from "@/i18n/navigation";
@@ -17,7 +18,7 @@ import { useStart } from "./start";
 
 type FooterLink = { label: string; href?: string };
 
-function LinkColumn({ title, links }: { title: string; links: FooterLink[] }) {
+function LinkColumn({ title, links, children }: { title: string; links: FooterLink[]; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-base leading-[21px] font-normal text-white/60">{title}</h2>
@@ -36,6 +37,7 @@ function LinkColumn({ title, links }: { title: string; links: FooterLink[] }) {
           </li>
         ))}
       </ul>
+      {children && <div className="flex">{children}</div>}
     </div>
   );
 }
@@ -43,7 +45,7 @@ function LinkColumn({ title, links }: { title: string; links: FooterLink[] }) {
 export function Footer() {
   const t = useTranslations("Landing");
   const f = useTranslations("Landing.footer");
-  const start = useStart(t("nav.start"));
+  const start = useStart();
   const year = new Date().getFullYear();
   const notes = ["n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "n10"] as const;
 
@@ -72,7 +74,7 @@ export function Footer() {
 
           <div>
             <Logo className="lg:hidden" />
-            <nav aria-label={f("product")} className="grid grid-cols-2 gap-8 max-lg:mt-10 sm:grid-cols-3 lg:grid-cols-5 lg:py-8">
+            <nav aria-label={f("product")} className="grid grid-cols-2 gap-8 max-lg:mt-10 sm:grid-cols-3 xl:grid-cols-5 lg:py-8">
               <LinkColumn
                 title={f("product")}
                 links={[
@@ -85,13 +87,13 @@ export function Footer() {
                 ]}
               />
               <LinkColumn
-                title={f("solutions")}
+                title={f("policies")}
                 links={[
-                  { label: t("builtFor.offices.title"), href: "/#built-for" },
-                  { label: t("builtFor.campaigns.title"), href: "/#built-for" },
-                  { label: t("builtFor.advocacy.title"), href: "/#built-for" },
-                  { label: t("builtFor.charities.title"), href: "/#built-for" },
-                  { label: t("builtFor.businesses.title"), href: "/#built-for" },
+                  { label: f("terms"), href: "/terms" },
+                  { label: f("acceptableUse"), href: "/acceptable-use" },
+                  { label: f("privacyPolicy"), href: "/privacy" },
+                  { label: f("cookies"), href: "/cookies" },
+                  { label: f("subprocessors"), href: "/subprocessors" },
                 ]}
               />
               <LinkColumn
@@ -100,19 +102,21 @@ export function Footer() {
                   { label: f("about"), href: "/about" },
                   { label: f("manifesto"), href: "/manifesto" },
                   { label: f("contact"), href: "/contact" },
-                  { label: f("privacy"), href: "/privacy" },
-                  { label: f("terms"), href: "/terms" },
                 ]}
-              />
+              >
+                <Pill variant="outline-inverse" size="sm" href="/contact">
+                  {t("nav.demo")}
+                </Pill>
+              </LinkColumn>
               <LinkColumn
                 title={f("resources")}
                 links={[
-                  { label: f("help"), href: "/contact?topic=support" },
-                  { label: f("developers"), href: "/developers" },
+                  { label: f("docs"), href: "/docs" },
+                  { label: f("help"), href: "/contact" },
+                  { label: f("changelog"), href: "/changelog" },
+                  { label: f("brand"), href: "/brand" },
                   { label: f("security"), href: "/#security" },
                   { label: f("accessibility"), href: "/accessibility" },
-                  { label: f("cookies"), href: "/cookies" },
-                  { label: f("subprocessors"), href: "/subprocessors" },
                 ]}
               />
               <div className="flex flex-col gap-4">
@@ -121,8 +125,8 @@ export function Footer() {
                   <Pill variant="solid-inverse" size="sm" href={start.href}>
                     {start.label}
                   </Pill>
-                  <Pill variant="outline-inverse" size="sm" href="/contact?topic=demo">
-                    {t("nav.demo")}
+                  <Pill variant="outline-inverse" size="sm" href="/login">
+                    {t("nav.login")}
                   </Pill>
                 </div>
               </div>
@@ -159,11 +163,12 @@ export function Footer() {
         </div>
       </Container>
 
-      {/* A closing line, large, across the foot of the page. */}
-      <Container>
-        <p className="pt-10 pb-14 text-[44px] leading-[0.95] font-medium tracking-[-0.045em] text-balance text-white sm:text-[64px] lg:pt-14 lg:pb-20 lg:text-[96px]">
+      {/* A closing line, large, across the foot of the page, and a maple leaf. */}
+      <Container className="flex items-center justify-between gap-6 pt-10 pb-14 sm:gap-10 lg:pt-14 lg:pb-20">
+        <p className="text-[44px] leading-[0.95] font-medium tracking-[-0.045em] text-balance text-white sm:text-[64px] lg:text-[96px]">
           {f("closingLine")}
         </p>
+        <MapleLeafRed className="w-16 shrink-0 sm:w-28 lg:w-44" />
       </Container>
     </footer>
   );

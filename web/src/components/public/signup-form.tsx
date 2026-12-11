@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { inputStyle } from "@/components/auth/fields";
-import { Row } from "@/components/waitlist/waitlist-form";
+import { Row } from "./row";
 import type { components } from "@/lib/api/schema.gen";
 import { pictureLink } from "@/lib/forms/forms";
 import { fieldProblems, type Problem, publicApi, paragraphs, type SignupField } from "@/lib/public-api";

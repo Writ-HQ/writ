@@ -16,6 +16,19 @@ table (web/db/contact.sql) in the same database. Its rules are in
 web/src/lib/contact.ts, with tests. Everything below applies to it too,
 except that a message has no consent column: it is kept only to reply.
 
+Update, 2026-12-11: the contact form is gone. The contact page's buttons
+open an email to Writ instead, so the waitlist is the only form left
+under this decision. A contact_messages table made before then is not
+written to any more.
+
+Update, 2026-12-11: the waitlist is gone too. Every button that led to it
+says Sign up and goes to /signup, old /waitlist links redirect there, and
+AUTH_PAGES_ENABLED and SIGNUP_OPEN (decision 0067) are removed: the log-in
+and sign-up pages always show. Whether an account can be made is still
+Zitadel's "Register allowed". The web app writes to no database any more;
+what to do with the signups already collected is in
+docs/before-launch.md.
+
 ## Why
 
 The site needs to go live before the API and its infrastructure are

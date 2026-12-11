@@ -41,14 +41,16 @@ const nextConfig: NextConfig = {
   // Written into the build, so every page and route sees the same value
   // (src/lib/flags.ts). Changing it takes a new build.
   env: {
-    AUTH_PAGES_ENABLED: process.env.AUTH_PAGES_ENABLED === "true" ? "true" : "false",
-    SIGNUP_OPEN: process.env.SIGNUP_OPEN === "true" ? "true" : "false",
     ABUSE_EMAIL: process.env.ABUSE_EMAIL ?? "",
     NEXT_PUBLIC_SENTRY_RELEASE: release(),
     // The root error page has no translations loaded: its words, from
     // both message files, are written into the build instead of shipping
     // the whole files to the browser (src/app/global-error.tsx).
     WRIT_GLOBAL_ERROR: JSON.stringify({ en: globalError("en"), fr: globalError("fr") }),
+  },
+  async redirects() {
+    // The waitlist closed; links to it lead to sign-up.
+    return [{ source: "/:locale(en|fr)/waitlist", destination: "/:locale/signup", permanent: false }];
   },
   async headers() {
     return [

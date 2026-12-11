@@ -11,11 +11,11 @@ export const en: Record<LegalSlug, LegalDoc> = {
     title: "Privacy policy",
     description: "How Writ collects, uses, shares and protects personal information.",
     intro: [
-      "This policy explains how {entity} (“Writ”, “we”, “us”) collects, uses, shares and protects personal information when you visit this website, join the waitlist or get in touch with us.",
+      "This policy explains how {entity} (“Writ”, “we”, “us”) collects, uses, shares and protects personal information when you visit this website or get in touch with us, and what we still hold from our waitlist.",
       "We handle personal information in line with Canada’s Personal Information Protection and Electronic Documents Act (PIPEDA) and, where they apply to you, provincial privacy laws such as Quebec’s Act respecting the protection of personal information in the private sector and the Personal Information Protection Acts of British Columbia and Alberta. Our emails follow Canada’s Anti-Spam Legislation (CASL).",
     ],
     short: [
-      "Today we collect only what you type into the waitlist form or send us, and the technical logs any website needs.",
+      "On this website we collect only what you send us, and the technical logs any website needs.",
       "We use it to tell you about Writ and its launch. We do not sell it, use it for advertising or train AI models on it.",
       "You can ask to see, correct or delete your information at any time by writing to {privacyEmail}.",
       "The Writ product is built to keep campaign data in Canada. Where this website and the waitlist are hosted is listed on the Subprocessors page.",
@@ -26,7 +26,7 @@ export const en: Record<LegalSlug, LegalDoc> = {
         body: [
           {
             list: [
-              "When you join the waitlist: your name, your email address, your organisation if you give one, the kind of organisation, your province or territory, the language you used, and the exact wording of the consent you gave, with the date and time.",
+              "If you joined the waitlist while it was open: your name, your email address, your organisation if you give one, the kind of organisation, your province or territory, the language you used, and the exact wording of the consent you gave, with the date and time.",
               "When you write to us: your message and the contact details you include.",
               "When you visit this website: the company that hosts it, {siteHost}, records technical information such as your IP address, your browser and the pages requested, to deliver the site and keep it secure.",
             ],
@@ -39,7 +39,7 @@ export const en: Record<LegalSlug, LegalDoc> = {
         body: [
           {
             list: [
-              "To send you news about the waitlist and Writ’s launch, if you agreed to it.",
+              "To send you news about the waitlist and Writ’s launch, if you agreed to it when you joined.",
               "To reply when you write to us.",
               "To plan the pilot, for example by seeing which kinds of organisations and which provinces are interested.",
               "To keep this website secure and working.",
@@ -52,7 +52,7 @@ export const en: Record<LegalSlug, LegalDoc> = {
       {
         title: "Consent and email",
         body: [
-          "We email you only if you ticked the consent box on the waitlist form. Every email says who it is from and has a link to unsubscribe. You can withdraw your consent at any time with that link or by writing to {privacyEmail}; we act on it within 10 business days.",
+          "We email you news only if you ticked the consent box when you joined the waitlist. Every email says who it is from and has a link to unsubscribe. You can withdraw your consent at any time with that link or by writing to {privacyEmail}; we act on it within 10 business days.",
         ],
       },
       {
@@ -65,7 +65,7 @@ export const en: Record<LegalSlug, LegalDoc> = {
       {
         title: "Where it is stored",
         body: [
-          "The waitlist, and messages sent through the contact form, are stored with {waitlistHost}. This website is hosted by {siteHost}. If a service provider stores or handles information outside Canada, it is subject to the laws of that country, and authorities there may be able to access it.",
+          "The waitlist is stored with {waitlistHost}. This website is hosted by {siteHost}. If a service provider stores or handles information outside Canada, it is subject to the laws of that country, and authorities there may be able to access it.",
           "The Writ product is built to keep campaign data in Canada, in Amazon Web Services’ Canada (Central) region.",
         ],
       },
@@ -97,7 +97,7 @@ export const en: Record<LegalSlug, LegalDoc> = {
       },
       {
         title: "Children",
-        body: ["This website and the waitlist are not meant for people under 16, and we do not knowingly collect their information."],
+        body: ["This website is not meant for people under 16, and we do not knowingly collect their information."],
       },
       {
         title: "When a campaign uses Writ",
@@ -119,22 +119,16 @@ export const en: Record<LegalSlug, LegalDoc> = {
 
   terms: {
     title: "Terms of service",
-    description: "The terms for using the Writ website and joining the waitlist.",
+    description: "The terms for using the Writ website.",
     intro: [
-      "These terms apply when you use this website or join the Writ waitlist. They are an agreement between you and {entity} (“Writ”, “we”, “us”). Separate terms will apply when you use the Writ product.",
+      "These terms apply when you use this website. They are an agreement between you and {entity} (“Writ”, “we”, “us”). Separate terms will apply when you use the Writ product.",
       "By using this website you agree to these terms. If you do not agree, please do not use it.",
     ],
     sections: [
       {
         title: "Using this website",
         body: [
-          "You may use this website to learn about Writ and to join the waitlist. Please do not try to disrupt it, gain access to parts of it that are not public, or collect information from it by automated means. The Acceptable use policy applies to you as well.",
-        ],
-      },
-      {
-        title: "The waitlist",
-        body: [
-          "Joining the waitlist is free. It does not guarantee a place in the pilot or access to Writ, and we may choose who to invite first. You can leave the waitlist at any time. We may close the waitlist or change how it works.",
+          "You may use this website to learn about Writ. Please do not try to disrupt it, gain access to parts of it that are not public, or collect information from it by automated means. The Acceptable use policy applies to you as well.",
         ],
       },
       {
@@ -393,7 +387,7 @@ export const en: Record<LegalSlug, LegalDoc> = {
               head: ["Company and location", "What it does for Writ"],
               rows: [
                 ["{siteHost}", "Hosts this website."],
-                ["{waitlistHost}", "Stores waitlist signups."],
+                ["{waitlistHost}", "Stores the waitlist signups we still hold."],
               ],
             },
           },

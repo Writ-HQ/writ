@@ -4,7 +4,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { inputStyle } from "@/components/auth/fields";
-import { Row } from "@/components/waitlist/waitlist-form";
+import { Row } from "./row";
 import { fieldProblems, paragraphs, type Problem, publicApi, type SignupField } from "@/lib/public-api";
 import { inLanguage, shiftTimes, type PublicShift } from "@/lib/shifts/shifts";
 

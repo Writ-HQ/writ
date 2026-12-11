@@ -26,7 +26,7 @@ import { useStart } from "./start";
 // bottom lines up with that hairline; a 50px band sits 64px below.
 export function Hero() {
   const t = useTranslations("Landing.hero");
-  const start = useStart(t("cta"));
+  const start = useStart();
 
   // Pulled up by the navbar's height (-mt-16), so the sky panel starts at
   // the very top, behind the transparent navbar.

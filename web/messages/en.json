@@ -20,11 +20,11 @@
       "company": "Company",
       "login": "Log in",
       "demo": "See a demo",
-      "start": "Join the waitlist",
       "menu": "Menu",
       "about": "About",
       "blog": "Blog",
       "contact": "Contact",
+      "docs": "Docs",
       "help": "Help centre",
       "privacy": "Privacy",
       "security": "Security",
@@ -44,7 +44,6 @@
       "line2": "in one CRM built for",
       "line3": "Canadian organisations.",
       "subtitle": "For public offices, campaigns, charities, advocacy groups and businesses, with your data kept in Canada.",
-      "cta": "Join the waitlist",
       "visualLabel": "A preview of the Writ dashboard, with fictional data"
     },
     "band": {
@@ -210,7 +209,6 @@
     "builtFor": {
       "title1": "Built for organisations",
       "title2": "that answer to people.",
-      "cta": "Join the waitlist",
       "offices": {
         "title": "Constituency offices",
         "desc": "Answer every constituent who writes and follow each case through, all year round."
@@ -289,12 +287,13 @@
     "closing": {
       "title1": "Your whole organisation.",
       "title2": "One place.",
-      "demo": "See a demo",
-      "start": "Join the waitlist"
+      "demo": "See a demo"
     },
     "footer": {
       "product": "Features",
-      "solutions": "Solutions",
+      "policies": "Policies",
+      "acceptableUse": "Acceptable use",
+      "privacyPolicy": "Privacy policy",
       "company": "Company",
       "resources": "Resources",
       "getStarted": "Get started",
@@ -302,8 +301,10 @@
       "contact": "Contact",
       "privacy": "Privacy",
       "terms": "Terms of service",
+      "docs": "Documentation",
       "help": "Help centre",
-      "developers": "Developers",
+      "changelog": "Changelog",
+      "brand": "Brand",
       "security": "Security",
       "accessibility": "Accessibility",
       "notesTitle": "Notes",
@@ -475,7 +476,7 @@
         "ago": "{count} min ago"
       }
     },
-    "startTrial": "Start free trial"
+    "signUp": "Sign up"
   },
   "Auth": {
     "home": "Writ home",
@@ -739,60 +740,11 @@
       }
     }
   },
-  "Waitlist": {
-    "metaTitle": "Join the waitlist",
-    "title": "Join the waitlist",
-    "subtitle": "Writ opens to a small group of campaigns, riding associations and constituency offices first. Leave your details and we'll be in touch.",
-    "name": "Full name",
-    "email": "Work email",
-    "emailPlaceholder": "name@example.ca",
-    "organisation": "Organisation",
-    "optional": "Optional",
-    "orgType": "You are",
-    "province": "Province or territory",
-    "choose": "Choose…",
-    "orgTypes": {
-      "candidate": "Candidate or campaign",
-      "riding": "Riding association",
-      "office": "Constituency office",
-      "advocacy": "Advocacy group",
-      "other": "Something else"
-    },
-    "provinces": {
-      "AB": "Alberta",
-      "BC": "British Columbia",
-      "MB": "Manitoba",
-      "NB": "New Brunswick",
-      "NL": "Newfoundland and Labrador",
-      "NS": "Nova Scotia",
-      "NT": "Northwest Territories",
-      "NU": "Nunavut",
-      "ON": "Ontario",
-      "PE": "Prince Edward Island",
-      "QC": "Quebec",
-      "SK": "Saskatchewan",
-      "YT": "Yukon"
-    },
-    "consent": "Writ may email me about the waitlist and its launch. I can unsubscribe at any time.",
-    "submit": "Join the waitlist",
-    "sending": "Sending…",
-    "privacy": "We use your details only to contact you about Writ. We never share or sell them. See our <link>privacy policy</link>.",
-    "done": {
-      "title": "You're on the list",
-      "body": "Thank you. We'll email you when there's a place for you."
-    },
-    "errors": {
-      "required": "Please fill this in.",
-      "tooLong": "This is too long.",
-      "invalidEmail": "Enter an email address like name@example.ca.",
-      "invalidChoice": "Choose one of the options.",
-      "consent": "Tick the box so we can email you about the waitlist.",
-      "server": "Something went wrong and your details weren't saved. Please try again in a moment."
-    }
-  },
   "Legal": {
+    "eyebrow": "Legal",
+    "policies": "Policies",
     "related": "Related",
-    "updated": "Last updated on {date}",
+    "updated": "Last updated {date}",
     "shortTitle": "The short version",
     "missing": {
       "entity": "company legal name",
@@ -877,59 +829,356 @@
     "finale": {
       "first": "Reach more people,",
       "second": "do less busywork.",
-      "action": "Join the waitlist"
+      "action": "Sign up"
+    }
+  },
+  "Help": {
+    "menu": "Pages menu",
+    "pages": "Pages in this section",
+    "onThisPage": "On this page",
+    "copy": "Copy page",
+    "copied": "Copied",
+    "copyFailed": "Couldn’t copy",
+    "save": "Save as Markdown",
+    "search": {
+      "open": "Search",
+      "title": "Search Writ",
+      "placeholder": "Search pages and questions",
+      "none": "Nothing matches “{query}”."
     }
   },
   "Contact": {
     "metaTitle": "Contact",
     "metaDescription": "Write to the Writ team about a demo, pricing, privacy or the press.",
-    "eyebrow": "Contact",
-    "title": "Talk to the people building Writ.",
-    "subtitle": "Questions about Writ, a demo for your campaign or office, or a privacy request: write to us and we'll answer by email, in English or French.",
-    "reasons": {
+    "eyebrow": "Support",
+    "title": "Contact us",
+    "subtitle": "Talk to a person. Pick the topic closest to yours, and your email app opens, ready to write.",
+    "nav": {
+      "support": "Support",
+      "contact": "Contact us",
+      "help": "Help",
+      "docs": "Documentation",
+      "faq": "Questions and answers",
+      "security": "Security"
+    },
+    "cards": {
       "demo": {
-        "title": "See Writ in action",
-        "body": "A walkthrough with our team, using fictional data."
+        "title": "See a demo",
+        "body": "A walkthrough of Writ with our team, using fictional data."
+      },
+      "support": {
+        "title": "Help with Writ",
+        "body": "Something not working, or a question about how Writ works."
+      },
+      "sales": {
+        "title": "Pricing and plans",
+        "body": "What Writ costs, and which plan suits your organisation."
       },
       "privacy": {
-        "title": "Privacy and data requests",
-        "body": "Ask what we hold about you, or have it corrected or deleted."
+        "title": "Privacy and security",
+        "body": "Data requests, deleting your data, or reporting a vulnerability."
       },
       "press": {
         "title": "Press",
-        "body": "Interviews, background and facts about Writ."
+        "body": "Stories, interviews and facts about Writ."
+      },
+      "other": {
+        "title": "Feedback and ideas",
+        "body": "Tell us what to build next, or ask about anything else."
       }
     },
-    "name": "Full name",
-    "email": "Email",
-    "emailPlaceholder": "name@example.ca",
-    "organisation": "Organisation",
-    "optional": "Optional",
-    "topic": "Topic",
-    "choose": "Choose…",
-    "topics": {
-      "demo": "A demo",
-      "sales": "Pricing and plans",
-      "support": "Help with Writ",
-      "privacy": "Privacy or data request",
-      "press": "Press",
-      "other": "Something else"
+    "strip": {
+      "text": "Everything reaches one team. <strong>We answer by email.</strong>",
+      "button": "Write to us"
     },
-    "message": "Message",
-    "messagePlaceholder": "How can we help?",
-    "submit": "Send message",
-    "sending": "Sending…",
-    "privacy": "We use your details only to reply to you. We never share or sell them. See our <link>privacy policy</link>.",
-    "done": {
-      "title": "Message sent",
-      "body": "Thank you. We'll reply by email."
+    "toc": {
+      "reach": "Ways to reach us",
+      "before": "Before you write",
+      "faster": "Help us help you faster",
+      "replies": "How we reply"
     },
-    "errors": {
-      "required": "Please fill this in.",
-      "tooLong": "This is too long.",
-      "invalidEmail": "Enter an email address like name@example.ca.",
-      "invalidChoice": "Choose one of the options.",
-      "server": "Something went wrong and your message wasn't sent. Please try again in a moment."
+    "before": "Many answers are already in our <docs>documentation</docs> and our <faq>questions and answers</faq>.",
+    "faster": {
+      "intro": "Include:",
+      "i1": "Your organisation’s name, and what kind it is.",
+      "i2": "The page you were on, and what you were trying to do.",
+      "i3": "What you expected, and what happened instead.",
+      "i4": "The reference shown with the error, if there was one.",
+      "leaveOut": "Please leave out personal details about the people in your contacts."
+    },
+    "replies": "A person reads every message and answers by email, in English or French.",
+    "privacy": "We use your details only to reply to you. We never share or sell them. See our <link>privacy policy</link>."
+  },
+  "Docs": {
+    "resources": "Resources",
+    "tabs": {
+      "docs": "Documentation",
+      "changelog": "Changelog"
+    },
+    "introduction": "Introduction",
+    "new": "New",
+    "title": "Everything you need to work in Writ.",
+    "subtitle": "Short guides for offices, campaigns and organisations, from your first day to your busiest.",
+    "start": "Get started",
+    "second": "See casework",
+    "browse": "Browse by topic",
+    "groups": {
+      "start": "Get started",
+      "people": "People and cases",
+      "outreach": "Email and social",
+      "supporters": "Supporters",
+      "account": "Account"
+    },
+    "previous": "Previous",
+    "next": "Next",
+    "around": "Previous and next pages",
+    "stuck": {
+      "title": "Can’t find what you need?",
+      "body": "A person reads every message.",
+      "button": "Write to us",
+      "subject": "Help with Writ"
+    }
+  },
+  "Changelog": {
+    "title": "Changelog",
+    "subtitle": "New features, improvements and fixes, newest first.",
+    "note": "Writ is in development, and some of these depend on the kind of organisation. Not on Writ yet?",
+    "tags": {
+      "people": "People",
+      "casework": "Casework",
+      "email": "Email",
+      "social": "Social",
+      "volunteers": "Volunteers",
+      "petitions": "Petitions",
+      "account": "Account",
+      "privacy": "Privacy",
+      "platform": "Platform",
+      "website": "Website"
+    }
+  },
+  "Brand": {
+    "bar": "Brand guidelines",
+    "eyebrow": "Brand",
+    "title": "Writ brand guidelines",
+    "subtitle": "How Writ looks and sounds. Use these guidelines and files whenever you write about us, work with us or feature us.",
+    "kit": "Brand kit",
+    "download": "Download as PNG: {name}",
+    "sections": {
+      "overview": "Overview",
+      "logo": "Logo",
+      "misuse": "Logo misuse",
+      "mark": "The W",
+      "colour": "Colour",
+      "type": "Typography",
+      "icons": "Iconography",
+      "illustration": "Illustration",
+      "voice": "Voice and tone",
+      "naming": "Naming",
+      "downloads": "Downloads"
+    },
+    "intros": {
+      "logo": "Our logo pairs the W with the name in a serif. Use the full logo wherever you can, and the W on its own where space is tight.",
+      "misuse": "The logo works because it is always the same, so please use the files as they are.",
+      "mark": "The W is drawn as if with a broad pen: heavy on the way down, thin on the way up. It is always one solid colour.",
+      "colour": "Mostly white and black, with one blue accent and a pale sky. Click a colour to copy its HEX code. The ratio is its contrast with the text colour that reads best on it.",
+      "type": "Host Grotesk for everything people read. Instrument Serif is for our name in the logo, and little else.",
+      "icons": "Outline icons on a 24 px grid, with a 1.5 stroke and rounded joins. One colour per icon: ink, or blue when it needs to stand out.",
+      "illustration": "Our illustrations are thin line drawings of everyday things, seen from above at an angle. Point at one and it moves a little.",
+      "voice": "We write the way you would explain something to a colleague: clear, warm and to the point. Writ is for everyone, so we never take sides.",
+      "naming": "A few names to get right, in both languages.",
+      "downloads": "Everything in one file, or pick what you need. Pictures are sized for each platform."
+    },
+    "overview": {
+      "idea": "Our idea",
+      "title": "Reach more people, do less busywork.",
+      "body": "Writ looks like a clear sky over a clean desk. There is plenty of room, very little colour, and nothing in the way of the people you serve.",
+      "simple": {
+        "title": "Simple",
+        "body": "One place instead of five tools. If something needs a manual, we have more work to do."
+      },
+      "trusted": {
+        "title": "Trusted",
+        "body": "People give our customers their names and their stories. We look and sound like somewhere those are safe."
+      },
+      "warm": {
+        "title": "Warm",
+        "body": "Every record is a person. We are calm and kind, and never sound like a machine."
+      }
+    },
+    "logo": {
+      "logo": {
+        "title": "Logo",
+        "use": "On white and pale sky"
+      },
+      "white": {
+        "title": "Logo, white",
+        "use": "On black, slate or dark photos"
+      },
+      "mark": {
+        "title": "The W",
+        "use": "App icons, avatars, small spaces"
+      },
+      "wordmark": {
+        "title": "Wordmark",
+        "use": "When the W is already nearby"
+      },
+      "space": {
+        "title": "Clear space",
+        "body": "Leave space around the logo equal to the height of the W, marked x. Nothing else goes inside it."
+      },
+      "size": {
+        "title": "Minimum size",
+        "body": "Below these sizes, the thin strokes disappear.",
+        "logo": "Logo · 80 px wide",
+        "mark": "The W · 16 px wide"
+      }
+    },
+    "misuse": {
+      "stretch": "Don’t stretch or squash it",
+      "recolour": "Don’t change its colour",
+      "rotate": "Don’t rotate it",
+      "effects": "Don’t add effects",
+      "busy": "Don’t put it on busy pictures",
+      "contrast": "Don’t lower the contrast"
+    },
+    "mark": {
+      "white": "On white",
+      "sky": "On sky",
+      "dawn": "On dawn",
+      "black": "On black",
+      "sizes": "The W reads from 16 px up. On its own it has no full stop; the full stop belongs to the logo."
+    },
+    "colour": {
+      "core": "Core",
+      "skies": "The sky",
+      "copy": "Copy {hex} ({name})",
+      "copied": "Copied",
+      "rgb": "RGB {value}",
+      "gradient": "The sky gradient",
+      "proportion": "Proportion",
+      "names": {
+        "ink": "Ink",
+        "accent": "Lake",
+        "slate": "Slate",
+        "sky": "Sky",
+        "skySoft": "Pale sky",
+        "dawn": "Dawn",
+        "lavender": "Lavender",
+        "sage": "Sage"
+      },
+      "uses": {
+        "ink": "Headings, text, main buttons",
+        "accent": "Links, labels and highlights",
+        "slate": "Buttons on a sky",
+        "sky": "The top of the sky",
+        "skySoft": "Quiet backgrounds",
+        "dawn": "Where the sky warms",
+        "lavender": "Evening skies",
+        "sage": "Skies over grass"
+      },
+      "parts": {
+        "white": "Mostly white",
+        "sky": "Sky",
+        "ink": "Ink",
+        "accent": "Lake"
+      }
+    },
+    "type": {
+      "display": {
+        "name": "Display",
+        "sample": "Your whole organisation."
+      },
+      "h1": {
+        "name": "Heading 1",
+        "sample": "One place for everyone."
+      },
+      "h2": {
+        "name": "Heading 2",
+        "sample": "Never lose track of a case."
+      },
+      "h3": {
+        "name": "Heading 3",
+        "sample": "See what needs you today."
+      },
+      "large": {
+        "name": "Body large",
+        "sample": "Contacts, casework, email and your social inbox, together."
+      },
+      "body": {
+        "name": "Body",
+        "sample": "Writ records what each person agreed to receive, so your team always knows who it may write to."
+      },
+      "wordmark": {
+        "name": "Wordmark"
+      },
+      "grotesk": "Headings and text · SIL Open Font License",
+      "serif": "Our name · SIL Open Font License"
+    },
+    "illustration": {
+      "laptop": "A laptop: the overview",
+      "envelope": "An envelope: sending an email",
+      "r1": "One line weight, no gradients on lines",
+      "r2": "White faces, with one pale blue touch",
+      "r3": "Movement is slow and small, never bouncy"
+    },
+    "voice": {
+      "principle": "Principle",
+      "say": "We say",
+      "avoid": "We avoid",
+      "person": {
+        "name": "Talk like a person",
+        "say": "Keep every case and conversation in one place.",
+        "avoid": "Leverage our unified constituent engagement platform."
+      },
+      "short": {
+        "name": "Short and specific",
+        "say": "Import a CSV file, check it, and undo it if it’s wrong.",
+        "avoid": "A revolutionary, next-generation data experience."
+      },
+      "show": {
+        "name": "Show, don’t hype",
+        "say": "See which cases have been quiet for two weeks.",
+        "avoid": "10x your outreach like never before!!!"
+      },
+      "sides": {
+        "name": "Never take sides",
+        "say": "Writ serves every party, and people of no party at all.",
+        "avoid": "The CRM that helps the right side win."
+      }
+    },
+    "naming": {
+      "not": "Not:",
+      "writ": {
+        "name": "Writ",
+        "body": "The company and the product. Capital W, the same in English and French.",
+        "not": "WRIT · writ · Writ CRM"
+      },
+      "mark": {
+        "name": "The W",
+        "body": "Our symbol. On its own or beside our name.",
+        "not": "The W. logo · Writ icon"
+      },
+      "workspace": {
+        "name": "Workspace",
+        "body": "One organisation’s place in Writ, separate from every other.",
+        "not": "Tenant · instance"
+      },
+      "people": {
+        "name": "People",
+        "body": "Whoever our customers keep in touch with. Say who they are when you can: constituents, members, donors.",
+        "not": "Records · leads · users"
+      }
+    },
+    "downloads": {
+      "kit": "Writ brand kit",
+      "kitBody": "Logos, the W, wordmark, profile photo and covers · ZIP, 146 KB",
+      "button": "Download kit",
+      "profile": "Profile photo",
+      "x": "X header",
+      "facebook": "Facebook cover",
+      "linkedin": "LinkedIn cover",
+      "ask": "Using our brand in a way this page doesn’t cover, or writing a story about us? <link>Email us</link>.",
+      "subject": "The Writ brand"
     }
   },
   "PublicPage": {
@@ -4050,8 +4299,7 @@
       "noneBody": "Make one to connect another tool to Writ.",
       "loadError": "The API keys could not be loaded",
       "loadErrorBody": "Try again in a moment.",
-      "workspaceId": "Workspace ID:",
-      "guide": "Developer guide"
+      "workspaceId": "Workspace ID:"
     },
     "signInMethods": {
       "title": "Your sign-in",
@@ -4204,8 +4452,7 @@
       "none": "No webhook endpoints yet",
       "noneBody": "Add one to send what happens in Writ to another tool.",
       "loadError": "The webhooks could not be loaded",
-      "loadErrorBody": "Try again in a moment.",
-      "guide": "How to receive and check webhooks"
+      "loadErrorBody": "Try again in a moment."
     },
     "payments": {
       "stripeAccount": "Stripe account",

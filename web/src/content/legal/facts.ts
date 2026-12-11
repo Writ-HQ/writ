@@ -31,4 +31,4 @@ export const facts: Record<FactKey, Fact> = {
 };
 
 /** The date the legal pages last changed, as YYYY-MM-DD. */
-export const LEGAL_UPDATED = "2026-11-24";
+export const LEGAL_UPDATED = "2026-12-11";

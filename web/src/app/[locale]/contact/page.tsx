@@ -1,104 +1,177 @@
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
+import { hasLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 
 import { AbuseContact } from "@/components/abuse-contact";
-import { ContactForm } from "@/components/contact/contact-form";
-import { Container } from "@/components/landing/container";
-import { Footer } from "@/components/landing/footer";
-import { Navbar } from "@/components/landing/header";
-import { ArrowRight, ChatSolid, LockSolid, MailSolid, NewspaperSolid } from "@/components/ui/icons";
+import { HelpLayout, PageHeading, PageSectionBlock, prose, textLink } from "@/components/help/help-layout";
+import { Closing } from "@/components/landing/sections";
+import { useStart } from "@/components/landing/start";
+import { Chat, Eye, Ledger, Lifebuoy, Mail, Newspaper, Shield } from "@/components/ui/icons";
+import { Pill } from "@/components/ui/pill";
+import { legalTitles } from "@/content/legal";
+import type { LegalSlug } from "@/content/legal/types";
 import { Link } from "@/i18n/navigation";
-import { topicFrom, type Topic } from "@/lib/contact";
+import { routing } from "@/i18n/routing";
+import { mailTo } from "@/lib/contact";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Contact");
   return { title: `${t("metaTitle")} — Writ`, description: t("metaDescription") };
 }
 
-type Props = { searchParams: Promise<{ topic?: string | string[] }> };
+type Props = { params: Promise<{ locale: string }> };
 
-// Contact: the site header and footer around two columns, what to write
-// about on the left and the form on a sky panel on the right. A link can
-// choose the form's topic, as the "See a demo" buttons do
-// (/contact?topic=demo). Messages are saved by ./actions.ts.
-export default async function ContactPage({ searchParams }: Props) {
-  const topic = topicFrom((await searchParams).topic);
-  return (
-    <>
-      <Navbar />
-      <main>
-        <ContactBody topic={topic} />
-      </main>
-      <Footer />
-    </>
-  );
+// Contact, laid out as a help page (help-layout.tsx). Each card
+// opens the visitor's email app with its subject filled in. The landing
+// page's closing band ends it.
+export default async function ContactPage({ params }: Props) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  return <ContactView legal={legalTitles(locale)} />;
 }
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 
-function ContactBody({ topic }: { topic?: Topic }) {
+const SECTIONS = ["reach", "before", "faster", "replies"] as const;
+
+function ContactView({ legal }: { legal: Record<LegalSlug, string> }) {
   const t = useTranslations("Contact");
-  const reasons: { key: "demo" | "privacy" | "press"; icon: IconType }[] = [
-    { key: "demo", icon: ChatSolid },
-    { key: "privacy", icon: LockSolid },
-    { key: "press", icon: NewspaperSolid },
-  ];
+  const start = useStart();
   return (
-    <section className="py-12 lg:py-20">
-      <Container>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div className="flex flex-col border-t border-line pt-9">
-            <p className="flex items-center gap-3 text-base leading-5">
-              <MailSolid className="size-5 shrink-0" />
-              {t("eyebrow")}
-            </p>
-            <h1 className="mt-7 max-w-[560px] text-[34px] leading-[34px] font-normal tracking-[-0.035em] text-balance sm:text-[48px] sm:leading-[46px]">
-              {t("title")}
-            </h1>
-            <p className="mt-6 max-w-[460px] text-[17px] leading-[24px] text-ink/70">{t("subtitle")}</p>
+    <HelpLayout
+      bar={<p className="flex h-full items-center text-sm font-medium">{t("nav.support")}</p>}
+      groups={[
+        {
+          title: t("nav.support"),
+          links: [
+            { label: t("nav.contact"), href: "/contact", current: true },
+            { label: start.label, href: start.href },
+          ],
+        },
+        {
+          title: t("nav.help"),
+          links: [
+            { label: t("nav.docs"), href: "/docs" },
+            { label: t("nav.faq"), href: "/#faq" },
+            { label: t("nav.security"), href: "/#security" },
+            { label: legal.accessibility, href: "/accessibility" },
+            { label: legal.privacy, href: "/privacy" },
+          ],
+        },
+      ]}
+      sections={SECTIONS.map((id) => ({ id, label: t(`toc.${id}`) }))}
+      legal={legal}
+      after={<Closing demoHref={mailTo(t("cards.demo.title"))} />}
+    >
+      <ContactBody />
+    </HelpLayout>
+  );
+}
 
-            <ul className="mt-12 lg:mt-auto lg:pt-12">
-              {reasons.map(({ key, icon: Icon }) => (
-                <li key={key} className="border-t border-line first:border-t-0">
-                  <Link
-                    href={{ pathname: "/contact", query: { topic: key } }}
-                    scroll={false}
-                    aria-current={topic === key ? "true" : undefined}
-                    className="group flex items-start gap-4 py-5"
-                  >
-                    <Icon className="mt-0.5 size-5 shrink-0" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[17px] leading-[23px] font-medium">{t(`reasons.${key}.title`)}</span>
-                      <span className="mt-1 block text-[15px] leading-[21px] text-muted">{t(`reasons.${key}.body`)}</span>
-                    </span>
-                    <ArrowRight className="mt-1 size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+const CARDS = [
+  { topic: "demo", icon: Eye },
+  { topic: "support", icon: Lifebuoy },
+  { topic: "sales", icon: Ledger },
+  { topic: "privacy", icon: Shield },
+  { topic: "press", icon: Newspaper },
+  { topic: "other", icon: Chat },
+] as const satisfies readonly { topic: string; icon: IconType }[];
 
-          <div className="bg-sky relative flex items-center justify-center px-4 py-10 sm:px-10 sm:py-14">
-            <div className="w-full max-w-[540px] rounded-[26px] bg-white p-6 shadow-[0_10px_40px_-10px_rgb(24_39_75/0.18)] sm:p-8">
-              {/* Remounted when a link above changes the topic, so the
-                  dropdown follows it. */}
-              <ContactForm key={topic ?? "none"} topic={topic} />
-              <p className="mt-6 text-[13px] leading-5 text-muted">
-                {t.rich("privacy", {
-                  link: (chunks) => (
-                    <Link href="/privacy" className="font-medium text-ink underline-offset-4 hover:underline">
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
-              <AbuseContact className="mt-3 text-[13px] leading-5 text-muted" linkClassName="text-ink" />
-            </div>
-          </div>
+function ContactBody() {
+  const t = useTranslations("Contact");
+  return (
+    <>
+      <PageHeading eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
+
+      <section id="reach" aria-label={t("toc.reach")} className="scroll-mt-16">
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2">
+          {CARDS.map(({ topic: key, icon: Icon }) => (
+            <li key={key}>
+              <a
+                href={mailTo(t(`cards.${key}.title`))}
+                className="group flex h-full items-start gap-4 rounded-[20px] bg-white p-5 ring-1 ring-ink/[0.08] transition-shadow hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                  <Icon className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base leading-6 font-medium tracking-[-0.015em]">
+                    {t(`cards.${key}.title`)}
+                    <svg
+                      className="ml-1.5 inline size-4 -translate-x-1 text-accent opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4.5 11.5l7-7M5.5 4.5h6v6" />
+                    </svg>
+                  </span>
+                  <span className="mt-1 block text-sm leading-[21.7px] text-ink/60">{t(`cards.${key}.body`)}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-4 rounded-[20px] bg-chrome/60 p-5 ring-1 ring-ink/[0.08]">
+          <Mail className="size-5 shrink-0 text-accent" />
+          <p className="min-w-[200px] flex-1 text-[15px] leading-[22.5px] text-ink/70">
+            {t.rich("strip.text", { strong: (chunks) => <strong className="font-medium text-ink">{chunks}</strong> })}
+          </p>
+          <Pill size="sm" href={mailTo()} className="h-9">
+            {t("strip.button")}
+          </Pill>
         </div>
-      </Container>
-    </section>
+      </section>
+
+      <PageSectionBlock id="before" title={t("toc.before")}>
+        <p className={`mt-3 ${prose}`}>
+          {t.rich("before", {
+            faq: (chunks) => (
+              <Link href="/#faq" className={textLink}>
+                {chunks}
+              </Link>
+            ),
+            docs: (chunks) => (
+              <Link href="/docs" className={textLink}>
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      </PageSectionBlock>
+
+      <PageSectionBlock id="faster" title={t("toc.faster")}>
+        <p className={`mt-3 ${prose}`}>{t("faster.intro")}</p>
+        <ul className={`mt-4 flex list-disc flex-col gap-2 pl-[22px] marker:text-accent ${prose}`}>
+          {(["i1", "i2", "i3", "i4"] as const).map((i) => (
+            <li key={i} className="pl-1">
+              {t(`faster.${i}`)}
+            </li>
+          ))}
+        </ul>
+        <p className={`mt-4 ${prose}`}>{t("faster.leaveOut")}</p>
+      </PageSectionBlock>
+
+      <PageSectionBlock id="replies" title={t("toc.replies")}>
+        <p className={`mt-3 ${prose}`}>{t("replies")}</p>
+        <p className={`mt-4 ${prose}`}>
+          {t.rich("privacy", {
+            link: (chunks) => (
+              <Link href="/privacy" className={textLink}>
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+        <AbuseContact className={`mt-4 ${prose}`} linkClassName="text-ink" />
+      </PageSectionBlock>
+    </>
   );
 }
