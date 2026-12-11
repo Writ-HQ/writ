@@ -93,6 +93,7 @@ export function Footer() {
                   { label: f("acceptableUse"), href: "/acceptable-use" },
                   { label: f("privacyPolicy"), href: "/privacy" },
                   { label: f("cookies"), href: "/cookies" },
+                  { label: f("subprocessors"), href: "/subprocessors" },
                 ]}
               />
               <LinkColumn
@@ -116,7 +117,6 @@ export function Footer() {
                   { label: f("brand"), href: "/brand" },
                   { label: f("security"), href: "/#security" },
                   { label: f("accessibility"), href: "/accessibility" },
-                  { label: f("subprocessors"), href: "/subprocessors" },
                 ]}
               />
               <div className="flex flex-col gap-4">

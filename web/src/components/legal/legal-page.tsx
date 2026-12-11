@@ -6,10 +6,10 @@ import { CopyPage } from "@/components/help/copy-page";
 import { HelpLayout, HelpTabs, PageHeading, PageSectionBlock, prose } from "@/components/help/help-layout";
 import { Building, Info } from "@/components/ui/icons";
 import { facts } from "@/content/legal/facts";
-import { LEGAL_DOCS, type Block, type FactKey, type LegalDoc, type LegalSlug } from "@/content/legal/types";
+import { LEGAL_TABS, type Block, type FactKey, type LegalDoc, type LegalSlug } from "@/content/legal/types";
 import type { Locale } from "@/i18n/routing";
 
-// A legal page, in the help layout (help-layout.tsx): every legal page as
+// A legal page, in the help layout (help-layout.tsx): the legal pages as
 // tabs and in the left column, the page's sections on the right, and an
 // optional "short version" in a tinted box.
 
@@ -131,7 +131,7 @@ export function LegalPage({
   const fill = useFill();
   const date = format.dateTime(new Date(`${updated}T12:00:00Z`), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const lastUpdated = t("updated", { date });
-  const links = LEGAL_DOCS.map((s) => ({ label: titles[s], href: `/${s}`, current: s === slug }));
+  const links = LEGAL_TABS.map((s) => ({ label: titles[s], href: `/${s}`, current: s === slug }));
   const id = (i: number) => `section-${i + 1}`;
 
   return (
