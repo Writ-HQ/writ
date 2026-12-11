@@ -78,3 +78,15 @@ variable "webhooks_enabled" {
   type        = bool
   default     = false
 }
+
+variable "own_sign_in_enabled" {
+  description = "Turn on Writ's own sign-in pages (decision 0069; see modules/environment). A person sets the SIGNIN_* secrets' values first."
+  type        = bool
+  default     = false
+}
+
+variable "signin_passkey_domain" {
+  description = "The domain passkeys are made for; null uses web_url's host. Choose it once."
+  type        = string
+  default     = null
+}

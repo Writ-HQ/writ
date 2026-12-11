@@ -101,6 +101,19 @@ the same Playwright as above, after every Zitadel upgrade:
 /tmp/writ-passkey/bin/python infra/zitadel/local/session-check.py
 ```
 
+`make zitadel-seed` also prints the API's `SIGNIN_*` lines (the login
+container's own token, two fresh keys) and the web app's
+`SIGNIN_CLIENT_KEY`. With them in `.env`, `make run` turns on the API's
+sign-in operations (the log's `own_sign_in` is true), and
+`infra/zitadel/local/signin-api-check.py` signs in through them: a
+password alone, a password and an authenticator app, a passkey, an
+unknown address and a wrong key. It exits 1 if any answer differs:
+
+```sh
+SIGNIN_CLIENT_KEY=<the API's value> /tmp/writ-passkey/bin/python \
+    infra/zitadel/local/signin-api-check.py
+```
+
 ## Stop, reset, upgrade
 
 - `make zitadel-down` stops it; the accounts are kept.

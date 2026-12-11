@@ -229,3 +229,23 @@ func TestMetaWebhookIsNotLimitedByAddress(t *testing.T) {
 		t.Errorf("second check = %d, want 429", code)
 	}
 }
+
+// Writ's own sign-in is called by the web app's server for every visitor,
+// so it is counted by the signin handler, by the visitor's address.
+func TestSignInIsNotLimitedByAddress(t *testing.T) {
+	limiter := &countingLimiter{n: 1}
+	accepted := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+	h := RateLimitByAddress(discardLogger(), limiter, 0)(accepted)
+	for _, path := range []string{"/v1/sign-in/start", "/v1/sign-in/password", "/v1/sign-in/start", "/v1/sign-in/code"} {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, nil)
+		req.RemoteAddr = "192.0.2.8:1234"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s = %d", path, rec.Code)
+		}
+	}
+	if limiter.counts["address 192.0.2.8"] != 0 {
+		t.Errorf("sign-in was counted: %v", limiter.counts)
+	}
+}

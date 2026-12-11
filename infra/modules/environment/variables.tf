@@ -262,6 +262,23 @@ variable "webhooks_enabled" {
   default     = false
 }
 
+variable "own_sign_in_enabled" {
+  description = "Create the SIGNIN_* secrets and give them to the API (and SIGNIN_CLIENT_KEY to the web app), turning on Writ's own sign-in pages (decision 0069). Needs web_url. A person sets the values before deploying."
+  type        = bool
+  default     = false
+}
+
+variable "signin_passkey_domain" {
+  description = "The WebAuthn domain passkeys are made for (SIGNIN_PASSKEY_DOMAIN); null uses web_url's host. Choose it once: passkeys made for one domain work only there."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.signin_passkey_domain == null || can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$", var.signin_passkey_domain))
+    error_message = "signin_passkey_domain must be a host name, such as app.example.org."
+  }
+}
+
 # --- Redis (decision 0021) ---------------------------------------------------
 
 variable "redis_enabled" {

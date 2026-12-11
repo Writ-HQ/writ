@@ -38,6 +38,11 @@ var (
 // bursts and are refused unless signed. hops is the number of trusted
 // proxies in front of the API (see clientAddress). A nil limiter limits
 // nothing.
+//
+// Writ's own sign-in is not counted here: the web app's server calls it
+// for every visitor, so its connection's address says nothing. The
+// signin handler counts the visitor's address the web app forwards, once
+// the shared key shows the call is the web app's (decision 0069).
 func RateLimitByAddress(logger *slog.Logger, limiter ratelimit.Limiter, hops int) func(http.Handler) http.Handler {
 	warn := outageWarning(logger)
 	return func(next http.Handler) http.Handler {
@@ -46,7 +51,8 @@ func RateLimitByAddress(logger *slog.Logger, limiter ratelimit.Limiter, hops int
 		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Header.Get("Authorization") != "" || r.URL.Path == "/healthz" || r.URL.Path == "/readyz" ||
-				(r.Method == http.MethodPost && r.URL.Path == metaWebhookPath) {
+				(r.Method == http.MethodPost && r.URL.Path == metaWebhookPath) ||
+				(r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, signInPrefix)) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -62,6 +68,9 @@ func RateLimitByAddress(logger *slog.Logger, limiter ratelimit.Limiter, hops int
 		})
 	}
 }
+
+// signInPrefix starts the paths of Writ's own sign-in operations.
+const signInPrefix = "/v1/sign-in/"
 
 // RateLimitByUser limits each signed-in user. It runs after Authenticate;
 // a request with no user (a public endpoint) passes.

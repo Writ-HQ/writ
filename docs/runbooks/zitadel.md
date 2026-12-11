@@ -196,6 +196,17 @@ settings) and note what you see:
       sign-out without an ID token).
 - [ ] Rows in local and development databases keyed on Zitadel Cloud's
       subjects are stale: reset those databases.
+- [ ] Writ's own sign-in pages (decision 0069), when they are turned on
+      with `own_sign_in_enabled`: in the console, a **machine user**
+      `writ-signin` in the instance's organisation, given the instance
+      role **IAM_LOGIN_CLIENT** (Instance -> Managers), and a personal
+      access token for it, which goes in the secret
+      `writ/<env>/app/signin-zitadel-token`. `signin-state-key` and
+      `signin-client-key` each get `openssl rand -base64 32`; the client
+      key also goes to the web app as `SIGNIN_CLIENT_KEY`. The token can
+      finish anyone's sign-in: keep it nowhere else, and make a new one
+      if it may have leaked. Set `signin_passkey_domain` once the
+      domain is chosen, before anyone makes a passkey.
 - [ ] Once both pass, **delete the Zitadel Cloud instance**, so no copy
       of the team's names and addresses stays in the US. Note the date in
       decision 0033.

@@ -207,3 +207,8 @@ output "webhook_secret_key_secret_name" {
   description = "The Secrets Manager name of WEBHOOK_SECRET_KEY when webhooks_enabled, else null."
   value       = try(aws_secretsmanager_secret.webhook_secret_key[0].name, null)
 }
+
+output "signin_secret_names" {
+  description = "The Secrets Manager names of the SIGNIN_* secrets when own_sign_in_enabled, else an empty map."
+  value       = { for k, s in aws_secretsmanager_secret.signin : k => s.name }
+}

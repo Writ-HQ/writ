@@ -39,6 +39,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
+	"github.com/Writ-HQ/writ/api/internal/signin"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/starter"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
@@ -226,6 +227,19 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// Memberships (decision 0062) ask the payments module for payment
 	// links; the worker adds a term when one is paid.
 	memberService := memberships.NewService(pool, paymentService, webhookService)
+	// Writ's own sign-in pages (decision 0069), with SIGNIN_ZITADEL_TOKEN.
+	var signInService *signin.Service
+	if cfg.SignInZitadelToken != "" {
+		warn := signin.LimiterWarning(logger)
+		signInService, err = signin.NewService(signin.Options{
+			Zitadel:  signin.NewREST(cfg.OIDCIssuer, cfg.SignInZitadelToken, nil),
+			StateKey: cfg.SignInStateKey, WebOrigin: cfg.WebOrigin, PasskeyDomain: cfg.SignInPasskeyDomain,
+			Limiter: limiter, OnLimiterError: warn,
+		})
+		if err != nil {
+			return err
+		}
+	}
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)).WithWorkspaceCreation(tenantService.Creation),
@@ -252,6 +266,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Shifts:    shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Petitions: petitions.NewHandler(petitions.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Starter:   starter.NewHandler(tenantService.MayCreateKind),
+		SignIn:    signin.NewHandler(signInService, cfg.SignInClientKey),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)
@@ -270,7 +285,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
 		"payments", payments.Mode(paymentProvider), "stripe_webhook", cfg.StripeWebhookSecret != "",
 		"billing", billing.Mode(billingProvider), "billing_webhook", cfg.BillingWebhookSecret != "",
-		"error_reporting", reportCfg.DSN != "")
+		"error_reporting", reportCfg.DSN != "", "own_sign_in", signInService != nil)
 
 	select {
 	case err := <-serveErr:
