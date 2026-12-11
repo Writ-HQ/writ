@@ -2641,6 +2641,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/sign-in-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the signed-in user signs in
+         * @description The user's own passkeys, security keys and authenticator app, as Zitadel has them now, and what they may add (decision 0069). `503 provider_not_configured` on a server that does not run Writ's own sign-in.
+         */
+        get: operations["getSignInMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sign-in-methods/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm it is you
+         * @description Asks the user for their passkey, or their password and second step, before their sign-in methods change. With no `state` it starts, and each answer says what to send next. `done` carries a `state` that allows changes for ten minutes. Their own account only. `400 sign_in_expired` means start again.
+         */
+        post: operations["confirmSignInMethods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sign-in-methods/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start adding a sign-in method
+         * @description Needs the `state` of a finished confirmation, or of an addition already started. `400 sign_in_expired` means confirm again; 422 when the method cannot be added.
+         */
+        post: operations["startSignInMethod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sign-in-methods/add/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish adding a sign-in method
+         * @description With the authenticator app's first code, or the browser's new passkey or security key. Recorded as a security event.
+         */
+        post: operations["finishSignInMethod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sign-in-methods/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a sign-in method
+         * @description Needs the `state` of a finished confirmation. `409 last_sign_in_method` when the user could not sign in without it. Recorded as a security event.
+         */
+        post: operations["removeSignInMethod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/billing": {
         parameters: {
             query?: never;
@@ -5538,6 +5638,33 @@ export interface components {
         };
         /** @description Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes and sends it back unchanged; it cannot read it. */
         SignInState: string;
+        SignInMethods: {
+            passkeys: components["schemas"]["SignInMethodKey"][];
+            security_keys: components["schemas"]["SignInMethodKey"][];
+            /** @description Whether an authenticator app is set up. */
+            authenticator_app: boolean;
+            /** @description The methods the user may add now. */
+            can_add: components["schemas"]["SignInSetupMethod"][];
+        };
+        SignInMethodKey: {
+            id: string;
+            name: string;
+        };
+        /** @description Empty to start; then `state` with what the last answer asked for, one of `password`, `code` and `credential`. */
+        SignInMethodConfirm: {
+            state?: components["schemas"]["SignInState"];
+            password?: string;
+            code?: string;
+            credential?: {
+                [key: string]: unknown;
+            };
+        };
+        SignInMethodRemove: {
+            state: components["schemas"]["SignInState"];
+            method: components["schemas"]["SignInSetupMethod"];
+            /** @description The passkey or security key to remove. */
+            id?: string;
+        };
         /**
          * @description What the sign-in page asks for next. `setup_required`: the account has no second step and must set one up (`setup_methods`) before it can sign in. `done`: go to `callback_url`.
          * @enum {string}
@@ -5561,7 +5688,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -13549,6 +13676,151 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSignInMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The methods. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInMethods"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    confirmSignInMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInMethodConfirm"];
+            };
+        };
+        responses: {
+            /** @description The next step. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStep"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startSignInMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description What the page shows to add it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInSetup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    finishSignInMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInSetupFinishRequest"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removeSignInMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInMethodRemove"];
+            };
+        };
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

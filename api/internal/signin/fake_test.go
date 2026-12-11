@@ -23,6 +23,9 @@ type fakeUser struct {
 	// pending: WebAuthn registrations started, by id: passkey or not.
 	pending map[string]bool
 	names   []string
+	// keys: the passkeys and security keys, as Registered lists them.
+	passkeys, securityKeys []Key
+	removed                []string
 }
 
 type fakeSession struct {
@@ -248,5 +251,32 @@ func (f *fakeZitadel) FinishWebAuthn(_ context.Context, userID, id string, passk
 	} else {
 		u.methods = append(u.methods, methodU2F)
 	}
+	return nil
+}
+
+func (f *fakeZitadel) CreateUserSession(ctx context.Context, userID string) (Session, error) {
+	for login, u := range f.users {
+		if u.id == userID {
+			return f.CreateSession(ctx, login, nil)
+		}
+	}
+	return Session{}, ErrUnknownUser
+}
+
+func (f *fakeZitadel) Registered(_ context.Context, userID string) (Registered, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return Registered{}, ErrUnavailable
+	}
+	u := f.user(userID)
+	return Registered{Passkeys: u.passkeys, SecurityKeys: u.securityKeys, App: has(u.methods, methodTOTP)}, nil
+}
+
+func (f *fakeZitadel) RemoveMethod(_ context.Context, userID string, method Method, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u := f.user(userID)
+	u.removed = append(u.removed, string(method)+":"+id)
 	return nil
 }

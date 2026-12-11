@@ -38,6 +38,8 @@ type User struct {
 	// PlatformAdmin lets the user create tenants when the deployment does
 	// not allow self-service. It gives no access to any tenant.
 	PlatformAdmin bool
+	// Subject is the user's id at the identity provider.
+	Subject string
 }
 
 type userKey struct{}
@@ -172,7 +174,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 	}
 	return User{
 		ID: row.ID, Email: row.Email, DisplayName: row.DisplayName, Locale: row.Locale,
-		PlatformAdmin: row.PlatformAdmin,
+		PlatformAdmin: row.PlatformAdmin, Subject: row.ExternalAuthID,
 	}, nil
 }
 

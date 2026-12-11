@@ -128,6 +128,20 @@ func (q *Queries) ListUserIDsByEmail(ctx context.Context, email string) ([]uuid.
 	return items, nil
 }
 
+const lockCurrentUser = `-- name: LockCurrentUser :one
+SELECT id FROM users WHERE id = current_user_id() FOR NO KEY UPDATE
+`
+
+// LockCurrentUser holds the caller's own row until the transaction ends,
+// so that two changes to how they sign in happen one after the other. It
+// does not hold up rows that only refer to the user.
+func (q *Queries) LockCurrentUser(ctx context.Context) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockCurrentUser)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const provisionUser = `-- name: ProvisionUser :one
 
 SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin FROM provision_user(

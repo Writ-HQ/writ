@@ -1,8 +1,8 @@
 import type { ApiResult } from "../api/call";
 import type { components } from "../api/schema.gen";
 import { CALLBACK_ROUTE } from "./paths";
-import { errorFor, validAuthRequest, type SetupMethod, type SetupView, type SignInView } from "./sign-in-steps";
-import { totpQrCode } from "./totp-qr";
+import { setupView } from "./setup-view";
+import { errorFor, isSetupMethod, validAuthRequest, type SetupMethod, type SignInView } from "./sign-in-steps";
 
 // One step of Writ's own sign-in (decision 0069), apart from Next.js so
 // that it can be tested: the server action (app/[locale]/login/actions.ts)
@@ -98,25 +98,14 @@ function refused(deps: SignInFlowDeps, prev: SignInView, failure: Parameters<typ
   return error === "expired" ? { step: "email", error } : { ...prev, error };
 }
 
-const SETUP_METHODS: readonly string[] = ["passkey", "authenticator_app", "security_key"] satisfies SetupMethod[];
-
 /** Starts adding the chosen second step: the QR code, or the browser's options. */
 async function startSetup(deps: SignInFlowDeps, prev: SignInView, state: string, method: string): Promise<SignInView> {
-  if (!SETUP_METHODS.includes(method)) return { ...prev, error: "invalid" };
-  const result = await deps.callSetup({ state, method: method as SetupMethod });
+  if (!isSetupMethod(method)) return { ...prev, error: "invalid" };
+  const result = await deps.callSetup({ state, method });
   if (!result.ok) return refused(deps, prev, result);
-  const answer = result.data;
-  deps.saveState(answer.state);
-  const setup: SetupView = { method: answer.method };
-  if (answer.method === "authenticator_app") {
-    const qr = await totpQrCode(answer.totp_uri ?? "");
-    if (!qr || !answer.totp_secret) return { ...prev, error: "unavailable" };
-    setup.qr = qr;
-    setup.secret = answer.totp_secret;
-  } else {
-    if (!answer.webauthn_creation_options) return { ...prev, error: "unavailable" };
-    setup.creation = answer.webauthn_creation_options;
-  }
+  deps.saveState(result.data.state);
+  const setup = await setupView(result.data);
+  if (!setup) return { ...prev, error: "unavailable" };
   return { step: "setup", setupMethods: prev.setupMethods, setup };
 }
 

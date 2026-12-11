@@ -201,6 +201,32 @@ func TestRESTSetup(t *testing.T) {
 	}
 }
 
+func TestRESTAccount(t *testing.T) {
+	s, z := newStub(t)
+	ctx := context.Background()
+	s.on("POST /v2/sessions", 201, `{"sessionId":"ses-1","sessionToken":"tok-1"}`)
+	got, err := z.CreateUserSession(ctx, "u-1")
+	if err != nil || got.ID != "ses-1" || s.bodies["POST /v2/sessions"]["checks"].(map[string]any)["user"].(map[string]any)["userId"] != "u-1" {
+		t.Fatalf("session = %+v, %v", got, err)
+	}
+	// As v4.21.0 answers; a key never finished is left out.
+	s.on("POST /v2/users/u-1/passkeys/_search", 200, `{"result":[{"id":"p-1","state":"AUTH_FACTOR_STATE_READY","name":"Passkey, 2026-12-11"},{"id":"p-2","state":"AUTH_FACTOR_STATE_NOT_READY"}]}`)
+	s.on("POST /v2/users/u-1/authentication_factors/_search", 200, `{"result":[{"state":"AUTH_FACTOR_STATE_READY","u2f":{"id":"k-1","name":"Key"}},{"state":"AUTH_FACTOR_STATE_READY","otp":{}}]}`)
+	r, err := z.Registered(ctx, "u-1")
+	if err != nil || !r.App || len(r.Passkeys) != 1 || r.Passkeys[0].Name != "Passkey, 2026-12-11" || len(r.SecurityKeys) != 1 || r.SecurityKeys[0].ID != "k-1" {
+		t.Fatalf("registered = %+v, %v", r, err)
+	}
+	for method, path := range map[Method]string{MethodPasskey: "/passkeys/x-1", MethodSecurityKey: "/u2f/x-1", MethodApp: "/totp"} { //nolint:gosec // paths, not credentials
+		s.on("DELETE /v2/users/u-1"+path, 200, `{}`)
+		if err := z.RemoveMethod(ctx, "u-1", method, "x-1"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := z.RemoveMethod(ctx, "u-1", "sms", ""); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("unknown method: %v", err)
+	}
+}
+
 func TestLifetime(t *testing.T) {
 	if lifetime("64800s") != 18*time.Hour || lifetime("") != 0 || lifetime("soon") != 0 {
 		t.Fatal("lifetime")

@@ -21,8 +21,6 @@ const (
 	both     = "ali@example.org"
 )
 
-var methodPassword = "AUTHENTICATION_METHOD_TYPE_PASSWORD"
-
 type harness struct {
 	t     *testing.T
 	z     *fakeZitadel

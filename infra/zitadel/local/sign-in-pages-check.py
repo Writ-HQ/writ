@@ -18,6 +18,9 @@ starts at the web app's Log in button and checks:
      key on the page, Writ as its issuer) reaches the app.
   7. The same, adding a passkey: created, then used once, reaches the app.
   8. The same, adding a security key.
+  9. In Settings, "Your sign-in" asks for the password and a code before
+     it adds a passkey, then no more: the app is removed, the passkey is
+     kept as the last way in, and goes once a security key is added.
 
 It prints each result and exits 1 if any is not as expected. Force MFA is
 put back as it was. Needs Playwright, as passkey-check.py does:
@@ -160,6 +163,67 @@ def check_setup_key(admin, browser, kind):
     return {"reached_app": reached_app(page)}
 
 
+def rows(page, method):
+    return page.locator(f"[data-method={method}] li").count()
+
+
+def settled(page, method, count):
+    page.wait_for_function(
+        "([m, n]) => document.querySelectorAll(`[data-method=${m}] li`).length === n", arg=[method, count], timeout=20000)
+
+
+def remove(page, method):
+    page.click(f"[data-method={method}] li button:has-text('Remove')")
+    page.click("[role=alertdialog] button:text-is('Remove')")
+
+
+def check_settings(admin, browser):
+    login = setup_user(admin, "settings")
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    virtual_authenticator(ctx, page)
+    offered(page, login)
+    page.click("ul button:has-text('authenticator app')")
+    page.wait_for_selector("[data-totp-secret]", timeout=15000)
+    secret = page.inner_text("[data-totp-secret]").strip()
+    page.fill("#setup-code", totp(secret))
+    page.click("button[type=submit]")
+    reached_app(page)
+    page.goto(f"{WEB}/en/app/settings/sign-in")
+    settled(page, "authenticator_app", 1)
+
+    page.click("button:has-text('Add a passkey')")
+    page.fill("[role=dialog] input[name=password]", "Wrong-password-1!")
+    page.click("[role=dialog] button[type=submit]")
+    page.wait_for_selector("[role=dialog] [data-methods-error]", timeout=15000)
+    wrong = page.inner_text("[role=dialog] [data-methods-error]")
+    page.fill("[role=dialog] input[name=password]", PASSWORD)
+    page.click("[role=dialog] button[type=submit]")
+    page.wait_for_selector("[role=dialog] input[name=code]", timeout=15000)
+    time.sleep(31 - time.time() % 30)  # the code that added the app is used
+    page.fill("[role=dialog] input[name=code]", totp(secret))
+    page.click("[role=dialog] button[type=submit]")
+    page.click("[role=dialog] button:has-text('Create my passkey')")
+    settled(page, "passkey", 1)
+
+    remove(page, "authenticator_app")
+    settled(page, "authenticator_app", 0)
+    asked_again = page.locator("[role=dialog]").count() > 0
+    remove(page, "passkey")
+    page.wait_for_selector("[data-methods-error]", timeout=15000)
+    last = page.inner_text("[data-methods-error]")
+    kept = rows(page, "passkey")
+    # A key cannot join the passkey's authenticator: use a second one.
+    virtual_authenticator(ctx, page, usb=True)
+    page.click("button:has-text('Add a security key')")
+    page.click("[role=dialog] button:has-text('Add my security key')")
+    settled(page, "security_key", 1)
+    remove(page, "passkey")
+    settled(page, "passkey", 0)
+    return {"wrong": wrong, "asked_again": asked_again, "last": last, "kept": kept,
+            "keys": rows(page, "security_key")}
+
+
 def check_french(browser):
     page = browser.new_context(locale="fr-CA").new_page()
     begin(page, locale="fr")
@@ -186,6 +250,7 @@ def main():
             r["6 adding an authenticator app"] = check_setup_app(admin, browser)
             r["7 adding a passkey"] = check_setup_key(admin, browser, "passkey")
             r["8 adding a security key"] = check_setup_key(admin, browser, "key")
+            r["9 sign-in methods in Settings"] = check_settings(admin, browser)
             browser.close()
     finally:
         login_policy(admin, **before)
@@ -205,6 +270,10 @@ def main():
             "qr_code": True, "issuer_writ": True, "reached_app": True},
         "7": r["7 adding a passkey"]["reached_app"] is True,
         "8": r["8 adding a security key"]["reached_app"] is True,
+        "9": r["9 sign-in methods in Settings"] == {
+            "wrong": "That didn’t match. Try again.", "asked_again": False,
+            "last": "You can’t remove this: you couldn’t log in without it. Add another way to log in first.",
+            "kept": 1, "keys": 1},
     }
     wrong = [k for k, ok in expected.items() if not ok]
     print("As expected." if not wrong else f"NOT as expected: {', '.join(wrong)}.")

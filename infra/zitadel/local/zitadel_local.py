@@ -135,12 +135,13 @@ GET = """async (opts) => {
 }"""
 
 
-def virtual_authenticator(context, page):
-    """Gives the page a platform authenticator that verifies the user."""
+def virtual_authenticator(context, page, usb=False):
+    """Gives the page a platform authenticator that verifies the user, or
+    a security key."""
     cdp = context.new_cdp_session(page)
     cdp.send("WebAuthn.enable")
     cdp.send("WebAuthn.addVirtualAuthenticator", {"options": {
-        "protocol": "ctap2", "transport": "internal", "hasResidentKey": True,
+        "protocol": "ctap2", "transport": "usb" if usb else "internal", "hasResidentKey": True,
         "hasUserVerification": True, "isUserVerified": True,
         "automaticPresenceSimulation": True}})
 
