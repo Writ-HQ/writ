@@ -8,9 +8,12 @@ import (
 
 func TestComplete(t *testing.T) {
 	now := time.Date(2026, 12, 11, 15, 0, 0, 0, time.UTC)
-	forced := Settings{ForceMFA: true, PasswordCheck: 240 * time.Hour, SecondFactorCheck: 18 * time.Hour, MultiFactorCheck: 12 * time.Hour}
+	forced := Settings{ForceMFA: true, PasswordCheck: 240 * time.Hour, SecondFactorCheck: 18 * time.Hour, MultiFactorCheck: 12 * time.Hour,
+		ProviderCheck: 240 * time.Hour}
 	open := forced
 	open.ForceMFA = false
+	localOnly := open
+	localOnly.ForceMFALocalOnly = true
 	recent, old := now.Add(-time.Minute), now.Add(-13*time.Hour)
 
 	for _, c := range []struct {
@@ -31,6 +34,12 @@ func TestComplete(t *testing.T) {
 		{"password past its lifetime", Factors{Password: now.Add(-241 * time.Hour), TOTP: recent}, forced, false},
 		{"emailed code", Factors{Password: recent, OTPEmail: recent}, forced, false},
 		{"text message code", Factors{Password: recent, OTPSMS: recent}, forced, false},
+		{"provider, MFA not forced", Factors{Intent: recent}, open, true},
+		{"provider, MFA forced", Factors{Intent: recent}, forced, false},
+		{"provider, MFA forced for local users", Factors{Intent: recent}, localOnly, false},
+		{"provider and app", Factors{Intent: recent, TOTP: recent}, forced, true},
+		{"provider and security key", Factors{Intent: recent, WebAuthn: recent}, forced, true},
+		{"provider past its lifetime", Factors{Intent: now.Add(-241 * time.Hour), TOTP: recent}, forced, false},
 		{"zero lifetime", Factors{Password: recent}, Settings{}, false},
 	} {
 		if got := complete(c.f, c.s, now); got != c.want {

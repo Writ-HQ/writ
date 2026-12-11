@@ -14,7 +14,7 @@ import { setupView } from "./setup-view";
 type Schemas = components["schemas"];
 
 /** What the person asked to change. */
-export type Wanted = { action: "add" | "remove"; method: SetupMethod; id?: string };
+export type Wanted = { action: "add"; method: SetupMethod } | { action: "remove"; method: SetupMethod | "provider"; id?: string };
 
 export type MethodsError = SignInError | "last" | "confirm_failed";
 
@@ -81,7 +81,8 @@ function readWanted(form: FormData): Wanted | undefined {
   const action = form.get("action");
   const method = form.get("method");
   const id = form.get("id");
-  if ((action !== "add" && action !== "remove") || !isSetupMethod(method)) return undefined;
+  if (action === "add") return isSetupMethod(method) ? { action, method } : undefined;
+  if (action !== "remove" || (!isSetupMethod(method) && method !== "provider")) return undefined;
   return { action, method, ...(typeof id === "string" && id ? { id } : {}) };
 }
 
@@ -129,7 +130,7 @@ async function confirm(
     return { step: "idle", error };
   }
   const { next, state } = result.data;
-  if (!state || next === "setup_required") return { step: "idle", error: "unavailable" };
+  if (!state || next === "setup_required" || next === "provider_unlinked" || next === "email_code") return { step: "idle", error: "unavailable" };
   if (next === "done") {
     deps.clearState("confirming");
     deps.saveState("confirmed", state);

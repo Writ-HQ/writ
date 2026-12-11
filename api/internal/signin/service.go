@@ -64,6 +64,9 @@ const (
 	NextSecurityKey   Next = "security_key"
 	NextSetupRequired Next = "setup_required"
 	NextDone          Next = "done"
+	// NextProviderUnlinked and NextEmailCode: provider.go.
+	NextProviderUnlinked Next = "provider_unlinked"
+	NextEmailCode        Next = "email_code"
 )
 
 // Step is the answer to each operation.
@@ -75,6 +78,8 @@ type Step struct {
 	CallbackURL     string
 	// SetupMethods, with NextSetupRequired: what the account may add.
 	SetupMethods []Method
+	// Profile, with NextProviderUnlinked: whose identity it is.
+	Profile *Profile
 }
 
 // Method is a second step an account can add while signing in.
@@ -85,6 +90,8 @@ const (
 	MethodPasskey     Method = "passkey"
 	MethodApp         Method = "authenticator_app"
 	MethodSecurityKey Method = "security_key"
+	// MethodProvider is a provider's account, which Settings can remove.
+	MethodProvider Method = "provider"
 )
 
 // Setup is what the page shows to add a method.
@@ -127,6 +134,7 @@ type Service struct {
 	sealer    *sealer
 	resets    Resets
 	signUps   SignUps
+	origin    string
 	callback  string
 	domain    string
 	limiter   ratelimit.Limiter
@@ -145,8 +153,9 @@ func NewService(o Options) (*Service, error) {
 	if ko == nil {
 		ko = func(error) {}
 	}
+	origin := strings.TrimRight(o.WebOrigin, "/")
 	return &Service{
-		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, callback: strings.TrimRight(o.WebOrigin, "/") + "/api/auth/callback?",
+		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, origin: origin, callback: origin + "/api/auth/callback?",
 		domain: o.PasskeyDomain, limiter: o.Limiter, limiterKO: ko, now: time.Now, sleep: sleepCtx,
 	}, nil
 }
@@ -203,15 +212,20 @@ func validLoginName(v string) bool {
 
 // Start begins a sign-in for loginName on Zitadel's auth request.
 func (s *Service) Start(ctx context.Context, address, authRequestID, loginName string) (Step, error) {
+	return s.start(ctx, address, loginName, state{AuthRequest: authRequestID})
+}
+
+// start begins a sign-in with what st already holds.
+func (s *Service) start(ctx context.Context, address, loginName string, st state) (Step, error) {
 	loginName = strings.TrimSpace(loginName)
-	if !validLoginName(loginName) || authRequestID == "" || len(authRequestID) > 200 {
+	if !validLoginName(loginName) || st.AuthRequest == "" || len(st.AuthRequest) > 200 {
 		return Step{}, ErrInvalid
 	}
-	st := state{AuthRequest: authRequestID, Login: loginKey(loginName), Step: stepFirst, Expires: s.now().Add(Lifetime)}
+	st.Login, st.Step, st.Expires = loginKey(loginName), stepFirst, s.now().Add(Lifetime)
 	if err := s.limit(ctx, address, st.Login); err != nil {
 		return Step{}, err
 	}
-	if _, err := s.z.AuthRequest(ctx, authRequestID); err != nil {
+	if _, err := s.z.AuthRequest(ctx, st.AuthRequest); err != nil {
 		return Step{}, s.zitadelError(err, ErrExpired)
 	}
 	began := time.Now()
@@ -337,6 +351,11 @@ func (s *Service) next(ctx context.Context, st state, session Session) (Step, er
 		return Step{}, s.zitadelError(err, ErrExpired)
 	}
 	if complete(factors, settings, s.now()) {
+		if st.Connect {
+			if err := s.connect(ctx, st); err != nil {
+				return Step{}, err
+			}
+		}
 		url, err := s.z.Finish(ctx, st.AuthRequest, session)
 		if err != nil {
 			return Step{}, s.zitadelError(err, ErrExpired)
@@ -349,7 +368,7 @@ func (s *Service) next(ctx context.Context, st state, session Session) (Step, er
 		}
 		return Step{Next: NextDone, CallbackURL: url}, nil
 	}
-	if !within(factors.Password, settings.PasswordCheck, s.now()) {
+	if !firstStep(factors, settings, s.now()) {
 		// Only a check that failed to count, such as a passkey that did
 		// not verify the user, gets here.
 		return Step{}, ErrFailed
@@ -401,8 +420,8 @@ func offeredMethods(s Settings) []Method {
 	return out
 }
 
-// StartSetup starts adding method to an account that has a password and
-// no second step (decision 0069, phase 2). The state may start another
+// StartSetup starts adding method to an account that has a password, or
+// a provider, and no second step (decision 0069, phase 2). The state may start another
 // method instead until one is finished.
 func (s *Service) StartSetup(ctx context.Context, address, sealed string, method Method) (Setup, error) {
 	st, err := s.open(sealed, stepSetup, stepSetupStarted)
@@ -436,9 +455,9 @@ func (s *Service) StartSetup(ctx context.Context, address, sealed string, method
 	return out, nil
 }
 
-// mayAddStep: the session's password is still valid, the account has no
-// second step, and the instance offers method. Only then may a password
-// alone add one.
+// mayAddStep: the session's password or provider is still valid, the
+// account has no second step, and the instance offers method. Only then
+// may the first step alone add one.
 func (s *Service) mayAddStep(ctx context.Context, st state, method Method) error {
 	settings, err := s.z.Settings(ctx)
 	if err != nil {
@@ -448,7 +467,7 @@ func (s *Service) mayAddStep(ctx context.Context, st state, method Method) error
 	if err != nil {
 		return s.zitadelError(err, ErrExpired)
 	}
-	if !within(factors.Password, settings.PasswordCheck, s.now()) {
+	if !firstStep(factors, settings, s.now()) {
 		return ErrExpired
 	}
 	methods, err := s.z.Methods(ctx, st.UserID)

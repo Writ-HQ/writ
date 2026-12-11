@@ -53,6 +53,14 @@ const (
 	stepSignUp step = "sign-up"
 	// stepSignUpPassword: the code was right; a password is next.
 	stepSignUpPassword step = "sign-up-password"
+	// stepProvider: the visitor is at Google, Microsoft or Facebook
+	// (provider.go).
+	stepProvider step = "provider"
+	// stepUnlinked: they came back with an identity linked to no account.
+	stepUnlinked step = "unlinked"
+	// stepProviderSignUp: an account for that identity is being created,
+	// and the emailed code is next.
+	stepProviderSignUp step = "provider-sign-up"
 	// stepAdding: confirmed, and one is being added (SetupMethod, SetupID).
 	stepAdding step = "adding"
 )
@@ -74,6 +82,16 @@ type state struct {
 	SetupID     string `json:"i,omitempty"`
 	// SignUp is the id of an account being created (signup.go).
 	SignUp string `json:"g,omitempty"`
+	// Provider and Kind are the identity provider's; Attempt is in the
+	// link it sends the visitor back to; IntentID and IntentToken are what
+	// it answered (provider.go). The token is secret.
+	Provider    string `json:"o,omitempty"`
+	Kind        string `json:"d,omitempty"`
+	Attempt     string `json:"n,omitempty"`
+	IntentID    string `json:"y,omitempty"`
+	IntentToken string `json:"z,omitempty"`
+	// Connect: link that identity once the sign-in is complete.
+	Connect bool `json:"b,omitempty"`
 	// Code is Zitadel's code, in a link to choose a new password. Secret.
 	Code    string    `json:"c,omitempty"`
 	Expires time.Time `json:"e"`

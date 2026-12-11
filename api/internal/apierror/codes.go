@@ -125,6 +125,8 @@ const (
 	PasswordNotAccepted Code = oapi.ErrorCodePasswordNotAccepted
 	// SignUpClosed: the sign-in service lets nobody create an account (403).
 	SignUpClosed Code = oapi.ErrorCodeSignUpClosed
+	// AccountExists: the visitor already has an account (409).
+	AccountExists Code = oapi.ErrorCodeAccountExists
 )
 
 // Codes lists every error code.
@@ -169,6 +171,7 @@ var Codes = []Code{
 	LastSignInMethod,
 	PasswordNotAccepted,
 	SignUpClosed,
+	AccountExists,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

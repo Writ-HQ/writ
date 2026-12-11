@@ -312,3 +312,49 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
   (`sign-in-pages-check.py` 11). Neither server log held an address, name,
   password or code, and the web log no address; an address with an account
   and one without took 0.82 to 1.01 seconds alike.
+
+## Phase 5: Google, Microsoft and Facebook (2026-12-11)
+
+- **What.** The log-in page offers each provider that Zitadel has, above
+  the email field. `POST /v1/sign-in/provider` starts a Zitadel identity
+  provider intent, the browser goes to the provider and comes back,
+  through Zitadel, to `/login/provider`, and `/provider/finish` goes on.
+  The sign-up page has the same buttons.
+- **A provider is a first step, as a password is.** The second step is
+  still asked for, or added. It alone completes a sign-in only when
+  neither Force MFA setting is on. The plan let "local users only" mean
+  that too, but the web app refuses an ID token without `mfa`.
+- **Never matched by address.** A provider's account connected to no Writ
+  account is asked what it is, in the same words whether or not its
+  address has one: some Microsoft and Facebook addresses were never proved.
+  Its owner logs in to Writ the usual way to connect it, and it is
+  connected only once that sign-in is complete, second step included; or
+  they create an account.
+- **Creating an account** asks for no password. Google's word for an
+  address it verified is taken, if that is the address given (`409
+  account_exists` when it has an account: Google proved it is theirs).
+  Any other gets phase 4's emailed code. "Register allowed" still applies.
+- **"External IDP allowed" is applied by Writ's API,** like "Register
+  allowed": Zitadel starts an intent whatever it says (v4.21.0).
+- **The link back works in one browser.** It carries a random value that
+  must match the sealed state in the cookie, so a link with someone
+  else's intent signs nobody in. An intent signs in once.
+  Zitadel puts its token in that link's query, so the load balancer's
+  access log holds it, as it does an OAuth code; it is no use without the
+  cookie and the API's Zitadel token.
+- **Settings** lists connected accounts and disconnects them, as security
+  events. A person with no password confirms with their second step, and
+  cannot remove the last way in. Connecting is done from the log-in page.
+- **Zitadel has no Facebook:** it is a generic OAuth provider, which must
+  be named exactly `Facebook`.
+- **Found on the way:** for a moment after it creates a user, Zitadel
+  answers that there is no such user, so that a right code was sometimes
+  refused as too old although the account was made. Phase 4 had this too.
+  The API now waits until Zitadel finds the user.
+- **Not done:** no real Google, Microsoft or Facebook has been tried
+  (before-launch.md). Someone who starts at the log-in page and creates
+  an account has ten minutes to enter the emailed code, the life of the
+  web app's sign-in attempt, not the hour they get from the sign-up page.
+- Checked in a browser against the local Zitadel and a stand-in Facebook
+  (`infra/zitadel/local/providers-check.py`). The API's and the worker's
+  logs held no address, name or token.

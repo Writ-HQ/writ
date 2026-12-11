@@ -144,7 +144,14 @@ the account only once the code is right. The API refuses it (403
 sign_up_closed) unless Zitadel's "Register allowed" is on, because
 Zitadel does not apply that to the login client; invited people need it
 on too. An address with an account gets the same answer and a different
-email. Google, Microsoft and Facebook are next (phase 5).
+email. Google, Microsoft and Facebook are in (phase 5; POST
+/v1/sign-in/provider, /provider/finish, /provider/sign-up and
+/provider/sign-up/code; page /login/provider): through Zitadel's identity
+provider intents, offered only when Zitadel has them and "External IDP
+allowed" is on (the API applies that). A provider is a first step, as a
+password is. An account at one that is connected to no Writ account is
+never matched by address: its owner logs in to connect it, or creates an
+account. providers-check.py checks them with a stand-in.
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)

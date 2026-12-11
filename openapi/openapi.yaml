@@ -7828,8 +7828,9 @@ paths:
         Called only by the web app's server, with `Writ-Sign-In-Key`;
         without it, or with a wrong one, 404 as for an unknown path
         (decision 0069).
-        Says whether Zitadel's auth request asks for a new account, and
-        whether anyone may create one (Zitadel's "Register allowed").
+        Says whether Zitadel's auth request asks for a new account,
+        whether anyone may create one (Zitadel's "Register allowed"), and
+        the providers they may sign in with.
       tags: [sign-in]
       security: []
       parameters:
@@ -7968,6 +7969,183 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/SignInPasswordRequest"
+      responses:
+        "200":
+          description: The account exists. What the sign-in asks for next.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/provider:
+    post:
+      operationId: startSignInProvider
+      summary: Start signing in with Google, Microsoft or Facebook
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069).
+        Answers the address to send the visitor to. The provider sends them
+        back to the web app's `/login/provider`, with Zitadel's `id` and
+        `token` added. `422` unless the provider is one `request` lists.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInProviderRequest"
+      responses:
+        "200":
+          description: Where to send the visitor.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInProviderStarted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/provider/finish:
+    post:
+      operationId: finishSignInProvider
+      summary: Go on once the provider sent the visitor back
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069).
+        For a Writ account connected to theirs, the sign-in goes on (a second
+        step, as after a password). For none, `provider_unlinked`, whether or
+        not their address has a Writ account. `400 sign_in_expired` when the
+        state is not of this attempt, or the provider's answer was already
+        used.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInProviderFinishRequest"
+      responses:
+        "200":
+          description: What the sign-in asks for next.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/provider/sign-up:
+    post:
+      operationId: startProviderSignUp
+      summary: Create an account connected to the provider's
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069).
+        With the address the provider verified (Google only), the account is
+        made and the sign-in goes on; `409 account_exists` when that address
+        already has one. With any other, `email_code`: a code is emailed, or
+        an email saying there is an account, and the answer is the same.
+        `403 sign_up_closed` unless Zitadel's "Register allowed" is on.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderSignUpRequest"
+      responses:
+        "200":
+          description: What the sign-in asks for next.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInStep"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/sign-in/provider/sign-up/code:
+    post:
+      operationId: checkProviderSignUpCode
+      summary: Check the emailed code and create the account
+      description: >-
+        Called only by the web app's server, with `Writ-Sign-In-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0069).
+        `400 wrong_code` for a wrong one, and `400 sign_in_expired` after
+        five of them or 30 minutes.
+      tags: [sign-in]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SignInKey"
+        - $ref: "#/components/parameters/SignInClientAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInCodeRequest"
       responses:
         "200":
           description: The account exists. What the sign-in asks for next.
@@ -12147,6 +12325,8 @@ components:
           description: The email address the visitor typed.
           minLength: 1
           maxLength: 254
+        state:
+          $ref: "#/components/schemas/SignInState"
     SignInPasswordRequest:
       type: object
       additionalProperties: false
@@ -12227,7 +12407,7 @@ components:
     SignInRequest:
       type: object
       additionalProperties: false
-      required: [create, sign_up_open]
+      required: [create, sign_up_open, providers]
       properties:
         create:
           type: boolean
@@ -12235,6 +12415,11 @@ components:
         sign_up_open:
           type: boolean
           description: Whether anyone may create one.
+        providers:
+          type: array
+          description: The providers the visitor may sign in with.
+          items:
+            $ref: "#/components/schemas/SignInProvider"
     SignUpRequest:
       type: object
       additionalProperties: false
@@ -12365,7 +12550,7 @@ components:
     SignInMethods:
       type: object
       additionalProperties: false
-      required: [passkeys, security_keys, authenticator_app, can_add]
+      required: [passkeys, security_keys, authenticator_app, providers, can_add]
       properties:
         passkeys:
           type: array
@@ -12378,11 +12563,31 @@ components:
         authenticator_app:
           type: boolean
           description: Whether an authenticator app is set up.
+        providers:
+          type: array
+          description: The providers' accounts connected to this one.
+          items:
+            $ref: "#/components/schemas/SignInMethodProvider"
         can_add:
           type: array
           description: The methods the user may add now.
           items:
             $ref: "#/components/schemas/SignInSetupMethod"
+    SignInRemoveMethod:
+      type: string
+      enum: [passkey, authenticator_app, security_key, provider]
+    SignInMethodProvider:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        provider:
+          $ref: "#/components/schemas/SignInProvider"
+        name:
+          type: string
+          description: The address or name the provider's account goes by.
     SignInMethodKey:
       type: object
       additionalProperties: false
@@ -12418,19 +12623,109 @@ components:
         state:
           $ref: "#/components/schemas/SignInState"
         method:
-          $ref: "#/components/schemas/SignInSetupMethod"
+          $ref: "#/components/schemas/SignInRemoveMethod"
         id:
           type: string
-          maxLength: 200
-          description: The passkey or security key to remove.
+          maxLength: 400
+          description: The passkey, security key or provider's account to remove.
     SignInNext:
       type: string
       description: >-
         What the sign-in page asks for next. `setup_required`: the account
         has no second step and must set one up (`setup_methods`) before it
         can sign in.
+        `provider_unlinked`: the provider's account is connected to no Writ
+        account; the visitor logs in to theirs (`start`, with `state`) to
+        connect it, or creates one.
+        `email_code`: an account is being created, and a code was emailed.
         `done`: go to `callback_url`.
-      enum: [passkey, password, code, security_key, setup_required, done]
+      enum: [passkey, password, code, security_key, setup_required, provider_unlinked, email_code, done]
+    SignInProvider:
+      type: string
+      description: A company whose account the visitor may sign in with.
+      enum: [google, microsoft, facebook]
+      x-enum-varnames: [SignInProviderGoogle, SignInProviderMicrosoft, SignInProviderFacebook]
+    SignInProviderIdentity:
+      type: object
+      additionalProperties: false
+      required: [provider, sign_up_open]
+      description: Whose account it is, as the provider says, to fill in a form.
+      properties:
+        provider:
+          $ref: "#/components/schemas/SignInProvider"
+        email:
+          type: string
+        given_name:
+          type: string
+        family_name:
+          type: string
+        sign_up_open:
+          type: boolean
+          description: Whether anyone may create an account.
+    SignInProviderRequest:
+      type: object
+      additionalProperties: false
+      required: [auth_request_id, provider, language]
+      properties:
+        auth_request_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        provider:
+          $ref: "#/components/schemas/SignInProvider"
+        language:
+          $ref: "#/components/schemas/PasswordResetLanguage"
+    SignInProviderStarted:
+      type: object
+      additionalProperties: false
+      required: [state, url]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        url:
+          type: string
+    SignInProviderFinishRequest:
+      type: object
+      additionalProperties: false
+      required: [state, attempt, intent_id, intent_token]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        attempt:
+          type: string
+          description: From the link the provider sent the visitor back to.
+          minLength: 1
+          maxLength: 100
+        intent_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        intent_token:
+          type: string
+          description: Zitadel's, from the same link. Secret.
+          minLength: 1
+          maxLength: 2000
+    ProviderSignUpRequest:
+      type: object
+      additionalProperties: false
+      required: [state, email, given_name, family_name, language]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        email:
+          type: string
+          minLength: 3
+          maxLength: 200
+        given_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        family_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        language:
+          $ref: "#/components/schemas/PasswordResetLanguage"
     SignInStep:
       type: object
       additionalProperties: false
@@ -12460,6 +12755,8 @@ components:
             the first preferred. `state` then allows setting one up.
           items:
             $ref: "#/components/schemas/SignInSetupMethod"
+        provider:
+          $ref: "#/components/schemas/SignInProviderIdentity"
     ErrorCode:
       type: string
       description: >-
@@ -12512,6 +12809,7 @@ components:
         - last_sign_in_method
         - password_not_accepted
         - sign_up_closed
+        - account_exists
     ErrorDetailCode:
       type: string
       description: >-

@@ -1,4 +1,5 @@
 import type { ApiFailure } from "../api/call";
+import type { components } from "../api/schema.gen";
 
 // Writ's own sign-in pages (decision 0069): what the page shows at each
 // step, and the conversions around it. The API decides every step
@@ -6,7 +7,25 @@ import type { ApiFailure } from "../api/call";
 // hold an email address, a password or a code beyond the request.
 
 /** The steps the page can show. */
-export type SignInStepName = "email" | "password" | "passkey" | "code" | "security_key" | "setup_required" | "setup" | "done";
+export type SignInStepName = "email" | "password" | "passkey" | "code" | "security_key" | "setup_required" | "setup" | "provider" | "provider_unlinked" | "email_code" | "done";
+
+/** A company whose account people can sign in with (phase 5). */
+export type SignInProvider = components["schemas"]["SignInProvider"];
+
+const PROVIDERS: readonly unknown[] = ["google", "microsoft", "facebook"] satisfies SignInProvider[];
+
+export function isSignInProvider(value: unknown): value is SignInProvider {
+  return PROVIDERS.includes(value);
+}
+
+/** A provider's account connected to no Writ account: what it says of itself. */
+export type ProviderIdentity = {
+  provider: SignInProvider;
+  email: string;
+  givenName: string;
+  familyName: string;
+  signUpOpen: boolean;
+};
 
 /** The second steps an account can add while signing in (phase 2). */
 export type SetupMethod = "passkey" | "authenticator_app" | "security_key";
@@ -49,6 +68,12 @@ export type SignInError =
   | "limited"
   | "invalid"
   | "unavailable"
+  /** The provider sent the visitor back without signing them in. */
+  | "provider_failed"
+  /** Creating an account: the visitor has one already. */
+  | "account_exists"
+  /** Creating an account: Zitadel's "Register allowed" is off. */
+  | "closed"
   /** This site is not set up for its own sign-in pages. */
   | "not_set_up";
 
@@ -65,6 +90,8 @@ export type SignInView = {
   setupMethods?: SetupMethod[];
   /** With setup: the one being added. */
   setup?: SetupView;
+  /** With provider_unlinked and email_code. */
+  identity?: ProviderIdentity;
   error?: SignInError;
   /**
    * With done: this site's callback, with Zitadel's code. The browser goes
@@ -89,6 +116,10 @@ export function errorFor(failure: Pick<ApiFailure, "problem" | "status" | "code"
       return "limited";
     case "validation_failed":
       return "invalid";
+    case "account_exists":
+      return "account_exists";
+    case "sign_up_closed":
+      return "closed";
     case "provider_not_configured":
       return "not_set_up";
     // A wrong SIGNIN_CLIENT_KEY: the API answers as for an unknown path.

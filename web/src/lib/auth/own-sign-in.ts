@@ -13,6 +13,7 @@ import { apiUrl } from "../api/server";
 export type SignInStep = components["schemas"]["SignInStep"];
 export type SignInRequest = components["schemas"]["SignInRequest"];
 export type SignInSetup = components["schemas"]["SignInSetup"];
+export type SignInProviderStarted = components["schemas"]["SignInProviderStarted"];
 
 type Operation =
   | "start"
@@ -25,6 +26,10 @@ type Operation =
   | "sign-up"
   | "sign-up/code"
   | "sign-up/password"
+  | "provider"
+  | "provider/finish"
+  | "provider/sign-up"
+  | "provider/sign-up/code"
   | "forgot-password"
   | "reset-password/check"
   | "reset-password";
@@ -43,7 +48,7 @@ const TIMEOUT_MS = 10_000;
 
 /**
  * One step: POST /v1/sign-in/<operation>. Every operation answers a
- * SignInStep but request, setup, and those of a new account or a
+ * SignInStep but request, setup, provider, and those of a new account or a
  * forgotten password.
  */
 export async function callSignIn<T = SignInStep>(

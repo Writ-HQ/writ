@@ -1,19 +1,23 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import { signInStep } from "@/app/[locale]/login/actions";
 import { inputStyle } from "@/components/auth/fields";
+import { ProviderButtons } from "@/components/auth/provider-buttons";
+import { ProviderUnlinked, type Person } from "@/components/auth/provider-unlinked";
 import { primaryButton, secondaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
-import { FORGOT_PASSWORD_PAGE } from "@/lib/auth/paths";
+import type { Locale } from "@/i18n/routing";
+import { FORGOT_PASSWORD_PAGE, logInPath } from "@/lib/auth/paths";
 import {
   assertionJSON,
   attestationJSON,
   creationOptions,
   requestOptions,
   type SetupMethod,
+  type SignInProvider,
   type SignInView,
 } from "@/lib/auth/sign-in-steps";
 
@@ -25,6 +29,10 @@ type Props = {
   /** Where the sign-in has got to, after creating an account; the email otherwise. */
   initial?: SignInView;
   initialEmail?: string;
+  /** With the email: who else they may sign in with. */
+  providers?: SignInProvider[];
+  /** With the provider step: what the provider sent the visitor back with. */
+  back?: { attempt: string; id: string; token: string };
 };
 
 // Writ's own sign-in (decision 0069): email, then a passkey or a password,
@@ -39,10 +47,16 @@ const SETUP_LABELS = {
   security_key: ["setupSecurityKey", "setupSecurityKeyHelp"],
 } as const satisfies Record<SetupMethod, readonly [string, string]>;
 
-export function OwnSignInForm({ authRequest, initial, initialEmail }: Props) {
+export function OwnSignInForm({ authRequest, initial, initialEmail, providers, back }: Props) {
   const t = useTranslations("Auth.signIn");
+  const tu = useTranslations("Auth.signUp");
+  const locale = useLocale() as Locale;
   const [view, dispatch, pending] = useActionState(signInStep, initial ?? ({ step: "email" } satisfies SignInView as SignInView));
   const [email, setEmail] = useState(initialEmail ?? "");
+  // The account being created with a provider, to ask for another code.
+  const [person, setPerson] = useState<Person | undefined>();
+  const [sentAgain, setSentAgain] = useState(false);
+  const cameBack = useRef(false);
   // "Use my password instead" from the passkey step: the state allows it.
   const [usePassword, setUsePassword] = useState(false);
   const [keyProblem, setKeyProblem] = useState<"cancelled" | "unsupported" | undefined>();
@@ -104,15 +118,33 @@ export function OwnSignInForm({ authRequest, initial, initialEmail }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, step]);
 
+  // Back from a provider: goes on, once.
+  useEffect(() => {
+    if (!back || cameBack.current) return;
+    cameBack.current = true;
+    send({ intent: "provider_finish", ...back });
+    // Only as the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function create(who: Person) {
+    setPerson(who);
+    setEmail(who.email);
+    send({ intent: "provider_sign_up", locale, ...who });
+  }
+
   // Done: the browser goes to the callback itself (see SignInView).
   useEffect(() => {
     if (view.step === "done" && view.callbackUrl) window.location.assign(view.callbackUrl);
   }, [view]);
 
-  const error = view.error ? t(`errors.${view.error}`) : keyProblem ? t(`errors.key_${keyProblem}`) : undefined;
+  // A wrong emailed code is worded apart from an app's.
+  const error = view.error ? (step === "email_code" && view.error === "wrong_code" ? tu("errors.wrong_code") : t(`errors.${view.error}`)) : keyProblem ? t(`errors.key_${keyProblem}`) : undefined;
   const restart = () => {
     setUsePassword(false);
-    window.location.reload();
+    // A provider's link works once.
+    if (back) window.location.assign(logInPath(locale, authRequest));
+    else window.location.reload();
   };
 
   return (
@@ -123,7 +155,7 @@ export function OwnSignInForm({ authRequest, initial, initialEmail }: Props) {
         </p>
       )}
 
-      {step !== "email" && email && (
+      {step !== "email" && step !== "provider_unlinked" && step !== "email_code" && email && (
         <p className="mb-5 text-sm text-muted">
           {t("as", { email })}{" "}
           <button type="button" onClick={restart} className={linkButton}>
@@ -132,6 +164,72 @@ export function OwnSignInForm({ authRequest, initial, initialEmail }: Props) {
         </p>
       )}
 
+      {step === "provider" && <p className="text-[15px]">{view.error ? "" : t("done")}</p>}
+      {step === "provider" && view.error && (
+        <button type="button" onClick={restart} className={primaryButton}>
+          {t("providerRetry")}
+        </button>
+      )}
+
+      {step === "provider_unlinked" && view.identity && (
+        <ProviderUnlinked
+          identity={view.identity}
+          pending={pending}
+          onConnect={(address) => {
+            setEmail(address);
+            send({ intent: "start", connect: "1", authRequest, email: address });
+          }}
+          onCreate={create}
+        />
+      )}
+
+      {step === "email_code" && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSentAgain(false);
+            const code = new FormData(e.currentTarget).get("code");
+            send({ intent: "email_code", code: typeof code === "string" ? code : "" });
+          }}
+        >
+          <p role="status" className="mb-5 text-[15px]" data-code-sent>
+            {tu(sentAgain && !pending && !view.error ? "sentAgain" : "sent", { email })}
+          </p>
+          <label htmlFor="email-code" className={labelStyle}>
+            {tu("codeLabel")}
+          </label>
+          <input
+            id="email-code"
+            name="code"
+            required
+            inputMode="numeric"
+            pattern="[0-9 ]{6,7}"
+            maxLength={7}
+            autoComplete="one-time-code"
+            autoFocus
+            className={inputStyle}
+          />
+          <button type="submit" disabled={pending} className={`${primaryButton} mt-5`}>
+            {pending ? tu("working") : tu("checkCode")}
+          </button>
+          <p className="mt-4 text-sm text-muted">{tu("codeHelp")}</p>
+          {person && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setSentAgain(true);
+                create(person);
+              }}
+              className={`${linkButton} mt-3`}
+            >
+              {tu("sendAgain")}
+            </button>
+          )}
+        </form>
+      )}
+
+      {step === "email" && providers && <ProviderButtons authRequest={authRequest} providers={providers} />}
       {step === "email" && (
         <form
           onSubmit={(e) => {

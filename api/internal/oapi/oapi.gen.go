@@ -702,6 +702,7 @@ func (e DuplicateReason) Valid() bool {
 // Defines values for ErrorCode.
 const (
 	ErrorCodeAccountDisabled        ErrorCode = "account_disabled"
+	ErrorCodeAccountExists          ErrorCode = "account_exists"
 	ErrorCodeAlreadyMember          ErrorCode = "already_member"
 	ErrorCodeAlreadySubscribed      ErrorCode = "already_subscribed"
 	ErrorCodeAudienceTooSmall       ErrorCode = "audience_too_small"
@@ -747,6 +748,8 @@ const (
 func (e ErrorCode) Valid() bool {
 	switch e {
 	case ErrorCodeAccountDisabled:
+		return true
+	case ErrorCodeAccountExists:
 		return true
 	case ErrorCodeAlreadyMember:
 		return true
@@ -1958,12 +1961,14 @@ func (e ShiftSignupStatus) Valid() bool {
 
 // Defines values for SignInNext.
 const (
-	SignInNextCode          SignInNext = "code"
-	SignInNextDone          SignInNext = "done"
-	SignInNextPasskey       SignInNext = "passkey"
-	SignInNextPassword      SignInNext = "password"
-	SignInNextSecurityKey   SignInNext = "security_key"
-	SignInNextSetupRequired SignInNext = "setup_required"
+	SignInNextCode             SignInNext = "code"
+	SignInNextDone             SignInNext = "done"
+	SignInNextEmailCode        SignInNext = "email_code"
+	SignInNextPasskey          SignInNext = "passkey"
+	SignInNextPassword         SignInNext = "password"
+	SignInNextProviderUnlinked SignInNext = "provider_unlinked"
+	SignInNextSecurityKey      SignInNext = "security_key"
+	SignInNextSetupRequired    SignInNext = "setup_required"
 )
 
 // Valid indicates whether the value is a known member of the SignInNext enum.
@@ -1973,13 +1978,62 @@ func (e SignInNext) Valid() bool {
 		return true
 	case SignInNextDone:
 		return true
+	case SignInNextEmailCode:
+		return true
 	case SignInNextPasskey:
 		return true
 	case SignInNextPassword:
 		return true
+	case SignInNextProviderUnlinked:
+		return true
 	case SignInNextSecurityKey:
 		return true
 	case SignInNextSetupRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignInProvider.
+const (
+	SignInProviderFacebook  SignInProvider = "facebook"
+	SignInProviderGoogle    SignInProvider = "google"
+	SignInProviderMicrosoft SignInProvider = "microsoft"
+)
+
+// Valid indicates whether the value is a known member of the SignInProvider enum.
+func (e SignInProvider) Valid() bool {
+	switch e {
+	case SignInProviderFacebook:
+		return true
+	case SignInProviderGoogle:
+		return true
+	case SignInProviderMicrosoft:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignInRemoveMethod.
+const (
+	SignInRemoveMethodAuthenticatorApp SignInRemoveMethod = "authenticator_app"
+	SignInRemoveMethodPasskey          SignInRemoveMethod = "passkey"
+	SignInRemoveMethodProvider         SignInRemoveMethod = "provider"
+	SignInRemoveMethodSecurityKey      SignInRemoveMethod = "security_key"
+)
+
+// Valid indicates whether the value is a known member of the SignInRemoveMethod enum.
+func (e SignInRemoveMethod) Valid() bool {
+	switch e {
+	case SignInRemoveMethodAuthenticatorApp:
+		return true
+	case SignInRemoveMethodPasskey:
+		return true
+	case SignInRemoveMethodProvider:
+		return true
+	case SignInRemoveMethodSecurityKey:
 		return true
 	default:
 		return false
@@ -5171,6 +5225,19 @@ type PhoneInput struct {
 // PhoneKind defines model for PhoneKind.
 type PhoneKind string
 
+// ProviderSignUpRequest defines model for ProviderSignUpRequest.
+type ProviderSignUpRequest struct {
+	Email      string `json:"email"`
+	FamilyName string `json:"family_name"`
+	GivenName  string `json:"given_name"`
+
+	// Language The language that comes first in the email.
+	Language PasswordResetLanguage `json:"language"`
+
+	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes (30 while creating an account) and sends it back unchanged; it cannot read it.
+	State SignInState `json:"state"`
+}
+
 // Province A Canadian province or territory, as its two-letter code.
 type Province string
 
@@ -5588,13 +5655,22 @@ type SignInMethodKey struct {
 	Name string `json:"name"`
 }
 
+// SignInMethodProvider defines model for SignInMethodProvider.
+type SignInMethodProvider struct {
+	Id string `json:"id"`
+
+	// Name The address or name the provider's account goes by.
+	Name string `json:"name"`
+
+	// Provider A company whose account the visitor may sign in with.
+	Provider *SignInProvider `json:"provider,omitempty"`
+}
+
 // SignInMethodRemove defines model for SignInMethodRemove.
 type SignInMethodRemove struct {
-	// Id The passkey or security key to remove.
-	Id *string `json:"id,omitempty"`
-
-	// Method A second step an account can add while signing in: a passkey (which then signs in alone), an authenticator app, or a security key.
-	Method SignInSetupMethod `json:"method"`
+	// Id The passkey, security key or provider's account to remove.
+	Id     *string            `json:"id,omitempty"`
+	Method SignInRemoveMethod `json:"method"`
 
 	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes (30 while creating an account) and sends it back unchanged; it cannot read it.
 	State SignInState `json:"state"`
@@ -5606,12 +5682,15 @@ type SignInMethods struct {
 	AuthenticatorApp bool `json:"authenticator_app"`
 
 	// CanAdd The methods the user may add now.
-	CanAdd       []SignInSetupMethod `json:"can_add"`
-	Passkeys     []SignInMethodKey   `json:"passkeys"`
-	SecurityKeys []SignInMethodKey   `json:"security_keys"`
+	CanAdd   []SignInSetupMethod `json:"can_add"`
+	Passkeys []SignInMethodKey   `json:"passkeys"`
+
+	// Providers The providers' accounts connected to this one.
+	Providers    []SignInMethodProvider `json:"providers"`
+	SecurityKeys []SignInMethodKey      `json:"security_keys"`
 }
 
-// SignInNext What the sign-in page asks for next. `setup_required`: the account has no second step and must set one up (`setup_methods`) before it can sign in. `done`: go to `callback_url`.
+// SignInNext What the sign-in page asks for next. `setup_required`: the account has no second step and must set one up (`setup_methods`) before it can sign in. `provider_unlinked`: the provider's account is connected to no Writ account; the visitor logs in to theirs (`start`, with `state`) to connect it, or creates one. `email_code`: an account is being created, and a code was emailed. `done`: go to `callback_url`.
 type SignInNext string
 
 // SignInPasswordRequest defines model for SignInPasswordRequest.
@@ -5622,10 +5701,63 @@ type SignInPasswordRequest struct {
 	State SignInState `json:"state"`
 }
 
+// SignInProvider A company whose account the visitor may sign in with.
+type SignInProvider string
+
+// SignInProviderFinishRequest defines model for SignInProviderFinishRequest.
+type SignInProviderFinishRequest struct {
+	// Attempt From the link the provider sent the visitor back to.
+	Attempt  string `json:"attempt"`
+	IntentId string `json:"intent_id"`
+
+	// IntentToken Zitadel's, from the same link. Secret.
+	IntentToken string `json:"intent_token"`
+
+	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes (30 while creating an account) and sends it back unchanged; it cannot read it.
+	State SignInState `json:"state"`
+}
+
+// SignInProviderIdentity Whose account it is, as the provider says, to fill in a form.
+type SignInProviderIdentity struct {
+	Email      *string `json:"email,omitempty"`
+	FamilyName *string `json:"family_name,omitempty"`
+	GivenName  *string `json:"given_name,omitempty"`
+
+	// Provider A company whose account the visitor may sign in with.
+	Provider SignInProvider `json:"provider"`
+
+	// SignUpOpen Whether anyone may create an account.
+	SignUpOpen bool `json:"sign_up_open"`
+}
+
+// SignInProviderRequest defines model for SignInProviderRequest.
+type SignInProviderRequest struct {
+	AuthRequestId string `json:"auth_request_id"`
+
+	// Language The language that comes first in the email.
+	Language PasswordResetLanguage `json:"language"`
+
+	// Provider A company whose account the visitor may sign in with.
+	Provider SignInProvider `json:"provider"`
+}
+
+// SignInProviderStarted defines model for SignInProviderStarted.
+type SignInProviderStarted struct {
+	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes (30 while creating an account) and sends it back unchanged; it cannot read it.
+	State SignInState `json:"state"`
+	Url   string      `json:"url"`
+}
+
+// SignInRemoveMethod defines model for SignInRemoveMethod.
+type SignInRemoveMethod string
+
 // SignInRequest defines model for SignInRequest.
 type SignInRequest struct {
 	// Create The visitor came to create an account.
 	Create bool `json:"create"`
+
+	// Providers The providers the visitor may sign in with.
+	Providers []SignInProvider `json:"providers"`
 
 	// SignUpOpen Whether anyone may create one.
 	SignUpOpen bool `json:"sign_up_open"`
@@ -5685,6 +5817,9 @@ type SignInStartRequest struct {
 
 	// LoginName The email address the visitor typed.
 	LoginName string `json:"login_name"`
+
+	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes (30 while creating an account) and sends it back unchanged; it cannot read it.
+	State *SignInState `json:"state,omitempty"`
 }
 
 // SignInState Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes (30 while creating an account) and sends it back unchanged; it cannot read it.
@@ -5695,11 +5830,14 @@ type SignInStep struct {
 	// CallbackUrl With `done`, the web app's own callback, with Zitadel's code.
 	CallbackUrl *string `json:"callback_url,omitempty"`
 
-	// Next What the sign-in page asks for next. `setup_required`: the account has no second step and must set one up (`setup_methods`) before it can sign in. `done`: go to `callback_url`.
+	// Next What the sign-in page asks for next. `setup_required`: the account has no second step and must set one up (`setup_methods`) before it can sign in. `provider_unlinked`: the provider's account is connected to no Writ account; the visitor logs in to theirs (`start`, with `state`) to connect it, or creates one. `email_code`: an account is being created, and a code was emailed. `done`: go to `callback_url`.
 	Next SignInNext `json:"next"`
 
 	// PasswordAllowed With `passkey`, whether the visitor may use a password instead.
 	PasswordAllowed *bool `json:"password_allowed,omitempty"`
+
+	// Provider Whose account it is, as the provider says, to fill in a form.
+	Provider *SignInProviderIdentity `json:"provider,omitempty"`
 
 	// SetupMethods With `setup_required`: the second steps this account may add, the first preferred. `state` then allows setting one up.
 	SetupMethods *[]SignInSetupMethod `json:"setup_methods,omitempty"`
@@ -7162,6 +7300,42 @@ type CheckSignInPasswordParams struct {
 	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
 }
 
+// StartSignInProviderParams defines parameters for StartSignInProvider.
+type StartSignInProviderParams struct {
+	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
+	WritSignInKey SignInKey `json:"Writ-Sign-In-Key"`
+
+	// WritClientAddress The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`.
+	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
+}
+
+// FinishSignInProviderParams defines parameters for FinishSignInProvider.
+type FinishSignInProviderParams struct {
+	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
+	WritSignInKey SignInKey `json:"Writ-Sign-In-Key"`
+
+	// WritClientAddress The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`.
+	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
+}
+
+// StartProviderSignUpParams defines parameters for StartProviderSignUp.
+type StartProviderSignUpParams struct {
+	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
+	WritSignInKey SignInKey `json:"Writ-Sign-In-Key"`
+
+	// WritClientAddress The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`.
+	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
+}
+
+// CheckProviderSignUpCodeParams defines parameters for CheckProviderSignUpCode.
+type CheckProviderSignUpCodeParams struct {
+	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
+	WritSignInKey SignInKey `json:"Writ-Sign-In-Key"`
+
+	// WritClientAddress The visitor's address as the web app's server saw it, for the per-address limit. Trusted only with a valid `Writ-Sign-In-Key`.
+	WritClientAddress *SignInClientAddress `json:"Writ-Client-Address,omitempty"`
+}
+
 // ReadSignInRequestParams defines parameters for ReadSignInRequest.
 type ReadSignInRequestParams struct {
 	// WritSignInKey The secret the web app's server shares with the API (`SIGNIN_CLIENT_KEY`), so that only it can call the sign-in operations.
@@ -7860,6 +8034,18 @@ type CheckSignInPasskeyJSONRequestBody = SignInCredentialRequest
 // CheckSignInPasswordJSONRequestBody defines body for CheckSignInPassword for application/json ContentType.
 type CheckSignInPasswordJSONRequestBody = SignInPasswordRequest
 
+// StartSignInProviderJSONRequestBody defines body for StartSignInProvider for application/json ContentType.
+type StartSignInProviderJSONRequestBody = SignInProviderRequest
+
+// FinishSignInProviderJSONRequestBody defines body for FinishSignInProvider for application/json ContentType.
+type FinishSignInProviderJSONRequestBody = SignInProviderFinishRequest
+
+// StartProviderSignUpJSONRequestBody defines body for StartProviderSignUp for application/json ContentType.
+type StartProviderSignUpJSONRequestBody = ProviderSignUpRequest
+
+// CheckProviderSignUpCodeJSONRequestBody defines body for CheckProviderSignUpCode for application/json ContentType.
+type CheckProviderSignUpCodeJSONRequestBody = SignInCodeRequest
+
 // ReadSignInRequestJSONRequestBody defines body for ReadSignInRequest for application/json ContentType.
 type ReadSignInRequestJSONRequestBody = SignInRequestCheck
 
@@ -8216,6 +8402,18 @@ type ServerInterface interface {
 	// CheckSignInPassword Check the password
 	// (POST /v1/sign-in/password)
 	CheckSignInPassword(w http.ResponseWriter, r *http.Request, params CheckSignInPasswordParams)
+	// StartSignInProvider Start signing in with Google, Microsoft or Facebook
+	// (POST /v1/sign-in/provider)
+	StartSignInProvider(w http.ResponseWriter, r *http.Request, params StartSignInProviderParams)
+	// FinishSignInProvider Go on once the provider sent the visitor back
+	// (POST /v1/sign-in/provider/finish)
+	FinishSignInProvider(w http.ResponseWriter, r *http.Request, params FinishSignInProviderParams)
+	// StartProviderSignUp Create an account connected to the provider's
+	// (POST /v1/sign-in/provider/sign-up)
+	StartProviderSignUp(w http.ResponseWriter, r *http.Request, params StartProviderSignUpParams)
+	// CheckProviderSignUpCode Check the emailed code and create the account
+	// (POST /v1/sign-in/provider/sign-up/code)
+	CheckProviderSignUpCode(w http.ResponseWriter, r *http.Request, params CheckProviderSignUpCodeParams)
 	// ReadSignInRequest What a visitor came to the sign-in page for
 	// (POST /v1/sign-in/request)
 	ReadSignInRequest(w http.ResponseWriter, r *http.Request, params ReadSignInRequestParams)
@@ -9086,6 +9284,30 @@ func (_ Unimplemented) CheckSignInPasskey(w http.ResponseWriter, r *http.Request
 // CheckSignInPassword Check the password
 // (POST /v1/sign-in/password)
 func (_ Unimplemented) CheckSignInPassword(w http.ResponseWriter, r *http.Request, params CheckSignInPasswordParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartSignInProvider Start signing in with Google, Microsoft or Facebook
+// (POST /v1/sign-in/provider)
+func (_ Unimplemented) StartSignInProvider(w http.ResponseWriter, r *http.Request, params StartSignInProviderParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// FinishSignInProvider Go on once the provider sent the visitor back
+// (POST /v1/sign-in/provider/finish)
+func (_ Unimplemented) FinishSignInProvider(w http.ResponseWriter, r *http.Request, params FinishSignInProviderParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartProviderSignUp Create an account connected to the provider's
+// (POST /v1/sign-in/provider/sign-up)
+func (_ Unimplemented) StartProviderSignUp(w http.ResponseWriter, r *http.Request, params StartProviderSignUpParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckProviderSignUpCode Check the emailed code and create the account
+// (POST /v1/sign-in/provider/sign-up/code)
+func (_ Unimplemented) CheckProviderSignUpCode(w http.ResponseWriter, r *http.Request, params CheckProviderSignUpCodeParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11149,6 +11371,262 @@ func (siw *ServerInterfaceWrapper) CheckSignInPassword(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CheckSignInPassword(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartSignInProvider operation middleware
+func (siw *ServerInterfaceWrapper) StartSignInProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartSignInProviderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Writ-Sign-In-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Sign-In-Key")]; found {
+		var WritSignInKey SignInKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Sign-In-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Sign-In-Key", valueList[0], &WritSignInKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Sign-In-Key", Err: err})
+			return
+		}
+
+		params.WritSignInKey = WritSignInKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Writ-Sign-In-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Writ-Sign-In-Key", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "Writ-Client-Address" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Client-Address")]; found {
+		var WritClientAddress SignInClientAddress
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Client-Address", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Client-Address", valueList[0], &WritClientAddress, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Client-Address", Err: err})
+			return
+		}
+
+		params.WritClientAddress = &WritClientAddress
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartSignInProvider(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FinishSignInProvider operation middleware
+func (siw *ServerInterfaceWrapper) FinishSignInProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FinishSignInProviderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Writ-Sign-In-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Sign-In-Key")]; found {
+		var WritSignInKey SignInKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Sign-In-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Sign-In-Key", valueList[0], &WritSignInKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Sign-In-Key", Err: err})
+			return
+		}
+
+		params.WritSignInKey = WritSignInKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Writ-Sign-In-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Writ-Sign-In-Key", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "Writ-Client-Address" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Client-Address")]; found {
+		var WritClientAddress SignInClientAddress
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Client-Address", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Client-Address", valueList[0], &WritClientAddress, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Client-Address", Err: err})
+			return
+		}
+
+		params.WritClientAddress = &WritClientAddress
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FinishSignInProvider(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartProviderSignUp operation middleware
+func (siw *ServerInterfaceWrapper) StartProviderSignUp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartProviderSignUpParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Writ-Sign-In-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Sign-In-Key")]; found {
+		var WritSignInKey SignInKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Sign-In-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Sign-In-Key", valueList[0], &WritSignInKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Sign-In-Key", Err: err})
+			return
+		}
+
+		params.WritSignInKey = WritSignInKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Writ-Sign-In-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Writ-Sign-In-Key", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "Writ-Client-Address" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Client-Address")]; found {
+		var WritClientAddress SignInClientAddress
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Client-Address", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Client-Address", valueList[0], &WritClientAddress, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Client-Address", Err: err})
+			return
+		}
+
+		params.WritClientAddress = &WritClientAddress
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartProviderSignUp(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckProviderSignUpCode operation middleware
+func (siw *ServerInterfaceWrapper) CheckProviderSignUpCode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CheckProviderSignUpCodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Writ-Sign-In-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Sign-In-Key")]; found {
+		var WritSignInKey SignInKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Sign-In-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Sign-In-Key", valueList[0], &WritSignInKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Sign-In-Key", Err: err})
+			return
+		}
+
+		params.WritSignInKey = WritSignInKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Writ-Sign-In-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Writ-Sign-In-Key", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "Writ-Client-Address" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Client-Address")]; found {
+		var WritClientAddress SignInClientAddress
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Client-Address", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Client-Address", valueList[0], &WritClientAddress, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Client-Address", Err: err})
+			return
+		}
+
+		params.WritClientAddress = &WritClientAddress
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckProviderSignUpCode(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21615,6 +22093,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/sign-in/sign-up/password", wrapper.FinishSignUp)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/sign-in/provider", wrapper.StartSignInProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/sign-in/provider/finish", wrapper.FinishSignInProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/sign-in/provider/sign-up", wrapper.StartProviderSignUp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/sign-in/provider/sign-up/code", wrapper.CheckProviderSignUpCode)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/sign-in/forgot-password", wrapper.RequestPasswordReset)
 	})
 	r.Group(func(r chi.Router) {
@@ -24301,6 +24791,516 @@ func (response CheckSignInPassword500JSONResponse) VisitCheckSignInPasswordRespo
 type CheckSignInPassword503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response CheckSignInPassword503JSONResponse) VisitCheckSignInPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInProviderRequestObject struct {
+	Params StartSignInProviderParams
+	Body   *StartSignInProviderJSONRequestBody
+}
+
+type StartSignInProviderResponseObject interface {
+	VisitStartSignInProviderResponse(w http.ResponseWriter) error
+}
+
+type StartSignInProvider200JSONResponse SignInProviderStarted
+
+func (response StartSignInProvider200JSONResponse) VisitStartSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInProvider400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response StartSignInProvider400JSONResponse) VisitStartSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInProvider403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response StartSignInProvider403JSONResponse) VisitStartSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInProvider404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response StartSignInProvider404JSONResponse) VisitStartSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInProvider422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response StartSignInProvider422JSONResponse) VisitStartSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInProvider429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response StartSignInProvider429JSONResponse) VisitStartSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInProvider500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response StartSignInProvider500JSONResponse) VisitStartSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartSignInProvider503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response StartSignInProvider503JSONResponse) VisitStartSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInProviderRequestObject struct {
+	Params FinishSignInProviderParams
+	Body   *FinishSignInProviderJSONRequestBody
+}
+
+type FinishSignInProviderResponseObject interface {
+	VisitFinishSignInProviderResponse(w http.ResponseWriter) error
+}
+
+type FinishSignInProvider200JSONResponse SignInStep
+
+func (response FinishSignInProvider200JSONResponse) VisitFinishSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInProvider400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response FinishSignInProvider400JSONResponse) VisitFinishSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInProvider403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response FinishSignInProvider403JSONResponse) VisitFinishSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInProvider404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response FinishSignInProvider404JSONResponse) VisitFinishSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInProvider422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response FinishSignInProvider422JSONResponse) VisitFinishSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInProvider429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response FinishSignInProvider429JSONResponse) VisitFinishSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInProvider500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response FinishSignInProvider500JSONResponse) VisitFinishSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSignInProvider503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response FinishSignInProvider503JSONResponse) VisitFinishSignInProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUpRequestObject struct {
+	Params StartProviderSignUpParams
+	Body   *StartProviderSignUpJSONRequestBody
+}
+
+type StartProviderSignUpResponseObject interface {
+	VisitStartProviderSignUpResponse(w http.ResponseWriter) error
+}
+
+type StartProviderSignUp200JSONResponse SignInStep
+
+func (response StartProviderSignUp200JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUp400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response StartProviderSignUp400JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUp403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response StartProviderSignUp403JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUp404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response StartProviderSignUp404JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUp409JSONResponse struct{ ConflictJSONResponse }
+
+func (response StartProviderSignUp409JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUp422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response StartProviderSignUp422JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUp429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response StartProviderSignUp429JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUp500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response StartProviderSignUp500JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProviderSignUp503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response StartProviderSignUp503JSONResponse) VisitStartProviderSignUpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckProviderSignUpCodeRequestObject struct {
+	Params CheckProviderSignUpCodeParams
+	Body   *CheckProviderSignUpCodeJSONRequestBody
+}
+
+type CheckProviderSignUpCodeResponseObject interface {
+	VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error
+}
+
+type CheckProviderSignUpCode200JSONResponse SignInStep
+
+func (response CheckProviderSignUpCode200JSONResponse) VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckProviderSignUpCode400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CheckProviderSignUpCode400JSONResponse) VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckProviderSignUpCode403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CheckProviderSignUpCode403JSONResponse) VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckProviderSignUpCode404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CheckProviderSignUpCode404JSONResponse) VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckProviderSignUpCode422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CheckProviderSignUpCode422JSONResponse) VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckProviderSignUpCode429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response CheckProviderSignUpCode429JSONResponse) VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckProviderSignUpCode500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CheckProviderSignUpCode500JSONResponse) VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckProviderSignUpCode503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CheckProviderSignUpCode503JSONResponse) VisitCheckProviderSignUpCodeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -51090,6 +52090,18 @@ type StrictServerInterface interface {
 	// CheckSignInPassword Check the password
 	// (POST /v1/sign-in/password)
 	CheckSignInPassword(ctx context.Context, request CheckSignInPasswordRequestObject) (CheckSignInPasswordResponseObject, error)
+	// StartSignInProvider Start signing in with Google, Microsoft or Facebook
+	// (POST /v1/sign-in/provider)
+	StartSignInProvider(ctx context.Context, request StartSignInProviderRequestObject) (StartSignInProviderResponseObject, error)
+	// FinishSignInProvider Go on once the provider sent the visitor back
+	// (POST /v1/sign-in/provider/finish)
+	FinishSignInProvider(ctx context.Context, request FinishSignInProviderRequestObject) (FinishSignInProviderResponseObject, error)
+	// StartProviderSignUp Create an account connected to the provider's
+	// (POST /v1/sign-in/provider/sign-up)
+	StartProviderSignUp(ctx context.Context, request StartProviderSignUpRequestObject) (StartProviderSignUpResponseObject, error)
+	// CheckProviderSignUpCode Check the emailed code and create the account
+	// (POST /v1/sign-in/provider/sign-up/code)
+	CheckProviderSignUpCode(ctx context.Context, request CheckProviderSignUpCodeRequestObject) (CheckProviderSignUpCodeResponseObject, error)
 	// ReadSignInRequest What a visitor came to the sign-in page for
 	// (POST /v1/sign-in/request)
 	ReadSignInRequest(ctx context.Context, request ReadSignInRequestRequestObject) (ReadSignInRequestResponseObject, error)
@@ -52569,6 +53581,138 @@ func (sh *strictHandler) CheckSignInPassword(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CheckSignInPasswordResponseObject); ok {
 		if err := validResponse.VisitCheckSignInPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartSignInProvider operation middleware
+func (sh *strictHandler) StartSignInProvider(w http.ResponseWriter, r *http.Request, params StartSignInProviderParams) {
+	var request StartSignInProviderRequestObject
+
+	request.Params = params
+
+	var body StartSignInProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartSignInProvider(ctx, request.(StartSignInProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartSignInProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartSignInProviderResponseObject); ok {
+		if err := validResponse.VisitStartSignInProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FinishSignInProvider operation middleware
+func (sh *strictHandler) FinishSignInProvider(w http.ResponseWriter, r *http.Request, params FinishSignInProviderParams) {
+	var request FinishSignInProviderRequestObject
+
+	request.Params = params
+
+	var body FinishSignInProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.FinishSignInProvider(ctx, request.(FinishSignInProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FinishSignInProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FinishSignInProviderResponseObject); ok {
+		if err := validResponse.VisitFinishSignInProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartProviderSignUp operation middleware
+func (sh *strictHandler) StartProviderSignUp(w http.ResponseWriter, r *http.Request, params StartProviderSignUpParams) {
+	var request StartProviderSignUpRequestObject
+
+	request.Params = params
+
+	var body StartProviderSignUpJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartProviderSignUp(ctx, request.(StartProviderSignUpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartProviderSignUp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartProviderSignUpResponseObject); ok {
+		if err := validResponse.VisitStartProviderSignUpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckProviderSignUpCode operation middleware
+func (sh *strictHandler) CheckProviderSignUpCode(w http.ResponseWriter, r *http.Request, params CheckProviderSignUpCodeParams) {
+	var request CheckProviderSignUpCodeRequestObject
+
+	request.Params = params
+
+	var body CheckProviderSignUpCodeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CheckProviderSignUpCode(ctx, request.(CheckProviderSignUpCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckProviderSignUpCode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckProviderSignUpCodeResponseObject); ok {
+		if err := validResponse.VisitCheckProviderSignUpCodeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

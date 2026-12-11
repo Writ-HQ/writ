@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/app/button";
 import { ConfirmButton, Dialog } from "@/components/app/dialog";
 import { Field, Input } from "@/components/app/field";
+import { PROVIDER_NAMES } from "@/components/auth/provider-buttons";
 import type { components } from "@/lib/api/schema.gen";
 import type { MethodsView, Wanted } from "@/lib/auth/methods-flow";
 import { assertionJSON, attestationJSON, creationOptions, keyDay, requestOptions, type SetupMethod } from "@/lib/auth/sign-in-steps";
@@ -86,6 +87,23 @@ export function SignInMethods({ methods, change }: { methods: Methods; change: C
           </SettingsCard>
         </section>
       ))}
+      {methods.providers.length > 0 && (
+        <section aria-labelledby="provider-heading" data-method="provider">
+          <SettingsCard headingId="provider-heading" title={t("providers.title")} body={t("providers.body")}>
+            <ul className="divide-y divide-line">
+              {methods.providers.map(({ id, provider, name }) => (
+                <MethodRow
+                  key={id}
+                  method="provider"
+                  item={{ id, name: provider ? t("providers.one", { provider: PROVIDER_NAMES[provider], name }) : name }}
+                  pending={pending}
+                  onRemove={() => want({ action: "remove", method: "provider", id })}
+                />
+              ))}
+            </ul>
+          </SettingsCard>
+        </section>
+      )}
       <Dialog
         open={view.step !== "idle" && closed !== view}
         onOpenChange={(open) => !open && setClosed(view)}
@@ -98,7 +116,7 @@ export function SignInMethods({ methods, change }: { methods: Methods; change: C
   );
 }
 
-function MethodRow({ method, item, pending, onRemove }: { method: SetupMethod; item: Key; pending: boolean; onRemove: () => void }) {
+function MethodRow({ method, item, pending, onRemove }: { method: SetupMethod | "provider"; item: Key; pending: boolean; onRemove: () => void }) {
   const t = useTranslations("App.signInMethods");
   const format = useFormatter();
   const day = keyDay(item.name);

@@ -58,8 +58,8 @@ type Zitadel interface {
 	// Registered lists the user's passkeys, security keys and
 	// authenticator app that are ready to use.
 	Registered(ctx context.Context, userID string) (Registered, error)
-	// RemoveMethod removes the passkey or security key with the id, or
-	// the authenticator app.
+	// RemoveMethod removes the passkey, security key or provider's account
+	// with the id, or the authenticator app.
 	RemoveMethod(ctx context.Context, userID string, method Method, id string) error
 
 	// FindUser finds the account with a login name (ErrUnknownUser if
@@ -75,18 +75,36 @@ type Zitadel interface {
 	ResetPassword(ctx context.Context, userID, code, password string) error
 
 	// CreateUser creates an account with a verified address and returns
-	// its id (ErrUserExists, ErrPasswordRules).
-	CreateUser(ctx context.Context, n NewAccount, password string) (string, error)
+	// its id (ErrUserExists, ErrPasswordRules). It has a password, or with
+	// none is linked to a provider's account.
+	CreateUser(ctx context.Context, n NewAccount, password string, link *Link) (string, error)
+
+	// Providers lists the providers people may sign in with, those Writ
+	// knows, at most one of each kind.
+	Providers(ctx context.Context) ([]Provider, error)
+	// StartIntent starts a sign-in with a provider: the address to send
+	// the visitor to. They come back to success or failure.
+	StartIntent(ctx context.Context, providerID, success, failure string) (string, error)
+	// ReadIntent reads what the provider answered (ErrAuthRequest for an
+	// intent that is unknown, unfinished or used).
+	ReadIntent(ctx context.Context, in Intent) (Identity, error)
+	// CreateIntentSession starts a session for the user with their
+	// provider's answer, which works once.
+	CreateIntentSession(ctx context.Context, userID string, in Intent) (Session, error)
+	// AddLink connects a provider's account to the user.
+	AddLink(ctx context.Context, userID string, l Link) error
 }
 
 // Key is a passkey or a security key, as Zitadel names it.
 type Key struct{ ID, Name string }
 
-// Registered are a user's second steps.
+// Registered are a user's second steps, and the providers' accounts
+// connected to theirs.
 type Registered struct {
 	Passkeys     []Key
 	SecurityKeys []Key
 	App          bool
+	Links        []Link
 }
 
 // Session is a Zitadel session and its latest token.
@@ -133,6 +151,9 @@ type Settings struct {
 	PasswordCheck     time.Duration
 	SecondFactorCheck time.Duration
 	MultiFactorCheck  time.Duration
+	ProviderCheck     time.Duration
+	// ProvidersAllowed says whether people may sign in with a provider.
+	ProvidersAllowed bool
 	// PasskeysAllowed, TOTPAllowed and U2FAllowed say which steps an
 	// account may add.
 	PasskeysAllowed bool
@@ -376,6 +397,8 @@ func (z *REST) Settings(ctx context.Context) (Settings, error) {
 			PasskeysType      string   `json:"passkeysType"`
 			SecondFactors     []string `json:"secondFactors"`
 			AllowRegister     bool     `json:"allowRegister"`
+			AllowExternalIDP  bool     `json:"allowExternalIdp"`
+			ExternalCheck     string   `json:"externalLoginCheckLifetime"`
 		} `json:"settings"`
 	}
 	if err := z.call(ctx, http.MethodGet, "/v2/settings/login", nil, &a); err != nil {
@@ -390,6 +413,8 @@ func (z *REST) Settings(ctx context.Context) (Settings, error) {
 		TOTPAllowed:      has(s.SecondFactors, "SECOND_FACTOR_TYPE_OTP"),
 		U2FAllowed:       has(s.SecondFactors, "SECOND_FACTOR_TYPE_U2F"),
 		RegisterAllowed:  s.AllowRegister,
+		ProvidersAllowed: s.AllowExternalIDP,
+		ProviderCheck:    lifetime(s.ExternalCheck),
 	}, nil
 }
 
@@ -486,7 +511,7 @@ func (z *REST) CreateUserSession(ctx context.Context, userID string) (Session, e
 const ready = "AUTH_FACTOR_STATE_READY"
 
 // Registered implements Zitadel: POST /v2/users/{id}/passkeys/_search and
-// /authentication_factors/_search.
+// /authentication_factors/_search, and links.
 func (z *REST) Registered(ctx context.Context, userID string) (Registered, error) {
 	var passkeys struct {
 		Result []struct{ ID, State, Name string } `json:"result"`
@@ -520,11 +545,16 @@ func (z *REST) Registered(ctx context.Context, userID string) (Registered, error
 			out.SecurityKeys = append(out.SecurityKeys, Key{ID: f.U2F.ID, Name: f.U2F.Name})
 		}
 	}
+	links, err := z.links(ctx, userID)
+	if err != nil {
+		return Registered{}, err
+	}
+	out.Links = links
 	return out, nil
 }
 
 // RemoveMethod implements Zitadel: DELETE /v2/users/{id}/passkeys/{id},
-// /u2f/{id} or /totp.
+// /u2f/{id}, /totp or /links/{provider}/{external id}.
 func (z *REST) RemoveMethod(ctx context.Context, userID string, method Method, id string) error {
 	path := "/v2/users/" + url.PathEscape(userID)
 	switch method {
@@ -534,6 +564,9 @@ func (z *REST) RemoveMethod(ctx context.Context, userID string, method Method, i
 		path += "/u2f/" + url.PathEscape(id)
 	case MethodApp:
 		path += "/totp"
+	case MethodProvider:
+		providerID, externalID, _ := strings.Cut(id, "/")
+		path += "/links/" + url.PathEscape(providerID) + "/" + url.PathEscape(externalID)
 	default:
 		return ErrInvalid
 	}
@@ -639,12 +672,17 @@ func passwordRefused(err error) bool {
 // CreateUser implements Zitadel: POST /v2/users/human, with the address
 // as the login name. A login name that is taken is 409 "User already
 // exists (V3-DKcYh)", whatever its case (checked on v4.21.0).
-func (z *REST) CreateUser(ctx context.Context, n NewAccount, password string) (string, error) {
+func (z *REST) CreateUser(ctx context.Context, n NewAccount, password string, link *Link) (string, error) {
 	body := map[string]any{
 		"username": n.Email,
 		"profile":  map[string]any{"givenName": n.GivenName, "familyName": n.FamilyName, "preferredLanguage": n.Language},
 		"email":    map[string]any{"email": n.Email, "isVerified": true},
-		"password": map[string]any{"password": password, "changeRequired": false},
+	}
+	if password != "" {
+		body["password"] = map[string]any{"password": password, "changeRequired": false}
+	}
+	if link != nil {
+		body["idpLinks"] = []any{idpLink(*link)}
 	}
 	var a struct {
 		UserID string `json:"userId"`
@@ -653,6 +691,7 @@ func (z *REST) CreateUser(ctx context.Context, n NewAccount, password string) (s
 	var ze *zError
 	switch {
 	case err == nil && a.UserID != "":
+		z.awaitUser(ctx, a.UserID)
 		return a.UserID, nil
 	case err == nil:
 		return "", ErrUnavailable
@@ -662,4 +701,186 @@ func (z *REST) CreateUser(ctx context.Context, n NewAccount, password string) (s
 		return "", ErrUserExists
 	}
 	return "", classify(err, ErrUnavailable)
+}
+
+// awaitUser waits, for a few seconds at most, until Zitadel can find a user
+// it just created: what it reads from lags what it writes, and a session
+// started meanwhile says there is no such user (seen on v4.21.0). Giving
+// up is no error: the account is made, and the next call says what is
+// wrong.
+func (z *REST) awaitUser(ctx context.Context, userID string) {
+	for range 20 {
+		err := z.call(ctx, http.MethodGet, "/v2/users/"+url.PathEscape(userID), nil, nil)
+		var ze *zError
+		if !errors.As(err, &ze) || ze.status != http.StatusNotFound {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(150 * time.Millisecond):
+		}
+	}
+}
+
+// Providers implements Zitadel: GET /v2/settings/login/idps. Zitadel has
+// no Facebook of its own, so it is the generic OAuth one named Facebook.
+func (z *REST) Providers(ctx context.Context) ([]Provider, error) {
+	var a struct {
+		Providers []struct{ ID, Name, Type string } `json:"identityProviders"`
+	}
+	if err := z.call(ctx, http.MethodGet, "/v2/settings/login/idps", nil, &a); err != nil {
+		return nil, classify(err, ErrUnavailable)
+	}
+	byKind := map[ProviderKind]string{}
+	for _, p := range a.Providers {
+		var kind ProviderKind
+		switch {
+		case p.Type == "IDENTITY_PROVIDER_TYPE_GOOGLE":
+			kind = Google
+		case p.Type == "IDENTITY_PROVIDER_TYPE_AZURE_AD":
+			kind = Microsoft
+		case p.Type == "IDENTITY_PROVIDER_TYPE_OAUTH" && p.Name == "Facebook":
+			kind = Facebook
+		default:
+			continue
+		}
+		if byKind[kind] == "" {
+			byKind[kind] = p.ID
+		}
+	}
+	var out []Provider
+	for _, kind := range []ProviderKind{Google, Microsoft, Facebook} {
+		if id := byKind[kind]; id != "" {
+			out = append(out, Provider{ID: id, Kind: kind})
+		}
+	}
+	return out, nil
+}
+
+// StartIntent implements Zitadel: POST /v2/idp_intents.
+func (z *REST) StartIntent(ctx context.Context, providerID, success, failure string) (string, error) {
+	var a struct {
+		AuthURL string `json:"authUrl"`
+	}
+	body := map[string]any{"idpId": providerID, "urls": map[string]any{"successUrl": success, "failureUrl": failure}}
+	if err := z.call(ctx, http.MethodPost, "/v2/idp_intents", body, &a); err != nil {
+		return "", classify(err, ErrUnavailable)
+	}
+	if a.AuthURL == "" {
+		return "", ErrUnavailable
+	}
+	return a.AuthURL, nil
+}
+
+// rawProfile is where the providers put a name and an address in what
+// they answer. Zitadel fills in addHumanUser for those it knows, and not
+// for a generic OAuth one (seen on v4.21.0).
+type rawProfile struct {
+	Email     string `json:"email"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+}
+
+// ReadIntent implements Zitadel: POST /v2/idp_intents/{id}. The answer
+// also holds the provider's own token, which is not kept.
+func (z *REST) ReadIntent(ctx context.Context, in Intent) (Identity, error) {
+	var a struct {
+		UserID      string `json:"userId"`
+		Information struct {
+			ProviderID string `json:"idpId"`
+			ExternalID string `json:"userId"`
+			UserName   string `json:"userName"`
+			Raw        struct {
+				RawInfo rawProfile `json:"RawInfo"`
+			} `json:"rawInformation"`
+		} `json:"idpInformation"`
+		New struct {
+			Profile struct {
+				GivenName  string `json:"givenName"`
+				FamilyName string `json:"familyName"`
+			} `json:"profile"`
+			Email struct {
+				Email      string `json:"email"`
+				IsVerified bool   `json:"isVerified"`
+			} `json:"email"`
+		} `json:"addHumanUser"`
+	}
+	if err := z.call(ctx, http.MethodPost, "/v2/idp_intents/"+url.PathEscape(in.ID), map[string]any{"idpIntentToken": in.Token}, &a); err != nil {
+		return Identity{}, classify(err, ErrAuthRequest)
+	}
+	raw := a.Information.Raw.RawInfo
+	out := Identity{
+		ProviderID: a.Information.ProviderID, ExternalID: a.Information.ExternalID, UserName: a.Information.UserName, UserID: a.UserID,
+		Email: a.New.Email.Email, EmailVerified: a.New.Email.Email != "" && a.New.Email.IsVerified,
+		GivenName: a.New.Profile.GivenName, FamilyName: a.New.Profile.FamilyName,
+	}
+	out.Email = first(out.Email, raw.Email)
+	out.GivenName, out.FamilyName = first(out.GivenName, raw.FirstName), first(out.FamilyName, raw.LastName)
+	return out, nil
+}
+
+func first(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+// CreateIntentSession implements Zitadel: POST /v2/sessions. An intent
+// used before is 400 "Intent has not succeeded (COMMAND-Df4bw)".
+func (z *REST) CreateIntentSession(ctx context.Context, userID string, in Intent) (Session, error) {
+	body := map[string]any{"checks": map[string]any{
+		"user":      map[string]any{"userId": userID},
+		"idpIntent": map[string]any{"idpIntentId": in.ID, "idpIntentToken": in.Token},
+	}}
+	var a sessionAnswer
+	if err := z.call(ctx, http.MethodPost, "/v2/sessions", body, &a); err != nil {
+		return Session{}, classify(err, ErrAuthRequest)
+	}
+	return Session{ID: a.SessionID, Token: a.SessionToken}, nil
+}
+
+func idpLink(l Link) map[string]any {
+	return map[string]any{"idpId": l.ProviderID, "userId": l.ExternalID, "userName": l.UserName}
+}
+
+// AddLink implements Zitadel: POST /v2/users/{id}/links.
+func (z *REST) AddLink(ctx context.Context, userID string, l Link) error {
+	if err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+"/links", map[string]any{"idpLink": idpLink(l)}, nil); err != nil {
+		return classify(err, ErrAuthRequest)
+	}
+	return nil
+}
+
+// links lists the providers' accounts connected to a user: POST
+// /v2/users/{id}/links/_search.
+func (z *REST) links(ctx context.Context, userID string) ([]Link, error) {
+	var a struct {
+		Result []struct {
+			ProviderID string `json:"idpId"`
+			ExternalID string `json:"userId"`
+			UserName   string `json:"userName"`
+		} `json:"result"`
+	}
+	if err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+"/links/_search", map[string]any{}, &a); err != nil {
+		return nil, classify(err, ErrUnavailable)
+	}
+	if len(a.Result) == 0 {
+		return nil, nil
+	}
+	providers, err := z.Providers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Link, len(a.Result))
+	for i, l := range a.Result {
+		out[i] = Link{ProviderID: l.ProviderID, ExternalID: l.ExternalID, UserName: l.UserName}
+		for _, p := range providers {
+			if p.ID == l.ProviderID {
+				out[i].Kind = p.Kind
+			}
+		}
+	}
+	return out, nil
 }

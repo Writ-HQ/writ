@@ -30,6 +30,7 @@ type fakeUser struct {
 	unverified bool
 	// resetCode: the latest code that can set the password.
 	resetCode string
+	links     []Link
 }
 
 type fakeSession struct {
@@ -54,6 +55,16 @@ type fakeZitadel struct {
 	// create: the auth request asks for a new account.
 	create  bool
 	created []NewAccount
+	// intents: what providers answered, by id. The token is "tok-" and the
+	// id.
+	intents map[string]*fakeIntent
+	// success and failure are where the last intent comes back to.
+	success, failure string
+}
+
+type fakeIntent struct {
+	who  Identity
+	used bool
 }
 
 func newFake(now func() time.Time) *fakeZitadel {
@@ -64,7 +75,8 @@ func newFake(now func() time.Time) *fakeZitadel {
 		requests: map[string]bool{"ar-1": true},
 		callback: "https://app.example.org/api/auth/callback?code=c-1&state=s-1",
 		settings: Settings{ForceMFA: true, PasswordCheck: 240 * time.Hour, SecondFactorCheck: 18 * time.Hour, MultiFactorCheck: 12 * time.Hour,
-			PasskeysAllowed: true, TOTPAllowed: true, U2FAllowed: true},
+			ProviderCheck: 240 * time.Hour, ProvidersAllowed: true, PasskeysAllowed: true, TOTPAllowed: true, U2FAllowed: true},
+		intents: map[string]*fakeIntent{},
 	}
 }
 
@@ -277,7 +289,7 @@ func (f *fakeZitadel) Registered(_ context.Context, userID string) (Registered, 
 		return Registered{}, ErrUnavailable
 	}
 	u := f.user(userID)
-	return Registered{Passkeys: u.passkeys, SecurityKeys: u.securityKeys, App: has(u.methods, methodTOTP)}, nil
+	return Registered{Passkeys: u.passkeys, SecurityKeys: u.securityKeys, App: has(u.methods, methodTOTP), Links: u.links}, nil
 }
 
 func (f *fakeZitadel) RemoveMethod(_ context.Context, userID string, method Method, id string) error {
@@ -332,18 +344,74 @@ func (f *fakeZitadel) ResetPassword(_ context.Context, userID, code, password st
 	return nil
 }
 
-func (f *fakeZitadel) CreateUser(_ context.Context, n NewAccount, password string) (string, error) {
+func (f *fakeZitadel) CreateUser(_ context.Context, n NewAccount, password string, link *Link) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if _, ok := f.users[n.Email]; ok {
 		return "", ErrUserExists
 	}
-	if len(password) < 8 {
+	if link == nil && len(password) < 8 {
 		return "", ErrPasswordRules
 	}
 	f.n++
 	id := fmt.Sprintf("new-%d", f.n)
-	f.users[n.Email] = &fakeUser{id: id, password: password, methods: []string{methodPassword}}
+	u := &fakeUser{id: id, password: password, methods: []string{methodPassword}}
+	if link != nil {
+		u.methods, u.links = []string{methodProvider}, []Link{*link}
+	}
+	f.users[n.Email] = u
 	f.created = append(f.created, n)
 	return id, nil
+}
+
+func (f *fakeZitadel) Providers(context.Context) ([]Provider, error) {
+	return []Provider{{ID: "idp-g", Kind: Google}, {ID: "idp-f", Kind: Facebook}}, nil
+}
+
+func (f *fakeZitadel) StartIntent(_ context.Context, providerID, success, failure string) (string, error) {
+	f.success, f.failure = success, failure
+	return "https://provider.example.org/" + providerID, nil
+}
+
+func (f *fakeZitadel) intent(in Intent) (*fakeIntent, error) {
+	got := f.intents[in.ID]
+	if got == nil || in.Token != "tok-"+in.ID {
+		return nil, ErrAuthRequest
+	}
+	return got, nil
+}
+
+func (f *fakeZitadel) ReadIntent(_ context.Context, in Intent) (Identity, error) {
+	got, err := f.intent(in)
+	if err != nil || got.used {
+		return Identity{}, ErrAuthRequest
+	}
+	who := got.who
+	for _, u := range f.users {
+		for _, l := range u.links {
+			if l.ProviderID == who.ProviderID && l.ExternalID == who.ExternalID {
+				who.UserID = u.id
+			}
+		}
+	}
+	return who, nil
+}
+
+func (f *fakeZitadel) CreateIntentSession(ctx context.Context, userID string, in Intent) (Session, error) {
+	who, err := f.ReadIntent(ctx, in)
+	if err != nil || who.UserID != userID {
+		return Session{}, ErrAuthRequest
+	}
+	f.intents[in.ID].used = true
+	s, err := f.CreateUserSession(ctx, userID)
+	if err == nil {
+		f.sessions[s.ID].factors.Intent = f.now()
+	}
+	return s, err
+}
+
+func (f *fakeZitadel) AddLink(_ context.Context, userID string, l Link) error {
+	u := f.user(userID)
+	u.links, u.methods = append(u.links, l), append(u.methods, methodProvider)
+	return nil
 }

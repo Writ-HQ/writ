@@ -250,7 +250,7 @@ func TestAccountHandler(t *testing.T) {
 		t.Fatalf("expired = %#v", expired)
 	}
 	state := hs.confirmed()
-	last, _ := h.RemoveSignInMethod(ctx, oapi.RemoveSignInMethodRequestObject{Body: &oapi.RemoveSignInMethodJSONRequestBody{State: state, Method: oapi.SignInSetupMethodAuthenticatorApp}})
+	last, _ := h.RemoveSignInMethod(ctx, oapi.RemoveSignInMethodRequestObject{Body: &oapi.RemoveSignInMethodJSONRequestBody{State: state, Method: oapi.SignInRemoveMethodAuthenticatorApp}})
 	if r, ok := last.(oapi.RemoveSignInMethod409JSONResponse); !ok || r.Code != apierror.LastSignInMethod {
 		t.Fatalf("last = %#v", last)
 	}

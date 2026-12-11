@@ -7,8 +7,10 @@ import { signUpStep } from "@/app/[locale]/login/actions";
 import { inputStyle } from "@/components/auth/fields";
 import { NewPasswordFields } from "@/components/auth/new-password-fields";
 import { OwnSignInForm } from "@/components/auth/own-sign-in-form";
+import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { primaryButton } from "@/components/auth/styles";
 import { Link } from "@/i18n/navigation";
+import type { SignInProvider } from "@/lib/auth/sign-in-steps";
 import type { SignUpView } from "@/lib/auth/sign-up-flow";
 
 const labelStyle = "mb-1.5 block text-sm font-medium";
@@ -19,7 +21,7 @@ const linkStyle = "font-medium text-ink underline underline-offset-4";
 // emailed code, a password, then the sign-in goes on with a second step.
 // The page says the same whether or not the address has an account. What
 // was typed is kept only in this component.
-export function SignUpForm({ authRequest }: { authRequest: string }) {
+export function SignUpForm({ authRequest, providers }: { authRequest: string; providers: SignInProvider[] }) {
   const t = useTranslations("Auth.signUp");
   const ts = useTranslations("Auth.signup");
   const locale = useLocale();
@@ -55,6 +57,7 @@ export function SignUpForm({ authRequest }: { authRequest: string }) {
         </p>
       )}
 
+      {view.step === "details" && <ProviderButtons authRequest={authRequest} providers={providers} />}
       {view.step === "details" && (
         <form
           onSubmit={(e) => {
