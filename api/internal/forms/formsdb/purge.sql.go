@@ -12,6 +12,40 @@ import (
 	"github.com/google/uuid"
 )
 
+const clearDeletedPictures = `-- name: ClearDeletedPictures :many
+UPDATE signup_forms f SET picture_id = NULL, picture_key = NULL, picture_width = NULL, picture_height = NULL
+FROM (
+	SELECT d.id, d.picture_key FROM signup_forms d
+	WHERE d.deleted_at < $1 AND d.picture_key IS NOT NULL
+	FOR UPDATE
+) old
+WHERE f.id = old.id
+RETURNING old.picture_key::text
+`
+
+// ClearDeletedPictures takes the picture off forms deleted before the time
+// given and returns their file keys, for the purge to delete from storage
+// (decision 0045). The form itself stays, marked deleted.
+func (q *Queries) ClearDeletedPictures(ctx context.Context, before *time.Time) ([]string, error) {
+	rows, err := q.db.Query(ctx, clearDeletedPictures, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var old_picture_key string
+		if err := rows.Scan(&old_picture_key); err != nil {
+			return nil, err
+		}
+		items = append(items, old_picture_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const purgeSubmissionsOfPeople = `-- name: PurgeSubmissionsOfPeople :execrows
 DELETE FROM signup_submissions WHERE person_id = ANY($1::uuid[])
 `

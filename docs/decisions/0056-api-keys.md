@@ -43,7 +43,8 @@ is the first of its three parts (webhooks and public API docs follow).
   is.
 - Every use sets `last_used_at` (at most once a minute) and counts a
   request in `api_key_uses` (one row per key a day), shown as
-  `requests_last_30_days`. Rate limiting counts per key.
+  `requests_last_30_days`. Rate limiting counts per key. `purge
+  retention` deletes usage rows older than a year (added 2026-12-11).
 - Making and revoking a key are audited (`api_key.created`,
   `api_key.revoked`); every event recorded during a request made with a
   key carries `api_key_id` in its metadata.
@@ -56,6 +57,5 @@ once, see when each was last used and how often, and revoke it.
 
 ## Not yet
 
-- Usage rows are not purged (docs/before-launch.md).
 - Keys cannot be renamed or rotated in place: make a new one and revoke
   the old.

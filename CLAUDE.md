@@ -239,7 +239,8 @@ found through find_api_key) that act as their maker with the lower of
 the key's role and the maker's, in their own workspace only, and only for
 operations marked `x-writ-api-key: true` in the spec (others 403,
 another workspace 404). A key ends when revoked, expired, or its maker
-leaves; audit events made with a key carry api_key_id. See
+leaves; audit events made with a key carry api_key_id; `purge retention`
+deletes usage counts older than a year. See
 /docs/decisions/0056. Outgoing webhooks are in (module webhooks,
 package events; /v1/tenants/{tenant_id}/webhooks, web Settings ->
 Webhooks): owners and admins add up to 10 https endpoints and choose
@@ -349,7 +350,8 @@ DELETE .../signup-forms/{form_id}/picture, cleaned like post pictures,
 under tenants/<tenant>/forms/<id>.jpg; public GET
 /v1/signup-form/picture for open forms) described in each language, and
 an embed page /[locale]/forms/[key]/embed, the only form path other
-sites may frame. See /docs/decisions/0045. The
+sites may frame. `purge retention` deletes the picture of a form
+deleted 90 days ago. See /docs/decisions/0045. The
 social inbox is in (module social; /v1/tenants/{tenant_id}/social-accounts
 and /social-threads; public GET and POST /v1/webhooks/meta): Facebook
 Pages and Instagram accounts connected one tenant at a time, messages
