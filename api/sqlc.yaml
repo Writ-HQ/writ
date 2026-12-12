@@ -229,6 +229,16 @@ sql:
         omit_unused_structs: true
   - engine: postgresql
     schema: db/migrations
+    queries: internal/gatherings/queries
+    gen:
+      go:
+        package: gatheringsdb
+        out: internal/gatherings/gatheringsdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
     queries: internal/billing/queries
     gen:
       go:

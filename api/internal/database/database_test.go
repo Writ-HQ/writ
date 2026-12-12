@@ -459,7 +459,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // a table is added without being listed here.
 var allTables = []string{
 	"activities", "api_key_uses", "api_keys", "audit_log", "automatic_messages", "automatic_sends", "billing_customers", "billing_events", "billing_subscriptions", "breach_events", "breaches", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
-	"email_suppressions", "erased_fingerprints", "exports", "households", "imports", "invitations", "list_assignments", "lists",
+	"email_suppressions", "erased_fingerprints", "event_rsvps", "events", "exports", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types", "memberships", "organisations", "payment_accounts",
 	"payment_events", "payment_subscriptions", "payments", "people", "person_emails", "person_field_values", "person_memberships",
 	"person_organisations", "person_phones", "person_relationships",
@@ -739,7 +739,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// conversation and the comment thread (seedSocial); and two
 		// emails, one filed and one not (seedCaseEmail).
 		// Organisations, relationships, automatic messages, payments,
-		// mail templates, activities, tasks, memberships, shifts, petitions, API keys, webhooks,
+		// mail templates, activities, tasks, memberships, shifts, petitions, events, API keys, webhooks,
 		// breaches, subscriptions to Writ and terms agreed to are not in the shared fixture: their own
 		// isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
@@ -748,7 +748,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"billing_customers": 0, "billing_subscriptions": 0, "billing_events": 0,
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
 			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
-			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0,
+			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0, "events": 0, "event_rsvps": 0,
 			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
@@ -1518,6 +1518,8 @@ func TestProvisionUser(t *testing.T) {
 		// find_volunteer_shift and find_shift_signup
 		// (TestShiftLookupsAreLockedDown); petitions' find_petition and
 		// find_petition_signature (TestPetitionLookupsAreLockedDown);
+		// events' find_event, find_event_rsvp and events_starting_between
+		// (TestEventLookupsAreLockedDown);
 		// find_invitation (TestInvitationLookupIsLockedDown); and the trial's
 		// set_tenant_billing and tenants_on_trial
 		// (TestTenantBillingIsLockedDown); and billing's
@@ -1532,7 +1534,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "mailings_in_review", "provision_user", "review_mailing",
+		want := []string{"automatic_messages_on", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "mailings_in_review", "provision_user", "review_mailing",
 			"set_account_disabled", "set_tenant_billing", "set_tenant_subscription", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)

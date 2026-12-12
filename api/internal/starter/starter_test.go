@@ -79,12 +79,12 @@ func TestSections(t *testing.T) {
 	}
 	// Collecting sign-ups shows Petitions only to the kinds with the pack.
 	p, err = PreviewOf(tenants.KindCampaign, []Goal{GoalSignups}, []string{"en"})
-	if err != nil || !slices.Equal(p.Sections, []tenants.Section{tenants.SectionForms, tenants.SectionPetitions}) {
-		t.Errorf("a campaign's sections = %v (%v), want forms and petitions", p.Sections, err)
+	if err != nil || !slices.Equal(p.Sections, []tenants.Section{tenants.SectionForms, tenants.SectionEvents, tenants.SectionPetitions}) {
+		t.Errorf("a campaign's sections = %v (%v), want forms, events and petitions", p.Sections, err)
 	}
 	p, err = PreviewOf(tenants.KindOffice, []Goal{GoalSignups}, []string{"en"})
-	if err != nil || !slices.Equal(p.Sections, []tenants.Section{tenants.SectionForms}) {
-		t.Errorf("an office's sections = %v (%v), want forms only", p.Sections, err)
+	if err != nil || !slices.Equal(p.Sections, []tenants.Section{tenants.SectionForms, tenants.SectionEvents}) {
+		t.Errorf("an office's sections = %v (%v), want forms and events", p.Sections, err)
 	}
 	p, err = PreviewOf(tenants.KindBusiness, nil, []string{"en"})
 	if err != nil || len(p.Sections) != 0 || !slices.Equal(ids(p.Items), []string{"tag.customer", "tag.lead"}) || len(p.Goals) != len(Goals) {

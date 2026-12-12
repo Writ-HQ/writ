@@ -34,7 +34,7 @@ var goalSections = map[Goal][]tenants.Section{
 	GoalRequests:    {tenants.SectionCasework, tenants.SectionTasks},
 	GoalNewsletters: {tenants.SectionEmail},
 	GoalSocial:      {tenants.SectionInbox, tenants.SectionReplies, tenants.SectionPosts},
-	GoalSignups:     {tenants.SectionForms, tenants.SectionPetitions},
+	GoalSignups:     {tenants.SectionForms, tenants.SectionEvents, tenants.SectionPetitions},
 	GoalVolunteers:  {tenants.SectionVolunteers, tenants.SectionShifts},
 	GoalPayments:    {tenants.SectionPayments, tenants.SectionMemberships},
 }

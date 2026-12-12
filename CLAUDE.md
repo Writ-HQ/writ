@@ -651,6 +651,28 @@ breach_incomplete until recorded; a closed breach is 409
 breach_closed). Works in a read-only workspace; printable report per
 breach and a register. Not legal advice until a lawyer reviews it. See
 /docs/decisions/0070.
+Events are in (package gatherings, every kind of workspace;
+/v1/tenants/{tenant_id}/events; public GET /v1/event, POST
+/v1/event/rsvp, GET and POST /v1/event/confirm; find_event and
+find_event_rsvp; tables events and event_rsvps): titles and
+descriptions in each language, a place and/or an https online link
+(only ever in emails to those going), up to 7 days long, optional
+places with a waitlist that fills a freed place at once (job
+event.notice emails them; 409 event_full for the team unless
+waitlisting), a public page that needs mail settings, cancelling with
+an optional email, and check-in once it starts. Answers from the page
+are double opt-in (job event.link, pending for 7 days, holding no
+place); confirming finds or adds the person and records consent
+(source event) only with keep_informed. An hourly scan
+(event.reminder_scan, event.reminders) reminds those going within 24
+hours, once, except in a read-only workspace. These emails ignore
+opt-out but not bounces or complaints. event.read and .write are
+owners, admins and staff; .manage (delete) owners and admins. Timeline
+source events, merge keeps the answer further along, erase and
+retention purge answers. Web: /app/events (list, new, [id],
+[id]/check-in), an Events card on the person page, the access report,
+and the public /[locale]/events/[key], its framable .../embed and
+/events/confirm. See /docs/decisions/0071.
 The free trial is in: every tenant has billing_status (comped or trial)
 and trial_ends_at. With TENANT_TRIALS (off until billing), new tenants
 get 14 days, except campaigns; otherwise, and for every tenant made
@@ -759,7 +781,7 @@ for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
   imports, messaging, social, activities, tasks, memberships, shifts,
-  petitions, breaches (more later).
+  petitions, breaches, events (package gatherings) (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.

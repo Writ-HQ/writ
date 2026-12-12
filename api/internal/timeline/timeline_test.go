@@ -41,7 +41,7 @@ func TestCursor(t *testing.T) {
 	if pos, err := decodeCursor(""); pos != nil || err != nil {
 		t.Errorf("no cursor = %+v, %v", pos, err)
 	}
-	for _, bad := range []string{"x", encodeCursor(0, id), encodeCursor(9, id), encodeCursor(Activities, uuid.Nil), "AAAA"} {
+	for _, bad := range []string{"x", encodeCursor(0, id), encodeCursor(9, id), encodeCursor(10, id), encodeCursor(Activities, uuid.Nil), "AAAA"} {
 		if _, err := decodeCursor(bad); !errors.Is(err, ErrInvalidCursor) {
 			t.Errorf("%q: err = %v", bad, err)
 		}
@@ -61,12 +61,12 @@ func TestVisibleFollowsTheRole(t *testing.T) {
 	}
 	// Memberships only in a workspace with the nonprofit pack.
 	office := Visible(tenants.Membership{Role: tenants.RoleOwner, Tenant: tenants.Tenant{Kind: tenants.KindOffice}}, nil)
-	if !slices.Equal(office, []Source{Activities, Cases, Mailings, Consent, Conversations}) {
+	if !slices.Equal(office, []Source{Activities, Cases, Mailings, Consent, Conversations, Events}) {
 		t.Errorf("an office sees %v", office)
 	}
 	// Petitions only in a workspace with the petitions pack.
 	campaign := Visible(tenants.Membership{Role: tenants.RoleOwner, Tenant: tenants.Tenant{Kind: tenants.KindCampaign}}, nil)
-	if !slices.Equal(campaign, []Source{Activities, Cases, Mailings, Consent, Conversations, Petitions}) {
+	if !slices.Equal(campaign, []Source{Activities, Cases, Mailings, Consent, Conversations, Petitions, Events}) {
 		t.Errorf("a campaign sees %v", campaign)
 	}
 	if got := Visible(tenants.Membership{Role: tenants.RoleStaff}, []Source{Consent, Activities}); !slices.Equal(got, []Source{Activities, Consent}) {

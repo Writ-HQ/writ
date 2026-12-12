@@ -1025,6 +1025,42 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/events:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listPersonEvents
+      summary: The events a person answered
+      description: >-
+        Every answer linked to the person, latest event first, cancelled
+        ones too. An event deleted since is still listed until the
+        retention purge removes it. Answers never confirmed are linked to
+        no one and are not listed. For the person page and the access
+        report; owners, admins and staff (decision 0071).
+      tags: [events]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of answers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonEventPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/people/{person_id}/petition-signatures:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -2469,12 +2505,13 @@ paths:
       summary: Everything that happened with a person
       description: >-
         Activities, cases opened, closed and reopened, mailings sent,
-        consent changes, social conversations, and memberships started,
-        renewed and cancelled, newest first. Each kind is there only for a
-        role that may see it elsewhere: cases need case access, mailings
-        email access, conversations inbox access, memberships membership
-        access in a workspace with the nonprofit pack. `show` keeps only
-        some kinds. Owners, admins and staff (decision 0054).
+        consent changes, social conversations, memberships started,
+        renewed and cancelled, petitions signed and events answered, newest
+        first. Each kind is there only for a role that may see it
+        elsewhere: cases need case access, mailings email access,
+        conversations inbox access, memberships membership access in a
+        workspace with the nonprofit pack, events event access. `show`
+        keeps only some kinds. Owners, admins and staff (decision 0054).
       tags: [people]
       parameters:
         - $ref: "#/components/parameters/Cursor"
@@ -2487,7 +2524,7 @@ paths:
           explode: true
           schema:
             type: array
-            maxItems: 6
+            maxItems: 8
             items:
               $ref: "#/components/schemas/TimelineSource"
       responses:
@@ -3370,6 +3407,325 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ShiftSignup"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/events:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listEvents
+      summary: The workspace's events
+      description: >-
+        `when=upcoming` (the default): events not yet over, soonest first.
+        `when=past`: events over, latest first. Cancelled events are
+        listed with `cancelled_at`. Owners, admins and staff (decision
+        0071).
+      tags: [events]
+      parameters:
+        - name: when
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [upcoming, past]
+            x-enum-varnames: [EventsUpcoming, EventsPast]
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of events.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createEvent
+      summary: Add an event
+      description: >-
+        Owners, admins and staff. An event lasts at most 7 days. A public
+        event needs the workspace's mail settings (409
+        mail_settings_required): its page says who is asking, and its
+        emails go in the workspace's name. Recorded in the audit log.
+      tags: [events]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "201":
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/events/{event_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EventId"
+    get:
+      operationId: getEvent
+      summary: One event
+      description: >-
+        Owners, admins and staff.
+      tags: [events]
+      responses:
+        "200":
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: updateEvent
+      summary: Change an event
+      description: >-
+        Replaces everything about it but its link. `409 conflict` when
+        `capacity` is fewer than the places taken, or when the event is
+        cancelled. Raising the capacity, or taking it away, gives places
+        to the waitlist in order, and each person moved is emailed. Making it public needs the mail settings (`409 mail_settings_required`).
+        Owners, admins and staff. Recorded in the audit log.
+      tags: [events]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "200":
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteEvent
+      summary: Delete an event
+      description: >-
+        Its page and links stop working and it leaves the lists. Owners and
+        admins. Recorded in the audit log.
+      tags: [events]
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/events/{event_id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EventId"
+    post:
+      operationId: cancelEvent
+      summary: Cancel an event
+      description: >-
+        Its page says it is cancelled and takes no more answers. With
+        `notify`, everyone going or waitlisted who has an email address is
+        told. `409 conflict` once it is over or already cancelled. Owners,
+        admins and staff. Recorded in the audit log.
+      tags: [events]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventCancel"
+      responses:
+        "200":
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/events/{event_id}/rsvps:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EventId"
+    get:
+      operationId: listEventRsvps
+      summary: Who answered an event
+      description: >-
+        Everyone who answered, cancelled ones too: going, attended and
+        no-show in the order they answered, then the waitlist in its
+        order. Answers from the page still waiting for their link to be
+        followed are not listed. Owners, admins and staff.
+      tags: [events]
+      responses:
+        "200":
+          description: The answers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRsvpList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createEventRsvp
+      summary: Add someone to an event
+      description: >-
+        Puts one of the workspace's people on the event as `going`, or on
+        the waitlist with `waitlist`. `409 event_full` when no place is
+        left and `waitlist` is false; `409 conflict` when they already
+        answered, or the event is over or cancelled. Owners, admins and
+        staff. Recorded in the audit log.
+      tags: [events]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventRsvpCreate"
+      responses:
+        "201":
+          description: The answer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRsvp"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/events/{event_id}/rsvps/{rsvp_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EventId"
+      - $ref: "#/components/parameters/EventRsvpId"
+    patch:
+      operationId: updateEventRsvp
+      summary: Check in, cancel, or change an answer
+      description: >-
+        `attended` and `no_show` only once the event has started (`409
+        conflict`). Moving someone to `going` needs a free place (`409
+        event_full`); a cancelled answer taken up again needs the person
+        not to have answered since (`409 conflict`). Cancelling a place
+        gives it to the first on the waitlist, who is emailed. Owners,
+        admins and staff. Recorded in the audit log.
+      tags: [events]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventRsvpUpdate"
+      responses:
+        "200":
+          description: The answer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRsvp"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -8801,6 +9157,136 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/event:
+    get:
+      operationId: getPublicEvent
+      summary: An event's page
+      description: >-
+        Public. An event open to the public and not yet over, with the
+        places left and who is asking (decision 0071). A cancelled event
+        is returned with `cancelled` true, so its page can say so. The
+        online link is not shown: it is emailed to those going. `404`
+        otherwise, or when the workspace has no mail settings.
+      tags: [event-pages]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/EventKey"
+      responses:
+        "200":
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicEvent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/event/rsvp:
+    post:
+      operationId: rsvpToEvent
+      summary: Say you are coming to an event
+      description: >-
+        Public. Sends a link to the address given; the answer counts once
+        it is followed (`POST /v1/event/confirm`), as going if a place is
+        left then, or on the waitlist. The answer is the same whether or
+        not the address is known, and asking again within a day sends
+        nothing more. `409 conflict` once the event has started or is
+        cancelled. Limited per caller address.
+      tags: [event-pages]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/EventKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventRsvpRequest"
+      responses:
+        "202":
+          description: Received; a link is on its way.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/event/confirm:
+    get:
+      operationId: getEventRsvpConfirmation
+      summary: What an event's confirmation link is for
+      description: >-
+        Public. Which event and where the answer stands, for the page the
+        link opens. Changes nothing: mail programs open links. `404` for a
+        link that is unknown, older than 7 days, or whose event is
+        cancelled, deleted or over, unless the answer was confirmed.
+      tags: [event-pages]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/EventRsvpToken"
+      responses:
+        "200":
+          description: What the link is for.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRsvpConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: confirmEventRsvp
+      summary: Confirm an answer to an event
+      description: >-
+        Public. Finds the person by email address, or adds them, and puts
+        them on the event: going if a place is left, otherwise on the
+        waitlist. Their consent to email is recorded only if they ticked
+        `keep_informed` (source `event`). Someone who already answered
+        keeps their answer. Doing it again changes nothing. `404` as for
+        reading the link.
+      tags: [event-pages]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/EventRsvpToken"
+      responses:
+        "200":
+          description: Confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRsvpConfirmation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/social-accounts:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -10448,6 +10934,38 @@ components:
       in: query
       required: true
       description: The token from a shift's confirmation link.
+      schema:
+        type: string
+        maxLength: 100
+    EventId:
+      name: event_id
+      in: path
+      required: true
+      description: The `id` of an event.
+      schema:
+        type: string
+        format: uuid
+    EventRsvpId:
+      name: rsvp_id
+      in: path
+      required: true
+      description: The `id` of an answer to an event.
+      schema:
+        type: string
+        format: uuid
+    EventKey:
+      name: key
+      in: query
+      required: true
+      description: The event's public key, from its link.
+      schema:
+        type: string
+        maxLength: 40
+    EventRsvpToken:
+      name: token
+      in: query
+      required: true
+      description: The token from an event's confirmation link.
       schema:
         type: string
         maxLength: 100
@@ -13290,6 +13808,7 @@ components:
         - no_recipients
         - audience_too_small
         - shift_full
+        - event_full
         - reply_window_closed
         - person_erased
         - comment_unavailable
@@ -13350,7 +13869,7 @@ components:
       description: >-
         A sidebar section a tenant may choose to show (decision 0066).
         Overview, Contacts and Settings are always shown.
-      enum: [casework, tasks, inbox, replies, posts, email, forms, petitions, payments, memberships, shifts, volunteers]
+      enum: [casework, tasks, inbox, replies, posts, email, forms, events, petitions, payments, memberships, shifts, volunteers]
     Province:
       type: string
       description: A Canadian province or territory, as its two-letter code.
@@ -14360,10 +14879,10 @@ components:
         `unsubscribe_link`, `spam_complaint` (the person reported an
         email as spam to their mail provider), `volunteer_shift`
         (ticking "keep me informed" on a volunteer shift's page) and
-        `petition` (the same on a petition's page) are recorded by Writ
-        itself, never sent by a client.
+        `petition` and `event` (the same on a petition's or an event's
+        page) are recorded by Writ itself, never sent by a client.
       enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, spam_complaint, volunteer_shift, petition,
-        other]
+        event, other]
     Consent:
       type: object
       description: A person's consent now, on every channel.
@@ -16013,7 +16532,7 @@ components:
     TimelineSource:
       type: string
       description: A kind of thing the timeline shows.
-      enum: [activities, cases, mailings, consent, conversations, memberships, petitions]
+      enum: [activities, cases, mailings, consent, conversations, memberships, petitions, events]
     TimelineItemKind:
       type: string
       description: >-
@@ -16023,8 +16542,8 @@ components:
         `consent_changed` fills `consent`; `conversation` fills
         `conversation`; `membership_started`, `membership_renewed` and
         `membership_cancelled` fill `membership`; `petition_signed` fills
-        `petition`.
-      enum: [activity, case_opened, case_closed, case_reopened, mailing_sent, consent_changed, conversation, membership_started, membership_renewed, membership_cancelled, petition_signed]
+        `petition`; `event_rsvp` fills `event`.
+      enum: [activity, case_opened, case_closed, case_reopened, mailing_sent, consent_changed, conversation, membership_started, membership_renewed, membership_cancelled, petition_signed, event_rsvp]
     TimelineCase:
       type: object
       required: [id, number, summary]
@@ -16124,7 +16643,7 @@ components:
         id:
           type: string
           format: uuid
-          description: The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership or petition signature.
+          description: The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership, petition signature or answer to an event.
         kind:
           $ref: "#/components/schemas/TimelineItemKind"
         at:
@@ -16150,6 +16669,8 @@ components:
           $ref: "#/components/schemas/TimelineMembership"
         petition:
           $ref: "#/components/schemas/TimelinePetition"
+        event:
+          $ref: "#/components/schemas/TimelineEvent"
     TimelinePage:
       type: object
       required: [data, page]
@@ -17197,6 +17718,310 @@ components:
           enum: [en, fr]
         confirmed:
           type: boolean
+    EventInput:
+      type: object
+      description: >-
+        An event as sent. At least one title. A place, an online link, both
+        or neither (to be announced).
+      required: [starts_at, ends_at]
+      properties:
+        title_en:
+          type: [string, "null"]
+          maxLength: 200
+        title_fr:
+          type: [string, "null"]
+          maxLength: 200
+        description_en:
+          type: string
+          maxLength: 8000
+        description_fr:
+          type: string
+          maxLength: 8000
+        place:
+          type: string
+          maxLength: 300
+          description: One line, such as an address.
+        online_url:
+          type: string
+          maxLength: 500
+          description: An https link to join online; emailed to those going, never shown on the page.
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+          description: After starts_at, at most 7 days after it.
+        capacity:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 100000
+          description: How many may come; null for no limit.
+        public:
+          type: boolean
+          description: Whether its page takes answers from the public.
+    Event:
+      type: object
+      required: [id, title_en, title_fr, description_en, description_fr, place, online_url, starts_at, ends_at, capacity, public,
+        public_key, going, waitlisted, cancelled_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        description_en:
+          type: string
+        description_fr:
+          type: string
+        place:
+          type: string
+        online_url:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        capacity:
+          type: [integer, "null"]
+        public:
+          type: boolean
+        public_key:
+          type: string
+          description: The key in its page's link, /events/<public_key>.
+        going:
+          type: integer
+          description: The places taken, by those going, attended and no-show.
+        waitlisted:
+          type: integer
+        cancelled_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    EventPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Event"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    EventCancel:
+      type: object
+      required: [notify]
+      properties:
+        notify:
+          type: boolean
+          description: Email everyone going or waitlisted that it is cancelled.
+    EventRsvpStatus:
+      type: string
+      enum: [going, waitlisted, cancelled, attended, no_show]
+    EventRsvpSource:
+      type: string
+      description: Added by the team, or by themselves on the event's page.
+      enum: [team, public]
+      x-enum-varnames: [EventRsvpSourceTeam, EventRsvpSourcePublic]
+    EventRsvp:
+      type: object
+      required: [id, event_id, person, status, source, added_by, status_changed_by, status_changed_at, promoted_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        event_id:
+          type: string
+          format: uuid
+        person:
+          $ref: "#/components/schemas/VolunteerPerson"
+        status:
+          $ref: "#/components/schemas/EventRsvpStatus"
+        source:
+          $ref: "#/components/schemas/EventRsvpSource"
+        added_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        status_changed_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        status_changed_at:
+          type: [string, "null"]
+          format: date-time
+        promoted_at:
+          type: [string, "null"]
+          format: date-time
+          description: When a place opened up and they moved off the waitlist.
+        created_at:
+          type: string
+          format: date-time
+    EventRsvpList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventRsvp"
+    EventRsvpCreate:
+      type: object
+      required: [person_id]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        waitlist:
+          type: boolean
+          description: Put them on the waitlist when the event is full, instead of `409 event_full`.
+    EventRsvpUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/EventRsvpStatus"
+    PersonEvent:
+      type: object
+      description: An answer linked to a person, with its event.
+      required: [id, event_id, title_en, title_fr, starts_at, ends_at, status, source, event_cancelled, event_deleted, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        event_id:
+          type: string
+          format: uuid
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/EventRsvpStatus"
+        source:
+          $ref: "#/components/schemas/EventRsvpSource"
+        event_cancelled:
+          type: boolean
+        event_deleted:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    PersonEventPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonEvent"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    PublicEvent:
+      type: object
+      description: What an event's page shows.
+      required: [key, title_en, title_fr, description_en, description_fr, place, online, starts_at, ends_at, time_zone, places_left,
+        cancelled, organisation]
+      properties:
+        key:
+          type: string
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        description_en:
+          type: string
+        description_fr:
+          type: string
+        place:
+          type: string
+        online:
+          type: boolean
+          description: The event can be joined online; the link is emailed to those going.
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        time_zone:
+          type: string
+          description: The workspace's time zone, to show the times in.
+        places_left:
+          type: [integer, "null"]
+          description: Null for no limit; 0 when full, when answers go on the waitlist.
+        cancelled:
+          type: boolean
+        organisation:
+          $ref: "#/components/schemas/SignupOrganisation"
+    EventRsvpRequest:
+      type: object
+      required: [first_name, email, language]
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language of the page, used for the emails and for the person.
+        keep_informed:
+          type: boolean
+          description: The person ticked the box agreeing to get the workspace's email.
+        website:
+          type: string
+          maxLength: 200
+          description: Leave empty. A page a program fills in fills it in, and is then quietly ignored.
+    EventRsvpConfirmation:
+      type: object
+      required: [organisation_name, title, place, starts_at, ends_at, time_zone, language, status]
+      properties:
+        organisation_name:
+          type: string
+        title:
+          type: string
+          description: The event's title, in the person's language.
+        place:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        time_zone:
+          type: string
+        language:
+          type: string
+          enum: [en, fr]
+        status:
+          type: string
+          enum: [pending, going, waitlisted, cancelled, attended, no_show]
+          description: >-
+            `pending` until confirmed. A person who had already answered
+            sees their earlier answer's status.
     PetitionStatus:
       type: string
       description: >-
@@ -17500,6 +18325,24 @@ components:
             $ref: "#/components/schemas/PersonPetitionSignature"
         page:
           $ref: "#/components/schemas/PageInfo"
+    TimelineEvent:
+      type: object
+      description: An event the person answered, and where their answer stands now.
+      required: [id, title_en, title_fr, starts_at, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The event's ID.
+        title_en:
+          type: [string, "null"]
+        title_fr:
+          type: [string, "null"]
+        starts_at:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/EventRsvpStatus"
     TimelinePetition:
       type: object
       description: A petition the person signed.

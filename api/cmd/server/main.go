@@ -29,6 +29,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
+	"github.com/Writ-HQ/writ/api/internal/gatherings"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
@@ -141,6 +142,10 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	contactService.OnMerge(memberships.MovePersonMemberships)
 	contactService.OnMerge(shifts.MovePersonShifts)
 	contactService.OnMerge(petitions.MovePersonPetitions)
+	// Events (decision 0071): with email, answers from an event's page
+	// are confirmed by a link, and those going are told and reminded.
+	eventService := gatherings.NewService(pool, inserter, webhookService, cfg.MailFrom != "")
+	contactService.OnMerge(eventService.MovePersonEvents)
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
@@ -283,6 +288,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Webhooks:  webhooks.NewHandler(webhookService),
 		Shifts:    shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Petitions: petitions.NewHandler(petitions.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
+		Events:    gatherings.NewHandler(eventService),
 		// Breaches (decision 0070): with email, owners hear of each report.
 		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),

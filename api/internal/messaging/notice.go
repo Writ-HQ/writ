@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Writ-HQ/writ/api/internal/messaging/messagingdb"
@@ -36,7 +37,8 @@ type Notice struct {
 	// Language is "en" or "fr".
 	Language string
 	Subject  string
-	// Paragraphs come before the link; After comes after it.
+	// Paragraphs come before the link; After comes after it. A notice
+	// with no Link has no button.
 	Paragraphs []string
 	Link       string
 	LinkText   string
@@ -59,7 +61,9 @@ func (m Mailer) SendNotice(ctx context.Context, s Settings, n Notice) (string, e
 	for _, p := range n.Paragraphs {
 		text.WriteString(p + "\n\n")
 	}
-	text.WriteString(n.Link + "\n\n")
+	if n.Link != "" {
+		text.WriteString(n.Link + "\n\n")
+	}
 	for _, p := range n.After {
 		text.WriteString(p + "\n\n")
 	}
@@ -84,7 +88,8 @@ var noticePage = template.Must(template.New("notice").Parse(`<!doctype html>
 <div style="max-width:600px;margin:0 auto">
 {{- range .Paragraphs}}
 <p style="margin:0 0 16px">{{.}}</p>{{end}}
-<p style="margin:24px 0"><a href="{{.Link}}" style="display:inline-block;padding:12px 20px;background:#111111;color:#ffffff;text-decoration:none;border-radius:6px">{{.LinkText}}</a></p>
+{{- if .Link}}
+<p style="margin:24px 0"><a href="{{.Link}}" style="display:inline-block;padding:12px 20px;background:#111111;color:#ffffff;text-decoration:none;border-radius:6px">{{.LinkText}}</a></p>{{end}}
 {{- range .After}}
 <p style="margin:0 0 16px;color:#555555">{{.}}</p>{{end}}
 <hr style="border:none;border-top:1px solid #dddddd;margin:32px 0 16px">
@@ -93,3 +98,11 @@ var noticePage = template.Must(template.New("notice").Parse(`<!doctype html>
 </body>
 </html>
 `))
+
+// Suppressed says whether the mail provider reported the address as
+// bounced or complained about, for the tenant of tx: a message the person
+// asked for, such as an event's reminder, is not sent to it either.
+func Suppressed(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, address string) (bool, error) {
+	got, err := messagingdb.New(tx).SuppressedAmong(ctx, [][]byte{addressHash(tenantID, address)})
+	return len(got) > 0, err
+}
