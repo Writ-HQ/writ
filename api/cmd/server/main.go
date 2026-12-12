@@ -30,6 +30,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/gatherings"
+	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
@@ -289,6 +290,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Shifts:    shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Petitions: petitions.NewHandler(petitions.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Events:    gatherings.NewHandler(eventService),
+		Places:    geo.NewHandler(geo.NewService(pool)),
 		// Breaches (decision 0070): with email, owners hear of each report.
 		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),

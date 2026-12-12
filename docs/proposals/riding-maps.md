@@ -1,7 +1,7 @@
 # Riding maps
 
 Status: approved, 2026-12-12 (issue #195), with Writ's own geocoder.
-Becomes decision 0072 once built. Pelias can replace the geocoder later
+Becomes decision 0075 once built. Pelias can replace the geocoder later
 behind the same Go interface: worth doing if, during the pilot, many
 people stay "not placed" or are placed only by postal area.
 
@@ -69,7 +69,7 @@ Nominatim can replace it later behind the same interface.
 - Each point keeps its precision and the date of the data that placed
   it. The map and the riding filter say how many people are not placed.
 - The data's licences (attribution for OpenStreetMap and Statistics
-  Canada) are shown on the map and in decision 0072.
+  Canada) are shown on the map and in decision 0075.
 
 ## Boundaries
 
@@ -161,7 +161,7 @@ Nominatim can replace it later behind the same interface.
    setting, the list filter and the export column. A riding name also
    appears on the person page.
 2. **The map:** the tiles endpoint, the points endpoint, the map page,
-   the S3 bucket in Terraform and decision 0072.
+   the S3 bucket in Terraform and decision 0075.
 
 ## Tests
 

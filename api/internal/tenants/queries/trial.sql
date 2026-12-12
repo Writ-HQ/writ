@@ -14,3 +14,9 @@ WHERE tenant_id = current_tenant_id()
   AND status = 'active'
   AND deleted_at IS NULL
 ORDER BY id;
+
+-- LiveTenants, like TenantsOnTrial, runs with no tenant: it lists every
+-- live tenant through the live_tenants function (migration 00086), for
+-- jobs that visit each one.
+-- name: LiveTenants :many
+SELECT tenant_id::uuid AS tenant_id FROM live_tenants();

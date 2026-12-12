@@ -458,15 +458,16 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"activities", "api_key_uses", "api_keys", "audit_log", "automatic_messages", "automatic_sends", "billing_customers", "billing_events", "billing_subscriptions", "breach_events", "breaches", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events", "custom_fields",
-	"email_suppressions", "erased_fingerprints", "event_rsvps", "events", "exports", "households", "imports", "invitations", "list_assignments", "lists",
-	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types", "memberships", "organisations", "payment_accounts",
-	"payment_events", "payment_subscriptions", "payments", "people", "person_emails", "person_field_values", "person_memberships",
-	"person_organisations", "person_phones", "person_relationships",
-	"person_tags", "petition_signatures", "petitions", "security_events", "shift_signups", "shifts", "sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
-	"social_messages",
-	"social_posts", "social_threads", "tags", "tasks", "tenants", "terms_acceptances", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
-	"workspace_creations",
+	"activities", "api_key_uses", "api_keys", "audit_log", "automatic_messages", "automatic_sends", "billing_customers", "billing_events", "billing_subscriptions",
+	"breach_events", "breaches", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes", "case_notes", "case_topics", "cases", "consent_events",
+	"custom_fields", "district_sets", "electoral_districts", "email_suppressions", "erased_fingerprints", "event_rsvps", "events", "exports",
+	"geo_addresses", "geo_data_sets", "geo_postal_areas", "household_districts", "household_points", "households", "imports", "invitations", "list_assignments", "lists",
+	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types", "memberships", "organisations",
+	"payment_accounts", "payment_events", "payment_subscriptions", "payments", "people", "person_emails", "person_field_values", "person_memberships",
+	"person_organisations", "person_phones", "person_relationships", "person_tags", "petition_signatures", "petitions", "place_scans", "security_events", "shift_signups", "shifts",
+	"sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media", "social_messages", "social_posts",
+	"social_threads", "tags", "tasks", "tenant_ridings", "tenants", "terms_acceptances", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills",
+	"webhook_deliveries", "webhook_endpoints", "workspace_creations",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -749,6 +750,8 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
 			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
 			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0, "events": 0, "event_rsvps": 0,
+			"household_points": 0, "household_districts": 0, "tenant_ridings": 0, "place_scans": 0, "geo_data_sets": 0, "geo_addresses": 0,
+			"geo_postal_areas": 0, "district_sets": 0, "electoral_districts": 0,
 			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
@@ -1534,7 +1537,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "mailings_in_review", "provision_user", "review_mailing",
+		want := []string{"automatic_messages_on", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "live_tenants", "mailings_in_review", "provision_user", "review_mailing",
 			"set_account_disabled", "set_tenant_billing", "set_tenant_subscription", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
