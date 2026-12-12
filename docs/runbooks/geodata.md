@@ -119,7 +119,48 @@ place", the address data is thin there. Load more (OpenStreetMap, or a
 municipal file under an open licence), or plan the move to Pelias that
 decision 0075 describes.
 
+## 5. The basemap
+
+The map page's streets and place names come from one PMTiles file:
+Protomaps' basemap (OpenStreetMap data, ODbL), cut to Canada, about
+10 GB. The API reads it in ranges and serves the tiles itself
+(decision 0075); the bucket stays private.
+
+1. Make the file on a machine with room for it, with the `pmtiles`
+   tool from Protomaps, from the latest daily build listed at
+   maps.protomaps.com/builds:
+
+   ```sh
+   pmtiles extract https://build.protomaps.com/<build>.pmtiles basemap.pmtiles \
+     --bbox=-141.1,41.6,-52.5,83.2 --maxzoom=15
+   ```
+
+2. In Terraform, set `map_tiles_enabled = true` for the environment and
+   let a person apply it. The bucket's name is the output
+   `map_tiles_bucket`.
+3. Upload it under the key the API reads:
+
+   ```sh
+   aws s3 cp basemap.pmtiles s3://<map_tiles_bucket>/basemap.pmtiles --region ca-central-1
+   ```
+
+4. The API opens the file on the first tile asked for. To check, open
+   Map in the web app: streets show behind the counts. Without the file
+   the map shows counts on grey and says the background is not set up.
+
+To update it, upload a new file over the old one, then restart the
+API's tasks at once (force a new deployment of the ECS service): each
+task keeps the directory of the file it first opened, so until it
+restarts it reads the new file at the old offsets and its tiles are
+wrong.
+
 ## Local development
+
+For the map, cut a small extract (one city) the same way with a
+smaller `--bbox` and `--maxzoom=14`, and set
+`MAP_TILES_FILE=/path/to/extract.pmtiles` in `.env`. Without it the map
+page works on grey.
+
 
 The local database is PostgreSQL 18 with PostGIS, built from
 `api/db/postgres/Dockerfile`. A database made before PostGIS (the old

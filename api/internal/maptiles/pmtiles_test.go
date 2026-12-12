@@ -2,6 +2,7 @@ package maptiles
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/binary"
@@ -104,17 +105,17 @@ func build(t *testing.T, tiles []tile, leaves bool, tileCompression Compression)
 		if run == 0 {
 			run = 1
 		}
-		entries = append(entries, entry{tileID: TileID(tl.z, tl.x, tl.y), offset: uint64(len(data)), length: uint32(len(tl.data)), runLength: run})
+		entries = append(entries, entry{tileID: TileID(tl.z, tl.x, tl.y), offset: uint64(len(data)), length: uint32(len(tl.data)), runLength: run}) //nolint:gosec // test tiles are a few bytes
 		data = append(data, tl.data...)
 	}
-	slices.SortFunc(entries, func(a, b entry) int { return int(a.tileID) - int(b.tileID) })
+	slices.SortFunc(entries, func(a, b entry) int { return cmp.Compare(a.tileID, b.tileID) })
 	var root, leafBytes []byte
 	if leaves {
 		half := len(entries) / 2
 		var rootEntries []entry
 		for _, part := range [][]entry{entries[:half], entries[half:]} {
 			dir := gz(t, encodeDirectory(part))
-			rootEntries = append(rootEntries, entry{tileID: part[0].tileID, offset: uint64(len(leafBytes)), length: uint32(len(dir))})
+			rootEntries = append(rootEntries, entry{tileID: part[0].tileID, offset: uint64(len(leafBytes)), length: uint32(len(dir))}) //nolint:gosec // a test directory is a few bytes
 			leafBytes = append(leafBytes, dir...)
 		}
 		root = gz(t, encodeDirectory(rootEntries))
@@ -185,8 +186,12 @@ func TestReader(t *testing.T) {
 				}
 			}
 		}
-		for _, missing := range [][3]uint32{{1, 1, 1}, {12, 1, 1}, {15, 0, 0}, {16, 0, 0}, {3, 8, 0}} {
-			if _, _, found, err := r.Tile(t.Context(), uint8(missing[0]), missing[1], missing[2]); found || err != nil {
+		type square struct {
+			z    uint8
+			x, y uint32
+		}
+		for _, missing := range []square{{1, 1, 1}, {12, 1, 1}, {15, 0, 0}, {16, 0, 0}, {3, 8, 0}} {
+			if _, _, found, err := r.Tile(t.Context(), missing.z, missing.x, missing.y); found || err != nil {
 				t.Errorf("leaves %v: tile %v found %v, %v", leaves, missing, found, err)
 			}
 		}
@@ -270,7 +275,7 @@ func TestHandler(t *testing.T) {
 func TestFromEnv(t *testing.T) {
 	env := func(kv ...string) func(string) string {
 		m := map[string]string{}
-		for i := 0; i < len(kv); i += 2 {
+		for i := 0; i+1 < len(kv); i += 2 {
 			m[kv[i]] = kv[i+1]
 		}
 		return func(k string) string { return m[k] }

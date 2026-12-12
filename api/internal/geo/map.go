@@ -182,7 +182,7 @@ func (s *Service) DistrictShape(ctx context.Context, user auth.User, m tenants.M
 			return err
 		}
 		var geo struct {
-			Type        string            `json:"type"`
+			Type        string          `json:"type"`
 			Coordinates [][][][]float64 `json:"coordinates"`
 		}
 		if err := json.Unmarshal([]byte(raw), &geo); err != nil {

@@ -16,6 +16,7 @@ ALTER TABLE tenants
 -- the box. Households placed only by their postal area are left out:
 -- their point is the area's, not theirs. Row-level security keeps it to
 -- the tenant.
+-- +goose StatementBegin
 CREATE FUNCTION household_points_in(p_west double precision, p_south double precision, p_east double precision, p_north double precision)
 RETURNS TABLE (household_id uuid, lon double precision, lat double precision)
 LANGUAGE sql STABLE
@@ -26,9 +27,11 @@ AS $$
 	WHERE hp.accuracy IN ('address', 'street')
 	  AND postgis.ST_Intersects(hp.point, postgis.ST_MakeEnvelope(p_west, p_south, p_east, p_north, 4326))
 $$;
+-- +goose StatementEnd
 
 -- A riding's outline as GeoJSON, simplified to p_tolerance degrees, with
 -- five decimals (about a metre). NULL for an unknown riding.
+-- +goose StatementBegin
 CREATE FUNCTION geo_district_shape(p_district uuid, p_tolerance double precision)
 RETURNS text
 LANGUAGE sql STABLE
@@ -38,8 +41,10 @@ AS $$
 	FROM public.electoral_districts d
 	WHERE d.id = p_district
 $$;
+-- +goose StatementEnd
 
 -- The riding of a set that contains the point, if any.
+-- +goose StatementBegin
 CREATE FUNCTION geo_district_at(p_set uuid, p_lon double precision, p_lat double precision)
 RETURNS uuid
 LANGUAGE sql STABLE
@@ -52,6 +57,7 @@ AS $$
 	ORDER BY d.id
 	LIMIT 1
 $$;
+-- +goose StatementEnd
 
 REVOKE ALL ON FUNCTION household_points_in(double precision, double precision, double precision, double precision) FROM PUBLIC;
 REVOKE ALL ON FUNCTION geo_district_shape(uuid, double precision) FROM PUBLIC;

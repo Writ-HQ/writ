@@ -1,10 +1,10 @@
-# 0075: Riding maps, part 1: places and ridings
+# 0075: Riding maps
 
 Date: 2026-12-12
 
-Issue #195. Built from docs/proposals/riding-maps.md. This is the first
-of two pull requests: households placed and put in ridings. The map page
-itself (tiles and grid cells) is the second, and will add to this note.
+Issue #195. Built from docs/proposals/riding-maps.md, in two pull
+requests: part 1 placed households and put them in ridings; part 2 (the
+end of this note) is the map page, its basemap and its counts.
 
 ## Who gets it
 
@@ -17,9 +17,13 @@ people are.
 | See a household's riding and how it was placed, the sets of boundaries (`person.read`) | yes | yes | yes | |
 | See the workspace's riding (`tenant.read`) | yes | yes | yes | yes |
 | Choose or clear the workspace's riding (`tenant.update`) | yes | yes | | |
+| Open the map, see a riding's outline and the riding at a point (`map.read`) | yes | yes | yes | |
+| The map's cases layer (`map.read` and `case.read`) | yes | yes | yes | |
 
-No new permission: places are part of a person's details. The map page
-will decide whether it needs its own.
+Places need no permission of their own: they are part of a person's
+details. The map has one, `map.read`, so that a workspace's role table
+says plainly who sees where everyone lives at a glance; it is given to
+the same roles as `person.read`.
 
 ## Writ geocodes addresses itself
 
@@ -103,14 +107,57 @@ behind it without changing anything else.
 
 - No contacts hook queueing a job on every household change: the
   ten-minute scan is enough and keeps contacts unaware of geo.
-- No `map.read` permission yet; see above.
 - Address files are loaded with batched inserts through
   `geo_add_addresses`, because PostgreSQL refuses `COPY` into a table
   under row-level security.
 
+## Part 2: the map
+
+- **Counts, not points.** `POST .../map/cells` takes a box, a zoom
+  (0-22) and either the list filter (`people`, the same block as
+  ListPeople's, which a test keeps equal) or the cases filter (status
+  open or waiting, topic, assignee). It counts households and people in
+  squares of `360*64/(512*2^zoom)` degrees, about 64 pixels, and returns
+  each square's centre, never a household's point. At most 4,000
+  squares; `truncated` says there were more. From zoom 16 it returns
+  households instead, at most 500, with their people's ids and names
+  (the page shows names only for the one selected). Households placed
+  only by postal area are left out: their point is the area's middle,
+  not theirs. The cases layer counts people with a case not closed.
+  The geo module reads points through `household_points_in(box)`, an
+  SQL function under the caller's row-level security; contacts and
+  cases answer with their own Go functions.
+- **Outlines and clicks.** `GET .../districts/{id}/shape?zoom=` returns
+  a riding as GeoJSON, simplified for the zoom (0-14);
+  `GET .../district-sets/{id}/district-at?lon=&lat=` names the riding at
+  a point.
+- **The basemap.** One PMTiles file (Protomaps' schema, OpenStreetMap
+  data, cut to Canada) in a private S3 bucket (`map_tiles_enabled`), or
+  a file locally (`MAP_TILES_FILE`). Package maptiles reads it with its
+  own PMTiles v3 reader through ranged reads, and
+  `GET /v1/map-tiles/{z}/{x}/{y}` (z 0-15) serves a tile with no token:
+  tiles hold OpenStreetMap data only, and their address says only which
+  square. 204 for no tile, 503 `provider_not_configured` without a
+  file. Tiles have their own rate limit (3,000 a minute per address,
+  bursts of 600), apart from other public requests, and CORS allows
+  WEB_URL for them.
+- **Nothing leaves for a third party.** The web app builds the style
+  from @protomaps/basemaps with every label in one font whose glyphs it
+  serves itself (public/map/fonts, Noto Sans under the OFL) and no
+  icons, so the browser asks only Writ's API and web app. The map
+  credits OpenStreetMap.
+- **Web**: Map in the sidebar (section `map`, first among the
+  choosable ones; set-up's "requests" goal shows it). Show everyone, a
+  saved list, a tag, or people with open cases (status, topic, assigned
+  to me); counts or a heat map; select a square to go closer, a
+  household to see its people's names as links; select anywhere to name
+  the riding there. The workspace's riding is outlined, and the map
+  starts on it. A line of text under the map says what is in view.
+
 ## Not done here
 
-- The map page, its tiles from S3 and grid cells instead of points:
-  part 2.
-- Loading real data in staging, and checking each provincial
-  boundary licence: docs/before-launch.md.
+- Loading real data and the basemap in staging, checking each
+  provincial boundary licence, and the OpenStreetMap credit:
+  docs/before-launch.md.
+- Drawing a riding of another set than the workspace's own, and
+  printing a map.

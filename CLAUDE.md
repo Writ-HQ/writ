@@ -695,7 +695,17 @@ GET .../households/{id}/place, .../district-sets and
 list filter district_id (through households_in_district); exports get a
 Riding column once boundaries exist. Web: Settings -> Riding, the
 riding on the person page's household card, a riding in the list form.
-The map page is part 2.
+The map is part 2 (map.read: owners, admins, staff; section map): POST
+.../map/cells counts households and people per square of about 64
+pixels (households with names from zoom 16; postal-area places left
+out; people layer takes the list filter, cases layer status, topic,
+assignee), GET .../districts/{id}/shape and
+.../district-sets/{id}/district-at. The basemap is one PMTiles file
+(OpenStreetMap, Protomaps' schema) read by package maptiles from S3
+(MAP_TILES_BUCKET, Terraform map_tiles_enabled) or MAP_TILES_FILE, and
+served by the public GET /v1/map-tiles/{z}/{x}/{y} (own rate limit).
+Web /app/map with MapLibre; glyphs in web/public/map/fonts, so the
+browser asks no third party.
 The free trial is in: every tenant has billing_status (comped or trial)
 and trial_ends_at. With TENANT_TRIALS (off until billing), new tenants
 get 14 days, except campaigns; otherwise, and for every tenant made

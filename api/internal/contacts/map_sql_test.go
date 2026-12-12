@@ -12,7 +12,7 @@ import (
 func TestMapQueriesRepeatTheListFilter(t *testing.T) {
 	const begin, end = "-- list filter: begin", "-- list filter: end"
 	blocks := func(file string) []string {
-		raw, err := os.ReadFile(file)
+		raw, err := os.ReadFile(file) //nolint:gosec // the package's own query files, named by the test
 		if err != nil {
 			t.Fatal(err)
 		}
