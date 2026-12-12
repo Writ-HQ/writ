@@ -1052,6 +1052,7 @@ const (
 	ErrorCodeValidationFailed       ErrorCode = "validation_failed"
 	ErrorCodeWorkspaceLimit         ErrorCode = "workspace_limit"
 	ErrorCodeWorkspaceReadOnly      ErrorCode = "workspace_read_only"
+	ErrorCodeWorkspaceSuspended     ErrorCode = "workspace_suspended"
 	ErrorCodeWrongCode              ErrorCode = "wrong_code"
 )
 
@@ -1141,6 +1142,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeWorkspaceLimit:
 		return true
 	case ErrorCodeWorkspaceReadOnly:
+		return true
+	case ErrorCodeWorkspaceSuspended:
 		return true
 	case ErrorCodeWrongCode:
 		return true
@@ -3394,6 +3397,22 @@ type AdminPerson struct {
 	Id    openapi_types.UUID `json:"id"`
 }
 
+// AdminWorkspace A workspace as the admin panel lists it (decision 0076).
+type AdminWorkspace struct {
+	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
+	Billing   TenantBilling      `json:"billing"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
+	Kind TenantKind `json:"kind"`
+
+	// Members Active members.
+	Members int64  `json:"members"`
+	Name    string `json:"name"`
+	Slug    string `json:"slug"`
+}
+
 // AdminWorkspaceCounts Live workspaces. "This week" is the last seven days; trials ending this week end in the next seven.
 type AdminWorkspaceCounts struct {
 	ByBillingStatus      []AdminBillingCount `json:"by_billing_status"`
@@ -3403,6 +3422,29 @@ type AdminWorkspaceCounts struct {
 	TrialsEndingThisWeek int64               `json:"trials_ending_this_week"`
 }
 
+// AdminWorkspaceDetail One workspace for platform administrators; counts and names only.
+type AdminWorkspaceDetail struct {
+	// EmailsLast30Days How many people those mailings went to.
+	EmailsLast30Days   int64         `json:"emails_last_30_days"`
+	MailingsLast30Days int64         `json:"mailings_last_30_days"`
+	Owners             []AdminPerson `json:"owners"`
+
+	// People People in the workspace, a count only.
+	People int64 `json:"people"`
+
+	// Roles Active members by role.
+	Roles struct {
+		Admin     int64 `json:"admin"`
+		Owner     int64 `json:"owner"`
+		Staff     int64 `json:"staff"`
+		Volunteer int64 `json:"volunteer"`
+	} `json:"roles"`
+	TimeZone string `json:"time_zone"`
+
+	// Workspace A workspace as the admin panel lists it (decision 0076).
+	Workspace AdminWorkspace `json:"workspace"`
+}
+
 // AdminWorkspaceName defines model for AdminWorkspaceName.
 type AdminWorkspaceName struct {
 	Id openapi_types.UUID `json:"id"`
@@ -3410,6 +3452,14 @@ type AdminWorkspaceName struct {
 	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
 	Kind TenantKind `json:"kind"`
 	Name string     `json:"name"`
+}
+
+// AdminWorkspacePage defines model for AdminWorkspacePage.
+type AdminWorkspacePage struct {
+	Data []AdminWorkspace `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
 }
 
 // ApiKey defines model for ApiKey.
@@ -3566,7 +3616,7 @@ type AvatarChoice struct {
 
 // BillingAccount defines model for BillingAccount.
 type BillingAccount struct {
-	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working.
+	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
 	Billing TenantBilling `json:"billing"`
 
 	// CanSubscribe Whether the owner can start a subscription now: plans are on offer, the workspace is not comped, and no subscription is active, past due or paused in Stripe.
@@ -7001,7 +7051,7 @@ type Teammate struct {
 
 // Tenant A tenant, as seen by one of its members.
 type Tenant struct {
-	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working.
+	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
 	Billing TenantBilling `json:"billing"`
 
 	// ChecklistHidden Whether an owner or admin hid the getting-started checklist on Today, for everyone in the tenant.
@@ -7035,7 +7085,7 @@ type Tenant struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// TenantBilling A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working.
+// TenantBilling A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
 type TenantBilling struct {
 	// GraceEndsAt When a late payment makes the workspace read-only; null unless `status` is `past_due`.
 	GraceEndsAt *time.Time `json:"grace_ends_at"`
@@ -7043,6 +7093,9 @@ type TenantBilling struct {
 
 	// Status Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`, then read-only. `active`: subscribed and paid (or in a trial Stripe holds before the first charge). `past_due`: a payment failed; read-only once `grace_ends_at` passes unless it is paid. `ended`: the subscription is over, and the workspace is read-only until an owner subscribes again. More statuses may be added.
 	Status BillingStatus `json:"status"`
+
+	// SuspendedAt When Writ suspended the workspace; null unless it is suspended.
+	SuspendedAt *time.Time `json:"suspended_at,omitempty"`
 
 	// TrialEndsAt When the trial ends; null unless `status` is `trial`.
 	TrialEndsAt *time.Time `json:"trial_ends_at"`
@@ -7712,6 +7765,15 @@ type WorkspaceSetupPreviewRequest struct {
 	Languages []Locale `json:"languages"`
 }
 
+// WorkspaceSuspension defines model for WorkspaceSuspension.
+type WorkspaceSuspension struct {
+	// Confirmation The state `/v1/me/sign-in-methods/confirm` gave once it was done.
+	Confirmation string `json:"confirmation"`
+
+	// Reason Why, in the administrator's own words, such as a ticket number. Kept in the admin panel's activity only; never personal data.
+	Reason string `json:"reason"`
+}
+
 // ActivityId defines model for ActivityId.
 type ActivityId = openapi_types.UUID
 
@@ -7859,6 +7921,9 @@ type VolunteerSkillId = openapi_types.UUID
 // WebhookId defines model for WebhookId.
 type WebhookId = openapi_types.UUID
 
+// WorkspaceId defines model for WorkspaceId.
+type WorkspaceId = openapi_types.UUID
+
 // BadRequest The body of every error response.
 type BadRequest = Error
 
@@ -7893,6 +7958,23 @@ type ListAdminActivityParams struct {
 
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListAdminWorkspacesParams defines parameters for ListAdminWorkspaces.
+type ListAdminWorkspacesParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Q Part of the workspace's name or slug.
+	Q             *string        `form:"q,omitempty" json:"q,omitempty"`
+	Kind          *TenantKind    `form:"kind,omitempty" json:"kind,omitempty"`
+	BillingStatus *BillingStatus `form:"billing_status,omitempty" json:"billing_status,omitempty"`
+
+	// Suspended Only suspended workspaces (true) or only the others (false).
+	Suspended *bool `form:"suspended,omitempty" json:"suspended,omitempty"`
 }
 
 // GetPublicPetitionParams defines parameters for GetPublicPetition.
@@ -8668,6 +8750,12 @@ type RefuseMailingReviewJSONRequestBody = MailingReviewDecision
 // SetTenantBillingJSONRequestBody defines body for SetTenantBilling for application/json ContentType.
 type SetTenantBillingJSONRequestBody = TenantBillingRequest
 
+// SuspendWorkspaceJSONRequestBody defines body for SuspendWorkspace for application/json ContentType.
+type SuspendWorkspaceJSONRequestBody = WorkspaceSuspension
+
+// UnsuspendWorkspaceJSONRequestBody defines body for UnsuspendWorkspace for application/json ContentType.
+type UnsuspendWorkspaceJSONRequestBody = WorkspaceSuspension
+
 // AcceptInvitationJSONRequestBody defines body for AcceptInvitation for application/json ContentType.
 type AcceptInvitationJSONRequestBody = InvitationToken
 
@@ -9042,6 +9130,18 @@ type ServerInterface interface {
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(w http.ResponseWriter, r *http.Request)
+	// ListAdminWorkspaces Find workspaces
+	// (GET /v1/admin/workspaces)
+	ListAdminWorkspaces(w http.ResponseWriter, r *http.Request, params ListAdminWorkspacesParams)
+	// GetAdminWorkspace One workspace, for platform administrators
+	// (GET /v1/admin/workspaces/{workspace_id})
+	GetAdminWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId)
+	// SuspendWorkspace Suspend a workspace
+	// (POST /v1/admin/workspaces/{workspace_id}/suspend)
+	SuspendWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId)
+	// UnsuspendWorkspace Lift a workspace's suspension
+	// (POST /v1/admin/workspaces/{workspace_id}/unsuspend)
+	UnsuspendWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId)
 	// AcceptInvitation Accept an invitation
 	// (POST /v1/invitations/accept)
 	AcceptInvitation(w http.ResponseWriter, r *http.Request)
@@ -9921,6 +10021,30 @@ func (_ Unimplemented) GetAdminOverview(w http.ResponseWriter, r *http.Request) 
 // SetTenantBilling Comp a workspace or set its trial
 // (POST /v1/admin/workspace-billing)
 func (_ Unimplemented) SetTenantBilling(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAdminWorkspaces Find workspaces
+// (GET /v1/admin/workspaces)
+func (_ Unimplemented) ListAdminWorkspaces(w http.ResponseWriter, r *http.Request, params ListAdminWorkspacesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminWorkspace One workspace, for platform administrators
+// (GET /v1/admin/workspaces/{workspace_id})
+func (_ Unimplemented) GetAdminWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SuspendWorkspace Suspend a workspace
+// (POST /v1/admin/workspaces/{workspace_id}/suspend)
+func (_ Unimplemented) SuspendWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnsuspendWorkspace Lift a workspace's suspension
+// (POST /v1/admin/workspaces/{workspace_id}/unsuspend)
+func (_ Unimplemented) UnsuspendWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11728,6 +11852,182 @@ func (siw *ServerInterfaceWrapper) SetTenantBilling(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetTenantBilling(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAdminWorkspaces operation middleware
+func (siw *ServerInterfaceWrapper) ListAdminWorkspaces(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAdminWorkspacesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "billing_status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "billing_status", r.URL.Query(), &params.BillingStatus, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "billing_status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "billing_status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "suspended" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "suspended", r.URL.Query(), &params.Suspended, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "suspended"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "suspended", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAdminWorkspaces(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspace_id" -------------
+	var workspaceId WorkspaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspace_id", chi.URLParam(r, "workspace_id"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspace_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminWorkspace(w, r, workspaceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SuspendWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) SuspendWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspace_id" -------------
+	var workspaceId WorkspaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspace_id", chi.URLParam(r, "workspace_id"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspace_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SuspendWorkspace(w, r, workspaceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnsuspendWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) UnsuspendWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspace_id" -------------
+	var workspaceId WorkspaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspace_id", chi.URLParam(r, "workspace_id"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspace_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnsuspendWorkspace(w, r, workspaceId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -23483,6 +23783,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/admin/activity", wrapper.ListAdminActivity)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/workspaces", wrapper.ListAdminWorkspaces)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/workspaces/{workspace_id}", wrapper.GetAdminWorkspace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/workspaces/{workspace_id}/suspend", wrapper.SuspendWorkspace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/workspaces/{workspace_id}/unsuspend", wrapper.UnsuspendWorkspace)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
 	r.Group(func(r chi.Router) {
@@ -24418,6 +24730,420 @@ func (response SetTenantBilling500JSONResponse) VisitSetTenantBillingResponse(w 
 type SetTenantBilling503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response SetTenantBilling503JSONResponse) VisitSetTenantBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminWorkspacesRequestObject struct {
+	Params ListAdminWorkspacesParams
+}
+
+type ListAdminWorkspacesResponseObject interface {
+	VisitListAdminWorkspacesResponse(w http.ResponseWriter) error
+}
+
+type ListAdminWorkspaces200JSONResponse AdminWorkspacePage
+
+func (response ListAdminWorkspaces200JSONResponse) VisitListAdminWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminWorkspaces400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListAdminWorkspaces400JSONResponse) VisitListAdminWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminWorkspaces401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAdminWorkspaces401JSONResponse) VisitListAdminWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminWorkspaces403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAdminWorkspaces403JSONResponse) VisitListAdminWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminWorkspaces500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAdminWorkspaces500JSONResponse) VisitListAdminWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminWorkspaces503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAdminWorkspaces503JSONResponse) VisitListAdminWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminWorkspaceRequestObject struct {
+	WorkspaceId WorkspaceId `json:"workspace_id"`
+}
+
+type GetAdminWorkspaceResponseObject interface {
+	VisitGetAdminWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type GetAdminWorkspace200JSONResponse AdminWorkspaceDetail
+
+func (response GetAdminWorkspace200JSONResponse) VisitGetAdminWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminWorkspace401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAdminWorkspace401JSONResponse) VisitGetAdminWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminWorkspace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAdminWorkspace403JSONResponse) VisitGetAdminWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminWorkspace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetAdminWorkspace404JSONResponse) VisitGetAdminWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminWorkspace500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAdminWorkspace500JSONResponse) VisitGetAdminWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminWorkspace503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetAdminWorkspace503JSONResponse) VisitGetAdminWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuspendWorkspaceRequestObject struct {
+	WorkspaceId WorkspaceId `json:"workspace_id"`
+	Body        *SuspendWorkspaceJSONRequestBody
+}
+
+type SuspendWorkspaceResponseObject interface {
+	VisitSuspendWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type SuspendWorkspace204Response struct {
+}
+
+func (response SuspendWorkspace204Response) VisitSuspendWorkspaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SuspendWorkspace400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SuspendWorkspace400JSONResponse) VisitSuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuspendWorkspace401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SuspendWorkspace401JSONResponse) VisitSuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuspendWorkspace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SuspendWorkspace403JSONResponse) VisitSuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuspendWorkspace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SuspendWorkspace404JSONResponse) VisitSuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuspendWorkspace422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SuspendWorkspace422JSONResponse) VisitSuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuspendWorkspace500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SuspendWorkspace500JSONResponse) VisitSuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuspendWorkspace503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SuspendWorkspace503JSONResponse) VisitSuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsuspendWorkspaceRequestObject struct {
+	WorkspaceId WorkspaceId `json:"workspace_id"`
+	Body        *UnsuspendWorkspaceJSONRequestBody
+}
+
+type UnsuspendWorkspaceResponseObject interface {
+	VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type UnsuspendWorkspace204Response struct {
+}
+
+func (response UnsuspendWorkspace204Response) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UnsuspendWorkspace400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UnsuspendWorkspace400JSONResponse) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsuspendWorkspace401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UnsuspendWorkspace401JSONResponse) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsuspendWorkspace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UnsuspendWorkspace403JSONResponse) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsuspendWorkspace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UnsuspendWorkspace404JSONResponse) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsuspendWorkspace422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UnsuspendWorkspace422JSONResponse) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsuspendWorkspace500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UnsuspendWorkspace500JSONResponse) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsuspendWorkspace503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UnsuspendWorkspace503JSONResponse) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -54731,6 +55457,18 @@ type StrictServerInterface interface {
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(ctx context.Context, request SetTenantBillingRequestObject) (SetTenantBillingResponseObject, error)
+	// ListAdminWorkspaces Find workspaces
+	// (GET /v1/admin/workspaces)
+	ListAdminWorkspaces(ctx context.Context, request ListAdminWorkspacesRequestObject) (ListAdminWorkspacesResponseObject, error)
+	// GetAdminWorkspace One workspace, for platform administrators
+	// (GET /v1/admin/workspaces/{workspace_id})
+	GetAdminWorkspace(ctx context.Context, request GetAdminWorkspaceRequestObject) (GetAdminWorkspaceResponseObject, error)
+	// SuspendWorkspace Suspend a workspace
+	// (POST /v1/admin/workspaces/{workspace_id}/suspend)
+	SuspendWorkspace(ctx context.Context, request SuspendWorkspaceRequestObject) (SuspendWorkspaceResponseObject, error)
+	// UnsuspendWorkspace Lift a workspace's suspension
+	// (POST /v1/admin/workspaces/{workspace_id}/unsuspend)
+	UnsuspendWorkspace(ctx context.Context, request UnsuspendWorkspaceRequestObject) (UnsuspendWorkspaceResponseObject, error)
 	// AcceptInvitation Accept an invitation
 	// (POST /v1/invitations/accept)
 	AcceptInvitation(ctx context.Context, request AcceptInvitationRequestObject) (AcceptInvitationResponseObject, error)
@@ -55858,6 +56596,124 @@ func (sh *strictHandler) SetTenantBilling(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetTenantBillingResponseObject); ok {
 		if err := validResponse.VisitSetTenantBillingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAdminWorkspaces operation middleware
+func (sh *strictHandler) ListAdminWorkspaces(w http.ResponseWriter, r *http.Request, params ListAdminWorkspacesParams) {
+	var request ListAdminWorkspacesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAdminWorkspaces(ctx, request.(ListAdminWorkspacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAdminWorkspaces")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAdminWorkspacesResponseObject); ok {
+		if err := validResponse.VisitListAdminWorkspacesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminWorkspace operation middleware
+func (sh *strictHandler) GetAdminWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
+	var request GetAdminWorkspaceRequestObject
+
+	request.WorkspaceId = workspaceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminWorkspace(ctx, request.(GetAdminWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminWorkspaceResponseObject); ok {
+		if err := validResponse.VisitGetAdminWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SuspendWorkspace operation middleware
+func (sh *strictHandler) SuspendWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
+	var request SuspendWorkspaceRequestObject
+
+	request.WorkspaceId = workspaceId
+
+	var body SuspendWorkspaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SuspendWorkspace(ctx, request.(SuspendWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SuspendWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SuspendWorkspaceResponseObject); ok {
+		if err := validResponse.VisitSuspendWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnsuspendWorkspace operation middleware
+func (sh *strictHandler) UnsuspendWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
+	var request UnsuspendWorkspaceRequestObject
+
+	request.WorkspaceId = workspaceId
+
+	var body UnsuspendWorkspaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UnsuspendWorkspace(ctx, request.(UnsuspendWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnsuspendWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnsuspendWorkspaceResponseObject); ok {
+		if err := validResponse.VisitUnsuspendWorkspaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

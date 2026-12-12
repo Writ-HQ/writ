@@ -46,7 +46,7 @@ export default async function ReviewsPage({ params }: Props) {
   const when = (iso: string) => format.dateTime(new Date(iso), ADMIN_TIME);
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <p className="max-w-2xl text-[14px] leading-[1.55] text-muted">{t("description")}</p>
       <div className="mt-5 flex flex-col gap-5">
         {!got.ok ? (

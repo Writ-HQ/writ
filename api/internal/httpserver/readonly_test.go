@@ -22,6 +22,8 @@ func TestRefusedReadOnly(t *testing.T) {
 		onTrial  = tenants.Tenant{Billing: tenants.Billing{Status: tenants.BillingTrial, TrialEndsAt: &later}}
 		endsNow  = tenants.Tenant{Billing: tenants.Billing{Status: tenants.BillingTrial, TrialEndsAt: &now}}
 		comped   = tenants.Tenant{Billing: tenants.Billing{Status: tenants.BillingComped}}
+		// suspended is refused with its own code, whatever it pays.
+		suspended = tenants.Tenant{Billing: tenants.Billing{Status: tenants.BillingComped, SuspendedAt: &ended}}
 	)
 	for _, c := range []struct {
 		name, method, operation string
@@ -37,6 +39,9 @@ func TestRefusedReadOnly(t *testing.T) {
 		{"leaving after the trial", http.MethodDelete, "DELETE /v1/tenants/{tenant_id}/members/{member_id}", readOnly, false},
 		{"a change during the trial", http.MethodPost, "POST /v1/tenants/{tenant_id}/people", onTrial, false},
 		{"a change when comped", http.MethodPost, "POST /v1/tenants/{tenant_id}/people", comped, false},
+		{"a change when suspended", http.MethodPost, "POST /v1/tenants/{tenant_id}/people", suspended, true},
+		{"a read when suspended", http.MethodGet, "GET /v1/tenants/{tenant_id}/people", suspended, false},
+		{"an export when suspended", http.MethodPost, "POST /v1/tenants/{tenant_id}/exports", suspended, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -57,8 +62,12 @@ func TestRefusedReadOnly(t *testing.T) {
 			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatal(err)
 			}
-			if body.Code != oapi.ErrorCodeWorkspaceReadOnly {
-				t.Errorf("code = %s, want workspace_read_only", body.Code)
+			want := oapi.ErrorCodeWorkspaceReadOnly
+			if c.tenant.Billing.Suspended() {
+				want = oapi.ErrorCodeWorkspaceSuspended
+			}
+			if body.Code != want {
+				t.Errorf("code = %s, want %s", body.Code, want)
 			}
 		})
 	}

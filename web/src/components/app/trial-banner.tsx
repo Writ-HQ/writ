@@ -7,7 +7,8 @@ import { trialBanner, trialDaysOnToday, type Billing } from "@/lib/workspace/bil
  * Above every page of a workspace whose trial ends within a week, whose
  * payment failed, or that is read-only because its trial or subscription
  * ended or the payment is late past its grace (decisions 0064 and 0065).
- * Says what read-only means; owners (`canPay`) get a link to Settings →
+ * Or that Writ has suspended it (decision 0076), with no link: paying
+ * would not change that. Says what read-only means; owners (`canPay`) get a link to Settings →
  * Billing, and everyone else is told an owner can.
  */
 export async function TrialBanner({ billing, timeZone, canPay, now = new Date() }: { billing: Billing; timeZone: string; canPay: boolean; now?: Date }) {
@@ -19,6 +20,14 @@ export async function TrialBanner({ billing, timeZone, canPay, now = new Date() 
   let title: string;
   let body: string;
   switch (banner.kind) {
+    case "suspended":
+      return (
+        <div role="status" className="mb-6 rounded-[20px] bg-warning/10 px-5 py-4 text-[13.5px] leading-[1.55]">
+          <p className="max-w-3xl">
+            <span className="font-semibold">{t("suspendedTitle")}</span> <span className="text-ink/80">{t("suspendedBody")}</span>
+          </p>
+        </div>
+      );
     case "readOnly":
       title = banner.reason === "ended" ? t("readOnlyEndedTitle") : banner.reason === "pastDue" ? t("readOnlyPastDueTitle") : t("readOnlyTitle");
       body = t("readOnlyBody");

@@ -4882,6 +4882,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find workspaces
+         * @description Platform administrators only, whose own account is not locked (decision 0076). Live workspaces, newest first: name, slug, kind, billing, suspension and how many active members. `q` matches the name or slug. Never what is inside a workspace.
+         */
+        get: operations["listAdminWorkspaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces/{workspace_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One workspace, for platform administrators
+         * @description Platform administrators only, whose own account is not locked (decision 0076). The workspace's facts, its owners, its active members by role, how many people it holds and the mailings it sent in the last 30 days. Counts and names only, never what is inside it; it grants no access to it.
+         */
+        get: operations["getAdminWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces/{workspace_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a workspace
+         * @description Platform administrators only, whose own account is not locked, who confirmed it is them in the last ten minutes (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it gave; `400 sign_in_expired` means confirm again) (decision 0076). The workspace becomes read-only and Writ sends nothing for it; its team can still read and export, and changes are refused with code `workspace_suspended`. Its owners are emailed and see it in its audit log; the reason goes only to the admin panel's activity. Suspending a suspended workspace changes nothing. `503 provider_not_configured` on a server that does not run Writ's own sign-in, which confirming needs.
+         */
+        post: operations["suspendWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces/{workspace_id}/unsuspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lift a workspace's suspension
+         * @description As suspending, the other way: the workspace works again (unless its billing makes it read-only) and its owners are emailed.
+         */
+        post: operations["unsuspendWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -6306,7 +6395,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -6444,9 +6533,14 @@ export interface components {
          * @enum {string}
          */
         BillingStatus: "comped" | "trial" | "active" | "past_due" | "ended";
-        /** @description A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. */
+        /** @description A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead. */
         TenantBilling: {
             status: components["schemas"]["BillingStatus"];
+            /**
+             * Format: date-time
+             * @description When Writ suspended the workspace; null unless it is suspended.
+             */
+            suspended_at?: string | null;
             /**
              * Format: date-time
              * @description When the trial ends; null unless `status` is `trial`.
@@ -8886,6 +8980,61 @@ export interface components {
             data: components["schemas"]["AdminActivity"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** @description A workspace as the admin panel lists it (decision 0076). */
+        AdminWorkspace: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            kind: components["schemas"]["TenantKind"];
+            billing: components["schemas"]["TenantBilling"];
+            /**
+             * Format: int64
+             * @description Active members.
+             */
+            members: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminWorkspacePage: {
+            data: components["schemas"]["AdminWorkspace"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @description One workspace for platform administrators; counts and names only. */
+        AdminWorkspaceDetail: {
+            workspace: components["schemas"]["AdminWorkspace"];
+            time_zone: string;
+            owners: components["schemas"]["AdminPerson"][];
+            /** @description Active members by role. */
+            roles: {
+                /** Format: int64 */
+                owner: number;
+                /** Format: int64 */
+                admin: number;
+                /** Format: int64 */
+                staff: number;
+                /** Format: int64 */
+                volunteer: number;
+            };
+            /**
+             * Format: int64
+             * @description People in the workspace, a count only.
+             */
+            people: number;
+            /** Format: int64 */
+            mailings_last_30_days: number;
+            /**
+             * Format: int64
+             * @description How many people those mailings went to.
+             */
+            emails_last_30_days: number;
+        };
+        WorkspaceSuspension: {
+            /** @description Why, in the administrator's own words, such as a ticket number. Kept in the admin panel's activity only; never personal data. */
+            reason: string;
+            /** @description The state `/v1/me/sign-in-methods/confirm` gave once it was done. */
+            confirmation: string;
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -9056,6 +9205,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
+        WorkspaceId: string;
         /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
         TenantId: string;
         /** @description A member's `id` from the team list: the membership, not the user. `404` unless it is an active member of this tenant. */
@@ -18681,6 +18832,134 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAdminWorkspaces: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Part of the workspace's name or slug. */
+                q?: string;
+                kind?: components["schemas"]["TenantKind"];
+                billing_status?: components["schemas"]["BillingStatus"];
+                /** @description Only suspended workspaces (true) or only the others (false). */
+                suspended?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of workspaces. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminWorkspacePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAdminWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminWorkspaceDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    suspendWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceSuspension"];
+            };
+        };
+        responses: {
+            /** @description Suspended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unsuspendWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceSuspension"];
+            };
+        };
+        responses: {
+            /** @description No longer suspended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -169,3 +169,9 @@ FROM review_mailing(sqlc.arg(tenant_id)::uuid, sqlc.arg(mailing_id)::uuid, sqlc.
 -- administrator, for the admin panel's overview (decision 0075).
 -- name: CountMailingsInReview :one
 SELECT count(*)::bigint FROM mailings_in_review();
+
+-- PlatformMailingsSent runs inside database.WithUser as a platform
+-- administrator, for the admin panel (decision 0076).
+-- name: PlatformMailingsSent :one
+SELECT mailings::bigint AS mailings, recipients::bigint AS recipients
+FROM platform_mailings_sent(sqlc.arg(tenant_id)::uuid, sqlc.arg(since)::timestamptz);

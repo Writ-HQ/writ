@@ -5,6 +5,8 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+
+	"github.com/Writ-HQ/writ/api/internal/auth"
 )
 
 // A signed-in person's own sign-in methods, in Settings (decision 0069,
@@ -94,6 +96,15 @@ func (s *Service) openFor(who Account, sealed string, allowed ...step) (state, e
 		return state{}, ErrExpired
 	}
 	return st, nil
+}
+
+// Confirmed reports whether sealed is a state, still good, in which the
+// person confirmed who they are: for an action elsewhere in Writ that
+// asks for it first, such as suspending a workspace (decision 0076). It
+// implements platform.Confirmer.
+func (s *Service) Confirmed(user auth.User, sealed string) bool {
+	_, err := s.openFor(Account{ID: user.ID, Subject: user.Subject}, sealed, stepConfirmed)
+	return err == nil
 }
 
 // Confirm starts confirming who the person is (no state), or takes the

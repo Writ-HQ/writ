@@ -10187,6 +10187,160 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/workspaces:
+    get:
+      operationId: listAdminWorkspaces
+      summary: Find workspaces
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0076). Live workspaces, newest first: name, slug, kind,
+        billing, suspension and how many active members. `q` matches the
+        name or slug. Never what is inside a workspace.
+      tags: [platform]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: q
+          in: query
+          description: Part of the workspace's name or slug.
+          schema:
+            type: string
+            maxLength: 100
+        - name: kind
+          in: query
+          schema:
+            $ref: "#/components/schemas/TenantKind"
+        - name: billing_status
+          in: query
+          schema:
+            $ref: "#/components/schemas/BillingStatus"
+        - name: suspended
+          in: query
+          description: Only suspended workspaces (true) or only the others (false).
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of workspaces.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminWorkspacePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/workspaces/{workspace_id}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    get:
+      operationId: getAdminWorkspace
+      summary: One workspace, for platform administrators
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0076). The workspace's facts, its owners, its active
+        members by role, how many people it holds and the mailings it
+        sent in the last 30 days. Counts and names only, never what is
+        inside it; it grants no access to it.
+      tags: [platform]
+      responses:
+        "200":
+          description: The workspace.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminWorkspaceDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/workspaces/{workspace_id}/suspend:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    post:
+      operationId: suspendWorkspace
+      summary: Suspend a workspace
+      description: >-
+        Platform administrators only, whose own account is not locked,
+        who confirmed it is them in the last ten minutes
+        (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it
+        gave; `400 sign_in_expired` means confirm again) (decision 0076).
+        The workspace becomes read-only and Writ sends nothing for it; its
+        team can still read and export, and changes are refused with code
+        `workspace_suspended`. Its owners are emailed and see it in its
+        audit log; the reason goes only to the admin panel's activity.
+        Suspending a suspended workspace changes nothing. `503
+        provider_not_configured` on a server that does not run Writ's own
+        sign-in, which confirming needs.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceSuspension"
+      responses:
+        "204":
+          description: Suspended.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/workspaces/{workspace_id}/unsuspend:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    post:
+      operationId: unsuspendWorkspace
+      summary: Lift a workspace's suspension
+      description: >-
+        As suspending, the other way: the workspace works again (unless
+        its billing makes it read-only) and its owners are emailed.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceSuspension"
+      responses:
+        "204":
+          description: No longer suspended.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /healthz:
     get:
       operationId: getHealthz
@@ -10241,6 +10395,17 @@ components:
         a workspace's API key (`writ_...`) for the operations marked
         `x-writ-api-key: true`.
   parameters:
+    WorkspaceId:
+      name: workspace_id
+      in: path
+      required: true
+      description: >-
+        A workspace's ID, for platform administrators. Not `tenant_id`:
+        these operations need no membership of the workspace and grant
+        none.
+      schema:
+        type: string
+        format: uuid
     TenantId:
       name: tenant_id
       in: path
@@ -13372,6 +13537,7 @@ components:
         - account_exists
         - breach_closed
         - breach_incomplete
+        - workspace_suspended
     ErrorDetailCode:
       type: string
       description: >-
@@ -13642,11 +13808,17 @@ components:
         its team can still read and export its data, but changes are
         refused with code `workspace_read_only` and nothing is sent on its
         behalf. Public signup forms, shift pages and unsubscribe links keep
-        working.
+        working. A workspace Writ has suspended (`suspended_at`; decision
+        0076) is read-only too, whatever it pays, and changes are refused
+        with code `workspace_suspended` instead.
       required: [status, trial_ends_at, grace_ends_at, read_only]
       properties:
         status:
           $ref: "#/components/schemas/BillingStatus"
+        suspended_at:
+          type: [string, "null"]
+          format: date-time
+          description: When Writ suspended the workspace; null unless it is suspended.
         trial_ends_at:
           type: [string, "null"]
           format: date-time
@@ -17843,6 +18015,97 @@ components:
             $ref: "#/components/schemas/AdminActivity"
         page:
           $ref: "#/components/schemas/PageInfo"
+    AdminWorkspace:
+      type: object
+      description: A workspace as the admin panel lists it (decision 0076).
+      required: [id, name, slug, kind, billing, members, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        kind:
+          $ref: "#/components/schemas/TenantKind"
+        billing:
+          $ref: "#/components/schemas/TenantBilling"
+        members:
+          type: integer
+          format: int64
+          description: Active members.
+        created_at:
+          type: string
+          format: date-time
+    AdminWorkspacePage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminWorkspace"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    AdminWorkspaceDetail:
+      type: object
+      description: One workspace for platform administrators; counts and names only.
+      required: [workspace, time_zone, owners, roles, people, mailings_last_30_days, emails_last_30_days]
+      properties:
+        workspace:
+          $ref: "#/components/schemas/AdminWorkspace"
+        time_zone:
+          type: string
+        owners:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminPerson"
+        roles:
+          type: object
+          description: Active members by role.
+          required: [owner, admin, staff, volunteer]
+          properties:
+            owner:
+              type: integer
+              format: int64
+            admin:
+              type: integer
+              format: int64
+            staff:
+              type: integer
+              format: int64
+            volunteer:
+              type: integer
+              format: int64
+        people:
+          type: integer
+          format: int64
+          description: People in the workspace, a count only.
+        mailings_last_30_days:
+          type: integer
+          format: int64
+        emails_last_30_days:
+          type: integer
+          format: int64
+          description: How many people those mailings went to.
+    WorkspaceSuspension:
+      type: object
+      required: [reason, confirmation]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: >-
+            Why, in the administrator's own words, such as a ticket
+            number. Kept in the admin panel's activity only; never
+            personal data.
+        confirmation:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: The state `/v1/me/sign-in-methods/confirm` gave once it was done.
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

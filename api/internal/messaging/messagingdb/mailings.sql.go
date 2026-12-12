@@ -638,6 +638,30 @@ func (q *Queries) MailingsInReview(ctx context.Context) ([]MailingsInReviewRow, 
 	return items, nil
 }
 
+const platformMailingsSent = `-- name: PlatformMailingsSent :one
+SELECT mailings::bigint AS mailings, recipients::bigint AS recipients
+FROM platform_mailings_sent($1::uuid, $2::timestamptz)
+`
+
+type PlatformMailingsSentParams struct {
+	TenantID uuid.UUID
+	Since    time.Time
+}
+
+type PlatformMailingsSentRow struct {
+	Mailings   int64
+	Recipients int64
+}
+
+// PlatformMailingsSent runs inside database.WithUser as a platform
+// administrator, for the admin panel (decision 0076).
+func (q *Queries) PlatformMailingsSent(ctx context.Context, arg PlatformMailingsSentParams) (PlatformMailingsSentRow, error) {
+	row := q.db.QueryRow(ctx, platformMailingsSent, arg.TenantID, arg.Since)
+	var i PlatformMailingsSentRow
+	err := row.Scan(&i.Mailings, &i.Recipients)
+	return i, err
+}
+
 const reviewMailing = `-- name: ReviewMailing :many
 SELECT requested_by::uuid AS requested_by, coalesce(scheduled_at, now())::timestamptz AS scheduled_at
 FROM review_mailing($1::uuid, $2::uuid, $3::boolean, $4::text)

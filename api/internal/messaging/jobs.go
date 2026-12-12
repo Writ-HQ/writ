@@ -261,6 +261,16 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 			_, err := q.FailUnfinished(ctx, a.MailingID)
 			return err
 		}
+		// A workspace Writ suspended sends no more (decision 0076). One
+		// whose trial ended mid-send finishes: it was sent while allowed.
+		billing, err := tenants.BillingOf(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if billing.Suspended() {
+			done = true
+			return stop(ctx, tx, a, "suspended")
+		}
 		// Someone who stopped being an owner or admin since sending
 		// sends no more.
 		roles, err := tenants.ActiveRoles(ctx, tx, []uuid.UUID{a.UserID})

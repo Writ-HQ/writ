@@ -16,6 +16,8 @@ import type { Account } from "./account";
 import { AccountAvatar } from "./account-avatar";
 import { offices, previewCounts } from "./data";
 import { Glyph } from "./kit";
+import { ADMIN_TABS, activeAdminTab, inAdminPanel } from "@/lib/admin/admin";
+
 import { visibleSections, type SectionKey } from "./sections";
 import { useStored } from "./use-stored";
 
@@ -117,6 +119,7 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
  */
 export function DashboardShell({
   children,
+  banner,
   account,
   signOut = false,
   workspace,
@@ -124,6 +127,8 @@ export function DashboardShell({
   counts,
 }: {
   children: ReactNode;
+  /** Above every page of the workspace, such as the trial's; not in the admin panel, which belongs to no workspace. */
+  banner?: ReactNode;
   /** The signed-in user's, or a fictional one in the preview. */
   account: Account;
   /** Offer to sign out: in the app, not in the preview. */
@@ -139,7 +144,11 @@ export function DashboardShell({
   counts?: Partial<Record<SectionKey, number>>;
 }) {
   const t = useTranslations("Dashboard");
+  const ta = useTranslations("App.admin");
   const pathname = usePathname();
+  // In the admin panel the sidebar lists its sections, not a workspace's.
+  const admin = Boolean(workspace?.admin) && inAdminPanel(pathname);
+  const adminTab = activeAdminTab(pathname);
   const [drawer, setDrawer] = useState(false);
   const shown = workspace ? visibleSections(workspace.role, workspace.packs, workspace.sections ?? null) : visibleSections(undefined);
   const badges: Partial<Record<SectionKey, number>> = counts ?? (workspace ? {} : previewCounts);
@@ -215,53 +224,63 @@ export function DashboardShell({
             </button>
           </div>
 
-          <nav aria-label={t("shell.sections")} className="mt-7 flex min-h-0 flex-1 flex-col gap-0.5">
-            {shown.map((s, i) => {
-              const group = "group" in s ? s.group : null;
-              const prev = shown[i - 1];
-              const starts = group && (!prev || !("group" in prev) || prev.group !== group);
-              const on = s.href === "/app" ? pathname === "/app" : pathname.startsWith(s.href);
-              const last = s.key === "settings";
-              const label = t(`nav.${s.key}`);
-              return (
-                <Fragment key={s.key}>
-                  {starts &&
-                    (slim ? (
-                      <>
-                        <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
-                        <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-white/10 lg:block" />
-                      </>
-                    ) : (
-                      <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
-                    ))}
-                  <Link
-                    href={s.href}
-                    aria-current={on ? "page" : undefined}
-                    title={slim ? label : undefined}
-                    className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] whitespace-nowrap transition-colors ${
-                      slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
-                    } ${last ? "mt-auto" : ""} ${
-                      on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
-                    }`}
-                  >
-                    <span className={on ? "text-white" : "text-white/45"}>
-                      <Glyph d={s.d} vb={"vb" in s ? s.vb : 16} />
-                    </span>
-                    <span className={slim ? "lg:sr-only" : ""}>{label}</span>
-                    {badges[s.key] !== undefined && (
-                      <span
-                        className={`ml-auto rounded-full bg-white/[0.12] px-1.5 text-[11px] font-medium text-white/80 ${
-                          slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[9.5px] lg:leading-[14px] lg:text-ink" : ""
-                        }`}
-                      >
-                        {(badges[s.key] ?? 0) > 99 ? "99+" : badges[s.key]}
+          {admin ? (
+            <nav aria-label={ta("tabs.label")} className="mt-7 flex min-h-0 flex-1 flex-col gap-0.5">
+              <p className={`px-2.5 pb-1 text-[11.5px] font-medium text-white/40 ${slim ? "lg:sr-only" : ""}`}>{ta("title")}</p>
+              {ADMIN_TABS.map((tab) => (
+                <SideLink key={tab.key} href={tab.href} d={tab.d} label={ta(`tabs.${tab.key}`)} on={adminTab === tab.key} slim={slim} />
+              ))}
+              <SideLink href="/app" d="M9.5 4L5.5 8l4 4" label={t("shell.backToWorkspace")} on={false} slim={slim} last />
+            </nav>
+          ) : (
+            <nav aria-label={t("shell.sections")} className="mt-7 flex min-h-0 flex-1 flex-col gap-0.5">
+              {shown.map((s, i) => {
+                const group = "group" in s ? s.group : null;
+                const prev = shown[i - 1];
+                const starts = group && (!prev || !("group" in prev) || prev.group !== group);
+                const on = s.href === "/app" ? pathname === "/app" : pathname.startsWith(s.href);
+                const last = s.key === "settings";
+                const label = t(`nav.${s.key}`);
+                return (
+                  <Fragment key={s.key}>
+                    {starts &&
+                      (slim ? (
+                        <>
+                          <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
+                          <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-white/10 lg:block" />
+                        </>
+                      ) : (
+                        <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
+                      ))}
+                    <Link
+                      href={s.href}
+                      aria-current={on ? "page" : undefined}
+                      title={slim ? label : undefined}
+                      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] whitespace-nowrap transition-colors ${
+                        slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
+                      } ${last ? "mt-auto" : ""} ${
+                        on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
+                      }`}
+                    >
+                      <span className={on ? "text-white" : "text-white/45"}>
+                        <Glyph d={s.d} vb={"vb" in s ? s.vb : 16} />
                       </span>
-                    )}
-                  </Link>
-                </Fragment>
-              );
-            })}
-          </nav>
+                      <span className={slim ? "lg:sr-only" : ""}>{label}</span>
+                      {badges[s.key] !== undefined && (
+                        <span
+                          className={`ml-auto rounded-full bg-white/[0.12] px-1.5 text-[11px] font-medium text-white/80 ${
+                            slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[9.5px] lg:leading-[14px] lg:text-ink" : ""
+                          }`}
+                        >
+                          {(badges[s.key] ?? 0) > 99 ? "99+" : badges[s.key]}
+                        </span>
+                      )}
+                    </Link>
+                  </Fragment>
+                );
+              })}
+            </nav>
+          )}
 
           <AccountRow slim={slim} account={account} signOut={signOut} />
         </div>
@@ -286,7 +305,8 @@ export function DashboardShell({
           </div>
           <div className="ml-auto flex items-center gap-2">
             {workspace ? (
-              workspace.list.length > 0 && workspace.current && <WorkspaceSwitcher workspace={workspace} switchTo={switchWorkspace} />
+              // The admin panel belongs to no workspace, so it offers none to switch to.
+              !admin && workspace.list.length > 0 && workspace.current && <WorkspaceSwitcher workspace={workspace} switchTo={switchWorkspace} />
             ) : (
               <PreviewOffices />
             )}
@@ -300,11 +320,33 @@ export function DashboardShell({
         </header>
 
         <main className="min-h-[calc(100dvh-57px)] bg-white px-5 pt-7 pb-20 sm:px-8 lg:px-10 lg:pt-9">
-          <div className="mx-auto max-w-6xl">{children}</div>
+          <div className="mx-auto max-w-6xl">
+            {!admin && banner}
+            {children}
+          </div>
         </main>
       </div>
     </div>
     </AccountContext.Provider>
+  );
+}
+
+/** A link in the sidebar, as the workspace sections draw theirs. */
+function SideLink({ href, d, label, on, slim, last = false }: { href: string; d: string; label: string; on: boolean; slim: boolean; last?: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={on ? "page" : undefined}
+      title={slim ? label : undefined}
+      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] whitespace-nowrap transition-colors ${
+        slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
+      } ${last ? "mt-auto" : ""} ${on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"}`}
+    >
+      <span className={on ? "text-white" : "text-white/45"}>
+        <Glyph d={d} />
+      </span>
+      <span className={slim ? "lg:sr-only" : ""}>{label}</span>
+    </Link>
   );
 }
 

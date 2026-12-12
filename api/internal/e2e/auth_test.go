@@ -217,7 +217,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Shifts:    shifts.NewHandler(shifts.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 		Petitions: petitions.NewHandler(petitions.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
-		Platform:  platform.NewHandler(db.App),
+		Platform:  platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }

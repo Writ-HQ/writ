@@ -44,10 +44,16 @@ var readOnlyAllowed = map[string]bool{
 
 // refusedReadOnly reports whether the operation must be refused because
 // the workspace is read-only at now, and if so answers 403
+// workspace_suspended when a platform administrator suspended it, else
 // workspace_read_only.
 func refusedReadOnly(w http.ResponseWriter, r *http.Request, operation string, tenant tenants.Tenant, now time.Time) bool {
 	if r.Method == http.MethodGet || r.Method == http.MethodHead || readOnlyAllowed[operation] || !tenant.Billing.ReadOnly(now) {
 		return false
+	}
+	if tenant.Billing.Suspended() {
+		WriteError(w, r, http.StatusForbidden, apierror.WorkspaceSuspended,
+			"Writ has suspended this workspace: it can be read and exported, but not changed.")
+		return true
 	}
 	WriteError(w, r, http.StatusForbidden, apierror.WorkspaceReadOnly,
 		"The workspace is read-only until it is paid for: it can be read and exported, but not changed.")
