@@ -7,7 +7,7 @@ import { trialBanner, trialDaysOnToday, type Billing } from "@/lib/workspace/bil
  * Above every page of a workspace whose trial ends within a week, whose
  * payment failed, or that is read-only because its trial or subscription
  * ended or the payment is late past its grace (decisions 0064 and 0065).
- * Or that Writ has suspended it (decision 0076), with no link: paying
+ * Or that Writ has suspended it (decision 0077), with no link: paying
  * would not change that. Says what read-only means; owners (`canPay`) get a link to Settings →
  * Billing, and everyone else is told an owner can.
  */

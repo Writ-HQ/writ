@@ -4851,7 +4851,7 @@ export interface paths {
         };
         /**
          * The admin panel's overview
-         * @description Platform administrators only, whose own account is not locked (decision 0075). Counts across Writ: workspaces by kind and by billing status, accounts, mailings waiting for review and background jobs that failed in the last 24 hours. Counts only, never what is inside a workspace. "This week" is the last seven days.
+         * @description Platform administrators only, whose own account is not locked (decision 0076). Counts across Writ: workspaces by kind and by billing status, accounts, mailings waiting for review and background jobs that failed in the last 24 hours. Counts only, never what is inside a workspace. "This week" is the last seven days.
          */
         get: operations["getAdminOverview"];
         put?: never;
@@ -4871,7 +4871,7 @@ export interface paths {
         };
         /**
          * What platform administrators did
-         * @description Platform administrators only, whose own account is not locked (decision 0075). Every action a platform administrator took (locking an account, setting a workspace's billing, reviewing a mailing), newest first, with who did it, what it was done to and why. The record cannot be changed or deleted.
+         * @description Platform administrators only, whose own account is not locked (decision 0076). Every action a platform administrator took (locking an account, setting a workspace's billing, reviewing a mailing), newest first, with who did it, what it was done to and why. The record cannot be changed or deleted.
          */
         get: operations["listAdminActivity"];
         put?: never;
@@ -4891,7 +4891,7 @@ export interface paths {
         };
         /**
          * Find workspaces
-         * @description Platform administrators only, whose own account is not locked (decision 0076). Live workspaces, newest first: name, slug, kind, billing, suspension and how many active members. `q` matches the name or slug. Never what is inside a workspace.
+         * @description Platform administrators only, whose own account is not locked (decision 0077). Live workspaces, newest first: name, slug, kind, billing, suspension and how many active members. `q` matches the name or slug. Never what is inside a workspace.
          */
         get: operations["listAdminWorkspaces"];
         put?: never;
@@ -4914,7 +4914,7 @@ export interface paths {
         };
         /**
          * One workspace, for platform administrators
-         * @description Platform administrators only, whose own account is not locked (decision 0076). The workspace's facts, its owners, its active members by role, how many people it holds and the mailings it sent in the last 30 days. Counts and names only, never what is inside it; it grants no access to it.
+         * @description Platform administrators only, whose own account is not locked (decision 0077). The workspace's facts, its owners, its active members by role, how many people it holds and the mailings it sent in the last 30 days. Counts and names only, never what is inside it; it grants no access to it.
          */
         get: operations["getAdminWorkspace"];
         put?: never;
@@ -4939,7 +4939,7 @@ export interface paths {
         put?: never;
         /**
          * Suspend a workspace
-         * @description Platform administrators only, whose own account is not locked, who confirmed it is them in the last ten minutes (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it gave; `400 sign_in_expired` means confirm again) (decision 0076). The workspace becomes read-only and Writ sends nothing for it; its team can still read and export, and changes are refused with code `workspace_suspended`. Its owners are emailed and see it in its audit log; the reason goes only to the admin panel's activity. Suspending a suspended workspace changes nothing. `503 provider_not_configured` on a server that does not run Writ's own sign-in, which confirming needs.
+         * @description Platform administrators only, whose own account is not locked, who confirmed it is them in the last ten minutes (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it gave; `400 sign_in_expired` means confirm again) (decision 0077). The workspace becomes read-only and Writ sends nothing for it; its team can still read and export, and changes are refused with code `workspace_suspended`. Its owners are emailed and see it in its audit log; the reason goes only to the admin panel's activity. Suspending a suspended workspace changes nothing. `503 provider_not_configured` on a server that does not run Writ's own sign-in, which confirming needs.
          */
         post: operations["suspendWorkspace"];
         delete?: never;
@@ -6533,7 +6533,7 @@ export interface components {
          * @enum {string}
          */
         BillingStatus: "comped" | "trial" | "active" | "past_due" | "ended";
-        /** @description A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead. */
+        /** @description A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0077) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead. */
         TenantBilling: {
             status: components["schemas"]["BillingStatus"];
             /**
@@ -8895,7 +8895,7 @@ export interface components {
         RequestMembershipPaymentRequest: {
             language?: components["schemas"]["Locale"];
         };
-        /** @description Counts across Writ for platform administrators (decision 0075). */
+        /** @description Counts across Writ for platform administrators (decision 0076). */
         AdminOverview: {
             workspaces: components["schemas"]["AdminWorkspaceCounts"];
             accounts: components["schemas"]["AdminAccountCounts"];
@@ -8980,7 +8980,7 @@ export interface components {
             data: components["schemas"]["AdminActivity"][];
             page: components["schemas"]["PageInfo"];
         };
-        /** @description A workspace as the admin panel lists it (decision 0076). */
+        /** @description A workspace as the admin panel lists it (decision 0077). */
         AdminWorkspace: {
             /** Format: uuid */
             id: string;

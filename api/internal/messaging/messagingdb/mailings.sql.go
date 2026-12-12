@@ -140,7 +140,7 @@ SELECT count(*)::bigint FROM mailings_in_review()
 `
 
 // CountMailingsInReview runs inside database.WithUser as a platform
-// administrator, for the admin panel's overview (decision 0075).
+// administrator, for the admin panel's overview (decision 0076).
 func (q *Queries) CountMailingsInReview(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, countMailingsInReview)
 	var column_1 int64
@@ -654,7 +654,7 @@ type PlatformMailingsSentRow struct {
 }
 
 // PlatformMailingsSent runs inside database.WithUser as a platform
-// administrator, for the admin panel (decision 0076).
+// administrator, for the admin panel (decision 0077).
 func (q *Queries) PlatformMailingsSent(ctx context.Context, arg PlatformMailingsSentParams) (PlatformMailingsSentRow, error) {
 	row := q.db.QueryRow(ctx, platformMailingsSent, arg.TenantID, arg.Since)
 	var i PlatformMailingsSentRow

@@ -16,8 +16,8 @@ SELECT platform_people_count($1::uuid)::bigint
 `
 
 // PlatformPeopleCount runs inside database.WithUser as a platform
-// administrator, for the admin panel (decision 0076); the function
-// checks the caller (migration 00086). A count only.
+// administrator, for the admin panel (decision 0077); the function
+// checks the caller (migration 00089). A count only.
 func (q *Queries) PlatformPeopleCount(ctx context.Context, tenantID uuid.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, platformPeopleCount, tenantID)
 	var column_1 int64

@@ -2930,7 +2930,7 @@ func TestOpenDoesNotLeakTheURL(t *testing.T) {
 }
 
 // TestPlatformAuditLogIsForAdminsAndAppendOnly checks the admin panel's
-// record (decision 0075): only platform administrators read it, they
+// record (decision 0076): only platform administrators read it, they
 // write only as themselves, nobody changes it, and the panel's counting
 // and naming functions refuse everyone else.
 func TestPlatformAuditLogIsForAdminsAndAppendOnly(t *testing.T) {

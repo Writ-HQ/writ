@@ -1,6 +1,6 @@
 import type { components } from "../api/schema.gen";
 
-// The admin panel's wording (decision 0075). The actions are the ones
+// The admin panel's wording (decision 0076). The actions are the ones
 // api/internal/adminlog names; a test reads that file and fails when one
 // is missing here.
 

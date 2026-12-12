@@ -10135,7 +10135,7 @@ paths:
       summary: The admin panel's overview
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0075). Counts across Writ: workspaces by kind and by
+        (decision 0076). Counts across Writ: workspaces by kind and by
         billing status, accounts, mailings waiting for review and
         background jobs that failed in the last 24 hours. Counts only,
         never what is inside a workspace. "This week" is the last seven
@@ -10162,7 +10162,7 @@ paths:
       summary: What platform administrators did
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0075). Every action a platform administrator took
+        (decision 0076). Every action a platform administrator took
         (locking an account, setting a workspace's billing, reviewing a
         mailing), newest first, with who did it, what it was done to and
         why. The record cannot be changed or deleted.
@@ -10193,7 +10193,7 @@ paths:
       summary: Find workspaces
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0076). Live workspaces, newest first: name, slug, kind,
+        (decision 0077). Live workspaces, newest first: name, slug, kind,
         billing, suspension and how many active members. `q` matches the
         name or slug. Never what is inside a workspace.
       tags: [platform]
@@ -10244,7 +10244,7 @@ paths:
       summary: One workspace, for platform administrators
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0076). The workspace's facts, its owners, its active
+        (decision 0077). The workspace's facts, its owners, its active
         members by role, how many people it holds and the mailings it
         sent in the last 30 days. Counts and names only, never what is
         inside it; it grants no access to it.
@@ -10276,7 +10276,7 @@ paths:
         Platform administrators only, whose own account is not locked,
         who confirmed it is them in the last ten minutes
         (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it
-        gave; `400 sign_in_expired` means confirm again) (decision 0076).
+        gave; `400 sign_in_expired` means confirm again) (decision 0077).
         The workspace becomes read-only and Writ sends nothing for it; its
         team can still read and export, and changes are refused with code
         `workspace_suspended`. Its owners are emailed and see it in its
@@ -13809,7 +13809,7 @@ components:
         refused with code `workspace_read_only` and nothing is sent on its
         behalf. Public signup forms, shift pages and unsubscribe links keep
         working. A workspace Writ has suspended (`suspended_at`; decision
-        0076) is read-only too, whatever it pays, and changes are refused
+        0077) is read-only too, whatever it pays, and changes are refused
         with code `workspace_suspended` instead.
       required: [status, trial_ends_at, grace_ends_at, read_only]
       properties:
@@ -17868,7 +17868,7 @@ components:
           $ref: "#/components/schemas/Locale"
     AdminOverview:
       type: object
-      description: Counts across Writ for platform administrators (decision 0075).
+      description: Counts across Writ for platform administrators (decision 0076).
       required: [workspaces, accounts, mailings_in_review, failed_jobs]
       properties:
         workspaces:
@@ -18017,7 +18017,7 @@ components:
           $ref: "#/components/schemas/PageInfo"
     AdminWorkspace:
       type: object
-      description: A workspace as the admin panel lists it (decision 0076).
+      description: A workspace as the admin panel lists it (decision 0077).
       required: [id, name, slug, kind, billing, members, created_at]
       properties:
         id:

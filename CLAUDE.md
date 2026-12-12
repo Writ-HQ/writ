@@ -719,7 +719,7 @@ workspace; the sender is emailed); after one approval
 ABUSE_EMAIL (build time) shows a report address on the contact and legal pages and the footer. Sign-up
 stays closed until before-launch.md's steps are done. See
 /docs/decisions/0067.
-The admin panel is in, phase 1 of 5 (decision 0075; web /app/admin,
+The admin panel is in, phase 1 of 5 (decision 0076; web /app/admin,
 "Admin panel" in the workspace menu, for platform admins): GET
 /v1/admin/overview (counts of workspaces, accounts, mailings in review
 and jobs that failed today) and GET /v1/admin/activity (package
@@ -730,7 +730,7 @@ platform-scoped (only platform admins read it, and only as themselves
 do they write it), append-only and never purged. Cross-workspace reads
 go through SECURITY DEFINER functions that check is_platform_admin()
 and turn app.platform_scan on. The panel never shows what is inside a
-workspace. Phase 2 is in (decision 0076): a Workspaces tab
+workspace. Phase 2 is in (decision 0077): a Workspaces tab
 (/app/admin/workspaces; GET /v1/admin/workspaces, filters q, kind,
 billing_status, suspended) and a page per workspace (facts, owners,
 members by role, people and mailings as counts only), and suspending

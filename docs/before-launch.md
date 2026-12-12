@@ -73,12 +73,12 @@ here as its checks pass.
       large first mailings each working day.
 - [x] **A screen for reviewing mailings.** Platform admins approve or
       refuse a trial's large first mailing in the admin panel
-      (`/app/admin/reviews`; decision 0075), linked from the workspace
+      (`/app/admin/reviews`; decision 0076), linked from the workspace
       menu, so a reviewer never needs a token. Done
       2026-12-11 (issue #167), not yet used on staging. See
       decisions/0067.
 - [ ] **Decide what a suspended workspace's public pages do**
-      (decision 0076). Suspending makes a workspace read-only and stops
+      (decision 0077). Suspending makes a workspace read-only and stops
       what its team sends, but its signup forms, petitions and
       volunteer shift pages still take sign-ups and email their
       confirmation links. Decide whether a suspension should close

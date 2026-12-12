@@ -13,7 +13,7 @@ import type { MethodsView } from "@/lib/auth/methods-flow";
 type Change = (prev: MethodsView, form: FormData) => Promise<MethodsView>;
 
 /**
- * Suspends a workspace or lifts its suspension (decision 0076): a reason
+ * Suspends a workspace or lifts its suspension (decision 0077): a reason
  * for Writ's own record, then who the platform admin is (passkey, or
  * password and second step), as for changing one's own sign-in methods.
  */

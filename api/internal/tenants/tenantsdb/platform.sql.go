@@ -120,9 +120,9 @@ type PlatformWorkspaceCountsRow struct {
 	TrialsEnding  int64
 }
 
-// Platform administrators' views of workspaces (decision 0075). Each runs
+// Platform administrators' views of workspaces (decision 0076). Each runs
 // inside database.WithUser; the functions check the caller (migration
-// 00085).
+// 00088).
 func (q *Queries) PlatformWorkspaceCounts(ctx context.Context, arg PlatformWorkspaceCountsParams) ([]PlatformWorkspaceCountsRow, error) {
 	rows, err := q.db.Query(ctx, platformWorkspaceCounts, arg.Since, arg.Until)
 	if err != nil {

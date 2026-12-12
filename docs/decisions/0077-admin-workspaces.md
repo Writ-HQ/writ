@@ -1,10 +1,10 @@
-# 0076: The admin panel, phase 2: workspaces
+# 0077: The admin panel, phase 2: workspaces
 
 Date: 2026-12-12
 
 ## Why
 
-Phase 1 (decision 0075) counted workspaces but could not list or open
+Phase 1 (decision 0076) counted workspaces but could not list or open
 one. Writ also had no way to stop a workspace that breaks the acceptable
 use policy, short of locking every member's account, which also locks
 them out of their other workspaces.

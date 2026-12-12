@@ -3376,7 +3376,7 @@ type AdminKindCount struct {
 	Kind TenantKind `json:"kind"`
 }
 
-// AdminOverview Counts across Writ for platform administrators (decision 0075).
+// AdminOverview Counts across Writ for platform administrators (decision 0076).
 type AdminOverview struct {
 	Accounts AdminAccountCounts `json:"accounts"`
 
@@ -3397,9 +3397,9 @@ type AdminPerson struct {
 	Id    openapi_types.UUID `json:"id"`
 }
 
-// AdminWorkspace A workspace as the admin panel lists it (decision 0076).
+// AdminWorkspace A workspace as the admin panel lists it (decision 0077).
 type AdminWorkspace struct {
-	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
+	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0077) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
 	Billing   TenantBilling      `json:"billing"`
 	CreatedAt time.Time          `json:"created_at"`
 	Id        openapi_types.UUID `json:"id"`
@@ -3441,7 +3441,7 @@ type AdminWorkspaceDetail struct {
 	} `json:"roles"`
 	TimeZone string `json:"time_zone"`
 
-	// Workspace A workspace as the admin panel lists it (decision 0076).
+	// Workspace A workspace as the admin panel lists it (decision 0077).
 	Workspace AdminWorkspace `json:"workspace"`
 }
 
@@ -3616,7 +3616,7 @@ type AvatarChoice struct {
 
 // BillingAccount defines model for BillingAccount.
 type BillingAccount struct {
-	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
+	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0077) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
 	Billing TenantBilling `json:"billing"`
 
 	// CanSubscribe Whether the owner can start a subscription now: plans are on offer, the workspace is not comped, and no subscription is active, past due or paused in Stripe.
@@ -7051,7 +7051,7 @@ type Teammate struct {
 
 // Tenant A tenant, as seen by one of its members.
 type Tenant struct {
-	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
+	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0077) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
 	Billing TenantBilling `json:"billing"`
 
 	// ChecklistHidden Whether an owner or admin hid the getting-started checklist on Today, for everyone in the tenant.
@@ -7085,7 +7085,7 @@ type Tenant struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// TenantBilling A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
+// TenantBilling A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0077) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
 type TenantBilling struct {
 	// GraceEndsAt When a late payment makes the workspace read-only; null unless `status` is `past_due`.
 	GraceEndsAt *time.Time `json:"grace_ends_at"`

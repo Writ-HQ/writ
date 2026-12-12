@@ -11,7 +11,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
 )
 
-// AccountCounts counts accounts for the admin panel (decision 0075).
+// AccountCounts counts accounts for the admin panel (decision 0076).
 type AccountCounts struct {
 	Accounts, Locked, Admins, CreatedSince int64
 }

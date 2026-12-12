@@ -6,7 +6,7 @@ import { setupView } from "./setup-view";
 
 // Changing one's own sign-in methods in Settings (decision 0069, phase
 // 2b), one's own address on the profile page (decision 0071), and a
-// platform admin suspending a workspace (decision 0076), apart
+// platform admin suspending a workspace (decision 0077), apart
 // from Next.js so that it can be tested. The API decides
 // everything: it asks who the person is before any change, and its
 // answers come back as sealed states kept in two cookies, one while it is

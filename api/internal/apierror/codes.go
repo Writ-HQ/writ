@@ -134,7 +134,7 @@ const (
 	// what is missing (409).
 	BreachIncomplete Code = oapi.ErrorCodeBreachIncomplete
 	// WorkspaceSuspended: Writ has suspended the workspace, so it can be
-	// read and exported but not changed (403, decision 0076).
+	// read and exported but not changed (403, decision 0077).
 	WorkspaceSuspended Code = oapi.ErrorCodeWorkspaceSuspended
 )
 
