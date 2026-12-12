@@ -57,4 +57,5 @@ type Tenant struct {
 	Sections          []string
 	Province          *string
 	GovernmentLevel   *string
+	SuspendedAt       *time.Time
 }

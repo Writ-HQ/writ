@@ -135,6 +135,9 @@ const (
 	// BreachIncomplete: the breach cannot be closed yet; the details name
 	// what is missing (409).
 	BreachIncomplete Code = oapi.ErrorCodeBreachIncomplete
+	// WorkspaceSuspended: Writ has suspended the workspace, so it can be
+	// read and exported but not changed (403, decision 0077).
+	WorkspaceSuspended Code = oapi.ErrorCodeWorkspaceSuspended
 )
 
 // Codes lists every error code.
@@ -183,6 +186,7 @@ var Codes = []Code{
 	AccountExists,
 	BreachClosed,
 	BreachIncomplete,
+	WorkspaceSuspended,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

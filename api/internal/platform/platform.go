@@ -48,13 +48,18 @@ var errForbidden = errors.New("platform: not a platform administrator")
 // Handler implements the admin panel's operations of
 // oapi.StrictServerInterface.
 type Handler struct {
-	db  database.Beginner
-	now func() time.Time
+	db        database.Beginner
+	confirmer Confirmer
+	inserter  jobs.Inserter
+	now       func() time.Time
 }
 
-// NewHandler returns a Handler. db is the application pool.
-func NewHandler(db database.Beginner) *Handler {
-	return &Handler{db: db, now: time.Now}
+// NewHandler returns a Handler. db is the application pool. confirmer is
+// nil when this server does not run Writ's own sign-in: suspending is then
+// 503. inserter is nil when the server sends no email: owners are then not
+// told of a suspension.
+func NewHandler(db database.Beginner, confirmer Confirmer, inserter jobs.Inserter) *Handler {
+	return &Handler{db: db, confirmer: confirmer, inserter: inserter, now: time.Now}
 }
 
 func forbidden(ctx context.Context) oapi.ForbiddenJSONResponse {

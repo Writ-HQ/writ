@@ -44,6 +44,16 @@ describe("trialDaysLeft", () => {
   });
 });
 
+describe("a suspended workspace", () => {
+  it("is read-only and says it is suspended, whatever it pays", () => {
+    const at = "2026-12-12T10:00:00Z";
+    const b = toBilling({ status: "active", trial_ends_at: null, grace_ends_at: null, read_only: true, suspended_at: at });
+    expect(b).toMatchObject({ status: "active", readOnly: true, suspended: true });
+    expect(trialBanner(b, new Date("2026-12-12T12:00:00Z"))).toEqual({ kind: "suspended" });
+    expect(toBilling({ status: "comped", trial_ends_at: null, grace_ends_at: null, read_only: false, suspended_at: null }).suspended).toBeUndefined();
+  });
+});
+
 describe("trialBanner", () => {
   it("says nothing for a comped workspace", () => {
     expect(trialBanner(COMPED, now)).toBeNull();

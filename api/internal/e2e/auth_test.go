@@ -223,7 +223,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Events:    gatherings.NewHandler(eventService),
 		Places:    geo.NewHandler(geo.NewService(db.App)),
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
-		Platform:  platform.NewHandler(db.App),
+		Platform:  platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }

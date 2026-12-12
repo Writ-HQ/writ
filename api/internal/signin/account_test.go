@@ -88,6 +88,37 @@ func TestConfirm(t *testing.T) {
 	}
 }
 
+func TestConfirmed(t *testing.T) {
+	h := newHarness(t)
+	state := h.confirmed()
+	who := h.account(withApp)
+	user := auth.User{ID: who.ID, Subject: who.Subject}
+	if !h.s.Confirmed(user, state) {
+		t.Fatal("a fresh confirmation is refused")
+	}
+	other := h.account(withPass)
+	start, err := h.confirm(withApp, "", Confirmation{})
+	halfDone := wantNext(t, start, err, NextPassword).State
+	for name, c := range map[string]struct {
+		user  auth.User
+		state string
+	}{
+		"no state":         {user, ""},
+		"not a state":      {user, "nope"},
+		"someone else's":   {auth.User{ID: other.ID, Subject: other.Subject}, state},
+		"no Zitadel id":    {auth.User{ID: who.ID}, state},
+		"a step half done": {user, halfDone},
+	} {
+		if h.s.Confirmed(c.user, c.state) {
+			t.Errorf("%s: confirmed", name)
+		}
+	}
+	h.clock = h.clock.Add(Lifetime + time.Second)
+	if h.s.Confirmed(user, state) {
+		t.Error("confirmed after the state expired")
+	}
+}
+
 func TestConfirmRefused(t *testing.T) {
 	h := newHarness(t)
 	step, _ := h.confirm(withApp, "", Confirmation{})

@@ -15,6 +15,7 @@ function harness(overrides: Partial<MethodsDeps> = {}, cookies: Partial<Record<S
     remove: async () => ({ ok: true, data: undefined }),
     startEmail: async () => ({ ok: true, data: { state: "email-1" } }),
     finishEmail: async () => ({ ok: true, data: undefined }),
+    suspend: async () => ({ ok: true, data: undefined }),
     state: (kind) => cookies[kind],
     saveState: (kind, state) => {
       cookies[kind] = state;
@@ -33,6 +34,7 @@ function harness(overrides: Partial<MethodsDeps> = {}, cookies: Partial<Record<S
     remove: (b) => (calls.push(["remove", b]), deps.remove(b)),
     startEmail: (b) => (calls.push(["startEmail", b]), deps.startEmail(b)),
     finishEmail: (b) => (calls.push(["finishEmail", b]), deps.finishEmail(b)),
+    suspend: (w, on, b) => (calls.push(["suspend", { w, on, ...b }]), deps.suspend(w, on, b)),
   };
   return { deps: spied, calls, cookies };
 }
@@ -187,5 +189,35 @@ describe("changing the address", () => {
     expect(await runMethodsStep(expired.deps, prev, form({ intent: "email_code", code: "123456" }))).toEqual({ step: "idle", error: "expired" });
     expect(expired.cookies.email).toBeUndefined();
     expect(await runMethodsStep(harness().deps, prev, form({ intent: "email_code", code: "123456" }))).toEqual({ step: "idle", error: "expired" });
+  });
+
+  const workspace = "01a26996-86f9-7e50-a72d-4fbbad2d4456";
+
+  it("suspends a workspace once the admin confirmed who they are", async () => {
+    const h = harness({ confirm: async () => ({ ok: true, data: { next: "password", state: "c-1" } }) });
+    const view = await runMethodsStep(h.deps, idle, form({ intent: "want", action: "suspend", workspace, reason: " Ticket 0042 " }));
+    expect(view).toEqual({ step: "password", wanted: { action: "suspend", workspace, reason: "Ticket 0042" } });
+
+    const next = harness({}, h.cookies);
+    expect(await runMethodsStep(next.deps, view, form({ intent: "password", password: "Fictional-1!" }))).toEqual({ step: "idle", done: "suspended" });
+    expect(next.calls.at(-1)).toEqual(["suspend", { w: workspace, on: true, reason: "Ticket 0042", confirmation: "ok-1" }]);
+  });
+
+  it("lifts a suspension without asking again while confirmed", async () => {
+    const h = harness({}, { confirmed: "ok-0" });
+    expect(await runMethodsStep(h.deps, idle, form({ intent: "want", action: "unsuspend", workspace, reason: "Ticket 0043" }))).toEqual({ step: "idle", done: "unsuspended" });
+    expect(h.calls).toEqual([["suspend", { w: workspace, on: false, reason: "Ticket 0043", confirmation: "ok-0" }]]);
+  });
+
+  it("refuses a suspension without a reason or a workspace before asking anyone", async () => {
+    for (const fields of [
+      { action: "suspend", workspace, reason: " " },
+      { action: "suspend", workspace, reason: "x".repeat(501) },
+      { action: "suspend", workspace: "../tenants", reason: "Ticket 0044" },
+    ]) {
+      const h = harness();
+      expect(await runMethodsStep(h.deps, idle, form({ intent: "want", ...fields }))).toEqual({ step: "idle", error: "invalid" });
+      expect(h.calls).toEqual([]);
+    }
   });
 });

@@ -12,7 +12,8 @@ import { redirectForProblem, requireSession } from "@/lib/auth/server";
 
 /**
  * One step of a change the person confirms first, on the page at `here`
- * (Settings -> Your sign-in, or the profile page): runMethodsStep with its
+ * (Settings -> Your sign-in, the profile page, or a workspace in the
+ * admin panel): runMethodsStep with its
  * cookies and the API, as the person. Never logs what was typed.
  */
 export async function runOwnMethodsStep(locale: Locale, here: string, prev: MethodsView, form: FormData): Promise<MethodsView> {
@@ -37,6 +38,15 @@ export async function runOwnMethodsStep(locale: Locale, here: string, prev: Meth
       remove: async (body) => checked(await callApi<unknown>(() => api.POST("/v1/me/sign-in-methods/remove", { body }))),
       startEmail: async (body) => checked(await callApi(() => api.POST("/v1/me/email", { body }))),
       finishEmail: async (body) => checked(await callApi<unknown>(() => api.POST("/v1/me/email/finish", { body }))),
+      suspend: async (workspace, suspended, body) =>
+        checked(
+          await callApi<unknown>(() =>
+            api.POST(suspended ? "/v1/admin/workspaces/{workspace_id}/suspend" : "/v1/admin/workspaces/{workspace_id}/unsuspend", {
+              params: { path: { workspace_id: workspace } },
+              body,
+            }),
+          ),
+        ),
       state: (kind) => jar.get(cookie(kind).name)?.value,
       saveState: (kind, state) => {
         const c = cookie(kind);

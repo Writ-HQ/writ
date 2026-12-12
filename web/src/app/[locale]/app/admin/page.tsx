@@ -56,11 +56,16 @@ export default async function AdminOverviewPage({ params }: Props) {
           <Stat label={t("createdThisWeek")} value={n(o.workspaces.created_this_week)} />
           <Stat label={t("trialsEnding")} value={n(o.workspaces.trials_ending_this_week)} />
         </dl>
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          <Breakdown title={t("byKind")} rows={o.workspaces.by_kind.map((k) => ({ key: k.kind, label: tk(k.kind), value: n(k.count) }))} />
-          <Breakdown title={t("byStatus")} rows={o.workspaces.by_billing_status.map((s) => ({ key: s.status, label: tb(s.status), value: n(s.count) }))} />
-        </div>
       </Card>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title={t("byKind")}>
+          <Breakdown rows={o.workspaces.by_kind.map((k) => ({ key: k.kind, label: tk(k.kind), value: n(k.count) }))} />
+        </Card>
+        <Card title={t("byStatus")}>
+          <Breakdown rows={o.workspaces.by_billing_status.map((s) => ({ key: s.status, label: tb(s.status), value: n(s.count) }))} />
+        </Card>
+      </div>
 
       <Card title={t("accounts")}>
         <dl className="grid gap-4 sm:grid-cols-4">
@@ -84,18 +89,15 @@ function Stat({ label, value, warn = false, children }: { label: string; value: 
   );
 }
 
-function Breakdown({ title, rows }: { title: string; rows: { key: string; label: string; value: string }[] }) {
+function Breakdown({ rows }: { rows: { key: string; label: string; value: string }[] }) {
   return (
-    <section>
-      <h3 className="text-[13px] font-medium text-muted">{title}</h3>
-      <ul className="mt-2 divide-y divide-line text-[13.5px]">
-        {rows.map((r) => (
-          <li key={r.key} className="flex justify-between gap-4 py-1.5">
-            <span>{r.label}</span>
-            <span className="tabular-nums">{r.value}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="divide-y divide-line text-[13.5px]">
+      {rows.map((r) => (
+        <li key={r.key} className="flex justify-between gap-4 py-2">
+          <span>{r.label}</span>
+          <span className="tabular-nums">{r.value}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
