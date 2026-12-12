@@ -27,7 +27,7 @@ func TestMain(m *testing.M) { os.Exit(dbtest.Run(m, &db)) }
 const addressesCSV = `latitude,longitude,street_no,street,city,postal_code,pruid
 45.50,-75.50,100,Example Street,Exampleton,K9Z 1A1,35
 45.51,-75.51,120,Example Street,Exampleton,K9Z 1A2,35
-45.60,-75.60,8,rue Exemple,Exampleton,K9Z1A3,35
+45.60,-75.60,8,rue Principale,Exampleton,K9Z1A3,35
 ,,9,Nowhere Street,Exampleton,,35
 `
 
@@ -36,8 +36,8 @@ const postalAreas = `{"type":"Feature","properties":{"CFSAUID":"K9Z"},"geometry"
 `
 
 const ridings = `{"type":"FeatureCollection","features":[
-{"type":"Feature","properties":{"FED_NUM":99001,"ED_NAMEE":"Example West","ED_NAMEF":"Exemple-Ouest"},"geometry":{"type":"Polygon","coordinates":[[[-76,45],[-75.55,45],[-75.55,46],[-76,46],[-76,45]]]}},
-{"type":"Feature","properties":{"FED_NUM":99002,"ED_NAMEE":"Example East","ED_NAMEF":"Exemple-Est"},"geometry":{"type":"Polygon","coordinates":[[[-75.55,45],[-75,45],[-75,46],[-75.55,46],[-75.55,45]]]}}
+{"type":"Feature","properties":{"FED_NUM":99001,"ED_NAMEE":"Example West","ED_NAMEF":"Lakeview-Ouest"},"geometry":{"type":"Polygon","coordinates":[[[-76,45],[-75.55,45],[-75.55,46],[-76,46],[-76,45]]]}},
+{"type":"Feature","properties":{"FED_NUM":99002,"ED_NAMEE":"Example East","ED_NAMEF":"Lakeview-Est"},"geometry":{"type":"Polygon","coordinates":[[[-75.55,45],[-75,45],[-75,46],[-75.55,46],[-75.55,45]]]}}
 ]}`
 
 func loadReference(t *testing.T, effective time.Time) uuid.UUID {
@@ -82,7 +82,7 @@ func TestPlacingHouseholds(t *testing.T) {
 		{"Apt 3, 110 Example Street", "Exampleton", "K9Z 1A1", "CA", geo.AccuracyStreet, "Example East"},
 		{"5 Unknown Road", "Exampleton", "K9Z 9Z9", "CA", geo.AccuracyPostalArea, "Example East"},
 		{"100 Example Street", "Some Other Name", "K9Z 1A1", "CA", geo.AccuracyAddress, "Example East"},
-		{"8 Rue Exemple", "EXAMPLETON", "", "CA", geo.AccuracyAddress, "Example West"},
+		{"8 Rue Principale", "EXAMPLETON", "", "CA", geo.AccuracyAddress, "Example West"},
 		{"1 Example Avenue", "Example City", "12345", "US", geo.AccuracyNone, ""},
 	}
 	ids := make([]uuid.UUID, len(homes))
@@ -165,7 +165,7 @@ func TestPlacingHouseholds(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if names[ids[4]] != [2]string{"Example West", "Exemple-Ouest"} || len(names) != 5 {
+		if names[ids[4]] != [2]string{"Example West", "Lakeview-Ouest"} || len(names) != 5 {
 			t.Errorf("riding names for the export = %v", names)
 		}
 		return nil

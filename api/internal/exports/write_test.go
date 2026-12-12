@@ -191,13 +191,13 @@ func TestRidingColumn(t *testing.T) {
 	home := uuid.New()
 	for language, want := range map[string][]string{
 		"en": {"Riding", "Example East", ""},
-		"fr": {"Circonscription", "Exemple-Est", ""},
+		"fr": {"Circonscription", "Lakeview-Est", ""},
 	} {
 		s := newSheet(language, nil, MaxFileBytes)
 		var asked []uuid.UUID
 		s.ridings = func(households []uuid.UUID) (map[uuid.UUID][2]string, error) {
 			asked = households
-			return map[uuid.UUID][2]string{home: {"Example East", "Exemple-Est"}}, nil
+			return map[uuid.UUID][2]string{home: {"Example East", "Lakeview-Est"}}, nil
 		}
 		people := []contacts.Person{
 			{FirstName: "Alex", Household: &contacts.Household{ID: home, Address: contacts.Address{Line1: "100 Example Street", Country: "CA"}}},

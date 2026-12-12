@@ -122,7 +122,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck // read only
 	pool, err := database.Open(ctx, url)
 	if err != nil {
 		return err

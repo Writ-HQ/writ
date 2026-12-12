@@ -89,7 +89,7 @@ type sheet struct {
 	// English and French (geo.RidingNames); nil where Writ has no
 	// boundaries, and the file has no Riding column.
 	ridings func(households []uuid.UUID) (map[uuid.UUID][2]string, error)
-	rows []sheetRow
+	rows    []sheetRow
 	// size is roughly how many bytes the file will take.
 	size      int
 	maxEmails int

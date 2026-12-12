@@ -22,7 +22,7 @@ func seedRiding(t *testing.T) (setID, districtID uuid.UUID) {
 		t.Fatal(err)
 	}
 	if err := db.Superuser.QueryRow(ctx, `INSERT INTO electoral_districts (set_id, code, name_en, name_fr, area)
-		VALUES ($1, '99001', 'Example Riding', 'Circonscription exemple',
+		VALUES ($1, '99001', 'Lakeview', 'Circonscription de Lakeview',
 		postgis.ST_Multi(postgis.ST_GeomFromText('POLYGON((-76 45, -75 45, -75 46, -76 46, -76 45))', 4326))) RETURNING id`, setID).Scan(&districtID); err != nil {
 		t.Fatal(err)
 	}
@@ -52,10 +52,10 @@ func TestPlaces(t *testing.T) {
 		if len(sets) != 1 || sets[0].Id != setID || sets[0].Districts != 1 || sets[0].Province != nil || sets[0].Level != oapi.DistrictsFederal {
 			t.Fatalf("sets = %+v", sets)
 		}
-		rec = call(t, api, staff, http.MethodGet, base+"/district-sets/"+setID.String()+"/districts?q=exemple", nil)
+		rec = call(t, api, staff, http.MethodGet, base+"/district-sets/"+setID.String()+"/districts?q=lakeview", nil)
 		requireStatus(t, rec, http.StatusOK)
 		if ds := decode[struct{ Data []oapi.District }](t, rec).Data; len(ds) != 1 || ds[0].Id != districtID {
-			t.Errorf("ridings matching exemple = %+v", ds)
+			t.Errorf("ridings matching lakeview = %+v", ds)
 		}
 		rec = call(t, api, staff, http.MethodGet, base+"/district-sets/"+setID.String()+"/districts?q=nowhere", nil)
 		requireStatus(t, rec, http.StatusOK)
@@ -76,7 +76,7 @@ func TestPlaces(t *testing.T) {
 		requireError(t, call(t, api, admin, http.MethodPut, base+"/riding", map[string]any{"district_id": uuid.New()}), http.StatusUnprocessableEntity, apierror.ValidationFailed)
 		rec = call(t, api, admin, http.MethodPut, base+"/riding", map[string]any{"district_id": districtID})
 		requireStatus(t, rec, http.StatusOK)
-		if r := decode[oapi.RidingSetting](t, rec); r.Riding == nil || r.Riding.Id != districtID || r.Riding.NameFr != "Circonscription exemple" || r.Riding.Set.Id != setID {
+		if r := decode[oapi.RidingSetting](t, rec); r.Riding == nil || r.Riding.Id != districtID || r.Riding.NameFr != "Circonscription de Lakeview" || r.Riding.Set.Id != setID {
 			t.Fatalf("chosen riding = %+v", r.Riding)
 		}
 		rec = call(t, api, staff, http.MethodGet, base+"/riding", nil)

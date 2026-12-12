@@ -62,7 +62,7 @@ func TestMunicipalityKey(t *testing.T) {
 		"St. John's":         "saint johns",
 		"Saint Johns":        "saint johns",
 		"Montréal":           "montreal",
-		"Ste-Anne-des-Monts": "sainte anne des monts",
+		"Ste-Anne-des-Monts": "sainte anne des monts", //nolint:misspell // a French place name
 		"Trois-Rivières":     "trois rivieres",
 		"  OTTAWA ":          "ottawa",
 	}
