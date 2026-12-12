@@ -47,6 +47,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/petitions"
+	"github.com/Writ-HQ/writ/api/internal/platform"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/social"
 	"github.com/Writ-HQ/writ/api/internal/starter"
@@ -222,6 +223,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Events:    gatherings.NewHandler(eventService),
 		Places:    geo.NewHandler(geo.NewService(db.App)),
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
+		Platform:  platform.NewHandler(db.App),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }

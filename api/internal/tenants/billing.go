@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/Writ-HQ/writ/api/internal/adminlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
@@ -182,7 +183,13 @@ func (s *Service) SetBilling(ctx context.Context, user auth.User, tenantID uuid.
 		found, err = tenantsdb.New(tx).SetTenantBilling(ctx, tenantsdb.SetTenantBillingParams{
 			TenantID: tenantID, Status: string(status), TrialEndsAt: trialEndsAt, Reason: reason,
 		})
-		return err
+		if err != nil || !found {
+			return err
+		}
+		return adminlog.Record(ctx, tx, adminlog.Event{
+			Action: adminlog.WorkspaceBillingSet, Target: adminlog.TargetTenant, TargetID: tenantID, TenantID: tenantID,
+			Reason: reason, Metadata: map[string]any{"status": string(status)},
+		})
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "42501" {
