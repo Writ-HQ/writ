@@ -5493,7 +5493,7 @@ type MapCell struct {
 	Households int     `json:"households"`
 	Lat        float64 `json:"lat"`
 
-	// Lon The cell's centre, not any household's.
+	// Lon The average point of the cell's people when it holds five households or more, so the count sits where they are; otherwise the cell's centre. Never one household's point.
 	Lon float64 `json:"lon"`
 
 	// People People matched; on the `cases` layer, people with a matching case.

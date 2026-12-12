@@ -117,8 +117,11 @@ behind it without changing anything else.
   (0-22) and either the list filter (`people`, the same block as
   ListPeople's, which a test keeps equal) or the cases filter (status
   open or waiting, topic, assignee). It counts households and people in
-  squares of `360*64/(512*2^zoom)` degrees, about 64 pixels, and returns
-  each square's centre, never a household's point. At most 4,000
+  squares of `360*64/(512*2^zoom)` degrees, about 64 pixels. A square
+  of five households or more is shown at its people's average point, so
+  the count sits where they are and stays put as the map zooms; a square
+  of fewer is shown at its centre, since an average of one or two could
+  give a household's point away. Never a household's point. At most 4,000
   squares; `truncated` says there were more. From zoom 16 it returns
   households instead, at most 500, with their people's ids and names
   (the page shows names only for the one selected). Households placed

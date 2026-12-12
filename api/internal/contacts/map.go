@@ -21,11 +21,14 @@ type Box struct {
 }
 
 // MapCell counts the people matched in one square of the grid: X and Y
-// are the square's number from 0°, west to east and south to north.
+// are the square's number from 0°, west to east and south to north, and
+// MeanLon and MeanLat the average point of those people. The caller
+// decides whether a cell holds enough households to show it.
 type MapCell struct {
-	X, Y       int64
-	Households int
-	People     int
+	X, Y             int64
+	Households       int
+	People           int
+	MeanLon, MeanLat float64
 }
 
 // MapHousehold is one household and the people matched in it, for the
@@ -78,7 +81,7 @@ func MapCells(ctx context.Context, tx pgx.Tx, box Box, grid float64, f MapFilter
 	}
 	cells = make([]MapCell, len(rows))
 	for i, r := range rows {
-		cells[i] = MapCell{X: r.CellX, Y: r.CellY, Households: int(r.Households), People: int(r.People)}
+		cells[i] = MapCell{X: r.CellX, Y: r.CellY, Households: int(r.Households), People: int(r.People), MeanLon: r.MeanLon, MeanLat: r.MeanLat}
 	}
 	return cells, more, nil
 }

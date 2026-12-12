@@ -6,8 +6,9 @@
 
 -- name: MapCells :many
 -- The people matched whose household is in the box, counted in square
--- cells of grid degrees. person_ids, when set, keeps only those people
--- (the cases layer).
+-- cells of grid degrees, with the average point of those people (which
+-- the geo module shows only for a cell of several households). person_ids,
+-- when set, keeps only those people (the cases layer).
 WITH placed AS (
 	SELECT pl.household_id::uuid AS household_id, pl.lon::float8 AS lon, pl.lat::float8 AS lat
 	FROM household_points_in(sqlc.arg(west)::float8, sqlc.arg(south)::float8, sqlc.arg(east)::float8, sqlc.arg(north)::float8) AS pl (household_id, lon, lat)
@@ -15,7 +16,9 @@ WITH placed AS (
 SELECT floor(pl.lon / sqlc.arg(grid)::float8)::bigint AS cell_x,
 	floor(pl.lat / sqlc.arg(grid)::float8)::bigint AS cell_y,
 	count(DISTINCT p.household_id)::bigint AS households,
-	count(*)::bigint AS people
+	count(*)::bigint AS people,
+	avg(pl.lon)::float8 AS mean_lon,
+	avg(pl.lat)::float8 AS mean_lat
 FROM people p
 JOIN placed pl ON pl.household_id = p.household_id
 WHERE p.deleted_at IS NULL

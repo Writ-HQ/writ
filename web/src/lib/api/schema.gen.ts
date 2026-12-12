@@ -5402,7 +5402,7 @@ export interface components {
         MapCell: {
             /**
              * Format: double
-             * @description The cell's centre, not any household's.
+             * @description The average point of the cell's people when it holds five households or more, so the count sits where they are; otherwise the cell's centre. Never one household's point.
              */
             lon: number;
             /** Format: double */

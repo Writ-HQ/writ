@@ -36,6 +36,10 @@ const (
 	// cellPixels is a cell's size on the screen: maps draw the world 512
 	// pixels wide at zoom 0.
 	cellPixels = 64
+	// MeanHouseholds is how many households a cell needs before its
+	// people's average point is shown instead of its centre: an average
+	// of fewer could come close to giving one household's point away.
+	MeanHouseholds = 5
 )
 
 // Map layers.
@@ -55,8 +59,10 @@ type MapQuery struct {
 	Cases cases.MapFilter
 }
 
-// MapCell counts the people in one square: Lon and Lat are its centre,
-// never a household's point.
+// MapCell counts the people in one square. Lon and Lat are the average
+// point of its people when it holds MeanHouseholds households or more, so
+// that the count sits where they are and stays there as the map zooms;
+// otherwise its centre. Never a household's point.
 type MapCell struct {
 	Lon, Lat   float64
 	Households int
@@ -152,10 +158,7 @@ func (s *Service) Map(ctx context.Context, user auth.User, m tenants.Membership,
 			return err
 		}
 		for _, c := range cells {
-			out.Cells = append(out.Cells, MapCell{
-				Lon: (float64(c.X) + 0.5) * out.Grid, Lat: (float64(c.Y) + 0.5) * out.Grid,
-				Households: c.Households, People: c.People,
-			})
+			out.Cells = append(out.Cells, cellOf(c, out.Grid))
 		}
 		out.Truncated = out.Truncated || more
 		return nil
@@ -223,4 +226,14 @@ func (s *Service) DistrictAt(ctx context.Context, user auth.User, m tenants.Memb
 		return nil
 	})
 	return out, wrap("finding the riding at a point", err)
+}
+
+// cellOf places a cell: at its people's average point when it holds
+// MeanHouseholds households or more, otherwise at its centre.
+func cellOf(c contacts.MapCell, grid float64) MapCell {
+	cell := MapCell{Lon: (float64(c.X) + 0.5) * grid, Lat: (float64(c.Y) + 0.5) * grid, Households: c.Households, People: c.People}
+	if c.Households >= MeanHouseholds {
+		cell.Lon, cell.Lat = c.MeanLon, c.MeanLat
+	}
+	return cell
 }
