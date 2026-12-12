@@ -4156,17 +4156,13 @@
     },
     "profile": {
       "title": "Profil",
-      "description": "Votre compte, la langue d’affichage de Writ et les espaces de travail dont vous faites partie.",
-      "accountTitle": "Votre compte",
-      "accountBody": "Vous vous connectez à Writ avec ce compte. Votre nom et votre courriel en proviennent; modifiez-les là.",
-      "name": "Nom",
+      "description": "Votre nom et votre courriel, votre façon de vous connecter, la langue d’affichage de Writ et les espaces de travail dont vous faites partie.",
+      "accountTitle": "Votre nom",
+      "accountBody": "Comment votre équipe vous voit dans Writ : sur les dossiers, les tâches, les publications et le journal d’activité.",
       "noName": "Aucun nom fourni",
-      "email": "Courriel",
       "noEmail": "Aucun courriel vérifié",
-      "manage": "Gérer votre compte ↗",
-      "securityTitle": "Mot de passe et vérification en deux étapes",
-      "securityBody": "Tout compte Writ exige la vérification en deux étapes. Changez votre mot de passe, ou ajoutez ou retirez un moyen de vérification, dans votre compte de connexion.",
-      "manageSecurity": "Changer le mot de passe ou la vérification ↗",
+      "securityTitle": "Connexion et vérification en deux étapes",
+      "securityBody": "Tout compte Writ exige une deuxième étape. Ajoutez ou retirez des clés d’accès, une application d’authentification ou des clés de sécurité dans les paramètres.",
       "languageTitle": "Langue",
       "languageBody": "La langue d’affichage de Writ sur cet appareil.",
       "workspacesTitle": "Vos espaces de travail",
@@ -4174,7 +4170,52 @@
       "current": "Actuel",
       "signOutTitle": "Déconnexion",
       "signOutBody": "Vous déconnecte de Writ sur cet appareil.",
-      "signOut": "Se déconnecter"
+      "signOut": "Se déconnecter",
+      "givenName": "Prénom",
+      "familyName": "Nom de famille",
+      "saveName": "Enregistrer le nom",
+      "nameSaved": "Votre nom est enregistré.",
+      "nameInvalid": "Entrez un nom d’au plus 100 caractères.",
+      "emailTitle": "Adresse courriel",
+      "emailBody": "Les courriels de Writ arrivent ici, et vous vous connectez avec elle. Pour la changer, vous confirmez votre identité, puis vous entrez un code envoyé à la nouvelle adresse.",
+      "currentEmail": "Actuellement :",
+      "changeEmail": "Changer de courriel",
+      "changeEmailBody": "Entrez la nouvelle adresse. Nous vous demanderons de confirmer votre identité, puis nous y enverrons un code à six chiffres.",
+      "newEmail": "Nouvelle adresse courriel",
+      "sendCode": "Continuer",
+      "emailCodeTitle": "Entrez le code",
+      "emailCodeSent": "Nous avons envoyé un code à six chiffres à {email}. Il fonctionne pendant 30 minutes. Si rien n’arrive, vérifiez vos courriels indésirables.",
+      "emailCodeLabel": "Code reçu par courriel",
+      "emailFinish": "Changer l’adresse",
+      "emailChanged": "Votre adresse courriel est changée. Nous avons aussi prévenu votre ancienne adresse.",
+      "emailInvalid": "Cette adresse ne peut pas être utilisée. Vérifiez-la, et assurez-vous que ce n’est pas celle que vous avez déjà.",
+      "methodsPasskeys": "{count, plural, =0 {Aucune clé d’accès} one {# clé d’accès} other {# clés d’accès}}",
+      "methodsApp": "{on, select, true {Application d’authentification activée} other {Aucune application d’authentification}}",
+      "methodsKeys": "{count, plural, =0 {Aucune clé de sécurité} one {# clé de sécurité} other {# clés de sécurité}}",
+      "manageSignIn": "Gérer votre connexion",
+      "leave": "Quitter",
+      "leaveTitle": "Quitter {name}?",
+      "leaveBody": "Vous perdrez aussitôt l’accès à ses personnes, dossiers et messages. Un propriétaire ou un administrateur peut vous inviter de nouveau.",
+      "leaveConfirm": "Quitter l’espace",
+      "left": "Vous avez quitté {name}.",
+      "avatar": {
+        "edit": "Modifier",
+        "open": "Choisir votre visage",
+        "title": "Choisir votre visage",
+        "body": "Choisissez n’importe quel visage. Il s’affiche à côté de votre nom dans Writ.",
+        "isDefault": "Le visage que Writ a choisi pour vous",
+        "tabs": {
+          "women": "Femmes",
+          "men": "Hommes",
+          "characters": "Personnages"
+        },
+        "useDefault": "Reprendre le visage choisi par Writ",
+        "cancel": "Annuler",
+        "save": "Enregistrer le visage",
+        "saved": "Votre visage est enregistré.",
+        "isChosen": "Votre choix",
+        "face": "Visage {n}"
+      }
     },
     "activity": {
       "title": "Journal d’activité",
@@ -5697,6 +5738,12 @@
           "british_columbia": "Commissariat à l’information et à la protection de la vie privée de la Colombie-Britannique"
         }
       }
+    },
+    "signOut": {
+      "title": "Vous déconnecter de Writ?",
+      "body": "Il vous faudra votre mot de passe et votre deuxième étape, ou votre clé d’accès, pour vous reconnecter.",
+      "cancel": "Rester connecté",
+      "confirm": "Se déconnecter"
     }
   },
   "About": {

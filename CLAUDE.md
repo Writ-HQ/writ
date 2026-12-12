@@ -127,7 +127,16 @@ instance allows. A person manages their own in Settings -> Your sign-in
 (phase 2b; /app/settings/sign-in, /v1/me/sign-in-methods): the API asks
 who they are first (passkey, or password and second step; good for ten
 minutes), refuses to remove the last way in (409 last_sign_in_method),
-and records each change as a security event. Forgotten passwords are in
+and records each change as a security event. The profile page
+(/app/profile; decision 0071) changes one's own name (PUT
+/v1/me/profile, written to users at once) and address (POST /v1/me/email
+and /email/finish: the same who-are-you step, then a code to the new
+address through sign_ups; Zitadel hears only once it is right; security
+event profile.email_changed; job signin.email_changed tells the old
+address, sealed), lists sign-in methods and workspaces (leave), and
+shows a face from @winkfold/avatars picked by user id, or one the person
+chose from all 118 in a window (women, men, characters; users.avatar,
+PUT /v1/me/avatar; decision 0073); signing out asks first. Forgotten passwords are in
 (phase 3; /forgot-password and /reset-password#token; POST
 /v1/sign-in/forgot-password, /reset-password/check and /reset-password):
 the API seals Zitadel's code into the link and the worker emails it

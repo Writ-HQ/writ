@@ -40,6 +40,9 @@ type User struct {
 	PlatformAdmin bool
 	// Subject is the user's id at the identity provider.
 	Subject string
+	// Avatar is the face the user chose (decision 0073), such as
+	// "profiles/flower-bob"; nil for the default.
+	Avatar *string
 }
 
 type userKey struct{}
@@ -174,7 +177,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 	}
 	return User{
 		ID: row.ID, Email: row.Email, DisplayName: row.DisplayName, Locale: row.Locale,
-		PlatformAdmin: row.PlatformAdmin, Subject: row.ExternalAuthID,
+		PlatformAdmin: row.PlatformAdmin, Subject: row.ExternalAuthID, Avatar: row.Avatar,
 	}, nil
 }
 

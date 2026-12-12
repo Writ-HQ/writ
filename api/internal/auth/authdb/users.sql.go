@@ -13,7 +13,7 @@ import (
 )
 
 const getUser = `-- name: GetUser :one
-SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin FROM users
+SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar FROM users
 WHERE id = $1
 `
 
@@ -32,6 +32,7 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.ProfileSyncedAt,
 		&i.DisabledAt,
 		&i.PlatformAdmin,
+		&i.Avatar,
 	)
 	return i, err
 }
@@ -144,7 +145,7 @@ func (q *Queries) LockCurrentUser(ctx context.Context) (uuid.UUID, error) {
 
 const provisionUser = `-- name: ProvisionUser :one
 
-SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin FROM provision_user(
+SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar FROM provision_user(
 	$1,
 	$2,
 	$3,
@@ -186,6 +187,7 @@ func (q *Queries) ProvisionUser(ctx context.Context, arg ProvisionUserParams) (U
 		&i.ProfileSyncedAt,
 		&i.DisabledAt,
 		&i.PlatformAdmin,
+		&i.Avatar,
 	)
 	return i, err
 }
@@ -216,6 +218,22 @@ func (q *Queries) SetAccountDisabled(ctx context.Context, arg SetAccountDisabled
 	return i, err
 }
 
+const setCurrentUserAvatar = `-- name: SetCurrentUserAvatar :execrows
+UPDATE users
+SET avatar = $1
+WHERE id = current_user_id()
+`
+
+// SetCurrentUserAvatar sets or clears (NULL) the caller's chosen face.
+// Runs inside database.WithUser.
+func (q *Queries) SetCurrentUserAvatar(ctx context.Context, avatar *string) (int64, error) {
+	result, err := q.db.Exec(ctx, setCurrentUserAvatar, avatar)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setCurrentUserEmail = `-- name: SetCurrentUserEmail :exec
 UPDATE users SET email = $1 WHERE id = current_user_id()
 `
@@ -235,7 +253,7 @@ SET email             = COALESCE($1, email),
     locale            = COALESCE($3, locale),
     profile_synced_at = $4::timestamptz
 WHERE id = current_user_id()
-RETURNING id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin
+RETURNING id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar
 `
 
 type SyncCurrentUserProfileParams struct {
@@ -269,6 +287,7 @@ func (q *Queries) SyncCurrentUserProfile(ctx context.Context, arg SyncCurrentUse
 		&i.ProfileSyncedAt,
 		&i.DisabledAt,
 		&i.PlatformAdmin,
+		&i.Avatar,
 	)
 	return i, err
 }
