@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { AbuseLink } from "@/components/abuse-contact";
+import { CookieSettingsButton } from "@/components/cookie-consent";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { MapleLeafRed } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
@@ -16,16 +17,18 @@ import { useStart } from "./start";
 // link columns starting 417px in, 32px apart; notes 56px below them in two
 // columns; then a closing line in large type.
 
-type FooterLink = { label: string; href?: string };
+type FooterLink = { label: string; href?: string; node?: ReactNode };
+
+const linkClass = "inline-block text-left text-base leading-[21px] font-medium text-white hover:text-white/70";
 
 function LinkColumn({ title, links, children }: { title: string; links: FooterLink[]; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-base leading-[21px] font-normal text-white/60">{title}</h2>
       <ul className="flex flex-col gap-2 border-l border-white pl-4">
-        {links.map(({ label, href }) => (
+        {links.map(({ label, href, node }) => (
           <li key={label}>
-            {href ? (
+            {node ?? (href ? (
               <Link href={href} className="inline-block text-base leading-[21px] font-medium text-white hover:text-white/70">
                 {label}
               </Link>
@@ -33,7 +36,7 @@ function LinkColumn({ title, links, children }: { title: string; links: FooterLi
               <button type="button" className="inline-block text-left text-base leading-[21px] font-medium text-white hover:text-white/70">
                 {label}
               </button>
-            )}
+            ))}
           </li>
         ))}
       </ul>
@@ -89,6 +92,7 @@ export function Footer() {
                   { label: f("acceptableUse"), href: "/acceptable-use" },
                   { label: f("privacyPolicy"), href: "/privacy" },
                   { label: f("cookies"), href: "/cookies" },
+                  { label: "cookie-settings", node: <CookieSettingsButton className={linkClass} /> },
                   { label: f("subprocessors"), href: "/subprocessors" },
                 ]}
               />

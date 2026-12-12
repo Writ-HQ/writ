@@ -331,20 +331,29 @@ export const fr: Record<LegalSlug, LegalDoc> = {
 
   cookies: {
     title: "Politique relative aux témoins",
-    description: "Le témoin qu’utilise ce site Web, et ce qu’il n’utilise pas.",
+    description: "Les témoins qu’utilise ce site Web, et ce qu’il n’utilise pas.",
     intro: [
-      "Ce site Web utilise un seul témoin (cookie), pour mémoriser la langue que vous avez choisie. Il n’utilise aucun témoin d’analyse, de publicité ou de médias sociaux, et il ne vous suit pas sur d’autres sites Web.",
+      "Ce site Web utilise deux témoins (cookies) : l’un mémorise la langue que vous avez choisie, l’autre votre réponse à la fenêtre sur les témoins. Il n’utilise aucun témoin d’analyse, de publicité ou de médias sociaux, et il ne vous suit pas sur d’autres sites Web.",
     ],
     sections: [
       {
-        title: "Le témoin que nous utilisons",
+        title: "Les témoins que nous utilisons",
         body: [
           {
             table: {
               head: ["Nom", "Rôle", "Type", "Durée"],
-              rows: [["NEXT_LOCALE", "Mémorise si vous lisez en anglais ou en français.", "Nécessaire au fonctionnement du site; installé par ce site Web", "Jusqu’à la fermeture de votre navigateur"]],
+              rows: [
+                ["NEXT_LOCALE", "Mémorise si vous lisez en anglais ou en français.", "Nécessaire au fonctionnement du site; installé par ce site Web", "Jusqu’à la fermeture de votre navigateur"],
+                ["writ-cookie-choice", "Mémorise si vous avez choisi « Tout accepter » ou « Nécessaires seulement », pour que la fenêtre ne vous le redemande pas.", "Nécessaire au fonctionnement du site; installé par ce site Web", "180 jours"],
+              ],
             },
           },
+        ],
+      },
+      {
+        title: "Rapports d’erreur",
+        body: [
+          "Si vous choisissez « Tout accepter », votre navigateur nous envoie un rapport quand une page de ce site Web ne fonctionne pas, pour que nous puissions la corriger. Les noms, les adresses courriel, les détails de la requête et les messages sont retirés avant l’envoi, et aucun témoin n’est installé pour cela. Avec « Nécessaires seulement », aucun rapport n’est envoyé. Vous pouvez changer votre réponse à tout moment avec « Paramètres des témoins », au bas de chaque page.",
         ],
       },
       {
@@ -365,7 +374,7 @@ export const fr: Record<LegalSlug, LegalDoc> = {
       },
       {
         title: "Modifications et coordonnées",
-        body: ["Si nous commençons à utiliser un autre témoin, nous l’indiquerons d’abord ici. Questions : {privacyEmail}."],
+        body: ["Si nous commençons à utiliser un autre témoin, nous l’indiquerons d’abord ici, et vous le redemanderons s’il n’est pas nécessaire au fonctionnement du site. Questions : {privacyEmail}."],
       },
     ],
   },

@@ -892,6 +892,13 @@
       "link": "Report abuse"
     }
   },
+  "Cookies": {
+    "title": "Cookies on Writ",
+    "body": "Writ uses only the cookies this site needs to work, such as the one that remembers your language. With “Accept all”, your browser also sends us a report when a page breaks, with names, email addresses and messages removed. No analytics, advertising or tracking. <policy>Cookie policy</policy>",
+    "acceptAll": "Accept all",
+    "necessaryOnly": "Necessary only",
+    "settings": "Cookie settings"
+  },
   "Manifesto": {
     "metaTitle": "Our manifesto",
     "metaDescription": "Why we are building Writ: reaching people around a cause, without the extra work.",
