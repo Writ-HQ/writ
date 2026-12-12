@@ -30,6 +30,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/files/scan"
 	"github.com/Writ-HQ/writ/api/internal/forms"
+	"github.com/Writ-HQ/writ/api/internal/gatherings"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/mailin"
@@ -220,6 +221,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &forms.LinkWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &shifts.LinkWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &petitions.LinkWorker{DB: pool, Mailer: mailer})
+	// Events (decision 0071): links to confirm, notices, reminders and
+	// cancellations.
+	river.AddWorker(workers, &gatherings.LinkWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &gatherings.NoticeWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &gatherings.CancelledWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &gatherings.ReminderScanWorker{DB: pool})
+	river.AddWorker(workers, &gatherings.RemindersWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: pool, Mailer: mailer})
 	resets := auth.NewPasswordResets(pool)
 	resetLinks, err := signin.NewResetLinkWorker(resets, mailer, signInKey)
@@ -269,6 +277,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		// Trial notices (decision 0064) only where email is set up: a
 		// notice is recorded as it goes, so none is lost meanwhile.
 		periodic = append(periodic, messaging.TrialScanJob())
+		// Event reminders (decision 0071): each is recorded as it goes.
+		periodic = append(periodic, gatherings.ReminderScanJob())
 	}
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter, periodic...)
 	if err != nil {

@@ -76,7 +76,7 @@ func TestPreviewWorkspaceSetup(t *testing.T) {
 	}
 
 	p = previewSetup(t, api, admin, map[string]any{"kind": "office", "goals": []string{"requests", "signups"}, "languages": []string{"fr"}})
-	if !slices.Equal(p.Sections, []oapi.Section{oapi.SectionCasework, oapi.SectionTasks, oapi.SectionForms}) {
+	if !slices.Equal(p.Sections, []oapi.Section{oapi.SectionCasework, oapi.SectionTasks, oapi.SectionForms, oapi.SectionEvents}) {
 		t.Errorf("sections = %v", p.Sections)
 	}
 	var housing, form *oapi.StarterItem
@@ -125,7 +125,7 @@ func TestCreateWorkspaceWithSetup(t *testing.T) {
 	// province's clock, and the sections the goals chose.
 	if tenant.DefaultLocale != "fr" || tenant.TimeZone != "America/Halifax" || tenant.Province == nil || *tenant.Province != "NS" ||
 		tenant.GovernmentLevel == nil || *tenant.GovernmentLevel != "provincial" || tenant.Sections == nil ||
-		!slices.Equal(*tenant.Sections, []oapi.Section{oapi.SectionCasework, oapi.SectionTasks, oapi.SectionEmail, oapi.SectionForms}) {
+		!slices.Equal(*tenant.Sections, []oapi.Section{oapi.SectionCasework, oapi.SectionTasks, oapi.SectionEmail, oapi.SectionForms, oapi.SectionEvents}) {
 		t.Errorf("tenant = %+v", tenant)
 	}
 

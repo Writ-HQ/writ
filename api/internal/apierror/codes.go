@@ -63,6 +63,8 @@ const (
 	AudienceTooSmall Code = oapi.ErrorCodeAudienceTooSmall
 	// ShiftFull: no place is left on a volunteer shift (decision 0063).
 	ShiftFull Code = oapi.ErrorCodeShiftFull
+	// EventFull: no place is left at an event (decision 0071).
+	EventFull Code = oapi.ErrorCodeEventFull
 	// ReplyWindowClosed: Meta allows replies only within 24 hours of the
 	// person's last message (409).
 	ReplyWindowClosed Code = oapi.ErrorCodeReplyWindowClosed
@@ -156,6 +158,7 @@ var Codes = []Code{
 	NoRecipients,
 	AudienceTooSmall,
 	ShiftFull,
+	EventFull,
 	ReplyWindowClosed,
 	PersonErased,
 	CommentUnavailable,

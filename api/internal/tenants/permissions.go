@@ -145,6 +145,13 @@ const (
 	// BillingManage: subscribe the workspace to Writ, and manage the
 	// subscription in Stripe's portal (decision 0065). Owners only.
 	BillingManage Permission = "billing.manage"
+	// EventRead: see events and who answered them (decision 0071).
+	EventRead Permission = "event.read"
+	// EventWrite: add, change and cancel events, add people to them and
+	// check them in.
+	EventWrite Permission = "event.write"
+	// EventManage: delete events.
+	EventManage Permission = "event.manage"
 	// BreachReport: report a possible breach of personal information, which
 	// tells the owners (decision 0070). Anyone on the team may, as anyone
 	// may notice one.
@@ -167,7 +174,8 @@ var rolePermissions = map[Role][]Permission{
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
 		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage,
 		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
-		PetitionRead, PetitionWrite, PetitionManage, BillingManage, BreachReport, BreachManage},
+		PetitionRead, PetitionWrite, PetitionManage, BillingManage, BreachReport, BreachManage,
+		EventRead, EventWrite, EventManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
@@ -175,12 +183,14 @@ var rolePermissions = map[Role][]Permission{
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
 		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage,
 		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
-		PetitionRead, PetitionWrite, PetitionManage, BreachReport},
+		PetitionRead, PetitionWrite, PetitionManage, BreachReport,
+		EventRead, EventWrite, EventManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
 		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest, MembershipRead, MembershipWrite,
-		ShiftRead, ShiftWrite, PetitionRead, PetitionWrite, BreachReport},
+		ShiftRead, ShiftWrite, PetitionRead, PetitionWrite, BreachReport,
+		EventRead, EventWrite},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead, BreachReport},

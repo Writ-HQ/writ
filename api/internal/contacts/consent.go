@@ -58,7 +58,10 @@ const (
 	// SourcePetition is ticking "keep me informed" on a petition's page
 	// (decision 0068).
 	SourcePetition ConsentSource = "petition"
-	SourceOther    ConsentSource = "other"
+	// SourceEvent is ticking "keep me informed" on an event's page
+	// (decision 0071).
+	SourceEvent ConsentSource = "event"
+	SourceOther ConsentSource = "other"
 )
 
 // sourcesStaffMayRecord are the sources a member of the team may give.
