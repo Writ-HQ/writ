@@ -37,12 +37,27 @@ export function tileUrl(apiBase: string): string {
 
 /**
  * The basemap's layers in the reader's language, every label in FONT, and
- * none that draws an icon (the web app has no sprite sheet).
+ * no icons (the web app has no sprite sheet): a label layer keeps its text
+ * without its icon (town names, highway numbers, places), and a layer that
+ * is only an icon (one-way arrows) is left out.
  */
 export function basemapLayers(lang: "en" | "fr"): LayerSpecification[] {
-  return layers(BASEMAP, namedFlavor("light"), { lang })
-    .filter((l) => !("layout" in l && l.layout && "icon-image" in l.layout))
-    .map((l) => (l.type === "symbol" ? { ...l, layout: { ...l.layout, "text-font": [FONT] } } : l));
+  return layers(BASEMAP, namedFlavor("light"), { lang }).flatMap((l): LayerSpecification[] => {
+    if (l.type !== "symbol") return [l];
+    const layout = withoutIcon(l.layout ?? {});
+    if (!("text-field" in layout)) return [];
+    return [{ ...l, layout: { ...layout, "text-font": [FONT] }, paint: withoutIcon(l.paint ?? {}) }];
+  });
+}
+
+/** A layer's layout or paint without its icon-* properties. */
+function withoutIcon<T extends object>(props: T): T {
+  return Object.fromEntries(Object.entries(props).filter(([k]) => !k.startsWith("icon-"))) as T;
+}
+
+/** The address of MapLibre's worker: the web app's copy, named by its version so a browser never keeps an old one. */
+export function workerUrl(origin: string, version: string): string {
+  return `${origin.replace(/\/+$/, "")}/map/maplibre-gl-worker.mjs?v=${encodeURIComponent(version)}`;
 }
 
 /** The map's style: the basemap from the API and glyphs from origin (this web app). */

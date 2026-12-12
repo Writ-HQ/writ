@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { basemapLayers, boundsOfShape, boxOf, FONT, mapStyle, pointsOf, queryOf, shapeZoomFor, tileUrl, totals, zoomOf, type MapCells } from "./map";
+import { basemapLayers, boundsOfShape, boxOf, FONT, mapStyle, pointsOf, queryOf, shapeZoomFor, tileUrl, totals, workerUrl, zoomOf, type MapCells } from "./map";
 
 const API = "https://api.example.test";
 const WEB = "https://app.example.test";
@@ -27,10 +27,18 @@ describe("the basemap asks no one but Writ", () => {
     }
   });
 
+  it("runs MapLibre's worker from the web app's own copy", () => {
+    expect(workerUrl(`${WEB}/`, "6.22.0")).toBe("https://app.example.test/map/maplibre-gl-worker.mjs?v=6.22.0");
+  });
+
   it("labels in the one font the web app has, with no icons", () => {
     for (const lang of ["en", "fr"] as const) {
       const ls = basemapLayers(lang);
       expect(ls.length).toBeGreaterThan(20);
+      // Town names, places and highway numbers keep their text without their icon.
+      expect(ls.map((l) => l.id)).toEqual(expect.arrayContaining(["places_locality", "pois", "roads_shields"]));
+      expect(ls.map((l) => l.id)).not.toContain("roads_oneway");
+      expect(JSON.stringify(ls)).not.toMatch(/"icon-/);
       for (const l of ls) {
         if ("layout" in l && l.layout) {
           expect(l.layout).not.toHaveProperty("icon-image");

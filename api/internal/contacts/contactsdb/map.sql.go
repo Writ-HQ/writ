@@ -21,7 +21,9 @@ WITH placed AS (
 SELECT floor(pl.lon / $1::float8)::bigint AS cell_x,
 	floor(pl.lat / $1::float8)::bigint AS cell_y,
 	count(DISTINCT p.household_id)::bigint AS households,
-	count(*)::bigint AS people
+	count(*)::bigint AS people,
+	avg(pl.lon)::float8 AS mean_lon,
+	avg(pl.lat)::float8 AS mean_lat
 FROM people p
 JOIN placed pl ON pl.household_id = p.household_id
 WHERE p.deleted_at IS NULL
@@ -103,6 +105,8 @@ type MapCellsRow struct {
 	CellY      int64
 	Households int64
 	People     int64
+	MeanLon    float64
+	MeanLat    float64
 }
 
 // The map (decision 0075). Both queries match people with ListPeople's
@@ -111,8 +115,9 @@ type MapCellsRow struct {
 // from household_points_in, which the geo module publishes (migration
 // 00087): this module never reads its tables.
 // The people matched whose household is in the box, counted in square
-// cells of grid degrees. person_ids, when set, keeps only those people
-// (the cases layer).
+// cells of grid degrees, with the average point of those people (which
+// the geo module shows only for a cell of several households). person_ids,
+// when set, keeps only those people (the cases layer).
 func (q *Queries) MapCells(ctx context.Context, arg MapCellsParams) ([]MapCellsRow, error) {
 	rows, err := q.db.Query(ctx, mapCells,
 		arg.Grid,
@@ -146,6 +151,8 @@ func (q *Queries) MapCells(ctx context.Context, arg MapCellsParams) ([]MapCellsR
 			&i.CellY,
 			&i.Households,
 			&i.People,
+			&i.MeanLon,
+			&i.MeanLat,
 		); err != nil {
 			return nil, err
 		}

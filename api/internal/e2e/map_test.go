@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"strconv"
 	"testing"
 
 	"github.com/google/uuid"
@@ -122,6 +123,34 @@ func TestMap(t *testing.T) {
 		if h.Id != alex.Household.Id || h.Lon != -75.70 || h.Lat != 45.42 || len(h.People) != 2 ||
 			h.People[0].Name != "Alex Tremblay" || h.People[1].Name != "Sam Tremblay" || h.People[0].Id != alex.Id {
 			t.Errorf("household = %+v", h)
+		}
+	})
+
+	t.Run("a cell of five households sits where its people are", func(t *testing.T) {
+		// One cell at zoom 8 (-75.41 to -75.23, 45.53 to 45.70), away from
+		// everyone else.
+		busy := map[string]any{"west": -75.40, "south": 45.54, "east": -75.24, "north": 45.69, "zoom": 8, "layer": "people"}
+		points := [][2]float64{{-75.30, 45.58}, {-75.29, 45.59}, {-75.28, 45.60}, {-75.27, 45.61}, {-75.26, 45.62}}
+		var lon, lat float64
+		for i, pt := range points {
+			p := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Neighbour", "last_name": strconv.Itoa(i), "address": address(strconv.Itoa(100+i)+" Busy St", "K9Z 4E4")})
+			placeHousehold(t, tenant, p.Household.Id, pt[0], pt[1], "address")
+			lon, lat = lon+pt[0], lat+pt[1]
+			m := cells(staff, busy)
+			if len(m.Cells) != 1 || m.Cells[0].Households != i+1 {
+				t.Fatalf("after %d households: %+v", i+1, m.Cells)
+			}
+			c := m.Cells[0]
+			centre := c.Lon == (math.Floor(c.Lon/m.Grid)+0.5)*m.Grid && c.Lat == (math.Floor(c.Lat/m.Grid)+0.5)*m.Grid
+			if i+1 < geo.MeanHouseholds && !centre {
+				t.Errorf("%d households: cell at %v, %v, not its centre", i+1, c.Lon, c.Lat)
+			}
+			if i+1 == geo.MeanHouseholds {
+				n := float64(len(points))
+				if math.Abs(c.Lon-lon/n) > 1e-9 || math.Abs(c.Lat-lat/n) > 1e-9 {
+					t.Errorf("%d households: cell at %v, %v; want their average %v, %v", i+1, c.Lon, c.Lat, lon/n, lat/n)
+				}
+			}
 		}
 	})
 
