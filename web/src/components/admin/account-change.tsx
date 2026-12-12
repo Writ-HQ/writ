@@ -16,7 +16,7 @@ type Change = (prev: MethodsView, form: FormData) => Promise<MethodsView>;
 const MAX_REASON = { lock: 200, unlock: 200, close: 500 } as const;
 
 /**
- * Locks, unlocks or closes an account (decision 0077): a reason for
+ * Locks, unlocks or closes an account (decision 0078): a reason for
  * Writ's own record, then who the platform admin is (passkey, or password
  * and second step), as for suspending a workspace.
  */

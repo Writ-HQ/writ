@@ -117,7 +117,7 @@ WHERE tenant_id = current_tenant_id()
 
 -- ClosingMembershipsForUpdate locks every membership the user still has
 -- in the current tenant (active, suspended or invited), for closing their
--- account (decision 0077). Call it holding the tenant's lock.
+-- account (decision 0078). Call it holding the tenant's lock.
 -- name: ClosingMembershipsForUpdate :many
 SELECT * FROM memberships
 WHERE user_id = $1

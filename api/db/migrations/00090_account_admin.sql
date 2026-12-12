@@ -1,6 +1,6 @@
 -- +goose Up
 
--- The admin panel, phase 3: accounts (decision 0077). Platform
+-- The admin panel, phase 3: accounts (decision 0078). Platform
 -- administrators list and open accounts (who, their workspaces and roles,
 -- the types and times of their security events), lock and unlock one, see
 -- what Writ holds about an account for an access request, and close one.
@@ -48,7 +48,7 @@ ALTER TABLE security_events ADD CONSTRAINT security_events_event_type_check
 
 -- While a panel function scans, its owner reads every membership and the
 -- tenants they belong to (tenants_platform_scan and
--- memberships_platform_scan, migrations 00085 and 00086).
+-- memberships_platform_scan, migrations 00088 and 00089).
 
 -- platform_accounts lists accounts, newest first, for platform
 -- administrators: name, address, language, whether a platform admin,

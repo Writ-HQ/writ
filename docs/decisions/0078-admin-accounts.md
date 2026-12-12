@@ -1,10 +1,10 @@
-# 0077: The admin panel, phase 3: accounts
+# 0078: The admin panel, phase 3: accounts
 
 Date: 2026-12-12
 
 ## Why
 
-Phase 1 (decision 0075) counted accounts, and locking one still needed
+Phase 1 (decision 0076) counted accounts, and locking one still needed
 its exact email address (decision 0021). Writ had no way to:
 
 - find an account or see which workspaces it is on;
@@ -35,7 +35,7 @@ its exact email address (decision 0021). Writ had no way to:
   locking by address does: the reason (at most 200 characters) goes to
   the account's security events and the admin activity. Unlike locking
   by address, the administrator confirms who they are first, as for
-  suspending a workspace (decision 0076).
+  suspending a workspace (decision 0077).
 - **An access report** (`POST .../access-report`;
   `/app/admin/accounts/[id]/report`) answers a person's request to see
   what Writ holds about their account:
@@ -78,7 +78,7 @@ its exact email address (decision 0021). Writ had no way to:
   user's sessions. A locked or closed account is refused on its next
   request anyway, as access tokens are checked against `disabled_at`
   every time.
-- **Migration 00087:**
+- **Migration 00090:**
   - `users.closed_at`, which only `close_account` sets;
   - the event type `account.closed`;
   - the functions, each SECURITY DEFINER and checking

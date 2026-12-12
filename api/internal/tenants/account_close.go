@@ -20,7 +20,7 @@ import (
 var ErrNotPlatformAdmin = errors.New("tenants: only a platform administrator may do this")
 
 // AccountWorkspace is a live workspace an account is on, as the admin
-// panel shows it (decision 0077).
+// panel shows it (decision 0078).
 type AccountWorkspace struct {
 	Workspace WorkspaceName
 	MemberID  uuid.UUID
@@ -76,7 +76,7 @@ func PlatformAccountCreations(ctx context.Context, tx pgx.Tx, userID uuid.UUID) 
 
 // RemoveClosingAccount takes userID off the tenant's team, whatever their
 // membership's status, because a platform administrator (admin) is
-// closing their account (decision 0077). It is a removal like any other:
+// closing their account (decision 0078). It is a removal like any other:
 // with the team locked, the removal hooks run and the invitations they
 // sent are revoked, and member.removed is recorded in the tenant's audit
 // log, by admin. ErrLastOwner while they are its only active owner. A

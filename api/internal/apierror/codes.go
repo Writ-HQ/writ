@@ -134,10 +134,10 @@ const (
 	// what is missing (409).
 	BreachIncomplete Code = oapi.ErrorCodeBreachIncomplete
 	// WorkspaceSuspended: Writ has suspended the workspace, so it can be
-	// read and exported but not changed (403, decision 0076).
+	// read and exported but not changed (403, decision 0077).
 	WorkspaceSuspended Code = oapi.ErrorCodeWorkspaceSuspended
 	// AccountClosed: the account was closed for good, so it can no longer
-	// be locked, unlocked or closed (409, decision 0077).
+	// be locked, unlocked or closed (409, decision 0078).
 	AccountClosed Code = oapi.ErrorCodeAccountClosed
 )
 

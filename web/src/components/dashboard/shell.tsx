@@ -362,7 +362,7 @@ export type ShellWorkspace = {
   sections?: readonly ChosenSection[] | null;
   /** Whether the user may create workspaces. */
   canCreate?: boolean;
-  /** Whether the user is a platform admin, who has the admin panel (decision 0075). */
+  /** Whether the user is a platform admin, who has the admin panel (decision 0076). */
   admin?: boolean;
 };
 

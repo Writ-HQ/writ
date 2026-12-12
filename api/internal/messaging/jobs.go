@@ -261,7 +261,7 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 			_, err := q.FailUnfinished(ctx, a.MailingID)
 			return err
 		}
-		// A workspace Writ suspended sends no more (decision 0076). One
+		// A workspace Writ suspended sends no more (decision 0077). One
 		// whose trial ended mid-send finishes: it was sent while allowed.
 		billing, err := tenants.BillingOf(ctx, tx)
 		if err != nil {

@@ -100,7 +100,7 @@ type testAPI struct {
 }
 
 // CloseAccount stands in for closing an account at Zitadel (decision
-// 0077): it implements platform.Provider.
+// 0078): it implements platform.Provider.
 func (a *testAPI) CloseAccount(_ context.Context, subject string, _ uuid.UUID) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()

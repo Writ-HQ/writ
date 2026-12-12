@@ -59,7 +59,7 @@ type Billing struct {
 	// GraceEndsAt is set exactly when Status is BillingPastDue.
 	GraceEndsAt *time.Time
 	// SuspendedAt is when a platform administrator suspended the
-	// workspace, if it is suspended (decision 0076), whatever its status.
+	// workspace, if it is suspended (decision 0077), whatever its status.
 	SuspendedAt *time.Time
 }
 

@@ -14,7 +14,7 @@ import (
 )
 
 // WorkspaceCount is how many live workspaces have one kind and billing
-// status, for the admin panel (decision 0075).
+// status, for the admin panel (decision 0076).
 type WorkspaceCount struct {
 	Kind          Kind
 	BillingStatus string
@@ -67,7 +67,7 @@ func PlatformNames(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (map[uuid.UU
 	return out, nil
 }
 
-// Workspace is a workspace as the admin panel lists it (decision 0076):
+// Workspace is a workspace as the admin panel lists it (decision 0077):
 // facts about it, never what is inside.
 type Workspace struct {
 	ID        uuid.UUID
@@ -168,7 +168,7 @@ func PlatformWorkspace(ctx context.Context, tx pgx.Tx, id uuid.UUID) (WorkspaceD
 }
 
 // SetSuspended suspends a live workspace or lifts its suspension, and
-// records it in the workspace's audit log (decision 0076). tx must come
+// records it in the workspace's audit log (decision 0077). tx must come
 // from database.WithUser for a platform administrator. It returns
 // ErrNotFound when there is no such live workspace, and whether anything
 // changed.

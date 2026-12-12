@@ -1,6 +1,6 @@
--- Platform administrators' views of accounts (decision 0075). Each runs
+-- Platform administrators' views of accounts (decision 0076). Each runs
 -- inside database.WithUser; the functions check the caller (migration
--- 00085).
+-- 00088).
 
 -- name: PlatformAccountCounts :one
 SELECT accounts::bigint AS accounts, locked::bigint AS locked, admins::bigint AS admins,
@@ -13,7 +13,7 @@ FROM platform_user_names(sqlc.arg(ids)::uuid[]);
 
 -- sqlc cannot tell that a function's result may hold nulls, so each time
 -- that may be missing comes with a flag saying whether it is set
--- (migration 00087).
+-- (migration 00090).
 
 -- name: PlatformAccounts :many
 SELECT id::uuid AS id, display_name::text AS display_name, email::text AS email, locale::text AS locale,

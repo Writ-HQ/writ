@@ -1,4 +1,4 @@
-# 0075: The admin panel, phase 1
+# 0076: The admin panel, phase 1
 
 Date: 2026-12-12
 

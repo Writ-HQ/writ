@@ -16,7 +16,7 @@ type Page = components["schemas"]["AdminAccountPage"];
 type Search = (locale: string, input: unknown) => Promise<ActionResult<Page>>;
 
 /**
- * The account list (decision 0077): the page the server loaded with the
+ * The account list (decision 0078): the page the server loaded with the
  * URL's filters, or, once a search is made, what it found. The search text
  * goes to the server in an action, never in the URL.
  */

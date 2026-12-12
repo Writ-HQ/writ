@@ -17,7 +17,7 @@ import (
 
 // SuspensionNoticeArgs is the job that tells a workspace's owners that a
 // platform administrator suspended it, or lifted its suspension (decision
-// 0076). Change is a fresh id for each change, so each is told once. The
+// 0077). Change is a fresh id for each change, so each is told once. The
 // email never gives the reason.
 type SuspensionNoticeArgs struct {
 	TenantID  uuid.UUID `json:"tenant_id"`

@@ -7,7 +7,7 @@ import type { components } from "../api/schema.gen";
 // read-only: its team can still read and export, but the API refuses
 // changes (workspace_read_only) and Writ sends no mailings, posts or
 // automatic messages for it. The API says when; the app does not decide.
-// A workspace Writ has suspended (decision 0076) is read-only too,
+// A workspace Writ has suspended (decision 0077) is read-only too,
 // whatever it pays, and the API refuses changes with workspace_suspended.
 
 export type BillingStatus = components["schemas"]["BillingStatus"];
@@ -19,7 +19,7 @@ export type Billing = {
   /** ISO time a late payment makes the workspace read-only; null unless past due. */
   graceEndsAt: string | null;
   readOnly: boolean;
-  /** Writ has suspended the workspace (decision 0076); absent means not. */
+  /** Writ has suspended the workspace (decision 0077); absent means not. */
   suspended?: boolean;
 };
 
