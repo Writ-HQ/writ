@@ -9,6 +9,7 @@ import { NewPasswordFields } from "@/components/auth/new-password-fields";
 import { OwnSignInForm } from "@/components/auth/own-sign-in-form";
 import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { primaryButton } from "@/components/auth/styles";
+import { TermsDialog } from "@/components/auth/terms-dialog";
 import { Link } from "@/i18n/navigation";
 import { useInvitation } from "@/components/auth/use-invitation";
 import type { SignInProvider } from "@/lib/auth/sign-in-steps";
@@ -26,11 +27,13 @@ const linkStyle = "font-medium text-ink underline underline-offset-4";
 // checks that it is theirs.
 export function SignUpForm({ authRequest, providers, closed }: { authRequest: string; providers: SignInProvider[]; closed: boolean }) {
   const t = useTranslations("Auth.signUp");
-  const ts = useTranslations("Auth.signup");
   const locale = useLocale();
   const [view, dispatch, pending] = useActionState(signUpStep, { step: "details" } satisfies SignUpView as SignUpView);
   const [person, setPerson] = useState({ givenName: "", familyName: "", email: "" });
   const [sentAgain, setSentAgain] = useState(false);
+  // The terms are agreed to once, before the first code is sent.
+  const [agreed, setAgreed] = useState(false);
+  const [asking, setAsking] = useState(false);
   const invitation = useInvitation();
 
   function send(fields: Record<string, string>) {
@@ -76,7 +79,8 @@ export function SignUpForm({ authRequest, providers, closed }: { authRequest: st
           onSubmit={(e) => {
             e.preventDefault();
             setSentAgain(false);
-            start();
+            if (agreed) start();
+            else setAsking(true);
           }}
         >
           {(
@@ -104,23 +108,17 @@ export function SignUpForm({ authRequest, providers, closed }: { authRequest: st
               />
             </div>
           ))}
-          <p className="mt-5 text-[13px] leading-5 text-muted">
-            {ts.rich("terms", {
-              terms: (chunks) => (
-                <Link href="/terms" className={linkStyle}>
-                  {chunks}
-                </Link>
-              ),
-              privacy: (chunks) => (
-                <Link href="/privacy" className={linkStyle}>
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </p>
           <button type="submit" disabled={pending} className={`${primaryButton} mt-5`}>
             {pending ? t("working") : t("sendCode")}
           </button>
+          <TermsDialog
+            open={asking}
+            onOpenChange={setAsking}
+            onAgree={() => {
+              setAgreed(true);
+              start();
+            }}
+          />
         </form>
       )}
 

@@ -6,12 +6,11 @@ import { useState } from "react";
 import { inputStyle } from "@/components/auth/fields";
 import { PROVIDER_NAMES } from "@/components/auth/provider-buttons";
 import { primaryButton, secondaryButton } from "@/components/auth/styles";
+import { TermsDialog } from "@/components/auth/terms-dialog";
 import { useInvitation } from "@/components/auth/use-invitation";
-import { Link } from "@/i18n/navigation";
 import type { ProviderIdentity } from "@/lib/auth/sign-in-steps";
 
 const labelStyle = "mb-1.5 block text-sm font-medium";
-const linkStyle = "font-medium text-ink underline underline-offset-4";
 
 export type Person = { email: string; givenName: string; familyName: string };
 
@@ -28,10 +27,11 @@ type Props = {
 export function ProviderUnlinked({ identity, pending, onConnect, onCreate }: Props) {
   const t = useTranslations("Auth.signIn");
   const tu = useTranslations("Auth.signUp");
-  const ts = useTranslations("Auth.signup");
   const [choice, setChoice] = useState<"connect" | "create" | undefined>();
   const [person, setPerson] = useState<Person>({ email: identity.email, givenName: identity.givenName, familyName: identity.familyName });
   const invitation = useInvitation();
+  // Creating an account here asks for the terms first, as the sign-up form does (decision 0074).
+  const [asking, setAsking] = useState(false);
   const provider = PROVIDER_NAMES[identity.provider];
 
   const field = (name: keyof Person, label: string, type: string, autoComplete: string, maxLength: number) => (
@@ -80,31 +80,18 @@ export function ProviderUnlinked({ identity, pending, onConnect, onCreate }: Pro
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onCreate(person);
+          setAsking(true);
         }}
       >
         <p className="text-[15px]">{t("providerCreateIntro", { provider })}</p>
         {field("givenName", tu("givenName"), "text", "given-name", 100)}
         {field("familyName", tu("familyName"), "text", "family-name", 100)}
         {field("email", tu("email"), "email", "email", 200)}
-        <p className="mt-5 text-[13px] leading-5 text-muted">
-          {ts.rich("terms", {
-            terms: (chunks) => (
-              <Link href="/terms" className={linkStyle}>
-                {chunks}
-              </Link>
-            ),
-            privacy: (chunks) => (
-              <Link href="/privacy" className={linkStyle}>
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
         <button type="submit" disabled={pending} className={`${primaryButton} mt-5`}>
           {pending ? tu("working") : tu("create")}
         </button>
         {other}
+        <TermsDialog open={asking} onOpenChange={setAsking} onAgree={() => onCreate(person)} />
       </form>
     );
   }

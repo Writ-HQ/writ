@@ -770,6 +770,26 @@
     "passwordField": {
       "show": "Afficher le mot de passe",
       "hide": "Masquer le mot de passe"
+    },
+    "terms": {
+      "title": "Avant de créer votre compte",
+      "body": "Les comptes Writ s’accompagnent de quelques règles. Lisez-les, puis cochez la case pour continuer.",
+      "terms": {
+        "title": "Conditions d’utilisation",
+        "what": "L’entente entre vous et Writ pour l’utilisation de Writ."
+      },
+      "privacy": {
+        "title": "Politique de confidentialité",
+        "what": "Les renseignements personnels que Writ recueille, comment ils sont utilisés et protégés, et vos droits."
+      },
+      "acceptableUse": {
+        "title": "Politique d’utilisation acceptable",
+        "what": "Ce à quoi Writ peut servir, et ce à quoi il ne peut pas servir."
+      },
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "agree": "J’ai lu et j’accepte les Conditions d’utilisation, la Politique de confidentialité et la Politique d’utilisation acceptable.",
+      "cancel": "Annuler",
+      "continue": "Accepter et continuer"
     }
   },
   "SignIn": {

@@ -770,6 +770,26 @@
     "passwordField": {
       "show": "Show password",
       "hide": "Hide password"
+    },
+    "terms": {
+      "title": "Before you create your account",
+      "body": "Writ accounts come with a few rules. Read them, then tick the box to go on.",
+      "terms": {
+        "title": "Terms of service",
+        "what": "The agreement between you and Writ for using Writ."
+      },
+      "privacy": {
+        "title": "Privacy policy",
+        "what": "What personal information Writ collects, how it is used and protected, and your rights."
+      },
+      "acceptableUse": {
+        "title": "Acceptable use policy",
+        "what": "What Writ may and may not be used for."
+      },
+      "newTab": "(opens in a new tab)",
+      "agree": "I have read and agree to the Terms of service, the Privacy policy and the Acceptable use policy.",
+      "cancel": "Cancel",
+      "continue": "Agree and continue"
     }
   },
   "SignIn": {

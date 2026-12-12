@@ -297,6 +297,17 @@ here as its checks pass.
 - [x] **A person's access report includes their petition signatures**
       with the postal code and comment they gave (`GET
       .../people/{id}/petition-signatures`). See decisions/0068.
+- [ ] **Writ keeps a record of who agreed to which terms.** The sign-up
+      window (decision 0074) stops anyone creating an account without
+      ticking the box, but nothing is stored yet. Record the version of
+      the legal pages (`LEGAL_UPDATED`) and the time with the new account,
+      for example as a security event the first time the account signs
+      in, and ask again when the terms change.
+- [ ] **The legal pages cover the Writ product, not only the website.**
+      The terms and privacy policy people agree to at sign-up still say
+      they are about the website and the waitlist, and that separate
+      terms will apply to the product. A lawyer writes the product's
+      terms before sign-up opens. See decisions/0074.
 - [ ] **A lawyer has read the petition page's wording** in both
       languages: what it says about who is asking and the confirmation
       email, as for signup forms. See decisions/0068.
