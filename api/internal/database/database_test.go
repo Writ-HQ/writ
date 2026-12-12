@@ -463,7 +463,7 @@ var allTables = []string{
 	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types", "memberships", "organisations", "payment_accounts",
 	"payment_events", "payment_subscriptions", "payments", "people", "person_emails", "person_field_values", "person_memberships",
 	"person_organisations", "person_phones", "person_relationships",
-	"person_tags", "petition_signatures", "petitions", "security_events", "shift_signups", "shifts", "sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
+	"person_tags", "petition_signatures", "petitions", "platform_audit_log", "security_events", "shift_signups", "shifts", "sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
 	"social_posts", "social_threads", "tags", "tasks", "tenants", "terms_acceptances", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
 	"workspace_creations",
@@ -740,7 +740,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// emails, one filed and one not (seedCaseEmail).
 		// Organisations, relationships, automatic messages, payments,
 		// mail templates, activities, tasks, memberships, shifts, petitions, API keys, webhooks,
-		// breaches, subscriptions to Writ and terms agreed to are not in the shared fixture: their own
+		// breaches, subscriptions to Writ, terms agreed to and the admin log are not in the shared fixture: their own
 		// isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
 			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
@@ -749,7 +749,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
 			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
 			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0,
-			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0}
+			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0, "platform_audit_log": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1523,7 +1523,10 @@ func TestProvisionUser(t *testing.T) {
 		// (TestTenantBillingIsLockedDown); and billing's
 		// find_billing_customer
 		// (TestTenantCannotReadOrWriteAnotherTenantsSubscription) and
-		// set_tenant_subscription (TestSubscriptionStatusIsLockedDown).
+		// set_tenant_subscription (TestSubscriptionStatusIsLockedDown); and
+		// the admin panel's is_platform_admin, platform_workspace_counts,
+		// platform_tenant_names, platform_account_counts and
+		// platform_user_names (TestPlatformAuditLogIsForAdminsAndAppendOnly).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1532,7 +1535,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "mailings_in_review", "provision_user", "review_mailing",
+		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "mailings_in_review", "platform_account_counts", "platform_tenant_names", "platform_user_names", "platform_workspace_counts", "provision_user", "review_mailing",
 			"set_account_disabled", "set_tenant_billing", "set_tenant_subscription", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
@@ -2920,5 +2923,119 @@ func TestOpenDoesNotLeakTheURL(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "hunter2") {
 		t.Errorf("the error leaks the password: %v", err)
+	}
+}
+
+// TestPlatformAuditLogIsForAdminsAndAppendOnly checks the admin panel's
+// record (decision 0075): only platform administrators read it, they
+// write only as themselves, nobody changes it, and the panel's counting
+// and naming functions refuse everyone else.
+func TestPlatformAuditLogIsForAdminsAndAppendOnly(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	admin := f.a.user.ID
+	if _, err := db.Superuser.Exec(ctx, "UPDATE users SET platform_admin = true WHERE id = $1", admin); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = db.Superuser.Exec(context.Background(), "UPDATE users SET platform_admin = false WHERE id = $1", admin)
+	})
+
+	insert := func(actor uuid.UUID) error {
+		return inUser(t, actor, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "INSERT INTO platform_audit_log (actor_user_id, action, target_type, target_id, tenant_id) VALUES ($1, 'workspace.billing_set', 'tenant', $2, $2)", actor, f.b.tenant.ID)
+			return err
+		})
+	}
+	count := func(user uuid.UUID) int {
+		var n int
+		if err := inUser(t, user, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT count(*) FROM platform_audit_log WHERE tenant_id = $1", f.b.tenant.ID).Scan(&n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	t.Run("an administrator records and reads", func(t *testing.T) {
+		if err := insert(admin); err != nil {
+			t.Fatal(err)
+		}
+		if n := count(admin); n != 1 {
+			t.Fatalf("the administrator sees %d rows, want 1", n)
+		}
+	})
+	t.Run("anyone else neither records nor reads", func(t *testing.T) {
+		requireSQLState(t, insert(f.b.user.ID), insufficientPrivilege)
+		if n := count(f.b.user.ID); n != 0 {
+			t.Fatalf("a user who is not an administrator sees %d rows", n)
+		}
+	})
+	t.Run("an administrator records only as themselves", func(t *testing.T) {
+		err := inUser(t, admin, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "INSERT INTO platform_audit_log (actor_user_id, action, target_type, target_id) VALUES ($1, 'account.locked', 'user', $1)", f.b.user.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+	t.Run("a locked administrator neither records nor reads", func(t *testing.T) {
+		if _, err := db.Superuser.Exec(ctx, "UPDATE users SET disabled_at = now() WHERE id = $1", admin); err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if _, err := db.Superuser.Exec(ctx, "UPDATE users SET disabled_at = NULL WHERE id = $1", admin); err != nil {
+				t.Fatal(err)
+			}
+		}()
+		requireSQLState(t, insert(admin), insufficientPrivilege)
+		if n := count(admin); n != 0 {
+			t.Fatalf("a locked administrator sees %d rows", n)
+		}
+	})
+
+	for name, sql := range map[string]string{
+		"update": "UPDATE platform_audit_log SET reason = 'changed' WHERE tenant_id = $1",
+		"delete": "DELETE FROM platform_audit_log WHERE tenant_id = $1",
+	} {
+		t.Run("an administrator cannot "+name, func(t *testing.T) {
+			err := inUser(t, admin, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, sql, f.b.tenant.ID)
+				return err
+			})
+			requireSQLState(t, err, insufficientPrivilege)
+		})
+		t.Run("a superuser cannot "+name, func(t *testing.T) {
+			_, err := db.Superuser.Exec(ctx, sql, f.b.tenant.ID)
+			requireSQLState(t, err, insufficientPrivilege)
+		})
+	}
+	t.Run("nobody truncates it", func(t *testing.T) {
+		_, err := db.Superuser.Exec(ctx, "TRUNCATE platform_audit_log")
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	queries := map[string][]any{
+		"workspace counts": {"SELECT count(*) FROM platform_workspace_counts(now() - interval '7 days', now() + interval '7 days')"},
+		"workspace names":  {"SELECT count(*) FROM platform_tenant_names(ARRAY[$1::uuid])", f.b.tenant.ID},
+		"account counts":   {"SELECT count(*) FROM platform_account_counts(now() - interval '7 days')"},
+		"account names":    {"SELECT count(*) FROM platform_user_names(ARRAY[$1::uuid])", f.b.user.ID},
+	}
+	for name, q := range queries {
+		sql, args := q[0].(string), q[1:]
+		t.Run(name+" are for administrators only", func(t *testing.T) {
+			var n int
+			err := inUser(t, f.b.user.ID, func(tx pgx.Tx) error {
+				return tx.QueryRow(ctx, sql, args...).Scan(&n)
+			})
+			requireSQLState(t, err, insufficientPrivilege)
+			if err := inUser(t, admin, func(tx pgx.Tx) error {
+				return tx.QueryRow(ctx, sql, args...).Scan(&n)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if n < 1 {
+				t.Fatalf("the administrator got %d rows", n)
+			}
+		})
 	}
 }

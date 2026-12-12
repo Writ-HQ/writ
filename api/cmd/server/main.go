@@ -38,6 +38,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/petitions"
+	"github.com/Writ-HQ/writ/api/internal/platform"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/signin"
@@ -287,6 +288,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),
 		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(auth.NewSignInMethods(pool)),
+		// The admin panel (decision 0075).
+		Platform: platform.NewHandler(pool),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

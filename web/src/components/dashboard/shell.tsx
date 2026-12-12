@@ -320,8 +320,8 @@ export type ShellWorkspace = {
   sections?: readonly ChosenSection[] | null;
   /** Whether the user may create workspaces. */
   canCreate?: boolean;
-  /** Whether the user is a platform admin, who reviews trials' large mailings (decision 0067). */
-  reviews?: boolean;
+  /** Whether the user is a platform admin, who has the admin panel (decision 0075). */
+  admin?: boolean;
 };
 
 /**
@@ -335,14 +335,14 @@ function WorkspaceMenu({
   current,
   onSwitch,
   canCreate,
-  reviews = false,
+  admin = false,
   pending = false,
 }: {
   list: { id: string; name: string }[];
   current: string;
   onSwitch: (id: string) => void;
   canCreate: boolean;
-  reviews?: boolean;
+  admin?: boolean;
   pending?: boolean;
 }) {
   const t = useTranslations("Dashboard.shell");
@@ -399,7 +399,7 @@ function WorkspaceMenu({
               {w.id === current && <Glyph className="size-3.5 shrink-0 text-ink" d="M3.5 8.5l3 3 6-7" />}
             </button>
           ))}
-          {(canCreate || reviews) && (
+          {(canCreate || admin) && (
             <div className="mt-1 border-t border-line/70 pt-1">
               {canCreate && (
                 <Link
@@ -412,15 +412,15 @@ function WorkspaceMenu({
                   {t("createWorkspace")}
                 </Link>
               )}
-              {reviews && (
+              {admin && (
                 <Link
-                  href="/app/reviews"
+                  href="/app/admin"
                   role="menuitem"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
                 >
-                  <Glyph className="size-3.5 shrink-0" d="M2.5 4.5h11v7h-11zM2.5 4.5l5.5 4 5.5-4" />
-                  {t("mailingReviews")}
+                  <Glyph className="size-3.5 shrink-0" d="M8 1.5l5.5 2v4c0 3.2-2.4 5.6-5.5 7-3.1-1.4-5.5-3.8-5.5-7v-4z" />
+                  {t("adminPanel")}
                 </Link>
               )}
             </div>
@@ -443,7 +443,7 @@ function WorkspaceSwitcher({ workspace, switchTo }: { workspace: ShellWorkspace;
       // On success the action redirects, so only a refusal comes back.
       if (!result.ok) toast.error(errorText(te, result.error));
     });
-  return <WorkspaceMenu list={workspace.list} current={workspace.current ?? ""} onSwitch={change} canCreate={workspace.canCreate ?? false} reviews={workspace.reviews ?? false} pending={pending} />;
+  return <WorkspaceMenu list={workspace.list} current={workspace.current ?? ""} onSwitch={change} canCreate={workspace.canCreate ?? false} admin={workspace.admin ?? false} pending={pending} />;
 }
 
 /** The preview's fictional offices: switching changes nothing but the name. */

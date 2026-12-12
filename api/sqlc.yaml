@@ -69,6 +69,16 @@ sql:
         omit_unused_structs: true
   - engine: postgresql
     schema: db/migrations
+    queries: internal/adminlog/queries
+    gen:
+      go:
+        package: adminlogdb
+        out: internal/adminlog/adminlogdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
     queries: internal/audit/queries
     gen:
       go:

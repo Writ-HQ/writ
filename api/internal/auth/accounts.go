@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/Writ-HQ/writ/api/internal/adminlog"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
 	"github.com/Writ-HQ/writ/api/internal/database"
 )
@@ -74,7 +75,14 @@ func (a *Accounts) SetLocked(ctx context.Context, caller User, email string, loc
 		row, err = authdb.New(tx).SetAccountDisabled(ctx, authdb.SetAccountDisabledParams{
 			Email: email, Disabled: locked, Reason: reason,
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		action := adminlog.AccountUnlocked
+		if locked {
+			action = adminlog.AccountLocked
+		}
+		return adminlog.Record(ctx, tx, adminlog.Event{Action: action, Target: adminlog.TargetUser, TargetID: row.UserID, Reason: reason})
 	})
 	var pgErr *pgconn.PgError
 	switch {

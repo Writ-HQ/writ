@@ -72,8 +72,9 @@ here as its checks pass.
       address someone reads; and someone at Writ is named to review
       large first mailings each working day.
 - [x] **A screen for reviewing mailings.** Platform admins approve or
-      refuse a trial's large first mailing at `/app/reviews`, linked from
-      the workspace menu, so a reviewer never needs a token. Done
+      refuse a trial's large first mailing in the admin panel
+      (`/app/admin/reviews`; decision 0075), linked from the workspace
+      menu, so a reviewer never needs a token. Done
       2026-12-11 (issue #167), not yet used on staging. See
       decisions/0067.
 - [ ] **Payments stay off until #123 answers data residency.** Stripe

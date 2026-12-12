@@ -135,6 +135,19 @@ func (q *Queries) ChooseWinner(ctx context.Context, arg ChooseWinnerParams) (Mai
 	return i, err
 }
 
+const countMailingsInReview = `-- name: CountMailingsInReview :one
+SELECT count(*)::bigint FROM mailings_in_review()
+`
+
+// CountMailingsInReview runs inside database.WithUser as a platform
+// administrator, for the admin panel's overview (decision 0075).
+func (q *Queries) CountMailingsInReview(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countMailingsInReview)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createMailing = `-- name: CreateMailing :one
 INSERT INTO mailings (tenant_id, name, subject_en, body_en, subject_fr, body_fr, list_id, require_opt_in, created_by,
 	test_subject_en, test_subject_fr, test_share, test_wait_hours)

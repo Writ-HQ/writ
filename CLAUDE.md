@@ -712,13 +712,26 @@ sends at most 200 mailing emails a day on its clock (the send job sets
 held_until and snoozes), and its first mailing to more than 500 people
 is in_review until a platform admin approves or refuses it (GET
 /v1/admin/mailing-reviews, POST .../approve and .../refuse; web
-/app/reviews in the workspace menu; through the
+/app/admin/reviews; through the
 mailings_in_review and review_mailing database functions; audited in the
 workspace; the sender is emailed); after one approval
 (mail_settings.large_send_approved_at) nothing waits. The web app's
 ABUSE_EMAIL (build time) shows a report address on the contact and legal pages and the footer. Sign-up
 stays closed until before-launch.md's steps are done. See
 /docs/decisions/0067.
+The admin panel is in, phase 1 of 5 (decision 0075; web /app/admin,
+"Admin panel" in the workspace menu, for platform admins): GET
+/v1/admin/overview (counts of workspaces, accounts, mailings in review
+and jobs that failed today) and GET /v1/admin/activity (package
+platform, no tables), with mailing reviews as a tab. Platform admins'
+actions (locking accounts, workspace billing, mailing reviews) are
+recorded through package adminlog in platform_audit_log, which is
+platform-scoped (only platform admins read it, and only as themselves
+do they write it), append-only and never purged. Cross-workspace reads
+go through SECURITY DEFINER functions that check is_platform_admin()
+and turn app.platform_scan on. The panel never shows what is inside a
+workspace. Phases 2-5 (workspaces, accounts, system health, error
+tracking) are planned.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser
@@ -759,7 +772,7 @@ for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
   imports, messaging, social, activities, tasks, memberships, shifts,
-  petitions, breaches (more later).
+  petitions, breaches, adminlog (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.

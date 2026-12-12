@@ -164,3 +164,8 @@ FROM mailings_in_review();
 -- scheduled_at is only meaningful when approving.
 SELECT requested_by::uuid AS requested_by, coalesce(scheduled_at, now())::timestamptz AS scheduled_at
 FROM review_mailing(sqlc.arg(tenant_id)::uuid, sqlc.arg(mailing_id)::uuid, sqlc.arg(approve)::boolean, sqlc.arg(note)::text);
+
+-- CountMailingsInReview runs inside database.WithUser as a platform
+-- administrator, for the admin panel's overview (decision 0075).
+-- name: CountMailingsInReview :one
+SELECT count(*)::bigint FROM mailings_in_review();

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/adminlog"
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
@@ -168,8 +169,14 @@ func (s *Service) Decide(ctx context.Context, user auth.User, tenantID, mailingI
 				return err
 			}
 		}
-		_, err = s.inserter.InsertTx(ctx, tx, ReviewNoticeArgs{TenantID: tenantID, MailingID: mailingID, UserID: sender, Approved: approve}, nil)
-		return err
+		if _, err := s.inserter.InsertTx(ctx, tx, ReviewNoticeArgs{TenantID: tenantID, MailingID: mailingID, UserID: sender, Approved: approve}, nil); err != nil {
+			return err
+		}
+		event := adminlog.Event{Action: adminlog.MailingReviewApproved, Target: adminlog.TargetMailing, TargetID: mailingID, TenantID: tenantID}
+		if !approve {
+			event.Action = adminlog.MailingReviewRefused
+		}
+		return adminlog.Record(ctx, tx, event)
 	})
 	if errors.Is(err, ErrNotFound) {
 		return err
@@ -326,4 +333,15 @@ func (m Mailer) reviewNotice(a ReviewNoticeArgs, tenantName, mailing, refusal, t
 		From: m.From, FromName: "Writ", To: to, Subject: subject, Text: text.String(), HTML: html.String(),
 		Tags: map[string]string{"tenant": a.TenantID.String(), "automatic": string(kindReview), "recipient": sendID.String()},
 	}
+}
+
+// ReviewsWaiting counts the mailings waiting for review, for the admin
+// panel (decision 0075). tx must come from database.WithUser for a
+// platform administrator; the database refuses anyone else.
+func ReviewsWaiting(ctx context.Context, tx pgx.Tx) (int64, error) {
+	n, err := messagingdb.New(tx).CountMailingsInReview(ctx)
+	if err != nil {
+		return 0, wrap("counting mailings in review", err)
+	}
+	return n, nil
 }

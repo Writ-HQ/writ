@@ -4842,6 +4842,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The admin panel's overview
+         * @description Platform administrators only, whose own account is not locked (decision 0075). Counts across Writ: workspaces by kind and by billing status, accounts, mailings waiting for review and background jobs that failed in the last 24 hours. Counts only, never what is inside a workspace. "This week" is the last seven days.
+         */
+        get: operations["getAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What platform administrators did
+         * @description Platform administrators only, whose own account is not locked (decision 0075). Every action a platform administrator took (locking an account, setting a workspace's billing, reviewing a mailing), newest first, with who did it, what it was done to and why. The record cannot be changed or deleted.
+         */
+        get: operations["listAdminActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -8760,6 +8800,91 @@ export interface components {
         };
         RequestMembershipPaymentRequest: {
             language?: components["schemas"]["Locale"];
+        };
+        /** @description Counts across Writ for platform administrators (decision 0075). */
+        AdminOverview: {
+            workspaces: components["schemas"]["AdminWorkspaceCounts"];
+            accounts: components["schemas"]["AdminAccountCounts"];
+            /** Format: int64 */
+            mailings_in_review: number;
+            /**
+             * Format: int64
+             * @description Background jobs that gave up in the last 24 hours.
+             */
+            failed_jobs: number;
+        };
+        /** @description Live workspaces. "This week" is the last seven days; trials ending this week end in the next seven. */
+        AdminWorkspaceCounts: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            created_this_week: number;
+            /** Format: int64 */
+            trials_ending_this_week: number;
+            by_kind: components["schemas"]["AdminKindCount"][];
+            by_billing_status: components["schemas"]["AdminBillingCount"][];
+        };
+        AdminKindCount: {
+            kind: components["schemas"]["TenantKind"];
+            /** Format: int64 */
+            count: number;
+        };
+        AdminBillingCount: {
+            status: components["schemas"]["BillingStatus"];
+            /** Format: int64 */
+            count: number;
+        };
+        AdminAccountCounts: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            locked: number;
+            /** Format: int64 */
+            platform_admins: number;
+            /** Format: int64 */
+            created_this_week: number;
+        };
+        /** @description One action a platform administrator took. */
+        AdminActivity: {
+            /** Format: uuid */
+            id: string;
+            /** @description What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved` or `mailing.review_refused`. New actions are added over time. */
+            action: string;
+            actor: components["schemas"]["AdminPerson"];
+            /** @enum {string} */
+            target_type: "tenant" | "user" | "mailing";
+            /** Format: uuid */
+            target_id: string;
+            /** @description The account it was done to, when `target_type` is `user`. */
+            target_user?: components["schemas"]["AdminPerson"] | null;
+            /** @description The workspace it concerns, if any. */
+            workspace?: components["schemas"]["AdminWorkspaceName"] | null;
+            /** @description Why, in the administrator's own words. */
+            reason?: string | null;
+            /** @description What changed, never personal data. */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description An account, as platform administrators see it. */
+        AdminPerson: {
+            /** Format: uuid */
+            id: string;
+            display_name: string;
+            /** @description Empty until the identity provider has supplied a verified address. */
+            email: string;
+        };
+        AdminWorkspaceName: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["TenantKind"];
+        };
+        AdminActivityPage: {
+            data: components["schemas"]["AdminActivity"][];
+            page: components["schemas"]["PageInfo"];
         };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
@@ -18502,6 +18627,60 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAdminActivity: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of actions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActivityPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

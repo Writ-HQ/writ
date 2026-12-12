@@ -51,6 +51,27 @@ func (e ActivityKind) Valid() bool {
 	}
 }
 
+// Defines values for AdminActivityTargetType.
+const (
+	AdminActivityTargetTypeMailing AdminActivityTargetType = "mailing"
+	AdminActivityTargetTypeTenant  AdminActivityTargetType = "tenant"
+	AdminActivityTargetTypeUser    AdminActivityTargetType = "user"
+)
+
+// Valid indicates whether the value is a known member of the AdminActivityTargetType enum.
+func (e AdminActivityTargetType) Valid() bool {
+	switch e {
+	case AdminActivityTargetTypeMailing:
+		return true
+	case AdminActivityTargetTypeTenant:
+		return true
+	case AdminActivityTargetTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApiKeyStatus.
 const (
 	ApiKeyStatusActive   ApiKeyStatus = "active"
@@ -3290,6 +3311,105 @@ type AddressInput struct {
 
 	// Region Required in Canada. Up to 100 characters elsewhere.
 	Region *string `json:"region,omitempty"`
+}
+
+// AdminAccountCounts defines model for AdminAccountCounts.
+type AdminAccountCounts struct {
+	CreatedThisWeek int64 `json:"created_this_week"`
+	Locked          int64 `json:"locked"`
+	PlatformAdmins  int64 `json:"platform_admins"`
+	Total           int64 `json:"total"`
+}
+
+// AdminActivity One action a platform administrator took.
+type AdminActivity struct {
+	// Action What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved` or `mailing.review_refused`. New actions are added over time.
+	Action string `json:"action"`
+
+	// Actor An account, as platform administrators see it.
+	Actor     AdminPerson        `json:"actor"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Metadata What changed, never personal data.
+	Metadata map[string]interface{} `json:"metadata"`
+
+	// Reason Why, in the administrator's own words.
+	Reason     *string                 `json:"reason,omitempty"`
+	TargetId   openapi_types.UUID      `json:"target_id"`
+	TargetType AdminActivityTargetType `json:"target_type"`
+
+	// TargetUser The account it was done to, when `target_type` is `user`.
+	TargetUser *AdminPerson `json:"target_user,omitempty"`
+
+	// Workspace The workspace it concerns, if any.
+	Workspace *AdminWorkspaceName `json:"workspace,omitempty"`
+}
+
+// AdminActivityTargetType defines model for AdminActivity.TargetType.
+type AdminActivityTargetType string
+
+// AdminActivityPage defines model for AdminActivityPage.
+type AdminActivityPage struct {
+	Data []AdminActivity `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// AdminBillingCount defines model for AdminBillingCount.
+type AdminBillingCount struct {
+	Count int64 `json:"count"`
+
+	// Status Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`, then read-only. `active`: subscribed and paid (or in a trial Stripe holds before the first charge). `past_due`: a payment failed; read-only once `grace_ends_at` passes unless it is paid. `ended`: the subscription is over, and the workspace is read-only until an owner subscribes again. More statuses may be added.
+	Status BillingStatus `json:"status"`
+}
+
+// AdminKindCount defines model for AdminKindCount.
+type AdminKindCount struct {
+	Count int64 `json:"count"`
+
+	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
+	Kind TenantKind `json:"kind"`
+}
+
+// AdminOverview Counts across Writ for platform administrators (decision 0075).
+type AdminOverview struct {
+	Accounts AdminAccountCounts `json:"accounts"`
+
+	// FailedJobs Background jobs that gave up in the last 24 hours.
+	FailedJobs       int64 `json:"failed_jobs"`
+	MailingsInReview int64 `json:"mailings_in_review"`
+
+	// Workspaces Live workspaces. "This week" is the last seven days; trials ending this week end in the next seven.
+	Workspaces AdminWorkspaceCounts `json:"workspaces"`
+}
+
+// AdminPerson An account, as platform administrators see it.
+type AdminPerson struct {
+	DisplayName string `json:"display_name"`
+
+	// Email Empty until the identity provider has supplied a verified address.
+	Email string             `json:"email"`
+	Id    openapi_types.UUID `json:"id"`
+}
+
+// AdminWorkspaceCounts Live workspaces. "This week" is the last seven days; trials ending this week end in the next seven.
+type AdminWorkspaceCounts struct {
+	ByBillingStatus      []AdminBillingCount `json:"by_billing_status"`
+	ByKind               []AdminKindCount    `json:"by_kind"`
+	CreatedThisWeek      int64               `json:"created_this_week"`
+	Total                int64               `json:"total"`
+	TrialsEndingThisWeek int64               `json:"trials_ending_this_week"`
+}
+
+// AdminWorkspaceName defines model for AdminWorkspaceName.
+type AdminWorkspaceName struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Kind What kind of organisation a tenant is. It is set when the tenant is created and never changes. `office` is the constituency office of an elected member, at any level of government; `campaign` is a candidate's campaign, a riding association or another partisan organisation; `advocacy` is an advocacy group or a nonprofit that is not a registered charity; `charity` is a registered charity; `business` is any business. Data never moves from an `office` tenant to a `campaign` tenant. The kind decides the tenant's packs.
+	Kind TenantKind `json:"kind"`
+	Name string     `json:"name"`
 }
 
 // ApiKey defines model for ApiKey.
@@ -7766,6 +7886,15 @@ type Unauthorized = Error
 // ValidationFailed The body of every error response.
 type ValidationFailed = Error
 
+// ListAdminActivityParams defines parameters for ListAdminActivity.
+type ListAdminActivityParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetPublicPetitionParams defines parameters for GetPublicPetition.
 type GetPublicPetitionParams struct {
 	// Key The petition's public key, from its link.
@@ -8895,6 +9024,9 @@ type ServerInterface interface {
 	// UnlockAccount Unlock an account
 	// (POST /v1/admin/accounts/unlock)
 	UnlockAccount(w http.ResponseWriter, r *http.Request)
+	// ListAdminActivity What platform administrators did
+	// (GET /v1/admin/activity)
+	ListAdminActivity(w http.ResponseWriter, r *http.Request, params ListAdminActivityParams)
 	// ListMailingReviews List mailings waiting for review
 	// (GET /v1/admin/mailing-reviews)
 	ListMailingReviews(w http.ResponseWriter, r *http.Request)
@@ -8904,6 +9036,9 @@ type ServerInterface interface {
 	// RefuseMailingReview Refuse a mailing waiting for review
 	// (POST /v1/admin/mailing-reviews/refuse)
 	RefuseMailingReview(w http.ResponseWriter, r *http.Request)
+	// GetAdminOverview The admin panel's overview
+	// (GET /v1/admin/overview)
+	GetAdminOverview(w http.ResponseWriter, r *http.Request)
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(w http.ResponseWriter, r *http.Request)
@@ -9753,6 +9888,12 @@ func (_ Unimplemented) UnlockAccount(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAdminActivity What platform administrators did
+// (GET /v1/admin/activity)
+func (_ Unimplemented) ListAdminActivity(w http.ResponseWriter, r *http.Request, params ListAdminActivityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListMailingReviews List mailings waiting for review
 // (GET /v1/admin/mailing-reviews)
 func (_ Unimplemented) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
@@ -9768,6 +9909,12 @@ func (_ Unimplemented) ApproveMailingReview(w http.ResponseWriter, r *http.Reque
 // RefuseMailingReview Refuse a mailing waiting for review
 // (POST /v1/admin/mailing-reviews/refuse)
 func (_ Unimplemented) RefuseMailingReview(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminOverview The admin panel's overview
+// (GET /v1/admin/overview)
+func (_ Unimplemented) GetAdminOverview(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11474,6 +11621,52 @@ func (siw *ServerInterfaceWrapper) UnlockAccount(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListAdminActivity operation middleware
+func (siw *ServerInterfaceWrapper) ListAdminActivity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAdminActivityParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAdminActivity(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListMailingReviews operation middleware
 func (siw *ServerInterfaceWrapper) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
 
@@ -11507,6 +11700,20 @@ func (siw *ServerInterfaceWrapper) RefuseMailingReview(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RefuseMailingReview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminOverview(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminOverview(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -23270,6 +23477,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/admin/mailing-reviews/refuse", wrapper.RefuseMailingReview)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/overview", wrapper.GetAdminOverview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/activity", wrapper.ListAdminActivity)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
 	r.Group(func(r chi.Router) {
@@ -23628,6 +23841,98 @@ func (response UnlockAccount503JSONResponse) VisitUnlockAccountResponse(w http.R
 	return err
 }
 
+type ListAdminActivityRequestObject struct {
+	Params ListAdminActivityParams
+}
+
+type ListAdminActivityResponseObject interface {
+	VisitListAdminActivityResponse(w http.ResponseWriter) error
+}
+
+type ListAdminActivity200JSONResponse AdminActivityPage
+
+func (response ListAdminActivity200JSONResponse) VisitListAdminActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminActivity400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListAdminActivity400JSONResponse) VisitListAdminActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminActivity401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAdminActivity401JSONResponse) VisitListAdminActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminActivity403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAdminActivity403JSONResponse) VisitListAdminActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminActivity500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAdminActivity500JSONResponse) VisitListAdminActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminActivity503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAdminActivity503JSONResponse) VisitListAdminActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMailingReviewsRequestObject struct {
 }
 
@@ -23922,6 +24227,83 @@ func (response RefuseMailingReview500JSONResponse) VisitRefuseMailingReviewRespo
 type RefuseMailingReview503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response RefuseMailingReview503JSONResponse) VisitRefuseMailingReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminOverviewRequestObject struct {
+}
+
+type GetAdminOverviewResponseObject interface {
+	VisitGetAdminOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetAdminOverview200JSONResponse AdminOverview
+
+func (response GetAdminOverview200JSONResponse) VisitGetAdminOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminOverview401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAdminOverview401JSONResponse) VisitGetAdminOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminOverview403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAdminOverview403JSONResponse) VisitGetAdminOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminOverview500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAdminOverview500JSONResponse) VisitGetAdminOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminOverview503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetAdminOverview503JSONResponse) VisitGetAdminOverviewResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -54331,6 +54713,9 @@ type StrictServerInterface interface {
 	// UnlockAccount Unlock an account
 	// (POST /v1/admin/accounts/unlock)
 	UnlockAccount(ctx context.Context, request UnlockAccountRequestObject) (UnlockAccountResponseObject, error)
+	// ListAdminActivity What platform administrators did
+	// (GET /v1/admin/activity)
+	ListAdminActivity(ctx context.Context, request ListAdminActivityRequestObject) (ListAdminActivityResponseObject, error)
 	// ListMailingReviews List mailings waiting for review
 	// (GET /v1/admin/mailing-reviews)
 	ListMailingReviews(ctx context.Context, request ListMailingReviewsRequestObject) (ListMailingReviewsResponseObject, error)
@@ -54340,6 +54725,9 @@ type StrictServerInterface interface {
 	// RefuseMailingReview Refuse a mailing waiting for review
 	// (POST /v1/admin/mailing-reviews/refuse)
 	RefuseMailingReview(ctx context.Context, request RefuseMailingReviewRequestObject) (RefuseMailingReviewResponseObject, error)
+	// GetAdminOverview The admin panel's overview
+	// (GET /v1/admin/overview)
+	GetAdminOverview(ctx context.Context, request GetAdminOverviewRequestObject) (GetAdminOverviewResponseObject, error)
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(ctx context.Context, request SetTenantBillingRequestObject) (SetTenantBillingResponseObject, error)
@@ -55310,6 +55698,32 @@ func (sh *strictHandler) UnlockAccount(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListAdminActivity operation middleware
+func (sh *strictHandler) ListAdminActivity(w http.ResponseWriter, r *http.Request, params ListAdminActivityParams) {
+	var request ListAdminActivityRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAdminActivity(ctx, request.(ListAdminActivityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAdminActivity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAdminActivityResponseObject); ok {
+		if err := validResponse.VisitListAdminActivityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMailingReviews operation middleware
 func (sh *strictHandler) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
 	var request ListMailingReviewsRequestObject
@@ -55389,6 +55803,30 @@ func (sh *strictHandler) RefuseMailingReview(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RefuseMailingReviewResponseObject); ok {
 		if err := validResponse.VisitRefuseMailingReviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminOverview operation middleware
+func (sh *strictHandler) GetAdminOverview(w http.ResponseWriter, r *http.Request) {
+	var request GetAdminOverviewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminOverview(ctx, request.(GetAdminOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminOverviewResponseObject); ok {
+		if err := validResponse.VisitGetAdminOverviewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

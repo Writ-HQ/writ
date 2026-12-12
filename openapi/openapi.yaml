@@ -10129,6 +10129,64 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/overview:
+    get:
+      operationId: getAdminOverview
+      summary: The admin panel's overview
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0075). Counts across Writ: workspaces by kind and by
+        billing status, accounts, mailings waiting for review and
+        background jobs that failed in the last 24 hours. Counts only,
+        never what is inside a workspace. "This week" is the last seven
+        days.
+      tags: [platform]
+      responses:
+        "200":
+          description: The counts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOverview"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/activity:
+    get:
+      operationId: listAdminActivity
+      summary: What platform administrators did
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0075). Every action a platform administrator took
+        (locking an account, setting a workspace's billing, reviewing a
+        mailing), newest first, with who did it, what it was done to and
+        why. The record cannot be changed or deleted.
+      tags: [platform]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of actions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminActivityPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /healthz:
     get:
       operationId: getHealthz
@@ -17636,6 +17694,155 @@ components:
       properties:
         language:
           $ref: "#/components/schemas/Locale"
+    AdminOverview:
+      type: object
+      description: Counts across Writ for platform administrators (decision 0075).
+      required: [workspaces, accounts, mailings_in_review, failed_jobs]
+      properties:
+        workspaces:
+          $ref: "#/components/schemas/AdminWorkspaceCounts"
+        accounts:
+          $ref: "#/components/schemas/AdminAccountCounts"
+        mailings_in_review:
+          type: integer
+          format: int64
+        failed_jobs:
+          type: integer
+          format: int64
+          description: Background jobs that gave up in the last 24 hours.
+    AdminWorkspaceCounts:
+      type: object
+      description: Live workspaces. "This week" is the last seven days; trials ending this week end in the next seven.
+      required: [total, created_this_week, trials_ending_this_week, by_kind, by_billing_status]
+      properties:
+        total:
+          type: integer
+          format: int64
+        created_this_week:
+          type: integer
+          format: int64
+        trials_ending_this_week:
+          type: integer
+          format: int64
+        by_kind:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminKindCount"
+        by_billing_status:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminBillingCount"
+    AdminKindCount:
+      type: object
+      required: [kind, count]
+      properties:
+        kind:
+          $ref: "#/components/schemas/TenantKind"
+        count:
+          type: integer
+          format: int64
+    AdminBillingCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          $ref: "#/components/schemas/BillingStatus"
+        count:
+          type: integer
+          format: int64
+    AdminAccountCounts:
+      type: object
+      required: [total, locked, platform_admins, created_this_week]
+      properties:
+        total:
+          type: integer
+          format: int64
+        locked:
+          type: integer
+          format: int64
+        platform_admins:
+          type: integer
+          format: int64
+        created_this_week:
+          type: integer
+          format: int64
+    AdminActivity:
+      type: object
+      description: One action a platform administrator took.
+      required: [id, action, actor, target_type, target_id, metadata, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          description: >-
+            What happened, as `entity.verb`, such as `account.locked`,
+            `account.unlocked`, `workspace.billing_set`,
+            `mailing.review_approved` or `mailing.review_refused`. New
+            actions are added over time.
+        actor:
+          $ref: "#/components/schemas/AdminPerson"
+        target_type:
+          type: string
+          enum: [tenant, user, mailing]
+        target_id:
+          type: string
+          format: uuid
+        target_user:
+          description: The account it was done to, when `target_type` is `user`.
+          oneOf:
+            - $ref: "#/components/schemas/AdminPerson"
+            - type: "null"
+        workspace:
+          description: The workspace it concerns, if any.
+          oneOf:
+            - $ref: "#/components/schemas/AdminWorkspaceName"
+            - type: "null"
+        reason:
+          type: [string, "null"]
+          description: Why, in the administrator's own words.
+        metadata:
+          type: object
+          additionalProperties: true
+          description: What changed, never personal data.
+        created_at:
+          type: string
+          format: date-time
+    AdminPerson:
+      type: object
+      description: An account, as platform administrators see it.
+      required: [id, display_name, email]
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        email:
+          type: string
+          description: Empty until the identity provider has supplied a verified address.
+    AdminWorkspaceName:
+      type: object
+      required: [id, name, kind]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/TenantKind"
+    AdminActivityPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminActivity"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

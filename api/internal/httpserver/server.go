@@ -26,6 +26,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/petitions"
+	"github.com/Writ-HQ/writ/api/internal/platform"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/signin"
@@ -65,6 +66,7 @@ type Handlers struct {
 	Breaches  *breaches.Handler
 	Starter   *starter.Handler
 	SignIn    *signin.Handler
+	Platform  *platform.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -95,6 +97,7 @@ type api struct {
 	*billingHandler
 	*starterHandler
 	*signInHandler
+	*platformHandler
 }
 
 // An embedded field is named after its type, and two fields cannot both be
@@ -124,6 +127,7 @@ type (
 	breachesHandler    = breaches.Handler
 	starterHandler     = starter.Handler
 	signInHandler      = signin.Handler
+	platformHandler    = platform.Handler
 )
 
 var _ oapi.StrictServerInterface = api{}
@@ -204,6 +208,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		billingHandler:   h.Billing,
 		starterHandler:   h.Starter,
 		signInHandler:    h.SignIn,
+		platformHandler:  h.Platform,
 	}, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,
 		ResponseErrorHandlerFunc: responseError(logger, reporter),
