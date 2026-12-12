@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
   // No Next.js button in the corner during development. Build errors still
   // show as an overlay.
   devIndicators: false,
+  // A development server shared through a tunnel for a demo
+  // (infra/zitadel/local/demo-share.py) is reached at another host name,
+  // which `next dev` otherwise refuses.
+  ...(process.env.DEMO_HOST ? { allowedDevOrigins: [process.env.DEMO_HOST] } : {}),
   // `next dev` would print what each server action is given, which while
   // adding an authenticator app includes its key (decision 0069).
   logging: { serverFunctions: false },

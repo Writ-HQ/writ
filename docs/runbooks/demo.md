@@ -38,6 +38,34 @@ numbers. Facebook and Instagram are the stand-in (pages named "Stand-in
 Page"), email goes to `MAIL_DIR` rather than anyone's inbox, and Payments
 needs a Stripe account, so leave it out.
 
+## Sharing it
+
+To let someone elsewhere click through the demo from a link while this
+laptop runs it, with the stack above running (database, Zitadel, worker)
+and `make demo-seed` done:
+
+    python3 infra/zitadel/local/demo-share.py
+
+([demo-share.py](../../infra/zitadel/local/demo-share.py)). It needs
+`ngrok` 3.31 or later, signed in (`ngrok config add-authtoken`), and
+Docker. It opens an ngrok tunnel, starts a second API (port 8081) and web
+app (port 3002) that use the tunnel's address, leaving 8080 and 3000 as
+they are, and prints the link, the login and an authenticator key.
+
+* The link changes each time unless `DEMO_DOMAIN` names the ngrok
+  account's static domain (free accounts have one, in ngrok's dashboard).
+* A web app that is not on localhost requires a second step, so the demo
+  owner gets an authenticator app (TOTP). Its key is kept in `.env.demo`
+  (ignored by git) and stays the same from run to run: send it with the
+  link. Only the demo owner can sign in through the link.
+* While it runs, Zitadel's Force MFA is on, so local sign-ins on port
+  3000 also ask for a second step; it is put back when the script stops.
+* ngrok's free plan shows a warning page the first time a browser opens
+  the link; the visitor clicks Visit Site.
+* Only Zitadel's OpenID endpoints and v2 API, Writ's API and the web app
+  go through the tunnel, not Zitadel's console or login pages. Anyone with
+  the link, password and key can sign in while it runs; Ctrl-C stops it.
+
 ## Again
 
 Running `make demo-seed` again keeps workspaces the demo owner already has.
