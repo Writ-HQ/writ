@@ -85,3 +85,15 @@ func TestCORSPreflightIsAnsweredBeforeLimitsAndAuthentication(t *testing.T) {
 		t.Errorf("preflight for /v1/me = %d", rec.Code)
 	}
 }
+
+// The map page's browser loads the basemap's tiles from the API.
+func TestCORSAllowsTheMapTiles(t *testing.T) {
+	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+	h := CORS(webOrigin)(ok)
+	if rec := corsRequest(t, h, http.MethodGet, "/v1/map-tiles/3/2/2", webOrigin, false); rec.Header().Get("Access-Control-Allow-Origin") != webOrigin {
+		t.Errorf("a tile, from the web app: Allow-Origin %q", rec.Header().Get("Access-Control-Allow-Origin"))
+	}
+	if rec := corsRequest(t, h, http.MethodGet, "/v1/map-tiles/3/2/2", "https://elsewhere.example.test", false); rec.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("a tile, from another site: Allow-Origin %q", rec.Header().Get("Access-Control-Allow-Origin"))
+	}
+}

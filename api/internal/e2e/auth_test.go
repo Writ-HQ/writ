@@ -39,6 +39,8 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
+	"github.com/Writ-HQ/writ/api/internal/gatherings"
+	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
@@ -195,6 +197,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService.OnMerge(memberships.MovePersonMemberships)
 	contactService.OnMerge(shifts.MovePersonShifts)
 	contactService.OnMerge(petitions.MovePersonPetitions)
+	eventService := gatherings.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)
+	contactService.OnMerge(eventService.MovePersonEvents)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	tenantService.OnMemberRemoved(tasks.UnassignMember)
 	for _, hook := range removed {
@@ -235,6 +239,8 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Webhooks:  webhooks.NewHandler(webhookService),
 		Shifts:    shifts.NewHandler(shifts.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 		Petitions: petitions.NewHandler(petitions.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
+		Events:    gatherings.NewHandler(eventService),
+		Places:    geo.NewHandler(geo.NewService(db.App)),
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
 		Platform: platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)).WithAccounts(tenantService, api).WithSystem(platform.System{
 			Providers: []platform.ProviderMode{{Name: oapi.AdminProviderNameFiles, Mode: "folder"}},

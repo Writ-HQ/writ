@@ -46,6 +46,10 @@ output "webhook_secret_key_secret_name" {
   value = module.staging.webhook_secret_key_secret_name
 }
 
+output "map_tiles_bucket" {
+  value = module.staging.map_tiles_bucket
+}
+
 output "files_bucket" {
   value = module.staging.files_bucket
 }

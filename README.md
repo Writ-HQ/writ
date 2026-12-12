@@ -142,6 +142,8 @@ Email, social media and payments are off by default. Each has a stand-in for dev
 
 **Stop it** with `make zitadel-down db-down`. Your data is kept.
 
+The local database is PostgreSQL with PostGIS, built from [api/db/postgres/Dockerfile](api/db/postgres/Dockerfile). If yours was made before PostGIS (migration 00086 says it is not installed), make it again as [docs/runbooks/geodata.md](docs/runbooks/geodata.md) explains, at the end. Maps need open data loaded first; the same runbook says how.
+
 ## Making a change
 
 1. Branch from an up-to-date `main`.

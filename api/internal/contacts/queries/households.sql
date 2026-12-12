@@ -45,3 +45,19 @@ RETURNING *;
 -- name: MoveHouseholdMembers :execrows
 UPDATE people SET household_id = sqlc.arg(to_household)::uuid
 WHERE household_id = sqlc.arg(from_household)::uuid;
+
+-- name: HouseholdsChangedSince :many
+-- Households changed at or after since, in (updated_at, id) order after
+-- the last one seen, for the geo module's job that places them.
+SELECT id, line1, line2, city, region, postal_code, country, updated_at
+FROM households
+WHERE updated_at >= sqlc.arg(since)::timestamptz
+  AND (updated_at, id) > (sqlc.arg(after_updated)::timestamptz, sqlc.arg(after_id)::uuid)
+ORDER BY updated_at, id
+LIMIT sqlc.arg(page_size);
+
+-- name: HouseholdAddress :one
+SELECT id, line1, line2, city, region, postal_code, country, updated_at FROM households WHERE id = $1;
+
+-- name: DistrictKnown :one
+SELECT district_known(sqlc.arg(district_id)::uuid)::boolean;

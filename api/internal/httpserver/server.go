@@ -20,8 +20,11 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/forms"
+	"github.com/Writ-HQ/writ/api/internal/gatherings"
+	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/maptiles"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -64,11 +67,15 @@ type Handlers struct {
 	Webhooks  *webhooks.Handler
 	Shifts    *shifts.Handler
 	Petitions *petitions.Handler
-	Breaches  *breaches.Handler
-	Starter   *starter.Handler
-	SignIn    *signin.Handler
-	Platform  *platform.Handler
-	Errors    *errtrack.Handler
+	Events    *gatherings.Handler
+	Places    *geo.Handler
+	// MapTiles serves the basemap; its basemap may be nil (503).
+	MapTiles *maptiles.Handler
+	Breaches *breaches.Handler
+	Starter  *starter.Handler
+	SignIn   *signin.Handler
+	Platform *platform.Handler
+	Errors   *errtrack.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -95,6 +102,9 @@ type api struct {
 	*webhooksHandler
 	*shiftsHandler
 	*petitionsHandler
+	*eventsHandler
+	*placesHandler
+	*mapTilesHandler
 	*breachesHandler
 	*billingHandler
 	*starterHandler
@@ -127,6 +137,9 @@ type (
 	webhooksHandler    = webhooks.Handler
 	shiftsHandler      = shifts.Handler
 	petitionsHandler   = petitions.Handler
+	eventsHandler      = gatherings.Handler
+	placesHandler      = geo.Handler
+	mapTilesHandler    = maptiles.Handler
 	breachesHandler    = breaches.Handler
 	starterHandler     = starter.Handler
 	signInHandler      = signin.Handler
@@ -208,6 +221,9 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		webhooksHandler:  h.Webhooks,
 		shiftsHandler:    h.Shifts,
 		petitionsHandler: h.Petitions,
+		eventsHandler:    h.Events,
+		placesHandler:    h.Places,
+		mapTilesHandler:  h.MapTiles,
 		breachesHandler:  h.Breaches,
 		billingHandler:   h.Billing,
 		starterHandler:   h.Starter,

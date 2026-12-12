@@ -36,6 +36,10 @@ type ListFilter struct {
 	// PostalPrefix keeps people whose household's postal code starts
 	// with it, such as the three characters of a Canadian area ("K1A").
 	PostalPrefix string `json:"postal_prefix,omitempty"`
+	// DistrictID keeps people whose household is in this riding, as Writ
+	// placed it on the map (decision 0075). People not placed are not in
+	// any riding.
+	DistrictID *uuid.UUID `json:"district_id,omitempty"`
 	// Fields keeps people with every one of these values.
 	Fields []FieldCondition `json:"fields,omitempty"`
 	// HasEmail and HasPhone keep people with (true) or without (false)
@@ -472,6 +476,15 @@ func validListFilter(ctx context.Context, q *contactsdb.Queries, f ListFilter) (
 		return nil, invalid("filter.postal_prefix", "filter.postal_prefix must be up to %d letters and digits.", maxPostalPrefixLen)
 	}
 	f.PostalPrefix = prefix
+	if f.DistrictID != nil {
+		known, err := q.DistrictKnown(ctx, *f.DistrictID)
+		if err != nil {
+			return nil, err
+		}
+		if !known {
+			return nil, invalid("filter.district_id", "filter.district_id is not a riding Writ knows.")
+		}
+	}
 
 	if len(f.Fields) > maxFilterFields {
 		return nil, invalid("filter.fields", "A filter can name at most %d fields.", maxFilterFields)
@@ -537,6 +550,9 @@ func filterParams(f ListFilter) (contactsdb.ListPeopleParams, error) {
 	}
 	if f.PostalPrefix != "" {
 		p.PostalPrefix = &f.PostalPrefix
+	}
+	if f.DistrictID != nil {
+		p.DistrictID = uuid.NullUUID{UUID: *f.DistrictID, Valid: true}
 	}
 	if len(f.Fields) > 0 {
 		encoded, err := json.Marshal(f.Fields)

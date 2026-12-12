@@ -8,8 +8,10 @@ name: writ
 
 services:
   postgres:
-    # Keep in step with Image in api/internal/database/dbtest/dbtest.go.
-    image: postgres:18-alpine
+    # PostgreSQL 18 with PostGIS (decision 0075); tests build the same
+    # image (api/internal/database/dbtest).
+    build: ./api/db/postgres
+    image: writ-postgres:18
     environment:
       POSTGRES_DB: writ
       POSTGRES_USER: postgres

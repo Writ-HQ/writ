@@ -381,6 +381,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/people/{person_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The events a person answered
+         * @description Every answer linked to the person, latest event first, cancelled ones too. An event deleted since is still listed until the retention purge removes it. Answers never confirmed are linked to no one and are not listed. For the person page and the access report; owners, admins and staff (decision 0071).
+         */
+        get: operations["listPersonEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/people/{person_id}/petition-signatures": {
         parameters: {
             query?: never;
@@ -649,6 +674,183 @@ export interface paths {
          * @description Owners, admins and staff. Changes the address for everyone who lives there: they all moved, or it was written wrongly. If the tenant already has a household at the new address, everyone moves into that one and it is returned, so its `id` may differ from the one in the path. To move one person, use `PUT /v1/tenants/{tenant_id}/people/{person_id}/household`.
          */
         patch: operations["updateHousehold"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/households/{household_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A household's `id`. `404` unless it is a household of this tenant. */
+                household_id: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Where Writ placed a household
+         * @description How Writ's own geocoder placed the household's address (never the coordinates) and the riding of each boundary set it falls in. `pending` until the job that places households has looked at it, within ten minutes of a change. Owners, admins and staff.
+         */
+        get: operations["getHouseholdPlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/district-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Sets of electoral boundaries Writ knows
+         * @description Each set is one level (federal, or one province's) as drawn at one redistribution, loaded from open data by an operator. Empty until then. Owners, admins and staff.
+         */
+        get: operations["listDistrictSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/district-sets/{set_id}/districts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A district set's `id`. */
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The ridings of one set
+         * @description By English name, up to 500. `q` keeps those whose English or French name contains it. `404` for an unknown set. Owners, admins and staff.
+         */
+        get: operations["listDistricts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/riding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's own riding
+         * @description The riding an owner or admin chose for the workspace; `riding` is absent when none is chosen. Everyone on the team.
+         */
+        get: operations["getRiding"];
+        /**
+         * Choose the workspace's riding
+         * @description Owners and admins. Recorded in the audit log.
+         */
+        put: operations["putRiding"];
+        post?: never;
+        /**
+         * Clear the workspace's riding
+         * @description Owners and admins. Recorded in the audit log.
+         */
+        delete: operations["deleteRiding"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/map/cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * People or open cases on the map, counted by cell
+         * @description The households in the box that Writ placed by address or street (decision 0075), with the people the filter matches. Below zoom 16 they are counted in square cells (`cells`); from zoom 16 each household is returned with its people (`households`), up to 500. Households placed only by their postal area are left out. The `people` layer takes a list filter, which matches as a list does; the `cases` layer counts people with a case that is not closed. A POST so the filter is not in a URL. Owners, admins and staff; the cases layer also needs case access.
+         */
+        post: operations["getMapCells"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/districts/{district_id}/shape": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A riding's `id`. */
+                district_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A riding's outline, to draw on the map
+         * @description Longitudes and latitudes, simplified for the zoom: about a pixel. Boundaries are public. Owners, admins and staff.
+         */
+        get: operations["getDistrictShape"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/district-sets/{set_id}/district-at": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A district set's `id`. */
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The riding of one set at a point on the map
+         * @description `404` when no riding of the set is there, or the set is unknown. Owners, admins and staff.
+         */
+        get: operations["getDistrictAt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/tenants/{tenant_id}/custom-fields": {
@@ -1118,7 +1320,7 @@ export interface paths {
         };
         /**
          * Everything that happened with a person
-         * @description Activities, cases opened, closed and reopened, mailings sent, consent changes, social conversations, and memberships started, renewed and cancelled, newest first. Each kind is there only for a role that may see it elsewhere: cases need case access, mailings email access, conversations inbox access, memberships membership access in a workspace with the nonprofit pack. `show` keeps only some kinds. Owners, admins and staff (decision 0054).
+         * @description Activities, cases opened, closed and reopened, mailings sent, consent changes, social conversations, memberships started, renewed and cancelled, petitions signed and events answered, newest first. Each kind is there only for a role that may see it elsewhere: cases need case access, mailings email access, conversations inbox access, memberships membership access in a workspace with the nonprofit pack, events event access. `show` keeps only some kinds. Owners, admins and staff (decision 0054).
          */
         get: operations["getPersonTimeline"];
         put?: never;
@@ -1515,6 +1717,147 @@ export interface paths {
          * @description `attended` records the shift's hours for the person (change them with `PATCH .../volunteer-hours/{hours_id}`); marking it anything else takes those hours away. `attended` and `no_show` only once the shift has started (`409 conflict`). A cancelled place taken up again, whatever its new status, needs the person not to be on the shift since (`409 conflict`) and a free place (`409 shift_full`). Owners, admins and staff. Recorded in the audit log.
          */
         patch: operations["updateShiftSignup"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's events
+         * @description `when=upcoming` (the default): events not yet over, soonest first. `when=past`: events over, latest first. Cancelled events are listed with `cancelled_at`. Owners, admins and staff (decision 0071).
+         */
+        get: operations["listEvents"];
+        put?: never;
+        /**
+         * Add an event
+         * @description Owners, admins and staff. An event lasts at most 7 days. A public event needs the workspace's mail settings (409 mail_settings_required): its page says who is asking, and its emails go in the workspace's name. Recorded in the audit log.
+         */
+        post: operations["createEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One event
+         * @description Owners, admins and staff.
+         */
+        get: operations["getEvent"];
+        /**
+         * Change an event
+         * @description Replaces everything about it but its link. `409 conflict` when `capacity` is fewer than the places taken, or when the event is cancelled. Raising the capacity, or taking it away, gives places to the waitlist in order, and each person moved is emailed. Making it public needs the mail settings (`409 mail_settings_required`). Owners, admins and staff. Recorded in the audit log.
+         */
+        put: operations["updateEvent"];
+        post?: never;
+        /**
+         * Delete an event
+         * @description Its page and links stop working and it leaves the lists. Owners and admins. Recorded in the audit log.
+         */
+        delete: operations["deleteEvent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/events/{event_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an event
+         * @description Its page says it is cancelled and takes no more answers. With `notify`, everyone going or waitlisted who has an email address is told. `409 conflict` once it is over or already cancelled. Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["cancelEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/events/{event_id}/rsvps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Who answered an event
+         * @description Everyone who answered, cancelled ones too: going, attended and no-show in the order they answered, then the waitlist in its order. Answers from the page still waiting for their link to be followed are not listed. Owners, admins and staff.
+         */
+        get: operations["listEventRsvps"];
+        put?: never;
+        /**
+         * Add someone to an event
+         * @description Puts one of the workspace's people on the event as `going`, or on the waitlist with `waitlist`. `409 event_full` when no place is left and `waitlist` is false; `409 conflict` when they already answered, or the event is over or cancelled. Owners, admins and staff. Recorded in the audit log.
+         */
+        post: operations["createEventRsvp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/events/{event_id}/rsvps/{rsvp_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+                /** @description The `id` of an answer to an event. */
+                rsvp_id: components["parameters"]["EventRsvpId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Check in, cancel, or change an answer
+         * @description `attended` and `no_show` only once the event has started (`409 conflict`). Moving someone to `going` needs a free place (`409 event_full`); a cancelled answer taken up again needs the person not to have answered since (`409 conflict`). Cancelling a place gives it to the first on the waitlist, who is emailed. Owners, admins and staff. Recorded in the audit log.
+         */
+        patch: operations["updateEventRsvp"];
         trace?: never;
     };
     "/v1/tenants/{tenant_id}/petitions": {
@@ -4211,6 +4554,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/map-tiles/{z}/{x}/{y}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * One tile of the basemap
+         * @description Public: the browser's map asks for it with no token. A vector tile of OpenStreetMap data (ODbL), read from the basemap file Writ keeps (decision 0075); it holds no workspace's data. `204` where the file has no tile. `503 provider_not_configured` when this server has no basemap.
+         */
+        get: operations["getMapTile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An event's page
+         * @description Public. An event open to the public and not yet over, with the places left and who is asking (decision 0071). A cancelled event is returned with `cancelled` true, so its page can say so. The online link is not shown: it is emailed to those going. `404` otherwise, or when the workspace has no mail settings.
+         */
+        get: operations["getPublicEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/event/rsvp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say you are coming to an event
+         * @description Public. Sends a link to the address given; the answer counts once it is followed (`POST /v1/event/confirm`), as going if a place is left then, or on the waitlist. The answer is the same whether or not the address is known, and asking again within a day sends nothing more. `409 conflict` once the event has started or is cancelled. Limited per caller address.
+         */
+        post: operations["rsvpToEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/event/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an event's confirmation link is for
+         * @description Public. Which event and where the answer stands, for the page the link opens. Changes nothing: mail programs open links. `404` for a link that is unknown, older than 7 days, or whose event is cancelled, deleted or over, unless the answer was confirmed.
+         */
+        get: operations["getEventRsvpConfirmation"];
+        put?: never;
+        /**
+         * Confirm an answer to an event
+         * @description Public. Finds the person by email address, or adds them, and puts them on the event: going if a place is left, otherwise on the waitlist. Their consent to email is recorded only if they ticked `keep_informed` (source `event`). Someone who already answered keeps their answer. Doing it again changes nothing. `404` as for reading the link.
+         */
+        post: operations["confirmEventRsvp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/social-accounts": {
         parameters: {
             query?: never;
@@ -5388,6 +5819,127 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        HouseholdPlace: {
+            /**
+             * @description How the address was placed: `address` (the same civic number on the same street), `street` (the nearest number on the street), `postal_area` (somewhere in the area of the postal code's first three characters), `none` (nothing placed it: not in Canada, or not in the open data Writ has), or `pending`.
+             * @enum {string}
+             */
+            accuracy: "pending" | "address" | "street" | "postal_area" | "none";
+            /** Format: date-time */
+            placed_at?: string | null;
+            /** @description The riding of each set the household falls in. */
+            districts: components["schemas"]["PlacedDistrict"][];
+        };
+        PlacedDistrict: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name_en: string;
+            name_fr: string;
+            set: components["schemas"]["DistrictSet"];
+        };
+        DistrictSet: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            level: "federal" | "provincial";
+            /** @description The province's code, for a provincial set. */
+            province: string | null;
+            name_en: string;
+            name_fr: string;
+            /**
+             * Format: date
+             * @description When the boundaries took effect, or the first election they apply to.
+             */
+            effective_on: string;
+            source: string;
+            licence: string;
+            /** @description How many ridings the set has. Zero in a district's `set`. */
+            districts: number;
+        };
+        District: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            set_id: string;
+            code: string;
+            name_en: string;
+            name_fr: string;
+        };
+        MapQuery: {
+            /** Format: double */
+            west: number;
+            /** Format: double */
+            south: number;
+            /** Format: double */
+            east: number;
+            /** Format: double */
+            north: number;
+            zoom: number;
+            /** @enum {string} */
+            layer: "people" | "cases";
+            people?: components["schemas"]["ListFilter"];
+            cases?: components["schemas"]["MapCaseFilter"];
+        };
+        /** @description Which cases count on the `cases` layer. Closed cases never do. */
+        MapCaseFilter: {
+            /** @enum {string} */
+            status?: "open" | "waiting";
+            /** Format: uuid */
+            topic_id?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+        };
+        MapCells: {
+            /**
+             * Format: double
+             * @description The cells' size in degrees; 0 when households are returned.
+             */
+            grid: number;
+            cells: components["schemas"]["MapCell"][];
+            households: components["schemas"]["MapHousehold"][];
+            /** @description More cells or households are in the box than were returned. */
+            truncated: boolean;
+        };
+        MapCell: {
+            /**
+             * Format: double
+             * @description The cell's centre, not any household's.
+             */
+            lon: number;
+            /** Format: double */
+            lat: number;
+            households: number;
+            /** @description People matched; on the `cases` layer, people with a matching case. */
+            people: number;
+        };
+        MapHousehold: {
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            lon: number;
+            /** Format: double */
+            lat: number;
+            people: components["schemas"]["MapPerson"][];
+        };
+        MapPerson: {
+            /** Format: uuid */
+            id: string;
+            /** @description The person's name; empty when they have none. */
+            name: string;
+        };
+        DistrictShape: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "MultiPolygon";
+            /** @description GeoJSON MultiPolygon coordinates, longitude first. */
+            coordinates: number[][][][];
+        };
+        /** @description `riding` is absent when none is chosen. */
+        RidingSetting: {
+            riding?: components["schemas"]["PlacedDistrict"];
+        };
         /** @description The signed-in user's own account. */
         CurrentUser: {
             /** Format: uuid */
@@ -6768,7 +7320,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -6793,7 +7345,7 @@ export interface components {
          * @description A sidebar section a tenant may choose to show (decision 0066). Overview, Contacts and Settings are always shown.
          * @enum {string}
          */
-        Section: "casework" | "tasks" | "inbox" | "replies" | "posts" | "email" | "forms" | "petitions" | "payments" | "memberships" | "shifts" | "volunteers";
+        Section: "map" | "casework" | "tasks" | "inbox" | "replies" | "posts" | "email" | "forms" | "events" | "petitions" | "payments" | "memberships" | "shifts" | "volunteers";
         /**
          * @description A Canadian province or territory, as its two-letter code.
          * @enum {string}
@@ -7409,10 +7961,10 @@ export interface components {
          */
         ConsentStatus: "opted_in" | "opted_out" | "not_asked";
         /**
-         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
+         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
          * @enum {string}
          */
-        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "volunteer_shift" | "petition" | "other";
+        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "volunteer_shift" | "petition" | "event" | "other";
         /** @description A person's consent now, on every channel. */
         Consent: {
             email: components["schemas"]["ConsentStatus"];
@@ -8079,6 +8631,11 @@ export interface components {
             city?: string;
             /** @description People whose household's postal code starts with this, such as the three characters of a Canadian area (`K1A`). Up to 6 letters and digits; spaces are ignored. */
             postal_prefix?: string;
+            /**
+             * Format: uuid
+             * @description People whose household Writ placed in this riding (decision 0075). People not yet placed, or not placed at all, are in no riding.
+             */
+            district_id?: string;
             /** @description People with every one of these values. Up to 10. */
             fields?: components["schemas"]["ListFieldCondition"][];
             has_email?: boolean;
@@ -8361,12 +8918,12 @@ export interface components {
          * @description A kind of thing the timeline shows.
          * @enum {string}
          */
-        TimelineSource: "activities" | "cases" | "mailings" | "consent" | "conversations" | "memberships" | "petitions";
+        TimelineSource: "activities" | "cases" | "mailings" | "consent" | "conversations" | "memberships" | "petitions" | "events";
         /**
-         * @description What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`.
+         * @description What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`; `event_rsvp` fills `event`.
          * @enum {string}
          */
-        TimelineItemKind: "activity" | "case_opened" | "case_closed" | "case_reopened" | "mailing_sent" | "consent_changed" | "conversation" | "membership_started" | "membership_renewed" | "membership_cancelled" | "petition_signed";
+        TimelineItemKind: "activity" | "case_opened" | "case_closed" | "case_reopened" | "mailing_sent" | "consent_changed" | "conversation" | "membership_started" | "membership_renewed" | "membership_cancelled" | "petition_signed" | "event_rsvp";
         TimelineCase: {
             /** Format: uuid */
             id: string;
@@ -8434,7 +8991,7 @@ export interface components {
         TimelineItem: {
             /**
              * Format: uuid
-             * @description The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership or petition signature.
+             * @description The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership, petition signature or answer to an event.
              */
             id: string;
             kind: components["schemas"]["TimelineItemKind"];
@@ -8452,6 +9009,7 @@ export interface components {
             conversation?: components["schemas"]["TimelineConversation"];
             membership?: components["schemas"]["TimelineMembership"];
             petition?: components["schemas"]["TimelinePetition"];
+            event?: components["schemas"]["TimelineEvent"];
         };
         TimelinePage: {
             data: components["schemas"]["TimelineItem"][];
@@ -9014,6 +9572,178 @@ export interface components {
             language: "en" | "fr";
             confirmed: boolean;
         };
+        /** @description An event as sent. At least one title. A place, an online link, both or neither (to be announced). */
+        EventInput: {
+            title_en?: string | null;
+            title_fr?: string | null;
+            description_en?: string;
+            description_fr?: string;
+            /** @description One line, such as an address. */
+            place?: string;
+            /** @description An https link to join online; emailed to those going, never shown on the page. */
+            online_url?: string;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description After starts_at, at most 7 days after it.
+             */
+            ends_at: string;
+            /** @description How many may come; null for no limit. */
+            capacity?: number | null;
+            /** @description Whether its page takes answers from the public. */
+            public?: boolean;
+        };
+        Event: {
+            /** Format: uuid */
+            id: string;
+            title_en: string | null;
+            title_fr: string | null;
+            description_en: string;
+            description_fr: string;
+            place: string;
+            online_url: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            capacity: number | null;
+            public: boolean;
+            /** @description The key in its page's link, /events/<public_key>. */
+            public_key: string;
+            /** @description The places taken, by those going, attended and no-show. */
+            going: number;
+            waitlisted: number;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        EventPage: {
+            data: components["schemas"]["Event"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        EventCancel: {
+            /** @description Email everyone going or waitlisted that it is cancelled. */
+            notify: boolean;
+        };
+        /** @enum {string} */
+        EventRsvpStatus: "going" | "waitlisted" | "cancelled" | "attended" | "no_show";
+        /**
+         * @description Added by the team, or by themselves on the event's page.
+         * @enum {string}
+         */
+        EventRsvpSource: "team" | "public";
+        EventRsvp: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            event_id: string;
+            person: components["schemas"]["VolunteerPerson"];
+            status: components["schemas"]["EventRsvpStatus"];
+            source: components["schemas"]["EventRsvpSource"];
+            added_by: components["schemas"]["Teammate"] | null;
+            status_changed_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            status_changed_at: string | null;
+            /**
+             * Format: date-time
+             * @description When a place opened up and they moved off the waitlist.
+             */
+            promoted_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        EventRsvpList: {
+            data: components["schemas"]["EventRsvp"][];
+        };
+        EventRsvpCreate: {
+            /** Format: uuid */
+            person_id: string;
+            /** @description Put them on the waitlist when the event is full, instead of `409 event_full`. */
+            waitlist?: boolean;
+        };
+        EventRsvpUpdate: {
+            status: components["schemas"]["EventRsvpStatus"];
+        };
+        /** @description An answer linked to a person, with its event. */
+        PersonEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            event_id: string;
+            title_en: string | null;
+            title_fr: string | null;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            status: components["schemas"]["EventRsvpStatus"];
+            source: components["schemas"]["EventRsvpSource"];
+            event_cancelled: boolean;
+            event_deleted: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PersonEventPage: {
+            data: components["schemas"]["PersonEvent"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @description What an event's page shows. */
+        PublicEvent: {
+            key: string;
+            title_en: string | null;
+            title_fr: string | null;
+            description_en: string;
+            description_fr: string;
+            place: string;
+            /** @description The event can be joined online; the link is emailed to those going. */
+            online: boolean;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @description The workspace's time zone, to show the times in. */
+            time_zone: string;
+            /** @description Null for no limit; 0 when full, when answers go on the waitlist. */
+            places_left: number | null;
+            cancelled: boolean;
+            organisation: components["schemas"]["SignupOrganisation"];
+        };
+        EventRsvpRequest: {
+            first_name: string;
+            last_name?: string;
+            email: string;
+            /**
+             * @description The language of the page, used for the emails and for the person.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /** @description The person ticked the box agreeing to get the workspace's email. */
+            keep_informed?: boolean;
+            /** @description Leave empty. A page a program fills in fills it in, and is then quietly ignored. */
+            website?: string;
+        };
+        EventRsvpConfirmation: {
+            organisation_name: string;
+            /** @description The event's title, in the person's language. */
+            title: string;
+            place: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            time_zone: string;
+            /** @enum {string} */
+            language: "en" | "fr";
+            /**
+             * @description `pending` until confirmed. A person who had already answered sees their earlier answer's status.
+             * @enum {string}
+             */
+            status: "pending" | "going" | "waitlisted" | "cancelled" | "attended" | "no_show";
+        };
         /**
          * @description `draft` until opened; `open` while its page takes signatures; `closed` once closed by the team or past its `closes_at`.
          * @enum {string}
@@ -9189,6 +9919,19 @@ export interface components {
         PersonPetitionSignaturePage: {
             data: components["schemas"]["PersonPetitionSignature"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** @description An event the person answered, and where their answer stands now. */
+        TimelineEvent: {
+            /**
+             * Format: uuid
+             * @description The event's ID.
+             */
+            id: string;
+            title_en: string | null;
+            title_fr: string | null;
+            /** Format: date-time */
+            starts_at: string;
+            status: components["schemas"]["EventRsvpStatus"];
         };
         /** @description A petition the person signed. */
         TimelinePetition: {
@@ -9988,6 +10731,14 @@ export interface components {
         ShiftKey: string;
         /** @description The token from a shift's confirmation link. */
         ShiftSignupToken: string;
+        /** @description The `id` of an event. */
+        EventId: string;
+        /** @description The `id` of an answer to an event. */
+        EventRsvpId: string;
+        /** @description The event's public key, from its link. */
+        EventKey: string;
+        /** @description The token from an event's confirmation link. */
+        EventRsvpToken: string;
         /** @description The `id` of a petition. */
         PetitionId: string;
         /** @description The `id` of a signature on a petition. */
@@ -10859,6 +11610,42 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listPersonEvents: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of answers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonEventPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listPersonPetitionSignatures: {
         parameters: {
             query?: {
@@ -11353,6 +12140,298 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getHouseholdPlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A household's `id`. `404` unless it is a household of this tenant. */
+                household_id: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The household's place. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdPlace"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listDistrictSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sets, federal first, newest first within a level. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DistrictSet"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listDistricts: {
+        parameters: {
+            query?: {
+                /** @description Part of a riding's name, up to 100 characters. */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A district set's `id`. */
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ridings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["District"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getRiding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The riding. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidingSetting"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    putRiding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description A riding's `id` from a district set.
+                     */
+                    district_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The riding. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidingSetting"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteRiding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared, or there was none. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMapCells: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapQuery"];
+            };
+        };
+        responses: {
+            /** @description The cells, or the households. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapCells"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDistrictShape: {
+        parameters: {
+            query: {
+                /** @description The map's zoom, 0 to 14. */
+                zoom: number;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A riding's `id`. */
+                district_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outline. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistrictShape"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDistrictAt: {
+        parameters: {
+            query: {
+                lon: number;
+                lat: number;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A district set's `id`. */
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The riding. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["District"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -13189,6 +14268,313 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShiftSignup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listEvents: {
+        parameters: {
+            query?: {
+                when?: "upcoming" | "past";
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventInput"];
+            };
+        };
+        responses: {
+            /** @description The event. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventInput"];
+            };
+        };
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    cancelEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EventCancel"];
+            };
+        };
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listEventRsvps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRsvpList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createEventRsvp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventRsvpCreate"];
+            };
+        };
+        responses: {
+            /** @description The answer. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRsvp"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateEventRsvp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of an event. */
+                event_id: components["parameters"]["EventId"];
+                /** @description The `id` of an answer to an event. */
+                rsvp_id: components["parameters"]["EventRsvpId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventRsvpUpdate"];
+            };
+        };
+        responses: {
+            /** @description The answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRsvp"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -18311,6 +19697,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShiftSignupConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMapTile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tile, compressed as `Content-Encoding` says. */
+            200: {
+                headers: {
+                    /** @description `gzip` when the tile is compressed. */
+                    "Content-Encoding"?: string;
+                    /** @description Tiles change only when the basemap is replaced, so they are kept a day. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.mapbox-vector-tile": string;
+                };
+            };
+            /** @description The basemap has no tile there. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPublicEvent: {
+        parameters: {
+            query: {
+                /** @description The event's public key, from its link. */
+                key: components["parameters"]["EventKey"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEvent"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    rsvpToEvent: {
+        parameters: {
+            query: {
+                /** @description The event's public key, from its link. */
+                key: components["parameters"]["EventKey"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventRsvpRequest"];
+            };
+        };
+        responses: {
+            /** @description Received; a link is on its way. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getEventRsvpConfirmation: {
+        parameters: {
+            query: {
+                /** @description The token from an event's confirmation link. */
+                token: components["parameters"]["EventRsvpToken"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the link is for. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRsvpConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    confirmEventRsvp: {
+        parameters: {
+            query: {
+                /** @description The token from an event's confirmation link. */
+                token: components["parameters"]["EventRsvpToken"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRsvpConfirmation"];
                 };
             };
             400: components["responses"]["BadRequest"];

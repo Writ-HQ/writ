@@ -11,6 +11,7 @@ import { ChecklistSetting } from "@/components/settings/checklist-setting";
 import { SectionSettings } from "@/components/settings/section-settings";
 import { choosableSections } from "@/components/dashboard/sections";
 import { PlanSetting } from "@/components/settings/plan-setting";
+import { RidingSetting } from "@/components/settings/riding-setting";
 import { CustomFieldSettings } from "@/components/settings/custom-fields";
 import { TagSettings, TopicSettings } from "@/components/settings/tags-and-topics";
 import { buttonStyles } from "@/components/app/button";
@@ -24,6 +25,7 @@ import { redirectForProblem } from "@/lib/auth/server";
 import { loadTopics } from "@/lib/cases/server";
 import { takesPayments } from "@/lib/payments/server";
 import { loadFields, loadTags } from "@/lib/people/server";
+import { loadDistrictSets, loadRiding } from "@/lib/places/server";
 import { setChecklistHidden } from "@/lib/today/actions";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
@@ -35,11 +37,13 @@ import {
   createField,
   deleteField,
   deleteTag,
+  findDistricts,
   invite,
   leaveWorkspace,
   removeMember,
   renameTag,
   revokeInvitation,
+  setRiding,
   setSections,
   setTimeZone,
   updateField,
@@ -54,7 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Settings for the current workspace: its plan (comped, a trial and when
 // it ends, or a subscription, which owners manage at Settings → Billing);
-// its time zone; its team (who is in
+// its time zone; its riding (decision 0075); its team (who is in
 // it and with what role, the invitations still open, and inviting
 // someone); and, for owners and admins, what its records are organised
 // by: custom fields on people, tags, and case topics. Platform admins can
@@ -79,18 +83,21 @@ export default async function SettingsPage({ params }: Props) {
   // One's own passkeys and second steps, where Writ runs its own sign-in.
   const ownSignIn = ownSignInConfigured();
   const payments = takesPayments(ws) && can(current.role, "payment.read");
-  const [members, invitations, fields, tags, topics] = await Promise.all([
+  const [members, invitations, fields, tags, topics, riding, districtSets] = await Promise.all([
     can(current.role, "member.read") ? listMembers(api, current.id) : null,
     can(current.role, "member.manage") ? listInvitations(api, current.id) : null,
     managesFields ? loadFields(ctx) : [],
     managesTags ? loadTags(ctx) : [],
     managesTopics ? loadTopics(ctx) : [],
+    loadRiding(ctx),
+    can(current.role, "tenant.update") ? loadDistrictSets(ctx) : [],
   ]);
 
   // The page's sections, for the index at its top.
   const index = [
     { id: "plan", label: ts("index.plan") },
     { id: "time-zone", label: ts("index.timeZone") },
+    { id: "riding", label: ts("index.riding") },
     ...(can(current.role, "tenant.update")
       ? [
           { id: "sections", label: ts("index.sections") },
@@ -161,6 +168,18 @@ export default async function SettingsPage({ params }: Props) {
       <section id="time-zone" aria-labelledby="clock-heading" className="mt-8 scroll-mt-20">
         <WorkspaceClock headingId="clock-heading" zone={current.timeZone} canChange={can(current.role, "tenant.update")} save={setTimeZone} />
       </section>
+      {riding !== undefined && (
+        <section id="riding" aria-labelledby="riding-heading" className="mt-8 scroll-mt-20">
+          <RidingSetting
+            headingId="riding-heading"
+            riding={riding}
+            sets={districtSets}
+            canChange={can(current.role, "tenant.update")}
+            save={setRiding}
+            find={findDistricts}
+          />
+        </section>
+      )}
       {can(current.role, "tenant.update") && (
         <section id="sections" aria-labelledby="sections-heading" className="mt-8 scroll-mt-20">
           <SectionSettings

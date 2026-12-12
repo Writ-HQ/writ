@@ -79,6 +79,12 @@ variable "webhooks_enabled" {
   default     = false
 }
 
+variable "map_tiles_enabled" {
+  description = "Create the bucket for the map's basemap and let the API read it (see modules/environment)."
+  type        = bool
+  default     = false
+}
+
 variable "own_sign_in_enabled" {
   description = "Turn on Writ's own sign-in pages (decision 0069; see modules/environment). A person sets the SIGNIN_* secrets' values first."
   type        = bool

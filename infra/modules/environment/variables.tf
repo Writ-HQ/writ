@@ -262,6 +262,12 @@ variable "webhooks_enabled" {
   default     = false
 }
 
+variable "map_tiles_enabled" {
+  description = "Create the private bucket for the map's basemap (decision 0075) and let the API read it. A person uploads basemap.pmtiles to it (runbooks/geodata.md)."
+  type        = bool
+  default     = false
+}
+
 variable "own_sign_in_enabled" {
   description = "Create the SIGNIN_* secrets and give them to the API (and SIGNIN_CLIENT_KEY to the web app), turning on Writ's own sign-in pages (decision 0069). Needs web_url. A person sets the values before deploying."
   type        = bool
