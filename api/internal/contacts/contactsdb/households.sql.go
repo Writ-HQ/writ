@@ -7,6 +7,7 @@ package contactsdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -62,6 +63,17 @@ func (q *Queries) CreateHousehold(ctx context.Context, arg CreateHouseholdParams
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const districtKnown = `-- name: DistrictKnown :one
+SELECT district_known($1::uuid)::boolean
+`
+
+func (q *Queries) DistrictKnown(ctx context.Context, districtID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, districtKnown, districtID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const findHouseholdByKey = `-- name: FindHouseholdByKey :one
@@ -131,6 +143,100 @@ func (q *Queries) GetHouseholdForUpdate(ctx context.Context, id uuid.UUID) (Hous
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const householdAddress = `-- name: HouseholdAddress :one
+SELECT id, line1, line2, city, region, postal_code, country, updated_at FROM households WHERE id = $1
+`
+
+type HouseholdAddressRow struct {
+	ID         uuid.UUID
+	Line1      string
+	Line2      *string
+	City       string
+	Region     *string
+	PostalCode *string
+	Country    string
+	UpdatedAt  time.Time
+}
+
+func (q *Queries) HouseholdAddress(ctx context.Context, id uuid.UUID) (HouseholdAddressRow, error) {
+	row := q.db.QueryRow(ctx, householdAddress, id)
+	var i HouseholdAddressRow
+	err := row.Scan(
+		&i.ID,
+		&i.Line1,
+		&i.Line2,
+		&i.City,
+		&i.Region,
+		&i.PostalCode,
+		&i.Country,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const householdsChangedSince = `-- name: HouseholdsChangedSince :many
+SELECT id, line1, line2, city, region, postal_code, country, updated_at
+FROM households
+WHERE updated_at >= $1::timestamptz
+  AND (updated_at, id) > ($2::timestamptz, $3::uuid)
+ORDER BY updated_at, id
+LIMIT $4
+`
+
+type HouseholdsChangedSinceParams struct {
+	Since        time.Time
+	AfterUpdated time.Time
+	AfterID      uuid.UUID
+	PageSize     int32
+}
+
+type HouseholdsChangedSinceRow struct {
+	ID         uuid.UUID
+	Line1      string
+	Line2      *string
+	City       string
+	Region     *string
+	PostalCode *string
+	Country    string
+	UpdatedAt  time.Time
+}
+
+// Households changed at or after since, in (updated_at, id) order after
+// the last one seen, for the geo module's job that places them.
+func (q *Queries) HouseholdsChangedSince(ctx context.Context, arg HouseholdsChangedSinceParams) ([]HouseholdsChangedSinceRow, error) {
+	rows, err := q.db.Query(ctx, householdsChangedSince,
+		arg.Since,
+		arg.AfterUpdated,
+		arg.AfterID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HouseholdsChangedSinceRow{}
+	for rows.Next() {
+		var i HouseholdsChangedSinceRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Line1,
+			&i.Line2,
+			&i.City,
+			&i.Region,
+			&i.PostalCode,
+			&i.Country,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listHouseholdMembers = `-- name: ListHouseholdMembers :many

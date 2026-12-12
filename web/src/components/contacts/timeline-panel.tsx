@@ -188,6 +188,7 @@ function Row({
   const t = useTranslations("App.person.timeline");
   const tc = useTranslations("App.consent");
   const tm = useTranslations("App.memberships");
+  const te = useTranslations("App.events.status");
   const format = useFormatter();
   const locale = useLocale();
   const del = useAction(remove);
@@ -234,6 +235,12 @@ function Row({
       const p = item.petition!;
       label = t("items.petition_signed");
       text = (locale === "fr" ? (p.title_fr ?? p.title_en) : (p.title_en ?? p.title_fr)) ?? "";
+      break;
+    }
+    case "event_rsvp": {
+      const e = item.event!;
+      label = t("items.event_rsvp");
+      text = `${(locale === "fr" ? (e.title_fr ?? e.title_en) : (e.title_en ?? e.title_fr)) ?? ""} · ${te(e.status)}`;
       break;
     }
     default:

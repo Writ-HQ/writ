@@ -765,6 +765,7 @@ func (e ConsentChannel) Valid() bool {
 // Defines values for ConsentSource.
 const (
 	ConsentSourceEmail           ConsentSource = "email"
+	ConsentSourceEvent           ConsentSource = "event"
 	ConsentSourceImport          ConsentSource = "import"
 	ConsentSourceInPerson        ConsentSource = "in_person"
 	ConsentSourceLetter          ConsentSource = "letter"
@@ -781,6 +782,8 @@ const (
 func (e ConsentSource) Valid() bool {
 	switch e {
 	case ConsentSourceEmail:
+		return true
+	case ConsentSourceEvent:
 		return true
 	case ConsentSourceImport:
 		return true
@@ -966,6 +969,39 @@ func (e CustomFieldKind) Valid() bool {
 	}
 }
 
+// Defines values for DistrictSetLevel.
+const (
+	DistrictsFederal    DistrictSetLevel = "federal"
+	DistrictsProvincial DistrictSetLevel = "provincial"
+)
+
+// Valid indicates whether the value is a known member of the DistrictSetLevel enum.
+func (e DistrictSetLevel) Valid() bool {
+	switch e {
+	case DistrictsFederal:
+		return true
+	case DistrictsProvincial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DistrictShapeType.
+const (
+	ShapeMultiPolygon DistrictShapeType = "MultiPolygon"
+)
+
+// Valid indicates whether the value is a known member of the DistrictShapeType enum.
+func (e DistrictShapeType) Valid() bool {
+	switch e {
+	case ShapeMultiPolygon:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DuplicateReason.
 const (
 	DuplicateReasonEmail     DuplicateReason = "email"
@@ -1022,6 +1058,7 @@ const (
 	ErrorCodeCommentUnavailable     ErrorCode = "comment_unavailable"
 	ErrorCodeConflict               ErrorCode = "conflict"
 	ErrorCodeEmailNotVerified       ErrorCode = "email_not_verified"
+	ErrorCodeEventFull              ErrorCode = "event_full"
 	ErrorCodeInternalError          ErrorCode = "internal_error"
 	ErrorCodeInvalidCursor          ErrorCode = "invalid_cursor"
 	ErrorCodeLastOwner              ErrorCode = "last_owner"
@@ -1081,6 +1118,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeConflict:
 		return true
 	case ErrorCodeEmailNotVerified:
+		return true
+	case ErrorCodeEventFull:
 		return true
 	case ErrorCodeInternalError:
 		return true
@@ -1161,6 +1200,117 @@ func (e ErrorDetailCode) Valid() bool {
 	case Invalid:
 		return true
 	case Required:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventRsvpConfirmationLanguage.
+const (
+	EventRsvpConfirmationLanguageEn EventRsvpConfirmationLanguage = "en"
+	EventRsvpConfirmationLanguageFr EventRsvpConfirmationLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the EventRsvpConfirmationLanguage enum.
+func (e EventRsvpConfirmationLanguage) Valid() bool {
+	switch e {
+	case EventRsvpConfirmationLanguageEn:
+		return true
+	case EventRsvpConfirmationLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventRsvpConfirmationStatus.
+const (
+	EventRsvpConfirmationStatusAttended   EventRsvpConfirmationStatus = "attended"
+	EventRsvpConfirmationStatusCancelled  EventRsvpConfirmationStatus = "cancelled"
+	EventRsvpConfirmationStatusGoing      EventRsvpConfirmationStatus = "going"
+	EventRsvpConfirmationStatusNoShow     EventRsvpConfirmationStatus = "no_show"
+	EventRsvpConfirmationStatusPending    EventRsvpConfirmationStatus = "pending"
+	EventRsvpConfirmationStatusWaitlisted EventRsvpConfirmationStatus = "waitlisted"
+)
+
+// Valid indicates whether the value is a known member of the EventRsvpConfirmationStatus enum.
+func (e EventRsvpConfirmationStatus) Valid() bool {
+	switch e {
+	case EventRsvpConfirmationStatusAttended:
+		return true
+	case EventRsvpConfirmationStatusCancelled:
+		return true
+	case EventRsvpConfirmationStatusGoing:
+		return true
+	case EventRsvpConfirmationStatusNoShow:
+		return true
+	case EventRsvpConfirmationStatusPending:
+		return true
+	case EventRsvpConfirmationStatusWaitlisted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventRsvpRequestLanguage.
+const (
+	EventRsvpRequestLanguageEn EventRsvpRequestLanguage = "en"
+	EventRsvpRequestLanguageFr EventRsvpRequestLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the EventRsvpRequestLanguage enum.
+func (e EventRsvpRequestLanguage) Valid() bool {
+	switch e {
+	case EventRsvpRequestLanguageEn:
+		return true
+	case EventRsvpRequestLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventRsvpSource.
+const (
+	EventRsvpSourcePublic EventRsvpSource = "public"
+	EventRsvpSourceTeam   EventRsvpSource = "team"
+)
+
+// Valid indicates whether the value is a known member of the EventRsvpSource enum.
+func (e EventRsvpSource) Valid() bool {
+	switch e {
+	case EventRsvpSourcePublic:
+		return true
+	case EventRsvpSourceTeam:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventRsvpStatus.
+const (
+	EventRsvpStatusAttended   EventRsvpStatus = "attended"
+	EventRsvpStatusCancelled  EventRsvpStatus = "cancelled"
+	EventRsvpStatusGoing      EventRsvpStatus = "going"
+	EventRsvpStatusNoShow     EventRsvpStatus = "no_show"
+	EventRsvpStatusWaitlisted EventRsvpStatus = "waitlisted"
+)
+
+// Valid indicates whether the value is a known member of the EventRsvpStatus enum.
+func (e EventRsvpStatus) Valid() bool {
+	switch e {
+	case EventRsvpStatusAttended:
+		return true
+	case EventRsvpStatusCancelled:
+		return true
+	case EventRsvpStatusGoing:
+		return true
+	case EventRsvpStatusNoShow:
+		return true
+	case EventRsvpStatusWaitlisted:
 		return true
 	default:
 		return false
@@ -1266,6 +1416,33 @@ func (e HealthStatusStatus) Valid() bool {
 	case HealthStatusStatusOk:
 		return true
 	case HealthStatusStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HouseholdPlaceAccuracy.
+const (
+	PlaceAddress    HouseholdPlaceAccuracy = "address"
+	PlaceNone       HouseholdPlaceAccuracy = "none"
+	PlacePending    HouseholdPlaceAccuracy = "pending"
+	PlacePostalArea HouseholdPlaceAccuracy = "postal_area"
+	PlaceStreet     HouseholdPlaceAccuracy = "street"
+)
+
+// Valid indicates whether the value is a known member of the HouseholdPlaceAccuracy enum.
+func (e HouseholdPlaceAccuracy) Valid() bool {
+	switch e {
+	case PlaceAddress:
+		return true
+	case PlaceNone:
+		return true
+	case PlacePending:
+		return true
+	case PlacePostalArea:
+		return true
+	case PlaceStreet:
 		return true
 	default:
 		return false
@@ -1572,6 +1749,42 @@ func (e MailingWinnerHow) Valid() bool {
 	case MailingWinnerHowClicks:
 		return true
 	case MailingWinnerHowFallback:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MapCaseFilterStatus.
+const (
+	MapCaseOpen    MapCaseFilterStatus = "open"
+	MapCaseWaiting MapCaseFilterStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the MapCaseFilterStatus enum.
+func (e MapCaseFilterStatus) Valid() bool {
+	switch e {
+	case MapCaseOpen:
+		return true
+	case MapCaseWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MapQueryLayer.
+const (
+	MapCases  MapQueryLayer = "cases"
+	MapPeople MapQueryLayer = "people"
+)
+
+// Valid indicates whether the value is a known member of the MapQueryLayer enum.
+func (e MapQueryLayer) Valid() bool {
+	switch e {
+	case MapCases:
+		return true
+	case MapPeople:
 		return true
 	default:
 		return false
@@ -2122,8 +2335,10 @@ func (e Role) Valid() bool {
 const (
 	SectionCasework    Section = "casework"
 	SectionEmail       Section = "email"
+	SectionEvents      Section = "events"
 	SectionForms       Section = "forms"
 	SectionInbox       Section = "inbox"
+	SectionMap         Section = "map"
 	SectionMemberships Section = "memberships"
 	SectionPayments    Section = "payments"
 	SectionPetitions   Section = "petitions"
@@ -2141,9 +2356,13 @@ func (e Section) Valid() bool {
 		return true
 	case SectionEmail:
 		return true
+	case SectionEvents:
+		return true
 	case SectionForms:
 		return true
 	case SectionInbox:
+		return true
+	case SectionMap:
 		return true
 	case SectionMemberships:
 		return true
@@ -2882,6 +3101,7 @@ const (
 	TimelineItemKindCaseReopened        TimelineItemKind = "case_reopened"
 	TimelineItemKindConsentChanged      TimelineItemKind = "consent_changed"
 	TimelineItemKindConversation        TimelineItemKind = "conversation"
+	TimelineItemKindEventRsvp           TimelineItemKind = "event_rsvp"
 	TimelineItemKindMailingSent         TimelineItemKind = "mailing_sent"
 	TimelineItemKindMembershipCancelled TimelineItemKind = "membership_cancelled"
 	TimelineItemKindMembershipRenewed   TimelineItemKind = "membership_renewed"
@@ -2904,6 +3124,8 @@ func (e TimelineItemKind) Valid() bool {
 		return true
 	case TimelineItemKindConversation:
 		return true
+	case TimelineItemKindEventRsvp:
+		return true
 	case TimelineItemKindMailingSent:
 		return true
 	case TimelineItemKindMembershipCancelled:
@@ -2925,6 +3147,7 @@ const (
 	TimelineSourceCases         TimelineSource = "cases"
 	TimelineSourceConsent       TimelineSource = "consent"
 	TimelineSourceConversations TimelineSource = "conversations"
+	TimelineSourceEvents        TimelineSource = "events"
 	TimelineSourceMailings      TimelineSource = "mailings"
 	TimelineSourceMemberships   TimelineSource = "memberships"
 	TimelineSourcePetitions     TimelineSource = "petitions"
@@ -2940,6 +3163,8 @@ func (e TimelineSource) Valid() bool {
 	case TimelineSourceConsent:
 		return true
 	case TimelineSourceConversations:
+		return true
+	case TimelineSourceEvents:
 		return true
 	case TimelineSourceMailings:
 		return true
@@ -3183,6 +3408,24 @@ func (e WebhookEventType) Valid() bool {
 	}
 }
 
+// Defines values for ListEventsParamsWhen.
+const (
+	EventsPast     ListEventsParamsWhen = "past"
+	EventsUpcoming ListEventsParamsWhen = "upcoming"
+)
+
+// Valid indicates whether the value is a known member of the ListEventsParamsWhen enum.
+func (e ListEventsParamsWhen) Valid() bool {
+	switch e {
+	case EventsPast:
+		return true
+	case EventsUpcoming:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListShiftsParamsWhen.
 const (
 	Past     ListShiftsParamsWhen = "past"
@@ -3373,7 +3616,7 @@ type AdminKindCount struct {
 	Kind TenantKind `json:"kind"`
 }
 
-// AdminOverview Counts across Writ for platform administrators (decision 0075).
+// AdminOverview Counts across Writ for platform administrators (decision 0076).
 type AdminOverview struct {
 	Accounts AdminAccountCounts `json:"accounts"`
 
@@ -4047,7 +4290,7 @@ type ConsentChange struct {
 	// RecordedBy Who recorded it, or `null` when the person did it themselves.
 	RecordedBy *Recorder `json:"recorded_by"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -4065,7 +4308,7 @@ type ConsentChangeList struct {
 // ConsentChannel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 type ConsentChannel string
 
-// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
+// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
 type ConsentSource string
 
 // ConsentStatus `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -4448,6 +4691,47 @@ type CustomFieldList struct {
 	Page PageInfo `json:"page"`
 }
 
+// District defines model for District.
+type District struct {
+	Code   string             `json:"code"`
+	Id     openapi_types.UUID `json:"id"`
+	NameEn string             `json:"name_en"`
+	NameFr string             `json:"name_fr"`
+	SetId  openapi_types.UUID `json:"set_id"`
+}
+
+// DistrictSet defines model for DistrictSet.
+type DistrictSet struct {
+	// Districts How many ridings the set has. Zero in a district's `set`.
+	Districts int `json:"districts"`
+
+	// EffectiveOn When the boundaries took effect, or the first election they apply to.
+	EffectiveOn openapi_types.Date `json:"effective_on"`
+	Id          openapi_types.UUID `json:"id"`
+	Level       DistrictSetLevel   `json:"level"`
+	Licence     string             `json:"licence"`
+	NameEn      string             `json:"name_en"`
+	NameFr      string             `json:"name_fr"`
+
+	// Province The province's code, for a provincial set.
+	Province *string `json:"province"`
+	Source   string  `json:"source"`
+}
+
+// DistrictSetLevel defines model for DistrictSet.Level.
+type DistrictSetLevel string
+
+// DistrictShape defines model for DistrictShape.
+type DistrictShape struct {
+	// Coordinates GeoJSON MultiPolygon coordinates, longitude first.
+	Coordinates [][][][]float64    `json:"coordinates"`
+	Id          openapi_types.UUID `json:"id"`
+	Type        DistrictShapeType  `json:"type"`
+}
+
+// DistrictShapeType defines model for DistrictShape.Type.
+type DistrictShapeType string
+
 // Duplicate defines model for Duplicate.
 type Duplicate struct {
 	// Person Someone the tenant hears from or writes to. Everything here is personal data.
@@ -4523,6 +4807,153 @@ type ErrorDetail struct {
 
 // ErrorDetailCode Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
 type ErrorDetailCode string
+
+// Event defines model for Event.
+type Event struct {
+	CancelledAt   *time.Time `json:"cancelled_at"`
+	Capacity      *int       `json:"capacity"`
+	CreatedAt     time.Time  `json:"created_at"`
+	DescriptionEn string     `json:"description_en"`
+	DescriptionFr string     `json:"description_fr"`
+	EndsAt        time.Time  `json:"ends_at"`
+
+	// Going The places taken, by those going, attended and no-show.
+	Going     int                `json:"going"`
+	Id        openapi_types.UUID `json:"id"`
+	OnlineUrl string             `json:"online_url"`
+	Place     string             `json:"place"`
+	Public    bool               `json:"public"`
+
+	// PublicKey The key in its page's link, /events/<public_key>.
+	PublicKey  string    `json:"public_key"`
+	StartsAt   time.Time `json:"starts_at"`
+	TitleEn    *string   `json:"title_en"`
+	TitleFr    *string   `json:"title_fr"`
+	UpdatedAt  time.Time `json:"updated_at"`
+	Waitlisted int       `json:"waitlisted"`
+}
+
+// EventCancel defines model for EventCancel.
+type EventCancel struct {
+	// Notify Email everyone going or waitlisted that it is cancelled.
+	Notify bool `json:"notify"`
+}
+
+// EventInput An event as sent. At least one title. A place, an online link, both or neither (to be announced).
+type EventInput struct {
+	// Capacity How many may come; null for no limit.
+	Capacity      *int    `json:"capacity,omitempty"`
+	DescriptionEn *string `json:"description_en,omitempty"`
+	DescriptionFr *string `json:"description_fr,omitempty"`
+
+	// EndsAt After starts_at, at most 7 days after it.
+	EndsAt time.Time `json:"ends_at"`
+
+	// OnlineUrl An https link to join online; emailed to those going, never shown on the page.
+	OnlineUrl *string `json:"online_url,omitempty"`
+
+	// Place One line, such as an address.
+	Place *string `json:"place,omitempty"`
+
+	// Public Whether its page takes answers from the public.
+	Public   *bool     `json:"public,omitempty"`
+	StartsAt time.Time `json:"starts_at"`
+	TitleEn  *string   `json:"title_en,omitempty"`
+	TitleFr  *string   `json:"title_fr,omitempty"`
+}
+
+// EventPage defines model for EventPage.
+type EventPage struct {
+	Data []Event `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// EventRsvp defines model for EventRsvp.
+type EventRsvp struct {
+	AddedBy   *Teammate          `json:"added_by"`
+	CreatedAt time.Time          `json:"created_at"`
+	EventId   openapi_types.UUID `json:"event_id"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Person The volunteer. A deleted person has no names.
+	Person VolunteerPerson `json:"person"`
+
+	// PromotedAt When a place opened up and they moved off the waitlist.
+	PromotedAt *time.Time `json:"promoted_at"`
+
+	// Source Added by the team, or by themselves on the event's page.
+	Source          EventRsvpSource `json:"source"`
+	Status          EventRsvpStatus `json:"status"`
+	StatusChangedAt *time.Time      `json:"status_changed_at"`
+	StatusChangedBy *Teammate       `json:"status_changed_by"`
+}
+
+// EventRsvpConfirmation defines model for EventRsvpConfirmation.
+type EventRsvpConfirmation struct {
+	EndsAt           time.Time                     `json:"ends_at"`
+	Language         EventRsvpConfirmationLanguage `json:"language"`
+	OrganisationName string                        `json:"organisation_name"`
+	Place            string                        `json:"place"`
+	StartsAt         time.Time                     `json:"starts_at"`
+
+	// Status `pending` until confirmed. A person who had already answered sees their earlier answer's status.
+	Status   EventRsvpConfirmationStatus `json:"status"`
+	TimeZone string                      `json:"time_zone"`
+
+	// Title The event's title, in the person's language.
+	Title string `json:"title"`
+}
+
+// EventRsvpConfirmationLanguage defines model for EventRsvpConfirmation.Language.
+type EventRsvpConfirmationLanguage string
+
+// EventRsvpConfirmationStatus `pending` until confirmed. A person who had already answered sees their earlier answer's status.
+type EventRsvpConfirmationStatus string
+
+// EventRsvpCreate defines model for EventRsvpCreate.
+type EventRsvpCreate struct {
+	PersonId openapi_types.UUID `json:"person_id"`
+
+	// Waitlist Put them on the waitlist when the event is full, instead of `409 event_full`.
+	Waitlist *bool `json:"waitlist,omitempty"`
+}
+
+// EventRsvpList defines model for EventRsvpList.
+type EventRsvpList struct {
+	Data []EventRsvp `json:"data"`
+}
+
+// EventRsvpRequest defines model for EventRsvpRequest.
+type EventRsvpRequest struct {
+	Email     string `json:"email"`
+	FirstName string `json:"first_name"`
+
+	// KeepInformed The person ticked the box agreeing to get the workspace's email.
+	KeepInformed *bool `json:"keep_informed,omitempty"`
+
+	// Language The language of the page, used for the emails and for the person.
+	Language EventRsvpRequestLanguage `json:"language"`
+	LastName *string                  `json:"last_name,omitempty"`
+
+	// Website Leave empty. A page a program fills in fills it in, and is then quietly ignored.
+	Website *string `json:"website,omitempty"`
+}
+
+// EventRsvpRequestLanguage The language of the page, used for the emails and for the person.
+type EventRsvpRequestLanguage string
+
+// EventRsvpSource Added by the team, or by themselves on the event's page.
+type EventRsvpSource string
+
+// EventRsvpStatus defines model for EventRsvpStatus.
+type EventRsvpStatus string
+
+// EventRsvpUpdate defines model for EventRsvpUpdate.
+type EventRsvpUpdate struct {
+	Status EventRsvpStatus `json:"status"`
+}
 
 // Export A spreadsheet of people. It holds no personal data; its file does.
 type Export struct {
@@ -4620,6 +5051,19 @@ type HouseholdMember struct {
 	Id       openapi_types.UUID `json:"id"`
 	LastName string             `json:"last_name"`
 }
+
+// HouseholdPlace defines model for HouseholdPlace.
+type HouseholdPlace struct {
+	// Accuracy How the address was placed: `address` (the same civic number on the same street), `street` (the nearest number on the street), `postal_area` (somewhere in the area of the postal code's first three characters), `none` (nothing placed it: not in Canada, or not in the open data Writ has), or `pending`.
+	Accuracy HouseholdPlaceAccuracy `json:"accuracy"`
+
+	// Districts The riding of each set the household falls in.
+	Districts []PlacedDistrict `json:"districts"`
+	PlacedAt  *time.Time       `json:"placed_at,omitempty"`
+}
+
+// HouseholdPlaceAccuracy How the address was placed: `address` (the same civic number on the same street), `street` (the nearest number on the street), `postal_area` (somewhere in the area of the postal code's first three characters), `none` (nothing placed it: not in Canada, or not in the open data Writ has), or `pending`.
+type HouseholdPlaceAccuracy string
 
 // Import A spreadsheet import. The preview is personal data.
 type Import struct {
@@ -4860,6 +5304,9 @@ type ListFilter struct {
 	// City People whose household is in this city, ignoring case.
 	City    *string               `json:"city,omitempty"`
 	Consent *ListConsentCondition `json:"consent,omitempty"`
+
+	// DistrictId People whose household Writ placed in this riding (decision 0075). People not yet placed, or not placed at all, are in no riding.
+	DistrictId *openapi_types.UUID `json:"district_id,omitempty"`
 
 	// Fields People with every one of these values. Up to 10.
 	Fields   *[]ListFieldCondition `json:"fields,omitempty"`
@@ -5150,6 +5597,74 @@ type MailingWinner struct {
 
 // MailingWinnerHow defines model for MailingWinner.How.
 type MailingWinnerHow string
+
+// MapCaseFilter Which cases count on the `cases` layer. Closed cases never do.
+type MapCaseFilter struct {
+	AssigneeId *openapi_types.UUID  `json:"assignee_id,omitempty"`
+	Status     *MapCaseFilterStatus `json:"status,omitempty"`
+	TopicId    *openapi_types.UUID  `json:"topic_id,omitempty"`
+}
+
+// MapCaseFilterStatus defines model for MapCaseFilter.Status.
+type MapCaseFilterStatus string
+
+// MapCell defines model for MapCell.
+type MapCell struct {
+	Households int     `json:"households"`
+	Lat        float64 `json:"lat"`
+
+	// Lon The cell's centre, not any household's.
+	Lon float64 `json:"lon"`
+
+	// People People matched; on the `cases` layer, people with a matching case.
+	People int `json:"people"`
+}
+
+// MapCells defines model for MapCells.
+type MapCells struct {
+	Cells []MapCell `json:"cells"`
+
+	// Grid The cells' size in degrees; 0 when households are returned.
+	Grid       float64        `json:"grid"`
+	Households []MapHousehold `json:"households"`
+
+	// Truncated More cells or households are in the box than were returned.
+	Truncated bool `json:"truncated"`
+}
+
+// MapHousehold defines model for MapHousehold.
+type MapHousehold struct {
+	Id     openapi_types.UUID `json:"id"`
+	Lat    float64            `json:"lat"`
+	Lon    float64            `json:"lon"`
+	People []MapPerson        `json:"people"`
+}
+
+// MapPerson defines model for MapPerson.
+type MapPerson struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Name The person's name; empty when they have none.
+	Name string `json:"name"`
+}
+
+// MapQuery defines model for MapQuery.
+type MapQuery struct {
+	// Cases Which cases count on the `cases` layer. Closed cases never do.
+	Cases *MapCaseFilter `json:"cases,omitempty"`
+	East  float64        `json:"east"`
+	Layer MapQueryLayer  `json:"layer"`
+	North float64        `json:"north"`
+
+	// People Who a list matches. Every part is optional and the parts combine; an empty filter matches everyone.
+	People *ListFilter `json:"people,omitempty"`
+	South  float64     `json:"south"`
+	West   float64     `json:"west"`
+	Zoom   int         `json:"zoom"`
+}
+
+// MapQueryLayer defines model for MapQuery.Layer.
+type MapQueryLayer string
 
 // Member One person on a tenant's team.
 type Member struct {
@@ -5584,6 +6099,31 @@ type Person struct {
 	UpdatedAt time.Time    `json:"updated_at"`
 }
 
+// PersonEvent An answer linked to a person, with its event.
+type PersonEvent struct {
+	CreatedAt      time.Time          `json:"created_at"`
+	EndsAt         time.Time          `json:"ends_at"`
+	EventCancelled bool               `json:"event_cancelled"`
+	EventDeleted   bool               `json:"event_deleted"`
+	EventId        openapi_types.UUID `json:"event_id"`
+	Id             openapi_types.UUID `json:"id"`
+
+	// Source Added by the team, or by themselves on the event's page.
+	Source   EventRsvpSource `json:"source"`
+	StartsAt time.Time       `json:"starts_at"`
+	Status   EventRsvpStatus `json:"status"`
+	TitleEn  *string         `json:"title_en"`
+	TitleFr  *string         `json:"title_fr"`
+}
+
+// PersonEventPage defines model for PersonEventPage.
+type PersonEventPage struct {
+	Data []PersonEvent `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
 // PersonLanguage The language a person is written to in: `en`, `fr`, or `unknown` when the tenant does not know.
 type PersonLanguage string
 
@@ -5814,6 +6354,15 @@ type PhoneInput struct {
 // PhoneKind defines model for PhoneKind.
 type PhoneKind string
 
+// PlacedDistrict defines model for PlacedDistrict.
+type PlacedDistrict struct {
+	Code   string             `json:"code"`
+	Id     openapi_types.UUID `json:"id"`
+	NameEn string             `json:"name_en"`
+	NameFr string             `json:"name_fr"`
+	Set    DistrictSet        `json:"set"`
+}
+
 // ProviderSignUpRequest defines model for ProviderSignUpRequest.
 type ProviderSignUpRequest struct {
 	Email      string `json:"email"`
@@ -5835,6 +6384,31 @@ type ProviderSignUpRequest struct {
 
 // Province A Canadian province or territory, as its two-letter code.
 type Province string
+
+// PublicEvent What an event's page shows.
+type PublicEvent struct {
+	Cancelled     bool      `json:"cancelled"`
+	DescriptionEn string    `json:"description_en"`
+	DescriptionFr string    `json:"description_fr"`
+	EndsAt        time.Time `json:"ends_at"`
+	Key           string    `json:"key"`
+
+	// Online The event can be joined online; the link is emailed to those going.
+	Online bool `json:"online"`
+
+	// Organisation Who is asking for consent.
+	Organisation SignupOrganisation `json:"organisation"`
+	Place        string             `json:"place"`
+
+	// PlacesLeft Null for no limit; 0 when full, when answers go on the waitlist.
+	PlacesLeft *int      `json:"places_left"`
+	StartsAt   time.Time `json:"starts_at"`
+
+	// TimeZone The workspace's time zone, to show the times in.
+	TimeZone string  `json:"time_zone"`
+	TitleEn  *string `json:"title_en"`
+	TitleFr  *string `json:"title_fr"`
+}
 
 // PublicPetition What a petition's page shows.
 type PublicPetition struct {
@@ -5943,7 +6517,7 @@ type RecordConsentRequest struct {
 	// OccurredAt When the person gave or withdrew consent. Now when left out; never in the future.
 	OccurredAt *time.Time `json:"occurred_at,omitempty"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -6022,6 +6596,11 @@ type ReportBreachRequest struct {
 type RequestMembershipPaymentRequest struct {
 	// Language A language the interface supports.
 	Language *Locale `json:"language,omitempty"`
+}
+
+// RidingSetting `riding` is absent when none is chosen.
+type RidingSetting struct {
+	Riding *PlacedDistrict `json:"riding,omitempty"`
 }
 
 // Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
@@ -7087,7 +7666,7 @@ type TimelineConsent struct {
 	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 	Channel ConsentChannel `json:"channel"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` (the same on a petition's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -7108,6 +7687,16 @@ type TimelineConversation struct {
 // TimelineConversationStatus defines model for TimelineConversation.Status.
 type TimelineConversationStatus string
 
+// TimelineEvent An event the person answered, and where their answer stands now.
+type TimelineEvent struct {
+	// Id The event's ID.
+	Id       openapi_types.UUID `json:"id"`
+	StartsAt time.Time          `json:"starts_at"`
+	Status   EventRsvpStatus    `json:"status"`
+	TitleEn  *string            `json:"title_en"`
+	TitleFr  *string            `json:"title_fr"`
+}
+
 // TimelineItem defines model for TimelineItem.
 type TimelineItem struct {
 	// Activity Something that happened with a person (decision 0054). The summary and details are personal data.
@@ -7122,10 +7711,13 @@ type TimelineItem struct {
 	Consent      *TimelineConsent      `json:"consent,omitempty"`
 	Conversation *TimelineConversation `json:"conversation,omitempty"`
 
-	// Id The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership or petition signature.
+	// Event An event the person answered, and where their answer stands now.
+	Event *TimelineEvent `json:"event,omitempty"`
+
+	// Id The ID of the activity, case event, recipient, consent change, conversation, membership term, (when cancelled) membership, petition signature or answer to an event.
 	Id openapi_types.UUID `json:"id"`
 
-	// Kind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`.
+	// Kind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`; `event_rsvp` fills `event`.
 	Kind TimelineItemKind `json:"kind"`
 
 	// Mailing A mailing the person was sent, and what the mail provider reported.
@@ -7138,7 +7730,7 @@ type TimelineItem struct {
 	Petition *TimelinePetition `json:"petition,omitempty"`
 }
 
-// TimelineItemKind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`.
+// TimelineItemKind What one item is. Each kind fills one of the item's optional fields: `activity`; `case_opened`, `case_closed` and `case_reopened` fill `case`; `mailing_sent` fills `mailing`; `consent_changed` fills `consent`; `conversation` fills `conversation`; `membership_started`, `membership_renewed` and `membership_cancelled` fill `membership`; `petition_signed` fills `petition`; `event_rsvp` fills `event`.
 type TimelineItemKind string
 
 // TimelineMailing A mailing the person was sent, and what the mail provider reported.
@@ -7733,6 +8325,18 @@ type DocumentId = openapi_types.UUID
 // EmailId defines model for EmailId.
 type EmailId = openapi_types.UUID
 
+// EventId defines model for EventId.
+type EventId = openapi_types.UUID
+
+// EventKey defines model for EventKey.
+type EventKey = string
+
+// EventRsvpId defines model for EventRsvpId.
+type EventRsvpId = openapi_types.UUID
+
+// EventRsvpToken defines model for EventRsvpToken.
+type EventRsvpToken = string
+
 // ExportId defines model for ExportId.
 type ExportId = openapi_types.UUID
 
@@ -7893,6 +8497,30 @@ type ListAdminActivityParams struct {
 
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetPublicEventParams defines parameters for GetPublicEvent.
+type GetPublicEventParams struct {
+	// Key The event's public key, from its link.
+	Key EventKey `form:"key" json:"key"`
+}
+
+// GetEventRsvpConfirmationParams defines parameters for GetEventRsvpConfirmation.
+type GetEventRsvpConfirmationParams struct {
+	// Token The token from an event's confirmation link.
+	Token EventRsvpToken `form:"token" json:"token"`
+}
+
+// ConfirmEventRsvpParams defines parameters for ConfirmEventRsvp.
+type ConfirmEventRsvpParams struct {
+	// Token The token from an event's confirmation link.
+	Token EventRsvpToken `form:"token" json:"token"`
+}
+
+// RsvpToEventParams defines parameters for RsvpToEvent.
+type RsvpToEventParams struct {
+	// Key The event's public key, from its link.
+	Key EventKey `form:"key" json:"key"`
 }
 
 // GetPublicPetitionParams defines parameters for GetPublicPetition.
@@ -8245,6 +8873,38 @@ type ListCustomFieldsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetDistrictAtParams defines parameters for GetDistrictAt.
+type GetDistrictAtParams struct {
+	Lon float64 `form:"lon" json:"lon"`
+	Lat float64 `form:"lat" json:"lat"`
+}
+
+// ListDistrictsParams defines parameters for ListDistricts.
+type ListDistrictsParams struct {
+	// Q Part of a riding's name, up to 100 characters.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+}
+
+// GetDistrictShapeParams defines parameters for GetDistrictShape.
+type GetDistrictShapeParams struct {
+	// Zoom The map's zoom, 0 to 14.
+	Zoom int `form:"zoom" json:"zoom"`
+}
+
+// ListEventsParams defines parameters for ListEvents.
+type ListEventsParams struct {
+	When *ListEventsParamsWhen `form:"when,omitempty" json:"when,omitempty"`
+
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListEventsParamsWhen defines parameters for ListEvents.
+type ListEventsParamsWhen string
+
 // ListExportsParams defines parameters for ListExports.
 type ListExportsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -8387,6 +9047,15 @@ type ListConsentHistoryParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListPersonEventsParams defines parameters for ListPersonEvents.
+type ListPersonEventsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListPersonMailingsParams defines parameters for ListPersonMailings.
 type ListPersonMailingsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -8444,6 +9113,12 @@ type ListPetitionSignaturesParams struct {
 
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// PutRidingJSONBody defines parameters for PutRiding.
+type PutRidingJSONBody struct {
+	// DistrictId A riding's `id` from a district set.
+	DistrictId openapi_types.UUID `json:"district_id"`
 }
 
 // ListShiftsParams defines parameters for ListShifts.
@@ -8668,6 +9343,9 @@ type RefuseMailingReviewJSONRequestBody = MailingReviewDecision
 // SetTenantBillingJSONRequestBody defines body for SetTenantBilling for application/json ContentType.
 type SetTenantBillingJSONRequestBody = TenantBillingRequest
 
+// RsvpToEventJSONRequestBody defines body for RsvpToEvent for application/json ContentType.
+type RsvpToEventJSONRequestBody = EventRsvpRequest
+
 // AcceptInvitationJSONRequestBody defines body for AcceptInvitation for application/json ContentType.
 type AcceptInvitationJSONRequestBody = InvitationToken
 
@@ -8806,6 +9484,21 @@ type CreateCustomFieldJSONRequestBody = CreateCustomFieldRequest
 // UpdateCustomFieldJSONRequestBody defines body for UpdateCustomField for application/json ContentType.
 type UpdateCustomFieldJSONRequestBody = UpdateCustomFieldRequest
 
+// CreateEventJSONRequestBody defines body for CreateEvent for application/json ContentType.
+type CreateEventJSONRequestBody = EventInput
+
+// UpdateEventJSONRequestBody defines body for UpdateEvent for application/json ContentType.
+type UpdateEventJSONRequestBody = EventInput
+
+// CancelEventJSONRequestBody defines body for CancelEvent for application/json ContentType.
+type CancelEventJSONRequestBody = EventCancel
+
+// CreateEventRsvpJSONRequestBody defines body for CreateEventRsvp for application/json ContentType.
+type CreateEventRsvpJSONRequestBody = EventRsvpCreate
+
+// UpdateEventRsvpJSONRequestBody defines body for UpdateEventRsvp for application/json ContentType.
+type UpdateEventRsvpJSONRequestBody = EventRsvpUpdate
+
 // CreateExportJSONRequestBody defines body for CreateExport for application/json ContentType.
 type CreateExportJSONRequestBody = CreateExportRequest
 
@@ -8847,6 +9540,9 @@ type ScheduleMailingJSONRequestBody = ScheduleMailingRequest
 
 // ChooseMailingWinnerJSONRequestBody defines body for ChooseMailingWinner for application/json ContentType.
 type ChooseMailingWinnerJSONRequestBody = ChooseMailingWinnerRequest
+
+// GetMapCellsJSONRequestBody defines body for GetMapCells for application/json ContentType.
+type GetMapCellsJSONRequestBody = MapQuery
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMemberRequest
@@ -8919,6 +9615,9 @@ type CreatePetitionJSONRequestBody = PetitionInput
 
 // UpdatePetitionJSONRequestBody defines body for UpdatePetition for application/json ContentType.
 type UpdatePetitionJSONRequestBody = PetitionInput
+
+// PutRidingJSONRequestBody defines body for PutRiding for application/json ContentType.
+type PutRidingJSONRequestBody PutRidingJSONBody
 
 // CreateShiftJSONRequestBody defines body for CreateShift for application/json ContentType.
 type CreateShiftJSONRequestBody = ShiftInput
@@ -9042,12 +9741,27 @@ type ServerInterface interface {
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(w http.ResponseWriter, r *http.Request)
+	// GetPublicEvent An event's page
+	// (GET /v1/event)
+	GetPublicEvent(w http.ResponseWriter, r *http.Request, params GetPublicEventParams)
+	// GetEventRsvpConfirmation What an event's confirmation link is for
+	// (GET /v1/event/confirm)
+	GetEventRsvpConfirmation(w http.ResponseWriter, r *http.Request, params GetEventRsvpConfirmationParams)
+	// ConfirmEventRsvp Confirm an answer to an event
+	// (POST /v1/event/confirm)
+	ConfirmEventRsvp(w http.ResponseWriter, r *http.Request, params ConfirmEventRsvpParams)
+	// RsvpToEvent Say you are coming to an event
+	// (POST /v1/event/rsvp)
+	RsvpToEvent(w http.ResponseWriter, r *http.Request, params RsvpToEventParams)
 	// AcceptInvitation Accept an invitation
 	// (POST /v1/invitations/accept)
 	AcceptInvitation(w http.ResponseWriter, r *http.Request)
 	// PreviewInvitation What an invitation is for
 	// (POST /v1/invitations/preview)
 	PreviewInvitation(w http.ResponseWriter, r *http.Request)
+	// GetMapTile One tile of the basemap
+	// (GET /v1/map-tiles/{z}/{x}/{y})
+	GetMapTile(w http.ResponseWriter, r *http.Request, z int, x int, y int)
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
@@ -9309,6 +10023,45 @@ type ServerInterface interface {
 	// UpdateCustomField Rename a custom field or change its options
 	// (PATCH /v1/tenants/{tenant_id}/custom-fields/{field_id})
 	UpdateCustomField(w http.ResponseWriter, r *http.Request, tenantId TenantId, fieldId FieldId)
+	// ListDistrictSets Sets of electoral boundaries Writ knows
+	// (GET /v1/tenants/{tenant_id}/district-sets)
+	ListDistrictSets(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetDistrictAt The riding of one set at a point on the map
+	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/district-at)
+	GetDistrictAt(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params GetDistrictAtParams)
+	// ListDistricts The ridings of one set
+	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
+	ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams)
+	// GetDistrictShape A riding's outline, to draw on the map
+	// (GET /v1/tenants/{tenant_id}/districts/{district_id}/shape)
+	GetDistrictShape(w http.ResponseWriter, r *http.Request, tenantId TenantId, districtId openapi_types.UUID, params GetDistrictShapeParams)
+	// ListEvents The workspace's events
+	// (GET /v1/tenants/{tenant_id}/events)
+	ListEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListEventsParams)
+	// CreateEvent Add an event
+	// (POST /v1/tenants/{tenant_id}/events)
+	CreateEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteEvent Delete an event
+	// (DELETE /v1/tenants/{tenant_id}/events/{event_id})
+	DeleteEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId)
+	// GetEvent One event
+	// (GET /v1/tenants/{tenant_id}/events/{event_id})
+	GetEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId)
+	// UpdateEvent Change an event
+	// (PUT /v1/tenants/{tenant_id}/events/{event_id})
+	UpdateEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId)
+	// CancelEvent Cancel an event
+	// (POST /v1/tenants/{tenant_id}/events/{event_id}/cancel)
+	CancelEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId)
+	// ListEventRsvps Who answered an event
+	// (GET /v1/tenants/{tenant_id}/events/{event_id}/rsvps)
+	ListEventRsvps(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId)
+	// CreateEventRsvp Add someone to an event
+	// (POST /v1/tenants/{tenant_id}/events/{event_id}/rsvps)
+	CreateEventRsvp(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId)
+	// UpdateEventRsvp Check in, cancel, or change an answer
+	// (PATCH /v1/tenants/{tenant_id}/events/{event_id}/rsvps/{rsvp_id})
+	UpdateEventRsvp(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId, rsvpId EventRsvpId)
 	// ListExports The tenant's exports
 	// (GET /v1/tenants/{tenant_id}/exports)
 	ListExports(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListExportsParams)
@@ -9327,6 +10080,9 @@ type ServerInterface interface {
 	// UpdateHousehold Change a household's address
 	// (PATCH /v1/tenants/{tenant_id}/households/{household_id})
 	UpdateHousehold(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId)
+	// GetHouseholdPlace Where Writ placed a household
+	// (GET /v1/tenants/{tenant_id}/households/{household_id}/place)
+	GetHouseholdPlace(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId)
 	// ListImports The tenant's imports
 	// (GET /v1/tenants/{tenant_id}/imports)
 	ListImports(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListImportsParams)
@@ -9444,6 +10200,9 @@ type ServerInterface interface {
 	// ChooseMailingWinner Choose the winner of a subject test
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner)
 	ChooseMailingWinner(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// GetMapCells People or open cases on the map, counted by cell
+	// (POST /v1/tenants/{tenant_id}/map/cells)
+	GetMapCells(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams)
@@ -9558,6 +10317,9 @@ type ServerInterface interface {
 	// ListDuplicates People who may be the same as this one
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/duplicates)
 	ListDuplicates(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListPersonEvents The events a person answered
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/events)
+	ListPersonEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonEventsParams)
 	// MovePerson Change where one person lives
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 	MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
@@ -9636,6 +10398,15 @@ type ServerInterface interface {
 	// RemovePetitionSignature Remove a signature
 	// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
 	RemovePetitionSignature(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, signatureId PetitionSignatureId)
+	// DeleteRiding Clear the workspace's riding
+	// (DELETE /v1/tenants/{tenant_id}/riding)
+	DeleteRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetRiding The workspace's own riding
+	// (GET /v1/tenants/{tenant_id}/riding)
+	GetRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// PutRiding Choose the workspace's riding
+	// (PUT /v1/tenants/{tenant_id}/riding)
+	PutRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListShifts The workspace's shifts
 	// (GET /v1/tenants/{tenant_id}/shifts)
 	ListShifts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListShiftsParams)
@@ -9924,6 +10695,30 @@ func (_ Unimplemented) SetTenantBilling(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetPublicEvent An event's page
+// (GET /v1/event)
+func (_ Unimplemented) GetPublicEvent(w http.ResponseWriter, r *http.Request, params GetPublicEventParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetEventRsvpConfirmation What an event's confirmation link is for
+// (GET /v1/event/confirm)
+func (_ Unimplemented) GetEventRsvpConfirmation(w http.ResponseWriter, r *http.Request, params GetEventRsvpConfirmationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfirmEventRsvp Confirm an answer to an event
+// (POST /v1/event/confirm)
+func (_ Unimplemented) ConfirmEventRsvp(w http.ResponseWriter, r *http.Request, params ConfirmEventRsvpParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RsvpToEvent Say you are coming to an event
+// (POST /v1/event/rsvp)
+func (_ Unimplemented) RsvpToEvent(w http.ResponseWriter, r *http.Request, params RsvpToEventParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // AcceptInvitation Accept an invitation
 // (POST /v1/invitations/accept)
 func (_ Unimplemented) AcceptInvitation(w http.ResponseWriter, r *http.Request) {
@@ -9933,6 +10728,12 @@ func (_ Unimplemented) AcceptInvitation(w http.ResponseWriter, r *http.Request) 
 // PreviewInvitation What an invitation is for
 // (POST /v1/invitations/preview)
 func (_ Unimplemented) PreviewInvitation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMapTile One tile of the basemap
+// (GET /v1/map-tiles/{z}/{x}/{y})
+func (_ Unimplemented) GetMapTile(w http.ResponseWriter, r *http.Request, z int, x int, y int) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10458,6 +11259,84 @@ func (_ Unimplemented) UpdateCustomField(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListDistrictSets Sets of electoral boundaries Writ knows
+// (GET /v1/tenants/{tenant_id}/district-sets)
+func (_ Unimplemented) ListDistrictSets(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDistrictAt The riding of one set at a point on the map
+// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/district-at)
+func (_ Unimplemented) GetDistrictAt(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params GetDistrictAtParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDistricts The ridings of one set
+// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
+func (_ Unimplemented) ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDistrictShape A riding's outline, to draw on the map
+// (GET /v1/tenants/{tenant_id}/districts/{district_id}/shape)
+func (_ Unimplemented) GetDistrictShape(w http.ResponseWriter, r *http.Request, tenantId TenantId, districtId openapi_types.UUID, params GetDistrictShapeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListEvents The workspace's events
+// (GET /v1/tenants/{tenant_id}/events)
+func (_ Unimplemented) ListEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListEventsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEvent Add an event
+// (POST /v1/tenants/{tenant_id}/events)
+func (_ Unimplemented) CreateEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteEvent Delete an event
+// (DELETE /v1/tenants/{tenant_id}/events/{event_id})
+func (_ Unimplemented) DeleteEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetEvent One event
+// (GET /v1/tenants/{tenant_id}/events/{event_id})
+func (_ Unimplemented) GetEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateEvent Change an event
+// (PUT /v1/tenants/{tenant_id}/events/{event_id})
+func (_ Unimplemented) UpdateEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelEvent Cancel an event
+// (POST /v1/tenants/{tenant_id}/events/{event_id}/cancel)
+func (_ Unimplemented) CancelEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListEventRsvps Who answered an event
+// (GET /v1/tenants/{tenant_id}/events/{event_id}/rsvps)
+func (_ Unimplemented) ListEventRsvps(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEventRsvp Add someone to an event
+// (POST /v1/tenants/{tenant_id}/events/{event_id}/rsvps)
+func (_ Unimplemented) CreateEventRsvp(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateEventRsvp Check in, cancel, or change an answer
+// (PATCH /v1/tenants/{tenant_id}/events/{event_id}/rsvps/{rsvp_id})
+func (_ Unimplemented) UpdateEventRsvp(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId, rsvpId EventRsvpId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListExports The tenant's exports
 // (GET /v1/tenants/{tenant_id}/exports)
 func (_ Unimplemented) ListExports(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListExportsParams) {
@@ -10491,6 +11370,12 @@ func (_ Unimplemented) GetHousehold(w http.ResponseWriter, r *http.Request, tena
 // UpdateHousehold Change a household's address
 // (PATCH /v1/tenants/{tenant_id}/households/{household_id})
 func (_ Unimplemented) UpdateHousehold(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHouseholdPlace Where Writ placed a household
+// (GET /v1/tenants/{tenant_id}/households/{household_id}/place)
+func (_ Unimplemented) GetHouseholdPlace(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10728,6 +11613,12 @@ func (_ Unimplemented) ChooseMailingWinner(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetMapCells People or open cases on the map, counted by cell
+// (POST /v1/tenants/{tenant_id}/map/cells)
+func (_ Unimplemented) GetMapCells(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListMembers The tenant's team
 // (GET /v1/tenants/{tenant_id}/members)
 func (_ Unimplemented) ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams) {
@@ -10956,6 +11847,12 @@ func (_ Unimplemented) ListDuplicates(w http.ResponseWriter, r *http.Request, te
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListPersonEvents The events a person answered
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/events)
+func (_ Unimplemented) ListPersonEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonEventsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // MovePerson Change where one person lives
 // (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 func (_ Unimplemented) MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
@@ -11109,6 +12006,24 @@ func (_ Unimplemented) ListPetitionSignatures(w http.ResponseWriter, r *http.Req
 // RemovePetitionSignature Remove a signature
 // (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
 func (_ Unimplemented) RemovePetitionSignature(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, signatureId PetitionSignatureId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteRiding Clear the workspace's riding
+// (DELETE /v1/tenants/{tenant_id}/riding)
+func (_ Unimplemented) DeleteRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetRiding The workspace's own riding
+// (GET /v1/tenants/{tenant_id}/riding)
+func (_ Unimplemented) GetRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutRiding Choose the workspace's riding
+// (PUT /v1/tenants/{tenant_id}/riding)
+func (_ Unimplemented) PutRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11737,6 +12652,138 @@ func (siw *ServerInterfaceWrapper) SetTenantBilling(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetPublicEvent operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPublicEventParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicEvent(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEventRsvpConfirmation operation middleware
+func (siw *ServerInterfaceWrapper) GetEventRsvpConfirmation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetEventRsvpConfirmationParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEventRsvpConfirmation(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmEventRsvp operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmEventRsvp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmEventRsvpParams
+
+	// ------------- Required query parameter "token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "token", r.URL.Query(), &params.Token, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmEventRsvp(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RsvpToEvent operation middleware
+func (siw *ServerInterfaceWrapper) RsvpToEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RsvpToEventParams
+
+	// ------------- Required query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RsvpToEvent(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // AcceptInvitation operation middleware
 func (siw *ServerInterfaceWrapper) AcceptInvitation(w http.ResponseWriter, r *http.Request) {
 
@@ -11756,6 +12803,50 @@ func (siw *ServerInterfaceWrapper) PreviewInvitation(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewInvitation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMapTile operation middleware
+func (siw *ServerInterfaceWrapper) GetMapTile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "z" -------------
+	var z int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "z", chi.URLParam(r, "z"), &z, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "z", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "x" -------------
+	var x int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "x", chi.URLParam(r, "x"), &x, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "x", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "y" -------------
+	var y int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "y", chi.URLParam(r, "y"), &y, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "y", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMapTile(w, r, z, x, y)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15349,6 +16440,546 @@ func (siw *ServerInterfaceWrapper) UpdateCustomField(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListDistrictSets operation middleware
+func (siw *ServerInterfaceWrapper) ListDistrictSets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDistrictSets(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDistrictAt operation middleware
+func (siw *ServerInterfaceWrapper) GetDistrictAt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "set_id" -------------
+	var setId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "set_id", chi.URLParam(r, "set_id"), &setId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "set_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDistrictAtParams
+
+	// ------------- Required query parameter "lon" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "lon", r.URL.Query(), &params.Lon, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lon"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lon", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "lat" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "lat", r.URL.Query(), &params.Lat, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lat"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lat", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDistrictAt(w, r, tenantId, setId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDistricts operation middleware
+func (siw *ServerInterfaceWrapper) ListDistricts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "set_id" -------------
+	var setId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "set_id", chi.URLParam(r, "set_id"), &setId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "set_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDistrictsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDistricts(w, r, tenantId, setId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDistrictShape operation middleware
+func (siw *ServerInterfaceWrapper) GetDistrictShape(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "district_id" -------------
+	var districtId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "district_id", chi.URLParam(r, "district_id"), &districtId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "district_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDistrictShapeParams
+
+	// ------------- Required query parameter "zoom" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "zoom", r.URL.Query(), &params.Zoom, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "zoom"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoom", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDistrictShape(w, r, tenantId, districtId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEvents operation middleware
+func (siw *ServerInterfaceWrapper) ListEvents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListEventsParams
+
+	// ------------- Optional query parameter "when" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "when", r.URL.Query(), &params.When, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "when"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "when", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEvents(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEvent operation middleware
+func (siw *ServerInterfaceWrapper) CreateEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEvent(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteEvent operation middleware
+func (siw *ServerInterfaceWrapper) DeleteEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "event_id" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "event_id", chi.URLParam(r, "event_id"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "event_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteEvent(w, r, tenantId, eventId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEvent operation middleware
+func (siw *ServerInterfaceWrapper) GetEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "event_id" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "event_id", chi.URLParam(r, "event_id"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "event_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEvent(w, r, tenantId, eventId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateEvent operation middleware
+func (siw *ServerInterfaceWrapper) UpdateEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "event_id" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "event_id", chi.URLParam(r, "event_id"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "event_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateEvent(w, r, tenantId, eventId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelEvent operation middleware
+func (siw *ServerInterfaceWrapper) CancelEvent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "event_id" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "event_id", chi.URLParam(r, "event_id"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "event_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelEvent(w, r, tenantId, eventId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEventRsvps operation middleware
+func (siw *ServerInterfaceWrapper) ListEventRsvps(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "event_id" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "event_id", chi.URLParam(r, "event_id"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "event_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEventRsvps(w, r, tenantId, eventId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEventRsvp operation middleware
+func (siw *ServerInterfaceWrapper) CreateEventRsvp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "event_id" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "event_id", chi.URLParam(r, "event_id"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "event_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEventRsvp(w, r, tenantId, eventId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateEventRsvp operation middleware
+func (siw *ServerInterfaceWrapper) UpdateEventRsvp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "event_id" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "event_id", chi.URLParam(r, "event_id"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "event_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "rsvp_id" -------------
+	var rsvpId EventRsvpId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rsvp_id", chi.URLParam(r, "rsvp_id"), &rsvpId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rsvp_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateEventRsvp(w, r, tenantId, eventId, rsvpId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListExports operation middleware
 func (siw *ServerInterfaceWrapper) ListExports(w http.ResponseWriter, r *http.Request) {
 
@@ -15561,6 +17192,41 @@ func (siw *ServerInterfaceWrapper) UpdateHousehold(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateHousehold(w, r, tenantId, householdId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHouseholdPlace operation middleware
+func (siw *ServerInterfaceWrapper) GetHouseholdPlace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "household_id" -------------
+	var householdId HouseholdId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "household_id", chi.URLParam(r, "household_id"), &householdId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "household_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHouseholdPlace(w, r, tenantId, householdId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16983,6 +18649,32 @@ func (siw *ServerInterfaceWrapper) ChooseMailingWinner(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChooseMailingWinner(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMapCells operation middleware
+func (siw *ServerInterfaceWrapper) GetMapCells(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMapCells(w, r, tenantId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18450,6 +20142,70 @@ func (siw *ServerInterfaceWrapper) ListDuplicates(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListPersonEvents operation middleware
+func (siw *ServerInterfaceWrapper) ListPersonEvents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPersonEventsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPersonEvents(w, r, tenantId, personId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MovePerson operation middleware
 func (siw *ServerInterfaceWrapper) MovePerson(w http.ResponseWriter, r *http.Request) {
 
@@ -19569,6 +21325,84 @@ func (siw *ServerInterfaceWrapper) RemovePetitionSignature(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemovePetitionSignature(w, r, tenantId, petitionId, signatureId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRiding operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRiding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRiding(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRiding operation middleware
+func (siw *ServerInterfaceWrapper) GetRiding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRiding(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutRiding operation middleware
+func (siw *ServerInterfaceWrapper) PutRiding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutRiding(w, r, tenantId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -22712,6 +24546,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/mailings", wrapper.ListPersonMailings)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/events", wrapper.ListPersonEvents)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/petition-signatures", wrapper.ListPersonPetitionSignatures)
 	})
 	r.Group(func(r chi.Router) {
@@ -22752,6 +24589,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/households/{household_id}", wrapper.UpdateHousehold)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/households/{household_id}/place", wrapper.GetHouseholdPlace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/district-sets", wrapper.ListDistrictSets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/district-sets/{set_id}/districts", wrapper.ListDistricts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/riding", wrapper.DeleteRiding)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/riding", wrapper.GetRiding)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/riding", wrapper.PutRiding)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/map/cells", wrapper.GetMapCells)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/districts/{district_id}/shape", wrapper.GetDistrictShape)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/district-sets/{set_id}/district-at", wrapper.GetDistrictAt)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/custom-fields", wrapper.ListCustomFields)
@@ -22908,6 +24772,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/shifts/{shift_id}/signups/{signup_id}", wrapper.UpdateShiftSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/events", wrapper.ListEvents)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/events", wrapper.CreateEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/events/{event_id}", wrapper.DeleteEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/events/{event_id}", wrapper.GetEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/events/{event_id}", wrapper.UpdateEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/events/{event_id}/cancel", wrapper.CancelEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/events/{event_id}/rsvps", wrapper.ListEventRsvps)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/events/{event_id}/rsvps", wrapper.CreateEventRsvp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/events/{event_id}/rsvps/{rsvp_id}", wrapper.UpdateEventRsvp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/petitions", wrapper.ListPetitions)
@@ -23370,6 +25261,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/volunteer-shift/confirm", wrapper.ConfirmShiftSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/map-tiles/{z}/{x}/{y}", wrapper.GetMapTile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/event", wrapper.GetPublicEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/event/rsvp", wrapper.RsvpToEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/event/confirm", wrapper.GetEventRsvpConfirmation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/event/confirm", wrapper.ConfirmEventRsvp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/social-accounts", wrapper.ListSocialAccounts)
@@ -24429,6 +26335,409 @@ func (response SetTenantBilling503JSONResponse) VisitSetTenantBillingResponse(w 
 	return err
 }
 
+type GetPublicEventRequestObject struct {
+	Params GetPublicEventParams
+}
+
+type GetPublicEventResponseObject interface {
+	VisitGetPublicEventResponse(w http.ResponseWriter) error
+}
+
+type GetPublicEvent200JSONResponse PublicEvent
+
+func (response GetPublicEvent200JSONResponse) VisitGetPublicEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicEvent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPublicEvent400JSONResponse) VisitGetPublicEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPublicEvent404JSONResponse) VisitGetPublicEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicEvent429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPublicEvent429JSONResponse) VisitGetPublicEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicEvent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPublicEvent500JSONResponse) VisitGetPublicEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicEvent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetPublicEvent503JSONResponse) VisitGetPublicEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEventRsvpConfirmationRequestObject struct {
+	Params GetEventRsvpConfirmationParams
+}
+
+type GetEventRsvpConfirmationResponseObject interface {
+	VisitGetEventRsvpConfirmationResponse(w http.ResponseWriter) error
+}
+
+type GetEventRsvpConfirmation200JSONResponse EventRsvpConfirmation
+
+func (response GetEventRsvpConfirmation200JSONResponse) VisitGetEventRsvpConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEventRsvpConfirmation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetEventRsvpConfirmation400JSONResponse) VisitGetEventRsvpConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEventRsvpConfirmation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetEventRsvpConfirmation404JSONResponse) VisitGetEventRsvpConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEventRsvpConfirmation429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetEventRsvpConfirmation429JSONResponse) VisitGetEventRsvpConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEventRsvpConfirmation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetEventRsvpConfirmation500JSONResponse) VisitGetEventRsvpConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEventRsvpConfirmation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetEventRsvpConfirmation503JSONResponse) VisitGetEventRsvpConfirmationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmEventRsvpRequestObject struct {
+	Params ConfirmEventRsvpParams
+}
+
+type ConfirmEventRsvpResponseObject interface {
+	VisitConfirmEventRsvpResponse(w http.ResponseWriter) error
+}
+
+type ConfirmEventRsvp200JSONResponse EventRsvpConfirmation
+
+func (response ConfirmEventRsvp200JSONResponse) VisitConfirmEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmEventRsvp400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ConfirmEventRsvp400JSONResponse) VisitConfirmEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmEventRsvp404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ConfirmEventRsvp404JSONResponse) VisitConfirmEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmEventRsvp429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ConfirmEventRsvp429JSONResponse) VisitConfirmEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmEventRsvp500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ConfirmEventRsvp500JSONResponse) VisitConfirmEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmEventRsvp503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ConfirmEventRsvp503JSONResponse) VisitConfirmEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RsvpToEventRequestObject struct {
+	Params RsvpToEventParams
+	Body   *RsvpToEventJSONRequestBody
+}
+
+type RsvpToEventResponseObject interface {
+	VisitRsvpToEventResponse(w http.ResponseWriter) error
+}
+
+type RsvpToEvent202Response struct {
+}
+
+func (response RsvpToEvent202Response) VisitRsvpToEventResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type RsvpToEvent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RsvpToEvent400JSONResponse) VisitRsvpToEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RsvpToEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RsvpToEvent404JSONResponse) VisitRsvpToEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RsvpToEvent409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RsvpToEvent409JSONResponse) VisitRsvpToEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RsvpToEvent422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response RsvpToEvent422JSONResponse) VisitRsvpToEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RsvpToEvent429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response RsvpToEvent429JSONResponse) VisitRsvpToEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RsvpToEvent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RsvpToEvent500JSONResponse) VisitRsvpToEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RsvpToEvent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RsvpToEvent503JSONResponse) VisitRsvpToEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AcceptInvitationRequestObject struct {
 	Body *AcceptInvitationJSONRequestBody
 }
@@ -24658,6 +26967,98 @@ func (response PreviewInvitation500JSONResponse) VisitPreviewInvitationResponse(
 type PreviewInvitation503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response PreviewInvitation503JSONResponse) VisitPreviewInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapTileRequestObject struct {
+	Z int `json:"z"`
+	X int `json:"x"`
+	Y int `json:"y"`
+}
+
+type GetMapTileResponseObject interface {
+	VisitGetMapTileResponse(w http.ResponseWriter) error
+}
+
+type GetMapTile200ResponseHeaders struct {
+	CacheControl    *string
+	ContentEncoding *string
+}
+
+type GetMapTile200ApplicationvndMapboxVectorTileResponse struct {
+	Body          io.Reader
+	Headers       GetMapTile200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetMapTile200ApplicationvndMapboxVectorTileResponse) VisitGetMapTileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.mapbox-vector-tile")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentEncoding != nil {
+		w.Header().Set("Content-Encoding", fmt.Sprint(*response.Headers.ContentEncoding))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetMapTile204Response struct {
+}
+
+func (response GetMapTile204Response) VisitGetMapTileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetMapTile400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetMapTile400JSONResponse) VisitGetMapTileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapTile500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMapTile500JSONResponse) VisitGetMapTileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapTile503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMapTile503JSONResponse) VisitGetMapTileResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -34286,6 +36687,1472 @@ func (response UpdateCustomField503JSONResponse) VisitUpdateCustomFieldResponse(
 	return err
 }
 
+type ListDistrictSetsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type ListDistrictSetsResponseObject interface {
+	VisitListDistrictSetsResponse(w http.ResponseWriter) error
+}
+
+type ListDistrictSets200JSONResponse struct {
+	Data []DistrictSet `json:"data"`
+}
+
+func (response ListDistrictSets200JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDistrictSets401JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListDistrictSets403JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListDistrictSets404JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListDistrictSets500JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListDistrictSets503JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAtRequestObject struct {
+	TenantId TenantId           `json:"tenant_id"`
+	SetId    openapi_types.UUID `json:"set_id"`
+	Params   GetDistrictAtParams
+}
+
+type GetDistrictAtResponseObject interface {
+	VisitGetDistrictAtResponse(w http.ResponseWriter) error
+}
+
+type GetDistrictAt200JSONResponse District
+
+func (response GetDistrictAt200JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetDistrictAt400JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetDistrictAt401JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetDistrictAt403JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetDistrictAt404JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetDistrictAt500JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetDistrictAt503JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictsRequestObject struct {
+	TenantId TenantId           `json:"tenant_id"`
+	SetId    openapi_types.UUID `json:"set_id"`
+	Params   ListDistrictsParams
+}
+
+type ListDistrictsResponseObject interface {
+	VisitListDistrictsResponse(w http.ResponseWriter) error
+}
+
+type ListDistricts200JSONResponse struct {
+	Data []District `json:"data"`
+}
+
+func (response ListDistricts200JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListDistricts400JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDistricts401JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListDistricts403JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListDistricts404JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListDistricts500JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListDistricts503JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShapeRequestObject struct {
+	TenantId   TenantId           `json:"tenant_id"`
+	DistrictId openapi_types.UUID `json:"district_id"`
+	Params     GetDistrictShapeParams
+}
+
+type GetDistrictShapeResponseObject interface {
+	VisitGetDistrictShapeResponse(w http.ResponseWriter) error
+}
+
+type GetDistrictShape200JSONResponse DistrictShape
+
+func (response GetDistrictShape200JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetDistrictShape400JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetDistrictShape401JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetDistrictShape403JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetDistrictShape404JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetDistrictShape500JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetDistrictShape503JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEventsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListEventsParams
+}
+
+type ListEventsResponseObject interface {
+	VisitListEventsResponse(w http.ResponseWriter) error
+}
+
+type ListEvents200JSONResponse EventPage
+
+func (response ListEvents200JSONResponse) VisitListEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEvents400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListEvents400JSONResponse) VisitListEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEvents401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListEvents401JSONResponse) VisitListEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEvents403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListEvents403JSONResponse) VisitListEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEvents404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListEvents404JSONResponse) VisitListEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEvents500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListEvents500JSONResponse) VisitListEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEvents503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListEvents503JSONResponse) VisitListEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateEventJSONRequestBody
+}
+
+type CreateEventResponseObject interface {
+	VisitCreateEventResponse(w http.ResponseWriter) error
+}
+
+type CreateEvent201JSONResponse Event
+
+func (response CreateEvent201JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEvent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateEvent400JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEvent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateEvent401JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEvent403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateEvent403JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateEvent404JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEvent409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateEvent409JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEvent422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateEvent422JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEvent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateEvent500JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEvent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateEvent503JSONResponse) VisitCreateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEventRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EventId  EventId  `json:"event_id"`
+}
+
+type DeleteEventResponseObject interface {
+	VisitDeleteEventResponse(w http.ResponseWriter) error
+}
+
+type DeleteEvent204Response struct {
+}
+
+func (response DeleteEvent204Response) VisitDeleteEventResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteEvent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteEvent401JSONResponse) VisitDeleteEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEvent403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteEvent403JSONResponse) VisitDeleteEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteEvent404JSONResponse) VisitDeleteEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEvent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteEvent500JSONResponse) VisitDeleteEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEvent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteEvent503JSONResponse) VisitDeleteEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEventRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EventId  EventId  `json:"event_id"`
+}
+
+type GetEventResponseObject interface {
+	VisitGetEventResponse(w http.ResponseWriter) error
+}
+
+type GetEvent200JSONResponse Event
+
+func (response GetEvent200JSONResponse) VisitGetEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEvent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetEvent401JSONResponse) VisitGetEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEvent403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetEvent403JSONResponse) VisitGetEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetEvent404JSONResponse) VisitGetEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEvent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetEvent500JSONResponse) VisitGetEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEvent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetEvent503JSONResponse) VisitGetEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EventId  EventId  `json:"event_id"`
+	Body     *UpdateEventJSONRequestBody
+}
+
+type UpdateEventResponseObject interface {
+	VisitUpdateEventResponse(w http.ResponseWriter) error
+}
+
+type UpdateEvent200JSONResponse Event
+
+func (response UpdateEvent200JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEvent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateEvent400JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEvent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateEvent401JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEvent403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateEvent403JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateEvent404JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEvent409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateEvent409JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEvent422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateEvent422JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEvent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateEvent500JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEvent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateEvent503JSONResponse) VisitUpdateEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelEventRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EventId  EventId  `json:"event_id"`
+	Body     *CancelEventJSONRequestBody
+}
+
+type CancelEventResponseObject interface {
+	VisitCancelEventResponse(w http.ResponseWriter) error
+}
+
+type CancelEvent200JSONResponse Event
+
+func (response CancelEvent200JSONResponse) VisitCancelEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelEvent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CancelEvent400JSONResponse) VisitCancelEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelEvent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CancelEvent401JSONResponse) VisitCancelEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelEvent403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CancelEvent403JSONResponse) VisitCancelEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CancelEvent404JSONResponse) VisitCancelEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelEvent409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CancelEvent409JSONResponse) VisitCancelEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelEvent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CancelEvent500JSONResponse) VisitCancelEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelEvent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CancelEvent503JSONResponse) VisitCancelEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEventRsvpsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EventId  EventId  `json:"event_id"`
+}
+
+type ListEventRsvpsResponseObject interface {
+	VisitListEventRsvpsResponse(w http.ResponseWriter) error
+}
+
+type ListEventRsvps200JSONResponse EventRsvpList
+
+func (response ListEventRsvps200JSONResponse) VisitListEventRsvpsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEventRsvps401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListEventRsvps401JSONResponse) VisitListEventRsvpsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEventRsvps403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListEventRsvps403JSONResponse) VisitListEventRsvpsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEventRsvps404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListEventRsvps404JSONResponse) VisitListEventRsvpsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEventRsvps500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListEventRsvps500JSONResponse) VisitListEventRsvpsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEventRsvps503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListEventRsvps503JSONResponse) VisitListEventRsvpsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvpRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	EventId  EventId  `json:"event_id"`
+	Body     *CreateEventRsvpJSONRequestBody
+}
+
+type CreateEventRsvpResponseObject interface {
+	VisitCreateEventRsvpResponse(w http.ResponseWriter) error
+}
+
+type CreateEventRsvp201JSONResponse EventRsvp
+
+func (response CreateEventRsvp201JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvp400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateEventRsvp400JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvp401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateEventRsvp401JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvp403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateEventRsvp403JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvp404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateEventRsvp404JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvp409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateEventRsvp409JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvp422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateEventRsvp422JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvp500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateEventRsvp500JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEventRsvp503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateEventRsvp503JSONResponse) VisitCreateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvpRequestObject struct {
+	TenantId TenantId    `json:"tenant_id"`
+	EventId  EventId     `json:"event_id"`
+	RsvpId   EventRsvpId `json:"rsvp_id"`
+	Body     *UpdateEventRsvpJSONRequestBody
+}
+
+type UpdateEventRsvpResponseObject interface {
+	VisitUpdateEventRsvpResponse(w http.ResponseWriter) error
+}
+
+type UpdateEventRsvp200JSONResponse EventRsvp
+
+func (response UpdateEventRsvp200JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvp400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateEventRsvp400JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvp401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateEventRsvp401JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvp403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateEventRsvp403JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvp404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateEventRsvp404JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvp409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateEventRsvp409JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvp422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateEventRsvp422JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvp500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateEventRsvp500JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEventRsvp503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateEventRsvp503JSONResponse) VisitUpdateEventRsvpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListExportsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListExportsParams
@@ -35008,6 +38875,99 @@ func (response UpdateHousehold500JSONResponse) VisitUpdateHouseholdResponse(w ht
 type UpdateHousehold503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UpdateHousehold503JSONResponse) VisitUpdateHouseholdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlaceRequestObject struct {
+	TenantId    TenantId    `json:"tenant_id"`
+	HouseholdId HouseholdId `json:"household_id"`
+}
+
+type GetHouseholdPlaceResponseObject interface {
+	VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error
+}
+
+type GetHouseholdPlace200JSONResponse HouseholdPlace
+
+func (response GetHouseholdPlace200JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetHouseholdPlace401JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetHouseholdPlace403JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetHouseholdPlace404JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetHouseholdPlace500JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetHouseholdPlace503JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -39507,6 +43467,127 @@ func (response ChooseMailingWinner503JSONResponse) VisitChooseMailingWinnerRespo
 	return err
 }
 
+type GetMapCellsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *GetMapCellsJSONRequestBody
+}
+
+type GetMapCellsResponseObject interface {
+	VisitGetMapCellsResponse(w http.ResponseWriter) error
+}
+
+type GetMapCells200JSONResponse MapCells
+
+func (response GetMapCells200JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetMapCells400JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMapCells401JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMapCells403JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMapCells404JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response GetMapCells422JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMapCells500JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMapCells503JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMembersRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListMembersParams
@@ -43711,6 +47792,114 @@ func (response ListDuplicates503JSONResponse) VisitListDuplicatesResponse(w http
 	return err
 }
 
+type ListPersonEventsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Params   ListPersonEventsParams
+}
+
+type ListPersonEventsResponseObject interface {
+	VisitListPersonEventsResponse(w http.ResponseWriter) error
+}
+
+type ListPersonEvents200JSONResponse PersonEventPage
+
+func (response ListPersonEvents200JSONResponse) VisitListPersonEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEvents400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPersonEvents400JSONResponse) VisitListPersonEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEvents401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPersonEvents401JSONResponse) VisitListPersonEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEvents403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListPersonEvents403JSONResponse) VisitListPersonEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEvents404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPersonEvents404JSONResponse) VisitListPersonEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEvents500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListPersonEvents500JSONResponse) VisitListPersonEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEvents503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListPersonEvents503JSONResponse) VisitListPersonEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type MovePersonRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	PersonId PersonId `json:"person_id"`
@@ -46566,6 +50755,305 @@ func (response RemovePetitionSignature500JSONResponse) VisitRemovePetitionSignat
 type RemovePetitionSignature503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response RemovePetitionSignature503JSONResponse) VisitRemovePetitionSignatureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRidingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type DeleteRidingResponseObject interface {
+	VisitDeleteRidingResponse(w http.ResponseWriter) error
+}
+
+type DeleteRiding204Response struct {
+}
+
+func (response DeleteRiding204Response) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteRiding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteRiding401JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRiding403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteRiding403JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRiding404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteRiding404JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRiding500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteRiding500JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRiding503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteRiding503JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRidingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetRidingResponseObject interface {
+	VisitGetRidingResponse(w http.ResponseWriter) error
+}
+
+type GetRiding200JSONResponse RidingSetting
+
+func (response GetRiding200JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetRiding401JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetRiding403JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetRiding404JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetRiding500JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetRiding503JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRidingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *PutRidingJSONRequestBody
+}
+
+type PutRidingResponseObject interface {
+	VisitPutRidingResponse(w http.ResponseWriter) error
+}
+
+type PutRiding200JSONResponse RidingSetting
+
+func (response PutRiding200JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutRiding400JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutRiding401JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PutRiding403JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutRiding404JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response PutRiding422JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PutRiding500JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response PutRiding503JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -54731,12 +59219,27 @@ type StrictServerInterface interface {
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(ctx context.Context, request SetTenantBillingRequestObject) (SetTenantBillingResponseObject, error)
+	// GetPublicEvent An event's page
+	// (GET /v1/event)
+	GetPublicEvent(ctx context.Context, request GetPublicEventRequestObject) (GetPublicEventResponseObject, error)
+	// GetEventRsvpConfirmation What an event's confirmation link is for
+	// (GET /v1/event/confirm)
+	GetEventRsvpConfirmation(ctx context.Context, request GetEventRsvpConfirmationRequestObject) (GetEventRsvpConfirmationResponseObject, error)
+	// ConfirmEventRsvp Confirm an answer to an event
+	// (POST /v1/event/confirm)
+	ConfirmEventRsvp(ctx context.Context, request ConfirmEventRsvpRequestObject) (ConfirmEventRsvpResponseObject, error)
+	// RsvpToEvent Say you are coming to an event
+	// (POST /v1/event/rsvp)
+	RsvpToEvent(ctx context.Context, request RsvpToEventRequestObject) (RsvpToEventResponseObject, error)
 	// AcceptInvitation Accept an invitation
 	// (POST /v1/invitations/accept)
 	AcceptInvitation(ctx context.Context, request AcceptInvitationRequestObject) (AcceptInvitationResponseObject, error)
 	// PreviewInvitation What an invitation is for
 	// (POST /v1/invitations/preview)
 	PreviewInvitation(ctx context.Context, request PreviewInvitationRequestObject) (PreviewInvitationResponseObject, error)
+	// GetMapTile One tile of the basemap
+	// (GET /v1/map-tiles/{z}/{x}/{y})
+	GetMapTile(ctx context.Context, request GetMapTileRequestObject) (GetMapTileResponseObject, error)
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
@@ -54998,6 +59501,45 @@ type StrictServerInterface interface {
 	// UpdateCustomField Rename a custom field or change its options
 	// (PATCH /v1/tenants/{tenant_id}/custom-fields/{field_id})
 	UpdateCustomField(ctx context.Context, request UpdateCustomFieldRequestObject) (UpdateCustomFieldResponseObject, error)
+	// ListDistrictSets Sets of electoral boundaries Writ knows
+	// (GET /v1/tenants/{tenant_id}/district-sets)
+	ListDistrictSets(ctx context.Context, request ListDistrictSetsRequestObject) (ListDistrictSetsResponseObject, error)
+	// GetDistrictAt The riding of one set at a point on the map
+	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/district-at)
+	GetDistrictAt(ctx context.Context, request GetDistrictAtRequestObject) (GetDistrictAtResponseObject, error)
+	// ListDistricts The ridings of one set
+	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
+	ListDistricts(ctx context.Context, request ListDistrictsRequestObject) (ListDistrictsResponseObject, error)
+	// GetDistrictShape A riding's outline, to draw on the map
+	// (GET /v1/tenants/{tenant_id}/districts/{district_id}/shape)
+	GetDistrictShape(ctx context.Context, request GetDistrictShapeRequestObject) (GetDistrictShapeResponseObject, error)
+	// ListEvents The workspace's events
+	// (GET /v1/tenants/{tenant_id}/events)
+	ListEvents(ctx context.Context, request ListEventsRequestObject) (ListEventsResponseObject, error)
+	// CreateEvent Add an event
+	// (POST /v1/tenants/{tenant_id}/events)
+	CreateEvent(ctx context.Context, request CreateEventRequestObject) (CreateEventResponseObject, error)
+	// DeleteEvent Delete an event
+	// (DELETE /v1/tenants/{tenant_id}/events/{event_id})
+	DeleteEvent(ctx context.Context, request DeleteEventRequestObject) (DeleteEventResponseObject, error)
+	// GetEvent One event
+	// (GET /v1/tenants/{tenant_id}/events/{event_id})
+	GetEvent(ctx context.Context, request GetEventRequestObject) (GetEventResponseObject, error)
+	// UpdateEvent Change an event
+	// (PUT /v1/tenants/{tenant_id}/events/{event_id})
+	UpdateEvent(ctx context.Context, request UpdateEventRequestObject) (UpdateEventResponseObject, error)
+	// CancelEvent Cancel an event
+	// (POST /v1/tenants/{tenant_id}/events/{event_id}/cancel)
+	CancelEvent(ctx context.Context, request CancelEventRequestObject) (CancelEventResponseObject, error)
+	// ListEventRsvps Who answered an event
+	// (GET /v1/tenants/{tenant_id}/events/{event_id}/rsvps)
+	ListEventRsvps(ctx context.Context, request ListEventRsvpsRequestObject) (ListEventRsvpsResponseObject, error)
+	// CreateEventRsvp Add someone to an event
+	// (POST /v1/tenants/{tenant_id}/events/{event_id}/rsvps)
+	CreateEventRsvp(ctx context.Context, request CreateEventRsvpRequestObject) (CreateEventRsvpResponseObject, error)
+	// UpdateEventRsvp Check in, cancel, or change an answer
+	// (PATCH /v1/tenants/{tenant_id}/events/{event_id}/rsvps/{rsvp_id})
+	UpdateEventRsvp(ctx context.Context, request UpdateEventRsvpRequestObject) (UpdateEventRsvpResponseObject, error)
 	// ListExports The tenant's exports
 	// (GET /v1/tenants/{tenant_id}/exports)
 	ListExports(ctx context.Context, request ListExportsRequestObject) (ListExportsResponseObject, error)
@@ -55016,6 +59558,9 @@ type StrictServerInterface interface {
 	// UpdateHousehold Change a household's address
 	// (PATCH /v1/tenants/{tenant_id}/households/{household_id})
 	UpdateHousehold(ctx context.Context, request UpdateHouseholdRequestObject) (UpdateHouseholdResponseObject, error)
+	// GetHouseholdPlace Where Writ placed a household
+	// (GET /v1/tenants/{tenant_id}/households/{household_id}/place)
+	GetHouseholdPlace(ctx context.Context, request GetHouseholdPlaceRequestObject) (GetHouseholdPlaceResponseObject, error)
 	// ListImports The tenant's imports
 	// (GET /v1/tenants/{tenant_id}/imports)
 	ListImports(ctx context.Context, request ListImportsRequestObject) (ListImportsResponseObject, error)
@@ -55133,6 +59678,9 @@ type StrictServerInterface interface {
 	// ChooseMailingWinner Choose the winner of a subject test
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner)
 	ChooseMailingWinner(ctx context.Context, request ChooseMailingWinnerRequestObject) (ChooseMailingWinnerResponseObject, error)
+	// GetMapCells People or open cases on the map, counted by cell
+	// (POST /v1/tenants/{tenant_id}/map/cells)
+	GetMapCells(ctx context.Context, request GetMapCellsRequestObject) (GetMapCellsResponseObject, error)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -55247,6 +59795,9 @@ type StrictServerInterface interface {
 	// ListDuplicates People who may be the same as this one
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/duplicates)
 	ListDuplicates(ctx context.Context, request ListDuplicatesRequestObject) (ListDuplicatesResponseObject, error)
+	// ListPersonEvents The events a person answered
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/events)
+	ListPersonEvents(ctx context.Context, request ListPersonEventsRequestObject) (ListPersonEventsResponseObject, error)
 	// MovePerson Change where one person lives
 	// (PUT /v1/tenants/{tenant_id}/people/{person_id}/household)
 	MovePerson(ctx context.Context, request MovePersonRequestObject) (MovePersonResponseObject, error)
@@ -55325,6 +59876,15 @@ type StrictServerInterface interface {
 	// RemovePetitionSignature Remove a signature
 	// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
 	RemovePetitionSignature(ctx context.Context, request RemovePetitionSignatureRequestObject) (RemovePetitionSignatureResponseObject, error)
+	// DeleteRiding Clear the workspace's riding
+	// (DELETE /v1/tenants/{tenant_id}/riding)
+	DeleteRiding(ctx context.Context, request DeleteRidingRequestObject) (DeleteRidingResponseObject, error)
+	// GetRiding The workspace's own riding
+	// (GET /v1/tenants/{tenant_id}/riding)
+	GetRiding(ctx context.Context, request GetRidingRequestObject) (GetRidingResponseObject, error)
+	// PutRiding Choose the workspace's riding
+	// (PUT /v1/tenants/{tenant_id}/riding)
+	PutRiding(ctx context.Context, request PutRidingRequestObject) (PutRidingResponseObject, error)
 	// ListShifts The workspace's shifts
 	// (GET /v1/tenants/{tenant_id}/shifts)
 	ListShifts(ctx context.Context, request ListShiftsRequestObject) (ListShiftsResponseObject, error)
@@ -55865,6 +60425,117 @@ func (sh *strictHandler) SetTenantBilling(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// GetPublicEvent operation middleware
+func (sh *strictHandler) GetPublicEvent(w http.ResponseWriter, r *http.Request, params GetPublicEventParams) {
+	var request GetPublicEventRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicEvent(ctx, request.(GetPublicEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicEventResponseObject); ok {
+		if err := validResponse.VisitGetPublicEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEventRsvpConfirmation operation middleware
+func (sh *strictHandler) GetEventRsvpConfirmation(w http.ResponseWriter, r *http.Request, params GetEventRsvpConfirmationParams) {
+	var request GetEventRsvpConfirmationRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetEventRsvpConfirmation(ctx, request.(GetEventRsvpConfirmationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEventRsvpConfirmation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEventRsvpConfirmationResponseObject); ok {
+		if err := validResponse.VisitGetEventRsvpConfirmationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmEventRsvp operation middleware
+func (sh *strictHandler) ConfirmEventRsvp(w http.ResponseWriter, r *http.Request, params ConfirmEventRsvpParams) {
+	var request ConfirmEventRsvpRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmEventRsvp(ctx, request.(ConfirmEventRsvpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmEventRsvp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmEventRsvpResponseObject); ok {
+		if err := validResponse.VisitConfirmEventRsvpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RsvpToEvent operation middleware
+func (sh *strictHandler) RsvpToEvent(w http.ResponseWriter, r *http.Request, params RsvpToEventParams) {
+	var request RsvpToEventRequestObject
+
+	request.Params = params
+
+	var body RsvpToEventJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RsvpToEvent(ctx, request.(RsvpToEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RsvpToEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RsvpToEventResponseObject); ok {
+		if err := validResponse.VisitRsvpToEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // AcceptInvitation operation middleware
 func (sh *strictHandler) AcceptInvitation(w http.ResponseWriter, r *http.Request) {
 	var request AcceptInvitationRequestObject
@@ -55920,6 +60591,34 @@ func (sh *strictHandler) PreviewInvitation(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewInvitationResponseObject); ok {
 		if err := validResponse.VisitPreviewInvitationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMapTile operation middleware
+func (sh *strictHandler) GetMapTile(w http.ResponseWriter, r *http.Request, z int, x int, y int) {
+	var request GetMapTileRequestObject
+
+	request.Z = z
+	request.X = x
+	request.Y = y
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMapTile(ctx, request.(GetMapTileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMapTile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMapTileResponseObject); ok {
+		if err := validResponse.VisitGetMapTileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -58513,6 +63212,397 @@ func (sh *strictHandler) UpdateCustomField(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListDistrictSets operation middleware
+func (sh *strictHandler) ListDistrictSets(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListDistrictSetsRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDistrictSets(ctx, request.(ListDistrictSetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDistrictSets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDistrictSetsResponseObject); ok {
+		if err := validResponse.VisitListDistrictSetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDistrictAt operation middleware
+func (sh *strictHandler) GetDistrictAt(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params GetDistrictAtParams) {
+	var request GetDistrictAtRequestObject
+
+	request.TenantId = tenantId
+	request.SetId = setId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDistrictAt(ctx, request.(GetDistrictAtRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDistrictAt")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDistrictAtResponseObject); ok {
+		if err := validResponse.VisitGetDistrictAtResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDistricts operation middleware
+func (sh *strictHandler) ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams) {
+	var request ListDistrictsRequestObject
+
+	request.TenantId = tenantId
+	request.SetId = setId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDistricts(ctx, request.(ListDistrictsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDistricts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDistrictsResponseObject); ok {
+		if err := validResponse.VisitListDistrictsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDistrictShape operation middleware
+func (sh *strictHandler) GetDistrictShape(w http.ResponseWriter, r *http.Request, tenantId TenantId, districtId openapi_types.UUID, params GetDistrictShapeParams) {
+	var request GetDistrictShapeRequestObject
+
+	request.TenantId = tenantId
+	request.DistrictId = districtId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDistrictShape(ctx, request.(GetDistrictShapeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDistrictShape")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDistrictShapeResponseObject); ok {
+		if err := validResponse.VisitGetDistrictShapeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEvents operation middleware
+func (sh *strictHandler) ListEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListEventsParams) {
+	var request ListEventsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListEvents(ctx, request.(ListEventsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEvents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEventsResponseObject); ok {
+		if err := validResponse.VisitListEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEvent operation middleware
+func (sh *strictHandler) CreateEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateEventRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateEventJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateEvent(ctx, request.(CreateEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEventResponseObject); ok {
+		if err := validResponse.VisitCreateEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteEvent operation middleware
+func (sh *strictHandler) DeleteEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	var request DeleteEventRequestObject
+
+	request.TenantId = tenantId
+	request.EventId = eventId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteEvent(ctx, request.(DeleteEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteEventResponseObject); ok {
+		if err := validResponse.VisitDeleteEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEvent operation middleware
+func (sh *strictHandler) GetEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	var request GetEventRequestObject
+
+	request.TenantId = tenantId
+	request.EventId = eventId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetEvent(ctx, request.(GetEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEventResponseObject); ok {
+		if err := validResponse.VisitGetEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateEvent operation middleware
+func (sh *strictHandler) UpdateEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	var request UpdateEventRequestObject
+
+	request.TenantId = tenantId
+	request.EventId = eventId
+
+	var body UpdateEventJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateEvent(ctx, request.(UpdateEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateEventResponseObject); ok {
+		if err := validResponse.VisitUpdateEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelEvent operation middleware
+func (sh *strictHandler) CancelEvent(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	var request CancelEventRequestObject
+
+	request.TenantId = tenantId
+	request.EventId = eventId
+
+	var body CancelEventJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelEvent(ctx, request.(CancelEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelEventResponseObject); ok {
+		if err := validResponse.VisitCancelEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEventRsvps operation middleware
+func (sh *strictHandler) ListEventRsvps(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	var request ListEventRsvpsRequestObject
+
+	request.TenantId = tenantId
+	request.EventId = eventId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListEventRsvps(ctx, request.(ListEventRsvpsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEventRsvps")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEventRsvpsResponseObject); ok {
+		if err := validResponse.VisitListEventRsvpsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEventRsvp operation middleware
+func (sh *strictHandler) CreateEventRsvp(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId) {
+	var request CreateEventRsvpRequestObject
+
+	request.TenantId = tenantId
+	request.EventId = eventId
+
+	var body CreateEventRsvpJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateEventRsvp(ctx, request.(CreateEventRsvpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEventRsvp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEventRsvpResponseObject); ok {
+		if err := validResponse.VisitCreateEventRsvpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateEventRsvp operation middleware
+func (sh *strictHandler) UpdateEventRsvp(w http.ResponseWriter, r *http.Request, tenantId TenantId, eventId EventId, rsvpId EventRsvpId) {
+	var request UpdateEventRsvpRequestObject
+
+	request.TenantId = tenantId
+	request.EventId = eventId
+	request.RsvpId = rsvpId
+
+	var body UpdateEventRsvpJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateEventRsvp(ctx, request.(UpdateEventRsvpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateEventRsvp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateEventRsvpResponseObject); ok {
+		if err := validResponse.VisitUpdateEventRsvpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListExports operation middleware
 func (sh *strictHandler) ListExports(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListExportsParams) {
 	var request ListExportsRequestObject
@@ -58681,6 +63771,33 @@ func (sh *strictHandler) UpdateHousehold(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateHouseholdResponseObject); ok {
 		if err := validResponse.VisitUpdateHouseholdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHouseholdPlace operation middleware
+func (sh *strictHandler) GetHouseholdPlace(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId) {
+	var request GetHouseholdPlaceRequestObject
+
+	request.TenantId = tenantId
+	request.HouseholdId = householdId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetHouseholdPlace(ctx, request.(GetHouseholdPlaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHouseholdPlace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHouseholdPlaceResponseObject); ok {
+		if err := validResponse.VisitGetHouseholdPlaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -59822,6 +64939,39 @@ func (sh *strictHandler) ChooseMailingWinner(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// GetMapCells operation middleware
+func (sh *strictHandler) GetMapCells(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetMapCellsRequestObject
+
+	request.TenantId = tenantId
+
+	var body GetMapCellsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMapCells(ctx, request.(GetMapCellsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMapCells")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMapCellsResponseObject); ok {
+		if err := validResponse.VisitGetMapCellsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMembers operation middleware
 func (sh *strictHandler) ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams) {
 	var request ListMembersRequestObject
@@ -60953,6 +66103,34 @@ func (sh *strictHandler) ListDuplicates(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// ListPersonEvents operation middleware
+func (sh *strictHandler) ListPersonEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonEventsParams) {
+	var request ListPersonEventsRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPersonEvents(ctx, request.(ListPersonEventsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPersonEvents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPersonEventsResponseObject); ok {
+		if err := validResponse.VisitListPersonEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // MovePerson operation middleware
 func (sh *strictHandler) MovePerson(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
 	var request MovePersonRequestObject
@@ -61712,6 +66890,91 @@ func (sh *strictHandler) RemovePetitionSignature(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemovePetitionSignatureResponseObject); ok {
 		if err := validResponse.VisitRemovePetitionSignatureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteRiding operation middleware
+func (sh *strictHandler) DeleteRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request DeleteRidingRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteRiding(ctx, request.(DeleteRidingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteRiding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteRidingResponseObject); ok {
+		if err := validResponse.VisitDeleteRidingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRiding operation middleware
+func (sh *strictHandler) GetRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetRidingRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetRiding(ctx, request.(GetRidingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRiding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRidingResponseObject); ok {
+		if err := validResponse.VisitGetRidingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutRiding operation middleware
+func (sh *strictHandler) PutRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request PutRidingRequestObject
+
+	request.TenantId = tenantId
+
+	var body PutRidingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutRiding(ctx, request.(PutRidingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutRiding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutRidingResponseObject); ok {
+		if err := validResponse.VisitPutRidingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

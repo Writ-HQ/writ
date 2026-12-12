@@ -252,6 +252,17 @@ func OnTrial(ctx context.Context, tx pgx.Tx) ([]Trial, error) {
 	return out, nil
 }
 
+// LiveTenants lists every live tenant. It runs inside database.WithSystem
+// with no tenant, for jobs that visit each tenant (placing households,
+// decision 0075).
+func LiveTenants(ctx context.Context, tx pgx.Tx) ([]uuid.UUID, error) {
+	ids, err := tenantsdb.New(tx).LiveTenants(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("tenants: listing live tenants: %w", err)
+	}
+	return ids, nil
+}
+
 // ActiveOwners lists the users who are active owners of the tenant of tx.
 func ActiveOwners(ctx context.Context, tx pgx.Tx) ([]uuid.UUID, error) {
 	ids, err := tenantsdb.New(tx).ActiveOwners(ctx)

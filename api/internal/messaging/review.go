@@ -336,7 +336,7 @@ func (m Mailer) reviewNotice(a ReviewNoticeArgs, tenantName, mailing, refusal, t
 }
 
 // ReviewsWaiting counts the mailings waiting for review, for the admin
-// panel (decision 0075). tx must come from database.WithUser for a
+// panel (decision 0076). tx must come from database.WithUser for a
 // platform administrator; the database refuses anyone else.
 func ReviewsWaiting(ctx context.Context, tx pgx.Tx) (int64, error) {
 	n, err := messagingdb.New(tx).CountMailingsInReview(ctx)

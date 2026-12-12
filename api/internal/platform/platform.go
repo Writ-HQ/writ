@@ -1,4 +1,4 @@
-// Package platform serves the admin panel (decision 0075): counts across
+// Package platform serves the admin panel (decision 0076): counts across
 // Writ and the record of what platform administrators did. It owns no
 // tables. It reads through the modules that own them, each in one
 // database.WithUser transaction as the caller, and every one of those

@@ -6,7 +6,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { ADMIN_TABS, activeAdminTab } from "@/lib/admin/admin";
 import { cn } from "@/lib/cn";
 
-/** The admin panel's tabs (decision 0075), the current one marked. */
+/** The admin panel's tabs (decision 0076), the current one marked. */
 export function AdminTabs() {
   const t = useTranslations("App.admin.tabs");
   const active = activeAdminTab(usePathname());

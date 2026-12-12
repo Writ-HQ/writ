@@ -53,6 +53,10 @@ var publicOperations = []string{
 	"POST /v1/petition/sign",
 	"GET /v1/petition/confirm",
 	"POST /v1/petition/confirm",
+	"GET /v1/event",
+	"POST /v1/event/rsvp",
+	"GET /v1/event/confirm",
+	"POST /v1/event/confirm",
 	"POST /v1/sign-in/start",
 	"POST /v1/sign-in/password",
 	"POST /v1/sign-in/passkey",
@@ -70,6 +74,7 @@ var publicOperations = []string{
 	"POST /v1/sign-in/forgot-password",
 	"POST /v1/sign-in/reset-password/check",
 	"POST /v1/sign-in/reset-password",
+	"GET /v1/map-tiles/{z}/{x}/{y}",
 }
 
 // Authenticate requires a valid bearer access token on every request that
@@ -78,7 +83,8 @@ var publicOperations = []string{
 //
 // The public endpoints are publicOperations plus alsoPublic, which is for
 // routes that are not API operations: the documentation pages. Each entry
-// is a method and an exact path, such as "GET /docs".
+// is a method and a path, such as "GET /docs"; a segment in braces, such
+// as {z}, matches any one segment.
 //
 // A missing or rejected token gets 401. The response never says which
 // check failed; the reason is logged. If the identity provider's keys
@@ -91,12 +97,17 @@ var publicOperations = []string{
 // TenantContext, once the operation is known.
 func Authenticate(logger *slog.Logger, authenticator Authenticator, keys KeyAuthenticator, reporter errreport.Reporter, alsoPublic ...string) func(http.Handler) http.Handler {
 	public := map[string]bool{}
+	var templates [][]string
 	for _, endpoint := range append(slices.Clone(publicOperations), alsoPublic...) {
+		if strings.Contains(endpoint, "{") {
+			templates = append(templates, strings.Split(endpoint, "/"))
+			continue
+		}
 		public[endpoint] = true
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if public[r.Method+" "+r.URL.Path] {
+			if endpoint := r.Method + " " + r.URL.Path; public[endpoint] || matchesTemplate(templates, endpoint) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -174,4 +185,34 @@ func bearerToken(r *http.Request) (string, bool) {
 		return "", false
 	}
 	return token, true
+}
+
+// matchesTemplate says whether endpoint ("GET /v1/...") matches one of the
+// templates, split at slashes, where a segment in braces matches any one
+// segment that is not empty.
+func matchesTemplate(templates [][]string, endpoint string) bool {
+	parts := strings.Split(endpoint, "/")
+	for _, t := range templates {
+		if len(t) != len(parts) {
+			continue
+		}
+		match := true
+		for i, seg := range t {
+			if strings.HasPrefix(seg, "{") && strings.HasSuffix(seg, "}") {
+				if parts[i] == "" {
+					match = false
+					break
+				}
+				continue
+			}
+			if seg != parts[i] {
+				match = false
+				break
+			}
+		}
+		if match {
+			return true
+		}
+	}
+	return false
 }

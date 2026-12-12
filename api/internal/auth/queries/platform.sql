@@ -1,6 +1,6 @@
--- Platform administrators' views of accounts (decision 0075). Each runs
+-- Platform administrators' views of accounts (decision 0076). Each runs
 -- inside database.WithUser; the functions check the caller (migration
--- 00085).
+-- 00088).
 
 -- name: PlatformAccountCounts :one
 SELECT accounts::bigint AS accounts, locked::bigint AS locked, admins::bigint AS admins,

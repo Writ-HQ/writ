@@ -15,6 +15,7 @@ import { assigneeNames, filterToForm, summarizeFilter, type Words } from "@/lib/
 import { fullName } from "@/lib/people/people";
 import { loadFields, loadTags, orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
+import { loadListRidings, ridingNames } from "@/lib/places/server";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
@@ -49,11 +50,12 @@ export default async function ListPage({ params }: Props) {
   if (!can(role, "list.manage")) redirect(`/${locale}/app/contacts?list=${id}`);
 
   const path = { tenant_id: ws.current.id, list_id: id };
-  const [got, people, tags, fields] = await Promise.all([
+  const [got, people, tags, fields, ridings] = await Promise.all([
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/lists/{list_id}", { params: { path } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/lists/{list_id}/people", { params: { path, query: { limit: PREVIEW } } })),
     loadTags(ctx),
     loadFields(ctx),
+    loadListRidings(ctx),
   ]);
   if (!got.ok && got.status === 404) notFound();
   const list = orProblem(got, ctx);
@@ -74,7 +76,7 @@ export default async function ListPage({ params }: Props) {
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{list.name}</h1>
-          <p className="mt-1 max-w-2xl text-[14px] leading-[1.55] text-muted">{summarizeFilter(list.filter, { tags, fields }, words, locale)}</p>
+          <p className="mt-1 max-w-2xl text-[14px] leading-[1.55] text-muted">{summarizeFilter(list.filter, { tags, fields, districts: ridingNames(ridings, locale) }, words, locale)}</p>
         </div>
         <Link href={seeAll} className={buttonStyles({ variant: "primary" })}>
           {t("openInContacts")}
@@ -123,6 +125,7 @@ export default async function ListPage({ params }: Props) {
             dropped={dropped.tags + dropped.fields > 0}
             tags={tags}
             fields={fields}
+            ridings={ridings}
             update={updateList}
           />
         </Card>

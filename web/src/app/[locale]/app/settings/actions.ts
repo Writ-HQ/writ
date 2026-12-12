@@ -12,6 +12,7 @@ import { can, roles, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 import { assignableRoles, invitableRoles } from "@/lib/workspace/team";
 import { isTimeZone } from "@/lib/workspace/time-zone";
+import { MAX_DISTRICT_QUERY, type District } from "@/lib/places/places";
 import { chosenSections } from "@/lib/workspace/setup";
 import type { ChosenSection } from "@/lib/workspace/workspace";
 
@@ -106,6 +107,38 @@ export async function setTimeZone(locale: string, zone: string): Promise<ActionR
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();
   return result;
+}
+
+/**
+ * The workspace's own riding (decision 0075): owners and admins choose
+ * it from a set of boundaries Writ has loaded, or clear it.
+ */
+export async function setRiding(locale: string, districtId: string | null): Promise<ActionResult> {
+  const ctx = await actionWorkspace(locale);
+  if (!ctx || (districtId !== null && !id.safeParse(districtId).success)) return badInput;
+  if (!can(ctx.current.role, "tenant.update")) return { ok: false, error: "permission_denied" };
+  const path = { params: { path: { tenant_id: ctx.current.id } } };
+  const got =
+    districtId === null
+      ? await callApi(() => ctx.api.DELETE("/v1/tenants/{tenant_id}/riding", path))
+      : await callApi(() => ctx.api.PUT("/v1/tenants/{tenant_id}/riding", { ...path, body: { district_id: districtId } }));
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** The ridings of one set whose name contains the words, for choosing the workspace's riding. */
+export async function findDistricts(locale: string, setId: string, query: string): Promise<ActionResult<District[]>> {
+  const ctx = await actionWorkspace(locale);
+  if (!ctx || !id.safeParse(setId).success || typeof query !== "string" || query.length > MAX_DISTRICT_QUERY) return badInput;
+  if (!can(ctx.current.role, "tenant.update")) return { ok: false, error: "permission_denied" };
+  const q = query.trim();
+  const got = await callApi(() =>
+    ctx.api.GET("/v1/tenants/{tenant_id}/district-sets/{set_id}/districts", {
+      params: { path: { tenant_id: ctx.current.id, set_id: setId }, query: q ? { q } : {} },
+    }),
+  );
+  return settle(got, ctx.session, ctx.locale, (page) => page.data);
 }
 
 /**

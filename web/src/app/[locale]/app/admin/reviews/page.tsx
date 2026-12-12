@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Mailings waiting for review (decision 0067), a tab of the admin panel
-// (decision 0075): a trial workspace's first mailing to more than 500
+// (decision 0076): a trial workspace's first mailing to more than 500
 // people, for a platform admin to approve or refuse. The reviewer sees the
 // sender details, the text and how many it would go to, never who. Not
 // part of any workspace, so it needs none; the API refuses anyone who is

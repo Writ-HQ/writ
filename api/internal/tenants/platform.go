@@ -12,7 +12,7 @@ import (
 )
 
 // WorkspaceCount is how many live workspaces have one kind and billing
-// status, for the admin panel (decision 0075).
+// status, for the admin panel (decision 0076).
 type WorkspaceCount struct {
 	Kind          Kind
 	BillingStatus string

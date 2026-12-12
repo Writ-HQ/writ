@@ -32,9 +32,11 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 )
 
-// Image is the PostgreSQL image tests run against. Keep it in step with
-// docker-compose.yml.
-const Image = "postgres:18-alpine"
+// Image names the PostgreSQL image tests run against: PostgreSQL 18 with
+// PostGIS, built from db/postgres/Dockerfile (docker-compose.yml builds
+// the same). Docker's cache makes every build after the first take a
+// moment.
+const Image = "writ-postgres:18"
 
 // DB gives tests one pool per database role.
 type DB struct {
@@ -74,7 +76,13 @@ func Run(m *testing.M, db **DB) int {
 func start(ctx context.Context) (*DB, func(), error) {
 	ownerPassword, appPassword, superPassword := randomPassword(), randomPassword(), randomPassword()
 
-	container, err := postgres.Run(ctx, Image,
+	container, err := postgres.Run(ctx, "",
+		testcontainers.WithDockerfile(testcontainers.FromDockerfile{
+			Context:   filepath.Join(apiRoot(), "db", "postgres"),
+			Repo:      "writ-postgres",
+			Tag:       "18",
+			KeepImage: true,
+		}),
 		postgres.WithDatabase("writ"),
 		postgres.WithUsername("postgres"),
 		postgres.WithPassword(superPassword),

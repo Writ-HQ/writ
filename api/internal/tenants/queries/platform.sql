@@ -1,6 +1,6 @@
--- Platform administrators' views of workspaces (decision 0075). Each runs
+-- Platform administrators' views of workspaces (decision 0076). Each runs
 -- inside database.WithUser; the functions check the caller (migration
--- 00085).
+-- 00088).
 
 -- name: PlatformWorkspaceCounts :many
 SELECT kind::text AS kind, billing_status::text AS billing_status, workspaces::bigint AS workspaces,

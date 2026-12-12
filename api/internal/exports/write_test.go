@@ -187,6 +187,55 @@ func TestMembershipsColumn(t *testing.T) {
 	}
 }
 
+func TestRidingColumn(t *testing.T) {
+	home := uuid.New()
+	for language, want := range map[string][]string{
+		"en": {"Riding", "Example East", ""},
+		"fr": {"Circonscription", "Lakeview-Est", ""},
+	} {
+		s := newSheet(language, nil, MaxFileBytes)
+		var asked []uuid.UUID
+		s.ridings = func(households []uuid.UUID) (map[uuid.UUID][2]string, error) {
+			asked = households
+			return map[uuid.UUID][2]string{home: {"Example East", "Lakeview-Est"}}, nil
+		}
+		people := []contacts.Person{
+			{FirstName: "Alex", Household: &contacts.Household{ID: home, Address: contacts.Address{Line1: "100 Example Street", Country: "CA"}}},
+			{FirstName: "Bea"},
+		}
+		if err := s.add(people); err != nil {
+			t.Fatal(err)
+		}
+		if len(asked) != 1 || asked[0] != home {
+			t.Errorf("asked for %v", asked)
+		}
+		file, err := s.bytes(false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		records := read(t, file)
+		col := slices.Index(records[0], want[0])
+		if col < 0 || records[0][col-1] != vocabulary[language].country {
+			t.Fatalf("%s headings = %v", language, records[0])
+		}
+		if records[1][col] != want[1] || records[2][col] != want[2] {
+			t.Errorf("%s: %q and %q", language, records[1][col], records[2][col])
+		}
+	}
+	// Without boundaries, no column.
+	s := newSheet("en", nil, MaxFileBytes)
+	if err := s.add([]contacts.Person{{FirstName: "Alex"}}); err != nil {
+		t.Fatal(err)
+	}
+	file, err := s.bytes(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(read(t, file)[0], "Riding") {
+		t.Error("a Riding column without boundaries")
+	}
+}
+
 func TestSheetLimit(t *testing.T) {
 	s := newSheet("en", nil, 100)
 	many := make([]contacts.Person, 10)
