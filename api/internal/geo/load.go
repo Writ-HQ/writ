@@ -58,8 +58,11 @@ var provinceCodes = map[string]string{
 }
 
 // columns names each part the loader needs and the header names that
-// carry it: the Open Database of Addresses' own, and a plain form for
-// other sources (OpenStreetMap address points exported to CSV).
+// carry it, in order of preference: the Open Database of Addresses' own,
+// and a plain form for other sources (OpenStreetMap address points
+// exported to CSV). A row takes a part from the first of its columns that
+// is not blank: the Open Database's city is empty for whole providers
+// (Ottawa, London, Kitchener), whose rows name the place only in csdname.
 var columns = map[string][]string{
 	"lat":      {"latitude", "lat", "y"},
 	"lon":      {"longitude", "lon", "lng", "x"},
@@ -92,16 +95,18 @@ func LoadAddresses(ctx context.Context, pool *pgxpool.Pool, r io.Reader, src Sou
 	if err != nil {
 		return LoadResult{}, fmt.Errorf("geo: reading the header: %w", err)
 	}
-	at := map[string]int{}
+	index := map[string]int{}
 	for i, h := range header {
 		h = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")))
-		for part, names := range columns {
-			for _, name := range names {
-				if h == name {
-					if _, seen := at[part]; !seen {
-						at[part] = i
-					}
-				}
+		if _, seen := index[h]; !seen {
+			index[h] = i
+		}
+	}
+	at := map[string][]int{}
+	for part, names := range columns {
+		for _, name := range names {
+			if i, ok := index[name]; ok {
+				at[part] = append(at[part], i)
 			}
 		}
 	}
@@ -122,11 +127,14 @@ func LoadAddresses(ctx context.Context, pool *pgxpool.Pool, r io.Reader, src Sou
 		return result, err
 	}
 	field := func(rec []string, part string) string {
-		i, ok := at[part]
-		if !ok || i >= len(rec) {
-			return ""
+		for _, i := range at[part] {
+			if i < len(rec) {
+				if v := strings.TrimSpace(rec[i]); v != "" {
+					return v
+				}
+			}
 		}
-		return strings.TrimSpace(rec[i])
+		return ""
 	}
 	batch := geodb.AddAddressesParams{DataSetID: result.DataSetID}
 	size := 0
