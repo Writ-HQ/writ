@@ -35,6 +35,10 @@ describe("the basemap asks no one but Writ", () => {
     for (const lang of ["en", "fr"] as const) {
       const ls = basemapLayers(lang);
       expect(ls.length).toBeGreaterThan(20);
+      // Town names, places and highway numbers keep their text without their icon.
+      expect(ls.map((l) => l.id)).toEqual(expect.arrayContaining(["places_locality", "pois", "roads_shields"]));
+      expect(ls.map((l) => l.id)).not.toContain("roads_oneway");
+      expect(JSON.stringify(ls)).not.toMatch(/"icon-/);
       for (const l of ls) {
         if ("layout" in l && l.layout) {
           expect(l.layout).not.toHaveProperty("icon-image");
