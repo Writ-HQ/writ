@@ -472,21 +472,7 @@ GRANT EXECUTE ON FUNCTION households_in_district(uuid) TO writ_app;
 GRANT EXECUTE ON FUNCTION district_known(uuid) TO writ_app;
 GRANT EXECUTE ON FUNCTION live_tenants() TO writ_app;
 
--- Places get a sidebar section a workspace may show or hide (the map,
--- in the second part of decision 0075), after Contacts.
-ALTER TABLE tenants
-	DROP CONSTRAINT tenants_sections_known,
-	ADD CONSTRAINT tenants_sections_known CHECK (sections <@ ARRAY[
-		'casework', 'tasks', 'inbox', 'replies', 'posts', 'email', 'forms', 'events', 'petitions', 'payments', 'memberships', 'shifts', 'volunteers', 'map'
-	]::text[]);
-
 -- +goose Down
-UPDATE tenants SET sections = array_remove(sections, 'map') WHERE 'map' = ANY (sections);
-ALTER TABLE tenants
-	DROP CONSTRAINT tenants_sections_known,
-	ADD CONSTRAINT tenants_sections_known CHECK (sections <@ ARRAY[
-		'casework', 'tasks', 'inbox', 'replies', 'posts', 'email', 'forms', 'events', 'petitions', 'payments', 'memberships', 'shifts', 'volunteers'
-	]::text[]);
 DROP POLICY tenants_live_scan ON tenants;
 DROP FUNCTION live_tenants();
 DROP FUNCTION geo_add_district(uuid, text, text, text, text);

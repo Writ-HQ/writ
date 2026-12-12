@@ -27,6 +27,8 @@ export type FilterFormValues = {
   consent_status: ConsentStatus;
   city: string;
   postal_prefix: string;
+  /** A riding's id (decision 0075), or "" for any. */
+  district_id: string;
   /** Values as the person form shows them (see fieldToText). */
   fields: { field_id: string; value: string }[];
   has_email: YesNoAny;
@@ -40,6 +42,7 @@ export const emptyFilterForm: FilterFormValues = {
   consent_status: "opted_in",
   city: "",
   postal_prefix: "",
+  district_id: "",
   fields: [],
   has_email: "",
   has_phone: "",
@@ -77,6 +80,7 @@ export function filterToForm(
       consent_status: filter.consent?.status ?? "opted_in",
       city: filter.city ?? "",
       postal_prefix: filter.postal_prefix ?? "",
+      district_id: filter.district_id ?? "",
       fields: keptFields.map((c) => ({ field_id: c.field_id, value: fieldToText(byId.get(c.field_id)!.kind, c.value) })),
       has_email: yesNo(filter.has_email),
       has_phone: yesNo(filter.has_phone),
@@ -123,6 +127,11 @@ export function formToFilter(
   else if (!/^[A-Z0-9]*$/.test(prefix)) problems.postal_prefix = "invalid";
   else if (prefix) filter.postal_prefix = prefix;
 
+  if (values.district_id) {
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(values.district_id)) filter.district_id = values.district_id;
+    else problems.district_id = "invalid";
+  }
+
   const byId = new Map(fields.map((f) => [f.id, f]));
   const seen = new Set<string>();
   const conditions: NonNullable<ListFilter["fields"]> = [];
@@ -167,7 +176,7 @@ export function sameFilter(a: ListFilter, b: ListFilter): boolean {
  */
 export function formPathOf(apiField: string): string | null {
   if (apiField === "name") return "name";
-  const m = /^filter\.(tag_ids|language|city|postal_prefix|has_email|has_phone)(?:\[\d+\])?$/.exec(apiField);
+  const m = /^filter\.(tag_ids|language|city|postal_prefix|district_id|has_email|has_phone)(?:\[\d+\])?$/.exec(apiField);
   if (m) return m[1] ?? null;
   if (/^filter\.consent(\.|$)/.test(apiField)) return "consent_channel";
   const f = /^filter\.fields\[(\d+)\]\.(field_id|value)$/.exec(apiField);
@@ -188,7 +197,7 @@ export type Words = (key: string, values?: Record<string, string | number>) => s
  */
 export function describeFilter(
   filter: ListFilter,
-  names: { tags: readonly Tag[]; fields: readonly CustomField[] },
+  names: { tags: readonly Tag[]; fields: readonly CustomField[]; districts?: ReadonlyMap<string, string> },
   t: Words,
   locale: string,
 ): string[] {
@@ -200,6 +209,10 @@ export function describeFilter(
   // Where first, so the sentence reads "People in Lakeview, who prefer French and …".
   if (filter.city) out.push(t("city", { city: filter.city }));
   if (filter.postal_prefix) out.push(t("postalPrefix", { prefix: filter.postal_prefix }));
+  if (filter.district_id) {
+    const riding = names.districts?.get(filter.district_id);
+    out.push(riding ? t("riding", { riding }) : t("ridingUnnamed"));
+  }
   if (filter.language) out.push(t(`language.${filter.language}`));
   if (filter.consent) out.push(t(`consent.${filter.consent.status}`, { channel: filter.consent.channel }));
   if (filter.tag_ids?.length) {
@@ -225,7 +238,7 @@ export function describeFilter(
 /** A filter as one sentence: "People who prefer French, in Lakeview and opted in to email." */
 export function summarizeFilter(
   filter: ListFilter,
-  names: { tags: readonly Tag[]; fields: readonly CustomField[] },
+  names: { tags: readonly Tag[]; fields: readonly CustomField[]; districts?: ReadonlyMap<string, string> },
   t: Words,
   locale: string,
 ): string {

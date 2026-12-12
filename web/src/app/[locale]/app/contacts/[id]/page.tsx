@@ -10,6 +10,7 @@ import { ConsentPanel } from "@/components/contacts/consent-panel";
 import { DeletePerson } from "@/components/contacts/delete-person";
 import { DuplicatesPanel } from "@/components/contacts/duplicates-panel";
 import { HouseholdPanel } from "@/components/contacts/household-panel";
+import { HouseholdRiding } from "@/components/contacts/household-riding";
 import { OrganisationsPanel } from "@/components/contacts/organisations-panel";
 import { RelationshipsPanel } from "@/components/contacts/relationships-panel";
 import { TimelinePanel } from "@/components/contacts/timeline-panel";
@@ -29,6 +30,7 @@ import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
 import { loadMemberships, loadTypes, readsMemberships } from "@/lib/memberships/server";
 import { loadPaymentAccount, loadPayments } from "@/lib/payments/server";
+import { loadHouseholdPlace, loadRiding } from "@/lib/places/server";
 import { loadFields, orProblem } from "@/lib/people/server";
 import { loadSkills, loadVolunteering, readsShifts } from "@/lib/shifts/server";
 import { loadPersonEvents, readsEvents } from "@/lib/events/server";
@@ -75,7 +77,7 @@ export default async function PersonPage({ params }: Props) {
 
   const me = await getMe(ws.session);
   if (!me.ok) redirectForProblem(me.problem, ws.session, locale);
-  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team, memberships, membershipTypes, volunteering, skills, personEvents] = await Promise.all([
+  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team, memberships, membershipTypes, volunteering, skills, personEvents, place, riding] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
@@ -97,6 +99,8 @@ export default async function PersonPage({ params }: Props) {
     loadVolunteering(ctx, id),
     loadSkills(ctx),
     loadPersonEvents(ctx, id),
+    person.household ? loadHouseholdPlace(ctx, person.household.id) : null,
+    person.household ? loadRiding(ctx) : null,
   ]);
   const format = await getFormatter();
   const write = can(role, "person.write");
@@ -177,6 +181,7 @@ export default async function PersonPage({ params }: Props) {
             movePerson={movePerson}
             moveHousehold={moveHousehold}
           />
+          {place && <HouseholdRiding place={place} ridingSetId={riding?.set.id ?? null} />}
         </Section>
 
         <Section title={t("organisations.title")}>

@@ -235,6 +235,10 @@ func fromAPIListFilter(in *oapi.ListFilter) (ListFilter, error) {
 		f.Consent = &ConsentCondition{Channel: Channel(in.Consent.Channel), Status: ConsentStatus(in.Consent.Status)}
 	}
 	f.City, f.PostalPrefix = value(in.City), value(in.PostalPrefix)
+	if in.DistrictId != nil {
+		id := uuid.UUID(*in.DistrictId)
+		f.DistrictID = &id
+	}
 	f.HasEmail, f.HasPhone = in.HasEmail, in.HasPhone
 	if in.Fields != nil {
 		for i, c := range *in.Fields {
@@ -267,6 +271,10 @@ func toAPIListFilter(f ListFilter) oapi.ListFilter {
 		}
 	}
 	out.City, out.PostalPrefix = optional(f.City), optional(f.PostalPrefix)
+	if f.DistrictID != nil {
+		id := openapi_types.UUID(*f.DistrictID)
+		out.DistrictId = &id
+	}
 	out.HasEmail, out.HasPhone = f.HasEmail, f.HasPhone
 	if len(f.Fields) > 0 {
 		fields := make([]oapi.ListFieldCondition, len(f.Fields))

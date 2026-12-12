@@ -2328,7 +2328,18 @@
       "volunteering": "Volunteering",
       "volunteeringError": "Volunteering couldn’t be loaded.",
       "events": "Events",
-      "eventsError": "Events couldn’t be loaded."
+      "eventsError": "Events couldn’t be loaded.",
+      "place": {
+        "riding": "Riding:",
+        "pending": "not placed yet (within ten minutes)",
+        "unknown": "not known",
+        "accuracy": {
+          "address": "Placed by its civic address.",
+          "street": "Placed by the nearest civic number on its street.",
+          "postal_area": "Placed only by its postal area, so the riding may be wrong near a boundary.",
+          "none": "Writ could not place this address."
+        }
+      }
     },
     "cases": {
       "status": {
@@ -3908,7 +3919,9 @@
         "hasEmail": "with an email address",
         "noEmail": "without an email address",
         "hasPhone": "with a phone number",
-        "noPhone": "without a phone number"
+        "noPhone": "without a phone number",
+        "riding": "in {riding}",
+        "ridingUnnamed": "in one riding"
       }
     },
     "listForm": {
@@ -3975,7 +3988,11 @@
         "repeated": "This field is already used above.",
         "postalInvalid": "Use letters and numbers only.",
         "fieldRequired": "Choose a field."
-      }
+      },
+      "riding": "Riding",
+      "ridingHint": "People whose household Writ placed in this riding.",
+      "anyRiding": "Any riding",
+      "savedRiding": "The riding saved with this list"
     },
     "list": {
       "metaTitle": "List",
@@ -4100,7 +4117,8 @@
         "fields": "Custom fields",
         "tags": "Tags",
         "topics": "Case topics",
-        "payments": "Payments"
+        "payments": "Payments",
+        "riding": "Riding"
       },
       "sections": {
         "title": "Sections",
@@ -4490,7 +4508,9 @@
         "event_rsvp__confirmed": "recorded an answer to an event confirmed from its page",
         "event_rsvp__created": "added someone to an event",
         "event_rsvp__promoted": "gave someone on a waitlist a place",
-        "event_rsvp__status_changed": "changed an answer to an event"
+        "event_rsvp__status_changed": "changed an answer to an event",
+        "riding__chosen": "chose the workspace’s riding",
+        "riding__cleared": "cleared the workspace’s riding"
       }
     },
     "tasks": {
@@ -6042,6 +6062,23 @@
       "body": "You'll need your password and second step, or your passkey, to sign in again.",
       "cancel": "Stay signed in",
       "confirm": "Sign out"
+    },
+    "riding": {
+      "title": "Riding",
+      "body": "The riding your workspace serves or runs in. Lists and exports use its set of boundaries. Writ places each household itself, from open data, and never sends addresses anywhere.",
+      "current": "{riding}, from {set}",
+      "none": "No riding chosen.",
+      "clear": "Clear the riding",
+      "cleared": "Riding cleared",
+      "noBoundaries": "No electoral boundaries are loaded on this server yet.",
+      "set": "Boundaries",
+      "search": "Part of the riding’s name",
+      "find": "Find",
+      "noMatch": "No riding has that in its name.",
+      "matches": "Ridings found",
+      "saved": "Riding saved",
+      "chosen": "Chosen",
+      "choose": "Choose"
     }
   },
   "About": {

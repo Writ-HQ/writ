@@ -26,6 +26,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/exports/exportsdb"
 	"github.com/Writ-HQ/writ/api/internal/files"
+	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
@@ -410,6 +411,15 @@ func prepare(ctx context.Context, tx pgx.Tx, store files.Store, a PrepareArgs, n
 		}
 		sheet.held = func(ids []uuid.UUID) (map[uuid.UUID][]memberships.Exported, error) {
 			return memberships.ExportedOf(ctx, tx, ids, today)
+		}
+	}
+	hasRidings, err := geo.HasBoundaries(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if hasRidings {
+		sheet.ridings = func(households []uuid.UUID) (map[uuid.UUID][2]string, error) {
+			return geo.RidingNames(ctx, tx, households)
 		}
 	}
 	err = contacts.EachPerson(ctx, tx, row.ListID.UUID, batchSize, sheet.add)

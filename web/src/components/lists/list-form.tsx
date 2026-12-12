@@ -22,6 +22,7 @@ import {
   type Words,
 } from "@/lib/lists/lists";
 import { consentChannels, consentStatuses, languages, type CustomField, type Tag } from "@/lib/people/people";
+import { districtName, type District } from "@/lib/places/places";
 
 type Values = FilterFormValues & { name: string };
 
@@ -39,6 +40,7 @@ export function ListForm({
   dropped,
   tags,
   fields,
+  ridings = [],
   create,
   update,
 }: {
@@ -52,6 +54,8 @@ export function ListForm({
   dropped: boolean;
   tags: Tag[];
   fields: CustomField[];
+  /** The ridings the list may be limited to (decision 0075); empty where Writ has no boundaries. */
+  ridings?: District[];
   create?: (locale: string, input: { name: unknown; filter: unknown }) => Promise<ActionResult<{ id: string }>>;
   update?: (locale: string, listId: string, input: { name?: unknown; filter?: unknown }) => Promise<ActionResult>;
 }) {
@@ -132,6 +136,23 @@ export function ListForm({
           <Field label={t("postalPrefix")} hint={t("postalPrefixHint")} error={fieldError("postal_prefix")}>
             {(ids) => <Input maxLength={8} autoComplete="off" className="uppercase" {...ids} {...form.register("postal_prefix")} />}
           </Field>
+          {(ridings.length > 0 || initial.district_id) && (
+            <Field label={t("riding")} hint={t("ridingHint")} error={fieldError("district_id")}>
+              {(ids) => (
+                <Select {...ids} {...form.register("district_id")}>
+                  <option value="">{t("anyRiding")}</option>
+                  {initial.district_id && !ridings.some((d) => d.id === initial.district_id) && <option value={initial.district_id}>{t("savedRiding")}</option>}
+                  {[...ridings]
+                    .sort((a, b) => districtName(a, locale).localeCompare(districtName(b, locale), locale))
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {districtName(d, locale)}
+                      </option>
+                    ))}
+                </Select>
+              )}
+            </Field>
+          )}
         </Group>
 
         <Group>
@@ -249,7 +270,7 @@ export function ListForm({
         )}
       </fieldset>
 
-      <Summary control={form.control} tags={tags} fields={fields} editing={editing} />
+      <Summary control={form.control} tags={tags} fields={fields} ridings={ridings} editing={editing} />
 
       <div className="flex justify-end gap-2">
         {!editing && <Button onClick={() => router.push("/app/contacts/lists")}>{t("cancel")}</Button>}
@@ -349,7 +370,19 @@ function FieldCondition({
 }
 
 /** What the list will match, as one sentence, while the choices are made. */
-function Summary({ control, tags, fields, editing }: { control: Control<Values>; tags: Tag[]; fields: CustomField[]; editing: boolean }) {
+function Summary({
+  control,
+  tags,
+  fields,
+  ridings,
+  editing,
+}: {
+  control: Control<Values>;
+  tags: Tag[];
+  fields: CustomField[];
+  ridings: District[];
+  editing: boolean;
+}) {
   const t = useTranslations("App.listForm");
   const words = useTranslations("App.lists.describe") as unknown as Words;
   const locale = useLocale();
@@ -358,8 +391,9 @@ function Summary({ control, tags, fields, editing }: { control: Control<Values>;
     // Parts not yet valid (a field with no value) are left out of the sentence.
     const lenient: FilterFormValues = { ...values, fields: (values.fields ?? []).filter((c) => c.field_id && c.value) };
     const built = formToFilter(lenient, fields);
-    return built.ok ? summarizeFilter(built.filter, { tags, fields }, words, locale) : null;
-  }, [values, tags, fields, words, locale]);
+    const districts = new Map(ridings.map((d) => [d.id, districtName(d, locale)]));
+    return built.ok ? summarizeFilter(built.filter, { tags, fields, districts }, words, locale) : null;
+  }, [values, tags, fields, ridings, words, locale]);
   return (
     <div className="rounded-xl bg-panel px-4 py-3" aria-live="polite">
       <p className="text-[12px] font-medium text-faint">{t("preview")}</p>

@@ -32,6 +32,9 @@ type words struct {
 	// pack; status words each membership's, and lastDay its last day.
 	memberships, lastDay string
 	status               map[memberships.Status]string
+	// riding heads the column of the riding each household is in, where
+	// Writ has electoral boundaries (decision 0075).
+	riding string
 }
 
 var vocabulary = map[string]words{
@@ -44,7 +47,7 @@ var vocabulary = map[string]words{
 			contacts.ChannelPhone: "Phone consent", contacts.ChannelMail: "Mail consent",
 		},
 		yes: "Yes", no: "No", english: "English", french: "French",
-		memberships: "Memberships", lastDay: "last day",
+		memberships: "Memberships", lastDay: "last day", riding: "Riding",
 		status: map[memberships.Status]string{
 			memberships.Pending: "Pending", memberships.Active: "Active", memberships.Ending: "Ending soon",
 			memberships.Lapsed: "Lapsed", memberships.Cancelled: "Cancelled",
@@ -59,7 +62,7 @@ var vocabulary = map[string]words{
 			contacts.ChannelPhone: "Consentement téléphone", contacts.ChannelMail: "Consentement courrier",
 		},
 		yes: "Oui", no: "Non", english: "Anglais", french: "Français",
-		memberships: "Adhésions", lastDay: "dernier jour",
+		memberships: "Adhésions", lastDay: "dernier jour", riding: "Circonscription",
 		status: map[memberships.Status]string{
 			memberships.Pending: "En attente", memberships.Active: "Active", memberships.Ending: "Prend fin bientôt",
 			memberships.Lapsed: "Échue", memberships.Cancelled: "Annulée",
@@ -82,6 +85,10 @@ type sheet struct {
 	// held, when set, gives a batch's memberships, written in a column of
 	// their own (decision 0062); nil for a workspace without them.
 	held func([]uuid.UUID) (map[uuid.UUID][]memberships.Exported, error)
+	// ridings, when set, gives the riding of a batch's households, in
+	// English and French (geo.RidingNames); nil where Writ has no
+	// boundaries, and the file has no Riding column.
+	ridings func(households []uuid.UUID) (map[uuid.UUID][2]string, error)
 	rows []sheetRow
 	// size is roughly how many bytes the file will take.
 	size      int
@@ -117,6 +124,19 @@ func (s *sheet) add(people []contacts.Person) error {
 			return err
 		}
 	}
+	var ridings map[uuid.UUID][2]string
+	if s.ridings != nil {
+		var households []uuid.UUID
+		for _, p := range people {
+			if p.Household != nil {
+				households = append(households, p.Household.ID)
+			}
+		}
+		var err error
+		if ridings, err = s.ridings(households); err != nil {
+			return err
+		}
+	}
 	for _, p := range people {
 		r := sheetRow{names: []string{p.FirstName, p.LastName}, emails: p.Emails}
 		for _, phone := range p.Phones {
@@ -137,8 +157,19 @@ func (s *sheet) add(people []contacts.Person) error {
 				orgs[i] += " (" + o.Role + ")"
 			}
 		}
-		r.rest = []string{s.languageText(p.Language), a.Line1, a.Line2, a.City, a.Region, a.PostalCode, a.Country,
-			strings.Join(tags, "; "), strings.Join(orgs, "; ")}
+		r.rest = []string{s.languageText(p.Language), a.Line1, a.Line2, a.City, a.Region, a.PostalCode, a.Country}
+		if s.ridings != nil {
+			name := ""
+			if p.Household != nil {
+				names := ridings[p.Household.ID]
+				name = names[0]
+				if s.language == "fr" {
+					name = names[1]
+				}
+			}
+			r.rest = append(r.rest, name)
+		}
+		r.rest = append(r.rest, strings.Join(tags, "; "), strings.Join(orgs, "; "))
 		if s.held != nil {
 			r.rest = append(r.rest, s.membershipsText(held[p.ID]))
 		}
@@ -205,7 +236,11 @@ func (s *sheet) header() []string {
 	h := []string{w.firstName, w.lastName}
 	h = append(h, numbered(w.email, s.maxEmails)...)
 	h = append(h, numbered(w.phone, s.maxPhones)...)
-	h = append(h, w.language, w.line1, w.line2, w.city, w.region, w.postalCode, w.country, w.tags, w.organisations)
+	h = append(h, w.language, w.line1, w.line2, w.city, w.region, w.postalCode, w.country)
+	if s.ridings != nil {
+		h = append(h, w.riding)
+	}
+	h = append(h, w.tags, w.organisations)
 	if s.held != nil {
 		h = append(h, w.memberships)
 	}

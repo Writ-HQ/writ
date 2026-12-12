@@ -93,6 +93,8 @@ export const knownActions = [
   "petition_signature.confirmed",
   "petition_signature.removed",
   "retention.purged",
+  "riding.chosen",
+  "riding.cleared",
   "shift.created",
   "shift.deleted",
   "shift.updated",

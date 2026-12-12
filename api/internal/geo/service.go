@@ -264,6 +264,20 @@ func riding(ctx context.Context, q *geodb.Queries) (*District, error) {
 	}}, nil
 }
 
+// HasBoundaries says whether the export has a Riding column: the
+// workspace chose a riding, or Writ has a federal set of boundaries.
+func HasBoundaries(ctx context.Context, tx pgx.Tx) (bool, error) {
+	q := geodb.New(tx)
+	if r, err := riding(ctx, q); err != nil || r != nil {
+		return r != nil, err
+	}
+	_, err := q.LatestFederalSet(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // RidingNames returns, for each household given that is in one, the name
 // of its riding in English and French, inside tx: the riding of the set
 // of the workspace's own riding, or of the latest federal set when it has

@@ -2328,7 +2328,18 @@
       "volunteering": "Bénévolat",
       "volunteeringError": "Le bénévolat n’a pas pu être chargé.",
       "events": "Événements",
-      "eventsError": "Les événements n’ont pas pu être chargés."
+      "eventsError": "Les événements n’ont pas pu être chargés.",
+      "place": {
+        "riding": "Circonscription :",
+        "pending": "pas encore située (d’ici dix minutes)",
+        "unknown": "inconnue",
+        "accuracy": {
+          "address": "Située par son adresse municipale.",
+          "street": "Située par le numéro le plus proche dans sa rue.",
+          "postal_area": "Située seulement par sa zone postale : la circonscription peut être fausse près d’une limite.",
+          "none": "Writ n’a pas pu situer cette adresse."
+        }
+      }
     },
     "cases": {
       "status": {
@@ -3908,7 +3919,9 @@
         "hasEmail": "ayant une adresse courriel",
         "noEmail": "sans adresse courriel",
         "hasPhone": "ayant un numéro de téléphone",
-        "noPhone": "sans numéro de téléphone"
+        "noPhone": "sans numéro de téléphone",
+        "riding": "dans {riding}",
+        "ridingUnnamed": "dans une circonscription"
       }
     },
     "listForm": {
@@ -3975,7 +3988,11 @@
         "repeated": "Ce champ est déjà utilisé plus haut.",
         "postalInvalid": "Utilisez seulement des lettres et des chiffres.",
         "fieldRequired": "Choisissez un champ."
-      }
+      },
+      "riding": "Circonscription",
+      "ridingHint": "Les personnes dont Writ a situé le foyer dans cette circonscription.",
+      "anyRiding": "Toute circonscription",
+      "savedRiding": "La circonscription enregistrée avec cette liste"
     },
     "list": {
       "metaTitle": "Liste",
@@ -4100,7 +4117,8 @@
         "fields": "Champs personnalisés",
         "tags": "Étiquettes",
         "topics": "Sujets de dossiers",
-        "payments": "Paiements"
+        "payments": "Paiements",
+        "riding": "Circonscription"
       },
       "sections": {
         "title": "Sections du menu",
@@ -4490,7 +4508,9 @@
         "event_rsvp__confirmed": "a enregistré une réponse à un événement confirmée depuis sa page",
         "event_rsvp__created": "a ajouté une personne à un événement",
         "event_rsvp__promoted": "a donné une place à une personne de la liste d’attente",
-        "event_rsvp__status_changed": "a modifié une réponse à un événement"
+        "event_rsvp__status_changed": "a modifié une réponse à un événement",
+        "riding__chosen": "a choisi la circonscription de l’espace",
+        "riding__cleared": "a retiré la circonscription de l’espace"
       }
     },
     "tasks": {
@@ -6042,6 +6062,23 @@
       "body": "Il vous faudra votre mot de passe et votre deuxième étape, ou votre clé d’accès, pour vous reconnecter.",
       "cancel": "Rester connecté",
       "confirm": "Se déconnecter"
+    },
+    "riding": {
+      "title": "Circonscription",
+      "body": "La circonscription que votre espace sert ou dans laquelle il se présente. Les listes et les exportations utilisent ses limites. Writ situe lui-même chaque foyer, à partir de données ouvertes, et n’envoie jamais les adresses ailleurs.",
+      "current": "{riding}, selon {set}",
+      "none": "Aucune circonscription choisie.",
+      "clear": "Retirer la circonscription",
+      "cleared": "Circonscription retirée",
+      "noBoundaries": "Aucune limite électorale n’est encore chargée sur ce serveur.",
+      "set": "Limites",
+      "search": "Une partie du nom de la circonscription",
+      "find": "Chercher",
+      "noMatch": "Aucune circonscription n’a cela dans son nom.",
+      "matches": "Circonscriptions trouvées",
+      "saved": "Circonscription enregistrée",
+      "chosen": "Choisie",
+      "choose": "Choisir"
     }
   },
   "About": {
