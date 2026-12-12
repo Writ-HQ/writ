@@ -1,7 +1,8 @@
 # Riding maps
 
 Status: approved, 2026-12-12 (issue #195), with Writ's own geocoder.
-Becomes decision 0075 once built. Pelias can replace the geocoder later
+Part 1 (places and ridings) is built: decision 0075. Part 2 (the map) is
+next. Pelias can replace the geocoder later
 behind the same Go interface: worth doing if, during the pilot, many
 people stay "not placed" or are placed only by postal area.
 
