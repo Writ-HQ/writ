@@ -1728,7 +1728,9 @@
       "already_subscribed": "The workspace is already subscribed. Change the plan in Stripe.",
       "billing_not_needed": "This workspace doesn’t pay for Writ.",
       "no_billing_customer": "The workspace hasn’t subscribed yet.",
-      "email_not_verified": "Verify your email address before creating a workspace."
+      "email_not_verified": "Verify your email address before creating a workspace.",
+      "breach_closed": "This breach is closed. Reopen it to change it.",
+      "breach_incomplete": "This breach cannot close yet: record what is still missing first."
     },
     "pager": {
       "label": "Pages",
@@ -4075,7 +4077,9 @@
         "body": "Connect the workspace’s own Stripe account to take payments. The money goes straight to it.",
         "open": "Stripe account"
       },
-      "signInMethods": "Your sign-in"
+      "signInMethods": "Your sign-in",
+      "breaches": "Breaches",
+      "reportBreach": "Report a breach"
     },
     "trial": {
       "readOnlyTitle": "This workspace is read-only: its free trial has ended.",
@@ -4199,6 +4203,12 @@
         "billing__checkout_started": "went to subscribe to Writ",
         "billing__customer_created": "set the workspace up in Stripe to pay for Writ",
         "billing__status_changed": "recorded a change to the subscription",
+        "breach__assessed": "decided whether a breach creates a real risk of harm",
+        "breach__closed": "closed a breach record",
+        "breach__commissioner_reported": "recorded reporting a breach to the privacy commissioner",
+        "breach__people_notified": "recorded telling the people affected by a breach",
+        "breach__reopened": "reopened a breach record",
+        "breach__reported": "reported a possible breach",
         "case__deleted": "deleted a case",
         "case__restored": "restored a deleted case",
         "case_document__deleted": "deleted a document from a case",
@@ -5406,6 +5416,279 @@
         "body": "Its page stops taking signatures. Signatures already sent can still be confirmed until their links expire. You can open it again.",
         "confirm": "Close petition",
         "done": "Petition closed."
+      }
+    },
+    "breaches": {
+      "title": "Breaches",
+      "intro": "Every breach of your people’s personal information, reported or not, with what you decided and whom you told. The law expects you to keep this record.",
+      "back": "Back to settings",
+      "backToList": "Breaches",
+      "report": "Report a breach",
+      "printRegister": "Print the register",
+      "none": "No breaches recorded",
+      "noneBody": "When someone on the team reports a possible breach, it shows here and the owners get an email.",
+      "loadError": "Breaches could not be loaded",
+      "loadErrorBody": "Try again in a moment.",
+      "notFound": "This breach could not be found.",
+      "number": "#{number}",
+      "statuses": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "decisions": {
+        "yes": "Real risk of harm",
+        "no": "No real risk",
+        "undecided": "Not decided"
+      },
+      "discovered": "Noticed {date}",
+      "people": "{count, plural, =0 {No people} one {# person} other {# people}}",
+      "peopleAbout": "{count, plural, one {About # person} other {About # people}}",
+      "disclaimer": "Writ helps you follow the steps and keep the record. It is not legal advice: which law applies depends on your organisation and province, and the decision is yours.",
+      "new": {
+        "metaTitle": "Report a breach",
+        "title": "Report a possible breach",
+        "intro": "If personal information may have been lost, stolen, sent to the wrong people or seen by someone who should not have seen it, tell the workspace’s owners here. Report it even if you are not sure.",
+        "titleLabel": "What happened, in a few words",
+        "titleHint": "For example: laptop with an export left on a bus.",
+        "titleInvalid": "Write a short line of at most 200 characters.",
+        "circumstances": "What happened",
+        "circumstancesHint": "How it happened, and why if you know. Describe the people affected, not their names.",
+        "discoveredOn": "When did you notice it?",
+        "occurredFrom": "When did it start?",
+        "occurredTo": "When did it end?",
+        "optional": "If you know.",
+        "dayInvalid": "Choose a day.",
+        "periodInvalid": "The end cannot be before the start.",
+        "submit": "Report it",
+        "thanksTitle": "Thank you",
+        "thanksBody": "The workspace’s owners have been told and will look at it. You do not need to do anything else.",
+        "another": "Report another"
+      },
+      "steps": {
+        "label": "Step {n}",
+        "done": "Done",
+        "todo": "To do",
+        "details": {
+          "title": "What happened",
+          "hint": "The circumstances, the cause if known, and when."
+        },
+        "affected": {
+          "title": "Who’s affected",
+          "hint": "What information, and how many people."
+        },
+        "assessment": {
+          "title": "Assess the risk",
+          "hint": "Does the breach create a real risk of significant harm to the people affected?"
+        },
+        "notifying": {
+          "title": "Notify",
+          "hint": "What you did to reduce the harm, and whom you told."
+        },
+        "close": {
+          "title": "Close",
+          "hint": "Once everything is recorded."
+        }
+      },
+      "fields": {
+        "title": "Title",
+        "circumstances": "What happened, and why",
+        "circumstancesHint": "Describe the people affected, not their names.",
+        "occurredFrom": "Started",
+        "occurredTo": "Ended",
+        "discoveredOn": "Noticed",
+        "reportedBy": "Reported by {name} on {date}.",
+        "information": "Kinds of information involved",
+        "informationNotes": "More about the information",
+        "peopleCount": "How many people",
+        "peopleCountExact": "This is an exact count",
+        "peopleCountInvalid": "Write a whole number.",
+        "export": "Export that leaked",
+        "exportNone": "None",
+        "exportOption": "{date} · {people}",
+        "exportPeopleUnknown": "not finished",
+        "exportHint": "If a downloaded file was lost, choose it: the number of people comes from it.",
+        "encrypted": "Was the information encrypted?",
+        "recovered": "Has it been recovered, or every copy destroyed?",
+        "malicious": "Was it taken on purpose?",
+        "sensitivity": "How sensitive is the information?",
+        "sensitivityHint": "Health, money, government numbers and case notes are very sensitive.",
+        "likelihood": "How likely is it to be misused?",
+        "likelihoodHint": "Think of who has it, for how long, and whether it was taken on purpose.",
+        "notChosen": "Choose…",
+        "decision": "Your decision",
+        "decisionYes": "Yes, there is a real risk of significant harm",
+        "decisionNo": "No, there is no real risk of significant harm",
+        "decisionUndecided": "Not decided yet",
+        "assessmentNotes": "Why you decided this",
+        "assessedBy": "Decided by {name} on {date}.",
+        "stepsTaken": "What was done to reduce the harm",
+        "stepsTakenHint": "For example: passwords changed, the file deleted, the recipient asked to destroy it.",
+        "commissioner": "Privacy commissioner",
+        "commissionerSuggested": "Suggested for your province: {name}.",
+        "commissionerReportedOn": "Day the commissioner was told",
+        "peopleNotifiedOn": "Day the people were told",
+        "notifiedHow": "How they were told",
+        "contactName": "Who answers questions",
+        "contactEmail": "Their email address",
+        "emailInvalid": "Write an email address.",
+        "save": "Save",
+        "saved": "Saved."
+      },
+      "informations": {
+        "names": "Names",
+        "contact_details": "Emails and phone numbers",
+        "addresses": "Addresses",
+        "dates_of_birth": "Dates of birth",
+        "case_notes": "Case notes",
+        "health": "Health",
+        "financial": "Bank or card details",
+        "government_id": "Government ID numbers",
+        "donations": "Donations or payments",
+        "other": "Something else"
+      },
+      "answers": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "Don’t know"
+      },
+      "levels": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "commissioners": {
+        "federal": "Office of the Privacy Commissioner of Canada",
+        "quebec": "Commission d’accès à l’information du Québec",
+        "alberta": "Office of the Information and Privacy Commissioner of Alberta",
+        "british_columbia": "Office of the Information and Privacy Commissioner for British Columbia",
+        "other": "Another commissioner",
+        "none": "None: no law requires a report"
+      },
+      "notifiedHows": {
+        "email": "By email",
+        "mail": "By mail",
+        "phone": "By phone",
+        "in_person": "In person",
+        "public_notice": "A public notice"
+      },
+      "suggestion": {
+        "likely": "From your answers, this looks like a real risk of significant harm. The law may then require a report to the commissioner and a notice to the people affected, as soon as feasible.",
+        "unlikely": "From your answers, a real risk of significant harm looks unlikely. Record why, and keep this record either way.",
+        "unsure": "Answer how sensitive the information is and how likely it is to be misused, and Writ will suggest an answer."
+      },
+      "notice": {
+        "title": "Notice to the people affected",
+        "hint": "A draft in both languages, written from this record. Read it, change what you need, then copy it or start a mailing.",
+        "english": "English",
+        "french": "French",
+        "subject": "Subject",
+        "body": "Message",
+        "copy": "Copy",
+        "copied": "Copied.",
+        "draft": "Start a mailing draft",
+        "drafted": "A mailing draft was made.",
+        "draftWarning": "A mailing skips people who opted out of email or whose address bounced, and people with no email address. Tell them another way, such as by mail or phone.",
+        "openMailing": "Open the draft"
+      },
+      "close": {
+        "ready": "Everything the law asks for is recorded. Close the breach when you are done; it stays in the register.",
+        "missingIntro": "Before closing, record:",
+        "missing": {
+          "real_risk": "your decision on the risk",
+          "commissioner": "which commissioner you told, or that none applies",
+          "commissioner_reported_on": "the day you told the commissioner",
+          "people_notified_on": "the day you told the people affected"
+        },
+        "submit": "Close the breach",
+        "closed": "The breach is closed.",
+        "closedBy": "Closed by {name} on {date}.",
+        "reopen": "Reopen",
+        "reopened": "The breach is open again.",
+        "closedNote": "A closed breach cannot be changed. Reopen it to record more."
+      },
+      "history": {
+        "title": "History",
+        "someone": "Someone who left",
+        "actions": {
+          "reported": "{name} reported it",
+          "changed": "{name} changed {parts}",
+          "assessed": "{name} recorded the decision on the risk",
+          "commissioner_reported": "{name} recorded telling the commissioner",
+          "people_notified": "{name} recorded telling the people affected",
+          "closed": "{name} closed it",
+          "reopened": "{name} reopened it"
+        },
+        "parts": {
+          "details": "what happened",
+          "affected": "who’s affected",
+          "assessment": "the assessment",
+          "steps": "what was done",
+          "notifying": "the notifying"
+        }
+      },
+      "printReport": "Print the report",
+      "reportPage": {
+        "metaTitle": "Breach report",
+        "intro": "Every fact the federal commissioner’s breach report form asks for, from this record. Print it, or save it as a PDF, to fill in the form.",
+        "heading": "Breach report",
+        "circumstances": "Circumstances and cause",
+        "when": "When it happened",
+        "between": "From {from} to {to}",
+        "from": "From {from}",
+        "until": "Until {to}",
+        "unknown": "Not known",
+        "noticed": "Noticed on {date}",
+        "information": "Personal information involved",
+        "people": "Number of people affected",
+        "exact": "exact",
+        "estimate": "estimate",
+        "steps": "Steps taken to reduce the risk of harm",
+        "assessment": "Assessment",
+        "notifying": "Notifying the people affected",
+        "notifiedOn": "Told on {date}",
+        "notYet": "Not yet",
+        "commissioner": "Commissioner",
+        "reportedOn": "Reported on {date}",
+        "contact": "Contact for questions",
+        "empty": "Not recorded",
+        "madeBy": "Made by Writ for {workspace} on {date}."
+      },
+      "register": {
+        "metaTitle": "Breach register",
+        "intro": "Every breach the workspace recorded, with its history. Keep it for at least 24 months after each breach; a commissioner may ask to see it.",
+        "heading": "Breach register",
+        "number": "No.",
+        "titleCol": "Breach",
+        "noticed": "Noticed",
+        "people": "People",
+        "decision": "Decision",
+        "commissioner": "Commissioner told",
+        "notified": "People told",
+        "status": "Status",
+        "incomplete": "The register is longer than this page can show; print it again later."
+      },
+      "noticeText": {
+        "subject": "About your personal information at {org}",
+        "hello": "Hello,",
+        "intro": "We are writing to tell you about a breach of security that involved your personal information at {org}.",
+        "what": "What happened: {text}",
+        "when": "When: {text}",
+        "information": "What information: {text}",
+        "done": "What we have done: {text}",
+        "youCan": "What you can do: be careful with unexpected emails, calls or messages that mention {org} or ask for personal information, and never share a password or a code.",
+        "youCanMoney": "Watch your bank and card statements, and tell your bank about anything you do not recognise.",
+        "questions": "If you have questions, please contact {name} at {email}.",
+        "complain": "You also have the right to complain to the {commissioner}.",
+        "complainAny": "You also have the right to complain to the privacy commissioner.",
+        "sorry": "We are sorry this happened.",
+        "fill": "[to fill in]",
+        "mailingName": "Breach notice #{number}",
+        "commissioners": {
+          "federal": "Office of the Privacy Commissioner of Canada",
+          "quebec": "Commission d’accès à l’information du Québec",
+          "alberta": "Office of the Information and Privacy Commissioner of Alberta",
+          "british_columbia": "Office of the Information and Privacy Commissioner for British Columbia"
+        }
       }
     }
   },

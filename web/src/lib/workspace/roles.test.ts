@@ -47,8 +47,15 @@ describe("roles", () => {
     expect(can(role, "export.manage")).toBe(allowed);
   });
 
-  it("gives volunteers their lists and nothing else", () => {
-    expect(rolePermissions.volunteer).toEqual(["tenant.read", "list.read"]);
+  it("gives volunteers their lists, and a way to report a breach, and nothing else", () => {
+    expect(rolePermissions.volunteer).toEqual(["tenant.read", "list.read", "breach.report"]);
     expect(can("volunteer", "person.read")).toBe(false);
+  });
+
+  it("lets everyone report a breach and only owners work one", () => {
+    for (const role of roles) {
+      expect(can(role, "breach.report")).toBe(true);
+      expect(can(role, "breach.manage")).toBe(role === "owner");
+    }
   });
 });

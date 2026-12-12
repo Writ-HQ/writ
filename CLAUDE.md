@@ -623,6 +623,20 @@ petitions; merge, erase and retention purge signatures. Web:
 recorded in the audit log before it is read), the public
 /[locale]/petitions/[key], its framable .../embed, and
 /petitions/confirm. See /docs/decisions/0068.
+Breach records are in (module breaches, every kind of workspace;
+/v1/tenants/{tenant_id}/breaches; tables breaches and breach_events,
+kept: no DELETE, no deleted_at, history append-only): anyone on the
+team reports a possible breach (breach.report; job
+breach.reported_notice emails the owners a link, nothing more), and
+owners only (breach.manage) work it in five steps under Settings: what
+happened, who is affected (the export that leaked), the assessment of a
+real risk of significant harm (Writ suggests, the owner decides),
+notifying (commissioner suggested from the province; a notice drafted
+in both languages, to copy or start a mailing draft) and closing (409
+breach_incomplete until recorded; a closed breach is 409
+breach_closed). Works in a read-only workspace; printable report per
+breach and a register. Not legal advice until a lawyer reviews it. See
+/docs/decisions/0070.
 The free trial is in: every tenant has billing_status (comped or trial)
 and trial_ends_at. With TENANT_TRIALS (off until billing), new tenants
 get 14 days, except campaigns; otherwise, and for every tenant made
@@ -728,7 +742,7 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
   imports, messaging, social, activities, tasks, memberships, shifts,
-  petitions (more later).
+  petitions, breaches (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.

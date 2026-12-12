@@ -12,6 +12,12 @@ export const knownActions = [
   "billing.checkout_started",
   "billing.customer_created",
   "billing.status_changed",
+  "breach.assessed",
+  "breach.closed",
+  "breach.commissioner_reported",
+  "breach.people_notified",
+  "breach.reopened",
+  "breach.reported",
   "case.deleted",
   "case.restored",
   "case_document.deleted",
@@ -161,6 +167,8 @@ export function entityHref(entityType: string, id: string | null): string | null
       return `/app/casework/${id}`;
     case "social_thread":
       return `/app/inbox/${id}`;
+    case "breach":
+      return `/app/settings/breaches/${id}`;
     default:
       return null;
   }
