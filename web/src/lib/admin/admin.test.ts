@@ -10,13 +10,24 @@ import {
   ADMIN_TABS,
   ADMIN_TIME,
   BILLING_STATUSES,
+  BOUNCE_LIMIT,
+  COMPLAINT_LIMIT,
+  JOB_STATES,
+  PROVIDER_MODES,
+  PURGE_COUNTS,
   WORKSPACE_KINDS,
   accountFilterParams,
   accountFilters,
   activeAdminTab,
   adminActionKey,
+  canCancelJob,
+  canRetryJob,
   eventKey,
   inAdminPanel,
+  jobStateParam,
+  providerModeKey,
+  purgeRemoved,
+  rateLevel,
   workspaceFilterParams,
   workspaceFilters,
 } from "./admin";
@@ -126,5 +137,61 @@ describe("an account's security events", () => {
       for (const type of types) expect(eventKey(type, has), type).not.toBeNull();
       expect(eventKey("something.new", has)).toBeNull();
     }
+  });
+});
+
+describe("system health", () => {
+  const api = (path: string) => readFileSync(join(__dirname, "../../../../api", path), "utf8");
+
+  it("words every count a purge run records, and every mode, state and provider", () => {
+    const go = api("internal/purge/runs.go");
+    const counted = [...go.slice(go.indexOf("func (p Purged) Counts()")).matchAll(/^\t\t"([a-z_]+)":/gm)].map((m) => m[1]);
+    expect(counted.length).toBeGreaterThan(0);
+    expect([...counted].sort()).toEqual([...PURGE_COUNTS].sort());
+    for (const messages of [en, fr]) {
+      const sys = messages.App.admin.system;
+      for (const k of PURGE_COUNTS) expect((sys.purge.counts as Record<string, string>)[k], k).toBeTruthy();
+      for (const m of PROVIDER_MODES) expect((sys.modes as Record<string, string>)[providerModeKey(m)!], m).toBeTruthy();
+      for (const st of JOB_STATES) expect((sys.jobs.states as Record<string, string>)[st], st).toBeTruthy();
+    }
+    expect(providerModeKey("stand-in")).toBe("stand_in");
+    expect(providerModeKey("something-new")).toBeNull();
+  });
+
+  it("uses the API's limits", () => {
+    const go = api("internal/platform/system.go");
+    expect(go).toContain(`bounceLimit    = ${BOUNCE_LIMIT}`);
+    expect(go).toContain(`complaintLimit = ${COMPLAINT_LIMIT}`);
+  });
+
+  it("says how near a rate is to its limit", () => {
+    expect(rateLevel(0, 0, BOUNCE_LIMIT)).toBe("ok");
+    expect(rateLevel(2, 100, BOUNCE_LIMIT)).toBe("ok");
+    expect(rateLevel(3, 100, BOUNCE_LIMIT)).toBe("near");
+    expect(rateLevel(5, 100, BOUNCE_LIMIT)).toBe("over");
+    expect(rateLevel(1, 1000, COMPLAINT_LIMIT)).toBe("over");
+    expect(rateLevel(1, 2000, COMPLAINT_LIMIT)).toBe("near");
+  });
+
+  it("offers retry and cancel as the API allows them", () => {
+    expect(JOB_STATES.filter(canRetryJob)).toEqual(["retrying", "failed", "cancelled"]);
+    expect(JOB_STATES.filter(canCancelJob)).toEqual(["waiting", "scheduled", "retrying", "pending"]);
+  });
+
+  it("reads the job list's state from the URL", () => {
+    expect(jobStateParam({ state: "failed" })).toBe("failed");
+    expect(jobStateParam({ state: ["waiting", "failed"] })).toBe("waiting");
+    expect(jobStateParam({ state: "lost" })).toBeUndefined();
+    expect(jobStateParam({})).toBeUndefined();
+  });
+
+  it("adds up the rows a run removed, leaving out the workspaces it went through", () => {
+    expect(purgeRemoved({ tenants: 12, people: 3, audit_events: 40 })).toBe(43);
+    expect(purgeRemoved({})).toBe(0);
+  });
+
+  it("finds the system and jobs tabs", () => {
+    expect(activeAdminTab("/app/admin/system")).toBe("system");
+    expect(activeAdminTab("/app/admin/jobs")).toBe("jobs");
   });
 });

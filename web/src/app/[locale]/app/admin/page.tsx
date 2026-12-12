@@ -46,7 +46,13 @@ export default async function AdminOverviewPage({ params }: Props) {
               </Link>
             )}
           </Stat>
-          <Stat label={t("failedJobs")} value={n(o.failed_jobs)} warn={o.failed_jobs > 0} />
+          <Stat label={t("failedJobs")} value={n(o.failed_jobs)} warn={o.failed_jobs > 0}>
+            {o.failed_jobs > 0 && (
+              <Link href="/app/admin/jobs" className="text-[13px] underline underline-offset-2">
+                {t("seeJobs")}
+              </Link>
+            )}
+          </Stat>
         </dl>
       </Card>
 

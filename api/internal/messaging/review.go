@@ -356,3 +356,38 @@ func MailingsSent(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, since time
 	}
 	return r.Mailings, r.Recipients, nil
 }
+
+// WorkspaceEmail is how many emails one workspace sent in the last month
+// and week, and how many of those bounced or drew a complaint. Counts
+// only, never an address.
+type WorkspaceEmail struct {
+	TenantID   uuid.UUID
+	TenantName string
+	Month      EmailCounts
+	Week       EmailCounts
+}
+
+// EmailCounts is emails sent, bounced and complained about.
+type EmailCounts struct {
+	Sent, Bounced, Complained int64
+}
+
+// EmailHealth counts each workspace's mailings and automatic messages
+// sent since month, with those sent since week, for the admin panel
+// (decision 0078). Workspaces that sent nothing are left out. tx must
+// come from database.WithUser for a platform administrator.
+func EmailHealth(ctx context.Context, tx pgx.Tx, month, week time.Time) ([]WorkspaceEmail, error) {
+	rows, err := messagingdb.New(tx).PlatformEmailHealth(ctx, messagingdb.PlatformEmailHealthParams{Month: month, Week: week})
+	if err != nil {
+		return nil, wrap("counting email for the admin panel", err)
+	}
+	out := make([]WorkspaceEmail, len(rows))
+	for i, r := range rows {
+		out[i] = WorkspaceEmail{
+			TenantID: r.TenantID, TenantName: r.TenantName,
+			Month: EmailCounts{Sent: r.SentMonth, Bounced: r.BouncedMonth, Complained: r.ComplainedMonth},
+			Week:  EmailCounts{Sent: r.SentWeek, Bounced: r.BouncedWeek, Complained: r.ComplainedWeek},
+		}
+	}
+	return out, nil
+}

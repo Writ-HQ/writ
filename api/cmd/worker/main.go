@@ -346,6 +346,18 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	} else {
 		close(inboundDone)
 	}
+	// The admin panel shows how this worker is set up (decision 0078):
+	// the API cannot see its environment. Words only, never a key.
+	modes := map[string]string{
+		jobs.ModeEmail:          workerMailMode(from, sesOn, dir),
+		jobs.ModeMeta:           social.Mode(meta),
+		jobs.ModeMalwareScan:    scanMode(scanQueueURL),
+		jobs.ModeInboundEmail:   inboundProvider(inbound),
+		jobs.ModeErrorReporting: onOff(reportCfg.DSN != ""),
+	}
+	if err := jobs.RecordWorkerModes(ctx, pool, modes); err != nil {
+		logger.Warn("the worker's setup was not recorded for the admin panel", "error", err)
+	}
 	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
 		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "", "case_email", inboundProvider(inbound),
 		"error_reporting", reportCfg.DSN != "")
@@ -383,6 +395,32 @@ func inboundProvider(c mailin.Config) string {
 		return "ses"
 	case c.Dir != "":
 		return "dir"
+	}
+	return "off"
+}
+
+// workerMailMode names how the worker sends email, for the admin panel:
+// off without MAIL_FROM.
+func workerMailMode(from string, sesOn bool, dir string) string {
+	if from == "" {
+		return "off"
+	}
+	return mailProvider(sesOn, dir)
+}
+
+// scanMode names how documents are scanned for malware, for the admin
+// panel: GuardDuty's results through SQS, or off (documents in a folder
+// stay unscanned).
+func scanMode(queueURL string) string {
+	if queueURL != "" {
+		return "guardduty"
+	}
+	return "off"
+}
+
+func onOff(on bool) string {
+	if on {
+		return "on"
 	}
 	return "off"
 }

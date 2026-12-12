@@ -638,6 +638,60 @@ func (q *Queries) MailingsInReview(ctx context.Context) ([]MailingsInReviewRow, 
 	return items, nil
 }
 
+const platformEmailHealth = `-- name: PlatformEmailHealth :many
+SELECT tenant_id::uuid AS tenant_id, tenant_name::text AS tenant_name,
+	sent_month::bigint AS sent_month, bounced_month::bigint AS bounced_month, complained_month::bigint AS complained_month,
+	sent_week::bigint AS sent_week, bounced_week::bigint AS bounced_week, complained_week::bigint AS complained_week
+FROM platform_email_health($1::timestamptz, $2::timestamptz)
+`
+
+type PlatformEmailHealthParams struct {
+	Month time.Time
+	Week  time.Time
+}
+
+type PlatformEmailHealthRow struct {
+	TenantID        uuid.UUID
+	TenantName      string
+	SentMonth       int64
+	BouncedMonth    int64
+	ComplainedMonth int64
+	SentWeek        int64
+	BouncedWeek     int64
+	ComplainedWeek  int64
+}
+
+// PlatformEmailHealth runs inside database.WithUser as a platform
+// administrator, for the admin panel's system health (decision 0078).
+func (q *Queries) PlatformEmailHealth(ctx context.Context, arg PlatformEmailHealthParams) ([]PlatformEmailHealthRow, error) {
+	rows, err := q.db.Query(ctx, platformEmailHealth, arg.Month, arg.Week)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlatformEmailHealthRow{}
+	for rows.Next() {
+		var i PlatformEmailHealthRow
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.TenantName,
+			&i.SentMonth,
+			&i.BouncedMonth,
+			&i.ComplainedMonth,
+			&i.SentWeek,
+			&i.BouncedWeek,
+			&i.ComplainedWeek,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const platformMailingsSent = `-- name: PlatformMailingsSent :one
 SELECT mailings::bigint AS mailings, recipients::bigint AS recipients
 FROM platform_mailings_sent($1::uuid, $2::timestamptz)

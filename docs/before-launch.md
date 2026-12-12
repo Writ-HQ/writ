@@ -148,6 +148,10 @@ here as its checks pass.
       that shutting an account out does not need database access:
       platform administrators lock and unlock accounts through the API.
       Done 2026-12-02, tested end to end. See decisions/0021.
+- [ ] **The admin panel's system health reads right on staging:** the
+      scheduled `purge retention` records its runs (no overdue warning
+      the morning after), the worker's providers show SES and GuardDuty,
+      and Redis answers. See decisions/0078.
 - [ ] **The staging infrastructure has been applied and a deploy has run
       end to end.** It is validated and plan-tested only.
       See decisions/0003.

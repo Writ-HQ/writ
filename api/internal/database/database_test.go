@@ -463,10 +463,10 @@ var allTables = []string{
 	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types", "memberships", "organisations", "payment_accounts",
 	"payment_events", "payment_subscriptions", "payments", "people", "person_emails", "person_field_values", "person_memberships",
 	"person_organisations", "person_phones", "person_relationships",
-	"person_tags", "petition_signatures", "petitions", "platform_audit_log", "security_events", "shift_signups", "shifts", "sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
+	"person_tags", "petition_signatures", "petitions", "platform_audit_log", "purge_runs", "security_events", "shift_signups", "shifts", "sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
 	"social_posts", "social_threads", "tags", "tasks", "tenants", "terms_acceptances", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
-	"workspace_creations",
+	"worker_modes", "workspace_creations",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -749,7 +749,8 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
 			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
 			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0,
-			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0, "platform_audit_log": 0}
+			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0, "platform_audit_log": 0,
+			"purge_runs": 0, "worker_modes": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1539,7 +1540,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "close_account", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "review_mailing",
+		want := []string{"automatic_messages_on", "close_account", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_email_health", "platform_job", "platform_job_counts", "platform_jobs", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_worker_running", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "record_worker_modes", "review_mailing",
 			"set_account_disabled", "set_account_locked", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)

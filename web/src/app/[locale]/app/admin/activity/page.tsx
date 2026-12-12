@@ -50,6 +50,7 @@ export default async function AdminActivityPage({ params, searchParams }: Props)
               const key = adminActionKey(a.action);
               const target = a.target_user ? `${a.target_user.display_name || a.target_user.email || t("anAccount")}${a.target_user.email ? ` (${a.target_user.email})` : ""}` : t("anAccount");
               const workspace = a.workspace?.name || t("aWorkspace");
+              const job = typeof a.metadata.kind === "string" ? a.metadata.kind : "";
               return (
                 <li key={a.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3">
                   <time dateTime={a.created_at} className="w-48 shrink-0 text-muted tabular-nums">
@@ -57,7 +58,7 @@ export default async function AdminActivityPage({ params, searchParams }: Props)
                   </time>
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{a.actor.display_name || a.actor.email || t("someone")}</span>{" "}
-                    {key ? t(`actions.${key}` as Parameters<typeof t>[0], { target, workspace }) : <code className="text-[12.5px]">{a.action}</code>}
+                    {key ? t(`actions.${key}` as Parameters<typeof t>[0], { target, workspace, job }) : <code className="text-[12.5px]">{a.action}</code>}
                     {a.reason && <span className="mt-0.5 block text-[13px] text-muted">{t("reason", { reason: a.reason })}</span>}
                   </span>
                 </li>

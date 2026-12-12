@@ -53,6 +53,7 @@ type Handler struct {
 	inserter  jobs.Inserter
 	team      Team
 	provider  Provider
+	system    System
 	now       func() time.Time
 }
 
@@ -197,11 +198,15 @@ func (h *Handler) ListAdminActivity(ctx context.Context, req oapi.ListAdminActiv
 		for i, r := range rows {
 			a := oapi.AdminActivity{
 				Id: r.ID, Action: r.Action, Actor: person(r.ActorID, people),
-				TargetType: oapi.AdminActivityTargetType(r.Target), TargetId: r.TargetID,
-				Metadata: r.Metadata, CreatedAt: r.CreatedAt.UTC(),
+				TargetType: oapi.AdminActivityTargetType(r.Target),
+				Metadata:   r.Metadata, CreatedAt: r.CreatedAt.UTC(),
 			}
 			if a.Metadata == nil {
 				a.Metadata = map[string]any{}
+			}
+			if r.TargetID != uuid.Nil {
+				target := r.TargetID
+				a.TargetId = &target
 			}
 			if r.Reason != "" {
 				reason := r.Reason

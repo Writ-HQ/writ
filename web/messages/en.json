@@ -5785,7 +5785,9 @@
         "workspaces": "Workspaces",
         "reviews": "Mailing reviews",
         "activity": "Activity",
-        "accounts": "Accounts"
+        "accounts": "Accounts",
+        "system": "System",
+        "jobs": "Background jobs"
       },
       "overview": {
         "loadError": "The counts couldn’t be loaded",
@@ -5802,14 +5804,15 @@
         "admins": "Platform admins",
         "inReview": "Mailings waiting for review",
         "failedJobs": "Background jobs that failed in the last 24 hours",
-        "review": "Review them"
+        "review": "Review them",
+        "seeJobs": "See them"
       },
       "activity": {
         "description": "Everything Writ’s team has done here, newest first. It can’t be changed or deleted.",
         "loadError": "The activity couldn’t be loaded",
         "loadErrorBody": "Reload the page to try again.",
         "none": "Nothing recorded yet",
-        "noneBody": "Each time someone on Writ’s team locks an account, changes a workspace’s plan, suspends a workspace or reviews a mailing, it shows here.",
+        "noneBody": "Each time someone on Writ’s team locks an account, changes a workspace’s plan, suspends a workspace, reviews a mailing or runs a background job again, it shows here.",
         "someone": "Someone on Writ’s team",
         "anAccount": "an account",
         "aWorkspace": "a workspace",
@@ -5823,7 +5826,9 @@
           "workspace__suspended": "suspended {workspace}",
           "workspace__unsuspended": "lifted the suspension of {workspace}",
           "account__closed": "closed the account of {target}",
-          "account__access_report": "opened the access report of {target}"
+          "account__access_report": "opened the access report of {target}",
+          "job__retried": "ran the background job {job} again",
+          "job__cancelled": "cancelled the background job {job}"
         }
       },
       "workspaces": {
@@ -6031,6 +6036,162 @@
           "loadError": "The report couldn’t be prepared",
           "loadErrorBody": "Nothing was shown. Reload the page to try again."
         }
+      },
+      "system": {
+        "loadError": "The system’s state couldn’t be loaded",
+        "loadErrorBody": "Reload the page to try again.",
+        "checks": {
+          "title": "Is it running?",
+          "hint": "Checked as this page loaded.",
+          "database": "Database",
+          "redis": "Redis",
+          "worker": "Background worker",
+          "states": {
+            "ok": "Answering",
+            "failed": "Not answering",
+            "off": "Off",
+            "running": "Running",
+            "not_running": "Not running"
+          },
+          "workerStarted": "Last started {date}",
+          "workerNever": "No worker has started since this was added"
+        },
+        "providers": {
+          "title": "How it’s set up",
+          "hint": "Read from each program’s settings. Never a key or a secret.",
+          "name": "Service",
+          "source": "Program",
+          "mode": "Set up as",
+          "sources": {
+            "api": "API",
+            "worker": "Worker"
+          },
+          "names": {
+            "email": "Email",
+            "meta": "Facebook and Instagram",
+            "files": "Files",
+            "payments": "Payments",
+            "billing": "Paying for Writ",
+            "redis": "Redis (rate limiting)",
+            "malware_scanning": "Malware scanning",
+            "inbound_email": "Email forwarded to cases",
+            "error_reporting": "Error reporting"
+          },
+          "noWorker": "The worker’s setup shows once a worker has started."
+        },
+        "modes": {
+          "off": "Off",
+          "on": "On",
+          "ses": "Amazon SES",
+          "files": "Writing files (stand-in)",
+          "graph": "Meta’s Graph API",
+          "stand_in": "Stand-in",
+          "stripe": "Stripe",
+          "s3": "Amazon S3",
+          "folder": "A folder (development)",
+          "guardduty": "GuardDuty",
+          "dir": "A folder of .eml files (development)"
+        },
+        "jobs": {
+          "title": "Background jobs",
+          "hint": "Jobs still to finish now; finished ones over the last 7 days.",
+          "list": "{count, plural, =0 {See jobs} one {# failed or retrying} other {# failed or retrying}}",
+          "states": {
+            "waiting": "Waiting",
+            "scheduled": "Scheduled",
+            "running": "Running",
+            "retrying": "Retrying",
+            "pending": "Pending",
+            "failed": "Failed",
+            "cancelled": "Cancelled",
+            "completed": "Completed"
+          },
+          "lastDay": "{count, plural, =0 {none in the last 24 hours} one {# in the last 24 hours} other {# in the last 24 hours}}",
+          "kind": "Kind",
+          "waiting": "To finish",
+          "completed": "Completed (24 h / 7 days)",
+          "failed": "Failed (24 h / 7 days)",
+          "dayWeek": "{day} / {week}"
+        },
+        "email": {
+          "title": "Email delivery",
+          "hint": "Mailings and automatic messages. Amazon SES reviews, then pauses, an account at about {bounces} bounces or {complaints} complaints.",
+          "period": "Period",
+          "week": "Last 7 days",
+          "month": "Last 30 days",
+          "sent": "Sent",
+          "bounced": "Bounced",
+          "complained": "Complaints",
+          "nearest": "Workspaces nearest the limits (30 days)",
+          "noneNear": "No workspace had a bounce or a complaint in the last 30 days."
+        },
+        "purge": {
+          "title": "Retention purge",
+          "hint": "The daily run that removes what has been kept past its retention period.",
+          "last": "Last finished well {date}.",
+          "overdue": "No run has finished well since {date}: more than 36 hours ago. Check the scheduler and the purge’s logs.",
+          "never": "No run has finished well yet. Deployed, it runs daily; check the scheduler and the purge’s logs.",
+          "outcomes": {
+            "running": "Running or stopped",
+            "succeeded": "Finished",
+            "failed": "Failed"
+          },
+          "removed": "{count, plural, =0 {nothing removed} one {# row removed} other {# rows removed}} across {workspaces, plural, one {# workspace} other {# workspaces}}",
+          "counts": {
+            "tenants": "Workspaces",
+            "people": "People",
+            "cases": "Cases",
+            "documents": "Documents",
+            "emails": "Forwarded emails",
+            "import_files": "Import files",
+            "signups": "Unconfirmed signups",
+            "conversations": "Conversations",
+            "posts": "Posts",
+            "organisations": "Organisations",
+            "activities": "Activities",
+            "tasks": "Tasks",
+            "memberships": "Memberships",
+            "volunteering": "Shifts, places and hours",
+            "petitions": "Petitions and signatures",
+            "pictures": "Pictures",
+            "webhook_deliveries": "Webhook deliveries",
+            "api_key_uses": "API key usage counts",
+            "audit_events": "Audit events",
+            "security_events": "Security events",
+            "account_sign_ups": "Account sign-ups"
+          }
+        }
+      },
+      "jobs": {
+        "description": "Failed and retrying background jobs, newest first, or those in the state you pick. A job’s details and errors stay hidden: they can hold what a workspace wrote. Error tracking, to come, will show what went wrong.",
+        "filter": "Show jobs",
+        "problems": "Failed or retrying",
+        "loadError": "The jobs couldn’t be loaded",
+        "loadErrorBody": "Reload the page to try again.",
+        "none": "No jobs here",
+        "noneBody": "No background job has failed or is waiting to try again.",
+        "noneInState": "No background job is in this state.",
+        "columns": {
+          "job": "Job",
+          "workspace": "Workspace",
+          "state": "State",
+          "when": "When",
+          "actions": "Actions"
+        },
+        "id": "No. {id}",
+        "noWorkspace": "None",
+        "attempts": "{attempt} of {max} attempts",
+        "finished": "finished",
+        "lastTried": "last tried",
+        "due": "due",
+        "retry": "Run again",
+        "cancel": "Cancel",
+        "retryLabel": "Run {kind} no. {id} again",
+        "cancelLabel": "Cancel {kind} no. {id}",
+        "retried": "The job will run again.",
+        "cancelled": "The job was cancelled.",
+        "moved": "The job changed in the meantime. Reload the page to see where it is.",
+        "gone": "That job no longer exists."
       }
     }
   },

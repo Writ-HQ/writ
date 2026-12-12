@@ -1,6 +1,6 @@
 -- name: InsertPlatformEvent :one
 INSERT INTO platform_audit_log (actor_user_id, action, target_type, target_id, tenant_id, reason, metadata)
-VALUES (current_user_id(), sqlc.arg(action), sqlc.arg(target_type), sqlc.arg(target_id),
+VALUES (current_user_id(), sqlc.arg(action), sqlc.arg(target_type), sqlc.narg(target_id),
 	sqlc.narg(tenant_id), sqlc.narg(reason), sqlc.arg(metadata))
 RETURNING id;
 

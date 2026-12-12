@@ -27,6 +27,10 @@ const (
 	TargetTenant  Target = "tenant"
 	TargetUser    Target = "user"
 	TargetMailing Target = "mailing"
+	// TargetJob is a background job. Its id is River's number, not a
+	// uuid, so an event about a job has no TargetID: the job's id goes in
+	// Metadata as job_id.
+	TargetJob Target = "job"
 )
 
 // Action is what an administrator did, as "entity.verb". The web app
@@ -44,6 +48,8 @@ const (
 	AccountAccessReport   Action = "account.access_report"
 	MailingReviewApproved Action = "mailing.review_approved"
 	MailingReviewRefused  Action = "mailing.review_refused"
+	JobRetried            Action = "job.retried"
+	JobCancelled          Action = "job.cancelled"
 )
 
 var actionPattern = regexp.MustCompile(`^[a-z_]+\.[a-z_]+$`)
@@ -72,11 +78,18 @@ type Event struct {
 // refuses anyone else. Recording in the caller's transaction means the
 // event and the change commit or roll back together.
 func Record(ctx context.Context, tx pgx.Tx, e Event) error {
-	if !actionPattern.MatchString(string(e.Action)) || e.TargetID == uuid.Nil {
-		return errors.New("adminlog: an event needs an action and a target")
+	if !actionPattern.MatchString(string(e.Action)) {
+		return errors.New("adminlog: an event needs an action")
 	}
 	switch e.Target {
 	case TargetTenant, TargetUser, TargetMailing:
+		if e.TargetID == uuid.Nil {
+			return errors.New("adminlog: an event needs a target")
+		}
+	case TargetJob:
+		if e.TargetID != uuid.Nil || e.Metadata["job_id"] == nil {
+			return errors.New("adminlog: an event about a job names it in metadata, as job_id")
+		}
 	default:
 		return fmt.Errorf("adminlog: unknown target %q", e.Target)
 	}
@@ -99,7 +112,7 @@ func Record(ctx context.Context, tx pgx.Tx, e Event) error {
 	_, err := adminlogdb.New(tx).InsertPlatformEvent(ctx, adminlogdb.InsertPlatformEventParams{
 		Action:     string(e.Action),
 		TargetType: string(e.Target),
-		TargetID:   e.TargetID,
+		TargetID:   uuid.NullUUID{UUID: e.TargetID, Valid: e.TargetID != uuid.Nil},
 		TenantID:   uuid.NullUUID{UUID: e.TenantID, Valid: e.TenantID != uuid.Nil},
 		Reason:     reason,
 		Metadata:   metadata,
@@ -116,7 +129,7 @@ type Entry struct {
 	ActorID   uuid.UUID
 	Action    string
 	Target    Target
-	TargetID  uuid.UUID
+	TargetID  uuid.UUID // uuid.Nil for a job
 	TenantID  uuid.UUID // uuid.Nil when none
 	Reason    string
 	Metadata  map[string]any
@@ -139,7 +152,7 @@ func List(ctx context.Context, tx pgx.Tx, after uuid.UUID, limit int) ([]Entry, 
 	for i, r := range rows {
 		e := Entry{
 			ID: r.ID, ActorID: r.ActorUserID, Action: r.Action, Target: Target(r.TargetType),
-			TargetID: r.TargetID, TenantID: r.TenantID.UUID, CreatedAt: r.CreatedAt,
+			TargetID: r.TargetID.UUID, TenantID: r.TenantID.UUID, CreatedAt: r.CreatedAt,
 		}
 		if r.Reason != nil {
 			e.Reason = *r.Reason

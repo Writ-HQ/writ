@@ -5785,7 +5785,9 @@
         "workspaces": "Espaces de travail",
         "reviews": "Examen des envois",
         "activity": "Activité",
-        "accounts": "Comptes"
+        "accounts": "Comptes",
+        "system": "Système",
+        "jobs": "Tâches en arrière-plan"
       },
       "overview": {
         "loadError": "Impossible de charger les chiffres",
@@ -5802,14 +5804,15 @@
         "admins": "Administrateurs de la plateforme",
         "inReview": "Envois en attente d’examen",
         "failedJobs": "Tâches de fond en échec ces dernières 24 heures",
-        "review": "Les examiner"
+        "review": "Les examiner",
+        "seeJobs": "Les voir"
       },
       "activity": {
         "description": "Tout ce qu’a fait l’équipe de Writ ici, du plus récent au plus ancien. Rien ne peut être modifié ni supprimé.",
         "loadError": "Impossible de charger l’activité",
         "loadErrorBody": "Rechargez la page pour réessayer.",
         "none": "Rien d’enregistré pour l’instant",
-        "noneBody": "Chaque fois qu’un membre de l’équipe de Writ verrouille un compte, change le forfait d’un espace de travail, suspend un espace de travail ou examine un envoi, cela s’affiche ici.",
+        "noneBody": "Chaque fois qu’un membre de l’équipe de Writ verrouille un compte, change le forfait d’un espace de travail, suspend un espace de travail, examine un envoi ou relance une tâche en arrière-plan, cela s’affiche ici.",
         "someone": "Un membre de l’équipe de Writ",
         "anAccount": "un compte",
         "aWorkspace": "un espace de travail",
@@ -5823,7 +5826,9 @@
           "workspace__suspended": "a suspendu {workspace}",
           "workspace__unsuspended": "a levé la suspension de {workspace}",
           "account__closed": "a fermé le compte de {target}",
-          "account__access_report": "a ouvert le rapport d’accès de {target}"
+          "account__access_report": "a ouvert le rapport d’accès de {target}",
+          "job__retried": "a relancé la tâche en arrière-plan {job}",
+          "job__cancelled": "a annulé la tâche en arrière-plan {job}"
         }
       },
       "workspaces": {
@@ -6031,6 +6036,162 @@
           "loadError": "Le rapport n’a pas pu être préparé",
           "loadErrorBody": "Rien n’a été affiché. Rechargez la page pour réessayer."
         }
+      },
+      "system": {
+        "loadError": "L’état du système n’a pas pu être chargé",
+        "loadErrorBody": "Rechargez la page pour réessayer.",
+        "checks": {
+          "title": "Tout fonctionne-t-il?",
+          "hint": "Vérifié au chargement de cette page.",
+          "database": "Base de données",
+          "redis": "Redis",
+          "worker": "Processus d’arrière-plan",
+          "states": {
+            "ok": "Répond",
+            "failed": "Ne répond pas",
+            "off": "Désactivé",
+            "running": "En marche",
+            "not_running": "Arrêté"
+          },
+          "workerStarted": "Dernier démarrage : {date}",
+          "workerNever": "Aucun processus n’a démarré depuis l’ajout de cette page"
+        },
+        "providers": {
+          "title": "Configuration",
+          "hint": "Lue dans les réglages de chaque programme. Jamais une clé ni un secret.",
+          "name": "Service",
+          "source": "Programme",
+          "mode": "Configuré comme",
+          "sources": {
+            "api": "API",
+            "worker": "Processus"
+          },
+          "names": {
+            "email": "Courriel",
+            "meta": "Facebook et Instagram",
+            "files": "Fichiers",
+            "payments": "Paiements",
+            "billing": "Abonnement à Writ",
+            "redis": "Redis (limitation du débit)",
+            "malware_scanning": "Analyse antivirus",
+            "inbound_email": "Courriels transférés aux dossiers",
+            "error_reporting": "Signalement des erreurs"
+          },
+          "noWorker": "La configuration du processus d’arrière-plan s’affiche dès qu’il a démarré."
+        },
+        "modes": {
+          "off": "Désactivé",
+          "on": "Activé",
+          "ses": "Amazon SES",
+          "files": "Écriture de fichiers (substitut)",
+          "graph": "API Graph de Meta",
+          "stand_in": "Substitut",
+          "stripe": "Stripe",
+          "s3": "Amazon S3",
+          "folder": "Un dossier (développement)",
+          "guardduty": "GuardDuty",
+          "dir": "Un dossier de fichiers .eml (développement)"
+        },
+        "jobs": {
+          "title": "Tâches en arrière-plan",
+          "hint": "Tâches encore à terminer en ce moment; tâches terminées au cours des 7 derniers jours.",
+          "list": "{count, plural, =0 {Voir les tâches} one {# échouée ou en nouvel essai} other {# échouées ou en nouvel essai}}",
+          "states": {
+            "waiting": "En attente",
+            "scheduled": "Planifiées",
+            "running": "En cours",
+            "retrying": "Nouvel essai prévu",
+            "pending": "En suspens",
+            "failed": "Échouées",
+            "cancelled": "Annulées",
+            "completed": "Terminées"
+          },
+          "lastDay": "{count, plural, =0 {aucune dans les dernières 24 heures} one {# dans les dernières 24 heures} other {# dans les dernières 24 heures}}",
+          "kind": "Type",
+          "waiting": "À terminer",
+          "completed": "Terminées (24 h / 7 jours)",
+          "failed": "Échouées (24 h / 7 jours)",
+          "dayWeek": "{day} sur 24 h / {week} sur 7 j"
+        },
+        "email": {
+          "title": "Remise des courriels",
+          "hint": "Envois massifs et messages automatiques. Amazon SES examine, puis suspend, un compte à environ {bounces} de retours ou {complaints} de plaintes.",
+          "period": "Période",
+          "week": "7 derniers jours",
+          "month": "30 derniers jours",
+          "sent": "Envoyés",
+          "bounced": "Retours",
+          "complained": "Plaintes",
+          "nearest": "Espaces de travail les plus près des limites (30 jours)",
+          "noneNear": "Aucun espace de travail n’a eu de retour ni de plainte au cours des 30 derniers jours."
+        },
+        "purge": {
+          "title": "Purge de conservation",
+          "hint": "L’exécution quotidienne qui supprime ce qui a été conservé au-delà de sa période de conservation.",
+          "last": "Dernière exécution réussie : {date}.",
+          "overdue": "Aucune exécution n’a réussi depuis le {date}, il y a plus de 36 heures. Vérifiez le planificateur et les journaux de la purge.",
+          "never": "Aucune exécution n’a encore réussi. Une fois déployée, elle s’exécute chaque jour; vérifiez le planificateur et les journaux de la purge.",
+          "outcomes": {
+            "running": "En cours ou interrompue",
+            "succeeded": "Terminée",
+            "failed": "Échouée"
+          },
+          "removed": "{count, plural, =0 {rien de supprimé} one {# ligne supprimée} other {# lignes supprimées}} dans {workspaces, plural, one {# espace de travail} other {# espaces de travail}}",
+          "counts": {
+            "tenants": "Espaces de travail",
+            "people": "Personnes",
+            "cases": "Dossiers",
+            "documents": "Documents",
+            "emails": "Courriels transférés",
+            "import_files": "Fichiers d’importation",
+            "signups": "Inscriptions non confirmées",
+            "conversations": "Conversations",
+            "posts": "Publications",
+            "organisations": "Organisations",
+            "activities": "Activités",
+            "tasks": "Tâches",
+            "memberships": "Adhésions",
+            "volunteering": "Quarts, places et heures",
+            "petitions": "Pétitions et signatures",
+            "pictures": "Images",
+            "webhook_deliveries": "Livraisons de webhooks",
+            "api_key_uses": "Décomptes d’utilisation des clés d’API",
+            "audit_events": "Événements du journal d’audit",
+            "security_events": "Événements de sécurité",
+            "account_sign_ups": "Créations de compte"
+          }
+        }
+      },
+      "jobs": {
+        "description": "Les tâches en arrière-plan échouées ou en nouvel essai, des plus récentes aux plus anciennes, ou celles dans l’état choisi. Les détails et les erreurs d’une tâche restent masqués : ils peuvent contenir ce qu’un espace de travail a écrit. Le suivi des erreurs, à venir, montrera ce qui s’est mal passé.",
+        "filter": "Afficher les tâches",
+        "problems": "Échouées ou en nouvel essai",
+        "loadError": "Les tâches n’ont pas pu être chargées",
+        "loadErrorBody": "Rechargez la page pour réessayer.",
+        "none": "Aucune tâche ici",
+        "noneBody": "Aucune tâche en arrière-plan n’a échoué ni n’attend un nouvel essai.",
+        "noneInState": "Aucune tâche en arrière-plan n’est dans cet état.",
+        "columns": {
+          "job": "Tâche",
+          "workspace": "Espace de travail",
+          "state": "État",
+          "when": "Quand",
+          "actions": "Actions possibles"
+        },
+        "id": "No {id}",
+        "noWorkspace": "Aucun",
+        "attempts": "{attempt} essai(s) sur {max}",
+        "finished": "terminée",
+        "lastTried": "dernier essai",
+        "due": "prévue",
+        "retry": "Relancer",
+        "cancel": "Annuler",
+        "retryLabel": "Relancer {kind} no {id}",
+        "cancelLabel": "Annuler {kind} no {id}",
+        "retried": "La tâche sera relancée.",
+        "cancelled": "La tâche a été annulée.",
+        "moved": "La tâche a changé entre-temps. Rechargez la page pour voir où elle en est.",
+        "gone": "Cette tâche n’existe plus."
       }
     }
   },

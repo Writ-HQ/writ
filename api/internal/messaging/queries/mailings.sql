@@ -175,3 +175,11 @@ SELECT count(*)::bigint FROM mailings_in_review();
 -- name: PlatformMailingsSent :one
 SELECT mailings::bigint AS mailings, recipients::bigint AS recipients
 FROM platform_mailings_sent(sqlc.arg(tenant_id)::uuid, sqlc.arg(since)::timestamptz);
+
+-- PlatformEmailHealth runs inside database.WithUser as a platform
+-- administrator, for the admin panel's system health (decision 0078).
+-- name: PlatformEmailHealth :many
+SELECT tenant_id::uuid AS tenant_id, tenant_name::text AS tenant_name,
+	sent_month::bigint AS sent_month, bounced_month::bigint AS bounced_month, complained_month::bigint AS complained_month,
+	sent_week::bigint AS sent_week, bounced_week::bigint AS bounced_week, complained_week::bigint AS complained_week
+FROM platform_email_health(sqlc.arg(month)::timestamptz, sqlc.arg(week)::timestamptz);

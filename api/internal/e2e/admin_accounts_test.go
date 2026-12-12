@@ -132,7 +132,7 @@ func TestAdminAccounts(t *testing.T) {
 		if rec := getMe(t, api, loner.token); rec.Code != http.StatusUnauthorized || decode[oapi.Error](t, rec).Code != apierror.AccountDisabled {
 			t.Fatalf("GET /v1/me when locked = %d", rec.Code)
 		}
-		if a, ok := findActivity(t, api, admin, "account.locked"); !ok || a.TargetId != loner.id || a.Reason == nil || *a.Reason != "Ticket 4002" {
+		if a, ok := findActivity(t, api, admin, "account.locked"); !ok || a.TargetId == nil || *a.TargetId != loner.id || a.Reason == nil || *a.Reason != "Ticket 4002" {
 			t.Errorf("activity = %+v, %v", a, ok)
 		}
 		if got := searchAdminAccounts(t, api, admin, map[string]any{"query": email, "status": "locked"}); len(got.Data) != 1 || got.Data[0].LockedAt == nil {
@@ -161,7 +161,7 @@ func TestAdminAccounts(t *testing.T) {
 		if locks != 1 {
 			t.Errorf("account.disabled events = %d, want 1", locks)
 		}
-		if a, ok := findActivity(t, api, admin, "account.access_report"); !ok || a.TargetId != loner.id {
+		if a, ok := findActivity(t, api, admin, "account.access_report"); !ok || a.TargetId == nil || *a.TargetId != loner.id {
 			t.Errorf("activity = %+v, %v", a, ok)
 		}
 		requireError(t, call(t, api, admin, http.MethodPost, adminAccountPath(uuid.New())+"/access-report", nil), http.StatusNotFound, apierror.NotFound)
@@ -230,7 +230,7 @@ func TestAdminAccounts(t *testing.T) {
 		if len(removed) != 1 || removed[0].Metadata["account_closed"] != true {
 			t.Errorf("member.removed = %+v", removed)
 		}
-		if a, ok := findActivity(t, api, admin, "account.closed"); !ok || a.TargetId != staff.id || a.Reason == nil || *a.Reason != "Ticket 4005" {
+		if a, ok := findActivity(t, api, admin, "account.closed"); !ok || a.TargetId == nil || *a.TargetId != staff.id || a.Reason == nil || *a.Reason != "Ticket 4005" {
 			t.Errorf("activity = %+v, %v", a, ok)
 		}
 		requireError(t, call(t, api, admin, http.MethodPost, adminAccountPath(staff.id)+"/close", suspensionBody(admin, "Ticket 4006")),
