@@ -1728,7 +1728,9 @@
       "already_subscribed": "L’espace de travail est déjà abonné. Changez de forfait dans Stripe.",
       "billing_not_needed": "Cet espace de travail ne paie pas Writ.",
       "no_billing_customer": "L’espace de travail ne s’est pas encore abonné.",
-      "email_not_verified": "Confirmez votre adresse courriel avant de créer un espace de travail."
+      "email_not_verified": "Confirmez votre adresse courriel avant de créer un espace de travail.",
+      "breach_closed": "Cette atteinte est fermée. Rouvrez-la pour la modifier.",
+      "breach_incomplete": "Cette atteinte ne peut pas encore être fermée : consignez d’abord ce qui manque."
     },
     "pager": {
       "label": "Pagination",
@@ -4075,7 +4077,9 @@
         "body": "Connectez le compte Stripe de l’espace de travail pour recevoir des paiements. L’argent y est versé directement.",
         "open": "Compte Stripe"
       },
-      "signInMethods": "Votre connexion"
+      "signInMethods": "Votre connexion",
+      "breaches": "Atteintes",
+      "reportBreach": "Signaler une atteinte"
     },
     "trial": {
       "readOnlyTitle": "Cet espace de travail est en lecture seule : son essai gratuit est terminé.",
@@ -4199,6 +4203,12 @@
         "billing__checkout_started": "est allé s’abonner à Writ",
         "billing__customer_created": "a inscrit l’espace de travail chez Stripe pour payer Writ",
         "billing__status_changed": "a enregistré un changement d’abonnement",
+        "breach__assessed": "a décidé si une atteinte présente un risque réel de préjudice",
+        "breach__closed": "a fermé le dossier d’une atteinte",
+        "breach__commissioner_reported": "a consigné la déclaration d’une atteinte au commissaire à la protection de la vie privée",
+        "breach__people_notified": "a consigné l’avis aux personnes touchées par une atteinte",
+        "breach__reopened": "a rouvert le dossier d’une atteinte",
+        "breach__reported": "a signalé une atteinte possible",
         "case__deleted": "a supprimé un dossier",
         "case__restored": "a rétabli un dossier supprimé",
         "case_document__deleted": "a supprimé un document d’un dossier",
@@ -5406,6 +5416,279 @@
         "body": "Sa page cesse de prendre des signatures. Les signatures déjà envoyées peuvent encore être confirmées jusqu’à l’expiration de leurs liens. Vous pouvez la rouvrir.",
         "confirm": "Fermer la pétition",
         "done": "Pétition fermée."
+      }
+    },
+    "breaches": {
+      "title": "Atteintes",
+      "intro": "Chaque atteinte aux renseignements personnels de vos gens, déclarée ou non, avec ce que vous avez décidé et qui vous avez avisé. La loi s’attend à ce que vous teniez ce registre.",
+      "back": "Retour aux paramètres",
+      "backToList": "Atteintes",
+      "report": "Signaler une atteinte",
+      "printRegister": "Imprimer le registre",
+      "none": "Aucune atteinte consignée",
+      "noneBody": "Quand une personne de l’équipe signale une atteinte possible, elle s’affiche ici et les propriétaires reçoivent un courriel.",
+      "loadError": "Impossible de charger les atteintes",
+      "loadErrorBody": "Réessayez dans un instant.",
+      "notFound": "Cette atteinte est introuvable.",
+      "number": "no {number}",
+      "statuses": {
+        "open": "Ouverte",
+        "closed": "Fermée"
+      },
+      "decisions": {
+        "yes": "Risque réel de préjudice",
+        "no": "Aucun risque réel",
+        "undecided": "Non décidé"
+      },
+      "discovered": "Constatée le {date}",
+      "people": "{count, plural, =0 {Aucune personne} one {# personne} other {# personnes}}",
+      "peopleAbout": "{count, plural, one {Environ # personne} other {Environ # personnes}}",
+      "disclaimer": "Writ vous aide à suivre les étapes et à tenir le registre. Ce n’est pas un avis juridique : la loi qui s’applique dépend de votre organisation et de votre province, et la décision vous revient.",
+      "new": {
+        "metaTitle": "Signaler une atteinte",
+        "title": "Signaler une atteinte possible",
+        "intro": "Si des renseignements personnels ont pu être perdus, volés, envoyés aux mauvaises personnes ou vus par quelqu’un qui n’aurait pas dû les voir, avisez-en ici les propriétaires de l’espace de travail. Signalez-la même si vous n’êtes pas certain.",
+        "titleLabel": "Ce qui s’est passé, en quelques mots",
+        "titleHint": "Par exemple : ordinateur portable contenant une exportation oublié dans un autobus.",
+        "titleInvalid": "Écrivez une courte ligne d’au plus 200 caractères.",
+        "circumstances": "Ce qui s’est passé",
+        "circumstancesHint": "Comment c’est arrivé, et pourquoi si vous le savez. Décrivez les personnes touchées, sans les nommer.",
+        "discoveredOn": "Quand l’avez-vous constatée?",
+        "occurredFrom": "Quand a-t-elle commencé?",
+        "occurredTo": "Quand a-t-elle pris fin?",
+        "optional": "Si vous le savez.",
+        "dayInvalid": "Choisissez un jour.",
+        "periodInvalid": "La fin ne peut pas précéder le début.",
+        "submit": "La signaler",
+        "thanksTitle": "Merci",
+        "thanksBody": "Les propriétaires de l’espace de travail ont été avisés et vont l’examiner. Vous n’avez rien d’autre à faire.",
+        "another": "En signaler une autre"
+      },
+      "steps": {
+        "label": "Étape {n}",
+        "done": "Fait",
+        "todo": "À faire",
+        "details": {
+          "title": "Ce qui s’est passé",
+          "hint": "Les circonstances, la cause si elle est connue, et quand."
+        },
+        "affected": {
+          "title": "Qui est touché",
+          "hint": "Quels renseignements, et combien de personnes."
+        },
+        "assessment": {
+          "title": "Évaluer le risque",
+          "hint": "L’atteinte présente-t-elle un risque réel de préjudice grave pour les personnes touchées?"
+        },
+        "notifying": {
+          "title": "Aviser",
+          "hint": "Ce que vous avez fait pour réduire le préjudice, et qui vous avez avisé."
+        },
+        "close": {
+          "title": "Fermer",
+          "hint": "Une fois tout consigné."
+        }
+      },
+      "fields": {
+        "title": "Titre",
+        "circumstances": "Ce qui s’est passé, et pourquoi",
+        "circumstancesHint": "Décrivez les personnes touchées, sans les nommer.",
+        "occurredFrom": "Début",
+        "occurredTo": "Fin",
+        "discoveredOn": "Constatée le",
+        "reportedBy": "Signalée par {name} le {date}.",
+        "information": "Types de renseignements en cause",
+        "informationNotes": "Précisions sur les renseignements",
+        "peopleCount": "Combien de personnes",
+        "peopleCountExact": "C’est un nombre exact",
+        "peopleCountInvalid": "Écrivez un nombre entier.",
+        "export": "Exportation en cause",
+        "exportNone": "Aucune",
+        "exportOption": "{date} – {people}",
+        "exportPeopleUnknown": "pas terminée",
+        "exportHint": "Si un fichier téléchargé a été perdu, choisissez-le : le nombre de personnes en provient.",
+        "encrypted": "Les renseignements étaient-ils chiffrés?",
+        "recovered": "Ont-ils été récupérés, ou toutes les copies détruites?",
+        "malicious": "Ont-ils été pris volontairement?",
+        "sensitivity": "Quelle est la sensibilité des renseignements?",
+        "sensitivityHint": "La santé, l’argent, les numéros gouvernementaux et les notes de dossier sont très sensibles.",
+        "likelihood": "Quelle est la probabilité d’une mauvaise utilisation?",
+        "likelihoodHint": "Pensez à qui les détient, depuis combien de temps, et s’ils ont été pris volontairement.",
+        "notChosen": "Choisir…",
+        "decision": "Votre décision",
+        "decisionYes": "Oui, il existe un risque réel de préjudice grave",
+        "decisionNo": "Non, il n’existe aucun risque réel de préjudice grave",
+        "decisionUndecided": "Pas encore décidé",
+        "assessmentNotes": "Pourquoi vous avez décidé ainsi",
+        "assessedBy": "Décidé par {name} le {date}.",
+        "stepsTaken": "Ce qui a été fait pour réduire le préjudice",
+        "stepsTakenHint": "Par exemple : mots de passe changés, fichier supprimé, destinataire prié de le détruire.",
+        "commissioner": "Commissaire à la protection de la vie privée",
+        "commissionerSuggested": "Suggéré pour votre province : {name}.",
+        "commissionerReportedOn": "Jour où le commissaire a été avisé",
+        "peopleNotifiedOn": "Jour où les personnes ont été avisées",
+        "notifiedHow": "Comment elles ont été avisées",
+        "contactName": "Qui répond aux questions",
+        "contactEmail": "Son adresse courriel",
+        "emailInvalid": "Écrivez une adresse courriel.",
+        "save": "Enregistrer",
+        "saved": "Enregistré."
+      },
+      "informations": {
+        "names": "Noms",
+        "contact_details": "Courriels et numéros de téléphone",
+        "addresses": "Adresses",
+        "dates_of_birth": "Dates de naissance",
+        "case_notes": "Notes de dossier",
+        "health": "Santé",
+        "financial": "Renseignements bancaires ou de carte",
+        "government_id": "Numéros d’identité gouvernementaux",
+        "donations": "Dons ou paiements",
+        "other": "Autre chose"
+      },
+      "answers": {
+        "yes": "Oui",
+        "no": "Non",
+        "unknown": "Je ne sais pas"
+      },
+      "levels": {
+        "low": "Faible",
+        "medium": "Moyenne",
+        "high": "Élevée"
+      },
+      "commissioners": {
+        "federal": "Commissariat à la protection de la vie privée du Canada",
+        "quebec": "Commission d’accès à l’information du Québec",
+        "alberta": "Commissariat à l’information et à la protection de la vie privée de l’Alberta",
+        "british_columbia": "Commissariat à l’information et à la protection de la vie privée de la Colombie-Britannique",
+        "other": "Un autre commissaire",
+        "none": "Aucun : aucune loi n’exige de déclaration"
+      },
+      "notifiedHows": {
+        "email": "Par courriel",
+        "mail": "Par la poste",
+        "phone": "Par téléphone",
+        "in_person": "En personne",
+        "public_notice": "Un avis public"
+      },
+      "suggestion": {
+        "likely": "D’après vos réponses, cela ressemble à un risque réel de préjudice grave. La loi peut alors exiger une déclaration au commissaire et un avis aux personnes touchées, dès que possible.",
+        "unlikely": "D’après vos réponses, un risque réel de préjudice grave semble peu probable. Consignez pourquoi, et gardez ce dossier dans tous les cas.",
+        "unsure": "Indiquez la sensibilité des renseignements et la probabilité d’une mauvaise utilisation, et Writ suggérera une réponse."
+      },
+      "notice": {
+        "title": "Avis aux personnes touchées",
+        "hint": "Une ébauche dans les deux langues, rédigée à partir de ce dossier. Lisez-la, modifiez ce qu’il faut, puis copiez-la ou commencez un envoi.",
+        "english": "Anglais",
+        "french": "Français",
+        "subject": "Objet",
+        "body": "Texte",
+        "copy": "Copier",
+        "copied": "Copié.",
+        "draft": "Commencer un brouillon d’envoi",
+        "drafted": "Un brouillon d’envoi a été créé.",
+        "draftWarning": "Un envoi saute les personnes qui se sont désabonnées des courriels ou dont l’adresse a été refusée, ainsi que celles sans adresse courriel. Avisez-les autrement, par exemple par la poste ou par téléphone.",
+        "openMailing": "Ouvrir le brouillon"
+      },
+      "close": {
+        "ready": "Tout ce que la loi demande est consigné. Fermez l’atteinte quand vous avez terminé; elle reste dans le registre.",
+        "missingIntro": "Avant de fermer, consignez :",
+        "missing": {
+          "real_risk": "votre décision sur le risque",
+          "commissioner": "quel commissaire vous avez avisé, ou qu’aucun ne s’applique",
+          "commissioner_reported_on": "le jour où vous avez avisé le commissaire",
+          "people_notified_on": "le jour où vous avez avisé les personnes touchées"
+        },
+        "submit": "Fermer l’atteinte",
+        "closed": "L’atteinte est fermée.",
+        "closedBy": "Fermée par {name} le {date}.",
+        "reopen": "Rouvrir",
+        "reopened": "L’atteinte est de nouveau ouverte.",
+        "closedNote": "Une atteinte fermée ne peut pas être modifiée. Rouvrez-la pour consigner davantage."
+      },
+      "history": {
+        "title": "Historique",
+        "someone": "Une personne partie",
+        "actions": {
+          "reported": "{name} l’a signalée",
+          "changed": "{name} a modifié {parts}",
+          "assessed": "{name} a consigné la décision sur le risque",
+          "commissioner_reported": "{name} a consigné l’avis au commissaire",
+          "people_notified": "{name} a consigné l’avis aux personnes touchées",
+          "closed": "{name} l’a fermée",
+          "reopened": "{name} l’a rouverte"
+        },
+        "parts": {
+          "details": "ce qui s’est passé",
+          "affected": "qui est touché",
+          "assessment": "l’évaluation",
+          "steps": "ce qui a été fait",
+          "notifying": "les avis"
+        }
+      },
+      "printReport": "Imprimer le rapport",
+      "reportPage": {
+        "metaTitle": "Rapport d’atteinte",
+        "intro": "Tous les faits que demande le formulaire de déclaration d’atteinte du commissaire fédéral, tirés de ce dossier. Imprimez-le, ou enregistrez-le en PDF, pour remplir le formulaire.",
+        "heading": "Rapport d’atteinte",
+        "circumstances": "Circonstances et cause",
+        "when": "Quand c’est arrivé",
+        "between": "Du {from} au {to}",
+        "from": "À partir du {from}",
+        "until": "Jusqu’au {to}",
+        "unknown": "Inconnu",
+        "noticed": "Constatée le {date}",
+        "information": "Renseignements personnels en cause",
+        "people": "Nombre de personnes touchées",
+        "exact": "exact",
+        "estimate": "estimation",
+        "steps": "Mesures prises pour réduire le risque de préjudice",
+        "assessment": "Évaluation",
+        "notifying": "Avis aux personnes touchées",
+        "notifiedOn": "Avisées le {date}",
+        "notYet": "Pas encore",
+        "commissioner": "Commissaire",
+        "reportedOn": "Déclarée le {date}",
+        "contact": "Personne-ressource",
+        "empty": "Non consigné",
+        "madeBy": "Préparé par Writ pour {workspace} le {date}."
+      },
+      "register": {
+        "metaTitle": "Registre des atteintes",
+        "intro": "Chaque atteinte consignée par l’espace de travail, avec son historique. Conservez-le au moins 24 mois après chaque atteinte; un commissaire peut demander à le voir.",
+        "heading": "Registre des atteintes",
+        "number": "No",
+        "titleCol": "Atteinte",
+        "noticed": "Constatée",
+        "people": "Personnes",
+        "decision": "Décision",
+        "commissioner": "Commissaire avisé",
+        "notified": "Personnes avisées",
+        "status": "État",
+        "incomplete": "Le registre est plus long que ce que cette page peut afficher; imprimez-le de nouveau plus tard."
+      },
+      "noticeText": {
+        "subject": "Au sujet de vos renseignements personnels chez {org}",
+        "hello": "Bonjour,",
+        "intro": "Nous vous écrivons au sujet d’une atteinte à la sécurité qui a touché vos renseignements personnels chez {org}.",
+        "what": "Ce qui s’est passé : {text}",
+        "when": "Quand : {text}",
+        "information": "Quels renseignements : {text}",
+        "done": "Ce que nous avons fait : {text}",
+        "youCan": "Ce que vous pouvez faire : méfiez-vous des courriels, appels ou messages inattendus qui mentionnent {org} ou qui demandent des renseignements personnels, et ne communiquez jamais un mot de passe ou un code.",
+        "youCanMoney": "Surveillez vos relevés bancaires et de carte, et signalez à votre banque toute opération que vous ne reconnaissez pas.",
+        "questions": "Si vous avez des questions, communiquez avec {name} à {email}.",
+        "complain": "Vous avez aussi le droit de porter plainte auprès de l’organisme suivant : {commissioner}.",
+        "complainAny": "Vous avez aussi le droit de porter plainte auprès du commissaire à la protection de la vie privée.",
+        "sorry": "Nous regrettons que cela se soit produit.",
+        "fill": "[à remplir]",
+        "mailingName": "Avis d’atteinte no {number}",
+        "commissioners": {
+          "federal": "Commissariat à la protection de la vie privée du Canada",
+          "quebec": "Commission d’accès à l’information du Québec",
+          "alberta": "Commissariat à l’information et à la protection de la vie privée de l’Alberta",
+          "british_columbia": "Commissariat à l’information et à la protection de la vie privée de la Colombie-Britannique"
+        }
       }
     }
   },

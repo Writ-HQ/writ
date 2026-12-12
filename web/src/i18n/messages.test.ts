@@ -55,6 +55,10 @@ describe("messages", () => {
     "App.petitions.count",
     "App.petitions.signatures.title",
     "App.petitions.table.signatures",
+    "App.breaches.reportPage.exact",
+    // The Commission d’accès à l’information du Québec has only a French name.
+    "App.breaches.commissioners.quebec",
+    "App.breaches.noticeText.commissioners.quebec",
     "App.person.timeline.platforms.facebook",
     "App.person.timeline.platforms.instagram",
     "LocaleSwitcher.en",

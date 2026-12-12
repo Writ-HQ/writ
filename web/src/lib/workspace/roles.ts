@@ -50,6 +50,8 @@ export type Permission =
   | "petition.write"
   | "petition.manage"
   | "billing.manage"
+  | "breach.report"
+  | "breach.manage"
   | "audit.read";
 
 const manager: readonly Permission[] = [
@@ -94,10 +96,11 @@ const manager: readonly Permission[] = [
   "petition.read",
   "petition.write",
   "petition.manage",
+  "breach.report",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {
-  owner: [...manager, "payment.manage", "billing.manage", "audit.read"],
+  owner: [...manager, "payment.manage", "billing.manage", "breach.manage", "audit.read"],
   admin: manager,
   staff: [
     "tenant.read",
@@ -122,8 +125,9 @@ export const rolePermissions: Record<Role, readonly Permission[]> = {
     "shift.write",
     "petition.read",
     "petition.write",
+    "breach.report",
   ],
-  volunteer: ["tenant.read", "list.read"],
+  volunteer: ["tenant.read", "list.read", "breach.report"],
 };
 
 /** Whether a role may do something. Anything else is refused by the API. */

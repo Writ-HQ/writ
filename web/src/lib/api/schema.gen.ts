@@ -1158,6 +1158,137 @@ export interface paths {
         patch: operations["updateActivity"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/breaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's breach records
+         * @description Open breaches first, then closed ones, the latest first (decision 0070). Owners only.
+         */
+        get: operations["listBreaches"];
+        put?: never;
+        /**
+         * Report a possible breach
+         * @description Anyone on the team may report one, in a read-only workspace too. The workspace's owners are emailed that a breach was reported, with nothing about it. Recorded in the audit log. Describe the people affected, not their names.
+         */
+        post: operations["reportBreach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/breaches/{breach_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One breach record
+         * @description Owners only.
+         */
+        get: operations["getBreach"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Record a step of a breach
+         * @description Fields left out stay as they are; `clear` empties the ones it names. Setting `real_risk` records who assessed it and when. `409 breach_closed` for a closed breach: reopen it first. Owners only. The assessment, the report to the commissioner and telling people are recorded in the audit log.
+         */
+        patch: operations["updateBreach"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/breaches/{breach_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a breach
+         * @description Needs a decision on `real_risk`. With a real risk it also needs `commissioner`, and `commissioner_reported_on` unless that is `none`, and `people_notified_on`. `409 breach_incomplete`, with a detail for each missing field, until then; `409 breach_closed` when it is closed already. Owners only. Recorded in the audit log.
+         */
+        post: operations["closeBreach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/breaches/{breach_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen a closed breach
+         * @description To record more about it. `409 conflict` when it is open. Owners only. Recorded in the audit log.
+         */
+        post: operations["reopenBreach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/breaches/{breach_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A breach's history
+         * @description Every step, oldest first, with who and when. Owners only.
+         */
+        get: operations["listBreachEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/tasks": {
         parameters: {
             query?: never;
@@ -6014,7 +6145,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -7763,6 +7894,177 @@ export interface components {
             data: components["schemas"]["Task"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** @enum {string} */
+        BreachStatus: "open" | "closed";
+        /**
+         * @description A kind of personal information a breach involved.
+         * @enum {string}
+         */
+        BreachInformation: "names" | "contact_details" | "addresses" | "dates_of_birth" | "case_notes" | "health" | "financial" | "government_id" | "donations" | "other";
+        /** @enum {string} */
+        BreachAnswer: "yes" | "no" | "unknown";
+        /** @enum {string} */
+        BreachLevel: "low" | "medium" | "high";
+        /**
+         * @description Which privacy commissioner the breach is reported to: the federal one, Quebec's Commission d'accès à l'information, Alberta's or British Columbia's, another, or none (no law requires it).
+         * @enum {string}
+         */
+        BreachCommissioner: "federal" | "quebec" | "alberta" | "british_columbia" | "other" | "none";
+        /** @enum {string} */
+        BreachNotifiedHow: "email" | "mail" | "phone" | "in_person" | "public_notice";
+        /** @description The export that leaked. */
+        BreachExport: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @description How many people the file held; null if it was never written.
+             */
+            people_count: number | null;
+            /**
+             * Format: uuid
+             * @description The list exported; null for everyone.
+             */
+            list_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            created_by: components["schemas"]["Teammate"] | null;
+        };
+        /** @description A workspace's record of a breach of personal information (decision 0070). Text fields may describe people; they should not name them. */
+        Breach: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @description Numbered per workspace, from 1.
+             */
+            number: number;
+            title: string;
+            status: components["schemas"]["BreachStatus"];
+            /** @description What happened, and its cause if known. */
+            circumstances: string;
+            /** Format: date */
+            occurred_from: string | null;
+            /** Format: date */
+            occurred_to: string | null;
+            /** Format: date */
+            discovered_on: string;
+            information: components["schemas"]["BreachInformation"][];
+            information_notes: string;
+            /** Format: int32 */
+            people_count: number | null;
+            /** @description False when people_count is an estimate. */
+            people_count_exact: boolean;
+            export: components["schemas"]["BreachExport"] | null;
+            /** @description Was the information encrypted? */
+            encrypted: components["schemas"]["BreachAnswer"] | null;
+            /** @description Has it been recovered, or its copies destroyed? */
+            recovered: components["schemas"]["BreachAnswer"] | null;
+            /** @description Was it taken on purpose? */
+            malicious: components["schemas"]["BreachAnswer"] | null;
+            /** @description How sensitive the information is. */
+            sensitivity: components["schemas"]["BreachLevel"] | null;
+            /** @description How likely it is to be misused. */
+            misuse_likelihood: components["schemas"]["BreachLevel"] | null;
+            /** @description The owner's decision: whether the breach creates a real risk of significant harm. Null until decided. */
+            real_risk: boolean | null;
+            assessment_notes: string;
+            assessed_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            assessed_at: string | null;
+            /** @description What was done to reduce the harm. */
+            steps_taken: string;
+            commissioner: components["schemas"]["BreachCommissioner"] | null;
+            /** Format: date */
+            commissioner_reported_on: string | null;
+            /** Format: date */
+            people_notified_on: string | null;
+            notified_how: components["schemas"]["BreachNotifiedHow"][];
+            /** @description Who answers questions about the breach. */
+            contact_name: string;
+            contact_email: string;
+            reported_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            closed_by: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        BreachPage: {
+            data: components["schemas"]["Breach"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        ReportBreachRequest: {
+            title: string;
+            circumstances?: string;
+            /** Format: date */
+            occurred_from?: string;
+            /** Format: date */
+            occurred_to?: string;
+            /** Format: date */
+            discovered_on: string;
+        };
+        /** @enum {string} */
+        BreachClearableField: "occurred_from" | "occurred_to" | "people_count" | "export_id" | "encrypted" | "recovered" | "malicious" | "sensitivity" | "misuse_likelihood" | "real_risk" | "commissioner" | "commissioner_reported_on" | "people_notified_on";
+        UpdateBreachRequest: {
+            title?: string;
+            circumstances?: string;
+            /** Format: date */
+            occurred_from?: string;
+            /** Format: date */
+            occurred_to?: string;
+            /** Format: date */
+            discovered_on?: string;
+            information?: components["schemas"]["BreachInformation"][];
+            information_notes?: string;
+            /** Format: int32 */
+            people_count?: number;
+            people_count_exact?: boolean;
+            /**
+             * Format: uuid
+             * @description One of the workspace's exports. When people_count is empty, it takes the export's.
+             */
+            export_id?: string;
+            encrypted?: components["schemas"]["BreachAnswer"];
+            recovered?: components["schemas"]["BreachAnswer"];
+            malicious?: components["schemas"]["BreachAnswer"];
+            sensitivity?: components["schemas"]["BreachLevel"];
+            misuse_likelihood?: components["schemas"]["BreachLevel"];
+            real_risk?: boolean;
+            assessment_notes?: string;
+            steps_taken?: string;
+            commissioner?: components["schemas"]["BreachCommissioner"];
+            /** Format: date */
+            commissioner_reported_on?: string;
+            /** Format: date */
+            people_notified_on?: string;
+            notified_how?: components["schemas"]["BreachNotifiedHow"][];
+            contact_name?: string;
+            contact_email?: string;
+            clear?: components["schemas"]["BreachClearableField"][];
+        };
+        /** @enum {string} */
+        BreachEventAction: "reported" | "changed" | "assessed" | "commissioner_reported" | "people_notified" | "closed" | "reopened";
+        /**
+         * @description A part of a breach record, as a change names it.
+         * @enum {string}
+         */
+        BreachPart: "details" | "affected" | "assessment" | "steps" | "notifying";
+        BreachEvent: {
+            /** Format: uuid */
+            id: string;
+            action: components["schemas"]["BreachEventAction"];
+            /** @description For `changed`, which parts changed. */
+            parts: components["schemas"]["BreachPart"][];
+            actor: components["schemas"]["Teammate"] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        BreachEventList: {
+            data: components["schemas"]["BreachEvent"][];
+        };
         /**
          * Format: int32
          * @description How long each term lasts, in months (1, 3, 6, 12 or 24); null for life.
@@ -8555,6 +8857,8 @@ export interface components {
         OrganisationId: string;
         /** @description The `id` of an activity. */
         ActivityId: string;
+        /** @description The `id` of a breach record. */
+        BreachId: string;
         /** @description The `id` of a task. */
         TaskId: string;
         /** @description The `id` of a shift. */
@@ -10989,6 +11293,243 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listBreaches: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Every breach when left out. */
+                status?: components["schemas"]["BreachStatus"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of breaches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreachPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    reportBreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Laptop with an export left on a bus",
+                 *       "circumstances": "A volunteer's laptop holding last week's export of the newsletter list was lost.",
+                 *       "discovered_on": "2026-12-11"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReportBreachRequest"];
+            };
+        };
+        responses: {
+            /** @description The breach as reported. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Breach"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getBreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The breach. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Breach"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateBreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBreachRequest"];
+            };
+        };
+        responses: {
+            /** @description The breach after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Breach"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    closeBreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The breach. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Breach"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    reopenBreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The breach. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Breach"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listBreachEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description The `id` of a breach record. */
+                breach_id: components["parameters"]["BreachId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The history. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreachEventList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -111,8 +111,7 @@ export default async function SettingsPage({ params }: Props) {
         title={tn("nav.settings")}
         description={tn("about.settings")}
         action={
-          ownSignIn || can(current.role, "audit.read") || can(current.role, "api_key.manage") || can(current.role, "webhook.manage") ? (
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
               {ownSignIn && (
                 <Link href="/app/settings/sign-in" className={buttonStyles({})}>
                   {ts("signInMethods")}
@@ -133,8 +132,18 @@ export default async function SettingsPage({ params }: Props) {
                   {ts("activityLog")}
                 </Link>
               )}
-            </div>
-          ) : undefined
+              {can(current.role, "breach.manage") ? (
+                <Link href="/app/settings/breaches" className={buttonStyles({})}>
+                  {ts("breaches")}
+                </Link>
+              ) : (
+                can(current.role, "breach.report") && (
+                  <Link href="/app/settings/breaches/new" className={buttonStyles({})}>
+                    {ts("reportBreach")}
+                  </Link>
+                )
+              )}
+          </div>
         }
       />
       {index.length > 3 && (

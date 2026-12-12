@@ -2569,6 +2569,240 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/breaches:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listBreaches
+      summary: The workspace's breach records
+      description: >-
+        Open breaches first, then closed ones, the latest first (decision
+        0070). Owners only.
+      tags: [breaches]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          required: false
+          description: Every breach when left out.
+          schema:
+            $ref: "#/components/schemas/BreachStatus"
+      responses:
+        "200":
+          description: One page of breaches.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BreachPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: reportBreach
+      summary: Report a possible breach
+      description: >-
+        Anyone on the team may report one, in a read-only workspace too.
+        The workspace's owners are emailed that a breach was reported,
+        with nothing about it. Recorded in the audit log. Describe the
+        people affected, not their names.
+      tags: [breaches]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportBreachRequest"
+            example:
+              title: Laptop with an export left on a bus
+              circumstances: A volunteer's laptop holding last week's export of the newsletter list was lost.
+              discovered_on: "2026-12-11"
+      responses:
+        "201":
+          description: The breach as reported.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Breach"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/breaches/{breach_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/BreachId"
+    get:
+      operationId: getBreach
+      summary: One breach record
+      description: Owners only.
+      tags: [breaches]
+      responses:
+        "200":
+          description: The breach.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Breach"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateBreach
+      summary: Record a step of a breach
+      description: >-
+        Fields left out stay as they are; `clear` empties the ones it names.
+        Setting `real_risk` records who assessed it and when. `409
+        breach_closed` for a closed breach: reopen it first. Owners only.
+        The assessment, the report to the commissioner and telling people
+        are recorded in the audit log.
+      tags: [breaches]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBreachRequest"
+      responses:
+        "200":
+          description: The breach after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Breach"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/breaches/{breach_id}/close:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/BreachId"
+    post:
+      operationId: closeBreach
+      summary: Close a breach
+      description: >-
+        Needs a decision on `real_risk`. With a real risk it also needs
+        `commissioner`, and `commissioner_reported_on` unless that is
+        `none`, and `people_notified_on`. `409 breach_incomplete`, with a
+        detail for each missing field, until then; `409 breach_closed` when
+        it is closed already. Owners only. Recorded in the audit log.
+      tags: [breaches]
+      responses:
+        "200":
+          description: The breach.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Breach"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/breaches/{breach_id}/reopen:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/BreachId"
+    post:
+      operationId: reopenBreach
+      summary: Reopen a closed breach
+      description: >-
+        To record more about it. `409 conflict` when it is open. Owners
+        only. Recorded in the audit log.
+      tags: [breaches]
+      responses:
+        "200":
+          description: The breach.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Breach"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/breaches/{breach_id}/events:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/BreachId"
+    get:
+      operationId: listBreachEvents
+      summary: A breach's history
+      description: Every step, oldest first, with who and when. Owners only.
+      tags: [breaches]
+      responses:
+        "200":
+          description: The history.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BreachEventList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/tasks:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -9997,6 +10231,14 @@ components:
       schema:
         type: string
         format: uuid
+    BreachId:
+      name: breach_id
+      in: path
+      required: true
+      description: The `id` of a breach record.
+      schema:
+        type: string
+        format: uuid
     TaskId:
       name: task_id
       in: path
@@ -12826,6 +13068,8 @@ components:
         - password_not_accepted
         - sign_up_closed
         - account_exists
+        - breach_closed
+        - breach_incomplete
     ErrorDetailCode:
       type: string
       description: >-
@@ -15798,6 +16042,333 @@ components:
             $ref: "#/components/schemas/Task"
         page:
           $ref: "#/components/schemas/PageInfo"
+    BreachStatus:
+      type: string
+      enum: [open, closed]
+    BreachInformation:
+      type: string
+      description: A kind of personal information a breach involved.
+      enum: [names, contact_details, addresses, dates_of_birth, case_notes, health, financial, government_id, donations, other]
+    BreachAnswer:
+      type: string
+      enum: ["yes", "no", unknown]
+    BreachLevel:
+      type: string
+      enum: [low, medium, high]
+    BreachCommissioner:
+      type: string
+      description: >-
+        Which privacy commissioner the breach is reported to: the federal
+        one, Quebec's Commission d'accès à l'information, Alberta's or
+        British Columbia's, another, or none (no law requires it).
+      enum: [federal, quebec, alberta, british_columbia, other, none]
+      x-enum-varnames: [BreachCommissionerFederal, BreachCommissionerQuebec, BreachCommissionerAlberta, BreachCommissionerBritishColumbia, BreachCommissionerOther, BreachCommissionerNone]
+    BreachNotifiedHow:
+      type: string
+      enum: [email, mail, phone, in_person, public_notice]
+    BreachExport:
+      type: object
+      description: The export that leaked.
+      required: [id, people_count, list_id, created_at, created_by]
+      properties:
+        id:
+          type: string
+          format: uuid
+        people_count:
+          type: [integer, "null"]
+          format: int32
+          description: How many people the file held; null if it was never written.
+        list_id:
+          type: [string, "null"]
+          format: uuid
+          description: The list exported; null for everyone.
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+    Breach:
+      type: object
+      description: >-
+        A workspace's record of a breach of personal information (decision
+        0070). Text fields may describe people; they should not name them.
+      required: [id, number, title, status, circumstances, occurred_from, occurred_to, discovered_on, information, information_notes, people_count, people_count_exact, export, encrypted, recovered, malicious, sensitivity, misuse_likelihood, real_risk, assessment_notes, assessed_by, assessed_at, steps_taken, commissioner, commissioner_reported_on, people_notified_on, notified_how, contact_name, contact_email, reported_by, closed_at, closed_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int32
+          description: Numbered per workspace, from 1.
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/BreachStatus"
+        circumstances:
+          type: string
+          description: What happened, and its cause if known.
+        occurred_from:
+          type: [string, "null"]
+          format: date
+        occurred_to:
+          type: [string, "null"]
+          format: date
+        discovered_on:
+          type: string
+          format: date
+        information:
+          type: array
+          items:
+            $ref: "#/components/schemas/BreachInformation"
+        information_notes:
+          type: string
+        people_count:
+          type: [integer, "null"]
+          format: int32
+        people_count_exact:
+          type: boolean
+          description: False when people_count is an estimate.
+        export:
+          oneOf:
+            - $ref: "#/components/schemas/BreachExport"
+            - type: "null"
+        encrypted:
+          description: Was the information encrypted?
+          oneOf:
+            - $ref: "#/components/schemas/BreachAnswer"
+            - type: "null"
+        recovered:
+          description: Has it been recovered, or its copies destroyed?
+          oneOf:
+            - $ref: "#/components/schemas/BreachAnswer"
+            - type: "null"
+        malicious:
+          description: Was it taken on purpose?
+          oneOf:
+            - $ref: "#/components/schemas/BreachAnswer"
+            - type: "null"
+        sensitivity:
+          description: How sensitive the information is.
+          oneOf:
+            - $ref: "#/components/schemas/BreachLevel"
+            - type: "null"
+        misuse_likelihood:
+          description: How likely it is to be misused.
+          oneOf:
+            - $ref: "#/components/schemas/BreachLevel"
+            - type: "null"
+        real_risk:
+          type: [boolean, "null"]
+          description: >-
+            The owner's decision: whether the breach creates a real risk of
+            significant harm. Null until decided.
+        assessment_notes:
+          type: string
+        assessed_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        assessed_at:
+          type: [string, "null"]
+          format: date-time
+        steps_taken:
+          type: string
+          description: What was done to reduce the harm.
+        commissioner:
+          oneOf:
+            - $ref: "#/components/schemas/BreachCommissioner"
+            - type: "null"
+        commissioner_reported_on:
+          type: [string, "null"]
+          format: date
+        people_notified_on:
+          type: [string, "null"]
+          format: date
+        notified_how:
+          type: array
+          items:
+            $ref: "#/components/schemas/BreachNotifiedHow"
+        contact_name:
+          type: string
+          description: Who answers questions about the breach.
+        contact_email:
+          type: string
+        reported_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        closed_at:
+          type: [string, "null"]
+          format: date-time
+        closed_by:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    BreachPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Breach"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    ReportBreachRequest:
+      type: object
+      additionalProperties: false
+      required: [title, discovered_on]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        circumstances:
+          type: string
+          maxLength: 5000
+        occurred_from:
+          type: string
+          format: date
+        occurred_to:
+          type: string
+          format: date
+        discovered_on:
+          type: string
+          format: date
+    BreachClearableField:
+      type: string
+      enum: [occurred_from, occurred_to, people_count, export_id, encrypted, recovered, malicious, sensitivity, misuse_likelihood, real_risk, commissioner, commissioner_reported_on, people_notified_on]
+    UpdateBreachRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        circumstances:
+          type: string
+          maxLength: 5000
+        occurred_from:
+          type: string
+          format: date
+        occurred_to:
+          type: string
+          format: date
+        discovered_on:
+          type: string
+          format: date
+        information:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/BreachInformation"
+        information_notes:
+          type: string
+          maxLength: 2000
+        people_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100000000
+        people_count_exact:
+          type: boolean
+        export_id:
+          type: string
+          format: uuid
+          description: >-
+            One of the workspace's exports. When people_count is empty, it
+            takes the export's.
+        encrypted:
+          $ref: "#/components/schemas/BreachAnswer"
+        recovered:
+          $ref: "#/components/schemas/BreachAnswer"
+        malicious:
+          $ref: "#/components/schemas/BreachAnswer"
+        sensitivity:
+          $ref: "#/components/schemas/BreachLevel"
+        misuse_likelihood:
+          $ref: "#/components/schemas/BreachLevel"
+        real_risk:
+          type: boolean
+        assessment_notes:
+          type: string
+          maxLength: 5000
+        steps_taken:
+          type: string
+          maxLength: 5000
+        commissioner:
+          $ref: "#/components/schemas/BreachCommissioner"
+        commissioner_reported_on:
+          type: string
+          format: date
+        people_notified_on:
+          type: string
+          format: date
+        notified_how:
+          type: array
+          maxItems: 5
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/BreachNotifiedHow"
+        contact_name:
+          type: string
+          maxLength: 200
+        contact_email:
+          type: string
+          maxLength: 254
+        clear:
+          type: array
+          maxItems: 13
+          items:
+            $ref: "#/components/schemas/BreachClearableField"
+    BreachEventAction:
+      type: string
+      enum: [reported, changed, assessed, commissioner_reported, people_notified, closed, reopened]
+      x-enum-varnames: [BreachEventReported, BreachEventChanged, BreachEventAssessed, BreachEventCommissionerReported, BreachEventPeopleNotified, BreachEventClosed, BreachEventReopened]
+    BreachPart:
+      type: string
+      description: A part of a breach record, as a change names it.
+      enum: [details, affected, assessment, steps, notifying]
+    BreachEvent:
+      type: object
+      required: [id, action, parts, actor, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          $ref: "#/components/schemas/BreachEventAction"
+        parts:
+          type: array
+          description: For `changed`, which parts changed.
+          items:
+            $ref: "#/components/schemas/BreachPart"
+        actor:
+          oneOf:
+            - $ref: "#/components/schemas/Teammate"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+    BreachEventList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/BreachEvent"
     MembershipTermMonths:
       type: [integer, "null"]
       format: int32

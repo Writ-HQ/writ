@@ -57,6 +57,11 @@ The steps that put staging in front of the pilot office, in order and
 each with its check, are in runbooks/pilot.md (issue #124). Tick items
 here as its checks pass.
 
+- [ ] **A lawyer reviews the breach pages** (decision 0070): the
+      wording of the steps, Writ's risk suggestion, the drafted notice
+      to the people affected, the commissioners' names and which one a
+      province suggests, and whether breach records should ever be
+      purged. Until then the pages say they are not legal advice.
 - [ ] **Self-service sign-up stays closed until these are done**
       (decision 0067). `TENANT_SELF_SERVE` and `TENANT_TRIALS`
       stay off in every deployed environment, and

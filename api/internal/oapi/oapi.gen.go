@@ -282,6 +282,276 @@ func (e BillingSubscriptionStatus) Valid() bool {
 	}
 }
 
+// Defines values for BreachAnswer.
+const (
+	BreachAnswerNo      BreachAnswer = "no"
+	BreachAnswerUnknown BreachAnswer = "unknown"
+	BreachAnswerYes     BreachAnswer = "yes"
+)
+
+// Valid indicates whether the value is a known member of the BreachAnswer enum.
+func (e BreachAnswer) Valid() bool {
+	switch e {
+	case BreachAnswerNo:
+		return true
+	case BreachAnswerUnknown:
+		return true
+	case BreachAnswerYes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreachClearableField.
+const (
+	BreachClearableFieldCommissioner           BreachClearableField = "commissioner"
+	BreachClearableFieldCommissionerReportedOn BreachClearableField = "commissioner_reported_on"
+	BreachClearableFieldEncrypted              BreachClearableField = "encrypted"
+	BreachClearableFieldExportId               BreachClearableField = "export_id"
+	BreachClearableFieldMalicious              BreachClearableField = "malicious"
+	BreachClearableFieldMisuseLikelihood       BreachClearableField = "misuse_likelihood"
+	BreachClearableFieldOccurredFrom           BreachClearableField = "occurred_from"
+	BreachClearableFieldOccurredTo             BreachClearableField = "occurred_to"
+	BreachClearableFieldPeopleCount            BreachClearableField = "people_count"
+	BreachClearableFieldPeopleNotifiedOn       BreachClearableField = "people_notified_on"
+	BreachClearableFieldRealRisk               BreachClearableField = "real_risk"
+	BreachClearableFieldRecovered              BreachClearableField = "recovered"
+	BreachClearableFieldSensitivity            BreachClearableField = "sensitivity"
+)
+
+// Valid indicates whether the value is a known member of the BreachClearableField enum.
+func (e BreachClearableField) Valid() bool {
+	switch e {
+	case BreachClearableFieldCommissioner:
+		return true
+	case BreachClearableFieldCommissionerReportedOn:
+		return true
+	case BreachClearableFieldEncrypted:
+		return true
+	case BreachClearableFieldExportId:
+		return true
+	case BreachClearableFieldMalicious:
+		return true
+	case BreachClearableFieldMisuseLikelihood:
+		return true
+	case BreachClearableFieldOccurredFrom:
+		return true
+	case BreachClearableFieldOccurredTo:
+		return true
+	case BreachClearableFieldPeopleCount:
+		return true
+	case BreachClearableFieldPeopleNotifiedOn:
+		return true
+	case BreachClearableFieldRealRisk:
+		return true
+	case BreachClearableFieldRecovered:
+		return true
+	case BreachClearableFieldSensitivity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreachCommissioner.
+const (
+	BreachCommissionerAlberta         BreachCommissioner = "alberta"
+	BreachCommissionerBritishColumbia BreachCommissioner = "british_columbia"
+	BreachCommissionerFederal         BreachCommissioner = "federal"
+	BreachCommissionerNone            BreachCommissioner = "none"
+	BreachCommissionerOther           BreachCommissioner = "other"
+	BreachCommissionerQuebec          BreachCommissioner = "quebec"
+)
+
+// Valid indicates whether the value is a known member of the BreachCommissioner enum.
+func (e BreachCommissioner) Valid() bool {
+	switch e {
+	case BreachCommissionerAlberta:
+		return true
+	case BreachCommissionerBritishColumbia:
+		return true
+	case BreachCommissionerFederal:
+		return true
+	case BreachCommissionerNone:
+		return true
+	case BreachCommissionerOther:
+		return true
+	case BreachCommissionerQuebec:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreachEventAction.
+const (
+	BreachEventAssessed             BreachEventAction = "assessed"
+	BreachEventChanged              BreachEventAction = "changed"
+	BreachEventClosed               BreachEventAction = "closed"
+	BreachEventCommissionerReported BreachEventAction = "commissioner_reported"
+	BreachEventPeopleNotified       BreachEventAction = "people_notified"
+	BreachEventReopened             BreachEventAction = "reopened"
+	BreachEventReported             BreachEventAction = "reported"
+)
+
+// Valid indicates whether the value is a known member of the BreachEventAction enum.
+func (e BreachEventAction) Valid() bool {
+	switch e {
+	case BreachEventAssessed:
+		return true
+	case BreachEventChanged:
+		return true
+	case BreachEventClosed:
+		return true
+	case BreachEventCommissionerReported:
+		return true
+	case BreachEventPeopleNotified:
+		return true
+	case BreachEventReopened:
+		return true
+	case BreachEventReported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreachInformation.
+const (
+	BreachInformationAddresses      BreachInformation = "addresses"
+	BreachInformationCaseNotes      BreachInformation = "case_notes"
+	BreachInformationContactDetails BreachInformation = "contact_details"
+	BreachInformationDatesOfBirth   BreachInformation = "dates_of_birth"
+	BreachInformationDonations      BreachInformation = "donations"
+	BreachInformationFinancial      BreachInformation = "financial"
+	BreachInformationGovernmentId   BreachInformation = "government_id"
+	BreachInformationHealth         BreachInformation = "health"
+	BreachInformationNames          BreachInformation = "names"
+	BreachInformationOther          BreachInformation = "other"
+)
+
+// Valid indicates whether the value is a known member of the BreachInformation enum.
+func (e BreachInformation) Valid() bool {
+	switch e {
+	case BreachInformationAddresses:
+		return true
+	case BreachInformationCaseNotes:
+		return true
+	case BreachInformationContactDetails:
+		return true
+	case BreachInformationDatesOfBirth:
+		return true
+	case BreachInformationDonations:
+		return true
+	case BreachInformationFinancial:
+		return true
+	case BreachInformationGovernmentId:
+		return true
+	case BreachInformationHealth:
+		return true
+	case BreachInformationNames:
+		return true
+	case BreachInformationOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreachLevel.
+const (
+	High   BreachLevel = "high"
+	Low    BreachLevel = "low"
+	Medium BreachLevel = "medium"
+)
+
+// Valid indicates whether the value is a known member of the BreachLevel enum.
+func (e BreachLevel) Valid() bool {
+	switch e {
+	case High:
+		return true
+	case Low:
+		return true
+	case Medium:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreachNotifiedHow.
+const (
+	BreachNotifiedHowEmail        BreachNotifiedHow = "email"
+	BreachNotifiedHowInPerson     BreachNotifiedHow = "in_person"
+	BreachNotifiedHowMail         BreachNotifiedHow = "mail"
+	BreachNotifiedHowPhone        BreachNotifiedHow = "phone"
+	BreachNotifiedHowPublicNotice BreachNotifiedHow = "public_notice"
+)
+
+// Valid indicates whether the value is a known member of the BreachNotifiedHow enum.
+func (e BreachNotifiedHow) Valid() bool {
+	switch e {
+	case BreachNotifiedHowEmail:
+		return true
+	case BreachNotifiedHowInPerson:
+		return true
+	case BreachNotifiedHowMail:
+		return true
+	case BreachNotifiedHowPhone:
+		return true
+	case BreachNotifiedHowPublicNotice:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreachPart.
+const (
+	Affected   BreachPart = "affected"
+	Assessment BreachPart = "assessment"
+	Details    BreachPart = "details"
+	Notifying  BreachPart = "notifying"
+	Steps      BreachPart = "steps"
+)
+
+// Valid indicates whether the value is a known member of the BreachPart enum.
+func (e BreachPart) Valid() bool {
+	switch e {
+	case Affected:
+		return true
+	case Assessment:
+		return true
+	case Details:
+		return true
+	case Notifying:
+		return true
+	case Steps:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreachStatus.
+const (
+	BreachStatusClosed BreachStatus = "closed"
+	BreachStatusOpen   BreachStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the BreachStatus enum.
+func (e BreachStatus) Valid() bool {
+	switch e {
+	case BreachStatusClosed:
+		return true
+	case BreachStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -708,6 +978,8 @@ const (
 	ErrorCodeAudienceTooSmall       ErrorCode = "audience_too_small"
 	ErrorCodeBadRequest             ErrorCode = "bad_request"
 	ErrorCodeBillingNotNeeded       ErrorCode = "billing_not_needed"
+	ErrorCodeBreachClosed           ErrorCode = "breach_closed"
+	ErrorCodeBreachIncomplete       ErrorCode = "breach_incomplete"
 	ErrorCodeCommentUnavailable     ErrorCode = "comment_unavailable"
 	ErrorCodeConflict               ErrorCode = "conflict"
 	ErrorCodeEmailNotVerified       ErrorCode = "email_not_verified"
@@ -760,6 +1032,10 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeBadRequest:
 		return true
 	case ErrorCodeBillingNotNeeded:
+		return true
+	case ErrorCodeBreachClosed:
+		return true
+	case ErrorCodeBreachIncomplete:
 		return true
 	case ErrorCodeCommentUnavailable:
 		return true
@@ -3206,6 +3482,130 @@ type BillingSubscription struct {
 // BillingSubscriptionStatus `pending` (not yet paid), `active`, `past_due` or `ended`.
 type BillingSubscriptionStatus string
 
+// Breach A workspace's record of a breach of personal information (decision 0070). Text fields may describe people; they should not name them.
+type Breach struct {
+	AssessedAt      *time.Time `json:"assessed_at"`
+	AssessedBy      *Teammate  `json:"assessed_by"`
+	AssessmentNotes string     `json:"assessment_notes"`
+
+	// Circumstances What happened, and its cause if known.
+	Circumstances          string              `json:"circumstances"`
+	ClosedAt               *time.Time          `json:"closed_at"`
+	ClosedBy               *Teammate           `json:"closed_by"`
+	Commissioner           *BreachCommissioner `json:"commissioner"`
+	CommissionerReportedOn *openapi_types.Date `json:"commissioner_reported_on"`
+	ContactEmail           string              `json:"contact_email"`
+
+	// ContactName Who answers questions about the breach.
+	ContactName  string             `json:"contact_name"`
+	CreatedAt    time.Time          `json:"created_at"`
+	DiscoveredOn openapi_types.Date `json:"discovered_on"`
+
+	// Encrypted Was the information encrypted?
+	Encrypted        *BreachAnswer       `json:"encrypted"`
+	Export           *BreachExport       `json:"export"`
+	Id               openapi_types.UUID  `json:"id"`
+	Information      []BreachInformation `json:"information"`
+	InformationNotes string              `json:"information_notes"`
+
+	// Malicious Was it taken on purpose?
+	Malicious *BreachAnswer `json:"malicious"`
+
+	// MisuseLikelihood How likely it is to be misused.
+	MisuseLikelihood *BreachLevel        `json:"misuse_likelihood"`
+	NotifiedHow      []BreachNotifiedHow `json:"notified_how"`
+
+	// Number Numbered per workspace, from 1.
+	Number       int32               `json:"number"`
+	OccurredFrom *openapi_types.Date `json:"occurred_from"`
+	OccurredTo   *openapi_types.Date `json:"occurred_to"`
+	PeopleCount  *int32              `json:"people_count"`
+
+	// PeopleCountExact False when people_count is an estimate.
+	PeopleCountExact bool                `json:"people_count_exact"`
+	PeopleNotifiedOn *openapi_types.Date `json:"people_notified_on"`
+
+	// RealRisk The owner's decision: whether the breach creates a real risk of significant harm. Null until decided.
+	RealRisk *bool `json:"real_risk"`
+
+	// Recovered Has it been recovered, or its copies destroyed?
+	Recovered  *BreachAnswer `json:"recovered"`
+	ReportedBy *Teammate     `json:"reported_by"`
+
+	// Sensitivity How sensitive the information is.
+	Sensitivity *BreachLevel `json:"sensitivity"`
+	Status      BreachStatus `json:"status"`
+
+	// StepsTaken What was done to reduce the harm.
+	StepsTaken string    `json:"steps_taken"`
+	Title      string    `json:"title"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+// BreachAnswer defines model for BreachAnswer.
+type BreachAnswer string
+
+// BreachClearableField defines model for BreachClearableField.
+type BreachClearableField string
+
+// BreachCommissioner Which privacy commissioner the breach is reported to: the federal one, Quebec's Commission d'accès à l'information, Alberta's or British Columbia's, another, or none (no law requires it).
+type BreachCommissioner string
+
+// BreachEvent defines model for BreachEvent.
+type BreachEvent struct {
+	Action    BreachEventAction  `json:"action"`
+	Actor     *Teammate          `json:"actor"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Parts For `changed`, which parts changed.
+	Parts []BreachPart `json:"parts"`
+}
+
+// BreachEventAction defines model for BreachEventAction.
+type BreachEventAction string
+
+// BreachEventList defines model for BreachEventList.
+type BreachEventList struct {
+	Data []BreachEvent `json:"data"`
+}
+
+// BreachExport The export that leaked.
+type BreachExport struct {
+	CreatedAt time.Time          `json:"created_at"`
+	CreatedBy *Teammate          `json:"created_by"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// ListId The list exported; null for everyone.
+	ListId *openapi_types.UUID `json:"list_id"`
+
+	// PeopleCount How many people the file held; null if it was never written.
+	PeopleCount *int32 `json:"people_count"`
+}
+
+// BreachInformation A kind of personal information a breach involved.
+type BreachInformation string
+
+// BreachLevel defines model for BreachLevel.
+type BreachLevel string
+
+// BreachNotifiedHow defines model for BreachNotifiedHow.
+type BreachNotifiedHow string
+
+// BreachPage defines model for BreachPage.
+type BreachPage struct {
+	Data []Breach `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// BreachPart A part of a breach record, as a change names it.
+type BreachPart string
+
+// BreachStatus defines model for BreachStatus.
+type BreachStatus string
+
 // Case A case. Everything here is personal data.
 type Case struct {
 	// Agency The government agency involved.
@@ -5417,6 +5817,15 @@ type ReplySocialThreadRequest struct {
 	Text string `json:"text"`
 }
 
+// ReportBreachRequest defines model for ReportBreachRequest.
+type ReportBreachRequest struct {
+	Circumstances *string             `json:"circumstances,omitempty"`
+	DiscoveredOn  openapi_types.Date  `json:"discovered_on"`
+	OccurredFrom  *openapi_types.Date `json:"occurred_from,omitempty"`
+	OccurredTo    *openapi_types.Date `json:"occurred_to,omitempty"`
+	Title         string              `json:"title"`
+}
+
 // RequestMembershipPaymentRequest defines model for RequestMembershipPaymentRequest.
 type RequestMembershipPaymentRequest struct {
 	// Language A language the interface supports.
@@ -6644,6 +7053,39 @@ type UpdateActivityRequest struct {
 	Summary    *string       `json:"summary,omitempty"`
 }
 
+// UpdateBreachRequest defines model for UpdateBreachRequest.
+type UpdateBreachRequest struct {
+	AssessmentNotes *string                 `json:"assessment_notes,omitempty"`
+	Circumstances   *string                 `json:"circumstances,omitempty"`
+	Clear           *[]BreachClearableField `json:"clear,omitempty"`
+
+	// Commissioner Which privacy commissioner the breach is reported to: the federal one, Quebec's Commission d'accès à l'information, Alberta's or British Columbia's, another, or none (no law requires it).
+	Commissioner           *BreachCommissioner `json:"commissioner,omitempty"`
+	CommissionerReportedOn *openapi_types.Date `json:"commissioner_reported_on,omitempty"`
+	ContactEmail           *string             `json:"contact_email,omitempty"`
+	ContactName            *string             `json:"contact_name,omitempty"`
+	DiscoveredOn           *openapi_types.Date `json:"discovered_on,omitempty"`
+	Encrypted              *BreachAnswer       `json:"encrypted,omitempty"`
+
+	// ExportId One of the workspace's exports. When people_count is empty, it takes the export's.
+	ExportId         *openapi_types.UUID  `json:"export_id,omitempty"`
+	Information      *[]BreachInformation `json:"information,omitempty"`
+	InformationNotes *string              `json:"information_notes,omitempty"`
+	Malicious        *BreachAnswer        `json:"malicious,omitempty"`
+	MisuseLikelihood *BreachLevel         `json:"misuse_likelihood,omitempty"`
+	NotifiedHow      *[]BreachNotifiedHow `json:"notified_how,omitempty"`
+	OccurredFrom     *openapi_types.Date  `json:"occurred_from,omitempty"`
+	OccurredTo       *openapi_types.Date  `json:"occurred_to,omitempty"`
+	PeopleCount      *int32               `json:"people_count,omitempty"`
+	PeopleCountExact *bool                `json:"people_count_exact,omitempty"`
+	PeopleNotifiedOn *openapi_types.Date  `json:"people_notified_on,omitempty"`
+	RealRisk         *bool                `json:"real_risk,omitempty"`
+	Recovered        *BreachAnswer        `json:"recovered,omitempty"`
+	Sensitivity      *BreachLevel         `json:"sensitivity,omitempty"`
+	StepsTaken       *string              `json:"steps_taken,omitempty"`
+	Title            *string              `json:"title,omitempty"`
+}
+
 // UpdateCaseRequest At least one change is required.
 type UpdateCaseRequest struct {
 	Agency          *string             `json:"agency,omitempty"`
@@ -7081,6 +7523,9 @@ type ActivityId = openapi_types.UUID
 // ApiKeyId defines model for ApiKeyId.
 type ApiKeyId = openapi_types.UUID
 
+// BreachId defines model for BreachId.
+type BreachId = openapi_types.UUID
+
 // CaseId defines model for CaseId.
 type CaseId = openapi_types.UUID
 
@@ -7490,6 +7935,18 @@ type ListAuditEventsParams struct {
 
 	// EntityId Only events about this one thing.
 	EntityId *openapi_types.UUID `form:"entity_id,omitempty" json:"entity_id,omitempty"`
+}
+
+// ListBreachesParams defines parameters for ListBreaches.
+type ListBreachesParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Status Every breach when left out.
+	Status *BreachStatus `form:"status,omitempty" json:"status,omitempty"`
 }
 
 // ListCaseEmailsParams defines parameters for ListCaseEmails.
@@ -8103,6 +8560,12 @@ type StartBillingCheckoutJSONRequestBody = BillingCheckoutRequest
 // OpenBillingPortalJSONRequestBody defines body for OpenBillingPortal for application/json ContentType.
 type OpenBillingPortalJSONRequestBody = BillingPortalRequest
 
+// ReportBreachJSONRequestBody defines body for ReportBreach for application/json ContentType.
+type ReportBreachJSONRequestBody = ReportBreachRequest
+
+// UpdateBreachJSONRequestBody defines body for UpdateBreach for application/json ContentType.
+type UpdateBreachJSONRequestBody = UpdateBreachRequest
+
 // FileCaseEmailJSONRequestBody defines body for FileCaseEmail for application/json ContentType.
 type FileCaseEmailJSONRequestBody = FileCaseEmailRequest
 
@@ -8507,6 +8970,27 @@ type ServerInterface interface {
 	// OpenBillingPortal Manage the subscription in Stripe
 	// (POST /v1/tenants/{tenant_id}/billing/portal)
 	OpenBillingPortal(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// ListBreaches The workspace's breach records
+	// (GET /v1/tenants/{tenant_id}/breaches)
+	ListBreaches(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListBreachesParams)
+	// ReportBreach Report a possible breach
+	// (POST /v1/tenants/{tenant_id}/breaches)
+	ReportBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetBreach One breach record
+	// (GET /v1/tenants/{tenant_id}/breaches/{breach_id})
+	GetBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId)
+	// UpdateBreach Record a step of a breach
+	// (PATCH /v1/tenants/{tenant_id}/breaches/{breach_id})
+	UpdateBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId)
+	// CloseBreach Close a breach
+	// (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/close)
+	CloseBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId)
+	// ListBreachEvents A breach's history
+	// (GET /v1/tenants/{tenant_id}/breaches/{breach_id}/events)
+	ListBreachEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId)
+	// ReopenBreach Reopen a closed breach
+	// (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/reopen)
+	ReopenBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId)
 	// ListCaseEmails Email forwarded to the team
 	// (GET /v1/tenants/{tenant_id}/case-emails)
 	ListCaseEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseEmailsParams)
@@ -9488,6 +9972,48 @@ func (_ Unimplemented) StartBillingCheckout(w http.ResponseWriter, r *http.Reque
 // OpenBillingPortal Manage the subscription in Stripe
 // (POST /v1/tenants/{tenant_id}/billing/portal)
 func (_ Unimplemented) OpenBillingPortal(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListBreaches The workspace's breach records
+// (GET /v1/tenants/{tenant_id}/breaches)
+func (_ Unimplemented) ListBreaches(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListBreachesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReportBreach Report a possible breach
+// (POST /v1/tenants/{tenant_id}/breaches)
+func (_ Unimplemented) ReportBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetBreach One breach record
+// (GET /v1/tenants/{tenant_id}/breaches/{breach_id})
+func (_ Unimplemented) GetBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateBreach Record a step of a breach
+// (PATCH /v1/tenants/{tenant_id}/breaches/{breach_id})
+func (_ Unimplemented) UpdateBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CloseBreach Close a breach
+// (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/close)
+func (_ Unimplemented) CloseBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListBreachEvents A breach's history
+// (GET /v1/tenants/{tenant_id}/breaches/{breach_id}/events)
+func (_ Unimplemented) ListBreachEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReopenBreach Reopen a closed breach
+// (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/reopen)
+func (_ Unimplemented) ReopenBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12918,6 +13444,275 @@ func (siw *ServerInterfaceWrapper) OpenBillingPortal(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.OpenBillingPortal(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBreaches operation middleware
+func (siw *ServerInterfaceWrapper) ListBreaches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBreachesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBreaches(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportBreach operation middleware
+func (siw *ServerInterfaceWrapper) ReportBreach(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportBreach(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBreach operation middleware
+func (siw *ServerInterfaceWrapper) GetBreach(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "breach_id" -------------
+	var breachId BreachId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "breach_id", chi.URLParam(r, "breach_id"), &breachId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "breach_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBreach(w, r, tenantId, breachId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateBreach operation middleware
+func (siw *ServerInterfaceWrapper) UpdateBreach(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "breach_id" -------------
+	var breachId BreachId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "breach_id", chi.URLParam(r, "breach_id"), &breachId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "breach_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateBreach(w, r, tenantId, breachId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CloseBreach operation middleware
+func (siw *ServerInterfaceWrapper) CloseBreach(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "breach_id" -------------
+	var breachId BreachId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "breach_id", chi.URLParam(r, "breach_id"), &breachId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "breach_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CloseBreach(w, r, tenantId, breachId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBreachEvents operation middleware
+func (siw *ServerInterfaceWrapper) ListBreachEvents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "breach_id" -------------
+	var breachId BreachId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "breach_id", chi.URLParam(r, "breach_id"), &breachId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "breach_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBreachEvents(w, r, tenantId, breachId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReopenBreach operation middleware
+func (siw *ServerInterfaceWrapper) ReopenBreach(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "breach_id" -------------
+	var breachId BreachId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "breach_id", chi.URLParam(r, "breach_id"), &breachId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "breach_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReopenBreach(w, r, tenantId, breachId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21637,6 +22432,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/activities/{activity_id}", wrapper.UpdateActivity)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/breaches", wrapper.ListBreaches)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/breaches", wrapper.ReportBreach)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/breaches/{breach_id}", wrapper.GetBreach)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/breaches/{breach_id}", wrapper.UpdateBreach)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/breaches/{breach_id}/close", wrapper.CloseBreach)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/breaches/{breach_id}/reopen", wrapper.ReopenBreach)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/breaches/{breach_id}/events", wrapper.ListBreachEvents)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/tasks", wrapper.ListTasks)
 	})
 	r.Group(func(r chi.Router) {
@@ -28510,6 +29326,784 @@ func (response OpenBillingPortal500JSONResponse) VisitOpenBillingPortalResponse(
 type OpenBillingPortal503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response OpenBillingPortal503JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreachesRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListBreachesParams
+}
+
+type ListBreachesResponseObject interface {
+	VisitListBreachesResponse(w http.ResponseWriter) error
+}
+
+type ListBreaches200JSONResponse BreachPage
+
+func (response ListBreaches200JSONResponse) VisitListBreachesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreaches400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListBreaches400JSONResponse) VisitListBreachesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreaches401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListBreaches401JSONResponse) VisitListBreachesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreaches403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListBreaches403JSONResponse) VisitListBreachesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreaches404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListBreaches404JSONResponse) VisitListBreachesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreaches500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListBreaches500JSONResponse) VisitListBreachesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreaches503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListBreaches503JSONResponse) VisitListBreachesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportBreachRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *ReportBreachJSONRequestBody
+}
+
+type ReportBreachResponseObject interface {
+	VisitReportBreachResponse(w http.ResponseWriter) error
+}
+
+type ReportBreach201JSONResponse Breach
+
+func (response ReportBreach201JSONResponse) VisitReportBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportBreach400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReportBreach400JSONResponse) VisitReportBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportBreach401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ReportBreach401JSONResponse) VisitReportBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportBreach403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReportBreach403JSONResponse) VisitReportBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportBreach404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ReportBreach404JSONResponse) VisitReportBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportBreach422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ReportBreach422JSONResponse) VisitReportBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportBreach500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ReportBreach500JSONResponse) VisitReportBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportBreach503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ReportBreach503JSONResponse) VisitReportBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreachRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	BreachId BreachId `json:"breach_id"`
+}
+
+type GetBreachResponseObject interface {
+	VisitGetBreachResponse(w http.ResponseWriter) error
+}
+
+type GetBreach200JSONResponse Breach
+
+func (response GetBreach200JSONResponse) VisitGetBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreach400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetBreach400JSONResponse) VisitGetBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreach401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetBreach401JSONResponse) VisitGetBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreach403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetBreach403JSONResponse) VisitGetBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreach404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetBreach404JSONResponse) VisitGetBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreach500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetBreach500JSONResponse) VisitGetBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreach503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetBreach503JSONResponse) VisitGetBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreachRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	BreachId BreachId `json:"breach_id"`
+	Body     *UpdateBreachJSONRequestBody
+}
+
+type UpdateBreachResponseObject interface {
+	VisitUpdateBreachResponse(w http.ResponseWriter) error
+}
+
+type UpdateBreach200JSONResponse Breach
+
+func (response UpdateBreach200JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreach400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateBreach400JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreach401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateBreach401JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreach403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateBreach403JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreach404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateBreach404JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreach409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateBreach409JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreach422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateBreach422JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreach500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateBreach500JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateBreach503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateBreach503JSONResponse) VisitUpdateBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseBreachRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	BreachId BreachId `json:"breach_id"`
+}
+
+type CloseBreachResponseObject interface {
+	VisitCloseBreachResponse(w http.ResponseWriter) error
+}
+
+type CloseBreach200JSONResponse Breach
+
+func (response CloseBreach200JSONResponse) VisitCloseBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseBreach401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CloseBreach401JSONResponse) VisitCloseBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseBreach403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CloseBreach403JSONResponse) VisitCloseBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseBreach404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CloseBreach404JSONResponse) VisitCloseBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseBreach409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CloseBreach409JSONResponse) VisitCloseBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseBreach500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CloseBreach500JSONResponse) VisitCloseBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseBreach503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CloseBreach503JSONResponse) VisitCloseBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreachEventsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	BreachId BreachId `json:"breach_id"`
+}
+
+type ListBreachEventsResponseObject interface {
+	VisitListBreachEventsResponse(w http.ResponseWriter) error
+}
+
+type ListBreachEvents200JSONResponse BreachEventList
+
+func (response ListBreachEvents200JSONResponse) VisitListBreachEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreachEvents401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListBreachEvents401JSONResponse) VisitListBreachEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreachEvents403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListBreachEvents403JSONResponse) VisitListBreachEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreachEvents404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListBreachEvents404JSONResponse) VisitListBreachEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreachEvents500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListBreachEvents500JSONResponse) VisitListBreachEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreachEvents503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListBreachEvents503JSONResponse) VisitListBreachEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenBreachRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	BreachId BreachId `json:"breach_id"`
+}
+
+type ReopenBreachResponseObject interface {
+	VisitReopenBreachResponse(w http.ResponseWriter) error
+}
+
+type ReopenBreach200JSONResponse Breach
+
+func (response ReopenBreach200JSONResponse) VisitReopenBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenBreach401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ReopenBreach401JSONResponse) VisitReopenBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenBreach403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReopenBreach403JSONResponse) VisitReopenBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenBreach404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ReopenBreach404JSONResponse) VisitReopenBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenBreach409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ReopenBreach409JSONResponse) VisitReopenBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenBreach500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ReopenBreach500JSONResponse) VisitReopenBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenBreach503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ReopenBreach503JSONResponse) VisitReopenBreachResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -52195,6 +53789,27 @@ type StrictServerInterface interface {
 	// OpenBillingPortal Manage the subscription in Stripe
 	// (POST /v1/tenants/{tenant_id}/billing/portal)
 	OpenBillingPortal(ctx context.Context, request OpenBillingPortalRequestObject) (OpenBillingPortalResponseObject, error)
+	// ListBreaches The workspace's breach records
+	// (GET /v1/tenants/{tenant_id}/breaches)
+	ListBreaches(ctx context.Context, request ListBreachesRequestObject) (ListBreachesResponseObject, error)
+	// ReportBreach Report a possible breach
+	// (POST /v1/tenants/{tenant_id}/breaches)
+	ReportBreach(ctx context.Context, request ReportBreachRequestObject) (ReportBreachResponseObject, error)
+	// GetBreach One breach record
+	// (GET /v1/tenants/{tenant_id}/breaches/{breach_id})
+	GetBreach(ctx context.Context, request GetBreachRequestObject) (GetBreachResponseObject, error)
+	// UpdateBreach Record a step of a breach
+	// (PATCH /v1/tenants/{tenant_id}/breaches/{breach_id})
+	UpdateBreach(ctx context.Context, request UpdateBreachRequestObject) (UpdateBreachResponseObject, error)
+	// CloseBreach Close a breach
+	// (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/close)
+	CloseBreach(ctx context.Context, request CloseBreachRequestObject) (CloseBreachResponseObject, error)
+	// ListBreachEvents A breach's history
+	// (GET /v1/tenants/{tenant_id}/breaches/{breach_id}/events)
+	ListBreachEvents(ctx context.Context, request ListBreachEventsRequestObject) (ListBreachEventsResponseObject, error)
+	// ReopenBreach Reopen a closed breach
+	// (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/reopen)
+	ReopenBreach(ctx context.Context, request ReopenBreachRequestObject) (ReopenBreachResponseObject, error)
 	// ListCaseEmails Email forwarded to the team
 	// (GET /v1/tenants/{tenant_id}/case-emails)
 	ListCaseEmails(ctx context.Context, request ListCaseEmailsRequestObject) (ListCaseEmailsResponseObject, error)
@@ -54596,6 +56211,208 @@ func (sh *strictHandler) OpenBillingPortal(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(OpenBillingPortalResponseObject); ok {
 		if err := validResponse.VisitOpenBillingPortalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBreaches operation middleware
+func (sh *strictHandler) ListBreaches(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListBreachesParams) {
+	var request ListBreachesRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListBreaches(ctx, request.(ListBreachesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBreaches")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBreachesResponseObject); ok {
+		if err := validResponse.VisitListBreachesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReportBreach operation middleware
+func (sh *strictHandler) ReportBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ReportBreachRequestObject
+
+	request.TenantId = tenantId
+
+	var body ReportBreachJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReportBreach(ctx, request.(ReportBreachRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReportBreach")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReportBreachResponseObject); ok {
+		if err := validResponse.VisitReportBreachResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBreach operation middleware
+func (sh *strictHandler) GetBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	var request GetBreachRequestObject
+
+	request.TenantId = tenantId
+	request.BreachId = breachId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetBreach(ctx, request.(GetBreachRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBreach")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBreachResponseObject); ok {
+		if err := validResponse.VisitGetBreachResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateBreach operation middleware
+func (sh *strictHandler) UpdateBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	var request UpdateBreachRequestObject
+
+	request.TenantId = tenantId
+	request.BreachId = breachId
+
+	var body UpdateBreachJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateBreach(ctx, request.(UpdateBreachRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateBreach")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateBreachResponseObject); ok {
+		if err := validResponse.VisitUpdateBreachResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CloseBreach operation middleware
+func (sh *strictHandler) CloseBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	var request CloseBreachRequestObject
+
+	request.TenantId = tenantId
+	request.BreachId = breachId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CloseBreach(ctx, request.(CloseBreachRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CloseBreach")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CloseBreachResponseObject); ok {
+		if err := validResponse.VisitCloseBreachResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBreachEvents operation middleware
+func (sh *strictHandler) ListBreachEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	var request ListBreachEventsRequestObject
+
+	request.TenantId = tenantId
+	request.BreachId = breachId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListBreachEvents(ctx, request.(ListBreachEventsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBreachEvents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBreachEventsResponseObject); ok {
+		if err := validResponse.VisitListBreachEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReopenBreach operation middleware
+func (sh *strictHandler) ReopenBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	var request ReopenBreachRequestObject
+
+	request.TenantId = tenantId
+	request.BreachId = breachId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReopenBreach(ctx, request.(ReopenBreachRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReopenBreach")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReopenBreachResponseObject); ok {
+		if err := validResponse.VisitReopenBreachResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

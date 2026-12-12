@@ -13,6 +13,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
+	"github.com/Writ-HQ/writ/api/internal/breaches"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/errreport"
@@ -61,6 +62,7 @@ type Handlers struct {
 	Webhooks  *webhooks.Handler
 	Shifts    *shifts.Handler
 	Petitions *petitions.Handler
+	Breaches  *breaches.Handler
 	Starter   *starter.Handler
 	SignIn    *signin.Handler
 }
@@ -89,6 +91,7 @@ type api struct {
 	*webhooksHandler
 	*shiftsHandler
 	*petitionsHandler
+	*breachesHandler
 	*billingHandler
 	*starterHandler
 	*signInHandler
@@ -118,6 +121,7 @@ type (
 	webhooksHandler    = webhooks.Handler
 	shiftsHandler      = shifts.Handler
 	petitionsHandler   = petitions.Handler
+	breachesHandler    = breaches.Handler
 	starterHandler     = starter.Handler
 	signInHandler      = signin.Handler
 )
@@ -196,6 +200,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		webhooksHandler:  h.Webhooks,
 		shiftsHandler:    h.Shifts,
 		petitionsHandler: h.Petitions,
+		breachesHandler:  h.Breaches,
 		billingHandler:   h.Billing,
 		starterHandler:   h.Starter,
 		signInHandler:    h.SignIn,
