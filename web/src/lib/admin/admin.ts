@@ -10,6 +10,8 @@ export const ADMIN_ACTIONS = [
   "workspace.billing_set",
   "workspace.suspended",
   "workspace.unsuspended",
+  "account.closed",
+  "account.access_report",
   "mailing.review_approved",
   "mailing.review_refused",
 ] as const;
@@ -25,6 +27,7 @@ export function adminActionKey(action: string): string | null {
 export const ADMIN_TABS = [
   { key: "overview", href: "/app/admin", d: "M2 13.5h12M4 11V8M8 11V3.5M12 11V6" },
   { key: "workspaces", href: "/app/admin/workspaces", d: "M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z" },
+  { key: "accounts", href: "/app/admin/accounts", d: "M8 2.5a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5zM2.75 13.5c.6-2.6 2.75-4 5.25-4s4.65 1.4 5.25 4" },
   { key: "reviews", href: "/app/admin/reviews", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
   { key: "activity", href: "/app/admin/activity", d: "M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM8 5v3l2 1.5" },
 ] as const;
@@ -97,4 +100,47 @@ export function workspaceFilterParams(f: WorkspaceFilters): URLSearchParams {
   if (f.billing_status) p.set("plan", f.billing_status);
   if (f.suspended !== undefined) p.set("suspended", f.suspended ? "yes" : "no");
   return p;
+}
+
+export const ACCOUNT_STATUSES = ["active", "locked", "closed"] as const satisfies readonly components["schemas"]["AdminAccountStatus"][];
+
+/**
+ * The account list's filters as the URL carries them (decision 0078). The
+ * search text is not one of them: it names people, so it goes to the API
+ * in a body, never a URL.
+ */
+export type AccountFilters = {
+  status?: (typeof ACCOUNT_STATUSES)[number];
+  platform_admin?: boolean;
+  no_workspace?: boolean;
+  cursor?: string;
+};
+
+/** Reads the account list's filters from the URL, keeping only values the API takes. */
+export function accountFilters(sp: Record<string, string | string[] | undefined>): AccountFilters {
+  const out: AccountFilters = {};
+  const status = one(sp.status);
+  if ((ACCOUNT_STATUSES as readonly string[]).includes(status ?? "")) out.status = status as AccountFilters["status"];
+  const admin = one(sp.admin);
+  if (admin === "yes" || admin === "no") out.platform_admin = admin === "yes";
+  const workspace = one(sp.workspace);
+  if (workspace === "none" || workspace === "some") out.no_workspace = workspace === "none";
+  const after = one(sp.after);
+  if (after) out.cursor = after;
+  return out;
+}
+
+/** The filters as URL parameters again, for the pager; the cursor is the pager's own. */
+export function accountFilterParams(f: AccountFilters): URLSearchParams {
+  const p = new URLSearchParams();
+  if (f.status) p.set("status", f.status);
+  if (f.platform_admin !== undefined) p.set("admin", f.platform_admin ? "yes" : "no");
+  if (f.no_workspace !== undefined) p.set("workspace", f.no_workspace ? "none" : "some");
+  return p;
+}
+
+/** The message key for a security event's type, or null for one this version does not word. */
+export function eventKey(type: string, has: (key: string) => boolean): string | null {
+  const key = type.replace(".", "__");
+  return has(key) ? key : null;
 }

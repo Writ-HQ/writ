@@ -11227,6 +11227,272 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts:
+    get:
+      operationId: listAdminAccounts
+      summary: Find accounts
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0078). Accounts, newest first: name, address, language,
+        whether a platform administrator, locked or closed, and on how
+        many live workspaces they are an active member. To search by name
+        or address, use `POST /v1/admin/accounts/search`, which keeps the
+        search text out of the URL. Never what is inside a workspace.
+      tags: [platform]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          description: Only accounts that can sign in (active), that are locked, or that are closed.
+          schema:
+            $ref: "#/components/schemas/AdminAccountStatus"
+        - name: platform_admin
+          in: query
+          description: Only platform administrators (true) or only the others (false).
+          schema:
+            type: boolean
+        - name: no_workspace
+          in: query
+          description: Only accounts on no workspace (true) or only those on one (false).
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of accounts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccountPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts/search:
+    post:
+      operationId: searchAdminAccounts
+      summary: Search accounts
+      description: >-
+        As `GET /v1/admin/accounts`, for accounts whose name or address
+        contains the search text, ignoring case. The text is sent in the
+        body, never in the URL, because URLs are kept in logs and browser
+        history. It changes nothing.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAccountSearch"
+      responses:
+        "200":
+          description: One page of matching accounts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccountPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts/{account_id}:
+    parameters:
+      - $ref: "#/components/parameters/AccountId"
+    get:
+      operationId: getAdminAccount
+      summary: One account, for platform administrators
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0078). The account, the workspaces it is on with its
+        role (names only), and the types and times of its latest 50
+        security events. Nothing inside a workspace; it grants no access
+        to one.
+      tags: [platform]
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccountDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts/{account_id}/lock:
+    parameters:
+      - $ref: "#/components/parameters/AccountId"
+    post:
+      operationId: lockAdminAccount
+      summary: Lock an account
+      description: >-
+        Platform administrators only, whose own account is not locked,
+        who confirmed it is them in the last ten minutes
+        (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it
+        gave; `400 sign_in_expired` means confirm again) (decision 0078).
+        Every request the account makes is refused with
+        `account_disabled` until it is unlocked. The reason, at most 200
+        characters, goes to the account's security events and the admin
+        panel's activity. Locking a locked account changes nothing. `409
+        account_closed` for a closed account, `409 conflict` for one's
+        own. `503 provider_not_configured` on a server that does not run
+        Writ's own sign-in, which confirming needs.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAccountAction"
+      responses:
+        "204":
+          description: Locked.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts/{account_id}/unlock:
+    parameters:
+      - $ref: "#/components/parameters/AccountId"
+    post:
+      operationId: unlockAdminAccount
+      summary: Unlock an account
+      description: As locking, the other way.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAccountAction"
+      responses:
+        "204":
+          description: Unlocked.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts/{account_id}/close:
+    parameters:
+      - $ref: "#/components/parameters/AccountId"
+    post:
+      operationId: closeAdminAccount
+      summary: Close an account
+      description: >-
+        Platform administrators only, with the same confirmation as
+        locking (decision 0078). Takes the account off every workspace
+        (recorded in each workspace's audit log as a removal), closes it
+        at the identity provider (providers' accounts disconnected, name
+        and address replaced with placeholders, deactivated), then locks
+        it in Writ and removes its name, address and picture; its id
+        stays, so what it did in workspaces still reads. The reason goes
+        to the admin panel's activity. Cannot be undone. `409 last_owner`
+        while it is the only owner of a workspace, `409 account_closed`
+        once closed, `409 conflict` for one's own account or a platform
+        administrator's. `503 service_unavailable` when the identity
+        provider cannot be reached: closing again finishes.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAccountAction"
+      responses:
+        "204":
+          description: Closed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/accounts/{account_id}/access-report:
+    parameters:
+      - $ref: "#/components/parameters/AccountId"
+    post:
+      operationId: createAdminAccountAccessReport
+      summary: What Writ holds about an account
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0078). For a person's request to see what Writ holds
+        about their account (not what workspaces hold about them, which
+        each workspace answers): the account, its workspaces and roles,
+        the workspaces it created, the terms it agreed to and all its
+        security events with their details. Recorded in the admin panel's
+        activity before it is read.
+      tags: [platform]
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccountReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /healthz:
     get:
       operationId: getHealthz
@@ -11289,6 +11555,14 @@ components:
         A workspace's ID, for platform administrators. Not `tenant_id`:
         these operations need no membership of the workspace and grant
         none.
+      schema:
+        type: string
+        format: uuid
+    AccountId:
+      name: account_id
+      in: path
+      required: true
+      description: An account's ID, for platform administrators.
       schema:
         type: string
         format: uuid
@@ -14685,6 +14959,7 @@ components:
         - breach_closed
         - breach_incomplete
         - workspace_suspended
+        - account_closed
     ErrorDetailCode:
       type: string
       description: >-
@@ -19578,6 +19853,205 @@ components:
           description: >-
             Why, in the administrator's own words, such as a ticket
             number. Kept in the admin panel's activity only; never
+            personal data.
+        confirmation:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: The state `/v1/me/sign-in-methods/confirm` gave once it was done.
+    AdminAccountStatus:
+      type: string
+      description: Active can sign in; locked is locked and not closed; closed is closed for good.
+      enum: [active, locked, closed]
+    AdminAccount:
+      type: object
+      description: An account as the admin panel lists it (decision 0078).
+      required: [id, display_name, email, locale, platform_admin, status, locked_at, closed_at, created_at, workspaces]
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          description: Empty once closed.
+        email:
+          type: string
+          description: Empty until the identity provider has supplied a verified address, and once closed.
+        locale:
+          type: string
+          enum: [en, fr]
+        platform_admin:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/AdminAccountStatus"
+        locked_at:
+          type: [string, "null"]
+          format: date-time
+        closed_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        workspaces:
+          type: integer
+          format: int64
+          description: Live workspaces it is an active member of.
+    AdminAccountPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAccount"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    AdminAccountWorkspace:
+      type: object
+      description: A live workspace an account is on.
+      required: [workspace, role, status, sole_owner, joined_at]
+      properties:
+        workspace:
+          $ref: "#/components/schemas/AdminWorkspaceName"
+        role:
+          $ref: "#/components/schemas/Role"
+        status:
+          type: string
+          enum: [active, invited, suspended]
+        sole_owner:
+          type: boolean
+          description: Its only active owner; closing the account waits for another.
+        joined_at:
+          type: string
+          format: date-time
+    AdminAccountEvent:
+      type: object
+      description: A security event of an account, its type and time.
+      required: [id, type, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: Such as `account.disabled` or `sign_in_method.added`; new types may be added.
+        created_at:
+          type: string
+          format: date-time
+    AdminAccountDetail:
+      type: object
+      required: [account, workspaces, events]
+      properties:
+        account:
+          $ref: "#/components/schemas/AdminAccount"
+        workspaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAccountWorkspace"
+        events:
+          type: array
+          description: The latest 50, newest first.
+          items:
+            $ref: "#/components/schemas/AdminAccountEvent"
+    AdminAccountReport:
+      type: object
+      description: What Writ holds about an account, for the person's access request.
+      required: [account, workspaces, created_workspaces, terms, events, generated_at]
+      properties:
+        account:
+          $ref: "#/components/schemas/AdminAccount"
+        workspaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAccountWorkspace"
+        created_workspaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAccountCreation"
+        terms:
+          type: array
+          description: Each version of the terms it agreed to, oldest first.
+          items:
+            $ref: "#/components/schemas/AdminAccountTerms"
+        events:
+          type: array
+          description: Every security event Writ still keeps, newest first.
+          items:
+            $ref: "#/components/schemas/AdminAccountReportEvent"
+        generated_at:
+          type: string
+          format: date-time
+    AdminAccountCreation:
+      type: object
+      description: A workspace an account created.
+      required: [workspace, trial, created_at]
+      properties:
+        workspace:
+          $ref: "#/components/schemas/AdminWorkspaceName"
+        trial:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    AdminAccountTerms:
+      type: object
+      required: [version, accepted_at]
+      properties:
+        version:
+          type: string
+        accepted_at:
+          type: string
+          format: date-time
+    AdminAccountReportEvent:
+      type: object
+      required: [id, type, details, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+          description: What the event recorded, such as the method or who locked it and why.
+        created_at:
+          type: string
+          format: date-time
+    AdminAccountSearch:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Part of the account's name or address.
+        status:
+          $ref: "#/components/schemas/AdminAccountStatus"
+        platform_admin:
+          type: boolean
+        no_workspace:
+          type: boolean
+        cursor:
+          type: string
+          maxLength: 500
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+    AdminAccountAction:
+      type: object
+      required: [reason, confirmation]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: >-
+            Why, in the administrator's own words, such as a ticket
+            number; at most 200 characters to lock or unlock. Never
             personal data.
         confirmation:
           type: string

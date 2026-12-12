@@ -275,9 +275,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// Suspending a workspace asks the administrator to confirm who they
 	// are through Writ's own sign-in, and emails its owners when Writ
 	// sends email (decision 0077).
+	// Closing an account also closes it at Zitadel through the same
+	// login client (decision 0078).
 	var confirmer platform.Confirmer
+	var closer platform.Provider
 	if signInService != nil {
-		confirmer = signInService
+		confirmer, closer = signInService, signInService
 	}
 	var notices jobs.Inserter
 	if cfg.MailFrom != "" {
@@ -316,7 +319,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),
 		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(auth.NewSignInMethods(pool)),
 		// The admin panel (decision 0076).
-		Platform: platform.NewHandler(pool, confirmer, notices),
+		Platform: platform.NewHandler(pool, confirmer, notices).WithAccounts(tenantService, closer),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

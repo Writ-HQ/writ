@@ -74,7 +74,7 @@ export function EmailChange({ email, change }: { email: string; change: Change }
   const words = (error: NonNullable<MethodsView["error"]>) => {
     if (error === "invalid") return t("emailInvalid");
     if (error === "confirm_failed" || error === "expired") return tm(`errors.${error}`);
-    if (error === "last") return tm("errors.invalid");
+    if (error === "last" || error === "last_owner" || error === "account_closed" || error === "conflict") return tm("errors.invalid");
     return te(error);
   };
 

@@ -40,6 +40,8 @@ const (
 	WorkspaceBillingSet   Action = "workspace.billing_set"
 	WorkspaceSuspended    Action = "workspace.suspended"
 	WorkspaceUnsuspended  Action = "workspace.unsuspended"
+	AccountClosed         Action = "account.closed"
+	AccountAccessReport   Action = "account.access_report"
 	MailingReviewApproved Action = "mailing.review_approved"
 	MailingReviewRefused  Action = "mailing.review_refused"
 )

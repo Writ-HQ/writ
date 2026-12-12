@@ -138,6 +138,9 @@ const (
 	// WorkspaceSuspended: Writ has suspended the workspace, so it can be
 	// read and exported but not changed (403, decision 0077).
 	WorkspaceSuspended Code = oapi.ErrorCodeWorkspaceSuspended
+	// AccountClosed: the account was closed for good, so it can no longer
+	// be locked, unlocked or closed (409, decision 0078).
+	AccountClosed Code = oapi.ErrorCodeAccountClosed
 )
 
 // Codes lists every error code.
@@ -187,6 +190,7 @@ var Codes = []Code{
 	BreachClosed,
 	BreachIncomplete,
 	WorkspaceSuspended,
+	AccountClosed,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

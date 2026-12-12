@@ -13,6 +13,103 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const isPlatformAdmin = `-- name: IsPlatformAdmin :one
+SELECT is_platform_admin()::boolean AS admin
+`
+
+func (q *Queries) IsPlatformAdmin(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, isPlatformAdmin)
+	var admin bool
+	err := row.Scan(&admin)
+	return admin, err
+}
+
+const platformAccountCreations = `-- name: PlatformAccountCreations :many
+SELECT tenant_id::uuid AS tenant_id, name::text AS name, kind::text AS kind, trial::boolean AS trial,
+	created_at::timestamptz AS created_at
+FROM platform_account_creations($1::uuid)
+`
+
+type PlatformAccountCreationsRow struct {
+	TenantID  uuid.UUID
+	Name      string
+	Kind      string
+	Trial     bool
+	CreatedAt time.Time
+}
+
+func (q *Queries) PlatformAccountCreations(ctx context.Context, userID uuid.UUID) ([]PlatformAccountCreationsRow, error) {
+	rows, err := q.db.Query(ctx, platformAccountCreations, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlatformAccountCreationsRow{}
+	for rows.Next() {
+		var i PlatformAccountCreationsRow
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.Name,
+			&i.Kind,
+			&i.Trial,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const platformAccountWorkspaces = `-- name: PlatformAccountWorkspaces :many
+SELECT tenant_id::uuid AS tenant_id, name::text AS name, kind::text AS kind, member_id::uuid AS member_id,
+	role::text AS role, status::text AS status, sole_owner::boolean AS sole_owner, joined_at::timestamptz AS joined_at
+FROM platform_account_workspaces($1::uuid)
+`
+
+type PlatformAccountWorkspacesRow struct {
+	TenantID  uuid.UUID
+	Name      string
+	Kind      string
+	MemberID  uuid.UUID
+	Role      string
+	Status    string
+	SoleOwner bool
+	JoinedAt  time.Time
+}
+
+func (q *Queries) PlatformAccountWorkspaces(ctx context.Context, userID uuid.UUID) ([]PlatformAccountWorkspacesRow, error) {
+	rows, err := q.db.Query(ctx, platformAccountWorkspaces, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlatformAccountWorkspacesRow{}
+	for rows.Next() {
+		var i PlatformAccountWorkspacesRow
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.Name,
+			&i.Kind,
+			&i.MemberID,
+			&i.Role,
+			&i.Status,
+			&i.SoleOwner,
+			&i.JoinedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const platformTenantNames = `-- name: PlatformTenantNames :many
 SELECT id::uuid AS id, name::text AS name, kind::text AS kind
 FROM platform_tenant_names($1::uuid[])

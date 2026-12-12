@@ -46,6 +46,46 @@ func (q *Queries) ActiveRolesOf(ctx context.Context, userIds []uuid.UUID) ([]Act
 	return items, nil
 }
 
+const closingMembershipsForUpdate = `-- name: ClosingMembershipsForUpdate :many
+SELECT id, tenant_id, user_id, role, status, created_at, updated_at, deleted_at FROM memberships
+WHERE user_id = $1
+  AND tenant_id = current_tenant_id()
+  AND deleted_at IS NULL
+FOR UPDATE
+`
+
+// ClosingMembershipsForUpdate locks every membership the user still has
+// in the current tenant (active, suspended or invited), for closing their
+// account (decision 0078). Call it holding the tenant's lock.
+func (q *Queries) ClosingMembershipsForUpdate(ctx context.Context, userID uuid.UUID) ([]Membership, error) {
+	rows, err := q.db.Query(ctx, closingMembershipsForUpdate, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Membership{}
+	for rows.Next() {
+		var i Membership
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.UserID,
+			&i.Role,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countActiveMembersAmong = `-- name: CountActiveMembersAmong :one
 SELECT count(*) FROM memberships
 WHERE tenant_id = current_tenant_id()

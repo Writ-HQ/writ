@@ -1536,7 +1536,8 @@ func TestProvisionUser(t *testing.T) {
 		// platform_user_names (TestPlatformAuditLogIsForAdminsAndAppendOnly),
 		// and set_tenant_suspended, platform_workspaces, platform_workspace,
 		// platform_people_count and platform_mailings_sent
-		// (TestWorkspaceSuspensionIsLockedDown).
+		// (TestWorkspaceSuspensionIsLockedDown), and the account functions
+		// of migration 00090 (TestAccountAdminIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1545,7 +1546,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "live_tenants", "mailings_in_review", "platform_account_counts", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "review_mailing", "set_account_disabled", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
+		want := []string{"automatic_messages_on", "close_account", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "live_tenants", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "review_mailing", "set_account_disabled", "set_account_locked", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}
@@ -3163,6 +3164,193 @@ func TestWorkspaceSuspensionIsLockedDown(t *testing.T) {
 		})
 		if err != nil {
 			t.Fatal(err)
+		}
+	})
+}
+
+func TestAccountAdminIsLockedDown(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	admin := f.a.user.ID
+	other := provisionUser(t).ID
+	if _, err := db.Superuser.Exec(ctx, "UPDATE users SET platform_admin = true WHERE id = ANY($1)", []uuid.UUID{admin, other}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = db.Superuser.Exec(context.Background(), "UPDATE users SET platform_admin = false WHERE id = ANY($1)", []uuid.UUID{admin, other})
+	})
+	target := provisionUser(t)
+
+	locked := func(user, account uuid.UUID, on bool, reason string) (found, changed bool, err error) {
+		err = inUser(t, user, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT found, changed FROM set_account_locked($1, $2, $3)", account, on, reason).Scan(&found, &changed)
+		})
+		return found, changed, err
+	}
+	closeAs := func(user, account uuid.UUID, reason string) (result string, err error) {
+		err = inUser(t, user, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT close_account($1, $2)", account, reason).Scan(&result)
+		})
+		return result, err
+	}
+	events := func(account uuid.UUID, kind string) int {
+		var n int
+		if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM security_events WHERE user_id = $1 AND event_type = $2", account, kind).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	t.Run("the API role cannot set closed_at itself", func(t *testing.T) {
+		err := inUser(t, target.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "UPDATE users SET closed_at = now() WHERE id = $1", target.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("anyone but an administrator is refused", func(t *testing.T) {
+		user := f.b.user.ID
+		_, _, err := locked(user, target.ID, true, "ticket 1")
+		requireSQLState(t, err, insufficientPrivilege)
+		_, err = closeAs(user, target.ID, "ticket 1")
+		requireSQLState(t, err, insufficientPrivilege)
+		id := "'" + target.ID.String() + "'"
+		for _, q := range []string{
+			"SELECT count(*) FROM platform_accounts(NULL, NULL, NULL, NULL, NULL, 10)",
+			"SELECT count(*) FROM platform_account(" + id + ")",
+			"SELECT count(*) FROM platform_account_workspaces(" + id + ")",
+			"SELECT count(*) FROM platform_account_events(" + id + ", 10)",
+			"SELECT count(*) FROM platform_account_terms(" + id + ")",
+			"SELECT count(*) FROM platform_account_creations(" + id + ")",
+		} {
+			err := inUser(t, user, func(tx pgx.Tx) error {
+				var n int64
+				return tx.QueryRow(ctx, q).Scan(&n)
+			})
+			requireSQLState(t, err, insufficientPrivilege)
+		}
+	})
+
+	t.Run("an administrator reads accounts and their workspaces, and the user setting is put back", func(t *testing.T) {
+		err := inUser(t, admin, func(tx pgx.Tx) error {
+			var n, workspaces int64
+			if err := tx.QueryRow(ctx, "SELECT count(*), max(workspaces) FROM platform_accounts($1, 'active', false, true, NULL, 10)", *target.Email).Scan(&n, &workspaces); err != nil {
+				return err
+			}
+			if n != 1 || workspaces != 0 {
+				t.Errorf("listed %d with %d workspaces, want 1 with 0", n, workspaces)
+			}
+			var tenant uuid.UUID
+			if err := tx.QueryRow(ctx, "SELECT tenant_id FROM platform_account_workspaces($1)", f.b.user.ID).Scan(&tenant); err != nil {
+				return err
+			}
+			if tenant != f.b.tenant.ID {
+				t.Errorf("workspace = %v, want %v", tenant, f.b.tenant.ID)
+			}
+			var provisioned int
+			if err := tx.QueryRow(ctx, "SELECT count(*) FROM platform_account_events($1, 10) WHERE event_type = 'user.provisioned'", target.ID).Scan(&provisioned); err != nil {
+				return err
+			}
+			if provisioned != 1 {
+				t.Errorf("user.provisioned events = %d, want 1", provisioned)
+			}
+			var user string
+			if err := tx.QueryRow(ctx, "SELECT current_setting('app.user_id')").Scan(&user); err != nil {
+				return err
+			}
+			if user != admin.String() {
+				t.Errorf("app.user_id = %q after the calls, want the caller", user)
+			}
+			// Nothing else of the account is readable as the caller.
+			var leaked int
+			if err := tx.QueryRow(ctx, "SELECT count(*) FROM security_events WHERE user_id = $1", target.ID).Scan(&leaked); err != nil {
+				return err
+			}
+			if leaked != 0 {
+				t.Errorf("the administrator reads %d of the account's events directly", leaked)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("an administrator locks and unlocks by id, recorded as the account's", func(t *testing.T) {
+		_, _, err := locked(admin, target.ID, true, " ")
+		requireSQLState(t, err, "23514")
+		_, _, err = locked(admin, admin, true, "ticket 2")
+		requireSQLState(t, err, "WRT01")
+		if found, changed, err := locked(admin, target.ID, true, "ticket 2"); err != nil || !found || !changed {
+			t.Fatalf("locking: found=%v changed=%v err=%v", found, changed, err)
+		}
+		if _, changed, err := locked(admin, target.ID, true, "ticket 2"); err != nil || changed {
+			t.Fatalf("locking twice: changed=%v err=%v", changed, err)
+		}
+		if found, _, err := locked(admin, uuid.New(), true, "ticket 2"); err != nil || found {
+			t.Fatalf("an unknown account: found=%v err=%v", found, err)
+		}
+		var by string
+		if err := db.Superuser.QueryRow(ctx, "SELECT metadata->>'by' FROM security_events WHERE user_id = $1 AND event_type = 'account.disabled'", target.ID).Scan(&by); err != nil {
+			t.Fatal(err)
+		}
+		if by != admin.String() {
+			t.Errorf("locked by %q, want the administrator", by)
+		}
+		if _, changed, err := locked(admin, target.ID, false, "ticket 3"); err != nil || !changed {
+			t.Fatalf("unlocking: changed=%v err=%v", changed, err)
+		}
+	})
+
+	t.Run("closing waits for no workspace and spares administrators", func(t *testing.T) {
+		if r, err := closeAs(admin, f.b.user.ID, "ticket 4"); err != nil || r != "on_a_workspace" {
+			t.Fatalf("on a workspace: %q, %v", r, err)
+		}
+		if r, err := closeAs(admin, other, "ticket 4"); err != nil || r != "platform_admin" {
+			t.Fatalf("an administrator: %q, %v", r, err)
+		}
+		if r, err := closeAs(admin, uuid.New(), "ticket 4"); err != nil || r != "not_found" {
+			t.Fatalf("unknown: %q, %v", r, err)
+		}
+		_, err := closeAs(admin, admin, "ticket 4")
+		requireSQLState(t, err, "WRT01")
+		_, err = closeAs(admin, target.ID, "")
+		requireSQLState(t, err, "23514")
+	})
+
+	t.Run("closing blanks the account, locks it and records it once", func(t *testing.T) {
+		if r, err := closeAs(admin, target.ID, "ticket 5"); err != nil || r != "closed" {
+			t.Fatalf("closing: %q, %v", r, err)
+		}
+		var email *string
+		var name string
+		var closed, disabled bool
+		if err := db.Superuser.QueryRow(ctx, "SELECT email, display_name, closed_at IS NOT NULL, disabled_at IS NOT NULL FROM users WHERE id = $1", target.ID).
+			Scan(&email, &name, &closed, &disabled); err != nil {
+			t.Fatal(err)
+		}
+		if email != nil || name != "" || !closed || !disabled {
+			t.Errorf("after closing: email=%v name=%q closed=%v disabled=%v", email, name, closed, disabled)
+		}
+		if n := events(target.ID, "account.closed"); n != 1 {
+			t.Errorf("account.closed events = %d, want 1", n)
+		}
+		if n := events(target.ID, "account.disabled"); n != 2 {
+			t.Errorf("account.disabled events = %d, want 2 (locked, then closed)", n)
+		}
+		if r, err := closeAs(admin, target.ID, "ticket 5"); err != nil || r != "already_closed" {
+			t.Fatalf("closing twice: %q, %v", r, err)
+		}
+		if _, changed, err := locked(admin, target.ID, false, "ticket 6"); err != nil || changed {
+			t.Fatalf("unlocking a closed account: changed=%v err=%v", changed, err)
+		}
+		var listed int
+		err := inUser(t, admin, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT count(*) FROM platform_accounts(NULL, 'closed', NULL, NULL, NULL, 100) WHERE id = $1", target.ID).Scan(&listed)
+		})
+		if err != nil || listed != 1 {
+			t.Fatalf("the closed filter listed it %d times: %v", listed, err)
 		}
 	})
 }

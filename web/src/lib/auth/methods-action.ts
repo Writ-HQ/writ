@@ -47,6 +47,15 @@ export async function runOwnMethodsStep(locale: Locale, here: string, prev: Meth
             }),
           ),
         ),
+      account: async (account, action, body) =>
+        checked(
+          await callApi<unknown>(() => {
+            const options = { params: { path: { account_id: account } }, body };
+            if (action === "lock") return api.POST("/v1/admin/accounts/{account_id}/lock", options);
+            if (action === "unlock") return api.POST("/v1/admin/accounts/{account_id}/unlock", options);
+            return api.POST("/v1/admin/accounts/{account_id}/close", options);
+          }),
+        ),
       state: (kind) => jar.get(cookie(kind).name)?.value,
       saveState: (kind, state) => {
         const c = cookie(kind);

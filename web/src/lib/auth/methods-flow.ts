@@ -6,7 +6,8 @@ import { setupView } from "./setup-view";
 
 // Changing one's own sign-in methods in Settings (decision 0069, phase
 // 2b), one's own address on the profile page (decision 0071), and a
-// platform admin suspending a workspace (decision 0077), apart
+// platform admin suspending a workspace (decision 0077) or locking,
+// unlocking or closing an account (decision 0078), apart
 // from Next.js so that it can be tested. The API decides
 // everything: it asks who the person is before any change, and its
 // answers come back as sealed states kept in two cookies, one while it is
@@ -21,9 +22,15 @@ export type Wanted =
   | { action: "remove"; method: SetupMethod | "provider"; id?: string }
   | { action: "email"; email: string; language: "en" | "fr" }
   | { action: "suspend"; workspace: string; reason: string }
-  | { action: "unsuspend"; workspace: string; reason: string };
+  | { action: "unsuspend"; workspace: string; reason: string }
+  | { action: "lock"; account: string; reason: string }
+  | { action: "unlock"; account: string; reason: string }
+  | { action: "close"; account: string; reason: string };
 
-export type MethodsError = SignInError | "last" | "confirm_failed";
+/** What a platform admin may do to an account, and the most each reason may hold. */
+const ACCOUNT_REASON = { lock: 200, unlock: 200, close: 500 } as const;
+
+export type MethodsError = SignInError | "last" | "confirm_failed" | "last_owner" | "account_closed" | "conflict";
 
 export type MethodsView = {
   /** idle: the list. The rest are asked in a dialog; email_code is the code sent to a new address. */
@@ -35,7 +42,7 @@ export type MethodsView = {
   setup?: SetupView;
   error?: MethodsError;
   /** With idle: what was just done. */
-  done?: "added" | "removed" | "email_changed" | "suspended" | "unsuspended";
+  done?: "added" | "removed" | "email_changed" | "suspended" | "unsuspended" | "locked" | "unlocked" | "closed";
 };
 
 /** Where a sealed state is kept: while confirming, once confirmed, and while a new address waits for its code. */
@@ -49,6 +56,7 @@ export type MethodsDeps = {
   startEmail: (body: Schemas["EmailChangeRequest"]) => Promise<ApiResult<Schemas["EmailChangeStarted"]>>;
   finishEmail: (body: Schemas["EmailChangeFinish"]) => Promise<ApiResult<unknown>>;
   suspend: (workspace: string, suspended: boolean, body: Schemas["WorkspaceSuspension"]) => Promise<ApiResult<unknown>>;
+  account: (account: string, action: "lock" | "unlock" | "close", body: Schemas["AdminAccountAction"]) => Promise<ApiResult<unknown>>;
   state: (kind: StateKind) => string | undefined;
   saveState: (kind: StateKind, state: string) => void;
   clearState: (kind: StateKind) => void;
@@ -97,6 +105,11 @@ function readWanted(form: FormData): Wanted | undefined {
     const reason = String(form.get("reason") ?? "").trim();
     return UUID.test(workspace) && reason && [...reason].length <= 500 ? { action, workspace, reason } : undefined;
   }
+  if (action === "lock" || action === "unlock" || action === "close") {
+    const account = String(form.get("account") ?? "");
+    const reason = String(form.get("reason") ?? "").trim();
+    return UUID.test(account) && reason && [...reason].length <= ACCOUNT_REASON[action] ? { action, account, reason } : undefined;
+  }
   const method = form.get("method");
   const id = form.get("id");
   if (action === "email") {
@@ -126,6 +139,11 @@ async function change(deps: MethodsDeps, wanted: Wanted, confirmedNow = false): 
     if (!result.ok) return refusedChange(deps, wanted, result, confirmedNow);
     return { step: "idle", done: suspended ? "suspended" : "unsuspended" };
   }
+  if (wanted.action === "lock" || wanted.action === "unlock" || wanted.action === "close") {
+    const result = await deps.account(wanted.account, wanted.action, { reason: wanted.reason, confirmation: state });
+    if (!result.ok) return refusedChange(deps, wanted, result, confirmedNow);
+    return { step: "idle", done: wanted.action === "lock" ? "locked" : wanted.action === "unlock" ? "unlocked" : "closed" };
+  }
   if (wanted.action === "add") {
     const result = await deps.add({ state, method: wanted.method });
     if (!result.ok) return refusedChange(deps, wanted, result, confirmedNow);
@@ -142,6 +160,7 @@ type Failure = Extract<ApiResult<unknown>, { ok: false }>;
 
 async function refusedChange(deps: MethodsDeps, wanted: Wanted, failure: Failure, confirmedNow: boolean): Promise<MethodsView> {
   if (failure.code === "last_sign_in_method") return { step: "idle", error: "last" };
+  if (failure.code === "last_owner" || failure.code === "account_closed" || failure.code === "conflict") return { step: "idle", error: failure.code };
   if (failure.code === "sign_in_expired") {
     deps.clearState("confirmed");
     if (!confirmedNow) return confirm(deps, {}, wanted);

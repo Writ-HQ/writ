@@ -1,11 +1,25 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import en from "../../../messages/en.json";
 import fr from "../../../messages/fr.json";
-import { ADMIN_ACTIONS, ADMIN_TABS, ADMIN_TIME, BILLING_STATUSES, WORKSPACE_KINDS, activeAdminTab, adminActionKey, inAdminPanel, workspaceFilterParams, workspaceFilters } from "./admin";
+import {
+  ADMIN_ACTIONS,
+  ADMIN_TABS,
+  ADMIN_TIME,
+  BILLING_STATUSES,
+  WORKSPACE_KINDS,
+  accountFilterParams,
+  accountFilters,
+  activeAdminTab,
+  adminActionKey,
+  eventKey,
+  inAdminPanel,
+  workspaceFilterParams,
+  workspaceFilters,
+} from "./admin";
 
 describe("the admin panel's wording", () => {
   it("knows every action the API records", () => {
@@ -33,6 +47,7 @@ describe("the admin panel's wording", () => {
     expect(activeAdminTab("/app/admin")).toBe("overview");
     expect(activeAdminTab("/app/admin/reviews")).toBe("reviews");
     expect(activeAdminTab("/app/admin/workspaces/01a26996-86f9-7e50-a72d-4fbbad2d4456")).toBe("workspaces");
+    expect(activeAdminTab("/app/admin/accounts/01a266ec-f789-788f-8c6f-e5c19a7d7c70/report")).toBe("accounts");
     expect(activeAdminTab("/app/admin/activity")).toBe("activity");
     expect(activeAdminTab("/app/admin/activity/x")).toBe("activity");
     expect(activeAdminTab("/app/settings")).toBeNull();
@@ -74,6 +89,42 @@ describe("the workspace list's filters", () => {
     for (const messages of [en, fr]) {
       for (const k of WORKSPACE_KINDS) expect(messages.App.newWorkspace.kinds[k], k).toBeTruthy();
       for (const s of BILLING_STATUSES) expect(messages.App.billing.status[s], s).toBeTruthy();
+    }
+  });
+});
+
+describe("the account list's filters", () => {
+  it("keeps only what the API takes, and never a search", () => {
+    expect(accountFilters({ status: "locked", admin: "no", workspace: "none", after: "c-1", q: "someone@example.test" })).toEqual({
+      status: "locked",
+      platform_admin: false,
+      no_workspace: true,
+      cursor: "c-1",
+    });
+    expect(accountFilters({ status: "gone", admin: "maybe", workspace: ["some", "none"] })).toEqual({ no_workspace: false });
+  });
+
+  it("writes them back for the pager", () => {
+    expect(accountFilterParams({ status: "closed", platform_admin: true, no_workspace: false, cursor: "c-1" }).toString()).toBe("status=closed&admin=yes&workspace=some");
+  });
+});
+
+describe("an account's security events", () => {
+  it("words every type the database allows, in both languages", () => {
+    const dir = join(__dirname, "../../../../api/db/migrations");
+    const last = readdirSync(dir)
+      .filter((f) => readFileSync(join(dir, f), "utf8").includes("security_events_event_type_check"))
+      .sort()
+      .at(-1)!;
+    const up = readFileSync(join(dir, last), "utf8").split("-- +goose Down")[0] ?? "";
+    const check = up.slice(up.lastIndexOf("security_events_event_type_check"));
+    const types = [...check.slice(0, check.indexOf("));")).matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1] ?? "");
+    expect(types).toContain("account.closed");
+    for (const messages of [en, fr]) {
+      const worded = messages.App.admin.accounts.eventTypes as Record<string, string>;
+      const has = (key: string) => key in worded;
+      for (const type of types) expect(eventKey(type, has), type).not.toBeNull();
+      expect(eventKey("something.new", has)).toBeNull();
     }
   });
 });

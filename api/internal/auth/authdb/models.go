@@ -40,4 +40,5 @@ type User struct {
 	DisabledAt      *time.Time
 	PlatformAdmin   bool
 	Avatar          *string
+	ClosedAt        *time.Time
 }
