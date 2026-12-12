@@ -214,7 +214,7 @@ func (s *Service) SetRiding(ctx context.Context, user auth.User, m tenants.Membe
 			}
 			return err
 		}
-		if err := q.SetRiding(ctx, geodb.SetRidingParams{DistrictID: districtID, ChosenBy: uuid.NullUUID{UUID: user.ID, Valid: true}}); err != nil {
+		if err := q.SetRiding(ctx, geodb.SetRidingParams{DistrictID: uuid.NullUUID{UUID: districtID, Valid: true}, ChosenBy: uuid.NullUUID{UUID: user.ID, Valid: true}}); err != nil {
 			return err
 		}
 		if err := audit.Record(ctx, tx, audit.Event{
@@ -236,7 +236,7 @@ func (s *Service) ClearRiding(ctx context.Context, user auth.User, m tenants.Mem
 		return err
 	}
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		n, err := geodb.New(tx).ClearRiding(ctx)
+		n, err := geodb.New(tx).ClearRiding(ctx, uuid.NullUUID{UUID: user.ID, Valid: true})
 		if err != nil || n == 0 {
 			return err
 		}

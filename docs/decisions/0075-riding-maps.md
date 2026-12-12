@@ -73,7 +73,10 @@ behind it without changing anything else.
 - **Tenant tables** (`household_points`, `household_districts`,
   `place_scans`, `tenant_ridings`), under forced row-level security on
   the tenant, with cross-tenant tests. A point is removed with its
-  household (foreign key), so the purge needs nothing new. The point's
+  household (foreign key), so the purge needs nothing new. As
+  everywhere, the API role deletes nothing: a household outside every
+  riding of a set keeps a row with no district, and clearing the riding
+  empties it. The point's
   coordinates are never returned by the API.
 - **The job.** `geo.scan` runs every ten minutes and queues `geo.place`
   for each live tenant (through `live_tenants()`, a tenants function).

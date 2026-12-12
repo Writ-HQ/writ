@@ -63,7 +63,7 @@ FROM electoral_districts d JOIN district_sets s ON s.id = d.set_id
 WHERE d.id = $1;
 
 -- name: GetRiding :one
-SELECT * FROM tenant_ridings WHERE tenant_id = current_tenant_id();
+SELECT tenant_id, district_id::uuid AS district_id FROM tenant_ridings WHERE tenant_id = current_tenant_id() AND district_id IS NOT NULL;
 
 -- name: SetRiding :exec
 INSERT INTO tenant_ridings (tenant_id, district_id, chosen_by)
@@ -71,7 +71,7 @@ VALUES (current_tenant_id(), sqlc.arg(district_id), sqlc.arg(chosen_by))
 ON CONFLICT (tenant_id) DO UPDATE SET district_id = EXCLUDED.district_id, chosen_by = EXCLUDED.chosen_by;
 
 -- name: ClearRiding :execrows
-DELETE FROM tenant_ridings WHERE tenant_id = current_tenant_id();
+UPDATE tenant_ridings SET district_id = NULL, chosen_by = sqlc.arg(cleared_by) WHERE tenant_id = current_tenant_id() AND district_id IS NOT NULL;
 
 -- name: LatestFederalSet :one
 SELECT id FROM district_sets WHERE level = 'federal' ORDER BY effective_on DESC, id DESC LIMIT 1;

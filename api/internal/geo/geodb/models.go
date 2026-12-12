@@ -17,11 +17,3 @@ type PlaceScan struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 }
-
-type TenantRiding struct {
-	TenantID   uuid.UUID
-	DistrictID uuid.UUID
-	ChosenBy   uuid.NullUUID
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-}

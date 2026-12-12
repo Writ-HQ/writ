@@ -148,13 +148,15 @@ CREATE TABLE household_points (
 );
 CREATE INDEX household_points_point ON household_points USING gist (point postgis.gist_geometry_ops_2d);
 
--- The district of each set that contains a household's point.
+-- The district of each set that contains a household's point: null when
+-- it falls in none of the set's (or was not placed). Rows are updated in
+-- place, never deleted by the API.
 CREATE TABLE household_districts (
 	id           uuid PRIMARY KEY DEFAULT uuidv7(),
 	tenant_id    uuid NOT NULL REFERENCES tenants (id),
 	household_id uuid NOT NULL,
 	set_id       uuid NOT NULL,
-	district_id  uuid NOT NULL,
+	district_id  uuid,
 	created_at   timestamptz NOT NULL DEFAULT now(),
 	updated_at   timestamptz NOT NULL DEFAULT now(),
 	CONSTRAINT household_districts_one_per_set UNIQUE (tenant_id, household_id, set_id),
@@ -176,10 +178,11 @@ CREATE TABLE place_scans (
 	updated_at            timestamptz NOT NULL DEFAULT now()
 );
 
--- The workspace's own riding, chosen by an owner or admin.
+-- The workspace's own riding, chosen by an owner or admin; null once
+-- cleared (the API deletes nothing).
 CREATE TABLE tenant_ridings (
 	tenant_id   uuid PRIMARY KEY REFERENCES tenants (id),
-	district_id uuid NOT NULL REFERENCES electoral_districts (id) ON DELETE CASCADE,
+	district_id uuid REFERENCES electoral_districts (id) ON DELETE SET NULL,
 	chosen_by   uuid REFERENCES users (id),
 	created_at  timestamptz NOT NULL DEFAULT now(),
 	updated_at  timestamptz NOT NULL DEFAULT now()
@@ -238,8 +241,7 @@ CREATE POLICY tenant_ridings_tenant_isolation ON tenant_ridings
 	USING (tenant_id = current_tenant_id()) WITH CHECK (tenant_id = current_tenant_id());
 
 GRANT SELECT ON geo_data_sets, geo_addresses, geo_postal_areas, district_sets, electoral_districts TO writ_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON household_points, household_districts TO writ_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON tenant_ridings TO writ_app;
+GRANT SELECT, INSERT, UPDATE ON household_points, household_districts, tenant_ridings TO writ_app;
 GRANT SELECT, INSERT, UPDATE ON place_scans TO writ_app;
 
 -- ---- Functions: the PostGIS work, kept out of the Go queries ----
@@ -326,14 +328,15 @@ BEGIN
 	SET point = EXCLUDED.point, accuracy = EXCLUDED.accuracy, address_hash = EXCLUDED.address_hash,
 		data_set_id = EXCLUDED.data_set_id, placed_at = EXCLUDED.placed_at;
 
-	DELETE FROM public.household_districts WHERE household_id = p_household;
-	IF v_point IS NOT NULL THEN
-		INSERT INTO public.household_districts (tenant_id, household_id, set_id, district_id)
-		SELECT public.current_tenant_id(), p_household, d.set_id, d.id
-		FROM public.electoral_districts d
-		WHERE postgis.ST_Contains(d.area, v_point)
-		ON CONFLICT ON CONSTRAINT household_districts_one_per_set DO NOTHING;
-	END IF;
+	-- One row per set: the district containing the point, or null.
+	INSERT INTO public.household_districts (tenant_id, household_id, set_id, district_id)
+	SELECT public.current_tenant_id(), p_household, s.id, (
+		SELECT d.id FROM public.electoral_districts d
+		WHERE d.set_id = s.id AND v_point IS NOT NULL AND postgis.ST_Contains(d.area, v_point)
+		ORDER BY d.id LIMIT 1
+	)
+	FROM public.district_sets s
+	ON CONFLICT ON CONSTRAINT household_districts_one_per_set DO UPDATE SET district_id = EXCLUDED.district_id;
 END
 $$;
 

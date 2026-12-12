@@ -68,7 +68,7 @@ func TestTenantCannotReadOrWriteAnotherTenantsPlaces(t *testing.T) {
 			}); err != nil {
 				return err
 			}
-			if err := q.SetRiding(ctx, geodb.SetRidingParams{DistrictID: s.districtID, ChosenBy: uuid.NullUUID{UUID: d.user.ID, Valid: true}}); err != nil {
+			if err := q.SetRiding(ctx, geodb.SetRidingParams{DistrictID: uuid.NullUUID{UUID: s.districtID, Valid: true}, ChosenBy: uuid.NullUUID{UUID: d.user.ID, Valid: true}}); err != nil {
 				return err
 			}
 			return q.SavePlaceScan(ctx, geodb.SavePlaceScanParams{HouseholdsSeenUntil: d.tenant.CreatedAt, DataSeenAt: d.tenant.CreatedAt})
@@ -143,17 +143,23 @@ func TestTenantCannotReadOrWriteAnotherTenantsPlaces(t *testing.T) {
 	if err := inA(t, `INSERT INTO tenant_ridings (tenant_id, district_id) VALUES ($1, $2)`, f.b.tenant.ID, s.districtID); err == nil {
 		t.Error("tenant A chose tenant B's riding")
 	}
-	for _, sql := range []string{"UPDATE household_points SET accuracy = 'none', point = NULL", "DELETE FROM household_districts",
-		"DELETE FROM tenant_ridings", "UPDATE place_scans SET data_seen_at = now()"} {
+	for _, sql := range []string{"UPDATE household_points SET accuracy = 'none', point = NULL", "UPDATE household_districts SET district_id = NULL",
+		"UPDATE tenant_ridings SET district_id = NULL", "UPDATE place_scans SET data_seen_at = now()"} {
 		if err := inA(t, sql); err != nil {
 			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	// The API deletes nothing here.
+	for _, sql := range []string{"DELETE FROM household_points", "DELETE FROM household_districts", "DELETE FROM tenant_ridings", "DELETE FROM place_scans"} {
+		if err := inA(t, sql); err == nil {
+			t.Errorf("the API ran %q", sql)
 		}
 	}
 	var points, districts, ridings int
 	if err := db.Superuser.QueryRow(ctx, `SELECT
 		(SELECT count(*) FROM household_points WHERE tenant_id = $1 AND accuracy = 'address'),
-		(SELECT count(*) FROM household_districts WHERE tenant_id = $1),
-		(SELECT count(*) FROM tenant_ridings WHERE tenant_id = $1)`, f.b.tenant.ID).Scan(&points, &districts, &ridings); err != nil {
+		(SELECT count(*) FROM household_districts WHERE tenant_id = $1 AND district_id IS NOT NULL),
+		(SELECT count(*) FROM tenant_ridings WHERE tenant_id = $1 AND district_id IS NOT NULL)`, f.b.tenant.ID).Scan(&points, &districts, &ridings); err != nil {
 		t.Fatal(err)
 	}
 	if points != 1 || districts != 1 || ridings != 1 {

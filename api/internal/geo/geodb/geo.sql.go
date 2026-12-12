@@ -88,11 +88,11 @@ func (q *Queries) AddPostalArea(ctx context.Context, arg AddPostalAreaParams) er
 }
 
 const clearRiding = `-- name: ClearRiding :execrows
-DELETE FROM tenant_ridings WHERE tenant_id = current_tenant_id()
+UPDATE tenant_ridings SET district_id = NULL, chosen_by = $1 WHERE tenant_id = current_tenant_id() AND district_id IS NOT NULL
 `
 
-func (q *Queries) ClearRiding(ctx context.Context) (int64, error) {
-	result, err := q.db.Exec(ctx, clearRiding)
+func (q *Queries) ClearRiding(ctx context.Context, clearedBy uuid.NullUUID) (int64, error) {
+	result, err := q.db.Exec(ctx, clearRiding, clearedBy)
 	if err != nil {
 		return 0, err
 	}
@@ -238,19 +238,18 @@ func (q *Queries) GetPlaceScan(ctx context.Context) (PlaceScan, error) {
 }
 
 const getRiding = `-- name: GetRiding :one
-SELECT tenant_id, district_id, chosen_by, created_at, updated_at FROM tenant_ridings WHERE tenant_id = current_tenant_id()
+SELECT tenant_id, district_id::uuid AS district_id FROM tenant_ridings WHERE tenant_id = current_tenant_id() AND district_id IS NOT NULL
 `
 
-func (q *Queries) GetRiding(ctx context.Context) (TenantRiding, error) {
+type GetRidingRow struct {
+	TenantID   uuid.UUID
+	DistrictID uuid.UUID
+}
+
+func (q *Queries) GetRiding(ctx context.Context) (GetRidingRow, error) {
 	row := q.db.QueryRow(ctx, getRiding)
-	var i TenantRiding
-	err := row.Scan(
-		&i.TenantID,
-		&i.DistrictID,
-		&i.ChosenBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
+	var i GetRidingRow
+	err := row.Scan(&i.TenantID, &i.DistrictID)
 	return i, err
 }
 
@@ -614,7 +613,7 @@ ON CONFLICT (tenant_id) DO UPDATE SET district_id = EXCLUDED.district_id, chosen
 `
 
 type SetRidingParams struct {
-	DistrictID uuid.UUID
+	DistrictID uuid.NullUUID
 	ChosenBy   uuid.NullUUID
 }
 
