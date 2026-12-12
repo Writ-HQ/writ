@@ -7,7 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "predev": "node scripts/maplibre-worker.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/maplibre-worker.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

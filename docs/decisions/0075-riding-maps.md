@@ -145,7 +145,11 @@ behind it without changing anything else.
   from @protomaps/basemaps with every label in one font whose glyphs it
   serves itself (public/map/fonts, Noto Sans under the OFL) and no
   icons, so the browser asks only Writ's API and web app. The map
-  credits OpenStreetMap.
+  credits OpenStreetMap. MapLibre's worker is copied from the installed
+  package into public/map before `dev` and `build`
+  (web/scripts/maplibre-worker.mjs; git ignores the copy) and named with
+  setWorkerUrl, because bundling moves MapLibre away from the worker file
+  it would otherwise look for beside itself.
 - **Web**: Map in the sidebar (section `map`, first among the
   choosable ones; set-up's "requests" goal shows it). Show everyone, a
   saved list, a tag, or people with open cases (status, topic, assigned

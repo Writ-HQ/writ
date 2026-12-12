@@ -11,5 +11,7 @@ export default defineConfig([
     "next-env.d.ts",
     // Generated from openapi/openapi.yaml by `make generate`.
     "src/lib/api/schema.gen.ts",
+    // MapLibre's worker, copied from the package by scripts/maplibre-worker.mjs.
+    "public/map/maplibre-gl-worker.mjs",
   ]),
 ]);

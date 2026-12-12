@@ -19,6 +19,7 @@ import {
   shapeZoomFor,
   totals,
   type Box,
+  workerUrl,
   type MapHousehold,
   type Showing,
 } from "@/lib/map/map";
@@ -77,8 +78,11 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
     let shapeZoom = -1;
     const households = new Map<string, MapHousehold>();
 
-    void import("maplibre-gl").then(({ Map: MapLibre, NavigationControl, Popup }) => {
+    void import("maplibre-gl").then(({ Map: MapLibre, NavigationControl, Popup, setWorkerUrl, getVersion }) => {
       if (cancelled || !container.current) return;
+      // Bundling moves MapLibre away from its worker: use the copy the web
+      // app serves (scripts/maplibre-worker.mjs).
+      setWorkerUrl(workerUrl(window.location.origin, getVersion()));
       const start = CANADA;
       map = new MapLibre({
         container: container.current,

@@ -45,6 +45,11 @@ export function basemapLayers(lang: "en" | "fr"): LayerSpecification[] {
     .map((l) => (l.type === "symbol" ? { ...l, layout: { ...l.layout, "text-font": [FONT] } } : l));
 }
 
+/** The address of MapLibre's worker: the web app's copy, named by its version so a browser never keeps an old one. */
+export function workerUrl(origin: string, version: string): string {
+  return `${origin.replace(/\/+$/, "")}/map/maplibre-gl-worker.mjs?v=${encodeURIComponent(version)}`;
+}
+
 /** The map's style: the basemap from the API and glyphs from origin (this web app). */
 export function mapStyle(apiBase: string, origin: string, lang: "en" | "fr"): StyleSpecification {
   return {

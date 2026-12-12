@@ -45,3 +45,6 @@ infra/modules/**/.terraform.lock.hcl
 # The stand-in for Stripe Billing (BILLING_DIR, decision 0065)
 .billing/
 __pycache__/
+
+# MapLibre's worker, copied from the installed package by web/scripts/maplibre-worker.mjs
+/web/public/map/maplibre-gl-worker.mjs

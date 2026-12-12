@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { basemapLayers, boundsOfShape, boxOf, FONT, mapStyle, pointsOf, queryOf, shapeZoomFor, tileUrl, totals, zoomOf, type MapCells } from "./map";
+import { basemapLayers, boundsOfShape, boxOf, FONT, mapStyle, pointsOf, queryOf, shapeZoomFor, tileUrl, totals, workerUrl, zoomOf, type MapCells } from "./map";
 
 const API = "https://api.example.test";
 const WEB = "https://app.example.test";
@@ -25,6 +25,10 @@ describe("the basemap asks no one but Writ", () => {
       if (url.startsWith(API) || url.startsWith(WEB)) continue;
       expect(url).toBe("https://www.openstreetmap.org/copyright");
     }
+  });
+
+  it("runs MapLibre's worker from the web app's own copy", () => {
+    expect(workerUrl(`${WEB}/`, "6.22.0")).toBe("https://app.example.test/map/maplibre-gl-worker.mjs?v=6.22.0");
   });
 
   it("labels in the one font the web app has, with no icons", () => {
