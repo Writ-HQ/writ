@@ -73,18 +73,18 @@ here as its checks pass.
       large first mailings each working day.
 - [x] **A screen for reviewing mailings.** Platform admins approve or
       refuse a trial's large first mailing in the admin panel
-      (`/app/admin/reviews`; decision 0075), linked from the workspace
+      (`/app/admin/reviews`; decision 0076), linked from the workspace
       menu, so a reviewer never needs a token. Done
       2026-12-11 (issue #167), not yet used on staging. See
       decisions/0067.
 - [ ] **Decide what a suspended workspace's public pages do**
-      (decision 0076). Suspending makes a workspace read-only and stops
+      (decision 0077). Suspending makes a workspace read-only and stops
       what its team sends, but its signup forms, petitions and
       volunteer shift pages still take sign-ups and email their
       confirmation links. Decide whether a suspension should close
       them, before the first suspension for abuse.
 - [ ] **Check closing an account against a real Zitadel** (decision
-      0077). The local check (v4.21.0) showed the login client can
+      0078). The local check (v4.21.0) showed the login client can
       update and deactivate a user but not delete one. Check this on
       the deployed instance, and that a closed account's providers'
       accounts can sign up again.
@@ -151,13 +151,13 @@ here as its checks pass.
 - [ ] **The admin panel's system health reads right on staging:** the
       scheduled `purge retention` records its runs (no overdue warning
       the morning after), the worker's providers show SES and GuardDuty,
-      and Redis answers. See decisions/0078.
+      and Redis answers. See decisions/0079.
 - [ ] **Writ's own error tracking works on staging:** an API error shows
       in the admin panel's Errors tab with its workspace and account,
       the worker's failed jobs show there, and with
       `error_reports_enabled` and `ERROR_REPORT_KEY` on the web app, its
       server errors too, and a platform admin with a verified address
-      gets the alert email within 15 minutes. See decisions/0079.
+      gets the alert email within 15 minutes. See decisions/0080.
 - [ ] **The staging infrastructure has been applied and a deploy has run
       end to end.** It is validated and plan-tested only.
       See decisions/0003.

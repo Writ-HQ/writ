@@ -27,7 +27,7 @@ const search = z.object({
 });
 
 /**
- * Searches accounts by name or address (decision 0077). The text names
+ * Searches accounts by name or address (decision 0078). The text names
  * people, so it goes to the API in a body, never a URL. Platform admins
  * belong to no workspace for this; the API refuses anyone else.
  */
@@ -41,7 +41,7 @@ export async function searchAccounts(locale: string, input: unknown): Promise<Ac
 }
 
 /**
- * One step of locking, unlocking or closing an account (decision 0077):
+ * One step of locking, unlocking or closing an account (decision 0078):
  * the platform admin confirms who they are first, as for suspending a
  * workspace. Never logs what was typed.
  */

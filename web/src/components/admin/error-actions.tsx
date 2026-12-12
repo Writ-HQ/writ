@@ -9,7 +9,7 @@ import { useAction } from "@/lib/actions/use-action";
 type Change = "resolve" | "ignore" | "reopen";
 
 /**
- * Resolve, ignore or reopen an error (decision 0079): one click each, no
+ * Resolve, ignore or reopen an error (decision 0080): one click each, no
  * confirmation, as each is undone by another; the API records them in the
  * admin panel's activity. Only the changes its status allows are given.
  */

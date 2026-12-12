@@ -9,7 +9,7 @@ import { useAction } from "@/lib/actions/use-action";
 type JobAction = (locale: string, id: number) => Promise<ActionResult>;
 
 /**
- * Run a background job again, or cancel one still waiting (decision 0078):
+ * Run a background job again, or cancel one still waiting (decision 0079):
  * one click each, no confirmation; the API records both in the admin
  * panel's activity. Only the buttons the job's state allows are given.
  */

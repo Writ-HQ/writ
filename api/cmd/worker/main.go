@@ -211,7 +211,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	defer pool.Close()
 
 	// Errors are also kept in Writ's own tables for the admin panel
-	// (decision 0079), with or without SENTRY_DSN.
+	// (decision 0080), with or without SENTRY_DSN.
 	errorStore := errtrack.NewStore(ctx, pool, errtrack.ServiceWorker, reportCfg.Release, reportCfg.Environment, logger)
 	defer errorStore.Flush(flushTimeout)
 	reporter = errreport.Multi(reporter, errorStore)
@@ -284,7 +284,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		// notice is recorded as it goes, so none is lost meanwhile.
 		periodic = append(periodic, messaging.TrialScanJob())
 		// Alerts to platform administrators about new and returning
-		// errors (decision 0079); without email they wait, unmarked.
+		// errors (decision 0080); without email they wait, unmarked.
 		periodic = append(periodic, messaging.ErrorAlertJob())
 	}
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter, periodic...)
@@ -357,7 +357,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	} else {
 		close(inboundDone)
 	}
-	// The admin panel shows how this worker is set up (decision 0078):
+	// The admin panel shows how this worker is set up (decision 0079):
 	// the API cannot see its environment. Words only, never a key.
 	modes := map[string]string{
 		jobs.ModeEmail:          workerMailMode(from, sesOn, dir),

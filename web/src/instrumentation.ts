@@ -5,7 +5,7 @@ import { readSentrySettings, sentryOptions } from "@/lib/sentry/options";
 
 // Error reporting on the server (docs/decisions/0040-error-reporting.md):
 // on only with SENTRY_DSN, and the SDK is loaded only then. Writ's own
-// error tracking (decision 0079) gets each error too, with API_URL and
+// error tracking (decision 0080) gets each error too, with API_URL and
 // ERROR_REPORT_KEY.
 
 function settings() {

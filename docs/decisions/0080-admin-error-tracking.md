@@ -1,4 +1,4 @@
-# 0079: The admin panel, phase 5: error tracking
+# 0080: The admin panel, phase 5: error tracking
 
 Date: 2026-12-12
 
@@ -9,7 +9,7 @@ jobs' final failures and the web app's errors to a Sentry-compatible
 tracker, but none is chosen: sentry.io has no Canadian region, and
 running Sentry ourselves is about twenty containers, Kafka and
 ClickHouse among them. Until then, Writ's team cannot see what went
-wrong from Writ itself, and phase 4 (decision 0078) hides jobs' error
+wrong from Writ itself, and phase 4 (decision 0079) hides jobs' error
 text because it can hold what a workspace wrote.
 
 ## Decision

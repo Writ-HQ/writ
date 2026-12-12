@@ -234,7 +234,7 @@ a Meta setup.
 ## Turning on the web app's error reports
 
 The API and the worker keep their own errors in the database (the admin
-panel's Errors tab; decision 0079) with nothing to set. The web app's
+panel's Errors tab; decision 0080) with nothing to set. The web app's
 server reports its errors to the API with a shared key, off until
 Terraform's `error_reports_enabled` is true. As with Meta's secrets
 above, the key needs a value before the API restarts with it.

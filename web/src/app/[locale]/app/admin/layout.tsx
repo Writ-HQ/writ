@@ -12,7 +12,7 @@ import { workspaceContext } from "@/lib/workspace/server";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
-// The admin panel (decision 0075), for Writ's platform admins: counts
+// The admin panel (decision 0076), for Writ's platform admins: counts
 // across Writ, workspaces, mailings waiting for review and what the team
 // did. Its sections are in the sidebar (DashboardShell). It is
 // part of no workspace, so it needs none. Layouts do not render again on

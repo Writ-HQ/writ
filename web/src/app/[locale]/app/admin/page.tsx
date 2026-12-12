@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("title")} — Writ` };
 }
 
-// The admin panel's overview (decision 0075): counts across Writ, never
+// The admin panel's overview (decision 0076): counts across Writ, never
 // what is inside a workspace.
 export default async function AdminOverviewPage({ params }: Props) {
   const { locale } = await params;

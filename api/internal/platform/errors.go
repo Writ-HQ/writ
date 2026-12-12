@@ -20,7 +20,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
-// Error tracking (decision 0079): errors grouped by fingerprint, for
+// Error tracking (decision 0080): errors grouped by fingerprint, for
 // platform administrators. Types, safe summaries, routes and stacks:
 // never an error's own text.
 

@@ -284,7 +284,7 @@ type Purged struct {
 	// emailed code has run out (decision 0069).
 	AccountSignUps int64
 	// ErrorEvents are occurrences of errors older than errtrack.Kept, and
-	// ErrorGroups the errors left with none (decision 0079).
+	// ErrorGroups the errors left with none (decision 0080).
 	ErrorEvents int64
 	ErrorGroups int64
 }

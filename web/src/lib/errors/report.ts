@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/schema.gen";
 
-// Writ's own error tracking for the web app's server (decision 0079): an
+// Writ's own error tracking for the web app's server (decision 0080): an
 // error in a server component, route handler, server action or the proxy
 // is sent to the API, which keeps it with the API's and the worker's. Only
 // the error's type, the kind of request, the route's pattern and the

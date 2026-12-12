@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("workspaces")} — Writ` };
 }
 
-// One workspace as the admin panel sees it (decision 0076): what it is,
+// One workspace as the admin panel sees it (decision 0077): what it is,
 // its plan, its owners and team by role, counts of its people and of what
 // it sent in the last 30 days, and suspending it. Never what is inside.
 export default async function AdminWorkspacePage({ params }: Props) {

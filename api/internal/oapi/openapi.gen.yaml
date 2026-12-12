@@ -10135,7 +10135,7 @@ paths:
       summary: The admin panel's overview
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0075). Counts across Writ: workspaces by kind and by
+        (decision 0076). Counts across Writ: workspaces by kind and by
         billing status, accounts, mailings waiting for review and
         background jobs that failed in the last 24 hours. Counts only,
         never what is inside a workspace. "This week" is the last seven
@@ -10162,7 +10162,7 @@ paths:
       summary: What platform administrators did
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0075). Every action a platform administrator took
+        (decision 0076). Every action a platform administrator took
         (locking an account, setting a workspace's billing, reviewing a
         mailing), newest first, with who did it, what it was done to and
         why. The record cannot be changed or deleted.
@@ -10193,7 +10193,7 @@ paths:
       summary: Find workspaces
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0076). Live workspaces, newest first: name, slug, kind,
+        (decision 0077). Live workspaces, newest first: name, slug, kind,
         billing, suspension and how many active members. `q` matches the
         name or slug. Never what is inside a workspace.
       tags: [platform]
@@ -10244,7 +10244,7 @@ paths:
       summary: One workspace, for platform administrators
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0076). The workspace's facts, its owners, its active
+        (decision 0077). The workspace's facts, its owners, its active
         members by role, how many people it holds and the mailings it
         sent in the last 30 days. Counts and names only, never what is
         inside it; it grants no access to it.
@@ -10276,7 +10276,7 @@ paths:
         Platform administrators only, whose own account is not locked,
         who confirmed it is them in the last ten minutes
         (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it
-        gave; `400 sign_in_expired` means confirm again) (decision 0076).
+        gave; `400 sign_in_expired` means confirm again) (decision 0077).
         The workspace becomes read-only and Writ sends nothing for it; its
         team can still read and export, and changes are refused with code
         `workspace_suspended`. Its owners are emailed and see it in its
@@ -10347,7 +10347,7 @@ paths:
       summary: Find accounts
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0077). Accounts, newest first: name, address, language,
+        (decision 0078). Accounts, newest first: name, address, language,
         whether a platform administrator, locked or closed, and on how
         many live workspaces they are an active member. To search by name
         or address, use `POST /v1/admin/accounts/search`, which keeps the
@@ -10431,7 +10431,7 @@ paths:
       summary: One account, for platform administrators
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0077). The account, the workspaces it is on with its
+        (decision 0078). The account, the workspaces it is on with its
         role (names only), and the types and times of its latest 50
         security events. Nothing inside a workspace; it grants no access
         to one.
@@ -10463,7 +10463,7 @@ paths:
         Platform administrators only, whose own account is not locked,
         who confirmed it is them in the last ten minutes
         (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it
-        gave; `400 sign_in_expired` means confirm again) (decision 0077).
+        gave; `400 sign_in_expired` means confirm again) (decision 0078).
         Every request the account makes is refused with
         `account_disabled` until it is unlocked. The reason, at most 200
         characters, goes to the account's security events and the admin
@@ -10538,7 +10538,7 @@ paths:
       summary: Close an account
       description: >-
         Platform administrators only, with the same confirmation as
-        locking (decision 0077). Takes the account off every workspace
+        locking (decision 0078). Takes the account off every workspace
         (recorded in each workspace's audit log as a removal), closes it
         at the identity provider (providers' accounts disconnected, name
         and address replaced with placeholders, deactivated), then locks
@@ -10583,7 +10583,7 @@ paths:
       summary: What Writ holds about an account
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0077). For a person's request to see what Writ holds
+        (decision 0078). For a person's request to see what Writ holds
         about their account (not what workspaces hold about them, which
         each workspace answers): the account, its workspaces and roles,
         the workspaces it created, the terms it agreed to and all its
@@ -10613,7 +10613,7 @@ paths:
       summary: How Writ is running
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0078). Whether the database, Redis and the background
+        (decision 0079). Whether the database, Redis and the background
         worker answer; how each provider is set up (a word such as `ses`,
         `stand-in` or `off`, never a key); background jobs counted by
         state and kind; emails sent, bounced and complained about over 7
@@ -10642,7 +10642,7 @@ paths:
       summary: Background jobs
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0078). Background jobs in a state, newest first: kind,
+        (decision 0079). Background jobs in a state, newest first: kind,
         attempts, times and the workspace they are for. Failed and
         retrying jobs when `state` is left out. Never a job's arguments
         or errors.
@@ -10679,7 +10679,7 @@ paths:
       operationId: retryAdminJob
       summary: Run a job again
       description: >-
-        Platform administrators only (decision 0078). Runs a failed,
+        Platform administrators only (decision 0079). Runs a failed,
         cancelled or retrying job again now, with one more attempt if it
         had used them all. Recorded in the admin panel's activity. `409
         conflict` for a job waiting, running or done.
@@ -10706,7 +10706,7 @@ paths:
       operationId: cancelAdminJob
       summary: Cancel a job
       description: >-
-        Platform administrators only (decision 0078). Cancels a job that
+        Platform administrators only (decision 0079). Cancels a job that
         is waiting, scheduled or waiting to retry, so it never runs.
         Recorded in the admin panel's activity. `409 conflict` for a job
         running or finished.
@@ -10733,7 +10733,7 @@ paths:
       description: >-
         Called only by the web app's server, with `Writ-Error-Report-Key`;
         without it, or with a wrong one, 404 as for an unknown path
-        (decision 0079). Keeps an error from rendering a page, a route
+        (decision 0080). Keeps an error from rendering a page, a route
         or a server action in Writ's own error tracking: its type, the
         kind of request, the route pattern and the stack's functions and
         lines. Never its message, the request or who made it.
@@ -10777,7 +10777,7 @@ paths:
       summary: Errors, grouped
       description: >-
         Platform administrators only, whose own account is not locked
-        (decision 0079). Errors in the API, the worker and the web app's
+        (decision 0080). Errors in the API, the worker and the web app's
         server, grouped by fingerprint, last seen first. Only their type,
         a summary known to be safe, where they happened and their stacks:
         never an error's own text.
@@ -10819,7 +10819,7 @@ paths:
       operationId: getAdminError
       summary: One error and its latest occurrences
       description: >-
-        Platform administrators only (decision 0079). The error and up to
+        Platform administrators only (decision 0080). The error and up to
         50 of its latest occurrences: when, the release, the request id,
         the workspace and account it happened to, and the stack.
       tags: [platform]
@@ -10847,7 +10847,7 @@ paths:
       operationId: resolveAdminError
       summary: Mark an error resolved
       description: >-
-        Platform administrators only (decision 0079). It opens again if it happens again. Recorded in the admin panel's activity.
+        Platform administrators only (decision 0080). It opens again if it happens again. Recorded in the admin panel's activity.
       tags: [platform]
       responses:
         "204":
@@ -10869,7 +10869,7 @@ paths:
       operationId: ignoreAdminError
       summary: Ignore an error
       description: >-
-        Platform administrators only (decision 0079). It stays ignored when it happens again, and is still counted. Recorded in the admin panel's activity.
+        Platform administrators only (decision 0080). It stays ignored when it happens again, and is still counted. Recorded in the admin panel's activity.
       tags: [platform]
       responses:
         "204":
@@ -10891,7 +10891,7 @@ paths:
       operationId: reopenAdminError
       summary: Open an error again
       description: >-
-        Platform administrators only (decision 0079). Recorded in the admin panel's activity.
+        Platform administrators only (decision 0080). Recorded in the admin panel's activity.
       tags: [platform]
       responses:
         "204":
@@ -14400,7 +14400,7 @@ components:
         refused with code `workspace_read_only` and nothing is sent on its
         behalf. Public signup forms, shift pages and unsubscribe links keep
         working. A workspace Writ has suspended (`suspended_at`; decision
-        0076) is read-only too, whatever it pays, and changes are refused
+        0077) is read-only too, whatever it pays, and changes are refused
         with code `workspace_suspended` instead.
       required: [status, trial_ends_at, grace_ends_at, read_only]
       properties:
@@ -18459,7 +18459,7 @@ components:
           $ref: "#/components/schemas/Locale"
     AdminOverview:
       type: object
-      description: Counts across Writ for platform administrators (decision 0075).
+      description: Counts across Writ for platform administrators (decision 0076).
       required: [workspaces, accounts, mailings_in_review, failed_jobs, errors]
       properties:
         errors:
@@ -18613,7 +18613,7 @@ components:
           $ref: "#/components/schemas/PageInfo"
     AdminWorkspace:
       type: object
-      description: A workspace as the admin panel lists it (decision 0076).
+      description: A workspace as the admin panel lists it (decision 0077).
       required: [id, name, slug, kind, billing, members, created_at]
       properties:
         id:
@@ -18708,7 +18708,7 @@ components:
       enum: [active, locked, closed]
     AdminAccount:
       type: object
-      description: An account as the admin panel lists it (decision 0077).
+      description: An account as the admin panel lists it (decision 0078).
       required: [id, display_name, email, locale, platform_admin, status, locked_at, closed_at, created_at, workspaces]
       properties:
         id:
@@ -18903,7 +18903,7 @@ components:
           description: The state `/v1/me/sign-in-methods/confirm` gave once it was done.
     AdminSystem:
       type: object
-      description: How Writ is running, for platform administrators (decision 0078).
+      description: How Writ is running, for platform administrators (decision 0079).
       required: [checks, providers, worker_started_at, jobs, email, purge]
       properties:
         checks:
@@ -19198,7 +19198,7 @@ components:
     AdminError:
       type: object
       description: >-
-        One kind of error (decision 0079). `occurrences` counts every
+        One kind of error (decision 0080). `occurrences` counts every
         one; `last_day` and `last_week` count those kept, at most 100 an
         hour.
       required: [id, service, level, type, summary, route, job_kind, status, occurrences, last_day, last_week, first_seen_at, last_seen_at]

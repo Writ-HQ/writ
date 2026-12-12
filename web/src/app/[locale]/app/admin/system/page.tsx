@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const tone = { ok: "", near: "text-amber-700", over: "font-semibold text-red-700" } as const;
 
-// How Writ is running (decision 0078): whether the database, Redis and the
+// How Writ is running (decision 0079): whether the database, Redis and the
 // worker answer, how each provider is set up, background jobs, email
 // bounces and complaints, and the retention purge. Counts and words only:
 // never a job's arguments or errors, never a key or an address.

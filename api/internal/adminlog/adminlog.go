@@ -1,6 +1,6 @@
 // Package adminlog records what platform administrators do in
 // platform_audit_log, the append-only, platform-wide record this module
-// owns (decision 0075). Other modules do not write to the table; they
+// owns (decision 0076). Other modules do not write to the table; they
 // call Record in the transaction that makes the change. It imports no
 // other module, so any module may use it.
 package adminlog
@@ -31,7 +31,7 @@ const (
 	// uuid, so an event about a job has no TargetID: the job's id goes in
 	// Metadata as job_id.
 	TargetJob Target = "job"
-	// TargetError is a group of errors in error tracking (decision 0079).
+	// TargetError is a group of errors in error tracking (decision 0080).
 	TargetError Target = "error"
 )
 

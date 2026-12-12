@@ -15,7 +15,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/errtrack"
 )
 
-// Writ's own error tracking (decision 0079): errors are platform-scoped,
+// Writ's own error tracking (decision 0080): errors are platform-scoped,
 // written only through record_error, grouped by fingerprint, kept at most
 // 100 an hour a group, read and changed only by platform administrators,
 // and deleted only by the purge.

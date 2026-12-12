@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("workspaces")} — Writ` };
 }
 
-// Every workspace, newest first (decision 0076): facts about each, never
+// Every workspace, newest first (decision 0077): facts about each, never
 // what is inside. The filters and the cursor ride in the URL; the cursor
 // holds an id only, and the search is part of a name, not personal data.
 export default async function AdminWorkspacesPage({ params, searchParams }: Props) {

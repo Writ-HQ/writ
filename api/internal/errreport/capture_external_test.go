@@ -12,7 +12,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/errreport"
 )
 
-// What Writ's own error tracking keeps (decision 0079) is what the error
+// What Writ's own error tracking keeps (decision 0080) is what the error
 // tracker is sent: the type, the safe summary and the stack, never the
 // error's text. These run outside package errreport, whose own frames are
 // dropped.

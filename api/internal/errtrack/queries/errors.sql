@@ -1,5 +1,5 @@
 -- RecordError records one occurrence through record_error, which any
--- connection of the application may call (decision 0079).
+-- connection of the application may call (decision 0080).
 -- name: RecordError :one
 SELECT record_error(
 	sqlc.arg(fingerprint)::bytea, sqlc.arg(service)::text, sqlc.arg(level)::text, sqlc.arg(error_type)::text,

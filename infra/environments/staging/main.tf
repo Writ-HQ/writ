@@ -71,7 +71,7 @@ module "staging" {
   signin_passkey_domain = var.signin_passkey_domain
 
   # The web app's server reports its errors to the API once the key is
-  # set (decision 0079). The API's and the worker's are kept without it.
+  # set (decision 0080). The API's and the worker's are kept without it.
   error_reports_enabled = var.error_reports_enabled
 
   budget_alert_emails         = var.budget_alert_emails

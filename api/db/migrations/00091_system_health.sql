@@ -1,6 +1,6 @@
 -- +goose Up
 
--- The admin panel's system health (decision 0078): background jobs,
+-- The admin panel's system health (decision 0079): background jobs,
 -- which providers are configured, email bounce and complaint rates, and
 -- the retention purge's runs. Platform administrators read each through
 -- a function that checks them first; none of it shows what is inside a

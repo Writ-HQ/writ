@@ -100,7 +100,7 @@ func (s *Service) openFor(who Account, sealed string, allowed ...step) (state, e
 
 // Confirmed reports whether sealed is a state, still good, in which the
 // person confirmed who they are: for an action elsewhere in Writ that
-// asks for it first, such as suspending a workspace (decision 0076). It
+// asks for it first, such as suspending a workspace (decision 0077). It
 // implements platform.Confirmer.
 func (s *Service) Confirmed(user auth.User, sealed string) bool {
 	_, err := s.openFor(Account{ID: user.ID, Subject: user.Subject}, sealed, stepConfirmed)

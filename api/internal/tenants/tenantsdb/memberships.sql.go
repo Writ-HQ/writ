@@ -56,7 +56,7 @@ FOR UPDATE
 
 // ClosingMembershipsForUpdate locks every membership the user still has
 // in the current tenant (active, suspended or invited), for closing their
-// account (decision 0077). Call it holding the tenant's lock.
+// account (decision 0078). Call it holding the tenant's lock.
 func (q *Queries) ClosingMembershipsForUpdate(ctx context.Context, userID uuid.UUID) ([]Membership, error) {
 	rows, err := q.db.Query(ctx, closingMembershipsForUpdate, userID)
 	if err != nil {

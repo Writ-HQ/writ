@@ -9,7 +9,7 @@ import { callApi } from "@/lib/api/call";
 import { routing } from "@/i18n/routing";
 import { workspaceContext } from "@/lib/workspace/server";
 
-// A platform admin resolves, ignores or reopens an error (decision 0079).
+// A platform admin resolves, ignores or reopens an error (decision 0080).
 // No confirmation: each is one click, undone by another, and the API
 // records it in the admin panel's activity.
 

@@ -15,7 +15,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
 )
 
-// Errors from closing an account (decision 0077).
+// Errors from closing an account (decision 0078).
 var (
 	// ErrAccountClosed means the account was already closed.
 	ErrAccountClosed = errors.New("auth: the account is closed")

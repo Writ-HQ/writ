@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("errors")} — Writ` };
 }
 
-// Errors (decision 0079): Writ's own record of what went wrong in the API,
+// Errors (decision 0080): Writ's own record of what went wrong in the API,
 // the worker and the web app's server, grouped, last seen first. Open
 // ones unless the URL says otherwise. Each error's type, where it
 // happened and how often: never its message or what was asked.

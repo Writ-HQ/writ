@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("errors")} — Writ` };
 }
 
-// One error (decision 0079): its type, where it happened, how often, the
+// One error (decision 0080): its type, where it happened, how often, the
 // stack of its latest occurrence, and its latest occurrences with the
 // workspace and account they happened for. Never its message or what was
 // asked. Resolving, ignoring and reopening are recorded in the activity.

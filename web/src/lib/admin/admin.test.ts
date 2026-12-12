@@ -241,7 +241,7 @@ describe("the error list's filters", () => {
   });
 
   it("matches the API's statuses and programs", () => {
-    const sql = readFileSync(join(__dirname, "../../../../api/db/migrations/00089_error_tracking.sql"), "utf8");
+    const sql = readFileSync(join(__dirname, "../../../../api/db/migrations/00092_error_tracking.sql"), "utf8");
     expect(sql).toContain(`status IN (${ERROR_STATUSES.map((s) => `'${s}'`).join(", ")})`);
     expect(sql).toContain(`service IN (${ERROR_SERVICES.map((s) => `'${s}'`).join(", ")})`);
   });

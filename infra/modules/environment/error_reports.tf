@@ -1,4 +1,4 @@
-# Writ's own error tracking (decision 0079). The API and the worker keep
+# Writ's own error tracking (decision 0080). The API and the worker keep
 # their own errors in the database with nothing to set. The web app's
 # server sends its errors to the API with a shared key: off unless
 # error_reports_enabled.
@@ -17,6 +17,6 @@ resource "aws_secretsmanager_secret" "error_report_key" {
   count = var.error_reports_enabled ? 1 : 0
 
   name                    = "${var.project}/${var.environment}/app/error-report-key"
-  description             = "ERROR_REPORT_KEY: the web app's server reports its errors to the API with it (decision 0079). Set by a person."
+  description             = "ERROR_REPORT_KEY: the web app's server reports its errors to the API with it (decision 0080). Set by a person."
   recovery_window_in_days = 30
 }

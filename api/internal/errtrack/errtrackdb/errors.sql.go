@@ -324,7 +324,7 @@ type RecordErrorParams struct {
 }
 
 // RecordError records one occurrence through record_error, which any
-// connection of the application may call (decision 0079).
+// connection of the application may call (decision 0080).
 func (q *Queries) RecordError(ctx context.Context, arg RecordErrorParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, recordError,
 		arg.Fingerprint,

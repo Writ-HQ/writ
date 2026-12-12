@@ -86,9 +86,9 @@ type PlatformAccountCountsRow struct {
 	CreatedSince int64
 }
 
-// Platform administrators' views of accounts (decision 0075). Each runs
+// Platform administrators' views of accounts (decision 0076). Each runs
 // inside database.WithUser; the functions check the caller (migration
-// 00085).
+// 00088).
 func (q *Queries) PlatformAccountCounts(ctx context.Context, since time.Time) (PlatformAccountCountsRow, error) {
 	row := q.db.QueryRow(ctx, platformAccountCounts, since)
 	var i PlatformAccountCountsRow
@@ -209,7 +209,7 @@ type PlatformAccountsRow struct {
 
 // sqlc cannot tell that a function's result may hold nulls, so each time
 // that may be missing comes with a flag saying whether it is set
-// (migration 00087).
+// (migration 00090).
 func (q *Queries) PlatformAccounts(ctx context.Context, arg PlatformAccountsParams) ([]PlatformAccountsRow, error) {
 	rows, err := q.db.Query(ctx, platformAccounts,
 		arg.Query,

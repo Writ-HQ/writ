@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * One step of suspending a workspace or lifting its suspension (decision
- * 0076): the platform admin confirms who they are first, as for changing
+ * 0077): the platform admin confirms who they are first, as for changing
  * their own sign-in methods. The API checks they are a platform admin.
  * Never logs what was typed.
  */

@@ -13,7 +13,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 )
 
-// The admin panel's view of background jobs (decision 0078). River's
+// The admin panel's view of background jobs (decision 0079). River's
 // tables sit outside row-level security, so each read goes through a
 // database function that checks the caller is a platform administrator.
 // None returns a job's arguments or errors: they may hold what a

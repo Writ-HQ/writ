@@ -111,7 +111,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 			personID, erased.People, erased.Cases, erased.Documents, erased.Conversations, erased.Activities, erased.Tasks, erased.Memberships, erased.Volunteering, erased.Petitions, erased.Imports, erased.Exports, erased.Fingerprints)
 		return nil
 	}
-	// Each run is recorded for the admin panel (decision 0078), which
+	// Each run is recorded for the admin panel (decision 0079), which
 	// warns when none has finished well for a day and a half.
 	runID, err := purge.StartRun(ctx, pool, now())
 	if err != nil {

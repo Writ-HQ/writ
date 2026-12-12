@@ -269,7 +269,7 @@ variable "own_sign_in_enabled" {
 }
 
 variable "error_reports_enabled" {
-  description = "Create ERROR_REPORT_KEY and give it to the API and the web app, so the web app's server reports its errors to Writ's own error tracking (decision 0079). A person sets the value before deploying."
+  description = "Create ERROR_REPORT_KEY and give it to the API and the web app, so the web app's server reports its errors to Writ's own error tracking (decision 0080). A person sets the value before deploying."
   type        = bool
   default     = false
 }

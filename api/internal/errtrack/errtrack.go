@@ -1,4 +1,4 @@
-// Package errtrack keeps Writ's own record of errors (decision 0079): what
+// Package errtrack keeps Writ's own record of errors (decision 0080): what
 // errreport sends to the error tracker, grouped by fingerprint in
 // error_groups and error_events, which this module owns. It keeps only
 // what errreport captures as safe (an error's type, its safe summary and

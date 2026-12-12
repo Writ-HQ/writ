@@ -9,14 +9,14 @@ import (
 )
 
 // The name a closed account keeps at Zitadel, which cannot delete users
-// for the login client (decision 0077).
+// for the login client (decision 0078).
 const (
 	closedGivenName  = "Closed"
 	closedFamilyName = "account"
 )
 
 // CloseAccount closes the account whose subject at Zitadel is subject and
-// whose id in Writ is id, at Zitadel (decision 0077): it takes off the
+// whose id in Writ is id, at Zitadel (decision 0078): it takes off the
 // providers' accounts connected to it, so that they can sign up again,
 // replaces its name, address and login name with placeholders made from
 // id, which name nobody and free the address, and deactivates it. Zitadel

@@ -4851,7 +4851,7 @@ export interface paths {
         };
         /**
          * The admin panel's overview
-         * @description Platform administrators only, whose own account is not locked (decision 0075). Counts across Writ: workspaces by kind and by billing status, accounts, mailings waiting for review and background jobs that failed in the last 24 hours. Counts only, never what is inside a workspace. "This week" is the last seven days.
+         * @description Platform administrators only, whose own account is not locked (decision 0076). Counts across Writ: workspaces by kind and by billing status, accounts, mailings waiting for review and background jobs that failed in the last 24 hours. Counts only, never what is inside a workspace. "This week" is the last seven days.
          */
         get: operations["getAdminOverview"];
         put?: never;
@@ -4871,7 +4871,7 @@ export interface paths {
         };
         /**
          * What platform administrators did
-         * @description Platform administrators only, whose own account is not locked (decision 0075). Every action a platform administrator took (locking an account, setting a workspace's billing, reviewing a mailing), newest first, with who did it, what it was done to and why. The record cannot be changed or deleted.
+         * @description Platform administrators only, whose own account is not locked (decision 0076). Every action a platform administrator took (locking an account, setting a workspace's billing, reviewing a mailing), newest first, with who did it, what it was done to and why. The record cannot be changed or deleted.
          */
         get: operations["listAdminActivity"];
         put?: never;
@@ -4891,7 +4891,7 @@ export interface paths {
         };
         /**
          * Find workspaces
-         * @description Platform administrators only, whose own account is not locked (decision 0076). Live workspaces, newest first: name, slug, kind, billing, suspension and how many active members. `q` matches the name or slug. Never what is inside a workspace.
+         * @description Platform administrators only, whose own account is not locked (decision 0077). Live workspaces, newest first: name, slug, kind, billing, suspension and how many active members. `q` matches the name or slug. Never what is inside a workspace.
          */
         get: operations["listAdminWorkspaces"];
         put?: never;
@@ -4914,7 +4914,7 @@ export interface paths {
         };
         /**
          * One workspace, for platform administrators
-         * @description Platform administrators only, whose own account is not locked (decision 0076). The workspace's facts, its owners, its active members by role, how many people it holds and the mailings it sent in the last 30 days. Counts and names only, never what is inside it; it grants no access to it.
+         * @description Platform administrators only, whose own account is not locked (decision 0077). The workspace's facts, its owners, its active members by role, how many people it holds and the mailings it sent in the last 30 days. Counts and names only, never what is inside it; it grants no access to it.
          */
         get: operations["getAdminWorkspace"];
         put?: never;
@@ -4939,7 +4939,7 @@ export interface paths {
         put?: never;
         /**
          * Suspend a workspace
-         * @description Platform administrators only, whose own account is not locked, who confirmed it is them in the last ten minutes (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it gave; `400 sign_in_expired` means confirm again) (decision 0076). The workspace becomes read-only and Writ sends nothing for it; its team can still read and export, and changes are refused with code `workspace_suspended`. Its owners are emailed and see it in its audit log; the reason goes only to the admin panel's activity. Suspending a suspended workspace changes nothing. `503 provider_not_configured` on a server that does not run Writ's own sign-in, which confirming needs.
+         * @description Platform administrators only, whose own account is not locked, who confirmed it is them in the last ten minutes (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it gave; `400 sign_in_expired` means confirm again) (decision 0077). The workspace becomes read-only and Writ sends nothing for it; its team can still read and export, and changes are refused with code `workspace_suspended`. Its owners are emailed and see it in its audit log; the reason goes only to the admin panel's activity. Suspending a suspended workspace changes nothing. `503 provider_not_configured` on a server that does not run Writ's own sign-in, which confirming needs.
          */
         post: operations["suspendWorkspace"];
         delete?: never;
@@ -4980,7 +4980,7 @@ export interface paths {
         };
         /**
          * Find accounts
-         * @description Platform administrators only, whose own account is not locked (decision 0077). Accounts, newest first: name, address, language, whether a platform administrator, locked or closed, and on how many live workspaces they are an active member. To search by name or address, use `POST /v1/admin/accounts/search`, which keeps the search text out of the URL. Never what is inside a workspace.
+         * @description Platform administrators only, whose own account is not locked (decision 0078). Accounts, newest first: name, address, language, whether a platform administrator, locked or closed, and on how many live workspaces they are an active member. To search by name or address, use `POST /v1/admin/accounts/search`, which keeps the search text out of the URL. Never what is inside a workspace.
          */
         get: operations["listAdminAccounts"];
         put?: never;
@@ -5023,7 +5023,7 @@ export interface paths {
         };
         /**
          * One account, for platform administrators
-         * @description Platform administrators only, whose own account is not locked (decision 0077). The account, the workspaces it is on with its role (names only), and the types and times of its latest 50 security events. Nothing inside a workspace; it grants no access to one.
+         * @description Platform administrators only, whose own account is not locked (decision 0078). The account, the workspaces it is on with its role (names only), and the types and times of its latest 50 security events. Nothing inside a workspace; it grants no access to one.
          */
         get: operations["getAdminAccount"];
         put?: never;
@@ -5048,7 +5048,7 @@ export interface paths {
         put?: never;
         /**
          * Lock an account
-         * @description Platform administrators only, whose own account is not locked, who confirmed it is them in the last ten minutes (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it gave; `400 sign_in_expired` means confirm again) (decision 0077). Every request the account makes is refused with `account_disabled` until it is unlocked. The reason, at most 200 characters, goes to the account's security events and the admin panel's activity. Locking a locked account changes nothing. `409 account_closed` for a closed account, `409 conflict` for one's own. `503 provider_not_configured` on a server that does not run Writ's own sign-in, which confirming needs.
+         * @description Platform administrators only, whose own account is not locked, who confirmed it is them in the last ten minutes (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it gave; `400 sign_in_expired` means confirm again) (decision 0078). Every request the account makes is refused with `account_disabled` until it is unlocked. The reason, at most 200 characters, goes to the account's security events and the admin panel's activity. Locking a locked account changes nothing. `409 account_closed` for a closed account, `409 conflict` for one's own. `503 provider_not_configured` on a server that does not run Writ's own sign-in, which confirming needs.
          */
         post: operations["lockAdminAccount"];
         delete?: never;
@@ -5094,7 +5094,7 @@ export interface paths {
         put?: never;
         /**
          * Close an account
-         * @description Platform administrators only, with the same confirmation as locking (decision 0077). Takes the account off every workspace (recorded in each workspace's audit log as a removal), closes it at the identity provider (providers' accounts disconnected, name and address replaced with placeholders, deactivated), then locks it in Writ and removes its name, address and picture; its id stays, so what it did in workspaces still reads. The reason goes to the admin panel's activity. Cannot be undone. `409 last_owner` while it is the only owner of a workspace, `409 account_closed` once closed, `409 conflict` for one's own account or a platform administrator's. `503 service_unavailable` when the identity provider cannot be reached: closing again finishes.
+         * @description Platform administrators only, with the same confirmation as locking (decision 0078). Takes the account off every workspace (recorded in each workspace's audit log as a removal), closes it at the identity provider (providers' accounts disconnected, name and address replaced with placeholders, deactivated), then locks it in Writ and removes its name, address and picture; its id stays, so what it did in workspaces still reads. The reason goes to the admin panel's activity. Cannot be undone. `409 last_owner` while it is the only owner of a workspace, `409 account_closed` once closed, `409 conflict` for one's own account or a platform administrator's. `503 service_unavailable` when the identity provider cannot be reached: closing again finishes.
          */
         post: operations["closeAdminAccount"];
         delete?: never;
@@ -5117,7 +5117,7 @@ export interface paths {
         put?: never;
         /**
          * What Writ holds about an account
-         * @description Platform administrators only, whose own account is not locked (decision 0077). For a person's request to see what Writ holds about their account (not what workspaces hold about them, which each workspace answers): the account, its workspaces and roles, the workspaces it created, the terms it agreed to and all its security events with their details. Recorded in the admin panel's activity before it is read.
+         * @description Platform administrators only, whose own account is not locked (decision 0078). For a person's request to see what Writ holds about their account (not what workspaces hold about them, which each workspace answers): the account, its workspaces and roles, the workspaces it created, the terms it agreed to and all its security events with their details. Recorded in the admin panel's activity before it is read.
          */
         post: operations["createAdminAccountAccessReport"];
         delete?: never;
@@ -5135,7 +5135,7 @@ export interface paths {
         };
         /**
          * How Writ is running
-         * @description Platform administrators only, whose own account is not locked (decision 0078). Whether the database, Redis and the background worker answer; how each provider is set up (a word such as `ses`, `stand-in` or `off`, never a key); background jobs counted by state and kind; emails sent, bounced and complained about over 7 and 30 days, for all of Writ and the workspaces nearest the mail provider's limits; and the retention purge's latest runs. Counts only: never a job's arguments or errors, never an address.
+         * @description Platform administrators only, whose own account is not locked (decision 0079). Whether the database, Redis and the background worker answer; how each provider is set up (a word such as `ses`, `stand-in` or `off`, never a key); background jobs counted by state and kind; emails sent, bounced and complained about over 7 and 30 days, for all of Writ and the workspaces nearest the mail provider's limits; and the retention purge's latest runs. Counts only: never a job's arguments or errors, never an address.
          */
         get: operations["getAdminSystem"];
         put?: never;
@@ -5155,7 +5155,7 @@ export interface paths {
         };
         /**
          * Background jobs
-         * @description Platform administrators only, whose own account is not locked (decision 0078). Background jobs in a state, newest first: kind, attempts, times and the workspace they are for. Failed and retrying jobs when `state` is left out. Never a job's arguments or errors.
+         * @description Platform administrators only, whose own account is not locked (decision 0079). Background jobs in a state, newest first: kind, attempts, times and the workspace they are for. Failed and retrying jobs when `state` is left out. Never a job's arguments or errors.
          */
         get: operations["listAdminJobs"];
         put?: never;
@@ -5180,7 +5180,7 @@ export interface paths {
         put?: never;
         /**
          * Run a job again
-         * @description Platform administrators only (decision 0078). Runs a failed, cancelled or retrying job again now, with one more attempt if it had used them all. Recorded in the admin panel's activity. `409 conflict` for a job waiting, running or done.
+         * @description Platform administrators only (decision 0079). Runs a failed, cancelled or retrying job again now, with one more attempt if it had used them all. Recorded in the admin panel's activity. `409 conflict` for a job waiting, running or done.
          */
         post: operations["retryAdminJob"];
         delete?: never;
@@ -5203,7 +5203,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a job
-         * @description Platform administrators only (decision 0078). Cancels a job that is waiting, scheduled or waiting to retry, so it never runs. Recorded in the admin panel's activity. `409 conflict` for a job running or finished.
+         * @description Platform administrators only (decision 0079). Cancels a job that is waiting, scheduled or waiting to retry, so it never runs. Recorded in the admin panel's activity. `409 conflict` for a job running or finished.
          */
         post: operations["cancelAdminJob"];
         delete?: never;
@@ -5223,7 +5223,7 @@ export interface paths {
         put?: never;
         /**
          * Report an error in the web app's server
-         * @description Called only by the web app's server, with `Writ-Error-Report-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0079). Keeps an error from rendering a page, a route or a server action in Writ's own error tracking: its type, the kind of request, the route pattern and the stack's functions and lines. Never its message, the request or who made it.
+         * @description Called only by the web app's server, with `Writ-Error-Report-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0080). Keeps an error from rendering a page, a route or a server action in Writ's own error tracking: its type, the kind of request, the route pattern and the stack's functions and lines. Never its message, the request or who made it.
          */
         post: operations["createErrorReport"];
         delete?: never;
@@ -5241,7 +5241,7 @@ export interface paths {
         };
         /**
          * Errors, grouped
-         * @description Platform administrators only, whose own account is not locked (decision 0079). Errors in the API, the worker and the web app's server, grouped by fingerprint, last seen first. Only their type, a summary known to be safe, where they happened and their stacks: never an error's own text.
+         * @description Platform administrators only, whose own account is not locked (decision 0080). Errors in the API, the worker and the web app's server, grouped by fingerprint, last seen first. Only their type, a summary known to be safe, where they happened and their stacks: never an error's own text.
          */
         get: operations["listAdminErrors"];
         put?: never;
@@ -5264,7 +5264,7 @@ export interface paths {
         };
         /**
          * One error and its latest occurrences
-         * @description Platform administrators only (decision 0079). The error and up to 50 of its latest occurrences: when, the release, the request id, the workspace and account it happened to, and the stack.
+         * @description Platform administrators only (decision 0080). The error and up to 50 of its latest occurrences: when, the release, the request id, the workspace and account it happened to, and the stack.
          */
         get: operations["getAdminError"];
         put?: never;
@@ -5289,7 +5289,7 @@ export interface paths {
         put?: never;
         /**
          * Mark an error resolved
-         * @description Platform administrators only (decision 0079). It opens again if it happens again. Recorded in the admin panel's activity.
+         * @description Platform administrators only (decision 0080). It opens again if it happens again. Recorded in the admin panel's activity.
          */
         post: operations["resolveAdminError"];
         delete?: never;
@@ -5312,7 +5312,7 @@ export interface paths {
         put?: never;
         /**
          * Ignore an error
-         * @description Platform administrators only (decision 0079). It stays ignored when it happens again, and is still counted. Recorded in the admin panel's activity.
+         * @description Platform administrators only (decision 0080). It stays ignored when it happens again, and is still counted. Recorded in the admin panel's activity.
          */
         post: operations["ignoreAdminError"];
         delete?: never;
@@ -5335,7 +5335,7 @@ export interface paths {
         put?: never;
         /**
          * Open an error again
-         * @description Platform administrators only (decision 0079). Recorded in the admin panel's activity.
+         * @description Platform administrators only (decision 0080). Recorded in the admin panel's activity.
          */
         post: operations["reopenAdminError"];
         delete?: never;
@@ -6906,7 +6906,7 @@ export interface components {
          * @enum {string}
          */
         BillingStatus: "comped" | "trial" | "active" | "past_due" | "ended";
-        /** @description A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0076) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead. */
+        /** @description A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0077) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead. */
         TenantBilling: {
             status: components["schemas"]["BillingStatus"];
             /**
@@ -9268,7 +9268,7 @@ export interface components {
         RequestMembershipPaymentRequest: {
             language?: components["schemas"]["Locale"];
         };
-        /** @description Counts across Writ for platform administrators (decision 0075). */
+        /** @description Counts across Writ for platform administrators (decision 0076). */
         AdminOverview: {
             errors: components["schemas"]["AdminErrorCounts"];
             workspaces: components["schemas"]["AdminWorkspaceCounts"];
@@ -9357,7 +9357,7 @@ export interface components {
             data: components["schemas"]["AdminActivity"][];
             page: components["schemas"]["PageInfo"];
         };
-        /** @description A workspace as the admin panel lists it (decision 0076). */
+        /** @description A workspace as the admin panel lists it (decision 0077). */
         AdminWorkspace: {
             /** Format: uuid */
             id: string;
@@ -9417,7 +9417,7 @@ export interface components {
          * @enum {string}
          */
         AdminAccountStatus: "active" | "locked" | "closed";
-        /** @description An account as the admin panel lists it (decision 0077). */
+        /** @description An account as the admin panel lists it (decision 0078). */
         AdminAccount: {
             /** Format: uuid */
             id: string;
@@ -9521,7 +9521,7 @@ export interface components {
             /** @description The state `/v1/me/sign-in-methods/confirm` gave once it was done. */
             confirmation: string;
         };
-        /** @description How Writ is running, for platform administrators (decision 0078). */
+        /** @description How Writ is running, for platform administrators (decision 0079). */
         AdminSystem: {
             checks: components["schemas"]["AdminSystemChecks"];
             providers: components["schemas"]["AdminProvider"][];
@@ -9692,7 +9692,7 @@ export interface components {
         AdminErrorStatus: "open" | "resolved" | "ignored";
         /** @enum {string} */
         AdminErrorService: "api" | "worker" | "web";
-        /** @description One kind of error (decision 0079). `occurrences` counts every one; `last_day` and `last_week` count those kept, at most 100 an hour. */
+        /** @description One kind of error (decision 0080). `occurrences` counts every one; `last_day` and `last_week` count those kept, at most 100 an hour. */
         AdminError: {
             /** Format: uuid */
             id: string;

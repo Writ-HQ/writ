@@ -1,6 +1,6 @@
 -- +goose Up
 
--- Error tracking inside Writ (decision 0079): what errreport sends to the
+-- Error tracking inside Writ (decision 0080): what errreport sends to the
 -- error tracker is also kept here, grouped, for the admin panel. Never an
 -- error's own text, a request or a body: the error's type, the summary
 -- errreport knows to be safe, the stack's functions and lines, where it

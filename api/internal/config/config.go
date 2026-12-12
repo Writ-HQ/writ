@@ -167,7 +167,7 @@ type Config struct {
 	// ErrorReportKey is the secret the web app's server sends as
 	// Writ-Error-Report-Key to report its errors (ERROR_REPORT_KEY, at
 	// least 32 characters; the web app is given the same value; decision
-	// 0079). Without it the web app's errors are not kept. Secret.
+	// 0080). Without it the web app's errors are not kept. Secret.
 	ErrorReportKey string
 }
 

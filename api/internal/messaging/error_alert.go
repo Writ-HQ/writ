@@ -21,7 +21,7 @@ import (
 
 // ErrorAlertArgs is the periodic job that emails platform administrators
 // about errors that are new, or happened again after being resolved
-// (decision 0079). One email lists them all, so a storm of errors is one
+// (decision 0080). One email lists them all, so a storm of errors is one
 // email every ErrorAlertInterval at most, and each error is told once
 // until it is resolved and comes back. Ignored errors are never told.
 type ErrorAlertArgs struct{}
